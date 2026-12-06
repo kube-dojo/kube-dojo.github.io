@@ -42,11 +42,13 @@ The baseline scratch-HOME inventory found six blocks under Hands-On Exercise. Ev
 
 The baseline Compose example outside the lab required an interactive log follow and never checked app-to-database traffic. It moves into the lab as a finite client request.
 
-The final page has blob `e68df8fbad63cd8df3f20f69897e052512a679e7`, SHA-256 `bc3d13d30dc701346cb982ed2a1ee03e4ea33ea48435b456ad8429c5ded84696`, and 466 lines. `lab_proof.py check` bound all 13 required blocks and 62 statements to proof SHA-256 `26fbc9694da6011d3b5d991f3ae9183999c0ffc235d4e88b4c64a6ab75be06f7`. The proof checks that the pinned base is absent before the hosted pull, the local endpoint is available, and the Compose project has no prior containers or network. It verifies the greeting, non-root UID, cache step, expected app exit, retained marker and cleanup. The GitHub-hosted run and its exact page and proof digests are recorded on the PR.
+In the first hosted run, the HTTP request reached the port before the app was ready and curl reported a connection reset. The proof stopped before cleanup, which left port 8080 occupied for the following proof. The revised lab uses port 18082 and bounded retries that include connection resets. The proof checks the new port's availability and still requires the expected response.
+
+The final page has blob `bebf28323551850dfcee7e6174ec5278739f0805`, SHA-256 `45ce9147ce05786d4054d1877bbbf0dc0741156912f5ae051b79b95f40406bce`, and 466 lines. `lab_proof.py check` bound all 13 required blocks and 62 statements to proof SHA-256 `84ac1b7a603443ccfea5262b5ff764ca0b70737c0347c3f74b07ee170466750d`. The proof checks that the pinned base is absent before the hosted pull, the local endpoint is available, and the Compose project has no prior containers or network. It verifies the greeting, non-root UID, cache step, expected app exit, retained marker and cleanup. The PR carries the hosted run IDs and results.
 
 ## Source packet
 
-Main's unmodified builder exited 0 for `seed` and `packet`. The canonical seed SHA-256 is `f21bf6db5ba55a58a9a349d84d94eab09db0ae238052377feea77ab5f9f9e9be`. The scratch packet SHA-256 is `781b1925141721f731df5196886789dbb7a262a99fc6892b1ead64c9a4e4f59f`. There are 99 author claims and 67 snapshots, including 62 upstream captures and five Git objects. The fresh source round has nine planned batches, eight of 12 claims and one of three.
+Main's unmodified builder exited 0 for `seed` and `packet`. The canonical seed SHA-256 is `b0585e0130784a11af5cb2ca759b2cefc0d70045d710e81996a9b38468fc7e5c`. The scratch packet SHA-256 is `5e0a5e98e9bf63b30f5d3d83725fd82b875c22afad8368c1c21eca111f802a79`. There are 99 author claims and 67 snapshots, including 62 upstream captures and five Git objects. The fresh source round has nine planned batches, eight of 12 claims and one of three.
 
 ### Candidate literals
 
@@ -56,7 +58,7 @@ Main's unmodified builder exited 0 for `seed` and `packet`. The canonical seed S
 | `--quiet` | 3 | Docker image list and Compose config references |
 | `--chmod` | 3 | Dockerfile reference |
 | `--name` | 1 | Docker create and run references |
-| `--noproxy`, `--max-time`, `--retry`, `--retry-connrefused` | 3 each | curl command-line manual |
+| `--noproxy`, `--max-time`, `--retry`, `--retry-all-errors` | 3 each | curl command-line manual |
 | `--progress` | 1 | Docker build reference |
 | `--rm` | 4 | Docker run and Compose run references |
 | `--format` | 3 | Docker inspect reference |

@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
   "module_key": "prerequisites/cloud-native-101/module-1.2-docker-fundamentals",
-  "page_sha256": "bc3d13d30dc701346cb982ed2a1ee03e4ea33ea48435b456ad8429c5ded84696",
-  "page_commit": "c3a44693c8bf968562dca80213c9d68674b6e326",
-  "page_blob": "e68df8fbad63cd8df3f20f69897e052512a679e7",
+  "page_sha256": "45ce9147ce05786d4054d1877bbbf0dc0741156912f5ae051b79b95f40406bce",
+  "page_commit": "f6263a3a8a108a026a80f79cb8c2b4fdd2cb2258",
+  "page_blob": "bebf28323551850dfcee7e6174ec5278739f0805",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://e68df8fbad63cd8df3f20f69897e052512a679e7"
+        "git-object://bebf28323551850dfcee7e6174ec5278739f0805"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 8,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://e68df8fbad63cd8df3f20f69897e052512a679e7"
+        "git-object://bebf28323551850dfcee7e6174ec5278739f0805"
       ]
     },
     {
@@ -49,7 +49,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://bf42244a541813858ca33640349266864761f5f9",
-        "git-object://e68df8fbad63cd8df3f20f69897e052512a679e7"
+        "git-object://bebf28323551850dfcee7e6174ec5278739f0805"
       ]
     },
     {
@@ -59,7 +59,7 @@
       "line_end": 14,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a",
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d",
         "https://docs.docker.com/engine/install/",
         "https://docs.docker.com/desktop/"
       ]
@@ -97,7 +97,7 @@
       "candidate_source_refs": [
         "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
         "https://docs.docker.com/reference/cli/docker/image/pull/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -255,7 +255,7 @@
         "https://docs.docker.com/build/building/best-practices/",
         "https://man7.org/linux/man-pages/man2/access.2.html",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.server.rst",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -331,7 +331,7 @@
     },
     {
       "claim_id": "CN12-029",
-      "claim_text": "When the container starts, follow the request. With `-p 127.0.0.1:8080:8000`, the client on your machine contacts host port 8080. Docker forwards to port 8000 in the container. The app must listen where the connection arrives.",
+      "claim_text": "When the container starts, follow the request. With `-p 127.0.0.1:18082:8000`, the client on your machine contacts host port 18082. Docker forwards to port 8000 in the container. The app must listen where the connection arrives.",
       "line_start": 92,
       "line_end": 92,
       "kind": "external",
@@ -342,7 +342,7 @@
     },
     {
       "claim_id": "CN12-030",
-      "claim_text": "Use `docker port` to see which host port was published for 8000/tcp. In this case the host request belongs on port 8090. The app already listens on the mapped container port.",
+      "claim_text": "Use `docker port` to see which host port was published for 8000/tcp. In this case the host request belongs on port 18090. The app already listens on the mapped container port.",
       "line_start": 99,
       "line_end": 99,
       "kind": "external",
@@ -502,7 +502,7 @@
       "candidate_source_refs": [
         "https://docs.docker.com/reference/compose-file/services/",
         "https://kubernetes.io/docs/tasks/inject-data-application/define-environment-variable-container/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -593,7 +593,7 @@
       "candidate_source_refs": [
         "git-object://bf42244a541813858ca33640349266864761f5f9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -610,12 +610,12 @@
         "https://docs.docker.com/reference/cli/docker/version/",
         "https://docs.docker.com/reference/cli/docker/buildx/version/",
         "https://docs.docker.com/reference/cli/docker/compose/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
       "claim_id": "CN12-054",
-      "claim_text": "In the context details, look at Endpoints → docker → Host. A Unix socket address starts with `unix://`. Confirm that the address belongs to your practice engine, then check the Server version. Use an unused loopback port 8080 and a practice engine without a project named `dojo-cn12`. If either is in use, ask the lab owner to provide a fresh environment. Use the example's throwaway greeting and keep credentials out of the exercise.",
+      "claim_text": "In the context details, look at Endpoints → docker → Host. A Unix socket address starts with `unix://`. Confirm that the address belongs to your practice engine, then check the Server version. Use an unused loopback port 18082 and a practice engine without a project named `dojo-cn12`. If either is in use, ask the lab owner to provide a fresh environment. Use the example's throwaway greeting and keep credentials out of the exercise.",
       "line_start": 194,
       "line_end": 194,
       "kind": "mixed",
@@ -625,7 +625,7 @@
         "https://docs.docker.com/reference/cli/docker/version/",
         "https://docs.docker.com/compose/how-tos/project-name/",
         "https://docs.docker.com/engine/network/port-publishing/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -640,7 +640,7 @@
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/image/pull/",
         "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -655,7 +655,7 @@
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/os.rst",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/sys.rst",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.server.rst",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -665,7 +665,7 @@
       "line_end": 220,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -678,7 +678,7 @@
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.server.rst",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/os.rst",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/sys.rst",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -690,7 +690,7 @@
       "candidate_source_refs": [
         "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
         "https://docs.docker.com/reference/dockerfile/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -701,7 +701,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/build/concepts/context/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -713,7 +713,7 @@
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/buildx/build/",
         "https://docs.docker.com/reference/cli/docker/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -726,12 +726,12 @@
         "https://docs.docker.com/reference/cli/docker/container/create/",
         "https://docs.docker.com/reference/cli/docker/container/ls/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
       "claim_id": "CN12-063",
-      "claim_text": "dojo_web=$(docker --context \"$dojo_context\" create --name dojo-cn12-web \\\n  -p 127.0.0.1:8080:8000 -e DOJO_GREETING='Hello, Docker!' \"$dojo_image\")\nprintf '%s\\n' \"$dojo_web\"\ndocker --context \"$dojo_context\" start \"$dojo_web\"\ndocker --context \"$dojo_context\" port \"$dojo_web\" 8000/tcp\ncurl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-connrefused http://127.0.0.1:8080/\ndocker --context \"$dojo_context\" top \"$dojo_web\"\ndocker --context \"$dojo_context\" exec \"$dojo_web\" id -u",
+      "claim_text": "dojo_web=$(docker --context \"$dojo_context\" create --name dojo-cn12-web \\\n  -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello, Docker!' \"$dojo_image\")\nprintf '%s\\n' \"$dojo_web\"\ndocker --context \"$dojo_context\" start \"$dojo_web\"\ndocker --context \"$dojo_context\" port \"$dojo_web\" 8000/tcp\ncurl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/\ndocker --context \"$dojo_context\" top \"$dojo_web\"\ndocker --context \"$dojo_context\" exec \"$dojo_web\" id -u",
       "line_start": 263,
       "line_end": 270,
       "kind": "mixed",
@@ -746,12 +746,12 @@
         "https://docs.docker.com/reference/cli/docker/container/top/",
         "https://docs.docker.com/reference/cli/docker/container/exec/",
         "https://man7.org/linux/man-pages/man1/id.1.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
       "claim_id": "CN12-064",
-      "claim_text": "Expect the mapping `127.0.0.1:8080`, the response `Hello, Docker!`, a `python app.py` process, and user ID `10001`. The app listens on container port 8000. The host request uses the published port 8080. Stop and remove this container by its recorded ID.",
+      "claim_text": "Expect the mapping `127.0.0.1:18082`, the response `Hello, Docker!`, a `python app.py` process, and user ID `10001`. The app listens on container port 8000. The host request uses the published port 18082. Stop and remove this container by its recorded ID.",
       "line_start": 273,
       "line_end": 273,
       "kind": "mixed",
@@ -764,7 +764,7 @@
         "https://docs.docker.com/reference/dockerfile/",
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -778,7 +778,7 @@
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -791,7 +791,7 @@
         "https://docs.docker.com/reference/cli/docker/image/ls/",
         "https://docs.docker.com/build/cache/optimize/",
         "https://docs.docker.com/reference/dockerfile/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -803,7 +803,7 @@
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/buildx/build/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -820,7 +820,7 @@
         "https://man7.org/linux/man-pages/man1/sed.1.html",
         "https://docs.docker.com/reference/cli/docker/container/run/",
         "https://docs.docker.com/reference/cli/docker/image/rm/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -834,7 +834,7 @@
         "https://docs.docker.com/reference/dockerfile/",
         "https://docs.docker.com/build/cache/optimize/",
         "https://docs.docker.com/engine/containers/run/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -846,7 +846,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/os.rst",
         "https://docs.docker.com/reference/cli/docker/container/exec/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -886,7 +886,7 @@
         "https://docs.docker.com/reference/cli/docker/container/wait/",
         "https://docs.docker.com/reference/cli/docker/container/inspect/",
         "https://docs.docker.com/reference/cli/docker/container/logs/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -901,12 +901,12 @@
         "https://docs.docker.com/reference/cli/docker/container/inspect/",
         "https://docs.docker.com/reference/cli/docker/container/logs/",
         "https://docs.docker.com/reference/cli/docker/container/run/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
       "claim_id": "CN12-075",
-      "claim_text": "docker --context \"$dojo_context\" rm \"${dojo_failed:?Missing container ID}\"\ndojo_fixed=$(docker --context \"$dojo_context\" create \\\n  -p 127.0.0.1:8080:8000 -e DOJO_GREETING='Hello again!' \"$dojo_image\")\ndocker --context \"$dojo_context\" start \"$dojo_fixed\"\ncurl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-connrefused http://127.0.0.1:8080/\ndocker --context \"$dojo_context\" top \"$dojo_fixed\"\ndocker --context \"$dojo_context\" exec \"$dojo_fixed\" ls /app/app.py\ndocker --context \"$dojo_context\" inspect \\\n  --format '{{range .Config.Env}}{{println .}}{{end}}' \"$dojo_fixed\" |\n  grep '^DOJO_GREETING='",
+      "claim_text": "docker --context \"$dojo_context\" rm \"${dojo_failed:?Missing container ID}\"\ndojo_fixed=$(docker --context \"$dojo_context\" create \\\n  -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello again!' \"$dojo_image\")\ndocker --context \"$dojo_context\" start \"$dojo_fixed\"\ncurl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/\ndocker --context \"$dojo_context\" top \"$dojo_fixed\"\ndocker --context \"$dojo_context\" exec \"$dojo_fixed\" ls /app/app.py\ndocker --context \"$dojo_context\" inspect \\\n  --format '{{range .Config.Env}}{{println .}}{{end}}' \"$dojo_fixed\" |\n  grep '^DOJO_GREETING='",
       "line_start": 346,
       "line_end": 355,
       "kind": "mixed",
@@ -921,12 +921,12 @@
         "https://docs.docker.com/reference/cli/docker/container/exec/",
         "https://docs.docker.com/reference/cli/docker/container/inspect/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
       "claim_id": "CN12-076",
-      "claim_text": "Expect `Hello again!`, `python app.py`, `/app/app.py`, and `DOJO_GREETING=Hello again!`. The environment check prints only the lab variable. Stop and remove the replacement before Compose uses port 8080.",
+      "claim_text": "Expect `Hello again!`, `python app.py`, `/app/app.py`, and `DOJO_GREETING=Hello again!`. The environment check prints only the lab variable. Stop and remove the replacement before Compose uses port 18082.",
       "line_start": 358,
       "line_end": 358,
       "kind": "mixed",
@@ -937,7 +937,7 @@
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
         "https://docs.docker.com/reference/compose-file/services/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -951,7 +951,7 @@
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -977,7 +977,7 @@
         "https://docs.docker.com/engine/storage/volumes/",
         "https://docs.docker.com/reference/cli/docker/container/run/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -990,7 +990,7 @@
         "https://docs.docker.com/reference/cli/docker/container/run/",
         "https://docs.docker.com/engine/storage/volumes/",
         "https://docs.docker.com/reference/cli/docker/volume/rm/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -1003,7 +1003,7 @@
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/volume/rm/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -1016,12 +1016,12 @@
         "https://docs.docker.com/reference/compose-file/services/",
         "https://docs.docker.com/reference/cli/docker/compose/run/",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.client.rst",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
       "claim_id": "CN12-083",
-      "claim_text": "services:\n  web:\n    image: dojo-cn12:lab\n    pull_policy: never\n    environment:\n      DOJO_GREETING: Hello from Compose!\n    ports:\n      - \"127.0.0.1:8080:8000\"\n  probe:\n    image: dojo-cn12:lab\n    pull_policy: never\n    command:\n      - python\n      - -c\n      - |\n        from http.client import HTTPConnection\n        connection = HTTPConnection(\"web\", 8000, timeout=5)\n        connection.request(\"GET\", \"/\")\n        response = connection.getresponse()\n        if response.status != 200:\n            raise SystemExit(f\"Unexpected HTTP status {response.status}\")\n        greeting = response.read().decode().strip()\n        print(f\"Probe saw: {greeting}\")",
+      "claim_text": "services:\n  web:\n    image: dojo-cn12:lab\n    pull_policy: never\n    environment:\n      DOJO_GREETING: Hello from Compose!\n    ports:\n      - \"127.0.0.1:18082:8000\"\n  probe:\n    image: dojo-cn12:lab\n    pull_policy: never\n    command:\n      - python\n      - -c\n      - |\n        from http.client import HTTPConnection\n        connection = HTTPConnection(\"web\", 8000, timeout=5)\n        connection.request(\"GET\", \"/\")\n        response = connection.getresponse()\n        if response.status != 200:\n            raise SystemExit(f\"Unexpected HTTP status {response.status}\")\n        greeting = response.read().decode().strip()\n        print(f\"Probe saw: {greeting}\")",
       "line_start": 402,
       "line_end": 424,
       "kind": "mixed",
@@ -1029,12 +1029,12 @@
         "https://docs.docker.com/reference/compose-file/services/",
         "https://docs.docker.com/compose/how-tos/networking/",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.client.rst",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
       "claim_id": "CN12-084",
-      "claim_text": "docker --context \"$dojo_context\" compose -f compose.yaml -p dojo-cn12 config --quiet\ndocker --context \"$dojo_context\" compose -f compose.yaml -p dojo-cn12 up -d web\ndojo_host_greeting=$(curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-connrefused http://127.0.0.1:8080/)\nprintf 'Host saw: %s\\n' \"$dojo_host_greeting\"\ndocker --context \"$dojo_context\" compose -f compose.yaml -p dojo-cn12 run --rm -T probe",
+      "claim_text": "docker --context \"$dojo_context\" compose -f compose.yaml -p dojo-cn12 config --quiet\ndocker --context \"$dojo_context\" compose -f compose.yaml -p dojo-cn12 up -d web\ndojo_host_greeting=$(curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/)\nprintf 'Host saw: %s\\n' \"$dojo_host_greeting\"\ndocker --context \"$dojo_context\" compose -f compose.yaml -p dojo-cn12 run --rm -T probe",
       "line_start": 427,
       "line_end": 431,
       "kind": "mixed",
@@ -1046,12 +1046,12 @@
         "https://docs.docker.com/reference/cli/docker/compose/run/",
         "https://curl.se/docs/manpage.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
       "claim_id": "CN12-085",
-      "claim_text": "Expect `Host saw: Hello from Compose!` and `Probe saw: Hello from Compose!`. From the host, use `127.0.0.1:8080`. From the client container, use `web:8000` on the Compose network. Use the same directory, context, and project name to take down the exercise project. Remove only the image tag you built. Keep the exercise directory if you want to inspect your files later.",
+      "claim_text": "Expect `Host saw: Hello from Compose!` and `Probe saw: Hello from Compose!`. From the host, use `127.0.0.1:18082`. From the client container, use `web:8000` on the Compose network. Use the same directory, context, and project name to take down the exercise project. Remove only the image tag you built. Keep the exercise directory if you want to inspect your files later.",
       "line_start": 434,
       "line_end": 434,
       "kind": "mixed",
@@ -1061,7 +1061,7 @@
         "https://docs.docker.com/compose/how-tos/project-name/",
         "https://docs.docker.com/engine/network/port-publishing/",
         "https://docs.docker.com/reference/cli/docker/image/rm/",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -1076,7 +1076,7 @@
         "https://docs.docker.com/reference/cli/docker/compose/down/",
         "https://docs.docker.com/reference/cli/docker/image/rm/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -1086,7 +1086,7 @@
       "line_end": 447,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -1096,7 +1096,7 @@
       "line_end": 448,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -1106,7 +1106,7 @@
       "line_end": 450,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -1116,7 +1116,7 @@
       "line_end": 451,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -1126,7 +1126,7 @@
       "line_end": 452,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://850b9b71c4164b58e6002cf432b1922748268d9a"
+        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
       ]
     },
     {
@@ -1212,9 +1212,9 @@
     }
   ],
   "sources": {
-    "git-object://e68df8fbad63cd8df3f20f69897e052512a679e7": {
-      "retrieval_uri": "git-object://e68df8fbad63cd8df3f20f69897e052512a679e7",
-      "snapshot_digest": "sha256:bc3d13d30dc701346cb982ed2a1ee03e4ea33ea48435b456ad8429c5ded84696",
+    "git-object://bebf28323551850dfcee7e6174ec5278739f0805": {
+      "retrieval_uri": "git-object://bebf28323551850dfcee7e6174ec5278739f0805",
+      "snapshot_digest": "sha256:45ce9147ce05786d4054d1877bbbf0dc0741156912f5ae051b79b95f40406bce",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md"
     },
     "git-object://f6e03ee39731c9ec728c839ad99a8910c6cd2de1": {
@@ -1227,9 +1227,9 @@
       "snapshot_digest": "sha256:42e92c80bf8d0ab1b04662ccc201420054525a848ec95ab2ddb4268a2f215ca7",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md"
     },
-    "git-object://850b9b71c4164b58e6002cf432b1922748268d9a": {
-      "retrieval_uri": "git-object://850b9b71c4164b58e6002cf432b1922748268d9a",
-      "snapshot_digest": "sha256:26fbc9694da6011d3b5d991f3ae9183999c0ffc235d4e88b4c64a6ab75be06f7",
+    "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d": {
+      "retrieval_uri": "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d",
+      "snapshot_digest": "sha256:84ac1b7a603443ccfea5262b5ff764ca0b70737c0347c3f74b07ee170466750d",
       "path": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json"
     },
     "https://docs.docker.com/engine/install/": {
