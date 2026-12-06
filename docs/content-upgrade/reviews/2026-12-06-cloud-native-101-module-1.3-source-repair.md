@@ -39,3 +39,42 @@ Claude Opus 5.5 ran at high effort on native Claude Code, Anthropic family, and 
 The repair retires airport and restaurant analogies, the dense sequence diagram, operator-level monitoring, security and cost detail, vendor rankings, trivia, and extra manifests. The API-to-runtime table retains the request path. The section on recovery and the lab retain the rollout, replication, restart and stable access concepts. The environment table and decision exercise retain workload fit and operational ownership. The revision also removes the old HPA shorthand, the redundant Pod fact, and the context-name guard called out as optional nits.
 
 The time band moves from 90–120 to 60–80 minutes. The shorter reading path and the dedicated cluster setup are both in that estimate. The Cloud Native 101 hub's 1.3 row and aggregate time sentence (CN016 and CN026) need the coordinating update. Its setup guidance should also point to this lesson's own disposable cluster. `turn-kd-30` owns the hub follow-up.
+
+## Repaired bindings
+
+The 299-line page at `4e716bd518886419fd5412deddbd7a0640fea07b` has Git blob `7b9c7072c32654de4a495d4e7203f1baa7092181` and SHA-256 `abd9237a7602c5cb81ec61e5f98fe4786a1c969fb2d324822585bed66513f738`. The proof SHA-256 is `0d389c0c6f15e5b1c2eb9c4cc06b9faa8619d121107c90b8c9bf78a5c720fff6`. The static proof check binds eight required blocks and 28 statements. The proof checks a fresh kind cluster, the client/server connection, the original and replacement Pods, and removal from the same Docker daemon. The first site health check caught missing daemon and derived-name checks before deletion. Cleanup now checks the daemon recorded by Setup and derives the cluster name from the validated run directory. The renewed site health check returned zero errors and four unrelated warnings. The module verifier returned T0 with nine reachable Sources links. GitHub CI supplies execution evidence for the pinned cluster.
+
+The canonical seed SHA-256 is `2f5e9836f047d28e144d54b42b1f8d663134f78a5c555934bdb80dc15f92b630`. Main's source builder generated the seed and then the scratch packet with exit 0. It records 77 claim proposals and 60 source snapshots (53 external and 7 Git). The scratch packet SHA-256 is `16131c7e95ee1099958fa38daa9a4912d86af514dedecd02b780a97a50901a2b`. The source round plans seven batches with 12 claims in each of the first six and five in the last. Independent claim judgments and the batch 1 omission review belong to the separate source round.
+
+### Candidate literals
+
+| Literal | Checked occurrences | Stating candidates |
+| --- | ---: | --- |
+| `--format` | 2 | Docker info reference |
+| `--image`, `--kubeconfig`, `--name`, `--wait` | 3, 2, 2, 1 | kind quick start and pinned create/delete command sources, kubectl reference where applicable |
+| `--for`, `--replicas`, `--restart`, `--timeout` | 2, 1, 1, 5 | kubectl wait, create deployment, run, delete and rollout status references |
+| `kind create`, `kind delete`, `kind get` | 1 each | kind quick start |
+| `kubectl create`, `kubectl delete`, `kubectl describe`, `kubectl get` | 1, 2, 1, 6 | Generated kubectl references |
+| `kubectl rollout status`, `kubectl run`, `kubectl version`, `kubectl wait` | 1, 1, 1, 2 | Generated kubectl references |
+
+The packet has zero literal gaps, zero link gaps and zero waivers. The evidence archive retains the exact per-claim literal matches and link candidates.
+
+### Candidate links
+
+| Page lines | Links | Captured or committed candidates |
+| --- | ---: | --- |
+| 12 | 2 | Container and Docker prerequisite page blobs |
+| 92–95 | 8 | kind, minikube, EKS, AKS, GKE, kubeadm, kind release notes and kubectl install documentation |
+| 146 | 1 | First Cluster setup section in its page blob |
+| 290–295 | 9 | Kubernetes overview, components, workloads, networking and production documentation |
+| 299 | 1 | Cloud Native Ecosystem page blob |
+
+### Omission census
+
+The author census compared exact claim substrings with all 299 page lines, including table prose, quiz premises, hints, feedback and success criteria. It classified all 72 nonempty unclaimed lines. No uncovered material statements remain in this census.
+
+| Remaining text | Disposition |
+| --- | --- |
+| Delimiters, headers, table labels, markup and date label | Page structure and snapshot label. Linked items in the snapshot each have a claim row. |
+| Outcomes, hypothetical setup, predictions and quiz premises | Learner tasks or explicitly stated case conditions. Claims cover the behaviors needed to interpret their answers. |
+| Instructions to observe output, compare names, retry cleanup and transfer the experiment | Exercise actions. Claims cover the commands, expected observations and Kubernetes behavior that explain them. |
