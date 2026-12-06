@@ -1,0 +1,2144 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce",
+  "seed_digest": "sha256:41b56848ac3da3b1d48f9892e378e51f2252b82d64d2a0b64404c31244530ea3",
+  "packet_digest": "sha256:45f207a0132843f53b55c17b1038ade759108b2c0c41f9c54da7861201c9b2ff",
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "coverage_complete": true,
+  "omissions": [],
+  "run": {
+    "identity": "turn-kd-29-rounds",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-29-n3-b01",
+        "run_nonce": "39beacd245344b29ad4c96307deded9c",
+        "timing": {
+          "started_at": "2026-12-06T04:30:49.155689+00:00",
+          "finished_at": "2026-12-06T04:41:20.988275+00:00",
+          "duration_s": 567.453
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "Z10-001",
+          "Z10-002",
+          "Z10-003",
+          "Z10-004",
+          "Z10-005",
+          "Z10-006",
+          "Z10-007",
+          "Z10-008",
+          "Z10-009",
+          "Z10-010",
+          "Z10-011",
+          "Z10-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-29-n3-b02",
+        "run_nonce": "413230ee853446b2b32daf537dc472b0",
+        "timing": {
+          "started_at": "2026-12-06T04:43:41.332566+00:00",
+          "finished_at": "2026-12-06T04:55:04.032794+00:00",
+          "duration_s": 623.165
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "Z10-013",
+          "Z10-014",
+          "Z10-015",
+          "Z10-016",
+          "Z10-017",
+          "Z10-018",
+          "Z10-019",
+          "Z10-020",
+          "Z10-021",
+          "Z10-022",
+          "Z10-023",
+          "Z10-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-29-n3-b03",
+        "run_nonce": "0fd88100a8854d9e81f8e46d23d13bc1",
+        "timing": {
+          "started_at": "2026-12-06T04:57:27.532376+00:00",
+          "finished_at": "2026-12-06T05:07:58.509730+00:00",
+          "duration_s": 622.963
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "Z10-025",
+          "Z10-026",
+          "Z10-027",
+          "Z10-028",
+          "Z10-029",
+          "Z10-030",
+          "Z10-031",
+          "Z10-032",
+          "Z10-033",
+          "Z10-034",
+          "Z10-035",
+          "Z10-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-29-n3-b04",
+        "run_nonce": "14438201bc294255a7e59e8a4fb87445",
+        "timing": {
+          "started_at": "2026-12-06T05:09:29.709337+00:00",
+          "finished_at": "2026-12-06T05:17:34.752003+00:00",
+          "duration_s": 477.374
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "Z10-037",
+          "Z10-038",
+          "Z10-039",
+          "Z10-040",
+          "Z10-041",
+          "Z10-042",
+          "Z10-044",
+          "Z10-045",
+          "Z10-046",
+          "Z10-047",
+          "Z10-048",
+          "Z10-049"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-29-n3-b05",
+        "run_nonce": "1da319653559434195f9ab35a0eaaf80",
+        "timing": {
+          "started_at": "2026-12-06T05:21:04.270577+00:00",
+          "finished_at": "2026-12-06T05:31:00.844132+00:00",
+          "duration_s": 588.19
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "Z10-050",
+          "Z10-051",
+          "Z10-052",
+          "Z10-053",
+          "Z10-054",
+          "Z10-055",
+          "Z10-056",
+          "Z10-057",
+          "Z10-058",
+          "Z10-059",
+          "Z10-060",
+          "Z10-061"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-29-n3-b06",
+        "run_nonce": "dc0f5d02faea4ec6a32b4072c9c453c5",
+        "timing": {
+          "started_at": "2026-12-06T05:32:32.784692+00:00",
+          "finished_at": "2026-12-06T05:40:49.688521+00:00",
+          "duration_s": 489.066
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "Z10-062",
+          "Z10-063",
+          "Z10-064",
+          "Z10-065",
+          "Z10-066",
+          "Z10-067",
+          "Z10-068",
+          "Z10-069",
+          "Z10-070",
+          "Z10-071",
+          "Z10-072",
+          "Z10-073"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "turn-kd-29-n3-b07",
+        "run_nonce": "db7487dc480142aba4c4a0f19b662166",
+        "timing": {
+          "started_at": "2026-12-06T05:42:21.926398+00:00",
+          "finished_at": "2026-12-06T05:50:27.303605+00:00",
+          "duration_s": 477.342
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "Z10-075",
+          "Z10-076",
+          "Z10-077",
+          "Z10-078",
+          "Z10-079",
+          "Z10-080",
+          "Z10-081",
+          "Z10-082",
+          "Z10-083",
+          "Z10-084",
+          "Z10-085",
+          "Z10-086"
+        ]
+      },
+      {
+        "batch": 8,
+        "task": "turn-kd-29-n3-b08",
+        "run_nonce": "e212afe198d54adb9094e07b9083c957",
+        "timing": {
+          "started_at": "2026-12-06T05:51:55.747204+00:00",
+          "finished_at": "2026-12-06T05:56:32.254403+00:00",
+          "duration_s": 268.108
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "Z10-087",
+          "Z10-088",
+          "Z10-089"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "Z10-001",
+      "rationale": "Committed page frontmatter declares this exact title and slug matching the file path.",
+      "source": {
+        "locator": "lines 2-3 (frontmatter)",
+        "quote": "title: \"Module 0.10: What is the Cloud?\"\nslug: prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud",
+        "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+        "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "lines 4-5 (module-0.9 frontmatter)",
+          "quote": "sidebar:\n  order: 10",
+          "retrieval_uri": "git-object://46f4f922886127b039ebea079050d7c582b1ad5d",
+          "snapshot_digest": "sha256:cbf5eaec850273bcf127efb58ea4e86974213542f6a7ad972b3cb7b5c88574ac"
+        },
+        {
+          "locator": "lines 4-5 (module-0.11 frontmatter)",
+          "quote": "sidebar:\n  order: 12",
+          "retrieval_uri": "git-object://2ed4cb103c6744c180108fec5e59000353b24b93",
+          "snapshot_digest": "sha256:a29369f5a269246dc00e3a39fb357a7e0328e93ebef43301dd998c19bb795af9"
+        }
+      ],
+      "claim_id": "Z10-002",
+      "rationale": "Module 0.10 sets sidebar order 11, sequentially between Module 0.9 (order 10) and Module 0.11 (order 12).",
+      "source": {
+        "locator": "lines 4-5 (frontmatter)",
+        "quote": "sidebar:\n  order: 11",
+        "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+        "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-003",
+      "rationale": "Matches committed metadata and aligns with the 544-line (~8,400-word) conceptual module without a separate Killercoda lab.",
+      "source": {
+        "locator": "lines 8-10 (header metadata)",
+        "quote": "> **Complexity**: `[MEDIUM]` - Long-form conceptual read; concepts that click into place\n>\n> **Time to Complete**: 80–100 minutes (long-form beginner read)",
+        "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+        "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "lines 2-3 (module-0.1 frontmatter)",
+          "quote": "title: \"Module 0.1: What is a Computer?\"\nslug: prerequisites/zero-to-terminal/module-0.1-what-is-a-computer",
+          "retrieval_uri": "git-object://e94ddf8a3355e196ca9ce267d75296087e3a1fa2",
+          "snapshot_digest": "sha256:0f2a87e49cf1fbab45b5907dc5016057dd9a26084323fbcb77603e210b62d4e8"
+        }
+      ],
+      "claim_id": "Z10-004",
+      "rationale": "Both prerequisite links match the committed titles and slugs of Modules 0.9 and 0.1, and Module 0.1 teaches the hardware vocabulary (CPU, RAM, disk/storage, OS, networking).",
+      "source": {
+        "locator": "lines 2-3 (module-0.9 frontmatter)",
+        "quote": "title: \"Module 0.9: Software and Packages\"\nslug: prerequisites/zero-to-terminal/module-0.9-software-and-packages",
+        "retrieval_uri": "git-object://46f4f922886127b039ebea079050d7c582b1ad5d",
+        "snapshot_digest": "sha256:cbf5eaec850273bcf127efb58ea4e86974213542f6a7ad972b3cb7b5c88574ac"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-005",
+      "rationale": "Module 0.1 teaches CPU, RAM, disk/storage, operating system, and network card/networking parts that cloud compute, storage, networking, and database services map back to.",
+      "source": {
+        "locator": "line 254 (module-0.1 Optional Preview)",
+        "quote": "Each node has CPU, RAM, disk, an operating system, networking, and background agents.",
+        "retrieval_uri": "git-object://e94ddf8a3355e196ca9ce267d75296087e3a1fa2",
+        "snapshot_digest": "sha256:0f2a87e49cf1fbab45b5907dc5016057dd9a26084323fbcb77603e210b62d4e8"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What is cloud computing?",
+          "quote": "Instead of buying, owning, and maintaining physical data centers and servers, you can access technology services, such as computing power, storage, and databases, on an as-needed basis from a cloud provider like Amazon Web Services (AWS).",
+          "retrieval_uri": "https://aws.amazon.com/what-is-cloud-computing/",
+          "snapshot_digest": "sha256:488636ec64cec12d3899e02594cf7bbacc8c04a077548a9a661bea7bdbd4ba80"
+        },
+        {
+          "locator": "Definitions (NIST SP 800-145)",
+          "quote": "The cloud infrastructure is provisioned for exclusive use by a single organization comprising multiple consumers (e.g., business units). It may be owned, managed, and operated by the organization, a third party, or some combination of them, and it may exist on or off premises.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/private_cloud",
+          "snapshot_digest": "sha256:3ea0fa2456a8468d7a68666de6d4a712aa31d7fc62addecf88698f9181710158"
+        }
+      ],
+      "claim_id": "Z10-006",
+      "rationale": "AWS docs confirm public cloud runs on provider-operated hardware, software, networking, and facilities accessed on demand instead of owned; NIST defines private clouds as optionally operated by a single organization.",
+      "source": {
+        "locator": "AWS responsibility \"Security of the Cloud\"",
+        "quote": "This infrastructure is composed of the hardware, software, networking, and facilities that run AWS Cloud services.",
+        "retrieval_uri": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+        "snapshot_digest": "sha256:ab5b1e0f9b61b34771a405da00e055ac6102afe7408d6b7db2d0c74143935518"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-007",
+      "rationale": "Kubernetes Overview directly defines Kubernetes as a framework to run distributed systems resiliently across a cluster of nodes.",
+      "source": {
+        "locator": "Why you need Kubernetes and what it can do",
+        "quote": "Kubernetes provides you with a framework\nto run distributed systems resiliently. It takes care of scaling and failover for\nyour application, provides deployment patterns, and more.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+        "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "line 41 (module-0.2 GUI and Terminal)",
+          "quote": "In a terminal session, type a command and press Enter to submit it to the shell.",
+          "retrieval_uri": "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
+          "snapshot_digest": "sha256:f7a7b0ab482fdd18d1fe50b26026dd1ba4dc3f49c563bb3677fc4ccbf0c5509a"
+        },
+        {
+          "locator": "line 2 (module-0.3 frontmatter)",
+          "quote": "title: \"Module 0.3: First Terminal Commands\"",
+          "retrieval_uri": "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+          "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3"
+        },
+        {
+          "locator": "line 2 (module-0.4 frontmatter)",
+          "quote": "title: \"Module 0.4: Files and Directories\"",
+          "retrieval_uri": "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
+          "snapshot_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770"
+        },
+        {
+          "locator": "line 21 (module-0.5 What You'll Be Able to Do)",
+          "quote": "- **Implement and verify** a simple Bash script that combines multiple commands into one repeatable file.",
+          "retrieval_uri": "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
+          "snapshot_digest": "sha256:03ce7a8673c8144a0043bf24e08e72c3e0b6431657605fd1b035a99b18e62dac"
+        },
+        {
+          "locator": "line 114 (module-0.8 Servers and SSH)",
+          "quote": "SSH stands for Secure Shell. It is both a protocol and a family of tools that let one computer open an authenticated, encrypted terminal session on another computer.",
+          "retrieval_uri": "git-object://b26f3afd23ce4c6e58988cb038aabc20ddfa6ff2",
+          "snapshot_digest": "sha256:abbe25925d4adbdc5e665475db39bafb0ba2296886e2208f79039a7994788b56"
+        }
+      ],
+      "claim_id": "Z10-008",
+      "rationale": "Earlier committed modules cover computers (0.1), terminals and commands (0.2, 0.3), files and scripts (0.4, 0.5), and SSH connections to remote servers over the network (0.8).",
+      "source": {
+        "locator": "line 2 (module-0.1 frontmatter)",
+        "quote": "title: \"Module 0.1: What is a Computer?\"",
+        "retrieval_uri": "git-object://e94ddf8a3355e196ca9ce267d75296087e3a1fa2",
+        "snapshot_digest": "sha256:0f2a87e49cf1fbab45b5907dc5016057dd9a26084323fbcb77603e210b62d4e8"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-009",
+      "rationale": "The three candidates support automatic elastic provisioning, release, and scaling (rapid_elasticity, AWS Six Advantages) and metered pay-per-use consumption (measured_service, AWS Six Advantages), but none of them mentions machine failure (\"fail\") or unattended cost accumulation risk.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Pricing",
+          "quote": "AWS offers a pay-as-you-go approach for pricing. Pricing for each service is unique.",
+          "retrieval_uri": "https://aws.amazon.com/what-is-cloud-computing/",
+          "snapshot_digest": "sha256:488636ec64cec12d3899e02594cf7bbacc8c04a077548a9a661bea7bdbd4ba80"
+        },
+        {
+          "locator": "Definitions (NIST SP 800-145)",
+          "quote": "The cloud infrastructure is provisioned for open use by the general public. It may be owned, managed, and operated by a business, academic, or government organization, or some combination of them. It exists on the premises of the cloud provider.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/public_cloud",
+          "snapshot_digest": "sha256:1bea6a7feab1f0ff558c17dd7d29af86dc3ac86ab2459c3ba9c694c3f8f930b2"
+        }
+      ],
+      "claim_id": "Z10-010",
+      "rationale": "Together the three sources confirm public cloud infrastructure is provider-operated on provider premises, customers choose capacity/services/regions/security zoning, and pricing and responsibilities vary per service.",
+      "source": {
+        "locator": "Applying the AWS Shared Responsibility Model in Practice",
+        "quote": "Customer responsibility varies based on many factors, including the AWS services and Regions they choose, the integration of those services into their IT environment, and the laws and regulations applicable to their organization and workload.",
+        "retrieval_uri": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+        "snapshot_digest": "sha256:ab5b1e0f9b61b34771a405da00e055ac6102afe7408d6b7db2d0c74143935518"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "On-demand self-service Definitions (NIST SP 800-145)",
+          "quote": "A consumer can unilaterally provision computing capabilities, such as server time and network storage, as needed automatically without requiring human interaction with each service provider.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/on_demand_self_service",
+          "snapshot_digest": "sha256:226a36af60285e7f78c0b867356c6112271f6eb701b3d2d8f194ec11bf3d0e3d"
+        },
+        {
+          "locator": "Broad network access Definitions (NIST SP 800-145)",
+          "quote": "Capabilities are available over the network and accessed through standard mechanisms that promote use by heterogeneous thin or thick client platforms (e.g., mobile phones, tablets, laptops, and workstations).",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/broad_network_access",
+          "snapshot_digest": "sha256:9dea03562db27bb4dcb51ba0cc07e1780339d9e7672ca4522b03c97d57f21335"
+        },
+        {
+          "locator": "Resource pooling Definitions (NIST SP 800-145)",
+          "quote": "The provider’s computing resources are pooled to serve multiple consumers using a multi-tenant model, with different physical and virtual resources dynamically assigned and reassigned according to consumer demand.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/resource_pooling",
+          "snapshot_digest": "sha256:0318cc367db255e90a3d0a8ae2b657bf0592ac5c4e3156f8ee2360116840a54e"
+        },
+        {
+          "locator": "Rapid elasticity Definitions (NIST SP 800-145)",
+          "quote": "Capabilities can be elastically provisioned and released, in some cases automatically, to scale rapidly outward and inward commensurate with demand.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/rapid_elasticity",
+          "snapshot_digest": "sha256:8e03e9454b1d651432800aae59d1c267fc868db7f88e095f6e247f00e15a2357"
+        },
+        {
+          "locator": "Measured service Definitions (NIST SP 800-145)",
+          "quote": "Cloud systems automatically control and optimize resource use by leveraging a metering capability [1] at some level of abstraction appropriate to the type of service (e.g., storage, processing, bandwidth, and active user accounts).",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/measured_service",
+          "snapshot_digest": "sha256:45bcf14154acfca8550ac5d6c844d9ca40fcc6a504700df47de85f7db6afd0fa"
+        }
+      ],
+      "claim_id": "Z10-011",
+      "rationale": "NIST SP 800-145 (US government CSRC) defines cloud computing with five essential characteristics, and the five NIST SP 800-145 glossary entries define each named characteristic.",
+      "source": {
+        "locator": "NIST SP 800-145 Abstract",
+        "quote": "This cloud model is composed of five essential characteristics, three service models, and four deployment models.",
+        "retrieval_uri": "https://csrc.nist.gov/pubs/sp/800/145/final",
+        "snapshot_digest": "sha256:b16911d51e57eb1eb9f170481e628b810091f73087a2be5f2d4825dc2f9fc1f0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "IaaS Definitions (NIST SP 800-145)",
+          "quote": "The capability provided to the consumer is to provision processing, storage, networks, and other fundamental computing resources where the consumer is able to deploy and run arbitrary software, which can include operating systems and applications.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/infrastructure_as_a_service",
+          "snapshot_digest": "sha256:e05ccd8de1e73b4dcec24391b026a5c670fdafa0e2f0f76d4e069e65e8a5f754"
+        },
+        {
+          "locator": "PaaS Definitions (NIST SP 800-145)",
+          "quote": "The capability provided to the consumer is to deploy onto the cloud infrastructure consumer-created or acquired applications created using programming languages, libraries, services, and tools supported by the provider. The consumer does not manage or control the underlying cloud infrastructure including network, servers, operating systems, or storage, but has control over the deployed applications and possibly configuration settings for the application-hosting environment.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/platform_as_a_service",
+          "snapshot_digest": "sha256:d76a67630c96fe08f411f580114a0e9b760179897d2820dbfa9690f67666182b"
+        },
+        {
+          "locator": "SaaS Definitions (NIST SP 800-145)",
+          "quote": "The capability provided to the consumer is to use the provider’s applications running on a cloud infrastructure. The applications are accessible from various client devices through either a thin client interface, such as a web browser (e.g., web-based email), or a program interface.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/software_as_a_service",
+          "snapshot_digest": "sha256:38292f6dc6b2f835b4a00378b81403de1588deb11e36a1bb35f28006893a61cc"
+        }
+      ],
+      "claim_id": "Z10-012",
+      "rationale": "NIST SP 800-145 defines three service models and its IaaS, PaaS, and SaaS glossary entries directly support each described capability, control boundary, and the web-based email example.",
+      "source": {
+        "locator": "NIST SP 800-145 Abstract",
+        "quote": "This cloud model is composed of five essential characteristics, three service models, and four deployment models.",
+        "retrieval_uri": "https://csrc.nist.gov/pubs/sp/800/145/final",
+        "snapshot_digest": "sha256:b16911d51e57eb1eb9f170481e628b810091f73087a2be5f2d4825dc2f9fc1f0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Definitions, line 626",
+          "quote": "The cloud infrastructure is provisioned for open use by the general public. It may be owned, managed, and operated by a business, academic, or government organization, or some combination of them. It exists on the premises of the cloud provider.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/public_cloud",
+          "snapshot_digest": "sha256:1bea6a7feab1f0ff558c17dd7d29af86dc3ac86ab2459c3ba9c694c3f8f930b2"
+        },
+        {
+          "locator": "Definitions, line 626",
+          "quote": "The cloud infrastructure is provisioned for exclusive use by a single organization comprising multiple consumers (e.g., business units). It may be owned, managed, and operated by the organization, a third party, or some combination of them, and it may exist on or off premises.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/private_cloud",
+          "snapshot_digest": "sha256:3ea0fa2456a8468d7a68666de6d4a712aa31d7fc62addecf88698f9181710158"
+        },
+        {
+          "locator": "Definitions, line 626",
+          "quote": "The cloud infrastructure is provisioned for exclusive use by a specific community of consumers from organizations that have shared concerns (e.g., mission, security requirements, policy, and compliance considerations). It may be owned, managed, and operated by one or more of the organizations in the community, a third party, or some combination of them, and it may exist on or off premises.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/community_cloud",
+          "snapshot_digest": "sha256:636863a17aff1caedf24db959c2fa2fbe4f3dcd82977e1494709466ce1533ad3"
+        },
+        {
+          "locator": "Definitions, line 626",
+          "quote": "The cloud infrastructure is a composition of two or more distinct cloud infrastructures (private, community, or public) that remain unique entities, but are bound together by standardized or proprietary technology that enables data and application portability (e.g., cloud bursting for load balancing between clouds).",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/hybrid_cloud",
+          "snapshot_digest": "sha256:9c48e41f1d7095babdafc7796cf27614624682575f9255df36a6da16d4b1f152"
+        }
+      ],
+      "claim_id": "Z10-013",
+      "rationale": "NIST SP 800-145 lists four deployment models, and the four NIST glossary entries define public, private, community, and hybrid clouds with the stated premises, organizational scope, and load-balancing portability.",
+      "source": {
+        "locator": "Abstract, line 476",
+        "quote": "This cloud model is composed of five essential characteristics, three service models, and four deployment models.",
+        "retrieval_uri": "https://csrc.nist.gov/pubs/sp/800/145/final",
+        "snapshot_digest": "sha256:b16911d51e57eb1eb9f170481e628b810091f73087a2be5f2d4825dc2f9fc1f0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Parts of a VM and how they're billed, lines 264-269",
+          "quote": "Network security group (NSG)\nFor managing the network traffic to and from your VM. For example, you might need to open port 22 for SSH access, but you might want to block traffic to port 80. Blocking and allowing port access is done through the NSG.\nThere are no additional charges for network security groups in Azure.\n\nOS Disk and possibly separate disks for data.\nIt's a best practice to keep your data on a separate disk from your operating system, in case you ever have a VM fail, you can detach the data disk, and attach it to a new VM.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-machines/overview",
+          "snapshot_digest": "sha256:5abb364b1ca327dcb076648656e412d1edbd2d560d4c9982bd22cc4c43f1491c"
+        },
+        {
+          "locator": "Increase speed and agility, lines 45-50",
+          "quote": "In a cloud computing environment, new IT resources are only a\n click away, which means that you reduce the time to make those\n resources available to your developers from weeks to just minutes.\n This results in a dramatic increase in agility for the\n organization, since the cost and time it takes to experiment and\n develop is significantly lower.",
+          "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+          "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+        }
+      ],
+      "claim_id": "Z10-014",
+      "rationale": "EC2 Concepts documents web console, CLI, SDK/Query APIs (lines 226-286), virtual firewall Security groups (lines 86-91), EBS storage, and reusable CloudFormation automation; Azure VM Overview covers dev/test VMs, shutdown/deletion (lines 213-215, 380), NSG firewall rules, and attaching disks via portal/CLI/REST APIs; AWS Six Advantages supports fast experimentation.",
+      "source": {
+        "locator": "Access Amazon EC2, lines 246-249",
+        "quote": "Amazon EC2 supports creating resources using CloudFormation. You create a template, in JSON or YAML\n format, that describes your AWS resources, and CloudFormation provisions and\n configures those resources for you. You can reuse your CloudFormation\n templates to provision the same resources multiple times",
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
+        "snapshot_digest": "sha256:db0c402db466b58885d6d339864dd444fc726b0bd7aad33386ec2c66f009ee11"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Stop spending money running and maintaining data centers, lines 57-59",
+          "quote": "Cloud computing lets you focus on your own\n customers, rather than on the heavy lifting of racking, stacking,\n and powering servers.",
+          "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+          "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+        },
+        {
+          "locator": "Private cloud (on-premises), lines 37-39",
+          "quote": "On-premises\n deployment doesn’t provide many of the benefits of cloud computing but it is sometimes sought for\n its ability to provide dedicated resources.",
+          "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/types-of-cloud-computing.html",
+          "snapshot_digest": "sha256:b293dadd9afb575fd34e05c9b46b3ccf6282555231cf24d8f3bc12193d7dabbc"
+        },
+        {
+          "locator": "When This Doesn't Apply, lines 339-341",
+          "quote": "## When This Doesn't Apply\n\nCloud computing is not automatically the best answer for every workload. On-premises infrastructure gives an organization more control over its hardware and data, so it may be a rational choice when a workload needs that control, when demand is steady enough that capacity guessing is not a risk, or when the team already operates efficient data centers.",
+          "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+          "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+        }
+      ],
+      "claim_id": "Z10-015",
+      "rationale": "Google Cloud documents on-premises (\"on-prem\", line 41) hardware purchase, physical space with power and cooling, expert management, and greater control/ownership; AWS whitepapers corroborate data-center maintenance and dedicated-resource tradeoffs; the page contains the linked When This Doesn't Apply section.",
+      "source": {
+        "locator": "What is Cloud Computing?, line 11",
+        "quote": "Enterprises need to buy physical servers and other infrastructure through procurement processes that can take months, and support the architecture of cloud computing. The acquired systems require a physical space, typically a specialized room with sufficient power and cooling. After configuring and deploying the systems, enterprises need expert personnel to manage them.",
+        "retrieval_uri": "https://cloud.google.com/learn/what-is-cloud-computing",
+        "snapshot_digest": "sha256:04e9feac39dd53733ffae884894ae0bd5c25e6d26668db5d981be7842bdcd3dc"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Definitions, line 647",
+          "quote": "Capabilities can be elastically provisioned and released, in some cases automatically, to scale rapidly outward and inward commensurate with demand.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/rapid_elasticity",
+          "snapshot_digest": "sha256:8e03e9454b1d651432800aae59d1c267fc868db7f88e095f6e247f00e15a2357"
+        },
+        {
+          "locator": "Definitions, line 647",
+          "quote": "Cloud systems automatically control and optimize resource use by leveraging a metering capability [1] at some level of abstraction appropriate to the type of service (e.g., storage, processing, bandwidth, and active user accounts). Resource usage can be monitored, controlled, and reported",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/measured_service",
+          "snapshot_digest": "sha256:45bcf14154acfca8550ac5d6c844d9ca40fcc6a504700df47de85f7db6afd0fa"
+        },
+        {
+          "locator": "Costs related to instance stop and start, lines 238-240",
+          "quote": "You are not charged for usage or data\n transfer fees for a stopped instance. Charges are incurred to store Amazon EBS storage\n volumes.",
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
+          "snapshot_digest": "sha256:011803e24ef5df2ab42b91dd890067663ac38aa4d3e2443e2516f2ba2d5fd411"
+        }
+      ],
+      "claim_id": "Z10-016",
+      "rationale": "EC2 Concepts covers web console, CLI, CloudFormation templates (IaC), and APIs (lines 226-286) plus scaling up/down; NIST Rapid Elasticity and Measured Service cover automated provisioning, resizing, releasing, and metering; EC2 Stop/Start confirms EBS volumes and Elastic IPs (lines 155-157) remain billed when stopped.",
+      "source": {
+        "locator": "Access Amazon EC2, lines 246-248",
+        "quote": "Amazon EC2 supports creating resources using CloudFormation. You create a template, in JSON or YAML\n format, that describes your AWS resources, and CloudFormation provisions and\n configures those resources for you.",
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
+        "snapshot_digest": "sha256:db0c402db466b58885d6d339864dd444fc726b0bd7aad33386ec2c66f009ee11"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-017",
+      "rationale": "AWS Six Advantages supports accessing as little capacity as needed, scaling up and down on short notice, paying only while consuming (lines 19-23), and experimenting at lower cost and time before committing to heavy upfront infrastructure.",
+      "source": {
+        "locator": "Stop guessing capacity; Increase speed and agility, lines 38-50",
+        "quote": "You can access as much or as\n little capacity as you need, and scale up and down as required with only a few minutes’\n notice.\n \n\n \nIncrease speed and agility – \n In a cloud computing environment, new IT resources are only a\n click away, which means that you reduce the time to make those\n resources available to your developers from weeks to just minutes.\n This results in a dramatic increase in agility for the\n organization, since the cost and time it takes to experiment and\n develop is significantly lower.",
+        "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+        "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Power states and billing, lines 257-261",
+          "quote": "Deallocated\nThe virtual machine has released the lease on the underlying hardware. If the machine is powered off it is shown as Stopped (Deallocated). If it has entered hibernation it is shown as Hibernated (Deallocated)\nNot billed*\n\n* Some Azure resources, such as Disks and Networking continue to incur charges.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-machines/states-billing",
+          "snapshot_digest": "sha256:07554da577b34c2a713cb9ea79294c8a35c5d67c17a63d551f05f3b8b98b16bb"
+        },
+        {
+          "locator": "Stop a compute instance, lines 1305-1308",
+          "quote": "Caution: After a stop operation completes, you continue to incur charges for any\ndisks, disk snapshots, or external IP addresses that remain attached to a\ncompute instance. To avoid unexpected costs, detach and delete any resources\nthat you no longer need.",
+          "retrieval_uri": "https://docs.cloud.google.com/compute/docs/instances/stop-start-instance",
+          "snapshot_digest": "sha256:bd3a064e40f7b062742e65e81bd4bbdae1bb2088ebeeae0d08b63418e0900324"
+        },
+        {
+          "locator": "Provider snapshot (as of December 2026), line 200",
+          "quote": "| Still billed after you stop a VM | [EC2 stop and start](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html): storage for EBS volumes and associated Elastic IP addresses | [VM states and billing](https://learn.microsoft.com/en-us/azure/virtual-machines/states-billing): a stopped VM that is still allocated is billed; a deallocated VM is not, but disks and networking continue to incur charges | [Stop and start a VM](https://docs.cloud.google.com/compute/docs/instances/stop-start-instance): disks, disk snapshots, and external IP addresses that remain attached |",
+          "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+          "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+        }
+      ],
+      "claim_id": "Z10-018",
+      "rationale": "AWS EC2 (plus Elastic IP charges, lines 155-157), Azure VM states-billing (Stopped Allocated is billed at lines 249-251; Deallocated still bills Disks and Networking), and GCP stop-start-instance each document provider-specific stop rules where attached resources stay billed; the provider snapshot section (lines 190, 200) lists all three.",
+      "source": {
+        "locator": "Costs related to instance stop and start, lines 238-240",
+        "quote": "You are not charged for usage or data\n transfer fees for a stopped instance. Charges are incurred to store Amazon EBS storage\n volumes.",
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
+        "snapshot_digest": "sha256:011803e24ef5df2ab42b91dd890067663ac38aa4d3e2443e2516f2ba2d5fd411"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-019",
+      "rationale": "AWS Six Advantages explicitly contrasts investing heavily in data centers and servers before knowing usage (and guessing capacity prior to deployment, lines 35-38) with paying only for what you consume.",
+      "source": {
+        "locator": "Trade fixed expense for variable expense, lines 20-23",
+        "quote": "Instead of having to invest heavily in data centers and servers\n before you know how you’re going to use them, you can pay only\n when you consume computing resources, and pay only for how much\n you consume.",
+        "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+        "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Definitions, line 647",
+          "quote": "The provider’s computing resources are pooled to serve multiple consumers using a multi-tenant model, with different physical and virtual resources dynamically assigned and reassigned according to consumer demand.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/resource_pooling",
+          "snapshot_digest": "sha256:0318cc367db255e90a3d0a8ae2b657bf0592ac5c4e3156f8ee2360116840a54e"
+        },
+        {
+          "locator": "Definitions, line 647",
+          "quote": "A consumer can unilaterally provision computing capabilities, such as server time and network storage, as needed automatically without requiring human interaction with each service provider.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/on_demand_self_service",
+          "snapshot_digest": "sha256:226a36af60285e7f78c0b867356c6112271f6eb701b3d2d8f194ec11bf3d0e3d"
+        }
+      ],
+      "claim_id": "Z10-020",
+      "rationale": "AWS Six Advantages supports weeks-to-minutes lead-time reduction and physical server racking/stacking/powering overhead, while NIST Resource Pooling and On-demand Self-service support pre-pooled capacity offered via self-service provisioning.",
+      "source": {
+        "locator": "Increase speed and agility; Stop spending money running and maintaining data centers, lines 45-59",
+        "quote": "In a cloud computing environment, new IT resources are only a\n click away, which means that you reduce the time to make those\n resources available to your developers from weeks to just minutes.\n This results in a dramatic increase in agility for the\n organization, since the cost and time it takes to experiment and\n develop is significantly lower.\n \n\n \nStop spending money running and maintaining data\n centers – \n Focus on projects that differentiate your business, not the\n infrastructure. Cloud computing lets you focus on your own\n customers, rather than on the heavy lifting of racking, stacking,\n and powering servers.",
+        "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+        "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-021",
+      "rationale": "The page explicitly labels the block as synthetic dialogue whose actual procurement times vary, and the internal arithmetic holds: 2 + 4 + 1 = 7 weeks (49 days) plus 3 + 1 + 2 = 6 days equals 55 calendar days (or ~8.2 weeks in business days), accurately summarized as about 2 months.",
+      "source": {
+        "locator": "Build Versus Rent, lines 94-105",
+        "quote": "Synthetic dialogue; actual procurement times vary:\n\n```\nCompany: \"We need 10 servers for our new project.\"\nIT department: \"OK. We need to:\n  - Get budget approval (2 weeks)\n  - Order the hardware (4 weeks)\n  - Ship it to our data center (1 week)\n  - Rack and cable it (3 days)\n  - Install the OS (1 day)\n  - Configure networking (2 days)\n  Total: about 2 months.\"",
+        "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+        "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-022",
+      "rationale": "None of the three candidate sources supports on-demand allocation of IP addresses or identities (nor the control-plane framing): EC2 Concepts covers virtual servers, EBS volumes, security-group firewall rules (filtering IP ranges rather than allocating IP addresses), SSH login key pairs (not cloud identities), and related services; NIST On-demand Self-service covers server time and network storage; AWS Six Advantages covers pre-built infrastructure and fast availability.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Increase speed and agility, lines 45-47",
+          "quote": "In a cloud computing environment, new IT resources are only a\n click away, which means that you reduce the time to make those\n resources available to your developers from weeks to just minutes.",
+          "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+          "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+        }
+      ],
+      "claim_id": "Z10-023",
+      "rationale": "In full page context (line 112: \"Synthetic dialogue; availability and provisioning time vary:\"), \"about 2 minutes\" for 10 servers is an illustrative synthetic example directly supported by AWS documentation stating that servers—even hundreds or thousands—can be spun up in minutes.",
+      "source": {
+        "locator": "Introduction, lines 29-31",
+        "quote": "With the cloud, businesses no longer need to plan for and\n procure servers and other IT infrastructure weeks or months in advance. Instead, they can\n instantly spin up hundreds or thousands of servers in minutes and deliver results faster.",
+        "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html",
+        "snapshot_digest": "sha256:156bd3262eff9d8a70d687ca68576718c4fa56a8ff7c9d43d4b5783b27c50699"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-024",
+      "rationale": "The sole candidate (AWS Six Advantages) states that pre-deployment capacity decisions \"often\" end with expensive idle resources or \"dealing with limited capacity\" and that cloud lets you access as much or as little capacity as needed and scale up and down. It does not support strengthening \"often\" to \"usually\", the categorical assertion that too little hardware \"turns a successful launch into an outage\", the ability to \"measure\" usage, or the claim that cloud \"does not remove planning\" (the source instead states \"these problems go away\").",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "Z10-025",
+      "rationale": "AWS confirms fixed pre-deployment capacity risks limited capacity and week-long provisioning, while cloud scales IT capacity in minutes; the claim hedges remaining application limits.",
+      "source": {
+        "locator": "Stop guessing capacity; Increase speed and agility",
+        "quote": "You can access as much or as\n little capacity as you need, and scale up and down as required with only a few minutes’\n notice.\n \n\n \nIncrease speed and agility – \n In a cloud computing environment, new IT resources are only a\n click away, which means that you reduce the time to make those\n resources available to your developers from weeks to just minutes.",
+        "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+        "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Stop spending money running and maintaining data centers",
+          "quote": "heavy lifting of racking, stacking,\n and powering servers.",
+          "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+          "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+        },
+        {
+          "locator": "Virtual machines in Azure",
+          "quote": "without having to buy and maintain the physical hardware that runs it. However, you still need to maintain the virtual machine by performing tasks, such as configuring, patching, and installing the software that runs on it.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-machines/overview",
+          "snapshot_digest": "sha256:5abb364b1ca327dcb076648656e412d1edbd2d560d4c9982bd22cc4c43f1491c"
+        }
+      ],
+      "claim_id": "Z10-026",
+      "rationale": "Sources confirm cloud moves racking, powering, physical/environmental controls, and hardware upkeep to the provider while customers keep VM/OS patching, apps, IAM/data protection, backups/failover, costs, and service selection.",
+      "source": {
+        "locator": "Overview",
+        "quote": "AWS operates, manages and controls the components from the host operating system and virtualization layer down to the physical security of the facilities in which the service operates. The customer assumes responsibility and management of the guest operating system (including updates and security patches), other associated application software",
+        "retrieval_uri": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+        "snapshot_digest": "sha256:ab5b1e0f9b61b34771a405da00e055ac6102afe7408d6b7db2d0c74143935518"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Note",
+          "quote": "It is illustrative guidance and is not intended to convey legal conclusions or to modify or contradict the terms of any agreement between you and Microsoft.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility",
+          "snapshot_digest": "sha256:e771203a3cf5a1450d50904c913eb2d633c36650a0849bf32685ce3b4b230037"
+        },
+        {
+          "locator": "Overview",
+          "quote": "Google believes that the shared responsibility model stops short\nof helping cloud customers achieve better security outcomes. Instead of shared\nresponsibility, we believe in shared fate.",
+          "retrieval_uri": "https://cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate",
+          "snapshot_digest": "sha256:cd7494c236a8ac90b1bc0b2a7c115f823f353307a3be2fe02b5f9e9ab84718f7"
+        }
+      ],
+      "claim_id": "Z10-027",
+      "rationale": "AWS states infrastructure protection vs service-selected customer responsibility verbatim; Azure and Google Cloud publish their own models confirming customers retain accounts, access, data protection, app settings, and must check service terms.",
+      "source": {
+        "locator": "Understanding the AWS Shared Responsibility Model",
+        "quote": "AWS is responsible for protecting the infrastructure that runs all of the services offered in the AWS Cloud. This infrastructure is composed of the hardware, software, networking, and facilities that run AWS Cloud services.\n \n \n \n \n\n \nCustomer responsibility “Security in the Cloud”\n \n\n \n \n \nCustomer responsibility will be determined by the AWS Cloud services that a customer selects.",
+        "retrieval_uri": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+        "snapshot_digest": "sha256:ab5b1e0f9b61b34771a405da00e055ac6102afe7408d6b7db2d0c74143935518"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Responsibilities you always retain",
+          "quote": "Data - You're responsible for your data, including data classification, data protection, encryption decisions, and compliance with data governance requirements.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility",
+          "snapshot_digest": "sha256:e771203a3cf5a1450d50904c913eb2d633c36650a0849bf32685ce3b4b230037"
+        }
+      ],
+      "claim_id": "Z10-028",
+      "rationale": "AWS and Azure models keep data management, access permissions, and service/database configuration on the customer even for S3, DynamoDB, Azure Storage, and Azure SQL Database, supporting both conditional examples.",
+      "source": {
+        "locator": "Customer responsibility Security in the Cloud",
+        "quote": "For abstracted services, such as Amazon S3 and Amazon DynamoDB, AWS operates the infrastructure layer, the operating system, and platforms, and customers access the endpoints to store and retrieve data. Customers are responsible for managing their data (including encryption options), classifying their assets, and using IAM tools to apply the appropriate permissions.",
+        "retrieval_uri": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+        "snapshot_digest": "sha256:ab5b1e0f9b61b34771a405da00e055ac6102afe7408d6b7db2d0c74143935518"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What is Amazon EC2?",
+          "quote": "Amazon Elastic Compute Cloud (Amazon EC2) provides on-demand, scalable computing capacity in the Amazon Web\n Services (AWS) Cloud.",
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
+          "snapshot_digest": "sha256:db0c402db466b58885d6d339864dd444fc726b0bd7aad33386ec2c66f009ee11"
+        },
+        {
+          "locator": "What is Amazon S3?",
+          "quote": "Amazon Simple Storage Service (Amazon S3) is an object storage service",
+          "retrieval_uri": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+          "snapshot_digest": "sha256:beabfdd16607937eea375b51365ca4b620774bc83b647612f0515e7a8170196e"
+        },
+        {
+          "locator": "What is Amazon VPC?",
+          "quote": "Amazon Virtual Private Cloud (Amazon VPC), you can launch AWS resources in a logically isolated virtual \n network",
+          "retrieval_uri": "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html",
+          "snapshot_digest": "sha256:fdb3b8a3d002fabbffc86e413d914e3c69de0fa24f6a18d2d7eedad80ba327e6"
+        },
+        {
+          "locator": "Advantages of Amazon RDS",
+          "quote": "Amazon RDS is a managed database service.",
+          "retrieval_uri": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html",
+          "snapshot_digest": "sha256:3faa30215a1dd5cc5e527c19d3bdbb3d55d95a9621f4688cd81710a185230d44"
+        },
+        {
+          "locator": "Virtual machines in Azure",
+          "quote": "Azure virtual machines (VMs) are one of several types of on-demand, scalable computing resources that Azure offers.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-machines/overview",
+          "snapshot_digest": "sha256:5abb364b1ca327dcb076648656e412d1edbd2d560d4c9982bd22cc4c43f1491c"
+        },
+        {
+          "locator": "What is Azure Blob storage?",
+          "quote": "Azure Blob Storage is Microsoft's object storage solution for the cloud.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-overview",
+          "snapshot_digest": "sha256:2607ef33a7e570d0447893ab78244d62cd37368d56114fb74d80e87debd3cbba"
+        },
+        {
+          "locator": "What is Azure Virtual Network?",
+          "quote": "Azure Virtual Network provides the fundamental building block for your private network in Azure.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-overview",
+          "snapshot_digest": "sha256:89c6ce1a5c30ab6676fe7797e3a92644bd5853720a5cbb7c169ca041e3f6e7fd"
+        },
+        {
+          "locator": "What is Azure SQL Database?",
+          "quote": "Azure SQL Database, a fully managed platform as a service (PaaS) database engine",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview",
+          "snapshot_digest": "sha256:4bd13196adbd9cf53711306f83c640416b32388780ebe981955745dd310c80f9"
+        },
+        {
+          "locator": "Compute Engine instances",
+          "quote": "Compute Engine instance can be either a virtual machine (VM) or bare metal\ninstance that is hosted on Google's infrastructure.",
+          "retrieval_uri": "https://cloud.google.com/compute/docs/instances",
+          "snapshot_digest": "sha256:62cd7730631d9099f1bf76ca1a5b93b9b2cb10ece258144a5493a31d232f660c"
+        },
+        {
+          "locator": "How Cloud Storage works",
+          "quote": "Cloud Storage is a scalable and managed storage service offered by\nGoogle Cloud that lets you store data as objects in containers called\nbuckets.",
+          "retrieval_uri": "https://cloud.google.com/storage/docs/introduction",
+          "snapshot_digest": "sha256:e8a5cf2d232c178c0990606a21ae962af42888b35a604ed1b2569fce29629791"
+        },
+        {
+          "locator": "VPC overview",
+          "quote": "Virtual Private Cloud (VPC) provides networking functionality to\nCompute Engine virtual machine (VM) instances",
+          "retrieval_uri": "https://cloud.google.com/vpc/docs/overview",
+          "snapshot_digest": "sha256:593d935f31b586f98ec2bf12ebf31be5e64a492b0c2747dfdc4fde0229cfd759"
+        },
+        {
+          "locator": "Cloud SQL overview",
+          "quote": "Cloud SQL is a fully managed relational database service for MySQL,\nPostgreSQL, and SQL Server.",
+          "retrieval_uri": "https://cloud.google.com/sql/docs/introduction",
+          "snapshot_digest": "sha256:789a5c1041c518aef31a67a1c7e6fbca1ec4a205df4a7c9e2df8bcb339c7f0e7"
+        }
+      ],
+      "claim_id": "Z10-029",
+      "rationale": "Provider docs confirm AWS, Azure, and Google Cloud each offer compute, object storage, networking, and managed database services under different names and interfaces; lines 190-192 confirm the dated snapshot anchor.",
+      "source": {
+        "locator": "Lines 190-192",
+        "quote": "### Provider snapshot (as of December 2026)\n\n> **Snapshot as of 2026-12. Product names and free offers change; check the provider's current documentation before relying on any cell.**",
+        "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+        "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview",
+          "quote": "Kubernetes is a portable, extensible, open source platform for managing containerized workloads and services",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+          "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+        },
+        {
+          "locator": "Introduction",
+          "quote": "This API object captures the details of the implementation of the storage, be that\nNFS, iSCSI, or a cloud-provider-specific storage system.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
+          "snapshot_digest": "sha256:da8d7d07309d2d63e1f698fa5b10d8199d13ec6a99dab0490a0841d1a29c0819"
+        }
+      ],
+      "claim_id": "Z10-030",
+      "rationale": "Kubernetes docs confirm a portable container platform that still relies on cloud-provider-specific integrations for managed load balancers (cloud-controller-manager) and storage (PV plugins).",
+      "source": {
+        "locator": "Service controller",
+        "quote": "Services integrate with cloud\ninfrastructure components such as managed load balancers, IP addresses, network\npacket filtering, and target health checking. The service controller interacts with your\ncloud provider's APIs to set up load balancers",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/cloud-controller/",
+        "snapshot_digest": "sha256:5d6c7eb9fa802f6a132c0b6b355c0de9ef086f924b10506a257adf0181085572"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Virtual machines in Azure",
+          "quote": "Azure virtual machines offer a quick and easy way to create a computer with specific configurations required to code and test an application.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-machines/overview",
+          "snapshot_digest": "sha256:5abb364b1ca327dcb076648656e412d1edbd2d560d4c9982bd22cc4c43f1491c"
+        },
+        {
+          "locator": "Amazon S3 REST API",
+          "quote": "The REST API is an HTTP interface\n to Amazon S3. With the REST API, you use standard HTTP requests to create, fetch, and\n delete buckets and objects.",
+          "retrieval_uri": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+          "snapshot_digest": "sha256:beabfdd16607937eea375b51365ca4b620774bc83b647612f0515e7a8170196e"
+        }
+      ],
+      "claim_id": "Z10-031",
+      "rationale": "EC2 and Azure VM docs confirm a VM is a virtual computer with CPU, memory, storage, NIC, OS, and running software; S3 confirms object storage is accessed via HTTP REST API requests rather than a local filesystem.",
+      "source": {
+        "locator": "What is Amazon EC2?",
+        "quote": "An EC2 instance is a virtual server in the AWS Cloud. When you launch an EC2 instance,\n the instance type that you specify determines the hardware available to your instance. \n Each instance type offers a different balance of compute, memory, network, and storage \n resources.",
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
+        "snapshot_digest": "sha256:db0c402db466b58885d6d339864dd444fc726b0bd7aad33386ec2c66f009ee11"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Instance types",
+          "quote": "Various configurations of CPU, memory, storage, networking capacity, and\n graphics hardware for your instances.",
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
+          "snapshot_digest": "sha256:db0c402db466b58885d6d339864dd444fc726b0bd7aad33386ec2c66f009ee11"
+        }
+      ],
+      "claim_id": "Z10-032",
+      "rationale": "EC2 and Azure VM docs confirm compute provides rented on-demand capacity with selectable types/sizes (CPU, memory, storage, networking, graphics/GPU), SSH/web/automation use, and provider-managed hardware while users maintain the VM unless choosing a more managed service.",
+      "source": {
+        "locator": "Virtual machines in Azure",
+        "quote": "An Azure virtual machine gives you the flexibility of virtualization without having to buy and maintain the physical hardware that runs it. However, you still need to maintain the virtual machine by performing tasks, such as configuring, patching, and installing the software that runs on it.",
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-machines/overview",
+        "snapshot_digest": "sha256:5abb364b1ca327dcb076648656e412d1edbd2d560d4c9982bd22cc4c43f1491c"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "About Blob Storage",
+          "quote": "Serving images or documents directly to a browser.\n\nStoring files for distributed access.\n\nStreaming video and audio.\n\nWriting to log files.\n\nStoring data for backup and restore, disaster recovery, and archiving.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-overview",
+          "snapshot_digest": "sha256:2607ef33a7e570d0447893ab78244d62cd37368d56114fb74d80e87debd3cbba"
+        },
+        {
+          "locator": "Access management and security",
+          "quote": "Amazon S3 provides features for auditing and managing access to your buckets and\n objects. By default, S3 buckets and the objects in them are private.",
+          "retrieval_uri": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+          "snapshot_digest": "sha256:beabfdd16607937eea375b51365ca4b620774bc83b647612f0515e7a8170196e"
+        },
+        {
+          "locator": "Amazon S3 Pricing",
+          "quote": "Amazon S3 cost components are storage pricing, request and data retrieval pricing, data transfer and transfer acceleration pricing",
+          "retrieval_uri": "https://aws.amazon.com/s3/pricing/",
+          "snapshot_digest": "sha256:2fa18c174db5930c0a5afe2069f3a94b0b1e806f74f814438616840ebb6b6c31"
+        }
+      ],
+      "claim_id": "Z10-033",
+      "rationale": "Sources confirm object storage use cases (images, backups, logs, static sites, files/exports), durability, API access, separation from one server, named objects in buckets/containers with access rules, storage/request/transfer billing, and block/file storage alternatives.",
+      "source": {
+        "locator": "Cloud Storage overview",
+        "quote": "Cloud Storage lets you store, manage, and retrieve unstructured data with\nhigh durability and global availability.",
+        "retrieval_uri": "https://cloud.google.com/storage/docs/introduction",
+        "snapshot_digest": "sha256:e8a5cf2d232c178c0990606a21ae962af42888b35a604ed1b2569fce29629791"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-034",
+      "rationale": "Amazon S3 Pricing lists storage pricing, request and data retrieval pricing, and data transfer pricing as separate cost components.",
+      "source": {
+        "locator": "Amazon S3 Pricing",
+        "quote": "Amazon S3 cost components are storage pricing, request and data retrieval pricing, data transfer and transfer acceleration pricing",
+        "retrieval_uri": "https://aws.amazon.com/s3/pricing/",
+        "snapshot_digest": "sha256:2fa18c174db5930c0a5afe2069f3a94b0b1e806f74f814438616840ebb6b6c31"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What is Amazon VPC?",
+          "quote": "Amazon Virtual Private Cloud (Amazon VPC), you can launch AWS resources in a logically isolated virtual \n network that you've defined.",
+          "retrieval_uri": "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html",
+          "snapshot_digest": "sha256:fdb3b8a3d002fabbffc86e413d914e3c69de0fa24f6a18d2d7eedad80ba327e6"
+        },
+        {
+          "locator": "Filter network traffic",
+          "quote": "These rules enable you to filter traffic to and from resources by source and destination IP address, port, and protocol.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-overview",
+          "snapshot_digest": "sha256:89c6ce1a5c30ab6676fe7797e3a92644bd5853720a5cbb7c169ca041e3f6e7fd"
+        },
+        {
+          "locator": "Line 71",
+          "quote": "A **firewall** is a device or program that controls network traffic between hosts or networks. Describe the path in pieces and use terminal checks to investigate addressing, DNS, ports, firewall behavior, or an application response.",
+          "retrieval_uri": "git-object://d2c9a3753e5da79858c3f3015dad21c84ad8ff82",
+          "snapshot_digest": "sha256:c4f72711661657c7e5e3a8418923890b42bfb4cc7a464903d76a8207a5237c55"
+        }
+      ],
+      "claim_id": "Z10-035",
+      "rationale": "AWS VPC, Azure Virtual Network, and GCP VPC docs confirm virtual networks govern private traffic, internet exposure, port/firewall filtering, and load-balancer routing under varying terms; Module 0.7 confirms addresses, routes, ports, and firewall rules appeared earlier.",
+      "source": {
+        "locator": "Firewall rules",
+        "quote": "Firewall rules let you control which packets are allowed\nto travel to which destinations. Every VPC network has two\nimplied firewall rules that block\nall incoming connections and allow all outgoing connections.",
+        "retrieval_uri": "https://cloud.google.com/vpc/docs/overview",
+        "snapshot_digest": "sha256:593d935f31b586f98ec2bf12ebf31be5e64a492b0c2747dfdc4fde0229cfd759"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What is Azure SQL Database?",
+          "quote": "Azure SQL Database, a fully managed platform as a service (PaaS) database engine that handles most of the database management functions such as upgrading, patching, backups, and monitoring without user involvement.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview",
+          "snapshot_digest": "sha256:4bd13196adbd9cf53711306f83c640416b32388780ebe981955745dd310c80f9"
+        },
+        {
+          "locator": "Cloud SQL pricing",
+          "quote": "Cloud SQL pricing varies with your configuration settings, and depends on:\n\nHow much storage you provision, in GiB per month",
+          "retrieval_uri": "https://cloud.google.com/sql/docs/introduction",
+          "snapshot_digest": "sha256:789a5c1041c518aef31a67a1c7e6fbca1ec4a205df4a7c9e2df8bcb339c7f0e7"
+        }
+      ],
+      "claim_id": "Z10-036",
+      "rationale": "AWS RDS (including EC2 vs RDS comparison), Azure SQL Database (patching/backups/monitoring, configured retention, Entra access, budget controls), and Cloud SQL (managed ops plus user settings, authorization, and config-driven cost) support the full claim.",
+      "source": {
+        "locator": "Advantages of Amazon RDS",
+        "quote": "Amazon RDS manages backups, software patching, automatic failure detection, and\n recovery.",
+        "retrieval_uri": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html",
+        "snapshot_digest": "sha256:3faa30215a1dd5cc5e527c19d3bdbb3d55d95a9621f4688cd81710a185230d44"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Virtual machines in Azure",
+          "quote": "Azure virtual machines (VMs) are one of several types of on-demand, scalable computing resources that Azure offers.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-machines/overview",
+          "snapshot_digest": "sha256:5abb364b1ca327dcb076648656e412d1edbd2d560d4c9982bd22cc4c43f1491c"
+        },
+        {
+          "locator": "Compute Engine instances",
+          "quote": "A\nCompute Engine instance can be either a virtual machine (VM) or bare metal\ninstance that is hosted on Google's infrastructure.",
+          "retrieval_uri": "https://cloud.google.com/compute/docs/instances",
+          "snapshot_digest": "sha256:62cd7730631d9099f1bf76ca1a5b93b9b2cb10ece258144a5493a31d232f660c"
+        }
+      ],
+      "claim_id": "Z10-037",
+      "rationale": "Each candidate identifies its provider's virtual machine compute service: Amazon EC2 (AWS), Azure Virtual Machines (Microsoft Azure), and Compute Engine (Google Cloud).",
+      "source": {
+        "locator": "What is Amazon EC2?",
+        "quote": "Amazon Elastic Compute Cloud (Amazon EC2) provides on-demand, scalable computing capacity in the Amazon Web\n Services (AWS) Cloud. Using Amazon EC2 reduces hardware costs so you can develop and deploy\n applications faster. You can use Amazon EC2 to launch as many or as few virtual servers as you\n need",
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
+        "snapshot_digest": "sha256:db0c402db466b58885d6d339864dd444fc726b0bd7aad33386ec2c66f009ee11"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What is Azure Blob storage?",
+          "quote": "Azure Blob Storage is Microsoft's object storage solution for the cloud.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-overview",
+          "snapshot_digest": "sha256:2607ef33a7e570d0447893ab78244d62cd37368d56114fb74d80e87debd3cbba"
+        },
+        {
+          "locator": "How Cloud Storage works",
+          "quote": "Cloud Storage is a scalable and managed storage service offered by\nGoogle Cloud that lets you store data as objects in containers called\nbuckets.",
+          "retrieval_uri": "https://cloud.google.com/storage/docs/introduction",
+          "snapshot_digest": "sha256:e8a5cf2d232c178c0990606a21ae962af42888b35a604ed1b2569fce29629791"
+        }
+      ],
+      "claim_id": "Z10-038",
+      "rationale": "Each candidate identifies its provider's cloud object storage service: Amazon S3, Azure Blob Storage, and Google Cloud Storage.",
+      "source": {
+        "locator": "What is Amazon S3?",
+        "quote": "Amazon Simple Storage Service (Amazon S3) is an object storage service that offers industry-leading scalability,\n data availability, security, and performance.",
+        "retrieval_uri": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+        "snapshot_digest": "sha256:beabfdd16607937eea375b51365ca4b620774bc83b647612f0515e7a8170196e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What is Azure Virtual Network?",
+          "quote": "Azure Virtual Network provides the fundamental building block for your private network in Azure.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-overview",
+          "snapshot_digest": "sha256:89c6ce1a5c30ab6676fe7797e3a92644bd5853720a5cbb7c169ca041e3f6e7fd"
+        },
+        {
+          "locator": "VPC networks",
+          "quote": "You can think of a VPC network the same way you'd think of a\nphysical network, except that it is virtualized within Google Cloud.",
+          "retrieval_uri": "https://cloud.google.com/vpc/docs/overview",
+          "snapshot_digest": "sha256:593d935f31b586f98ec2bf12ebf31be5e64a492b0c2747dfdc4fde0229cfd759"
+        }
+      ],
+      "claim_id": "Z10-039",
+      "rationale": "Each candidate defines its provider's virtual network service: Amazon VPC, Azure Virtual Network, and Google Cloud Virtual Private Cloud (VPC).",
+      "source": {
+        "locator": "What is Amazon VPC?",
+        "quote": "With Amazon Virtual Private Cloud (Amazon VPC), you can launch AWS resources in a logically isolated virtual \n network that you've defined.",
+        "retrieval_uri": "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html",
+        "snapshot_digest": "sha256:fdb3b8a3d002fabbffc86e413d914e3c69de0fa24f6a18d2d7eedad80ba327e6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What is Azure SQL Database?",
+          "quote": "This article provides an overview of Azure SQL Database, a fully managed platform as a service (PaaS) database engine that handles most of the database management functions such as upgrading, patching, backups, and monitoring without user involvement.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview",
+          "snapshot_digest": "sha256:4bd13196adbd9cf53711306f83c640416b32388780ebe981955745dd310c80f9"
+        },
+        {
+          "locator": "Cloud SQL overview",
+          "quote": "Cloud SQL is a fully managed relational database service for MySQL,\nPostgreSQL, and SQL Server.",
+          "retrieval_uri": "https://cloud.google.com/sql/docs/introduction",
+          "snapshot_digest": "sha256:789a5c1041c518aef31a67a1c7e6fbca1ec4a205df4a7c9e2df8bcb339c7f0e7"
+        }
+      ],
+      "claim_id": "Z10-040",
+      "rationale": "Each candidate describes its provider's managed relational database service: Amazon RDS, Azure SQL Database (fully managed PaaS database engine supporting relational data), and Google Cloud SQL.",
+      "source": {
+        "locator": "What is Amazon Relational Database Service (Amazon RDS)?",
+        "quote": "Amazon Relational Database Service (Amazon RDS) is a web service that makes it easier to set up, operate, and scale a\n relational database in the AWS Cloud. It provides cost-efficient, resizable capacity for an\n industry-standard relational database and manages common database administration tasks.",
+        "retrieval_uri": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html",
+        "snapshot_digest": "sha256:3faa30215a1dd5cc5e527c19d3bdbb3d55d95a9621f4688cd81710a185230d44"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Power states and billing",
+          "quote": "Stopped\nThe virtual machine is allocated on a host but not running. Also called PoweredOff state or Stopped (Allocated). This state can be result of invoking the PowerOff API operation or invoking shutdown from within the guest OS. The Stopped state might also be observed briefly during VM creation or while starting a VM from Stopped (Deallocated) state.\nBilled\n\nDeallocating\nThis state is transitional between Running and Deallocated.\nNot billed*\n\nDeallocated\nThe virtual machine has released the lease on the underlying hardware. If the machine is powered off it is shown as Stopped (Deallocated). If it has entered hibernation it is shown as Hibernated (Deallocated)\nNot billed*\n\n* Some Azure resources, such as Disks and Networking continue to incur charges.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-machines/states-billing",
+          "snapshot_digest": "sha256:07554da577b34c2a713cb9ea79294c8a35c5d67c17a63d551f05f3b8b98b16bb"
+        },
+        {
+          "locator": "Stop or restart a Compute Engine instance",
+          "quote": "Caution: After a stop operation completes, you continue to incur charges for any\ndisks, disk snapshots, or external IP addresses that remain attached to a\ncompute instance.",
+          "retrieval_uri": "https://docs.cloud.google.com/compute/docs/instances/stop-start-instance",
+          "snapshot_digest": "sha256:bd3a064e40f7b062742e65e81bd4bbdae1bb2088ebeeae0d08b63418e0900324"
+        }
+      ],
+      "claim_id": "Z10-041",
+      "rationale": "AWS confirms stopped EC2 instances still incur charges for EBS storage volumes and (under Resources that persist) associated Elastic IP addresses; Azure confirms Stopped (Allocated) is billed while Deallocated is not billed except Disks and Networking; Google Cloud confirms attached disks, disk snapshots, and external IP addresses continue to incur charges.",
+      "source": {
+        "locator": "Costs related to instance stop and start (also Resources that persist)",
+        "quote": "You are not charged for usage or data\n transfer fees for a stopped instance. Charges are incurred to store Amazon EBS storage\n volumes.",
+        "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
+        "snapshot_digest": "sha256:011803e24ef5df2ab42b91dd890067663ac38aa4d3e2443e2516f2ba2d5fd411"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Create services included with Azure free account",
+          "quote": "During the first 30 days after you've created an Azure free account, you have $200 credit in your billing currency to use on any service, except for third-party Marketplace purchases. You can experiment with different tiers and types of Azure services using the free credit to try out Azure. If you use services or Azure resources that aren’t free during that time, charges are deducted against your credit.\n\nIf you don’t use all of your credit by the end of the first 30 days, it's lost. After the first 30 days and up to 12 months after sign-up, you can only use a limited quantity of some services—not all Azure services are free. If you upgrade before 30 days and have remaining credit, you can use the rest of your credit with a pay-as-you-go subscription for the remaining days. For example, if you sign up for the free account on November 1 and upgrade on November 5, you have until November 30 to use your credit in the new pay-as-you-go subscription.\n\nYour Azure free account includes a specified quantity of free services for 12 months and a set of services that are always free.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/create-free-services",
+          "snapshot_digest": "sha256:8d540fdef8d3c742faa3ac5b3ed0a6cd915e2e40dca90691d277c7b4f2ec2182"
+        },
+        {
+          "locator": "If you aren't yet a Google Cloud customer",
+          "quote": "The Free Trial gets you a $300 Welcome credit to\nspend over 90 days on\n\nvarious Google Cloud products and you\nwon't be billed. During the Free Trial, you also get access to the\nGoogle Cloud Free Tier,\nwhich gives you free usage of select products up to specified monthly limits,",
+          "retrieval_uri": "https://docs.cloud.google.com/free/docs/free-cloud-features",
+          "snapshot_digest": "sha256:e622647c14dbe848c5328a0225fa0696a448009dbde186424d73641e4e51097d"
+        }
+      ],
+      "claim_id": "Z10-042",
+      "rationale": "All three cells match the frozen docs: AWS USD $100 initial credit plus up to $100 for activities, Free plan ending at six months or credit exhaustion, and over 30 always-free services; Azure $200 billing-currency credit for 30 days (lost if unused), limited 12-month services, and always-free services; Google Cloud $300 Welcome credit over 90 days plus Free Tier monthly limits.",
+      "source": {
+        "locator": "Explore AWS services with AWS Free Tier",
+        "quote": "If you are new to AWS, you receive USD $100 in\n credits after you create an account, regardless of your account plan. You can also earn up\n to an additional USD $100 in credits by completing activities. For more information about\n earning additional credits, see Earning additional credits. In addition, you have access to over 30\n always free AWS services that offer monthly free usage limits.\nThe Free account plan is ideal for customers experimenting with\n AWS services and building proof of concepts at no cost for up to six months. You will not\n incur any charges during this period until you upgrade to a paid account plan. Your free\n account plan ends after six months or when your credits are fully used - whichever occurs\n first.",
+        "retrieval_uri": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html",
+        "snapshot_digest": "sha256:83392ef07c82d399722077955a0adbc3e194aea0405eb5cc00867eb755465589"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-044",
+      "rationale": "AWS IAM and Microsoft Entra confirm that IAM controls authentication and resource authorization for human users and some non-human workloads (applications, services, containers, GitHub Actions automation), but neither candidate mentions virtual machines or Kubernetes components needing cloud IAM permissions.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Metrics",
+          "quote": "A metric is a measurement of a service captured at runtime.",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+          "snapshot_digest": "sha256:748bbdc4acae417677a60abb90f0e0169868c681119f9e50e30bfa10030f6123"
+        }
+      ],
+      "claim_id": "Z10-045",
+      "rationale": "OpenTelemetry Observability primer confirms systems emit logs, metrics, and traces, defines a log as a timestamped message from services or components, and defines a trace as recording one request's path through multiple services; OpenTelemetry Metrics defines a metric as a measurement of a service captured at runtime.",
+      "source": {
+        "locator": "Observability primer: Logs (also What is Observability? and Distributed traces)",
+        "quote": "A log is a timestamped message emitted by services or other components.",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/observability-primer/",
+        "snapshot_digest": "sha256:5d4967229a9868dc5aa5cddd84e73ea0e9d6a9e6c529aedd75b586bfe05cbe19"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "On-Demand Pricing (also Data Transfer)",
+          "quote": "Pricing is per instance-hour consumed for each instance, from the time an instance is launched until it is terminated or stopped.",
+          "retrieval_uri": "https://aws.amazon.com/ec2/pricing/on-demand/",
+          "snapshot_digest": "sha256:864ea5151a3a34b67926c5a3c277636785f683059730946bf8f0ee92282d2ccc"
+        },
+        {
+          "locator": "Costs related to instance stop and start",
+          "quote": "Charges are incurred to store Amazon EBS storage\n volumes.",
+          "retrieval_uri": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
+          "snapshot_digest": "sha256:011803e24ef5df2ab42b91dd890067663ac38aa4d3e2443e2516f2ba2d5fd411"
+        },
+        {
+          "locator": "Amazon S3 Pricing; Storage pricing",
+          "quote": "Amazon S3 cost components are storage pricing, request and data retrieval pricing, data transfer and transfer acceleration pricing",
+          "retrieval_uri": "https://aws.amazon.com/s3/pricing/",
+          "snapshot_digest": "sha256:2fa18c174db5930c0a5afe2069f3a94b0b1e806f74f814438616840ebb6b6c31"
+        }
+      ],
+      "claim_id": "Z10-046",
+      "rationale": "The AWS whitepaper confirms variable pay-as-you-go capacity instead of upfront investment, fast scaling, and cheaper experimentation; EC2 On-Demand, EC2 stop/start, and S3 pricing confirm ongoing charges for running instances, retained EBS disks, stored bucket objects, and data transfer.",
+      "source": {
+        "locator": "Six advantages of cloud computing (also Stop guessing capacity; Increase speed and agility)",
+        "quote": "Trade fixed expense for variable expense – \n Instead of having to invest heavily in data centers and servers\n before you know how you’re going to use them, you can pay only\n when you consume computing resources, and pay only for how much\n you consume.",
+        "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+        "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-047",
+      "rationale": "All three hypothetical calculations from the stated $0.01/hour rate in the committed page are exact: 0.01 * 24 * 30 = $7.20, 0.01 * 8 * 22 = $1.76, and 0.01 * 100 * 2 = $2.00.",
+      "source": {
+        "locator": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md lines 242-249",
+        "quote": "  Assume a fictional server rate of $0.01/hour\n  Running it 24/7 for a month: $0.01 x 24 x 30 = $7.20\n\n  Need it only 8 hours a day for testing?\n  $0.01 x 8 x 22 workdays = $1.76/month\n\n  Need 100 servers for 2 hours for a big processing job?\n  $0.01 x 100 x 2 = $2.00",
+        "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+        "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-048",
+      "rationale": "EC2 pricing, EC2 stop/start, and Google Cloud CUD docs support varying/changing rates and billing units, storage and outbound transfer charges, post-stop charges, and committed-use discounts for steady usage, but none of the four candidates supports that steady demand may favor owned infrastructure depending on the full cost.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Kubernetes Self-Healing",
+          "quote": "It automatically replaces failed containers, reschedules workloads when nodes become unavailable, and ensures that the desired state of the system is maintained.\nSelf-Healing capabilities\n\nContainer-level restarts: If a container inside a Pod fails, Kubernetes restarts it based on the restartPolicy.\n\nReplica replacement: If a Pod in a Deployment or StatefulSet fails, Kubernetes creates a replacement Pod to maintain the specified number of replicas.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+          "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+        },
+        {
+          "locator": "Node provisioning (also Node constraints imposed by autoscaler configuration)",
+          "quote": "Autoscalers provision the Nodes by creating and deleting cloud provider resources backing them. Most\ncommonly, the resources backing the Nodes are Virtual Machines.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/",
+          "snapshot_digest": "sha256:0e2eb7df8b73aed5d305c853b4a1a71d1345bc56fc57f4ac6ae25c1847565a94"
+        },
+        {
+          "locator": "Cloud controller manager functions: Service controller",
+          "quote": "Services integrate with cloud\ninfrastructure components such as managed load balancers, IP addresses, network\npacket filtering, and target health checking. The service controller interacts with your\ncloud provider's APIs to set up load balancers and other infrastructure components\nwhen you declare a Service resource that requires them.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/cloud-controller/",
+          "snapshot_digest": "sha256:5d6c7eb9fa802f6a132c0b6b355c0de9ef086f924b10506a257adf0181085572"
+        },
+        {
+          "locator": "Provisioning: Dynamic (also Introduction)",
+          "quote": "When none of the static PVs the administrator created match a user's PersistentVolumeClaim,\nthe cluster may try to dynamically provision a volume specially for the PVC.\nThis provisioning is based on StorageClasses: the PVC must request a\nstorage class and\nthe administrator must have created and configured that class for dynamic\nprovisioning to occur.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
+          "snapshot_digest": "sha256:da8d7d07309d2d63e1f698fa5b10d8199d13ec6a99dab0490a0841d1a29c0819"
+        }
+      ],
+      "claim_id": "Z10-049",
+      "rationale": "Kubernetes Overview and Self-Healing confirm exposing services, mounting storage, running multiple replicas, and replacing failed workloads; Node Autoscaling, Cloud Controller Manager, and Persistent Volumes confirm automatic node provisioning and creating cloud load balancers or storage volumes depend on provider integrations and cluster configuration.",
+      "source": {
+        "locator": "Why you need Kubernetes and what it can do",
+        "quote": "Service discovery and load balancing\nKubernetes can expose a container using a DNS name or its own IP address.\nIf traffic to a container is high, Kubernetes is able to load balance and distribute\nthe network traffic so that the deployment is stable.\nStorage orchestration\nKubernetes allows you to automatically mount a storage system of your choice, such as\nlocal storage, public cloud providers, and more.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+        "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-050",
+      "rationale": "Frozen AWS EC2 On-Demand and S3 pricing pages support storage classes, data-transfer paths, and instance-hour/request charges, but neither supports logging volume, retry behavior, or scaling thresholds as cost levers.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "Z10-051",
+      "rationale": "PersistentVolumes docs confirm that deleting a PVC either keeps the PV and external storage asset under Retain or removes both under Delete (for supporting plugins).",
+      "source": {
+        "locator": "Reclaiming (Retain and Delete), lines 132-146",
+        "quote": "The Retain reclaim policy allows for manual reclamation of the resource.\nWhen the PersistentVolumeClaim is deleted, the PersistentVolume still exists\nand the volume is considered \"released\". But it is not yet available for\nanother claim because the previous claimant's data remains on the volume.\nAn administrator can manually reclaim the volume with the following steps.\nDelete the PersistentVolume. The associated storage asset in external infrastructure\nstill exists after the PV is deleted.\nManually clean up the data on the associated storage asset accordingly.\nManually delete the associated storage asset.\nIf you want to reuse the same storage asset, create a new PersistentVolume with\nthe same storage asset definition.\nDelete\nFor volume plugins that support the Delete reclaim policy, deletion removes\nboth the PersistentVolume object from Kubernetes, as well as the associated\nstorage asset in the external infrastructure. Volumes that were dynamically provisioned",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
+        "snapshot_digest": "sha256:da8d7d07309d2d63e1f698fa5b10d8199d13ec6a99dab0490a0841d1a29c0819"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Failed Deployment, lines 657-665",
+          "quote": "Failed Deployment\nYour Deployment may get stuck trying to deploy its newest ReplicaSet without ever completing. This can occur\ndue to some of the following factors:\nInsufficient quota\nReadiness probe failures\nImage pull errors\nInsufficient permissions\nLimit ranges\nApplication runtime misconfiguration",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+        },
+        {
+          "locator": "Self-Healing Considerations, lines 29-31",
+          "quote": "Storage Failures: If a persistent volume becomes unavailable, recovery steps may be required.\n\nApplication Errors: Kubernetes can restart containers, but underlying application issues must be addressed separately.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+          "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+        }
+      ],
+      "claim_id": "Z10-052",
+      "rationale": "Overview, Deployment, and Self-Healing docs support managing containerized apps across nodes with scaling, rolling updates, and failure recovery, while showing rollouts and healing depend on quota, configuration, storage recovery, and application fixes rather than preventing downtime automatically.",
+      "source": {
+        "locator": "Why you need Kubernetes, lines 18-20",
+        "quote": "That's how Kubernetes comes to the rescue! Kubernetes provides you with a framework\nto run distributed systems resiliently. It takes care of scaling and failover for\nyour application, provides deployment patterns, and more. For example: Kubernetes",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+        "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "The Kitchen Model, line 40",
+          "quote": "Imagine a restaurant kitchen with a manager, a chef, counter space, and a pantry. These stand for a computer's coordination, processing, temporary workspace, and long-term storage.",
+          "retrieval_uri": "git-object://e94ddf8a3355e196ca9ce267d75296087e3a1fa2",
+          "snapshot_digest": "sha256:0f2a87e49cf1fbab45b5907dc5016057dd9a26084323fbcb77603e210b62d4e8"
+        },
+        {
+          "locator": "Frontmatter title, line 2",
+          "quote": "title: \"Module 0.3: First Terminal Commands\"",
+          "retrieval_uri": "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+          "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3"
+        },
+        {
+          "locator": "What You'll Be Able to Do, line 21",
+          "quote": "- **Implement and verify** a simple Bash script that combines multiple commands into one repeatable file.",
+          "retrieval_uri": "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
+          "snapshot_digest": "sha256:03ce7a8673c8144a0043bf24e08e72c3e0b6431657605fd1b035a99b18e62dac"
+        },
+        {
+          "locator": "What You'll Be Able to Do, line 27",
+          "quote": "- **Implement** a basic SSH connection using the correct `username@host` syntax, optional port selection, and a deliberate disconnect.",
+          "retrieval_uri": "git-object://b26f3afd23ce4c6e58988cb038aabc20ddfa6ff2",
+          "snapshot_digest": "sha256:abbe25925d4adbdc5e665475db39bafb0ba2296886e2208f79039a7994788b56"
+        },
+        {
+          "locator": "What You'll Be Able to Do, line 24",
+          "quote": "After this module, you will be able to install useful command-line tools, choose the right package-management workflow for your operating system, and inspect what a package brings onto your machine before you trust it in daily engineering work.",
+          "retrieval_uri": "git-object://46f4f922886127b039ebea079050d7c582b1ad5d",
+          "snapshot_digest": "sha256:cbf5eaec850273bcf127efb58ea4e86974213542f6a7ad972b3cb7b5c88574ac"
+        },
+        {
+          "locator": "The Cloud Is Rented Infrastructure, line 49",
+          "quote": "If you rent a commercial kitchen, you give up some control, but you can start faster, use shared facilities, and pay in a way that follows actual usage.",
+          "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+          "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+        }
+      ],
+      "claim_id": "Z10-053",
+      "rationale": "Each Zero to Terminal module confirms its recap scope (kitchen computer model, terminal commands, Bash scripts, SSH to remote servers, software/packages, and rented cloud kitchens earlier in Module 0.10), and Kubernetes Overview supports coordinating containerized tasks on a cluster of nodes.",
+      "source": {
+        "locator": "Automatic bin packing, lines 36-38",
+        "quote": "You provide Kubernetes with a cluster of nodes that it can use to run containerized tasks.\nYou tell Kubernetes how much CPU and memory (RAM) each container needs. Kubernetes can fit\ncontainers onto your nodes to make the best use of your resources.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+        "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Introduction, line 90",
+          "quote": "Initially created by Google engineers in 2014, it became the Cloud Native Computing Foundation’s first hosted project in March 2016.",
+          "retrieval_uri": "https://www.cncf.io/reports/kubernetes-project-journey-report/",
+          "snapshot_digest": "sha256:0b223c2b8c1830871cb85ac087c79fcd7365c2e25eb21f9ed74d58d563edcc99"
+        },
+        {
+          "locator": "Production worker nodes, line 148",
+          "quote": "Configure nodes: Nodes can be physical or virtual machines.",
+          "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/",
+          "snapshot_digest": "sha256:6632636ed39ebf56ba046b6112f6ba414b4625ac5a4fc0c130b2c532e71ff18e"
+        }
+      ],
+      "claim_id": "Z10-054",
+      "rationale": "Overview confirms K8s (eight letters between K and s), open-source declarative container platform, and Google open-sourcing it in 2014 from production-scale experience; CNCF report confirms it became CNCF's first hosted project in 2016; Production Environment confirms physical or virtual nodes on premises or in a cloud.",
+      "source": {
+        "locator": "Overview, lines 6-12",
+        "quote": "Kubernetes is a portable, extensible, open source platform for managing containerized workloads and services that facilitate both declarative configuration and automation. It has a large, rapidly growing ecosystem. Kubernetes services, support, and tools are widely available.\nThis page is an overview of Kubernetes.\nThe name Kubernetes originates from Greek, meaning helmsman or pilot. K8s as an abbreviation\nresults from counting the eight letters between the \"K\" and the \"s\". Google open sourced the\nKubernetes project in 2014. Kubernetes combines\nover 15 years of Google's experience running\nproduction workloads at scale with best-of-breed ideas and practices from the community.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+        "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Deployments, line 11",
+          "quote": "You describe a desired state in a Deployment, and the Deployment Controller changes the actual state to the desired state at a controlled rate.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+        },
+        {
+          "locator": "Kubernetes Self-Healing, line 8",
+          "quote": "It automatically replaces failed containers, reschedules workloads when nodes become unavailable, and ensures that the desired state of the system is maintained.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+          "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+        },
+        {
+          "locator": "kube-scheduler, lines 38-41",
+          "quote": "Factors that need to be taken into account for scheduling decisions include\nindividual and collective resource requirements, hardware / software /\npolicy constraints, affinity and anti-affinity specifications, data\nlocality, inter-workload interference, and so on.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "Z10-055",
+      "rationale": "Controllers watch state and reconcile toward desired state; Deployments declare desired replicas; Self-Healing reschedules workloads when nodes become unavailable; kube-scheduler places Pods subject to resource and policy constraints.",
+      "source": {
+        "locator": "Controllers, lines 13-17",
+        "quote": "In Kubernetes, controllers are control loops that watch the state of your\ncluster, then make or request\nchanges where needed.\nEach controller tries to move the current cluster state closer to the desired\nstate.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/controller/",
+        "snapshot_digest": "sha256:8d1a402125c2e2e0af979680ff834edb06faba303030fb99a6221de329cf43ef"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "kube-scheduler, lines 31-33",
+          "quote": "In a cluster, Nodes that meet the scheduling requirements for a Pod\nare called feasible nodes. If none of the nodes are suitable, the pod\nremains unscheduled until the scheduler is able to place it.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "Z10-056",
+      "rationale": "Framed as synthetic dialogue, its behavioral premise—rescheduling a replacement onto an available feasible node when a node goes down—is supported by the Self-Healing and kube-scheduler docs.",
+      "source": {
+        "locator": "Kubernetes Self-Healing, line 8",
+        "quote": "It automatically replaces failed containers, reschedules workloads when nodes become unavailable, and ensures that the desired state of the system is maintained.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+        "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Self-Healing capabilities, line 13",
+          "quote": "Replica replacement: If a Pod in a Deployment or StatefulSet fails, Kubernetes creates a replacement Pod to maintain the specified number of replicas.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+          "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+        },
+        {
+          "locator": "How a ReplicaSet works, lines 14-15",
+          "quote": "it should create to meet the number of replicas criteria. A ReplicaSet then fulfills its purpose by creating\nand deleting Pods as needed to reach the desired number. When a ReplicaSet needs to create new Pods, it uses its Pod",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        },
+        {
+          "locator": "Node provisioning, lines 13-14",
+          "quote": "If there are Pods in a cluster that can't be scheduled on existing Nodes, new Nodes can be\nautomatically added to the cluster—provisioned—to accommodate the Pods. This is",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/",
+          "snapshot_digest": "sha256:0e2eb7df8b73aed5d305c853b4a1a71d1345bc56fc57f4ac6ae25c1847565a94"
+        }
+      ],
+      "claim_id": "Z10-057",
+      "rationale": "Self-Healing and ReplicaSet confirm creating replacement Pods for desired replicas; kube-scheduler confirms PodFitsResources leaves Pods unscheduled when no node has room until a feasible node is available; Node Autoscaling confirms adding nodes requires separate provisioning, not desired state alone.",
+      "source": {
+        "locator": "Node selection in kube-scheduler, lines 46-51",
+        "quote": "The filtering step finds the set of Nodes where it's feasible to\nschedule the Pod. For example, the PodFitsResources filter checks whether a\ncandidate Node has enough available resources to meet a Pod's specific\nresource requests. After this step, the node list contains any suitable\nNodes; often, there will be more than one. If the list is empty, that\nPod isn't (yet) schedulable.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Kubernetes Self-Healing, line 8",
+          "quote": "It automatically replaces failed containers, reschedules workloads when nodes become unavailable, and ensures that the desired state of the system is maintained.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+          "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+        },
+        {
+          "locator": "Why you need Kubernetes, lines 18-20",
+          "quote": "That's how Kubernetes comes to the rescue! Kubernetes provides you with a framework\nto run distributed systems resiliently. It takes care of scaling and failover for\nyour application, provides deployment patterns, and more. For example: Kubernetes",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+          "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+        }
+      ],
+      "claim_id": "Z10-058",
+      "rationale": "kube-scheduler confirms deciding which Node runs each Pod, Self-Healing confirms failure detection and rescheduling, and Overview confirms operating distributed systems resiliently with automated scaling and failover.",
+      "source": {
+        "locator": "Scheduling overview, lines 11-13",
+        "quote": "A scheduler watches for newly created Pods that have no Node assigned. For\nevery Pod that the scheduler discovers, the scheduler becomes responsible\nfor finding the best Node for that Pod to run on. The scheduler reaches",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-059",
+      "rationale": "Production Environment and Cluster Architecture support managed control planes (scale, availability, patches, upgrades), separation from cloud provider APIs, and user decisions on workloads, RBAC permissions, and node capacity, but neither supports deciding acceptable network exposure, cost decisions on managed clusters, or the shared-responsibility model comparison.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Automatic bin packing, line 37",
+          "quote": "You tell Kubernetes how much CPU and memory (RAM) each container needs.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+          "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+        },
+        {
+          "locator": "Storage orchestration, lines 28-29",
+          "quote": "Kubernetes allows you to automatically mount a storage system of your choice, such as\nlocal storage, public cloud providers, and more.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+          "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+        },
+        {
+          "locator": "Secret and configuration management, lines 44-45",
+          "quote": "Kubernetes lets you store and manage sensitive information, such as passwords, OAuth tokens,\nand SSH keys.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+          "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+        },
+        {
+          "locator": "Route and Service controllers, lines 49-57",
+          "quote": "The route controller is responsible for configuring routes in the cloud\nappropriately so that containers on different nodes in your Kubernetes\ncluster can communicate with each other.\nDepending on the cloud provider, the route controller might also allocate blocks\nof IP addresses for the Pod network.\nService controller\nServices integrate with cloud\ninfrastructure components such as managed load balancers, IP addresses, network\npacket filtering, and target health checking. The service controller interacts with your",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/cloud-controller/",
+          "snapshot_digest": "sha256:5d6c7eb9fa802f6a132c0b6b355c0de9ef086f924b10506a257adf0181085572"
+        }
+      ],
+      "claim_id": "Z10-060",
+      "rationale": "Deployments declare three replicas without naming machines; Overview confirms underlying CPU, memory, mounted storage, and Secrets (passwords, tokens, SSH keys); Cloud Controller Manager confirms underlying cloud network routes and managed load balancers.",
+      "source": {
+        "locator": "Creating a Deployment, lines 24-35",
+        "quote": "The following is an example of a Deployment. It creates a ReplicaSet to bring up three nginx Pods:\n\ncontrollers/nginx-deployment.yaml\n\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n name: nginx-deployment\n labels:\n app: nginx\nspec:\n replicas: 3",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Zero to Terminal / Cloud Native 101, lines 43-46",
+          "quote": "| 0.11 | [Your First Server](zero-to-terminal/module-0.11-your-first-server/) |\n\n### [Cloud Native 101](cloud-native-101/) — 5 modules\nContainers, Docker, Kubernetes, and the cloud-native ecosystem.",
+          "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+          "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a"
+        },
+        {
+          "locator": "Frontmatter title, line 3",
+          "quote": "title: \"Module 1.1: What Are Containers?\"",
+          "retrieval_uri": "git-object://bf42244a541813858ca33640349266864761f5f9",
+          "snapshot_digest": "sha256:42e92c80bf8d0ab1b04662ccc201420054525a848ec95ab2ddb4268a2f215ca7"
+        },
+        {
+          "locator": "Frontmatter title, line 3",
+          "quote": "title: \"Module 1.2: Docker Fundamentals\"",
+          "retrieval_uri": "git-object://2d0584d14aa120fd3c3b2b6c8ac1bbd97794f458",
+          "snapshot_digest": "sha256:57596450c0544cd69d64600ff292e63b93c9ec51617ae6fde929b05fd818d78c"
+        },
+        {
+          "locator": "Frontmatter title, line 3",
+          "quote": "title: \"Module 1.3: What Is Kubernetes?\"",
+          "retrieval_uri": "git-object://4c7168d4e4ad7d15695c7c5873e764095336f9e6",
+          "snapshot_digest": "sha256:1f06c2ec50a31a25a35cafe46d0fa6258205f912a0167d193a9874b731c19bd9"
+        },
+        {
+          "locator": "Frontmatter title, line 2",
+          "quote": "title: \"Module 1.1: Your First Cluster\"",
+          "retrieval_uri": "git-object://dbf771c5541bdfb60876db314ad1d7ba6e525ba5",
+          "snapshot_digest": "sha256:99351c962d8e6e8f5f99a98ffe56f601b61bda95f75c0bf3920c6685a49ffbb2"
+        }
+      ],
+      "claim_id": "Z10-061",
+      "rationale": "Prerequisites index shows Zero to Terminal ending with Module 0.11 (Your First Server), followed in the Suggested Route by Cloud Native 101 (Modules 1.1-1.3: containers, Docker fundamentals, Kubernetes) and Kubernetes Basics starting with Module 1.1 (Your First Cluster), verified by their module files.",
+      "source": {
+        "locator": "Suggested Route, lines 112-120",
+        "quote": "```text\nZero to Terminal\n   |\n   +--> Linux track (if you want deeper systems knowledge)\n   |\nCloud Native 101\n   |\nKubernetes Basics\n   |",
+        "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Next Module (line 600)",
+          "quote": "You have finished **Zero to Terminal**. On the suggested prerequisites route, continue into **[Cloud Native 101](/prerequisites/cloud-native-101/module-1.1-what-are-containers/)** and then **[Kubernetes Basics](/prerequisites/kubernetes-basics/module-1.1-first-cluster/)** to turn this first-server capstone into containers and hands-on cluster work.",
+          "retrieval_uri": "git-object://2ed4cb103c6744c180108fec5e59000353b24b93",
+          "snapshot_digest": "sha256:a29369f5a269246dc00e3a39fb357a7e0328e93ebef43301dd998c19bb795af9"
+        }
+      ],
+      "claim_id": "Z10-062",
+      "rationale": "Prerequisites index lists Zero to Terminal modules 0.1 (What is a Computer?), 0.2 (What is a Terminal?), 0.5 (Editing Files), 0.8 (Servers and SSH), 0.10 (What is the Cloud?), and 0.11 (Your First Server), followed by Cloud Native 101; Module 0.11 confirms it is the first-server capstone leading into Cloud Native 101.",
+      "source": {
+        "locator": "Core Sections: Zero to Terminal table and Cloud Native 101 heading (lines 33-45)",
+        "quote": "| 0.1 | [What is a Computer?](zero-to-terminal/module-0.1-what-is-a-computer/) |\n| 0.2 | [What is a Terminal?](zero-to-terminal/module-0.2-what-is-a-terminal/) |\n| 0.3 | [First Terminal Commands](zero-to-terminal/module-0.3-first-commands/) |\n| 0.4 | [Files and Directories](zero-to-terminal/module-0.4-files-and-directories/) |\n| 0.5 | [Editing Files](zero-to-terminal/module-0.5-editing-files/) |\n| 0.6 | [Git Basics](zero-to-terminal/module-0.6-git-basics/) |\n| 0.7 | [What is Networking?](zero-to-terminal/module-0.7-what-is-networking/) |\n| 0.8 | [Servers and SSH](zero-to-terminal/module-0.8-servers-and-ssh/) |\n| 0.9 | [Software and Packages](zero-to-terminal/module-0.9-software-and-packages/) |\n| 0.10 | [What is the Cloud?](zero-to-terminal/module-0.10-what-is-the-cloud/) |\n| 0.11 | [Your First Server](zero-to-terminal/module-0.11-your-first-server/) |\n\n### [Cloud Native 101](cloud-native-101/) — 5 modules",
+        "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-063",
+      "rationale": "The candidates confirm private/on-premises clouds give greater data control or dedicated resources (Google Cloud; AWS Types) and define hybrid deployment as connecting cloud and non-cloud resources (AWS Types), but none support that cloud is not automatically best or that steady demand without capacity-guessing risk or already-efficient data centers make on-premises a rational choice (AWS Six Advantages instead argues cloud yields lower variable cost via economies of scale and removes data-center operation).",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Definitions (NIST SP 800-145)",
+          "quote": "The consumer does not manage or control the underlying cloud infrastructure including network, servers, operating systems, or storage, but has control over the deployed applications and possibly configuration settings for the application-hosting environment.",
+          "retrieval_uri": "https://csrc.nist.gov/glossary/term/platform_as_a_service",
+          "snapshot_digest": "sha256:d76a67630c96fe08f411f580114a0e9b760179897d2820dbfa9690f67666182b"
+        },
+        {
+          "locator": "Advantages of Amazon RDS",
+          "quote": "Amazon RDS is a managed database service. It's responsible for most management tasks. By\n eliminating tedious manual processes, Amazon RDS frees you to focus on your application and\n your users.",
+          "retrieval_uri": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html",
+          "snapshot_digest": "sha256:3faa30215a1dd5cc5e527c19d3bdbb3d55d95a9621f4688cd81710a185230d44"
+        },
+        {
+          "locator": "Amazon S3 data consistency model",
+          "quote": "Amazon S3 does not support object locking for concurrent writers. If two PUT\n requests are simultaneously made to the same key, the request with the\n latest timestamp wins. If this is an issue, you must build an object-locking\n mechanism into your application. \n \n\n \nUpdates are key-based. There is no way to make atomic updates across keys.",
+          "retrieval_uri": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+          "snapshot_digest": "sha256:beabfdd16607937eea375b51365ca4b620774bc83b647612f0515e7a8170196e"
+        }
+      ],
+      "claim_id": "Z10-064",
+      "rationale": "Azure VMs and NIST PaaS confirm VMs are chosen for greater low-level control over OS/storage while managed platforms abstract underlying infrastructure; Amazon RDS confirms managed services handle routine operations like backups and patching; Amazon S3 documents object storage for uploaded files and backup/restore while explicitly lacking concurrent-writer locking and multi-key atomic updates needed for structured transactions.",
+      "source": {
+        "locator": "Virtual machines in Azure overview",
+        "quote": "Typically, you choose a virtual machine when you need more control over the computing environment than the other choices offer.",
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/virtual-machines/overview",
+        "snapshot_digest": "sha256:5abb364b1ca327dcb076648656e412d1edbd2d560d4c9982bd22cc4c43f1491c"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-065",
+      "rationale": "AWS Six Advantages states that paying only for consumed resources avoids upfront investment before usage is known, eliminates guessing capacity by scaling up and down on minutes' notice, and provisions IT resources in minutes instead of weeks so the cost and time to experiment and develop are significantly lower—supporting fast provisioning and teardown for uncertain, temporary, or bursty workloads.",
+      "source": {
+        "locator": "Stop guessing capacity and Increase speed and agility",
+        "quote": "Stop guessing capacity – Eliminate guessing on\n your infrastructure capacity needs. When you make a capacity decision prior to deploying an\n application, you often end up either sitting on expensive idle resources or dealing with\n limited capacity. With cloud computing, these problems go away. You can access as much or as\n little capacity as you need, and scale up and down as required with only a few minutes’\n notice.\n \n\n \nIncrease speed and agility – \n In a cloud computing environment, new IT resources are only a\n click away, which means that you reduce the time to make those\n resources available to your developers from weeks to just minutes.\n This results in a dramatic increase in agility for the\n organization, since the cost and time it takes to experiment and\n develop is significantly lower.",
+        "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+        "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "System updates: Maintenance updates",
+          "quote": "Maintenance updates apply upgrades to the\noperating system and the database program. Because\nthese updates require an instance restart, they incur some downtime.\nFor this reason, Cloud SQL lets you schedule maintenance to occur\nat a time that is the least disruptive to your application.\n\nIf you're using Cloud SQL Enterprise Plus edition for PostgreSQL\nor Cloud SQL Enterprise Plus edition for MySQL,\nthen you can limit that downtime to sub-second downtime.",
+          "retrieval_uri": "https://cloud.google.com/sql/docs/introduction",
+          "snapshot_digest": "sha256:789a5c1041c518aef31a67a1c7e6fbca1ec4a205df4a7c9e2df8bcb339c7f0e7"
+        }
+      ],
+      "claim_id": "Z10-066",
+      "rationale": "Both Amazon RDS and Cloud SQL state they reduce database administration work while tying workloads to provider behavior (RDS parameter groups and storage deprecation; Cloud SQL restart-incurring maintenance updates), provider pricing models (RDS on-demand/reserved and storage tiers; Cloud SQL CPU/memory/storage/region/egress/IP pricing), provider limits (RDS min/max storage and evolving Free Tier limits), and provider feature availability across regions, engines, and editions.",
+      "source": {
+        "locator": "DB engines",
+        "quote": "Each DB engine has its own supported features, and each version of a DB engine can include\n specific features. Support for Amazon RDS features varies across AWS Regions and specific\n versions of each DB engine. To check feature support in different engine versions and\n Regions, see Supported features in Amazon RDS by AWS Region and DB engine.\n \nAdditionally, each DB engine has a set of parameters in a DB parameter group that control the behavior of the\n databases that it manages.",
+        "retrieval_uri": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html",
+        "snapshot_digest": "sha256:3faa30215a1dd5cc5e527c19d3bdbb3d55d95a9621f4688cd81710a185230d44"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-067",
+      "rationale": "NIST CSRC directly confirms NIST SP 800-145, titled 'The NIST Definition of Cloud Computing', was published in September 2011 and describes the cloud model as composed of five essential characteristics, three service models, and four deployment models.",
+      "source": {
+        "locator": "Header, publication metadata, and Abstract",
+        "quote": "NIST SP 800-145 \n \n \n \n \n \nThe NIST Definition of Cloud Computing \n \n \n\n \n Share to Facebook \n Share to X \n Share to LinkedIn \n Share ia Email \n \n \n \n \n     \n Documentation \n     \n Topics \n \n \n \n \n \n \n \n \n \n \n \n \n Date Published: September 2011 \n \n \n \n \n \n \n \n \nAuthor(s) \n \n \n Peter Mell (NIST), Tim Grance (NIST) \n \n \n \n \n \n \n \n \nAbstract \n \n\nCloud computing is a model for enabling ubiquitous, convenient, on-demand network access to a shared pool of configurable computing resources (e.g., networks, servers, storage, applications, and services) that can be rapidly provisioned and released with minimal management effort or service provider interaction. This cloud model is composed of five essential characteristics, three service models, and four deployment models.",
+        "retrieval_uri": "https://csrc.nist.gov/pubs/sp/800/145/final",
+        "snapshot_digest": "sha256:b16911d51e57eb1eb9f170481e628b810091f73087a2be5f2d4825dc2f9fc1f0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-068",
+      "rationale": "The Kubernetes Overview documentation explicitly states that the name Kubernetes originates from Greek and means helmsman or pilot.",
+      "source": {
+        "locator": "Overview",
+        "quote": "The name Kubernetes originates from Greek, meaning helmsman or pilot.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+        "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-069",
+      "rationale": "The CNCF Kubernetes Project Journey Report (which spells out Cloud Native Computing Foundation in the opening section) explicitly states that Kubernetes joined CNCF on March 10, 2016, and on March 6, 2018, was the first CNCF project to graduate.",
+      "source": {
+        "locator": "Project Snapshot",
+        "quote": "Kubernetes joined CNCF on March 10, 2016, and on March 6, 2018, was the first CNCF project to graduate.",
+        "retrieval_uri": "https://www.cncf.io/reports/kubernetes-project-journey-report/",
+        "snapshot_digest": "sha256:0b223c2b8c1830871cb85ac087c79fcd7365c2e25eb21f9ed74d58d563edcc99"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-070",
+      "rationale": "AWS Overview confirms 'over 200 AWS services are available', but the Azure account candidate only cites 20+ 12-month free services, 65+ always-free services, and an unquantified 'full catalog of services' without stating Azure lists hundreds of services. Thus the candidates do not substantiate the plural claim that large providers list hundreds of services, nor that trying to learn every service at once overwhelms the core mental model.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Responsibilities you always retain",
+          "quote": "Data - You're responsible for your data, including data classification, data protection, encryption decisions, and compliance with data governance requirements.\n\nEndpoints - You're responsible for protecting client devices and endpoints that access your cloud services, including mobile devices, laptops, and desktops.\n\nAccounts - You're responsible for managing user accounts, including creating, managing, and removing user access.\n\nAccess management - You're responsible for implementing and managing access controls, including role-based access control (RBAC), multifactor authentication, and conditional access policies.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility",
+          "snapshot_digest": "sha256:e771203a3cf5a1450d50904c913eb2d633c36650a0849bf32685ce3b4b230037"
+        }
+      ],
+      "claim_id": "Z10-071",
+      "rationale": "AWS and Azure shared-responsibility documentation both emphasize separating provider-operated infrastructure from customer-owned controls (configuration, monitoring, testing/review), with customers retaining responsibility for access control (IAM/RBAC), guest OS/application patching (in IaaS), control monitoring, and data protection (including backup and disaster recovery).",
+      "source": {
+        "locator": "Shared Responsibility Model Overview",
+        "quote": "Security and Compliance is a shared responsibility between AWS and the customer. This shared model can help relieve the customer’s operational burden as AWS operates, manages and controls the components from the host operating system and virtualization layer down to the physical security of the facilities in which the service operates. The customer assumes responsibility and management of the guest operating system (including updates and security patches), other associated application software as well as the configuration of the AWS provided security group firewall.",
+        "retrieval_uri": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+        "snapshot_digest": "sha256:ab5b1e0f9b61b34771a405da00e055ac6102afe7408d6b7db2d0c74143935518"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-072",
+      "rationale": "AWS Six Advantages states that instead of investing in and running data centers and servers (racking, stacking, and powering hardware), teams consume computing/IT resources from a provider that are 'only a click away' (minutes instead of weeks) and paid for only as consumed.",
+      "source": {
+        "locator": "Six advantages of cloud computing",
+        "quote": "Trade fixed expense for variable expense – \n Instead of having to invest heavily in data centers and servers\n before you know how you’re going to use them, you can pay only\n when you consume computing resources, and pay only for how much\n you consume.\n \n\n \nBenefit from massive economies of scale – By using\n cloud computing, you can achieve a lower variable cost than you can get on your own. Because\n usage from hundreds of thousands of customers is aggregated in the cloud, providers such as\n AWS can achieve higher economies of scale, which translates into lower pay as-you-go\n prices.\n \n\n \nStop guessing capacity – Eliminate guessing on\n your infrastructure capacity needs. When you make a capacity decision prior to deploying an\n application, you often end up either sitting on expensive idle resources or dealing with\n limited capacity. With cloud computing, these problems go away. You can access as much or as\n little capacity as you need, and scale up and down as required with only a few minutes’\n notice.\n \n\n \nIncrease speed and agility – \n In a cloud computing environment, new IT resources are only a\n click away, which means that you reduce the time to make those\n resources available to your developers from weeks to just minutes.\n This results in a dramatic increase in agility for the\n organization, since the cost and time it takes to experiment and\n develop is significantly lower.\n \n\n \nStop spending money running and maintaining data\n centers – \n Focus on projects that differentiate your business, not the\n infrastructure. Cloud computing lets you focus on your own\n customers, rather than on the heavy lifting of racking, stacking,\n and powering servers.",
+        "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+        "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-073",
+      "rationale": "AWS Six Advantages directly supports scaling capacity up and down on minutes' notice instead of committing upfront to peak hardware (avoiding idle resources or insufficient capacity) and trading fixed infrastructure expense for variable pay-for-consumption expense.",
+      "source": {
+        "locator": "Trade fixed expense for variable expense and Stop guessing capacity",
+        "quote": "Trade fixed expense for variable expense – \n Instead of having to invest heavily in data centers and servers\n before you know how you’re going to use them, you can pay only\n when you consume computing resources, and pay only for how much\n you consume.\n \n\n \nBenefit from massive economies of scale – By using\n cloud computing, you can achieve a lower variable cost than you can get on your own. Because\n usage from hundreds of thousands of customers is aggregated in the cloud, providers such as\n AWS can achieve higher economies of scale, which translates into lower pay as-you-go\n prices.\n \n\n \nStop guessing capacity – Eliminate guessing on\n your infrastructure capacity needs. When you make a capacity decision prior to deploying an\n application, you often end up either sitting on expensive idle resources or dealing with\n limited capacity. With cloud computing, these problems go away. You can access as much or as\n little capacity as you need, and scale up and down as required with only a few minutes’\n notice.",
+        "retrieval_uri": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
+        "snapshot_digest": "sha256:2788e42a18cda49f0877bc00c50493bc4f46b09bece77b4b876a123aae3a40ab"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Deployments, overview",
+          "quote": "You describe a desired state in a Deployment, and the Deployment Controller changes the actual state to the desired state at a controlled rate.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+        },
+        {
+          "locator": "Creating a Deployment",
+          "quote": "The Deployment creates a ReplicaSet that creates three replicated Pods, indicated by the .spec.replicas field.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+        },
+        {
+          "locator": "Node selection in kube-scheduler",
+          "quote": "For example, the PodFitsResources filter checks whether a\ncandidate Node has enough available resources to meet a Pod's specific\nresource requests. After this step, the node list contains any suitable\nNodes; often, there will be more than one. If the list is empty, that\nPod isn't (yet) schedulable.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "Z10-075",
+      "rationale": "Kubernetes Deployments reconcile actual state to desired replica counts (.spec.replicas), kube-scheduler in the control plane places Pods on feasible nodes with enough available resources (leaving them unscheduled if none have capacity), and Self-Healing reschedules workloads when nodes fail or become unavailable.",
+      "source": {
+        "locator": "Kubernetes Self-Healing, opening paragraph",
+        "quote": "It automatically replaces failed containers, reschedules workloads when nodes become unavailable, and ensures that the desired state of the system is maintained.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+        "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Free Tier usage limits, Compute Engine",
+          "quote": "1 non-preemptible e2-micro\n VM instance per month in one\n of the following US regions:\n \n \nOregon: us-west1.\n \nIowa: us-central1.\n \nSouth Carolina: us-east1.",
+          "retrieval_uri": "https://docs.cloud.google.com/free/docs/free-cloud-features",
+          "snapshot_digest": "sha256:e622647c14dbe848c5328a0225fa0696a448009dbde186424d73641e4e51097d"
+        },
+        {
+          "locator": "Explore AWS services with AWS Free Tier",
+          "quote": "If you are new to AWS, you receive USD $100 in\n credits after you create an account, regardless of your account plan. You can also earn up\n to an additional USD $100 in credits by completing activities. For more information about\n earning additional credits, see Earning additional credits. In addition, you have access to over 30\n always free AWS services that offer monthly free usage limits.",
+          "retrieval_uri": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html",
+          "snapshot_digest": "sha256:83392ef07c82d399722077955a0adbc3e194aea0405eb5cc00867eb755465589"
+        },
+        {
+          "locator": "AWS Free Tier offers",
+          "quote": "Your AWS Free Tier offerings depend on your plan type. Paid\n plan accounts might have Short-term trial and\n Always Free offerings active. Free account plan\n only have Always Free offerings active.",
+          "retrieval_uri": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html",
+          "snapshot_digest": "sha256:83392ef07c82d399722077955a0adbc3e194aea0405eb5cc00867eb755465589"
+        }
+      ],
+      "claim_id": "Z10-076",
+      "rationale": "The captured free-tier pages document that offerings can change over time (Google reserves the right to change or eliminate Free Tier limits) and depend on new-customer status, account plan type, specific regions, machine types (e.g., e2-micro), credits, and monthly usage limits.",
+      "source": {
+        "locator": "Use of the Free Tier",
+        "quote": "The Free Tier has no end date, but Google\nreserves the right to change the offering, including changing or\neliminating usage limits, with 30 days' advance notice.",
+        "retrieval_uri": "https://docs.cloud.google.com/free/docs/free-cloud-features",
+        "snapshot_digest": "sha256:e622647c14dbe848c5328a0225fa0696a448009dbde186424d73641e4e51097d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "DESCRIPTION",
+          "quote": "Create the DIRECTORY(ies), if they do not already exist.\n\nMandatory arguments to long options are mandatory for short\n options too.\n\n -m,\n --mode=MODE\n set file mode (as in chmod), not a=rwx - umask\n -p, --parents\n no error if existing",
+          "retrieval_uri": "https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html",
+          "snapshot_digest": "sha256:58e3fa94221a25ab1cd717af6f601c758156ea9b65b39c93a53014976e7beffa"
+        }
+      ],
+      "claim_id": "Z10-077",
+      "rationale": "bash(1) specifies that left-associative && lists run each subsequent command if and only if the preceding one returns exit status 0, and mkdir(1) creates directories only if they do not already exist (requiring -p for no error if existing), so a taken name makes plain mkdir fail and halts later commands.",
+      "source": {
+        "locator": "Lists (AND and OR lists)",
+        "quote": "AND and OR lists are sequences of one or more pipelines separated\n by the && and || control operators, respectively. AND\n and OR lists are executed with left associativity. An AND list has the\n form\n\ncommand1 && command2\n\ncommand2 is executed if, and only if, command1\n returns an exit status of zero (success).",
+        "retrieval_uri": "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
+        "snapshot_digest": "sha256:d170ad8ccdb9ec023e891541574e3c5112417f08605ae1796e8367196d36da08"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-078",
+      "rationale": "bash(1) defines -e file as true if file exists, ! expr as true if expr is false, and command1 && command2 as executing command2 if and only if command1 returns 0. That contradicts the claim that && lets cat write the template only into an empty workspace: test ! -e cloud-notes.txt succeeds and runs cat in any non-empty directory that lacks cloud-notes.txt. Candidates also omit cat(1) documentation for copying stdin to stdout.",
+      "verdict": "CONTRADICTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "5 The file browser",
+          "quote": "When in the Read-File (^R) or Write-Out menu (^O),",
+          "retrieval_uri": "https://www.nano-editor.org/dist/latest/nano.html",
+          "snapshot_digest": "sha256:e3b2556ad33cc24c54fb87bab8abbfda5a3ba89b63d5cac008e91eda265d6bd8"
+        },
+        {
+          "locator": "Command-line options (--saveonexit)",
+          "quote": "Save a changed buffer without prompting (when exiting with ^X).",
+          "retrieval_uri": "https://www.nano-editor.org/dist/latest/nano.html",
+          "snapshot_digest": "sha256:e3b2556ad33cc24c54fb87bab8abbfda5a3ba89b63d5cac008e91eda265d6bd8"
+        },
+        {
+          "locator": "module-0.5-editing-files.md, line 151",
+          "quote": "To save, use Write Out (Ctrl+O in the example screen). Write Out asks for the name of the file to write. Check that the name is `hello.txt`, then press Enter.",
+          "retrieval_uri": "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
+          "snapshot_digest": "sha256:03ce7a8673c8144a0043bf24e08e72c3e0b6431657605fd1b035a99b18e62dac"
+        }
+      ],
+      "claim_id": "Z10-079",
+      "rationale": "The GNU nano manual documents ^O (Ctrl+O) for Write Out (which prompts for a filename) and ^X (Ctrl+X) for Exit, and the prerequisite Module 0.5 source documents confirming the Write Out filename with Enter and then exiting with Ctrl+X.",
+      "source": {
+        "locator": "Rebinding Keys (exit, writeout)",
+        "quote": "exit\n\nExits from the program (or from the help viewer or file browser).\n\nwriteout\n\nWrites the current buffer to disk, asking for a name.",
+        "retrieval_uri": "https://www.nano-editor.org/dist/latest/nano.html",
+        "snapshot_digest": "sha256:e3b2556ad33cc24c54fb87bab8abbfda5a3ba89b63d5cac008e91eda265d6bd8"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "Z10-080",
+      "rationale": "The linked URL resolves to the official AWS Billing User Guide documentation page titled 'Explore AWS services with AWS Free Tier - AWS Billing'.",
+      "source": {
+        "locator": "Page title",
+        "quote": "Explore AWS services with AWS Free Tier - AWS Billing",
+        "retrieval_uri": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html",
+        "snapshot_digest": "sha256:83392ef07c82d399722077955a0adbc3e194aea0405eb5cc00867eb755465589"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Free account plan",
+          "quote": "After your free account plan expires, your account closes automatically,\n and you lose access to your resources and data. AWS retains your content\n for 90 days before permanently deleting your account and all associated\n resources. To maintain your account access, you can upgrade to a\n Paid account plan with pay-as-you-go pricing within\n 90 days.",
+          "retrieval_uri": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html",
+          "snapshot_digest": "sha256:8258883ecbacb57c431997c63f15ca0ca704a186bea5b84c7095bd8475bc2ad0"
+        },
+        {
+          "locator": "Google Cloud Free Trial",
+          "quote": "If you don't upgrade to a Paid billing account before\n90 days pass or if you spend the\n$300 in free credit, then your Free Trial billing account\nwill be closed and all of its associated projects and resources will be\nstopped.",
+          "retrieval_uri": "https://docs.cloud.google.com/free/docs/free-cloud-features",
+          "snapshot_digest": "sha256:e622647c14dbe848c5328a0225fa0696a448009dbde186424d73641e4e51097d"
+        },
+        {
+          "locator": "Overview, paragraph 1",
+          "quote": "During the first 30 days after you've created an Azure free account, you have $200 credit in your billing currency to use on any service, except for third-party Marketplace purchases.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/create-free-services",
+          "snapshot_digest": "sha256:8d540fdef8d3c742faa3ac5b3ed0a6cd915e2e40dca90691d277c7b4f2ec2182"
+        }
+      ],
+      "claim_id": "Z10-081",
+      "rationale": "The provider free-tier pages support all three offer categories and end-of-offer behaviors: temporary spendable credits until exhausted or expired, time-limited offers starting at account creation or service activation, monthly always-free allowances within limits, new-customer and plan-type eligibility conditions, and either account closure/resource stop unless upgraded or continuation at paid pricing.",
+      "source": {
+        "locator": "AWS Free Tier offers",
+        "quote": "Always free\n \n \nYou receive an ongoing monthly allowance for some AWS services.\n \n \n Short-term trials\n \n \nYou can try selected services through limited free trials. Your trial\n begins when you activate the service.",
+        "retrieval_uri": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html",
+        "snapshot_digest": "sha256:83392ef07c82d399722077955a0adbc3e194aea0405eb5cc00867eb755465589"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Page heading",
+          "quote": "Create services included with Azure free account",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/create-free-services",
+          "snapshot_digest": "sha256:8d540fdef8d3c742faa3ac5b3ed0a6cd915e2e40dca90691d277c7b4f2ec2182"
+        }
+      ],
+      "claim_id": "Z10-082",
+      "rationale": "Both linked URLs resolve to the named documentation pages: Google Cloud Free Program ('Free Google Cloud features and trial offer') and Microsoft's Azure free account article ('Create services included with Azure free account').",
+      "source": {
+        "locator": "Page heading",
+        "quote": "Free Google Cloud features and trial offer",
+        "retrieval_uri": "https://docs.cloud.google.com/free/docs/free-cloud-features",
+        "snapshot_digest": "sha256:e622647c14dbe848c5328a0225fa0696a448009dbde186424d73641e4e51097d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Google Cloud Free Trial",
+          "quote": "If you don't upgrade to a Paid billing account before\n90 days pass or if you spend the\n$300 in free credit, then your Free Trial billing account\nwill be closed and all of its associated projects and resources will be\nstopped.",
+          "retrieval_uri": "https://docs.cloud.google.com/free/docs/free-cloud-features",
+          "snapshot_digest": "sha256:e622647c14dbe848c5328a0225fa0696a448009dbde186424d73641e4e51097d"
+        },
+        {
+          "locator": "Paid account plan",
+          "quote": "You are charged the standard pay-as-you go pricing for any usage\n beyond your Free Tier credit balance, or if you use AWS services where\n credits don't apply.",
+          "retrieval_uri": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html",
+          "snapshot_digest": "sha256:8258883ecbacb57c431997c63f15ca0ca704a186bea5b84c7095bd8475bc2ad0"
+        },
+        {
+          "locator": "Overview, paragraph 3",
+          "quote": "The free account includes access to three types of VMs for free—the B1S, B2pts v2 (ARM-based), and B2ats v2 (AMD-based) burstable VMs that are usable for up to 750 hours per month.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/create-free-services",
+          "snapshot_digest": "sha256:8d540fdef8d3c742faa3ac5b3ed0a6cd915e2e40dca90691d277c7b4f2ec2182"
+        }
+      ],
+      "claim_id": "Z10-083",
+      "rationale": "The four free-tier pages confirm credits exceed two weeks (30 days to 6 months), always-free allowances require matching listed VM types, regions, and monthly limits, free-plan end behavior differs by provider/plan (account closure or stopped resources without billing vs. pay-as-you-go charges on paid accounts for uncovered/running usage), and the pages omit user-specific region needs, team skills, technical support plan terms, and post-free unit pricing.",
+      "source": {
+        "locator": "When the Free Trial ends",
+        "quote": "Billing is enabled: Your payment method is charged for any usage\n that exceeds your remaining credit, the\n Free Tier limits,\n or usage on products that aren't part of the Free Trial.",
+        "retrieval_uri": "https://docs.cloud.google.com/free/docs/free-cloud-features",
+        "snapshot_digest": "sha256:e622647c14dbe848c5328a0225fa0696a448009dbde186424d73641e4e51097d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Block blob storage overview",
+          "quote": "Total cost of block blob storage depends on:\nVolume of data stored per month.\nQuantity and types of operations performed, along with any data transfer costs. \nData redundancy option selected.",
+          "retrieval_uri": "https://azure.microsoft.com/en-us/pricing/details/storage/blobs/",
+          "snapshot_digest": "sha256:b049ee8af8f57d5bcd311ec4ee00cfff7163de8a8e9c85aacbd8f4eebb81b977"
+        },
+        {
+          "locator": "Pricing overview",
+          "quote": "Cloud Storage pricing is based on the following components:\nData storage: the amount of data stored in your buckets. Storage rates vary depending on the storage class of your data and location of your buckets.\nData processing: the processing done by Cloud Storage, which includes operations charges, any applicable retrieval fees, and inter-region replication.\nNetwork usage: the amount of data read from or moved between your buckets.",
+          "retrieval_uri": "https://docs.cloud.google.com/storage/pricing",
+          "snapshot_digest": "sha256:4bffd13b8007b3b1bbf37578655ecb67efaae82238c2b451dd3765a5054bc041"
+        }
+      ],
+      "claim_id": "Z10-084",
+      "rationale": "All three provider object storage pricing pages list separate billing components covering stored data, requests or operations, and data transfer/network usage.",
+      "source": {
+        "locator": "Amazon S3 pricing overview",
+        "quote": "Amazon S3 cost components are storage pricing, request and data retrieval pricing, data transfer and transfer acceleration pricing, data management and insights feature pricing, replication pricing, and transform and query feature pricing.",
+        "retrieval_uri": "https://aws.amazon.com/s3/pricing/",
+        "snapshot_digest": "sha256:2fa18c174db5930c0a5afe2069f3a94b0b1e806f74f814438616840ebb6b6c31"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "module-0.10-what-is-the-cloud.md, line 190",
+          "quote": "### Provider snapshot (as of December 2026)",
+          "retrieval_uri": "git-object://74925f76d4986ee73cb31db9ad47f98a278f53ff",
+          "snapshot_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce"
+        }
+      ],
+      "claim_id": "Z10-085",
+      "rationale": "The module's lab proof and template confirm cat cloud-notes.txt prints 'Cloud Offer Notes' first and ends with 'Differences from the module's provider snapshot:', and the page defines the heading '### Provider snapshot (as of December 2026)' matching anchor #provider-snapshot-as-of-december-2026.",
+      "source": {
+        "locator": "blocks[3] (Step 6: Check your notes)",
+        "quote": "\"expect_output\": [\n        \"Cloud Offer Notes\\n=================\\nDate:\\nDemo: one small Linux VM for two weeks, plus a few GB of object storage\\n\\nAWS offers (credit, time-limited or always-free):\",\n        \"Differences from the module's provider snapshot:\"\n      ]",
+        "retrieval_uri": "git-object://bd11cb48f6baaf459da138f13d80bb14b663932c",
+        "snapshot_digest": "sha256:cc9f406b05f85543ae68516f2d20f705521cff734007781ea64a8f7a2853ab41"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Why This Module Matters",
+          "quote": "This capstone turns abstract skills into a running system, which is why the module is about deploying, testing, breaking, and fixing a tiny website rather than reading one more definition.",
+          "retrieval_uri": "git-object://2ed4cb103c6744c180108fec5e59000353b24b93",
+          "snapshot_digest": "sha256:a29369f5a269246dc00e3a39fb357a7e0328e93ebef43301dd998c19bb795af9"
+        }
+      ],
+      "claim_id": "Z10-086",
+      "rationale": "Module 0.11 matches the relative link ../module-0.11-your-first-server/, is titled 'Module 0.11: Your First Server -- Putting It All Together' (sidebar order 12), and is a capstone combining terminal, files, SSH/remote servers, and cloud concepts to deploy a tiny website.",
+      "source": {
+        "locator": "module-0.11-your-first-server.md frontmatter",
+        "quote": "title: \"Module 0.11: Your First Server -- Putting It All Together\"\nslug: prerequisites/zero-to-terminal/module-0.11-your-first-server\nsidebar:\n  order: 12",
+        "retrieval_uri": "git-object://2ed4cb103c6744c180108fec5e59000353b24b93",
+        "snapshot_digest": "sha256:a29369f5a269246dc00e3a39fb357a7e0328e93ebef43301dd998c19bb795af9"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Kubernetes Self-Healing > Self-Healing capabilities and key components (L7-L24)",
+          "quote": "Kubernetes is designed with self-healing capabilities that help maintain the health and availability of workloads.\nIt automatically replaces failed containers, reschedules workloads when nodes become unavailable, and ensures that the desired state of the system is maintained.\nSelf-Healing capabilities\n\nContainer-level restarts: If a container inside a Pod fails, Kubernetes restarts it based on the restartPolicy.\n\nReplica replacement: If a Pod in a Deployment or StatefulSet fails, Kubernetes creates a replacement Pod to maintain the specified number of replicas.\nIf a Pod that is part of a DaemonSet fails, the control plane\ncreates a replacement Pod to run on the same node.\n\nPersistent storage recovery: If a node is running a Pod with a PersistentVolume (PV) attached, and the node fails, Kubernetes can reattach the volume to a new Pod on a different node.\n\nLoad balancing for Services: If a Pod behind a Service fails, Kubernetes automatically removes it from the Service's endpoints to route traffic only to healthy Pods.\nHere are some of the key components that provide Kubernetes self-healing:\n\nkubelet: Ensures that containers are running, and restarts those that fail.\n\nDeployment (via ReplicaSet), ReplicaSet, StatefulSet and DaemonSet controllers: Maintain the desired number of Pod replicas.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+          "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+        },
+        {
+          "locator": "Controllers > overview (L13-L17)",
+          "quote": "In Kubernetes, controllers are control loops that watch the state of your\ncluster, then make or request\nchanges where needed.\nEach controller tries to move the current cluster state closer to the desired\nstate.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/controller/",
+          "snapshot_digest": "sha256:8d1a402125c2e2e0af979680ff834edb06faba303030fb99a6221de329cf43ef"
+        }
+      ],
+      "claim_id": "Z10-087",
+      "rationale": "After framing manual single-server placement, the claim asserts that Kubernetes automates failure detection, placement with capacity checks, routing updates, workload isolation, and workload replacement via its scheduler and controllers. kube-scheduler filters Nodes for resource capacity (PodFitsResources) and inter-workload interference and scores them for optimal placement; Kubernetes Self-Healing confirms automatic container restarts, Pod replica replacement by Deployment/ReplicaSet/StatefulSet/DaemonSet controllers, rescheduling on node failure, and automatic Service endpoint updates; Controllers confirms control loops watch cluster state and reconcile toward desired state.",
+      "source": {
+        "locator": "Kubernetes Scheduler > kube-scheduler and Node selection in kube-scheduler (L38-L55)",
+        "quote": "Factors that need to be taken into account for scheduling decisions include\nindividual and collective resource requirements, hardware / software /\npolicy constraints, affinity and anti-affinity specifications, data\nlocality, inter-workload interference, and so on.\nNode selection in kube-scheduler\nkube-scheduler selects a node for the pod in a 2-step operation:\nFiltering\nScoring\nThe filtering step finds the set of Nodes where it's feasible to\nschedule the Pod. For example, the PodFitsResources filter checks whether a\ncandidate Node has enough available resources to meet a Pod's specific\nresource requests. After this step, the node list contains any suitable\nNodes; often, there will be more than one. If the list is empty, that\nPod isn't (yet) schedulable.\nIn the scoring step, the scheduler ranks the remaining nodes to choose\nthe most suitable Pod placement. The scheduler assigns a score to each Node\nthat survived filtering, basing this score on the active scoring rules.\nFinally, kube-scheduler assigns the Pod to the Node with the highest ranking.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Azure Blob Storage pricing > Overview (L173-L184)",
+          "quote": "Massively scalable and secure object storage \n \n \n \n \n \n\nBlock blob storage is used for streaming and storing documents, videos, pictures, backups, and other unstructured text or binary data.\nTotal cost of block blob storage depends on:\nVolume of data stored per month.\nQuantity and types of operations performed, along with any data transfer costs. \nData redundancy option selected.",
+          "retrieval_uri": "https://azure.microsoft.com/en-us/pricing/details/storage/blobs/",
+          "snapshot_digest": "sha256:b049ee8af8f57d5bcd311ec4ee00cfff7163de8a8e9c85aacbd8f4eebb81b977"
+        },
+        {
+          "locator": "Cloud Storage pricing > Overview (L10-L17)",
+          "quote": "Overview\n\nCloud Storage pricing is based on the following components:\nData storage: the amount of data stored in your buckets. Storage rates vary depending on the storage class of your data and location of your buckets.\nData processing: the processing done by Cloud Storage, which includes operations charges, any applicable retrieval fees, and inter-region replication.\nNetwork usage: the amount of data read from or moved between your buckets.\nRapid Cache: On-demand accelerated read cache for your buckets.\nRapid Bucket: High performance object storage in a zonal bucket.",
+          "retrieval_uri": "https://docs.cloud.google.com/storage/pricing",
+          "snapshot_digest": "sha256:4bffd13b8007b3b1bbf37578655ecb67efaae82238c2b451dd3765a5054bc041"
+        }
+      ],
+      "claim_id": "Z10-088",
+      "rationale": "Each cell in the Provider snapshot row for Object storage pricing accurately names and links to that provider's official object storage pricing page: Amazon S3 pricing (object storage cost components), Azure Blob Storage pricing (massively scalable and secure object storage cost factors), and Google Cloud Storage pricing (final URL https://cloud.google.com/storage/pricing, documenting Cloud Storage bucket and object storage pricing).",
+      "source": {
+        "locator": "Amazon S3 Pricing > overview (L137)",
+        "quote": "Pay only for what you use. There is no minimum charge. Amazon S3 cost components are storage pricing, request and data retrieval pricing, data transfer and transfer acceleration pricing, data management and insights feature pricing, replication pricing, and transform and query feature pricing.",
+        "retrieval_uri": "https://aws.amazon.com/s3/pricing/",
+        "snapshot_digest": "sha256:2fa18c174db5930c0a5afe2069f3a94b0b1e806f74f814438616840ebb6b6c31"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Node Autoscaling > Combine workload and Node autoscaling > Horizontal workload autoscaling (L166-L176)",
+          "quote": "Horizontal workload autoscaling\nautomatically scales the number of workload replicas to maintain a desired average resource\nutilization across the replicas. In other words, it automatically creates new Pods in response to\napplication load, and then removes the Pods once the load decreases.\nYou can use Node autoscaling together with horizontal workload autoscaling to autoscale the Nodes in\nyour cluster based on the average real resource utilization of your Pods.\nIf the application load increases, the average utilization of its Pods should also increase,\nprompting workload autoscaling to create new Pods. Node autoscaling should then provision new Nodes\nto accommodate the new Pods.\nOnce the application load decreases, workload autoscaling should remove unnecessary Pods. Node\nautoscaling should, in turn, consolidate the Nodes that are no longer needed.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/",
+          "snapshot_digest": "sha256:0e2eb7df8b73aed5d305c853b4a1a71d1345bc56fc57f4ac6ae25c1847565a94"
+        },
+        {
+          "locator": "Increase or decrease compute capacity of your application with scaling (L11-L13)",
+          "quote": "Scaling is the ability to increase or decrease the compute capacity\n of your application. Scaling starts with an event, or scaling action, which instructs an\n Auto Scaling group to either launch or terminate Amazon EC2 instances.",
+          "retrieval_uri": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/scale-your-group.html",
+          "snapshot_digest": "sha256:f2258550048623c4317c3ce484051a8dc449d7177033ef78372f69e8f9317b67"
+        }
+      ],
+      "claim_id": "Z10-089",
+      "rationale": "Autoscaling Workloads confirms scaling compute via more application replicas or adding/removing nodes, scaling horizontally to match observed CPU or memory utilization (HPA), and scaling on schedules (e.g., KEDA Cron scaler). Node Autoscaling confirms horizontal workload autoscaling maintains a target average resource utilization by creating new Pods as load and utilization increase and removing unnecessary Pods once load decreases, while provisioning and consolidating nodes. AWS EC2 Auto Scaling confirms scaling compute capacity by launching or terminating EC2 instances.",
+      "source": {
+        "locator": "Autoscaling Workloads > Scaling workloads horizontally, Autoscaling based on schedules, and Scaling cluster infrastructure (L27-L79)",
+        "quote": "Scaling workloads horizontally\nIn Kubernetes, you can automatically scale a workload horizontally using a HorizontalPodAutoscaler (HPA).\nIt is implemented as a Kubernetes API resource and a controller\nand periodically adjusts the number of replicas\nin a workload to match observed resource utilization such as CPU or memory usage.\nThere is a walkthrough tutorial of configuring a HorizontalPodAutoscaler for a Deployment.\nScaling workloads vertically\nFeature state:\nStable since Kubernetes v1.25\nYou can automatically scale a workload vertically using a VerticalPodAutoscaler (VPA).\nUnlike the HPA, the VPA doesn't come with Kubernetes by default, but is a an add-on that you or a cluster administrator may need to deploy before you can use it.\nOnce installed, it allows you to create CustomResourceDefinitions\n(CRDs) for your workloads which define how and when to scale the resources of the managed replicas.\n\nNote:You will need to have the Metrics Server\ninstalled to your cluster for the VPA to work.\nIn-place pod vertical scaling\nFeature state:\nStable since Kubernetes v1.35\nMore information about this feature\nThis is a stable feature in Kubernetes, and has been since version v1.35. It was first available in the v1.27 release. You can no longer disable or opt out of this feature or behavior (it is locked); if you explicitly set a value for the associated feature gate InPlacePodVerticalScaling, Kubernetes ignores it but does not report any error.\nAs of Kubernetes 1.37, VPA does not support resizing pods in-place,\nbut this integration is being worked on.\nFor manually resizing pods in-place, see Resize Container Resources In-Place.\nAutoscaling based on cluster size\nFor workloads that need to be scaled based on the size of the cluster (for example\ncluster-dns or other system components), you can use the\nCluster Proportional Autoscaler.\nJust like the VPA, it is not part of the Kubernetes core, but hosted as its\nown project on GitHub.\nThe Cluster Proportional Autoscaler watches the number of schedulable nodes\nand cores and scales the number of replicas of the target workload accordingly.\nIf the number of replicas should stay the same, you can scale your workloads vertically according to the cluster size using\nthe Cluster Proportional Vertical Autoscaler.\nThe project is currently in beta and can be found on GitHub.\nWhile the Cluster Proportional Autoscaler scales the number of replicas of a workload,\nthe Cluster Proportional Vertical Autoscaler adjusts the resource requests for a workload\n(for example a Deployment or DaemonSet) based on the number of nodes and/or cores in the cluster.\nEvent driven Autoscaling\nIt is also possible to scale workloads based on events, for example using the\nKubernetes Event Driven Autoscaler (KEDA).\nKEDA is a CNCF-graduated project enabling you to scale your workloads based on the number\nof events to be processed, for example the amount of messages in a queue. There exists\na wide range of adapters for different event sources to choose from.\nAutoscaling based on schedules\nAnother strategy for scaling your workloads is to schedule the scaling operations, for example in order to\nreduce resource consumption during off-peak hours.\nSimilar to event driven autoscaling, such behavior can be achieved using KEDA in conjunction with\nits Cron scaler.\nThe Cron scaler allows you to define schedules (and time zones) for scaling your workloads in or out.\nScaling cluster infrastructure\nIf scaling workloads isn't enough to meet your needs, you can also scale your cluster infrastructure itself.\nScaling the cluster infrastructure normally means adding or removing nodes.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/autoscaling/",
+        "snapshot_digest": "sha256:a4f353a90530fa380827183a11bd2b17c5721235542f212bef38480996716ddb"
+      },
+      "verdict": "SUPPORTED"
+    }
+  ]
+}
