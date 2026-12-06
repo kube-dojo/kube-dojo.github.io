@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md",
   "module_key": "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes",
-  "page_sha256": "664d664ac81231c69be40804a7167cf85232bdb40f7337c1c4e78bc753213344",
-  "page_commit": "8b43508d854c59cccaf6e0a4b1eea349118647f1",
-  "page_blob": "86eeb2edb41b09e1b49b3e17fb4c57738765aaa8",
+  "page_sha256": "5b52fb155328647e42c83cb04acbb28eb22592af94f2fa9736da2838755454e1",
+  "page_commit": "b0692685d921b0e41f73d974aa18a02bae04b47d",
+  "page_blob": "630949ee293d3f38f6021b55290a97af9244367a",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://86eeb2edb41b09e1b49b3e17fb4c57738765aaa8"
+        "git-object://630949ee293d3f38f6021b55290a97af9244367a"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://86eeb2edb41b09e1b49b3e17fb4c57738765aaa8"
+        "git-object://630949ee293d3f38f6021b55290a97af9244367a"
       ]
     },
     {
@@ -213,7 +213,7 @@
     },
     {
       "claim_id": "CN13-018",
-      "claim_text": "A Kubernetes cluster can run on a single machine. The kubeadm setup guide shows how to let Pods run on the control plane node in that case, and the production setup guide notes that a single-machine learning environment has a single point of failure. When a node fails, a controller creates a replacement Pod and the scheduler places it onto a healthy node. A one-node practice cluster has no other node to receive it.",
+      "claim_text": "A Kubernetes cluster can run on a single machine with Pods allowed on the control plane node, though a single-machine learning environment has a single point of failure. When a node fails, a controller creates a replacement Pod and the scheduler places it onto a healthy node. A one-node practice cluster has no other node to receive it.",
       "line_start": 67,
       "line_end": 67,
       "kind": "external",
@@ -969,9 +969,9 @@
     }
   ],
   "sources": {
-    "git-object://86eeb2edb41b09e1b49b3e17fb4c57738765aaa8": {
-      "retrieval_uri": "git-object://86eeb2edb41b09e1b49b3e17fb4c57738765aaa8",
-      "snapshot_digest": "sha256:664d664ac81231c69be40804a7167cf85232bdb40f7337c1c4e78bc753213344",
+    "git-object://630949ee293d3f38f6021b55290a97af9244367a": {
+      "retrieval_uri": "git-object://630949ee293d3f38f6021b55290a97af9244367a",
+      "snapshot_digest": "sha256:5b52fb155328647e42c83cb04acbb28eb22592af94f2fa9736da2838755454e1",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md"
     },
     "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6": {

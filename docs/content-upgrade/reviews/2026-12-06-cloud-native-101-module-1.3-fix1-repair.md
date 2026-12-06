@@ -40,23 +40,27 @@ The page keeps 308 lines. The diff replaces six lines with six and deletes none,
 
 ## Author
 
-Claude Opus 5.5 (Anthropic, native Claude Code) wrote this repair. The page's earlier author family is OpenAI, and every round-1 verifier batch ran on Gemini 4 Neon High (Google). The lesson commit `8b43508d854c59cccaf6e0a4b1eea349118647f1` carries the `X-Agent: claude/turn-kd-31-cn13fix1` trailer, and the seed's author `evidence_ref` points to this record. No prior judgment shares the Anthropic family, so no claim reopens as `prior_not_independent`.
+Claude Opus 5.5 (Anthropic, native Claude Code) wrote this repair. The page's earlier author family is OpenAI, and every round-1 verifier batch ran on Gemini 4 Neon High (Google). The lesson commits `8b43508d854c59cccaf6e0a4b1eea349118647f1` and `b0692685d921b0e41f73d974aa18a02bae04b47d` carry the `X-Agent: claude/turn-kd-31-cn13fix1` trailer, and the seed's author `evidence_ref` points to this record. No prior judgment shares the Anthropic family, so no claim reopens as `prior_not_independent`.
 
 ## Seed, packet and batch plan
 
-Main's `build_source_receipt seed` ran with parent `f1f7ff62…`, the retained round-1 captures and seven new kubernetes.io captures, with TruffleHog 3.99.0 at the pinned checksum. It exited 0 with 80 claims and 67 sources (60 external, 7 Git). The new seed SHA-256 is `ca7e88ed1ff779dc8cf8e931845c4c0e9f7f77f59ac18e2de1bbdbe46e7cc88d`. Before the edit, the same builder rebuilt the parent from the retained proposals with identical external sources. The only differences were the page commit and the current Module 1.1 and 1.4 blobs.
+Main's `build_source_receipt seed` ran with parent `f1f7ff62…`, the retained round-1 captures and seven new kubernetes.io captures, with TruffleHog 3.99.0 at the pinned checksum. It exited 0 with 80 claims and 67 sources (60 external, 7 Git). The new seed SHA-256 is `16795edbfced7548258cdca42f08bb3bfbd3538b1b55a311a3029f56152e3246`. Before the edit, the same builder rebuilt the parent from the retained proposals with identical external sources. The only differences were the page commit and the current Module 1.1 and 1.4 blobs.
 
-`packet` used the parent seed and the round-1 verdicts (SHA-256 `3133dbde39b97033a0945fcdfde71c7750489cb36031f8e94706857aab8c5078`). It exited 0 with zero literal gaps, zero link gaps and no waivers. The scratch packet SHA-256 is `38edccbb6af1fa21d881e0f61aaee5f8e05c08a88172304230fc6e8abff7a23c`. It carries 54 judgments and re-verifies 26 claims.
+`packet` used the parent seed and the round-1 verdicts (SHA-256 `3133dbde39b97033a0945fcdfde71c7750489cb36031f8e94706857aab8c5078`). It exited 0 with zero literal gaps, zero link gaps and no waivers. The scratch packet SHA-256 is `7c60615628b93fc4ec82c6db3c612057646afe2c34fee207e4f0fb538dc3622c`. It carries 54 judgments and re-verifies 26 claims.
 
 | Reason | Count | Claims |
 | --- | ---: | --- |
 | `touched` | 1 | CN13-005 |
-| `source_changed` | 15 | CN13-001 and 002 (the page itself), 003 (Module 1.1 blob moved on main), 080 (Module 1.4 blob moved on main), 008, 013, 015, 049, 054, 064 (added candidates), 018, 019, 024, 073 (new wording and candidates) |
-| `affected` | 10 | CN13-004 (same section as 005), 020–022 (same table as 019), 023 and 025–030 (same section as 024) |
+| `source_changed` | 14 | CN13-001 and 002 (the page itself), 003 (Module 1.1 blob moved on main), 080 (Module 1.4 blob moved on main), 008, 013, 015, 049, 054, 064 (added candidates), 018, 019, 024, 073 (new wording and candidates) |
+| `affected` | 11 | CN13-004 (same section as 005), 020–022 (same table as 019), 023 and 025–030 (same section as 024) |
 | carried | 54 | every other claim |
 
 The builder plans 3 batches of 12, 12 and 2 claims. Batch 1 holds CN13-001 to 005, 008, 013, 015, 018, 019, 020 and 021.
 
 ## Lab proof
 
-The proof now binds page SHA-256 `664d664ac81231c69be40804a7167cf85232bdb40f7337c1c4e78bc753213344`. All eight Bash block digests and line numbers are unchanged. `lab_proof.py check` (scratch HOME) exits 0. The PR's hosted lab run is the execution evidence.
+The proof now binds page SHA-256 `5b52fb155328647e42c83cb04acbb28eb22592af94f2fa9736da2838755454e1`. All eight Bash block digests and line numbers are unchanged. `lab_proof.py check` (scratch HOME) exits 0. The PR's hosted lab run is the execution evidence.
+
+## Editorial call
+
+Gemini 4 Neon High (Google family, AGY, high effort) reviewed head `7ae513929995aac22b4e80dd459ca948aeea24ac` read-only and returned `NEEDS_CHANGES`. D1–D8 were `5, 4, 4, 4, 4, 4, 3, 4` (32/40) and L1–L5 `4, 5, 4, 4, 4` (21/25). Its one material finding, F1, was that the Did You Know note on line 67 read as a list of two unlinked setup guides and named kubeadm before line 94 explains it. Line 67 now states the facts directly, with the same captures: "A Kubernetes cluster can run on a single machine with Pods allowed on the control plane node, though a single-machine learning environment has a single point of failure." Its two non-blocking notes stay open: "orchestration" has no gloss in the outcome on line 16 and the heading on line 97, and line 293 states an action rather than an outcome. Changing lines 16, 97 or 99 would reopen supported claims outside this round's findings. One confirming editorial call binds the final bytes after the review of record.
