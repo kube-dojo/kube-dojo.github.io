@@ -64,7 +64,7 @@ A Service gives clients a stable endpoint, such as a DNS name, for a changing se
 
 ## Did You Know?
 
-A Kubernetes cluster can run on a single machine. The kubeadm setup guide shows how to let Pods run on the control plane node in that case, and the production setup guide notes that a single-machine learning environment has a single point of failure. When a node fails, a controller creates a replacement Pod and the scheduler places it onto a healthy node. A one-node practice cluster has no other node to receive it.
+A Kubernetes cluster can run on a single machine with Pods allowed on the control plane node, though a single-machine learning environment has a single point of failure. When a node fails, a controller creates a replacement Pod and the scheduler places it onto a healthy node. A one-node practice cluster has no other node to receive it.
 
 ## Common mistakes when diagnosing a cluster
 
