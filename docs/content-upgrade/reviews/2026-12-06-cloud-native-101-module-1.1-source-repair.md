@@ -19,10 +19,10 @@ The audience is new to containers. The executable route uses a prepared disposab
 | ED-07, ED-09. Undefined user-space jargon and missing configuration practice. | Teach the kernel, image filesystem, program and library directly. Show how a container can use settings supplied at creation and ask the learner to diagnose a wrong database address. |
 | ED-08. Little reference practice and no digest syntax in the teaching. | Parse a registry, repository and tag, compare two tags before revealing the answer, show digest syntax in the explanation, and pull a full pinned reference in the exercise. |
 | ED-10, ED-16. Untaught Kubernetes scheduling vocabulary, registry survey, repeated Dockerfile guidance and implied user namespace defaults. | Teach the process, network and mount namespaces and CPU and memory cgroup behavior. Keep the OCI roles and storage-layer mechanism. Remove Kubernetes scheduling, user-namespace defaults, tool rosters, the gcr.io migration and Dockerfile build-order detail. The next module still covers Docker builds. |
-| ED-12, ED-13, ED-14. Lab gives away results, scans the current shell’s host processes, and leaves cleanup implicit. | Ask for predictions before the process and note checks. Read the PID from the engine’s Linux side and from inside the container. Explain the context, prove both removals by ID, and stop for the supervisor if a step fails or ownership evidence is lost. Give the learner a cleanup prediction and a storage-design transfer with two hints. |
+| ED-12, ED-13, ED-14. Lab gives away results, scans the current shell’s host processes, and leaves cleanup implicit. | Ask for predictions before the process and note checks. Read the PID from the engine’s Linux side and from inside the container. Explain the context, prove both removals by ID, and stop for the supervisor if a step fails or ownership evidence is lost. Give the learner a cleanup prediction and a storage-design transfer with three hints. |
 | ED-15, ED-18. Unpinned images and transition-only wording. | Pin the single exercise image to its captured digest in one dated block. Remove the second pull example and transition-only sentences. Keep the next-module navigation. |
 
-Baseline optional nits N1–N9 are removed or covered by these edits. The retired Desktop/remote process-search path is replaced by one supervised Linux route. The container/VM contrast remains taught independently of the exercise. The learner estimate is 35–50 minutes with practice. The route index is separately owned and currently repeats the baseline estimate.
+Baseline optional nits N1–N9 are removed or covered by these edits. One supervised Linux route replaces the Desktop and remote process-search paths. The container/VM contrast remains taught independently of the exercise. The estimate changes from 80–110 to 35–50 minutes with practice. The page has a shorter reading assignment, one Docker environment and nine bounded command blocks. The Cloud Native 101 hub row 1.1 Time and the aggregate sentence (hub claims CN014 and CN026) remain out of sync. The stream driver, `turn-kd-30`, owns the hub update and source round after the module repairs land.
 
 ## Baseline lab decisions
 
@@ -42,11 +42,13 @@ The baseline `lab_proof.py inventory` found nine exercise blocks. It used a scra
 
 ## Page and proof bindings
 
-The repaired page has 300 lines, blob `ace159243dbaa86b75bba59f9f6ba925e4b17717` and SHA-256 `ef985667ccf1c354ca06492a90c6383b2285b56105386b892801c651b6f543a7`. The proof SHA-256 is `0dce5ced2b23f4c7a070902c90dad6254d44141e55efe49078f99d05fff32903`. The static binding check passes for 9 required blocks, 22 statements and no skipped blocks. The proof checks that the image reference starts absent on the hosted engine, then confirms the pulled digest, both PIDs, image and container identities, note contents and absence, and both removals. The paper storage plan has no command block. Hosted execution and final editorial attestations are recorded on the PR.
+The repaired page has 315 lines, blob `7e12662c2fd2eddb97fb1f44dd8975c438d61aa2` and SHA-256 `5136c394545959443d6d085740c6e0ef7261d7b2e1ed9ae5ab93ddaf0f43e963`. The proof SHA-256 is `9a6ae9ac4f00d3e9d21717d18a9f4d3eebde63403f1c97537ebc2fb9fb426c79`. The static binding check passes for 9 required blocks, 22 statements and no skipped blocks. The proof checks that the image reference starts absent on the hosted engine, then confirms the pulled digest, both PIDs, image and container identities, note contents and absence, and both removals. The paper storage plan has no command block. The hosted execution and final editorial records belong in the PR discussion.
+
+The first hosted attempt completed 10 of 22 statements. The learner commands showed PID 1 inside the container and a different PID in the engine view for the same sleep process. Block 4’s final verification lost the engine PID because the harness starts a separate subshell for each verification. The corrected verification reads, checks and matches that PID inside one subshell. A Bash check against the observed process row reproduced the failed split and passed the combined assertion. The exercise commands stayed the same.
 
 ## Candidate source coverage
 
-Main’s `build_source_receipt seed` and `packet` exited 0 with 51 claims and 36 snapshots (33 HTTPS and 3 Git). The seed SHA-256 is `2b57e45385d415d6528c96e58b351fb43a5cada14e46c082829cf91c3e03e6b5`. The scratch packet SHA-256 is `1f17dc533d6a6ed4e110e13b9a652c35172f9ad67069a32d1e1c09c611a0dc90`. The unredacted or redacted seed text for each external snapshot was checked against its retained raw capture with the builder. The five planned batches contain 12, 12, 12, 12 and 3 claims. These are author proposals. The round runner owns the independent source judgments.
+Main’s `build_source_receipt seed` and `packet` exited 0 with 53 claims and 36 snapshots (33 HTTPS and 3 Git). The seed SHA-256 is `e1473d23abc70bbed73b1270e6e994e7efb7057191888be3d67a4fc29eb76ba4`. The scratch packet SHA-256 is `7f097e7e1b01b91a39802110d9dbece0bf817a0c065a3434f50757a174692ca7`. The builder re-derived each external snapshot's seed text from its retained raw capture. The five planned batches contain 12, 12, 12, 12 and 5 claims. The round runner owns the independent source judgments.
 
 | Literal | Claims checked | Stating candidate |
 | --- | ---: | --- |
@@ -63,7 +65,7 @@ The builder found zero literal gaps, zero link gaps and zero waivers. The per-cl
 
 ## Omission census
 
-The character census marks exact claim quotes across all 300 lines, including table cells, section labels, quiz questions and feedback, predictions, and the exercise. The author read the remaining text and found zero uncovered material statements. The independent census is due in batch 1.
+The character census marks exact claim quotes across all 315 lines, including table cells, section labels, quiz questions and feedback, predictions, and the exercise. The author read the remaining text and found zero uncovered material statements. The independent census is due in batch 1.
 
 | Remaining text | Disposition |
 | --- | --- |

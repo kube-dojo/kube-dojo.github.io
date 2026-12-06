@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md",
   "module_key": "prerequisites/cloud-native-101/module-1.1-what-are-containers",
-  "page_sha256": "ef985667ccf1c354ca06492a90c6383b2285b56105386b892801c651b6f543a7",
-  "page_commit": "c94a7a80f01c881efb3a876057a30c274a61a903",
-  "page_blob": "ace159243dbaa86b75bba59f9f6ba925e4b17717",
+  "page_sha256": "5136c394545959443d6d085740c6e0ef7261d7b2e1ed9ae5ab93ddaf0f43e963",
+  "page_commit": "30edcb6789c13efd95d8530c96ad828c60193213",
+  "page_blob": "7e12662c2fd2eddb97fb1f44dd8975c438d61aa2",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 12,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://ace159243dbaa86b75bba59f9f6ba925e4b17717"
+        "git-object://7e12662c2fd2eddb97fb1f44dd8975c438d61aa2"
       ]
     },
     {
@@ -302,8 +302,8 @@
     {
       "claim_id": "CN11-027",
       "claim_text": "Add the missing library to the image build. Test that image on a compatible host so the program loads the library from the image filesystem.",
-      "line_start": 133,
-      "line_end": 133,
+      "line_start": 137,
+      "line_end": 137,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/learn/content/what-is-a-container/",
@@ -313,8 +313,8 @@
     {
       "claim_id": "CN11-028",
       "claim_text": "Provide a VM with a Windows guest operating system. A Linux container uses the Linux host kernel.",
-      "line_start": 140,
-      "line_end": 140,
+      "line_start": 144,
+      "line_end": 144,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/learn/content/what-is-a-container/",
@@ -324,8 +324,8 @@
     {
       "claim_id": "CN11-029",
       "claim_text": "The CPU cgroup limit is a resource boundary. Reaching it can throttle the worker and leave it running.",
-      "line_start": 147,
-      "line_end": 147,
+      "line_start": 151,
+      "line_end": 151,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.kernel.org/admin-guide/cgroup-v2.html",
@@ -335,8 +335,8 @@
     {
       "claim_id": "CN11-030",
       "claim_text": "Record the digest when you test the image and pull by that digest during rollback. The digest identifies the content even if the version tag moves.",
-      "line_start": 154,
-      "line_end": 154,
+      "line_start": 158,
+      "line_end": 158,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/image/pull/",
@@ -346,8 +346,8 @@
     {
       "claim_id": "CN11-031",
       "claim_text": "Keep the rebuildable thumbnails in the writable layer. Put the originals in a named volume mounted at the upload path in each replacement container.",
-      "line_start": 161,
-      "line_end": 161,
+      "line_start": 165,
+      "line_end": 165,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/storage/volumes/",
@@ -357,8 +357,8 @@
     {
       "claim_id": "CN11-032",
       "claim_text": "Use the prepared disposable Linux machine and its assigned Docker context. A context tells the Docker client which engine to contact. Keep one Bash session open so it retains the context and container IDs. Run each block in order. If any step fails or you lose the IDs, stop and ask the person supervising the lab before removing anything.",
-      "line_start": 171,
-      "line_end": 171,
+      "line_start": 175,
+      "line_end": 175,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
@@ -369,8 +369,8 @@
     {
       "claim_id": "CN11-033",
       "claim_text": "`docker context show` prints the current context name. The `--context` flag sends each command to the named context. `docker version` shows a Client and a Server section when the client can reach the engine.\n\n```bash\nlab_context=$(docker context show)\nprintf 'Docker context: %s\\n' \"$lab_context\"\ndocker --context \"$lab_context\" version",
-      "line_start": 173,
-      "line_end": 178,
+      "line_start": 177,
+      "line_end": 182,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
@@ -381,35 +381,35 @@
     {
       "claim_id": "CN11-034",
       "claim_text": "> **Lab image snapshot, as of 2026-12.** This digest is the recorded Alpine 3.23 image reference for the exercise. Check the [Docker Hub tag record](https://hub.docker.com/v2/repositories/library/alpine/tags/3.23) when updating it.\n\n```bash\nlab_image=docker.io/library/alpine@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2\ndocker --context \"$lab_context\" image pull \"$lab_image\"",
-      "line_start": 185,
-      "line_end": 189,
+      "line_start": 189,
+      "line_end": 193,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://hub.docker.com/v2/repositories/library/alpine/tags/3.23",
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/image/pull/",
-        "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c"
+        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
       ]
     },
     {
       "claim_id": "CN11-035",
       "claim_text": "`docker container create` prepares the container without starting the program and prints its ID. Save that ID for inspection and cleanup. `docker container start` starts it. In this example `sleep 3600` keeps the container’s process running for up to an hour.\n\n```bash\nlab_id=$(docker --context \"$lab_context\" container create \"$lab_image\" sleep 3600)\nprintf 'First container ID: %s\\n' \"$lab_id\"\ndocker --context \"$lab_context\" container start \"$lab_id\"",
-      "line_start": 192,
-      "line_end": 197,
+      "line_start": 196,
+      "line_end": 201,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/container/create/",
         "https://docs.docker.com/reference/cli/docker/container/start/",
         "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
-        "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c"
+        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
       ]
     },
     {
       "claim_id": "CN11-036",
       "claim_text": "Before running the block, predict which command will report PID 1 for `sleep`. `docker container exec` runs `ps` inside the container. `docker container top` lists the container’s processes from the Docker engine’s Linux side.\n\n```bash\ndocker --context \"$lab_context\" container exec \"$lab_id\" ps\ndocker --context \"$lab_context\" container top \"$lab_id\"",
-      "line_start": 202,
-      "line_end": 206,
+      "line_start": 206,
+      "line_end": 210,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
@@ -417,28 +417,28 @@
         "https://docs.docker.com/reference/cli/docker/container/top/",
         "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
         "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
-        "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c"
+        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
       ]
     },
     {
       "claim_id": "CN11-037",
       "claim_text": "Look for `sleep` in each list. Expect PID 1 in the first list and a different PID in the second. Both numbers refer to the same process, seen from different PID namespaces.",
-      "line_start": 212,
-      "line_end": 212,
+      "line_start": 216,
+      "line_end": 216,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
         "https://man7.org/linux/man-pages/man7/namespaces.7.html",
         "https://docs.docker.com/reference/cli/docker/container/top/",
         "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
-        "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c"
+        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
       ]
     },
     {
       "claim_id": "CN11-038",
       "claim_text": "Write a disposable note and read it back. Expect `lab note` from the last command.\n\n```bash\ndocker --context \"$lab_context\" container exec \"$lab_id\" sh -c 'printf \"%s\\n\" \"lab note\" > /lesson-note.txt'\ndocker --context \"$lab_context\" container exec \"$lab_id\" cat /lesson-note.txt",
-      "line_start": 218,
-      "line_end": 222,
+      "line_start": 222,
+      "line_end": 226,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
@@ -446,27 +446,27 @@
         "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
         "https://docs.docker.com/engine/storage/drivers/",
-        "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c"
+        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
       ]
     },
     {
       "claim_id": "CN11-039",
       "claim_text": "Predict whether the note will be present in a new container from the same image. Stop the first container and remove it by its recorded ID. For this disposable sleep process, `-t 1` gives Docker one second to stop it before killing it if it is still running.\n\n```bash\ndocker --context \"$lab_context\" container stop -t 1 \"$lab_id\"\ndocker --context \"$lab_context\" container rm \"$lab_id\"",
-      "line_start": 225,
-      "line_end": 229,
+      "line_start": 229,
+      "line_end": 233,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
-        "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c"
+        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
       ]
     },
     {
       "claim_id": "CN11-040",
       "claim_text": "Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent. The following `&&` prints the confirmation only after that check succeeds.\n\n```bash\nreplacement_id=$(docker --context \"$lab_context\" container create \"$lab_image\" sleep 3600)\nprintf 'Replacement container ID: %s\\n' \"$replacement_id\"\ndocker --context \"$lab_context\" container start \"$replacement_id\"\ndocker --context \"$lab_context\" container exec \"$replacement_id\" test ! -e /lesson-note.txt && printf 'Note is absent from the replacement.\\n'",
-      "line_start": 232,
-      "line_end": 238,
+      "line_start": 236,
+      "line_end": 242,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
@@ -475,14 +475,14 @@
         "https://docs.docker.com/reference/cli/docker/container/exec/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/test.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c"
+        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
       ]
     },
     {
       "claim_id": "CN11-041",
       "claim_text": "The first container’s writable layer held the note. Removing that container discarded its layer. The replacement uses the same image with a new writable layer.",
-      "line_start": 244,
-      "line_end": 244,
+      "line_start": 248,
+      "line_end": 248,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/storage/drivers/"
@@ -491,33 +491,33 @@
     {
       "claim_id": "CN11-042",
       "claim_text": "Write down the two commands you would use to stop and remove the replacement by its recorded ID. Check them against the block before running it.\n\n```bash\ndocker --context \"$lab_context\" container stop -t 1 \"$replacement_id\"\ndocker --context \"$lab_context\" container rm \"$replacement_id\"",
-      "line_start": 250,
-      "line_end": 254,
+      "line_start": 256,
+      "line_end": 260,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
-        "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c"
+        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
       ]
     },
     {
       "claim_id": "CN11-043",
       "claim_text": "Use `docker container ls` with `-a` to include stopped containers and `-q` to show only IDs. Filter by each recorded ID. After successful cleanup, neither command prints an ID.\n\n```bash\ndocker --context \"$lab_context\" container ls -a -q --filter \"id=$lab_id\"\ndocker --context \"$lab_context\" container ls -a -q --filter \"id=$replacement_id\"",
-      "line_start": 257,
-      "line_end": 261,
+      "line_start": 263,
+      "line_end": 267,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/container/ls/",
-        "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c"
+        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
       ]
     },
     {
       "claim_id": "CN11-044",
       "claim_text": "Put the program in the image and the preview in the writable layer. Write the submitted report under a named volume’s mount path and mount that volume at the same path in the replacement. Read back the same report before and after replacement.",
-      "line_start": 285,
-      "line_end": 285,
+      "line_start": 298,
+      "line_end": 298,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/learn/content/what-is-a-container/",
@@ -528,8 +528,8 @@
     {
       "claim_id": "CN11-045",
       "claim_text": "- [Docker Docs: What is a container?](https://docs.docker.com/learn/content/what-is-a-container/)",
-      "line_start": 291,
-      "line_end": 291,
+      "line_start": 306,
+      "line_end": 306,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/learn/content/what-is-a-container/"
@@ -538,8 +538,8 @@
     {
       "claim_id": "CN11-046",
       "claim_text": "- [Linux man-pages: namespaces](https://man7.org/linux/man-pages/man7/namespaces.7.html), [PID namespaces](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html), and [network namespaces](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)",
-      "line_start": 292,
-      "line_end": 292,
+      "line_start": 307,
+      "line_end": 307,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man7/namespaces.7.html",
@@ -550,8 +550,8 @@
     {
       "claim_id": "CN11-047",
       "claim_text": "- [Linux kernel docs: Control Group v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)",
-      "line_start": 293,
-      "line_end": 293,
+      "line_start": 308,
+      "line_end": 308,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.kernel.org/admin-guide/cgroup-v2.html"
@@ -560,8 +560,8 @@
     {
       "claim_id": "CN11-048",
       "claim_text": "- [Docker Docs: Storage drivers](https://docs.docker.com/engine/storage/drivers/) and [volumes](https://docs.docker.com/engine/storage/volumes/)",
-      "line_start": 294,
-      "line_end": 294,
+      "line_start": 309,
+      "line_end": 309,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/storage/drivers/",
@@ -571,8 +571,8 @@
     {
       "claim_id": "CN11-049",
       "claim_text": "- [OCI image specification](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md) and [OCI Linux runtime configuration](https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/config-linux.md)",
-      "line_start": 295,
-      "line_end": 295,
+      "line_start": 310,
+      "line_end": 310,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md",
@@ -582,8 +582,8 @@
     {
       "claim_id": "CN11-050",
       "claim_text": "- [Docker CLI reference](https://docs.docker.com/reference/cli/docker/) and [image pulls](https://docs.docker.com/reference/cli/docker/image/pull/)",
-      "line_start": 296,
-      "line_end": 296,
+      "line_start": 311,
+      "line_end": 311,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
@@ -593,18 +593,39 @@
     {
       "claim_id": "CN11-051",
       "claim_text": "[Module 1.2: Docker Fundamentals](../module-1.2-docker-fundamentals/) walks through building images and running containers with Docker.",
-      "line_start": 300,
-      "line_end": 300,
+      "line_start": 315,
+      "line_end": 315,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://2d0584d14aa120fd3c3b2b6c8ac1bbd97794f458"
       ]
+    },
+    {
+      "claim_id": "CN11-052",
+      "claim_text": "Check where the application actually writes uploads. If the volume is mounted at the wrong path and the files land only in the writable layer, removing the container discards them. Place the mount at the upload path, then read a test file back after replacement.",
+      "line_start": 130,
+      "line_end": 130,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://docs.docker.com/engine/storage/volumes/",
+        "https://docs.docker.com/engine/storage/drivers/"
+      ]
+    },
+    {
+      "claim_id": "CN11-053",
+      "claim_text": "Use the same named volume at the report path in both containers. Compare the same file before and after replacement.",
+      "line_start": 291,
+      "line_end": 291,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://docs.docker.com/engine/storage/volumes/"
+      ]
     }
   ],
   "sources": {
-    "git-object://ace159243dbaa86b75bba59f9f6ba925e4b17717": {
-      "retrieval_uri": "git-object://ace159243dbaa86b75bba59f9f6ba925e4b17717",
-      "snapshot_digest": "sha256:ef985667ccf1c354ca06492a90c6383b2285b56105386b892801c651b6f543a7",
+    "git-object://7e12662c2fd2eddb97fb1f44dd8975c438d61aa2": {
+      "retrieval_uri": "git-object://7e12662c2fd2eddb97fb1f44dd8975c438d61aa2",
+      "snapshot_digest": "sha256:5136c394545959443d6d085740c6e0ef7261d7b2e1ed9ae5ab93ddaf0f43e963",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md"
     },
     "https://docs.docker.com/learn/content/what-is-a-container/": {
@@ -857,9 +878,9 @@
       "text": "{\"creator\":1156886,\"id\":1023750594,\"images\":[{\"architecture\":\"amd64\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:644c1ad8fc45cc581ab1b5ea7ec1bebc9b037fd4801ad697ca124deb3f9c9332\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3852589,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:50:36.974756957Z\",\"last_pushed\":\"2026-11-05T20:25:17.648931832Z\"},{\"architecture\":\"ppc64le\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:8f71f3177261ff69106afdb8689edcda0f6a8e0a4908b5fa9e9e594c87b95330\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3819006,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.987816187Z\",\"last_pushed\":\"2026-11-05T23:24:34.516378331Z\"},{\"architecture\":\"386\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:e1811e759db73e07a7df4e7c667fe39a90166e5a4c66a3c22eb40bbb1031194a\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3678580,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.984010313Z\",\"last_pushed\":\"2026-11-05T20:25:20.296528727Z\"},{\"architecture\":\"s390x\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:351387295e68f7f676a9ecfd067c4f9354f17b55901a3109f0fb715287fae75d\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3718347,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.985885581Z\",\"last_pushed\":\"2026-11-05T20:25:20.90862185Z\"},{\"architecture\":\"arm\",\"features\":\"\",\"variant\":\"v7\",\"digest\":\"sha256:a69938a920926e3ddb659f68a1432d1bcda694b411e4352b1e7a16aff20f5f05\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3266828,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.990748569Z\",\"last_pushed\":\"2026-11-05T20:25:18.868709276Z\"},{\"architecture\":\"arm64\",\"features\":\"\",\"variant\":\"v8\",\"digest\":\"sha256:5dda816445facf5f7282dc7689a333278834c74265ba25db2e2eb90509e3a9dd\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":4190221,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:45:32.664296187Z\",\"last_pushed\":\"2026-11-05T20:25:19.65522344Z\"},{\"architecture\":\"arm\",\"features\":\"\",\"variant\":\"v6\",\"digest\":\"sha256:fe51c49f7aa554ee1f8be0ec3853955d4f97792f1ace4767fc35e3a1a4238c43\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3558251,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:44:01.804028554Z\",\"last_pushed\":\"2026-11-05T20:25:18.275386393Z\"},{\"architecture\":\"riscv64\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:843a1432c85bfc86472f0acbabab595312dfb22a50de027328216cf41e0611c4\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3580129,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.98820278Z\",\"last_pushed\":\"2026-11-08T14:24:32.923277983Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:6c05ea273689c2e603fb46ecda3b498f7dc3ba1d06b0ff8d5845f68e4d1d5048\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":84143,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:43:22.189045862Z\",\"last_pushed\":\"2026-11-05T20:25:17.956200408Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:11aa2ac517e50febc9964f43819e143dbbde49b3a9f196fe5e1b3426dbc57721\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83539,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.984444349Z\",\"last_pushed\":\"2026-11-05T23:24:34.80449603Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:7b98fcf5441703fd635c6b1fb84d7669c77202898da5dd6b57a52272f314dac1\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":4863,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.987737342Z\",\"last_pushed\":\"2026-11-05T20:25:18.556536754Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:f59174c9b37a8c74610818350787ea34e5ae3721c3c24d26e3dacec01aac2c3a\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83535,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.986731845Z\",\"last_pushed\":\"2026-11-08T14:24:33.233843071Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:c2806eb015567383d852d0349e09d11e2388b9cdcfac766d50cb457a164c3b76\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83538,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.993479146Z\",\"last_pushed\":\"2026-11-05T20:25:19.294399592Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:47252149c969645b571164f96c6f1d0ee18d135512f05ac063caf25d479dd009\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83569,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:44:01.623534585Z\",\"last_pushed\":\"2026-11-05T20:25:19.943161168Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:4242809ebadacee5d5c2d06eb26ff729c9aa941efa65a7b559b6b469855308ce\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":84099,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.990606975Z\",\"last_pushed\":\"2026-11-05T20:25:20.597805107Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:0e5deb169734626d23dc714a773bcad5157be0f8fb12617b27f29a386699c4a3\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83489,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.984676694Z\",\"last_pushed\":\"2026-11-05T20:25:21.204119962Z\"}],\"last_updated\":\"2026-11-08T14:24:34.214135Z\",\"last_updater\":1156886,\"last_updater_username\":\"doijanky\",\"name\":\"3.23\",\"repository\":160398,\"full_size\":3852589,\"v2\":true,\"tag_status\":\"active\",\"tag_last_pulled\":\"2026-12-06T10:50:36.974756957Z\",\"tag_last_pushed\":\"2026-11-08T14:24:34.214135Z\",\"media_type\":\"application/vnd.oci.image.index.v1+json\",\"content_type\":\"image\",\"digest\":\"sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2\"}",
       "text_extraction": "full-v1"
     },
-    "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c": {
-      "retrieval_uri": "git-object://e5d1c9f90bbd7148f92237710b59c3355a6bc86c",
-      "snapshot_digest": "sha256:0dce5ced2b23f4c7a070902c90dad6254d44141e55efe49078f99d05fff32903",
+    "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f": {
+      "retrieval_uri": "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f",
+      "snapshot_digest": "sha256:9a6ae9ac4f00d3e9d21717d18a9f4d3eebde63403f1c97537ebc2fb9fb426c79",
       "path": "scripts/labs/proofs/cn101-1.1-what-are-containers.json"
     },
     "https://docs.docker.com/reference/cli/docker/container/start/": {
