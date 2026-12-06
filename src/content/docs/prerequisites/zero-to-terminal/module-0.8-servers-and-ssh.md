@@ -260,18 +260,18 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 The output shows the key size, the `SHA256:` fingerprint, a comment, and the key type, such as `256 SHA256:AbCdEf123456... root@server (ED25519)` (synthetic). Compare it with the fingerprint the prompt displays for the same key type. Amazon's EC2 guide states the rule for this comparison: if the fingerprints don't match, someone might be attempting a man-in-the-middle attack; if they match, you can confidently connect.
 
-Each line of a `known_hosts` file holds one key: the host's name, the key type and the base64-encoded key, taken from the server's public host key. The name is usually the one you gave `ssh`, written with the port for a server on a non-default port, as in `[localhost]:2222`.
+A simple line in a `known_hosts` file holds one server's key: the host's name, the key type and the base64-encoded key, taken from the server's public host key. The name is usually the one you gave `ssh`, written with the port for a server on a non-default port, as in `[localhost]:2222`.
 
-`ssh-keygen -R` followed by that name, such as `'[localhost]:2222'`, removes all keys belonging to it from a `known_hosts` file. Removing a line does not verify a replacement key, so this module does not use `-R` when a host key changes; follow the steps in [If the Host Key Changes](#if-the-host-key-changes) below.
+`ssh-keygen -R` followed by that name, such as `'[localhost]:2222'`, removes that name's ordinary host-key lines from a `known_hosts` file. Removing a line does not verify a replacement key, so this module does not use `-R` when a host key changes; follow the steps in [If the Host Key Changes](#if-the-host-key-changes) below.
 
 ### If the Host Key Changes
 
-When the host key a server presents differs from the one recorded for it, `ssh` prints a warning and, with its default setting, refuses to connect; Incident C in the exercise shows a full example. The warning names two possibilities and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or the host key has just been changed. It also says "Please contact your system administrator." and, in a line that starts "Add correct host key in", names the file in which to add the correct key. Removing the old line does not verify the new key, so do not remove it and connect again. Respond together with the administrator:
+When the host key a server presents differs from the one recorded for it, `ssh` prints a warning and, with its default setting, refuses to connect; Incident C in the exercise shows a full example. The warning names two possibilities and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or the host key has just been changed. It also says "Please contact your system administrator." In Incident C's warning, a line that starts "Add correct host key in" also names the file in which to add the correct key. Removing the old line does not verify the new key, so do not remove it and connect again. Respond together with the administrator:
 
 1. Stop. Do not connect, and do not remove the old line from `known_hosts`.
 2. Get the expected fingerprint from the administrator by a channel that does not depend on this connection, such as a telephone call, and compare it with the fingerprint in the warning, in the same form, such as `SHA256:`.
 3. If they do not match, someone might be attempting a man-in-the-middle attack: report it to the administrator and do not connect.
-4. If they match, the administrator gives you the verified public host key, or the `known_hosts` line itself, and tells you how to install it for your setup. Confirm with `ssh-keygen -lf` that its fingerprint is the one you verified, then follow their instructions. Settings that change how `ssh` trusts host keys are the administrator's call.
+4. If they match, the administrator gives you the verified public host key, or the `known_hosts` line itself, and tells you how to install it for your setup. Confirm with `ssh-keygen -lf`, which shows a `SHA256:` fingerprint, that it is the one you verified, then follow their instructions; if the warning used another form, stay disconnected and ask the administrator how to check the key. Settings that change how `ssh` trusts host keys are the administrator's call.
 
 **Do not connect again until the administrator has confirmed the key and how to install it.**
 
@@ -449,7 +449,7 @@ With manual SSH you log in to each server and type the commands on each one. An 
 <details>
 <summary>Question 7: While connecting to a production host, SSH warns that the host key changed. What is the careful response?</summary>
 
-Stop: the warning names two possibilities, a man-in-the-middle attack or a changed host key, and does not say which. Follow [If the Host Key Changes](#if-the-host-key-changes): do not connect or remove the old line, get the expected fingerprint from the administrator by a channel that does not depend on this connection, and compare it with the warning's. A mismatch is a possible man-in-the-middle attack to report. On a match, confirm the administrator's copy of the key with `ssh-keygen -lf` and install it the way the administrator tells you before you connect again.
+Stop: the warning names two possibilities, a man-in-the-middle attack or a changed host key, and does not say which. Follow [If the Host Key Changes](#if-the-host-key-changes): do not connect or remove the old line, get the expected fingerprint from the administrator by a channel that does not depend on this connection, and compare it with the warning's. A mismatch is a possible man-in-the-middle attack to report. On a match, confirm the administrator's copy of the key with `ssh-keygen -lf` (a `SHA256:` fingerprint; for another form, ask the administrator) and install it the way the administrator tells you before you connect again.
 
 </details>
 
