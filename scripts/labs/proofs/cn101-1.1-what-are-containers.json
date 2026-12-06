@@ -68,8 +68,7 @@
       "run": "required",
       "verify": [
         "docker --context \"$lab_context\" container exec \"$lab_id\" ps | awk '$1 == 1 && /sleep 3600/ { found = 1 } END { exit !found }'",
-        "engine_pid=$(docker --context \"$lab_context\" container inspect --format '{{.State.Pid}}' \"$lab_id\") && [[ \"$engine_pid\" =~ ^[0-9]+$ ]] && test \"$engine_pid\" -gt 1",
-        "docker --context \"$lab_context\" container top \"$lab_id\" | awk -v pid=\"$engine_pid\" '$2 == pid && /sleep 3600/ { found = 1 } END { exit !found }'"
+        "engine_pid=$(docker --context \"$lab_context\" container inspect --format '{{.State.Pid}}' \"$lab_id\") && [[ \"$engine_pid\" =~ ^[0-9]+$ ]] && test \"$engine_pid\" -gt 1 && docker --context \"$lab_context\" container top \"$lab_id\" | awk -v pid=\"$engine_pid\" '$2 == pid && /sleep 3600/ { found = 1 } END { exit !found }'"
       ]
     },
     {
