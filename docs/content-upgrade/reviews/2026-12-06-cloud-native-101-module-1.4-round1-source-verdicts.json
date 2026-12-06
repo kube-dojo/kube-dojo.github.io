@@ -1,0 +1,1506 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:8dcc51a0c2c599e74b05aea16db59bef6e8107f7c9f60803a810e55bfb366b40",
+  "seed_digest": "sha256:af94f9125b8953b3c7e4df38c391b1d99faa04ff856a11c6e3b7425aeb2dfe12",
+  "packet_digest": "sha256:3a162eff62935e65d1ea1d3b2a1827589ed518bb08cfbe2b37d3d147f74499fe",
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "coverage_complete": true,
+  "omissions": [],
+  "run": {
+    "identity": "turn-kd-30-rounds2nd",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-30-rounds2nd-r4b1",
+        "run_nonce": "33fe0e9860e143afb308f86250fabdd0",
+        "timing": {
+          "started_at": "2026-12-06T18:19:00.781856+00:00",
+          "finished_at": "2026-12-06T18:29:11.023902+00:00",
+          "duration_s": 602.517
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN14-001",
+          "CN14-002",
+          "CN14-003",
+          "CN14-004",
+          "CN14-005",
+          "CN14-006",
+          "CN14-007",
+          "CN14-008",
+          "CN14-009",
+          "CN14-010",
+          "CN14-011",
+          "CN14-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-30-rounds2nd-r4b2",
+        "run_nonce": "ef64737aa4094452a291ce1105b506c2",
+        "timing": {
+          "started_at": "2026-12-06T18:19:13.801809+00:00",
+          "finished_at": "2026-12-06T18:25:07.163855+00:00",
+          "duration_s": 345.456
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN14-013",
+          "CN14-014",
+          "CN14-015",
+          "CN14-016",
+          "CN14-017",
+          "CN14-018",
+          "CN14-019",
+          "CN14-020",
+          "CN14-021",
+          "CN14-022",
+          "CN14-023",
+          "CN14-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-30-rounds2nd-r4b3",
+        "run_nonce": "5c4e677e31674fdc922e11f0c9b10c1f",
+        "timing": {
+          "started_at": "2026-12-06T18:30:17.920181+00:00",
+          "finished_at": "2026-12-06T18:40:15.483722+00:00",
+          "duration_s": 589.668
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN14-025",
+          "CN14-026",
+          "CN14-027",
+          "CN14-028",
+          "CN14-029",
+          "CN14-030",
+          "CN14-031",
+          "CN14-032",
+          "CN14-033",
+          "CN14-034",
+          "CN14-035",
+          "CN14-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-30-rounds2nd-r4b4",
+        "run_nonce": "e2d5f49128c4499face281fd54ee863f",
+        "timing": {
+          "started_at": "2026-12-06T18:30:36.592988+00:00",
+          "finished_at": "2026-12-06T18:40:04.193049+00:00",
+          "duration_s": 559.705
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN14-037",
+          "CN14-038",
+          "CN14-039",
+          "CN14-040",
+          "CN14-041",
+          "CN14-042",
+          "CN14-062",
+          "CN14-063",
+          "CN14-066",
+          "CN14-064",
+          "CN14-065",
+          "CN14-043"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-30-rounds2nd-r4b5",
+        "run_nonce": "570adb36103144428b880a5efe099972",
+        "timing": {
+          "started_at": "2026-12-06T18:41:43.016069+00:00",
+          "finished_at": "2026-12-06T18:49:15.764323+00:00",
+          "duration_s": 444.947
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN14-044",
+          "CN14-045",
+          "CN14-046",
+          "CN14-047",
+          "CN14-048",
+          "CN14-049",
+          "CN14-050",
+          "CN14-051",
+          "CN14-052",
+          "CN14-053",
+          "CN14-054",
+          "CN14-055"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-30-rounds2nd-r4b6",
+        "run_nonce": "0996b0d4b7204d13b0ac9b07321224e9",
+        "timing": {
+          "started_at": "2026-12-06T18:42:01.208430+00:00",
+          "finished_at": "2026-12-06T18:44:10.346650+00:00",
+          "duration_s": 121.027
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN14-056",
+          "CN14-057",
+          "CN14-058",
+          "CN14-059",
+          "CN14-060",
+          "CN14-061"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "additional_sources": [
+        {
+          "locator": "astro.config.mjs redirects (line 908) and sidebar (line 1947)",
+          "quote": "'/prerequisites/cloud-native-101/module-4-cloud-native-ecosystem/': '/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem/',",
+          "retrieval_uri": "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16",
+          "snapshot_digest": "sha256:236b4db33c7b3b167a2fd6412c7d5c60829c19acc655d658bb448aa97a692fa3"
+        }
+      ],
+      "claim_id": "CN14-001",
+      "rationale": "Internal frontmatter claim: the page blob's frontmatter declares the title, slug `prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem`, and `sidebar.order: 5`, while `astro.config.mjs` confirms the canonical route and autogenerates the `prerequisites/cloud-native-101` sidebar directory.",
+      "source": {
+        "locator": "Frontmatter (lines 3-6)",
+        "quote": "title: \"Module 1.4: The Cloud Native Ecosystem\"",
+        "retrieval_uri": "git-object://192a1ad8127f7eea6425be312051d1bfb655dce0",
+        "snapshot_digest": "sha256:8dcc51a0c2c599e74b05aea16db59bef6e8107f7c9f60803a810e55bfb366b40"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-002",
+      "rationale": "The only candidate source is this page's own blob. Under rule 3, the page blob can establish only that the page displays the `[MEDIUM]` and `45–60 minutes` labels and contains a platform design exercise (lines 136-182). It cannot attest that 45-60 minutes is a substantiated completion-time estimate or that `[MEDIUM]` conforms to an external or curriculum difficulty rubric.",
+      "source": {
+        "locator": "Metadata callout (lines 8-10)",
+        "quote": "> **Time to Complete**: 45–60 minutes",
+        "retrieval_uri": "git-object://192a1ad8127f7eea6425be312051d1bfb655dce0",
+        "snapshot_digest": "sha256:8dcc51a0c2c599e74b05aea16db59bef6e8107f7c9f60803a810e55bfb366b40"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-003",
+      "rationale": "The committed blob for `module-1.3-what-is-kubernetes.md` declares the exact title \"Module 1.3: What Is Kubernetes?\", slug `prerequisites/cloud-native-101/module-1.3-what-is-kubernetes`, and `sidebar.order: 4` directly preceding this module, matching the relative link `../module-1.3-what-is-kubernetes/`.",
+      "source": {
+        "locator": "Frontmatter (lines 3-6)",
+        "quote": "title: \"Module 1.3: What Is Kubernetes?\"",
+        "retrieval_uri": "git-object://d37ebaf316d8ef6f5011fd156b8270f3ce0d9633",
+        "snapshot_digest": "sha256:9e05fcf09c5838915acc8678d23010d72dabd5918fb75b4a4ffa879e31d336eb"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Release v0.33.0 summary",
+          "quote": "This release contains critical dependency updates, bug fixes, and defaults to Kubernetes 1.37.0.",
+          "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+          "snapshot_digest": "sha256:1e6b064aa7b38056dda8fe0a4c766fd60d53659665c094eb4262e458ef762062"
+        }
+      ],
+      "claim_id": "CN14-004",
+      "rationale": "`docs/pins/kubernetes.yaml` pins `kubernetes_minor: \"1.37\"` and the `1.37` kind node image used in the optional inspection (lines 186 and 224), and the `kind v0.33.0` release notes confirm v0.33.0 defaults to Kubernetes 1.37.0 and publishes that exact `v1.37.0` node image.",
+      "source": {
+        "locator": "docs/pins/kubernetes.yaml (kind_node_images)",
+        "quote": "\"1.37\": \"kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5\"",
+        "retrieval_uri": "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
+        "snapshot_digest": "sha256:3faee52aba4a0b7c3ba1a546d29a8417a7ca1d24baa04471925b5c8a36139a50"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Network Plugins overview",
+          "quote": "(CNI) plugins for cluster networking.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+          "snapshot_digest": "sha256:14191025f9d078dd6c3ae0ad21c92ad075432ac5f5044ee9a20730bf68f5ab49"
+        }
+      ],
+      "claim_id": "CN14-005",
+      "rationale": "Neither source supports the prescriptive troubleshooting triage sequence (measuring request duration before replacing a network plugin, or investigating the networking layer when Pod-to-Pod packets fail to arrive). OpenTelemetry metrics describes metrics as aggregate statistics contrasted with request tracing for individual requests, and Kubernetes Network Plugins states only that CNI plugins implement the Kubernetes network model without discussing Pod-to-Pod packet loss or slowdown triage.",
+      "source": {
+        "locator": "Metric Instruments",
+        "quote": "Histogram: A client-side aggregation of values, such as request latencies.",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+        "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-006",
+      "rationale": "None of the four candidate sources mentions the Container Runtime Interface (CRI) or states that the kubelet talks to a container runtime through CRI. Furthermore, Kubernetes Components describes `kube-controller-manager` only as running controllers \"to implement Kubernetes API behavior\" without stating they \"work toward the desired state\". Argo CD, OpenTelemetry, and Velero only show external tools for delivery, telemetry, and backup.",
+      "source": {
+        "locator": "Node Components",
+        "quote": "kubeletEnsures that Pods are running, including their containers.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Introduction",
+          "quote": "The TOC defines 4 stages of the project lifecycle:",
+          "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+          "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+        }
+      ],
+      "claim_id": "CN14-007",
+      "rationale": "The landscape README and CNCF lifecycle doc support that the repository links to the interactive map categorizing projects and products and that CNCF assigns lifecycle stages to CNCF projects. However, none of the three candidate sources states or recommends looking for a \"support policy and evidence of production use\" for non-CNCF entries on the map (the README lists GitHub stars, funding, commits, contributor counts, headquarters location, and a clear product description).",
+      "source": {
+        "locator": "README - Cloud Native Landscape",
+        "quote": "This attempts to categorize most of the projects and product offerings in the cloud native space.",
+        "retrieval_uri": "https://github.com/cncf/landscape",
+        "snapshot_digest": "sha256:476e89acd459f821bac698de422359a972604fc0e76f4a5fe4cd0ee29d8c0306"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-008",
+      "rationale": "The CNCF Project Lifecycle document defines Sandbox as experimental or innovative projects early in their development, directly supporting \"Early or experimental work.\"",
+      "source": {
+        "locator": "Introduction",
+        "quote": "Sandbox - Experimental or innovative projects early in their development.",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-009",
+      "rationale": "The CNCF Project Lifecycle document defines Incubation (and \"Incubating projects\" under Project stages) as projects gaining adoption and focusing on improving stability and maturity, directly supporting the claim.",
+      "source": {
+        "locator": "Introduction",
+        "quote": "Incubation - Projects gaining adoption, focusing on improving stability and maturity.",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-010",
+      "rationale": "The CNCF Project Lifecycle document defines Graduated as highly mature projects whose adopters have demonstrated production-readiness by deployment to production environments (with validated adoption evidence required), supporting the entire claim.",
+      "source": {
+        "locator": "Introduction",
+        "quote": "Graduated - Highly mature, robust projects whose adopters have demonstrated their production-readiness by their deployment to production environments.",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Once a project is archived",
+          "quote": "Any project that has been archived can be reactivated into CNCF",
+          "retrieval_uri": "https://www.cncf.io/archived-projects/",
+          "snapshot_digest": "sha256:59f881238ca654f3206fae3ba2ea2d8ab2f412152f283d7906ada5ada66960fe"
+        }
+      ],
+      "claim_id": "CN14-011",
+      "rationale": "Both sources support \"inactive or low-activity\", but neither states that an archived project's \"CNCF lifecycle has ended.\" The lifecycle doc defines Archived as one of the four lifecycle stages (\"no longer supported by the TOC or are not recommended for use\"), and the archived-projects page states CNCF still provides transition services and that archived projects can be reactivated into CNCF through the normal proposal process.",
+      "source": {
+        "locator": "Introduction",
+        "quote": "Archived - Inactive or low activity projects that are no longer supported by the TOC or are not recommended for use due to a variety of factors (project specific)",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Sandbox Projects heading",
+          "quote": "Our Sandbox Projects",
+          "retrieval_uri": "https://www.cncf.io/sandbox-projects/",
+          "snapshot_digest": "sha256:acaec314d3b3220508babd4d73476bbd0c8c8e3af94b7029643dd932a795903d"
+        },
+        {
+          "locator": "Archived Projects heading",
+          "quote": "Archived Projects",
+          "retrieval_uri": "https://www.cncf.io/archived-projects/",
+          "snapshot_digest": "sha256:59f881238ca654f3206fae3ba2ea2d8ab2f412152f283d7906ada5ada66960fe"
+        }
+      ],
+      "claim_id": "CN14-012",
+      "rationale": "The CNCF project directory (`/projects/`) has sections only for \"Our Graduated Projects\" and \"Our Incubating Projects\", while `/sandbox-projects/` lists \"Our Sandbox Projects\" and `/archived-projects/` lists \"Archived Projects\" separately, supporting checking both separate lists before recording that a project has no listed status.",
+      "source": {
+        "locator": "Projects directory intro",
+        "quote": "Graduated and incubating projects are considered stable and are used successfully in production environments.",
+        "retrieval_uri": "https://www.cncf.io/projects/",
+        "snapshot_digest": "sha256:a19e1da059fbcab4e796774451d64e5c2068cbfe24341fe075dc198916ee222b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-013",
+      "rationale": "Internal editorial snapshot-date label and reader caveat scoping this page's own Project snapshot table and linked CNCF project pages, present verbatim in the committed page blob.",
+      "source": {
+        "locator": "### Project snapshot (line 44)",
+        "quote": "**As of 2026-12.** Recheck each CNCF project page before relying on its status.",
+        "retrieval_uri": "git-object://192a1ad8127f7eea6425be312051d1bfb655dce0",
+        "snapshot_digest": "sha256:8dcc51a0c2c599e74b05aea16db59bef6e8107f7c9f60803a810e55bfb366b40"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-014",
+      "rationale": "The CNCF Cilium page confirms the URL, opens with \"eBPF-based Networking, Observability, and Security\", and states Cilium moved to the Graduated maturity level on October 11, 2023.",
+      "source": {
+        "locator": "Project overview",
+        "quote": "Cilium was accepted to CNCF on October 13, 2021 at the Incubating maturity level and then moved to the Graduated maturity level on October 11, 2023.",
+        "retrieval_uri": "https://www.cncf.io/projects/cilium/",
+        "snapshot_digest": "sha256:a2873ee6dc8cfab5899d8efdfbabce41be2d66a8bc9f6fc99837f05a4f6aadc6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview / What is Prometheus?",
+          "quote": "Prometheus collects and stores its metrics as time series data, i.e. metrics information is stored with the timestamp at which it was recorded, alongside optional key-value pairs called labels.",
+          "retrieval_uri": "https://prometheus.io/docs/introduction/overview/",
+          "snapshot_digest": "sha256:7d50254810ea2b23f0865a4cacd3341370be4fe6fd2e1e09b6b68c6fb95e4373"
+        }
+      ],
+      "claim_id": "CN14-015",
+      "rationale": "The CNCF Prometheus page confirms the URL, describes it as a monitoring system and time series database, and confirms Graduated status (August 9, 2018); Prometheus docs confirm metrics monitoring.",
+      "source": {
+        "locator": "Project overview",
+        "quote": "Prometheus was accepted to CNCF on May 9, 2016 at the Incubating maturity level and then moved to the Graduated maturity level on August 9, 2018.",
+        "retrieval_uri": "https://www.cncf.io/projects/prometheus/",
+        "snapshot_digest": "sha256:83fbc2c49288019ccc972c757f4e582c67507d7103ec61ce71038a6fe394fb7d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview / What Is Argo CD?",
+          "quote": "Argo CD is a declarative, GitOps continuous delivery tool for Kubernetes.",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        }
+      ],
+      "claim_id": "CN14-016",
+      "rationale": "The CNCF Argo page confirms the URL, GitOps role, and Graduated status (December 6, 2022); the Argo CD overview confirms Argo CD provides GitOps continuous delivery for Kubernetes.",
+      "source": {
+        "locator": "Project overview",
+        "quote": "Argo was accepted to CNCF on March 26, 2020 at the Incubating maturity level and then moved to the Graduated maturity level on December 6, 2022.",
+        "retrieval_uri": "https://www.cncf.io/projects/argo/",
+        "snapshot_digest": "sha256:c233bbfe88e5bf12408d1dd5025978865f6264eda603b2fa1aad3e2ac6e95af9"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-017",
+      "rationale": "The CNCF Falco page confirms the URL, describes Falco as \"the cloud-native runtime security project\" and \"Kubernetes threat detection engine\", and states it moved to Graduated on February 29, 2024.",
+      "source": {
+        "locator": "Project overview",
+        "quote": "Falco was accepted to CNCF on October 10, 2018, moved to the Incubating maturity level on January 8, 2020, and then moved to the Graduated maturity level on February 29, 2024.",
+        "retrieval_uri": "https://www.cncf.io/projects/falco/",
+        "snapshot_digest": "sha256:d3a57f0f799ee04a82eb225370d8ec5786de2be0713badd323db9586e78192e8"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-018",
+      "rationale": "The CNCF Longhorn page confirms the URL, opens with \"Cloud-native distributed storage for Kubernetes\", and states Longhorn moved to the Incubating maturity level on November 4, 2021.",
+      "source": {
+        "locator": "Project overview",
+        "quote": "Longhorn was accepted to CNCF on October 11, 2019 and moved to the Incubating maturity level on November 4, 2021.",
+        "retrieval_uri": "https://www.cncf.io/projects/longhorn/",
+        "snapshot_digest": "sha256:fb36e94b1fb53e0522faba8f7ea9c2a8da8a4192c431b1250cd3eb496ec5ffff"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Admission control phases",
+          "quote": "If any of the controllers in either phase reject the request, the entire",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        }
+      ],
+      "claim_id": "CN14-019",
+      "rationale": "CNCF lifecycle docs confirm Graduated projects provide evidence of production use while Sandbox projects are experimental and subject to breaking changes; Kubernetes admission docs confirm rejected requests fail immediately, grounding the pilot and recovery guidance.",
+      "source": {
+        "locator": "Introduction",
+        "quote": "Graduated - Highly mature, robust projects whose adopters have demonstrated their production-readiness by their deployment to production environments.",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Charts",
+          "quote": "Helm uses a packaging format called charts. A chart is a collection of files",
+          "retrieval_uri": "https://helm.sh/docs/topics/charts/",
+          "snapshot_digest": "sha256:6bd8fab06f7c663d7330edc70c1a38eed19a5ee537461e07f2cb1bcb51e3632b"
+        },
+        {
+          "locator": "How it works",
+          "quote": "the desired application state. Kubernetes manifests can be specified in several ways:",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        }
+      ],
+      "claim_id": "CN14-020",
+      "rationale": "Helm docs confirm charts package related Kubernetes resources, render templates using values, and can be pulled for inspection; Kustomize docs confirm bases, overlays (including dev/prod overlays and replica patches), and resource manifests; Argo CD docs confirm manifests define desired state.",
+      "source": {
+        "locator": "Bases and Overlays",
+        "quote": "Kustomize has the concepts of bases and overlays. A base is a directory with a kustomization.yaml, which contains a",
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "snapshot_digest": "sha256:ad216494ed6fca54bc82c26c7c7fde6d7db6f0349209198f08663aa15a15eafa"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "How it works",
+          "quote": "Argo CD follows the GitOps pattern of using Git repositories as the source of truth for defining",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        },
+        {
+          "locator": "About continuous integration",
+          "quote": "When you commit code to your repository, you can continuously build and test the code to make sure that the commit doesn't introduce errors.",
+          "retrieval_uri": "https://docs.github.com/en/actions/get-started/continuous-integration",
+          "snapshot_digest": "sha256:753224ed042e2541f67aa8b96ad05169592e96ab71cb01cafcd029f5bf360514"
+        },
+        {
+          "locator": "jobs.build.steps",
+          "quote": "run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)",
+          "retrieval_uri": "https://raw.githubusercontent.com/actions/starter-workflows/main/ci/docker-image.yml",
+          "snapshot_digest": "sha256:da69ffcd94f837486dc5953deb8d60d4363e98d29aad8d6b46c0a9f610e09c3f"
+        }
+      ],
+      "claim_id": "CN14-021",
+      "rationale": "GitHub CI docs and the Docker Image CI workflow confirm CI builds container images and runs checks; Argo CD docs confirm GitOps desired state in Git, live comparison and diff reporting, sync, automatic sync on Git changes, default non-sync for live-only edits, and self-healing sync.",
+      "source": {
+        "locator": "Automatic Self-Healing",
+        "quote": "By default, changes that are made to the live cluster will not trigger automated sync.",
+        "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+        "snapshot_digest": "sha256:5bc7b5ee262b5c027ca575d56923d39dd6b283e31def5d11cef9008bf5981119"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Network Plugins",
+          "quote": "A CNI plugin is required to implement the",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+          "snapshot_digest": "sha256:14191025f9d078dd6c3ae0ad21c92ad075432ac5f5044ee9a20730bf68f5ab49"
+        },
+        {
+          "locator": "Network Policies",
+          "quote": "Your cluster must use a network plugin that supports NetworkPolicy enforcement.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+          "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d"
+        },
+        {
+          "locator": "What is Istio?",
+          "quote": "It enables security and governance controls including mTLS encryption, policy management and access control",
+          "retrieval_uri": "https://istio.io/latest/docs/concepts/what-is-istio/",
+          "snapshot_digest": "sha256:f70bbe3140608447f056158e9ab8817ef2a911a8da0f64884b8a0a22d6c9cad4"
+        }
+      ],
+      "claim_id": "CN14-022",
+      "rationale": "Kubernetes networking, CNI plugin, and NetworkPolicy docs confirm Service stability, CNI pod networking, and plugin-enforced NetworkPolicies; Istio docs confirm service meshes add traffic routing/policies and mTLS encryption on top of base Pod connectivity.",
+      "source": {
+        "locator": "The Kubernetes network model",
+        "quote": "lets you provide a stable (long lived) IP address or hostname for a service implemented",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/",
+        "snapshot_digest": "sha256:cc12a1262f12633701696a3f2bcd2fe3a890f58bb0d1b49db4508dbb288e6230"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Metrics",
+          "quote": "A metric is a measurement of a service captured at runtime.",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+          "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d"
+        }
+      ],
+      "claim_id": "CN14-023",
+      "rationale": "Prometheus overview confirms metrics are numerical measurements over time (citing web request times and slow apps) and Prometheus collects and stores them as time series; OpenTelemetry metrics docs confirm request metrics indicate performance over time.",
+      "source": {
+        "locator": "What are metrics?",
+        "quote": "Metrics are numerical measurements in layperson terms. The term time series refers to the recording of changes over time.",
+        "retrieval_uri": "https://prometheus.io/docs/introduction/overview/",
+        "snapshot_digest": "sha256:7d50254810ea2b23f0865a4cacd3341370be4fe6fd2e1e09b6b68c6fb95e4373"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-024",
+      "rationale": "OpenTelemetry logs docs define a log as a timestamped text record representing the recording of an event and illustrate logs with ERROR messages.",
+      "source": {
+        "locator": "Log Record",
+        "quote": "A log record represents the recording of an event.",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/logs/",
+        "snapshot_digest": "sha256:0b5b0e310ba2a23fb5659ed4aaca6b4746fb4a1f0ec8152596e6fd99ff00191e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-025",
+      "rationale": "The OpenTelemetry Traces doc defines traces as 'The path of a request through your application' across services (via Context Propagation enabling Distributed Tracing) and shows spans record each operation's Start and End Timestamps (duration), supporting using a distributed trace to see which service spent the most time on one request.",
+      "source": {
+        "locator": "Spans",
+        "quote": "A span represents a unit of work or operation. Spans are the building blocks\nof Traces. In OpenTelemetry, they include the following information:\nName\nParent span ID (empty for root spans)\nStart and End Timestamps",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+        "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Admission Control in Kubernetes",
+          "quote": "An admission controller is a piece of code that intercepts requests to the\nKubernetes API server prior to persistence of the resource, but after the request\nis authenticated and authorized.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        },
+        {
+          "locator": "Overview",
+          "quote": "Falco, the cloud-native runtime security project, is the de facto Kubernetes threat detection engine",
+          "retrieval_uri": "https://www.cncf.io/projects/falco/",
+          "snapshot_digest": "sha256:d3a57f0f799ee04a82eb225370d8ec5786de2be0713badd323db9586e78192e8"
+        }
+      ],
+      "claim_id": "CN14-026",
+      "rationale": "Trivy scans files/installed packages inside container images for known vulnerabilities; Kubernetes admission controllers inspect and can reject API requests prior to persistence (including workload settings via PodSecurity or ValidatingAdmissionPolicy); and Falco is the CNCF runtime security threat detection engine for running Kubernetes workloads.",
+      "source": {
+        "locator": "Files inside container images > Vulnerabilities",
+        "quote": "It detects known vulnerabilities in your container image.",
+        "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+        "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "README > Overview",
+          "quote": "Velero (formerly Heptio Ark) gives you tools to back up and restore your Kubernetes cluster resources and persistent volumes.",
+          "retrieval_uri": "https://github.com/vmware-tanzu/velero",
+          "snapshot_digest": "sha256:9345efc4dc2465c1aa9c5485b5c1af60f4d87d132d99bb70908e699267dfaa6f"
+        }
+      ],
+      "claim_id": "CN14-027",
+      "rationale": "The Kubernetes Persistent Volumes doc confirms PersistentVolumes provide storage to Pods through PersistentVolumeClaims, and the Velero README confirms Velero backs up and restores Kubernetes cluster resources and persistent volumes. The closing sentences are imperative learner recovery-check advice rather than unverified external product claims.",
+      "source": {
+        "locator": "Lifecycle of a volume and claim > Using",
+        "quote": "Pods use claims as volumes. The cluster inspects the claim to find the bound\nvolume and mounts that volume for a Pod.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
+        "snapshot_digest": "sha256:da8d7d07309d2d63e1f698fa5b10d8199d13ec6a99dab0490a0841d1a29c0819"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "The Kubernetes network model",
+          "quote": "NetworkPolicy is generally also implemented by the pod network\nimplementation.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/",
+          "snapshot_digest": "sha256:cc12a1262f12633701696a3f2bcd2fe3a890f58bb0d1b49db4508dbb288e6230"
+        },
+        {
+          "locator": "Network Plugins",
+          "quote": "A CNI plugin is required to implement the\nKubernetes network model.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+          "snapshot_digest": "sha256:14191025f9d078dd6c3ae0ad21c92ad075432ac5f5044ee9a20730bf68f5ab49"
+        },
+        {
+          "locator": "Node Components",
+          "quote": "Container runtimeSoftware responsible for running containers.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        }
+      ],
+      "claim_id": "CN14-028",
+      "rationale": "Within the worked example's hypothetical scenario, all external technical behaviors are supported: clusters rely on external container runtimes and CNI network plugins; NetworkPolicy has no effect unless enforced by the network plugin; and enforced ingress policies permit only allowed Pods while blocking disallowed ones.",
+      "source": {
+        "locator": "Network Policies",
+        "quote": "Your cluster must use a network plugin that supports NetworkPolicy enforcement.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+        "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "jobs.build.steps",
+          "quote": "run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)",
+          "retrieval_uri": "https://raw.githubusercontent.com/actions/starter-workflows/main/ci/docker-image.yml",
+          "snapshot_digest": "sha256:da69ffcd94f837486dc5953deb8d60d4363e98d29aad8d6b46c0a9f610e09c3f"
+        },
+        {
+          "locator": "About continuous integration",
+          "quote": "Your tests can include code linters (which check style formatting), security checks, code coverage, functional tests, and other custom checks.",
+          "retrieval_uri": "https://docs.github.com/en/actions/get-started/continuous-integration",
+          "snapshot_digest": "sha256:753224ed042e2541f67aa8b96ad05169592e96ab71cb01cafcd029f5bf360514"
+        },
+        {
+          "locator": "Files inside container images",
+          "quote": "Trivy scans the files inside container images for",
+          "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+          "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b"
+        },
+        {
+          "locator": "Features",
+          "quote": "Rollback/Roll-anywhere to any application configuration committed in Git repository",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        }
+      ],
+      "claim_id": "CN14-029",
+      "rationale": "Within the worked example's hypothetical scenario, the cited sources support every technical capability referenced: Kustomize bases with multiple environment overlays (dev/prod), CI building Docker images and running security checks (such as Trivy container image scans), and Argo CD declaratively deploying and rolling back workloads to Git state.",
+      "source": {
+        "locator": "Bases and Overlays",
+        "quote": "Kustomize has the concepts of bases and overlays.",
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "snapshot_digest": "sha256:ad216494ed6fca54bc82c26c7c7fde6d7db6f0349209198f08663aa15a15eafa"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Logs",
+          "quote": "A log is a timestamped text record, either structured (recommended) or\nunstructured, with optional metadata.",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/logs/",
+          "snapshot_digest": "sha256:0b5b0e310ba2a23fb5659ed4aaca6b4746fb4a1f0ec8152596e6fd99ff00191e"
+        },
+        {
+          "locator": "Traces",
+          "quote": "The path of a request through your application.",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+          "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891"
+        }
+      ],
+      "claim_id": "CN14-030",
+      "rationale": "The OpenTelemetry signal docs support collecting request latency/duration as timestamped aggregated metrics, keeping timestamped logs (including error records), and using distributed traces to follow individual request paths and operation timings across services when aggregate metrics and logs do not identify the slow operation.",
+      "source": {
+        "locator": "Metric Instruments",
+        "quote": "Histogram: A client-side aggregation of values, such as request latencies.",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+        "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "About continuous integration using GitHub Actions",
+          "quote": "When all CI tests in a workflow pass, the changes you pushed are ready to be reviewed by a team member or merged.",
+          "retrieval_uri": "https://docs.github.com/en/actions/get-started/continuous-integration",
+          "snapshot_digest": "sha256:753224ed042e2541f67aa8b96ad05169592e96ab71cb01cafcd029f5bf360514"
+        },
+        {
+          "locator": "Admission control phases",
+          "quote": "If any of the controllers in either phase reject the request, the entire\nrequest is rejected immediately and an error is returned to the end-user.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        }
+      ],
+      "claim_id": "CN14-031",
+      "rationale": "Within the worked example, the candidate sources support scanning container images (Trivy), running security checks in CI where pass/fail results gate change readiness (GitHub Actions CI), and using Kubernetes admission controllers separately to intercept and reject API requests with prohibited workload settings.",
+      "source": {
+        "locator": "Files inside container images > Vulnerabilities",
+        "quote": "It detects known vulnerabilities in your container image.",
+        "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+        "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview",
+          "quote": "Cloud-native distributed storage for Kubernetes",
+          "retrieval_uri": "https://www.cncf.io/projects/longhorn/",
+          "snapshot_digest": "sha256:fb369e94b1fb53e0522faba8f7ea9c2a8da8a4192c431b1250cd3eb496ec5ffff"
+        }
+      ],
+      "claim_id": "CN14-032",
+      "rationale": "Neither candidate source supports this recovery recommendation. Velero's README covers backing up and restoring Kubernetes cluster resources and persistent volumes (not a managed external database backup or verifying a known test order), and the Longhorn CNCF page only describes Longhorn as distributed storage for Kubernetes without supporting deferring distributed storage while a database stays managed.",
+      "source": {
+        "locator": "README > Overview",
+        "quote": "Velero (formerly Heptio Ark) gives you tools to back up and restore your Kubernetes cluster resources and persistent volumes.",
+        "retrieval_uri": "https://github.com/vmware-tanzu/velero",
+        "snapshot_digest": "sha256:9345efc4dc2465c1aa9c5485b5c1af60f4d87d132d99bb70908e699267dfaa6f"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview",
+          "quote": "Argo was accepted to CNCF on March 26, 2020 at the Incubating maturity level and then moved to the Graduated maturity level on December 6, 2022.",
+          "retrieval_uri": "https://www.cncf.io/projects/argo/",
+          "snapshot_digest": "sha256:c233bbfe88e5bf12408d1dd5025978865f6264eda603b2fa1aad3e2ac6e95af9"
+        },
+        {
+          "locator": "Getting Started > Quick Start",
+          "quote": "If you are looking to upgrade Argo CD, see the upgrade guide.",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        }
+      ],
+      "claim_id": "CN14-033",
+      "rationale": "The CNCF FAQ explicitly states hosted projects continue to operate independently under their pre-existing governance structures and maintainers and notes cloud portability without vendor lock-in; the Argo CNCF page gives Argo's maturity status; and Argo CD's overview points to its upgrade guide and rollback to Git configurations. The remaining team checklist and evaluation questions are worked-example/pedagogical guidance.",
+      "source": {
+        "locator": "CNCF and each of its projects have their own website",
+        "quote": "But each project continues to operate independently under its pre-existing governance structure and with its existing maintainers.",
+        "retrieval_uri": "https://www.cncf.io/about/faq/",
+        "snapshot_digest": "sha256:d48927c8da8e92228ef21deb84782861500a0ef6a36ceb1c8770ee264a86ac62"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview",
+          "quote": "Graduated and incubating projects are considered stable and are used successfully in production environments.",
+          "retrieval_uri": "https://www.cncf.io/projects/",
+          "snapshot_digest": "sha256:a19e1da059fbcab4e796774451d64e5c2068cbfe24341fe075dc198916ee222b"
+        }
+      ],
+      "claim_id": "CN14-034",
+      "rationale": "The CNCF Project Lifecycle doc explicitly confirms projects may enter CNCF by applying directly for incubation (as well as Sandbox) and tracks projects across four maturity stages, while the CNCF projects directory lists Graduated and Incubating projects by maturity level.",
+      "source": {
+        "locator": "Project Lifecycle Process",
+        "quote": "Projects may enter the CNCF either by applying as a sandbox project or applying directly for incubation.",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Introduction",
+          "quote": "This document outlines the CNCF project lifecycle - a multi-stage evaluation which helps ensure cloud native projects meet defined standards of maturity, security, and production readiness for adopters.",
+          "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+          "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+        }
+      ],
+      "claim_id": "CN14-035",
+      "rationale": "The CNCF Landscape README shows the map categorizes broad projects and commercial products by category/capability (including non-CNCF open-source and closed-source offerings, not just CNCF projects), whereas CNCF maturity stages (Sandbox, Incubation, Graduated, Archived) are defined separately by the CNCF project lifecycle.",
+      "source": {
+        "locator": "README > Cloud Native Landscape",
+        "quote": "The CNCF Cloud Native Landscape is intended as a map through the previously uncharted terrain of cloud native technologies. This attempts to categorize most of the projects and product offerings in the cloud native space.",
+        "retrieval_uri": "https://github.com/cncf/landscape",
+        "snapshot_digest": "sha256:476e89acd459f821bac698de422359a972604fc0e76f4a5fe4cd0ee29d8c0306"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What does each admission controller do? > PodSecurity",
+          "quote": "The PodSecurity admission controller checks new Pods before they are\nadmitted, determines if it should be admitted based on the requested security context and the restrictions on permitted\nPod Security Standards",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        }
+      ],
+      "claim_id": "CN14-036",
+      "rationale": "Trivy's container-image doc confirms image scanning inspects files/installed packages inside container images for known vulnerabilities, while the Kubernetes Admission Control doc confirms admission controllers intercept API requests before persistence to validate and reject prohibited workload settings such as Pod security contexts.",
+      "source": {
+        "locator": "Files inside container images",
+        "quote": "For instance, new files will be installed if you install a package.",
+        "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+        "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-037",
+      "rationale": "The Velero repository README only describes backing up and restoring Kubernetes cluster resources and persistent volumes and replicating clusters to development/testing environments. It does not state that signing off recovery from a backup job result is a mistake or require restoring data in a test environment and reading an expected record.",
+      "source": {
+        "locator": "README > Overview",
+        "quote": "Take backups of your cluster and restore in case of loss.",
+        "retrieval_uri": "https://github.com/vmware-tanzu/velero",
+        "snapshot_digest": "sha256:9345efc4dc2465c1aa9c5485b5c1af60f4d87d132d99bb70908e699267dfaa6f"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Traces",
+          "quote": "The path of a request through your application.",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+          "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891"
+        }
+      ],
+      "claim_id": "CN14-038",
+      "rationale": "OpenTelemetry Metrics documents timestamped runtime measurements, request-latency histograms, and time-window aggregations across requests (contrasted with tracing), while OpenTelemetry Traces documents traces as showing a request path through spans with Start and End Timestamps.",
+      "source": {
+        "locator": "Metric Instruments",
+        "quote": "Histogram: A client-side aggregation of values, such as request latencies.",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+        "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Architecture",
+          "quote": "compares the current, live state against the desired target state (as specified in the Git repo).",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        }
+      ],
+      "claim_id": "CN14-039",
+      "rationale": "Argo CD auto-sync docs explicitly state that live-cluster changes do not trigger automated sync by default, selfHeal enables automatic sync on live drift, and sync history tracks prior syncs; Argo CD overview confirms comparison against desired Git state. Checking CI run history applies these facts to the quiz premise that CI can also update the workload.",
+      "source": {
+        "locator": "Automatic Self-Healing",
+        "quote": "By default, changes that are made to the live cluster will not trigger automated sync.",
+        "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+        "snapshot_digest": "sha256:5bc7b5ee262b5c027ca575d56923d39dd6b283e31def5d11cef9008bf5981119"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Files inside container images > Vulnerabilities",
+          "quote": "It detects known vulnerabilities in your container image.",
+          "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+          "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b"
+        },
+        {
+          "locator": "Project overview",
+          "quote": "Falco, the cloud-native runtime security project, is the de facto Kubernetes threat detection engine",
+          "retrieval_uri": "https://www.cncf.io/projects/falco/",
+          "snapshot_digest": "sha256:d3a57f0f799ee04a82eb225370d8ec5786de2be0713badd323db9586e78192e8"
+        }
+      ],
+      "claim_id": "CN14-040",
+      "rationale": "Kubernetes Admission Control intercepts API requests before persistence and immediately rejects requests rejected by any controller; Trivy scans container images for vulnerabilities and other issues; Falco is documented as a runtime security and Kubernetes threat detection engine.",
+      "source": {
+        "locator": "Admission Control in Kubernetes",
+        "quote": "Kubernetes API server prior to persistence of the resource",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+        "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Projects overview",
+          "quote": "Graduated and incubating projects are considered stable and are used successfully in production environments.",
+          "retrieval_uri": "https://www.cncf.io/projects/",
+          "snapshot_digest": "sha256:a19e1da059fbcab4e796774451d64e5c2068cbfe24341fe075dc198916ee222b"
+        },
+        {
+          "locator": "Introduction",
+          "quote": "The TOC defines 4 stages of the project lifecycle:",
+          "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+          "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+        }
+      ],
+      "claim_id": "CN14-041",
+      "rationale": "While the sources cover finding projects in the CNCF Landscape and CNCF lifecycle stages, none of the three candidate sources shows or states that each CNCF project page lists a status and date, nor do they cover support/production-use evidence for unlisted entries or recording ownership, compatibility checks, and provider-switching portability costs.",
+      "source": {
+        "locator": "README > Cloud Native Landscape",
+        "quote": "This attempts to categorize most of the projects and product offerings in the cloud native space.",
+        "retrieval_uri": "https://github.com/cncf/landscape",
+        "snapshot_digest": "sha256:476e89acd459f821bac698de422359a972604fc0e76f4a5fe4cd0ee29d8c0306"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Node Components",
+          "quote": "Container runtimeSoftware responsible for running containers.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        },
+        {
+          "locator": "Installation",
+          "quote": "plugins required to implement the Kubernetes network model.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+          "snapshot_digest": "sha256:14191025f9d078dd6c3ae0ad21c92ad075432ac5f5044ee9a20730bf68f5ab49"
+        },
+        {
+          "locator": "What is Istio?",
+          "quote": "It enables security and governance controls including mTLS encryption, policy management and access control",
+          "retrieval_uri": "https://istio.io/latest/docs/concepts/what-is-istio/",
+          "snapshot_digest": "sha256:f70bbe3140608447f056158e9ab8817ef2a911a8da0f64884b8a0a22d6c9cad4"
+        }
+      ],
+      "claim_id": "CN14-042",
+      "rationale": "Kubernetes docs confirm nodes use a container runtime and CNI network plugin, that NetworkPolicy enforcement depends on the network plugin (otherwise having no effect) and controls allowed versus denied Pod connections, and Istio docs confirm a service mesh provides mTLS service-to-service encryption.",
+      "source": {
+        "locator": "Network Policies",
+        "quote": "Your cluster must use a network plugin that supports NetworkPolicy enforcement.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+        "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "jobs.build.steps",
+          "quote": "run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)",
+          "retrieval_uri": "https://raw.githubusercontent.com/actions/starter-workflows/main/ci/docker-image.yml",
+          "snapshot_digest": "sha256:da69ffcd94f837486dc5953deb8d60d4363e98d29aad8d6b46c0a9f610e09c3f"
+        },
+        {
+          "locator": "Features",
+          "quote": "Rollback/Roll-anywhere to any application configuration committed in Git repository",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        }
+      ],
+      "claim_id": "CN14-062",
+      "rationale": "Kustomize docs show one base reused across environment overlays (e.g., dev and prod), the GitHub Actions Docker Image CI starter workflow builds container images in CI, and Argo CD docs confirm syncing live cluster state back to desired Git configurations and rolling back to configurations committed in Git.",
+      "source": {
+        "locator": "Bases and Overlays",
+        "quote": "This base can be used in multiple overlays.",
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "snapshot_digest": "sha256:ad216494ed6fca54bc82c26c7c7fde6d7db6f0349209198f08663aa15a15eafa"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Log Record",
+          "quote": "A log record represents the recording of an event.",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/logs/",
+          "snapshot_digest": "sha256:0b5b0e310ba2a23fb5659ed4aaca6b4746fb4a1f0ec8152596e6fd99ff00191e"
+        },
+        {
+          "locator": "Project overview",
+          "quote": "Argo was accepted to CNCF on March 26, 2020 at the Incubating maturity level and then moved to the Graduated maturity level on December 6, 2022.",
+          "retrieval_uri": "https://www.cncf.io/projects/argo/",
+          "snapshot_digest": "sha256:c233bbfe88e5bf12408d1dd5025978865f6264eda603b2fa1aad3e2ac6e95af9"
+        },
+        {
+          "locator": "Project overview",
+          "quote": "Prometheus was accepted to CNCF on May 9, 2016 at the Incubating maturity level and then moved to the Graduated maturity level on August 9, 2018.",
+          "retrieval_uri": "https://www.cncf.io/projects/prometheus/",
+          "snapshot_digest": "sha256:83fbc2c49288019ccc972c757f4e582c67507d7103ec61ce71038a6fe394fb7d"
+        }
+      ],
+      "claim_id": "CN14-063",
+      "rationale": "OpenTelemetry Metrics documents aggregated request/error metrics over time windows, OpenTelemetry Logs documents timestamped text log records containing error messages, and both the Argo and Prometheus CNCF project pages explicitly display their CNCF maturity levels.",
+      "source": {
+        "locator": "Aggregation",
+        "quote": "about metric events that took place during a time window.",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+        "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "About continuous integration",
+          "quote": "Your tests can include code linters (which check style formatting), security checks, code coverage, functional tests, and other custom checks.",
+          "retrieval_uri": "https://docs.github.com/en/actions/get-started/continuous-integration",
+          "snapshot_digest": "sha256:753224ed042e2541f67aa8b96ad05169592e96ab71cb01cafcd029f5bf360514"
+        }
+      ],
+      "claim_id": "CN14-066",
+      "rationale": "Trivy scans built container images for known vulnerabilities and other issues, and GitHub Actions CI docs confirm CI workflows run security checks with pass/fail results indicating readiness to merge or release; the exercise step asks the release owner to verify the gate rather than claiming automatic blocking.",
+      "source": {
+        "locator": "Files inside container images > Vulnerabilities",
+        "quote": "It detects known vulnerabilities in your container image.",
+        "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+        "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-064",
+      "rationale": "The sole candidate source is the Velero GitHub README, which covers backing up and restoring Kubernetes cluster resources and persistent volumes. It says nothing about keeping a managed database, deferring a new storage system, repeating a restore drill for a specific test booking, or reading that booking before closing a finding.",
+      "source": {
+        "locator": "README > Overview",
+        "quote": "Take backups of your cluster and restore in case of loss.",
+        "retrieval_uri": "https://github.com/vmware-tanzu/velero",
+        "snapshot_digest": "sha256:9345efc4dc2465c1aa9c5485b5c1af60f4d87d132d99bb70908e699267dfaa6f"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-065",
+      "rationale": "Kubernetes Network Policies docs explicitly warn that NetworkPolicy is implemented by the network plugin and has no effect without a supporting controller, and that connections succeed only when allowed by applicable egress/ingress policies and otherwise do not happen—supporting verification of enforcement on a new cluster with allowed and denied connections.",
+      "source": {
+        "locator": "Prerequisites",
+        "quote": "Creating a NetworkPolicy resource without a controller that implements it will have no effect.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+        "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Building Images",
+          "quote": "kind runs a local Kubernetes cluster by using Docker containers as “nodes”.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "kubectl",
+          "quote": "kubectl is supported within one minor version (older or newer) of kube-apiserver.",
+          "retrieval_uri": "https://kubernetes.io/releases/version-skew-policy/",
+          "snapshot_digest": "sha256:647a6e2bb8871c695c65ebc873e5c974969374dfc143b44e9db76baab5e7040d"
+        }
+      ],
+      "claim_id": "CN14-043",
+      "rationale": "kind Quick Start confirms kind runs local Kubernetes clusters using Docker containers as nodes and uses kubectl to interact with clusters; kind v0.33.0 release notes confirm v0.33.0 defaults to Kubernetes 1.37.0 (matching the lab image); Version Skew Policy confirms kubectl compatibility requirements for 1.37.",
+      "source": {
+        "locator": "Release v0.33.0",
+        "quote": "This release contains critical dependency updates, bug fixes, and defaults to Kubernetes 1.37.0.",
+        "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+        "snapshot_digest": "sha256:1e6b064aa7b38056dda8fe0a4c766fd60d53659665c094eb4262e458ef762062"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "NewCommand",
+          "quote": "Creates a local Kubernetes cluster using Docker container 'nodes'",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+          "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+        },
+        {
+          "locator": "NewCommand",
+          "quote": "Deletes a Kind cluster from the system.",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+          "snapshot_digest": "sha256:f4fc4a61f80cda72eecde7afca32ebc30fd50fa9788788fd74734b9c894e91d2"
+        },
+        {
+          "locator": "Options (-A, --all-namespaces)",
+          "quote": "If present, list the requested object(s) across all namespaces.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+        },
+        {
+          "locator": "SHELL BUILTIN COMMANDS (trap)",
+          "quote": "command arg is executed on exit from the shell.",
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03"
+        },
+        {
+          "locator": "Examples / Show output",
+          "quote": "ID: c20f7230-59a2-4824-a2f4-fda71c982ee6",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+          "snapshot_digest": "sha256:b3cae10af5745f317b29aefa255ee332b26a41f62c51cb45b5d66a5db04c291f"
+        },
+        {
+          "locator": "Introduction",
+          "quote": "This guide shows how you can use contexts to manage Docker daemons from a single client.",
+          "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+          "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+        }
+      ],
+      "claim_id": "CN14-044",
+      "rationale": "In page context (lines 190-227), the candidate sources support creating a kind cluster with Docker container nodes and an isolated --kubeconfig, checking existing cluster names via kind get clusters, listing Pods across all namespaces with kubectl get --all-namespaces, cleaning up on subshell EXIT via Bash trap and kind delete cluster, and identifying the active Docker daemon via docker info ID across Docker contexts.",
+      "source": {
+        "locator": "Interacting With Your Cluster",
+        "quote": "You can use the --kubeconfig flag when creating the cluster, then only that file is loaded.",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "DESCRIPTION",
+          "quote": "Create a temporary file or directory, safely, and print its name.",
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/mktemp.1.html",
+          "snapshot_digest": "sha256:617d42fc0e1a166683f5c712b35f0e1de8bf24b03461948d41523562588ff242"
+        },
+        {
+          "locator": "Creating a Cluster",
+          "quote": "If you want to turn off the auto-detect, use the environment variable KIND_EXPERIMENTAL_PROVIDER=docker",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "NewCommand",
+          "quote": "Deletes a Kind cluster from the system.",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+          "snapshot_digest": "sha256:f4fc4a61f80cda72eecde7afca32ebc30fd50fa9788788fd74734b9c894e91d2"
+        },
+        {
+          "locator": "Examples / Show output",
+          "quote": "ID: c20f7230-59a2-4824-a2f4-fda71c982ee6",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+          "snapshot_digest": "sha256:b3cae10af5745f317b29aefa255ee332b26a41f62c51cb45b5d66a5db04c291f"
+        }
+      ],
+      "claim_id": "CN14-045",
+      "rationale": "The candidate sources document the Bash syntax (subshell, set -e, export, conditionals, printf, trap EXIT), mktemp -d, KIND_EXPERIMENTAL_PROVIDER=docker, docker info --format with the Server ID field, and kind delete cluster --name --kubeconfig, but none of the candidate sources document the external commands rm (rm -- \"$lab_config\") or rmdir (rmdir -- \"$lab_dir\").",
+      "source": {
+        "locator": "SHELL BUILTIN COMMANDS (trap)",
+        "quote": "command arg is executed on exit from the shell.",
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+        "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "EXPANSION / Parameter Expansion",
+          "quote": "${parameter##word}",
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03"
+        }
+      ],
+      "claim_id": "CN14-046",
+      "rationale": "The candidate sources document kind get clusters (listing cluster names one per line) and the Bash constructs (${parameter##word}, printf, LC_ALL, here-string <<<, if, exit), but none of the candidate sources document the external commands tr (tr '[:upper:]' '[:lower:]') or grep (grep -Fxq).",
+      "source": {
+        "locator": "NewCommand",
+        "quote": "Lists existing kind clusters by their name",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
+        "snapshot_digest": "sha256:a27bc98b1425bf5a200fad4a082ebbee61801953a9e5ad1bc68a22c63c01e8c2"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Images pre-built for this release",
+          "quote": "v1.37.0: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+          "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+          "snapshot_digest": "sha256:1e6b064aa7b38056dda8fe0a4c766fd60d53659665c094eb4262e458ef762062"
+        },
+        {
+          "locator": "docs/pins/kubernetes.yaml (kind_node_images)",
+          "quote": "\"1.37\": \"kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5\"",
+          "retrieval_uri": "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
+          "snapshot_digest": "sha256:3faee52aba4a0b7c3ba1a546d29a8417a7ca1d24baa04471925b5c8a36139a50"
+        }
+      ],
+      "claim_id": "CN14-047",
+      "rationale": "createcluster.go defines kind create cluster with --name, --kubeconfig, --wait (with duration units such as 120s), and --image; both the kind v0.33.0 release notes and docs/pins/kubernetes.yaml pin the exact v1.37.0 node image tag and @sha256 digest.",
+      "source": {
+        "locator": "NewCommand (--wait flag)",
+        "quote": "The length of time to wait for control plane node to be ready (default 0s). Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h).",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+        "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Merging kubeconfig files",
+          "quote": "If the --kubeconfig flag is set, use only the specified file. Do not merge.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+          "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+        }
+      ],
+      "claim_id": "CN14-048",
+      "rationale": "kubectl_get documents kubectl get pods --all-namespaces to list pods across all namespaces and inherits the --kubeconfig flag for specifying the kubeconfig file path; the kubeconfig concept doc confirms --kubeconfig uses only that file without merging.",
+      "source": {
+        "locator": "Examples",
+        "quote": "kubectl get pods --all-namespaces",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Control Plane Components",
+          "quote": "kube-apiserverThe core component server that exposes the Kubernetes HTTP API.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        },
+        {
+          "locator": "Kubeadm Config Patches",
+          "quote": "Formally KIND runs kubeadm init on the first control-plane node",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        },
+        {
+          "locator": "TestPrintTable_WithNamespace",
+          "quote": "// Test a single row table \"WithNamespace\" option, prepends NAMESPACE column.",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/printers/tableprinter_test.go",
+          "snapshot_digest": "sha256:d1fe88069272bb3e750e6bcce57a12a4974a979331c245ea42f590f90cd3dc9c"
+        }
+      ],
+      "claim_id": "CN14-049",
+      "rationale": "The sources support that kube-apiserver is a control plane component, kind runs kubeadm init, kubeadm writes static Pod manifests (kube-apiserver.yaml) in kube-system, and TablePrinter WithNamespace prints NAMESPACE and NAME columns. However, none of the candidate sources state that the API server static Pod appears in kubectl get pods output with a kube-apiserver- name prefix (appended node name) or explain mirror Pod visibility in kubectl get pods.",
+      "source": {
+        "locator": "Generate static Pod manifests for control plane components",
+        "quote": "All static Pods are deployed on kube-system namespace",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/",
+        "snapshot_digest": "sha256:df1430ddfc5fac5ca9a1881e99cceaf3133fabdc8d4233d6823787f5d8a8db98"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-050",
+      "rationale": "The linked URL matches the candidate source, titled \"Project Lifecycle and Process\" / \"CNCF Project Lifecycle & Process\", which documents the CNCF project lifecycle stages and transition process.",
+      "source": {
+        "locator": "Introduction",
+        "quote": "This document outlines the CNCF project lifecycle - a multi-stage evaluation which helps ensure cloud native projects meet defined standards of maturity, security, and production readiness for adopters.",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-051",
+      "rationale": "The linked CNCF FAQ page matches the candidate source and explicitly addresses hosted project governance, stating that each project continues to operate independently under its pre-existing governance structure.",
+      "source": {
+        "locator": "CNCF and each of its projects have their own website. What is the relationship and why multiple sites?",
+        "quote": "But each project continues to operate independently under its pre-existing governance structure and with its existing maintainers.",
+        "retrieval_uri": "https://www.cncf.io/about/faq/",
+        "snapshot_digest": "sha256:d48927c8da8e92228ef21deb84782861500a0ef6a36ceb1c8770ee264a86ac62"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-052",
+      "rationale": "The linked URL matches the candidate source, titled \"Kubernetes Components\", which provides an overview of Kubernetes control plane and node components.",
+      "source": {
+        "locator": "Kubernetes Components",
+        "quote": "An overview of the key components that make up a Kubernetes cluster.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Network Plugins",
+          "quote": "(CNI) plugins for cluster networking.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+          "snapshot_digest": "sha256:14191025f9d078dd6c3ae0ad21c92ad075432ac5f5044ee9a20730bf68f5ab49"
+        },
+        {
+          "locator": "Network Policies",
+          "quote": "NetworkPolicies allow you to specify rules for traffic flow within your cluster, and also between Pods and the outside world.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+          "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d"
+        }
+      ],
+      "claim_id": "CN14-053",
+      "rationale": "All three linked URLs and labels match their respective Kubernetes documentation pages: Services, Load Balancing, and Networking; Network Plugins (CNI); and Network Policies (NetworkPolicy).",
+      "source": {
+        "locator": "Services, Load Balancing, and Networking",
+        "quote": "Concepts and resources behind networking in Kubernetes.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/",
+        "snapshot_digest": "sha256:cc12a1262f12633701696a3f2bcd2fe3a890f58bb0d1b49db4508dbb288e6230"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-054",
+      "rationale": "The candidate source retrieval_uri resolves to final_url https://istio.io/latest/about/service-mesh/ (matching the link on the page) and describes Istio as a service mesh.",
+      "source": {
+        "locator": "What is Istio?",
+        "quote": "A service mesh is an infrastructure layer that gives applications capabilities like zero-trust security, observability, and advanced traffic management, without code changes.",
+        "retrieval_uri": "https://istio.io/latest/docs/concepts/what-is-istio/",
+        "snapshot_digest": "sha256:f70bbe3140608447f056158e9ab8817ef2a911a8da0f64884b8a0a22d6c9cad4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Bases and Overlays",
+          "quote": "Kustomize has the concepts of bases and overlays.",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+          "snapshot_digest": "sha256:ad216494ed6fca54bc82c26c7c7fde6d7db6f0349209198f08663aa15a15eafa"
+        }
+      ],
+      "claim_id": "CN14-055",
+      "rationale": "Both linked URLs and labels match their respective sources: the Helm Charts documentation explains Helm charts, and the Kubernetes Kustomize task page includes a \"Bases and Overlays\" section.",
+      "source": {
+        "locator": "Charts",
+        "quote": "Helm uses a packaging format called charts.",
+        "retrieval_uri": "https://helm.sh/docs/topics/charts/",
+        "snapshot_digest": "sha256:6bd8fab06f7c663d7330edc70c1a38eed19a5ee537461e07f2cb1bcb51e3632b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Automated Sync Policy",
+          "quote": "Argo CD has the ability to automatically sync an application",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+          "snapshot_digest": "sha256:5bc7b5ee262b5c027ca575d56923d39dd6b283e31def5d11cef9008bf5981119"
+        }
+      ],
+      "claim_id": "CN14-056",
+      "rationale": "Both source links resolve to the cited Argo CD documentation pages: the first is the Argo CD Overview describing Argo CD as a declarative GitOps continuous delivery tool for Kubernetes, and the second is the Automated Sync Policy guide covering automatic sync.",
+      "source": {
+        "locator": "Overview > What Is Argo CD?",
+        "quote": "Argo CD is a declarative, GitOps continuous delivery tool for Kubernetes.",
+        "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+        "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Signals",
+          "quote": "Learn about the categories of telemetry supported by OpenTelemetry",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/",
+          "snapshot_digest": "sha256:af25b2510df7a2c0f5dd615d496d7e4ce2dcdd0f571db9518f30e85075bf7703"
+        }
+      ],
+      "claim_id": "CN14-057",
+      "rationale": "Both source links resolve to the cited documentation pages: the first is the Prometheus Overview describing Prometheus and its time-series metrics model, and the second is the OpenTelemetry Signals concepts page introducing telemetry signal categories.",
+      "source": {
+        "locator": "Overview > What is Prometheus?",
+        "quote": "Prometheus collects and stores its metrics as time series data",
+        "retrieval_uri": "https://prometheus.io/docs/introduction/overview/",
+        "snapshot_digest": "sha256:7d50254810ea2b23f0865a4cacd3341370be4fe6fd2e1e09b6b68c6fb95e4373"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Admission Control in Kubernetes",
+          "quote": "This page provides an overview of admission controllers.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        }
+      ],
+      "claim_id": "CN14-058",
+      "rationale": "Both source links resolve to the cited pages: the aquasecurity/trivy repository documents Trivy as a security scanner targeting container images for known vulnerabilities, and the Kubernetes reference page provides an overview of admission control.",
+      "source": {
+        "locator": "About",
+        "quote": "Find vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more",
+        "retrieval_uri": "https://github.com/aquasecurity/trivy",
+        "snapshot_digest": "sha256:dc3f66d3b176800e4b9a0011a83c09dd1b3d40fba7f7d0ef592efd87f6489396"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "README > Overview",
+          "quote": "Velero (formerly Heptio Ark) gives you tools to back up and restore your Kubernetes cluster resources and persistent volumes.",
+          "retrieval_uri": "https://github.com/vmware-tanzu/velero",
+          "snapshot_digest": "sha256:9345efc4dc2465c1aa9c5485b5c1af60f4d87d132d99bb70908e699267dfaa6f"
+        }
+      ],
+      "claim_id": "CN14-059",
+      "rationale": "Both source links resolve to the cited pages: the Kubernetes Persistent Volumes concept page describes PersistentVolumes, and the Velero repository (final URL https://github.com/velero-io/velero, redirected from the vmware-tanzu retrieval URI) documents Velero for backing up and restoring Kubernetes cluster resources and persistent volumes.",
+      "source": {
+        "locator": "Persistent Volumes",
+        "quote": "This document describes persistent volumes in Kubernetes.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
+        "snapshot_digest": "sha256:da8d7d07309d2d63e1f698fa5b10d8199d13ec6a99dab0490a0841d1a29c0819"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "kubectl reference > kubectl get",
+          "quote": "Display one or many resources.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+        }
+      ],
+      "claim_id": "CN14-060",
+      "rationale": "Both source links resolve to the cited documentation pages: the kind Quick Start guide covers getting started with kind, and the kubectl get reference documents the kubectl get command.",
+      "source": {
+        "locator": "Quick Start",
+        "quote": "This guide covers getting started with the kind command.",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-061",
+      "rationale": "The target Git blob has title 'Module 1.5: From Monolith to Microservices', slug 'prerequisites/cloud-native-101/module-1.5-monolith-to-microservices' matching the relative link '../module-1.5-monolith-to-microservices/' from module 1.4, and sidebar order 6 immediately following module 1.4's order 5.",
+      "source": {
+        "locator": "frontmatter",
+        "quote": "title: \"Module 1.5: From Monolith to Microservices\"\nslug: prerequisites/cloud-native-101/module-1.5-monolith-to-microservices",
+        "retrieval_uri": "git-object://04ed3a63c1bf7c630135bf15698760c14d607a9b",
+        "snapshot_digest": "sha256:2b30041aa5564a8aded090655c6dfd495e4ab2d490a985c64bf705256023d95b"
+      },
+      "verdict": "SUPPORTED"
+    }
+  ]
+}

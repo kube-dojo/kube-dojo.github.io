@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md",
+  "page_digest": "sha256:8dcc51a0c2c599e74b05aea16db59bef6e8107f7c9f60803a810e55bfb366b40",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem/",
+      "status": 200,
+      "retrieved_at": "2026-12-06T18:50:56.124835+00:00",
+      "html_sha256": "93e10cac8d07b9334be393c4009221c0fde330fe6c804696d8687112f8efbf37",
+      "checks": {
+        "Module 1.4: The Cloud Native Ecosystem": true,
+        "Find the category, then check maturity": true,
+        "Networking, delivery, observability, security and storage": true,
+        "Worked example: a first stack for checkout": true,
+        "Hands-On Exercise: review a first stack": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "ac0d5b62a43423be986adc07c916f6732a568cd5",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47684249255"
+      }
+    }
+  }
+}
