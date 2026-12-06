@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md",
+  "page_digest": "sha256:8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud/",
+      "status": 200,
+      "retrieved_at": "2026-12-06T04:31:15.462561+00:00",
+      "html_sha256": "bb109e38b931775adef4faa8b100aae66968d13b7e03f49b9e30900b8767ed56",
+      "checks": {
+        "The Cloud Is Rented Infrastructure, Not Weather": true,
+        "Provider snapshot (as of December 2026)": true,
+        "Hands-On Exercise: Explore Free Cloud Tiers": true,
+        "Classification checkpoint": true,
+        "$300 Welcome credit": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "a15739f9441bb2e7451ea695fd0cde5b04754537",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47607078203"
+      }
+    }
+  }
+}
