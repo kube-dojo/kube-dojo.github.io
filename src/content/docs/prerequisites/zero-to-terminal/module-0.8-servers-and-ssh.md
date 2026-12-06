@@ -110,7 +110,7 @@ Quick check: classify each operation as local or remote before you open the answ
 
 ## SSH Opens a Secure Shell on Another Machine
 
-SSH stands for Secure Shell. It is both a protocol and a family of tools for secure remote login and command execution: one computer opens an authenticated, encrypted terminal session on another. In everyday terms, SSH is a secure phone line to a remote kitchen: you dial the remote address, prove who you are, receive a shell, and then your typed commands are carried out on the other side.
+SSH stands for Secure Shell. It is a protocol for secure remote login and other secure network services over an insecure network: one computer opens an authenticated, encrypted terminal session on another. In everyday terms, SSH is a secure phone line to a remote kitchen: you dial the remote address, prove who you are, receive a shell, and then your typed commands are carried out on the other side.
 
 The SSH transport layer provides encryption, server authentication, and integrity protection for the session.
 
@@ -271,7 +271,7 @@ When the host key a server presents differs from the one recorded for it, `ssh` 
 1. Stop. Do not connect, and do not remove the old line from `known_hosts`.
 2. Get the expected fingerprint from the administrator by a channel that does not depend on this connection, such as a telephone call, and compare it with the fingerprint in the warning, in the same form, such as `SHA256:`.
 3. If they do not match, someone might be attempting a man-in-the-middle attack: report it to the administrator and do not connect.
-4. If they match, the administrator gives you the verified public host key, or the `known_hosts` line itself, and tells you how to install it for your setup. Confirm with `ssh-keygen -lf`, which shows a `SHA256:` fingerprint, that it is the one you verified, then follow their instructions; if the warning used another form, stay disconnected and ask the administrator how to check the key. Settings that change how `ssh` trusts host keys are the administrator's call.
+4. If they match, ask the administrator how to install the verified key for your setup, and follow their instructions. Settings that change how `ssh` trusts host keys are the administrator's call.
 
 **Do not connect again until the administrator has confirmed the key and how to install it.**
 
@@ -399,8 +399,8 @@ Before you run a command, describe in one sentence where it acts, such as "I am 
 | Pasting a password somewhere visible | The password prompt shows nothing as you type, so it looks frozen | Type the password at the SSH prompt and press Enter |
 | Using the wrong remote username | Cloud images come with their own default user names | Read the lab or provider instructions and put that user before the `@` sign |
 | Accepting or removing a host key to silence a warning | The warning looks like a nuisance instead of an identity check | Verify the fingerprint through an independent channel first; for a changed key, follow [If the Host Key Changes](#if-the-host-key-changes) |
-| Overwriting an existing key | Pressing Enter at the file-name prompt without reading it | Pass `-f` with a new file name |
-| Leaving sessions open after the task | The window keeps working after the task ends | Type `exit` or press `Ctrl + D`, then confirm you are back at the local prompt |
+| Overwriting an existing key | Answering `y` at `ssh-keygen`'s `Overwrite (y/n)?` question without reading which file it names | Answer `n`, then rerun `ssh-keygen` with `-f` and a file name that is not in use yet |
+| Leaving sessions open after the task | The window keeps working after the task ends | Type `exit`, then compare `echo "$SSH_CONNECTION"` with the value you recorded before connecting |
 
 ## Quiz
 
@@ -449,7 +449,7 @@ With manual SSH you log in to each server and type the commands on each one. An 
 <details>
 <summary>Question 7: While connecting to a production host, SSH warns that the host key changed. What is the careful response?</summary>
 
-Stop: the warning names two possibilities, a man-in-the-middle attack or a changed host key, and does not say which. Follow [If the Host Key Changes](#if-the-host-key-changes): do not connect or remove the old line, get the expected fingerprint from the administrator by a channel that does not depend on this connection, and compare it with the warning's. A mismatch is a possible man-in-the-middle attack to report. On a match, confirm the administrator's copy of the key with `ssh-keygen -lf` (a `SHA256:` fingerprint; for another form, ask the administrator) and install it the way the administrator tells you before you connect again.
+Stop: the warning names two possibilities, a man-in-the-middle attack or a changed host key, and does not say which. Follow [If the Host Key Changes](#if-the-host-key-changes): do not connect or remove the old line, get the expected fingerprint from the administrator by a channel that does not depend on this connection, and compare it with the warning's. A mismatch is a possible man-in-the-middle attack to report. On a match, install the verified key the way the administrator tells you before you connect again.
 
 </details>
 
@@ -555,7 +555,7 @@ For session 3, consider whether `-i` proves which key the server received; verbo
 **Session 1 (`198.51.100.24` - `Connection timed out`):**
 - **Observed stage:** Connecting: the attempt timed out before a connection was set up.
 - **Evidence and hypotheses:** `connect()` reports `ETIMEDOUT`, a timeout while attempting the connection, and its manual notes that the server may be too busy to accept new connections. For this message, Amazon's EC2 troubleshooting guide checks security group rules, the subnet's route table, network ACLs, firewalls, and the instance's CPU load.
-- **Checks to start with:** The firewall or network access rules for TCP port 22 from your network, the route from your network, and the server's load, which Amazon's EC2 troubleshooting guide checks for this message.
+- **Checks to start with:** The security group, network ACL and firewall rules for port 22 from your computer, the subnet's route table, and the instance's CPU load, which Amazon's EC2 troubleshooting guide checks for this message.
 
 **Session 2 (`198.51.100.25` - `Connection refused`):**
 - **Observed stage:** Connecting: the attempt to port 22 was refused.
@@ -629,7 +629,7 @@ The `git pull` output reports a fast-forward that changed `app.js` on the produc
 
 </details>
 
-Incident C warning (synthetic, not a real recording):
+Incident C warning (synthetic, not a real recording). Its fixed words follow the format strings in OpenSSH 10.2's `sshconnect.c` and `sshconnect2.c` for the default host-key checking setting:
 
 ```text
 $ ssh admin@prod-api.example.com
@@ -644,6 +644,7 @@ SHA256:uR9v8Kx3Jb5Pq1Lm9N0w2Z4y7Xa6Ce8Gh0Ik2Mo4Qs8.
 Please contact your system administrator.
 Add correct host key in /home/user/.ssh/known_hosts to get rid of this message.
 Offending ED25519 key in /home/user/.ssh/known_hosts:42
+Host key for prod-api.example.com has changed and you have requested strict checking.
 Host key verification failed.
 ```
 
@@ -679,7 +680,7 @@ The warning names both and does not choose between them: someone could be eavesd
 1. Stop connection attempts; do not remove line 42 from `~/.ssh/known_hosts` yet.
 2. Obtain the expected host key fingerprint from the administrator by a means whose security does not rely on this connection.
 3. Compare it with the fingerprint in the warning (`SHA256:uR9v8Kx3Jb5Pq1Lm9N0w2Z4y7Xa6Ce8Gh0Ik2Mo4Qs8`).
-4. If the fingerprints match, follow the rest of [If the Host Key Changes](#if-the-host-key-changes): get the verified public host key, or the `known_hosts` line for `prod-api.example.com`, from the administrator, confirm its fingerprint with `ssh-keygen -lf`, and install it as the administrator instructs before you connect again. If the fingerprints do not match, someone might be attempting a man-in-the-middle attack; do not connect, and contact your system administrator, as the warning says.
+4. If the fingerprints match, ask the administrator how to install the verified key for `prod-api.example.com`, and follow their instructions before you connect again. If the fingerprints do not match, someone might be attempting a man-in-the-middle attack; do not connect, and contact your system administrator, as the warning says.
 
 </details>
 
