@@ -197,7 +197,7 @@ The server may require another authentication step or reject the login.
 
 A public key file is not sensitive and can be readable by anyone, so you can share it with systems that should accept your login. A private key file must be readable only by you; OpenSSH ignores a private key file that other users can access.
 
-OpenSSH's `ssh-keygen` generates key pairs. You do not need to create a key to read this module; the exercise creates a throwaway key in a temporary directory. In the command below, `-t ed25519` selects the type of key to create; ssh-keygen(1) lists `ed25519` among the possible values. When you create one for real use, give `-f` a file name that is not in use yet, so that no existing key is replaced; if the file exists, `ssh-keygen` asks before overwriting it:
+OpenSSH's `ssh-keygen` generates key pairs. You do not need to create a key to read this module; the exercise creates a throwaway key in a temporary directory. In the command below, `-t ed25519` selects the type of key to create; the `ssh-keygen` manual lists `ed25519` among the possible values. When you create one for real use, give `-f` a file name that is not in use yet, so that no existing key is replaced; if the file exists, `ssh-keygen` asks before overwriting it:
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/practice_ed25519
@@ -228,6 +228,17 @@ The two methods compare like this:
 | What travels to the server? | The password itself, inside the encrypted connection | The public key and the signature; the private key stays on your computer |
 | Can a script log in without a person? | Not at a password prompt: `BatchMode` turns password prompts off | Yes, once the server accepts the public key and requires no further step, and if the private key needs no passphrase at login: `ssh` does not ask for the account password |
 
+Pause and predict: five engineers administer one server. In one design they share an account password; in the other, each has a key pair and the server lists five public keys. For each design, what reaches the server at login, and which one can a script use with `BatchMode yes`? In the key design, how could the server refuse one engineer's key?
+
+<details>
+<summary>Check your prediction</summary>
+
+With the shared password, each login sends the password itself to the server, inside the encrypted connection. `BatchMode yes` disables password prompts and host key confirmation requests (the question, explained below, of whether to trust a server's key), so a script using it cannot log in at a password prompt. With key pairs, each login sends the engineer's public key and a signature created with their private key, which stays on their computer. A script using `BatchMode yes` can log in once the server accepts the public key and requires no further step, if the private key needs no passphrase at login and no host key confirmation is needed.
+
+Each engineer's public key is its own line in `authorized_keys`, which holds one key per line. If the server's `sshd` has a `RevokedKeys` file, keys listed in it are refused for public key authentication, so that engineer's key can be listed there.
+
+</details>
+
 Host trust is separate from user authentication: it is your client checking the server. Each SSH server has a host key, a key pair that identifies that server. A fingerprint is a hash of a public key; RFC 4251 notes that such fingerprints can easily be verified by telephone or another external communication channel. OpenSSH records the host keys of the servers you have accepted in `~/.ssh/known_hosts` and checks them on every later connection. If a host's key ever changes, `ssh` warns about it and disables password authentication to prevent server spoofing or man-in-the-middle attacks. By default, OpenSSH also checks `~/.ssh/known_hosts2` and the system-wide `/etc/ssh/ssh_known_hosts` and `/etc/ssh/ssh_known_hosts2`; this module calls all four the known-hosts files.
 In one man-in-the-middle case that RFC 4251 describes, an attacker places a device between the client and the server, and the device tries to mimic the legitimate server and offers its public key to the client.
 
@@ -239,7 +250,7 @@ ED25519 key fingerprint is: SHA256:AbCdEf123456...
 Are you sure you want to continue connecting (yes/no/[fingerprint])?
 ```
 
-In that prompt, `SHA256:` names the fingerprint's hash algorithm: ssh_config(5) says `FingerprintHash` "Specifies the hash algorithm used when displaying key fingerprints" and that sha256 is the default.
+In that prompt, `SHA256:` names the fingerprint's hash algorithm. The client's `FingerprintHash` option sets the algorithm used to display key fingerprints, and the `ssh_config` manual gives sha256 as its default.
 
 Before you answer, verify that the fingerprint in the message matches one you obtained by a means whose security does not rely on this connection, such as a telephone call with the server's administrator, a secured web page or the server's own console output. This module calls that an out-of-band check. In the command below, `-l` shows the fingerprint of a public key file and `-f` names that file. On the server's console, print the fingerprint of its Ed25519 public host key:
 
@@ -249,18 +260,20 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 The output shows the key size, the `SHA256:` fingerprint, a comment, and the key type, such as `256 SHA256:AbCdEf123456... root@server (ED25519)` (synthetic). Compare it with the fingerprint the prompt displays for the same key type. Amazon's EC2 guide states the rule for this comparison: if the fingerprints don't match, someone might be attempting a man-in-the-middle attack; if they match, you can confidently connect.
 
-A line in a `known_hosts` file can start with a marker. sshd(8) lists a line's fields as an optional marker, the host names, the key type, the base64-encoded key and a comment, says that the fields are separated by spaces and that the comment is optional, and says that the key type and base64-encoded key "are taken directly from the host key", for example from the server's public host key file. A line with no marker therefore has the form `<host names> <key type> <base64-encoded key>`, with an optional comment after them. When `ssh` looks up the key by the host name you gave it and the server uses a non-default port, write that name in the bracketed form: sshd(8) says a host name "may optionally be enclosed within ‘[’ and ‘]’ brackets then followed by ‘:’ and a non-standard port number", as in `[localhost]:2222`. The name `ssh` looks up is not always the one you gave: sshd(8) says it can also be "the value of the ssh(1) HostkeyAlias if it was specified, or the canonical server hostname if the ssh(1) CanonicalizeHostname option was used". sshd(8) also says that a marker, if present, is either `@cert-authority`, "to indicate that the line contains a certification authority (CA) key", or `@revoked`, "to indicate that the key contained on the line is revoked and must not ever be accepted". `ssh-keygen -R hostname` removes a host's ordinary host-key lines, those without a marker, from a `known_hosts` file and keeps its `@cert-authority` and `@revoked` lines; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`. Removing those lines does not by itself verify the replacement key, so this module does not use `-R` as the response to a changed host key: Question 7 and Incident C give the careful response, which records a verified key.
+Each line of a `known_hosts` file holds one key: the host's name, the key type and the base64-encoded key, taken from the server's public host key. The name is usually the one you gave `ssh`, written with the port for a server on a non-default port, as in `[localhost]:2222`.
 
-Pause and predict: five engineers administer one server. In one design they share an account password; in the other, each has a key pair and the server lists five public keys. For each design, what reaches the server at login, and which one can a script use with `BatchMode yes`? In the key design, how could the server refuse one engineer's key?
+`ssh-keygen -R` followed by that name, such as `'[localhost]:2222'`, removes all keys belonging to it from a `known_hosts` file. Removing a line does not verify a replacement key, so this module does not use `-R` when a host key changes; follow the steps in [If the Host Key Changes](#if-the-host-key-changes) below.
 
-<details>
-<summary>Check your prediction</summary>
+### If the Host Key Changes
 
-With the shared password, each login sends the password itself to the server, inside the encrypted connection. `BatchMode yes` disables password prompts and host key confirmation requests, so a script using it cannot log in at a password prompt. With key pairs, each login sends the engineer's public key and a signature created with their private key, which stays on their computer. A script using `BatchMode yes` can log in once the server accepts the public key and requires no further step, if the private key needs no passphrase at login and no host key confirmation is needed.
+When the host key a server presents differs from the one recorded for it, `ssh` prints a warning and, with its default setting, refuses to connect; Incident C in the exercise shows a full example. The warning names two possibilities and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or the host key has just been changed. It also says "Please contact your system administrator." and, in a line that starts "Add correct host key in", names the file in which to add the correct key. Removing the old line does not verify the new key, so do not remove it and connect again. Respond together with the administrator:
 
-Each engineer's public key is its own line in `authorized_keys`, which holds one key per line. If the server's `sshd` has a `RevokedKeys` file, keys listed in it are refused for public key authentication, so that engineer's key can be listed there.
+1. Stop. Do not connect, and do not remove the old line from `known_hosts`.
+2. Get the expected fingerprint from the administrator by a channel that does not depend on this connection, such as a telephone call, and compare it with the fingerprint in the warning, in the same form, such as `SHA256:`.
+3. If they do not match, someone might be attempting a man-in-the-middle attack: report it to the administrator and do not connect.
+4. If they match, the administrator gives you the verified public host key, or the `known_hosts` line itself, and tells you how to install it for your setup. Confirm with `ssh-keygen -lf` that its fingerprint is the one you verified, then follow their instructions. Settings that change how `ssh` trusts host keys are the administrator's call.
 
-</details>
+**Do not connect again until the administrator has confirmed the key and how to install it.**
 
 ## The Lifecycle of a Remote Session
 
@@ -312,7 +325,7 @@ Connection failures are part of the lifecycle too, and each message helps identi
 | `Permission denied` | An SSH server answered and authentication failed | Amazon EC2: the username for the image and, for a key login, the private key file |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED!` | The server's host key differs from the one recorded in `known_hosts` | Amazon EC2: whether the host key was expected to change, and the host fingerprint before you connect |
 
-Each check in the last column comes from the named vendor's guide for its own cloud servers. `connect(2)` gives one cause of `Connection refused`: no one listening on the remote address. A firewall can also answer a connection attempt: an `iptables` rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.
+Each check in the last column comes from the named vendor's guide for its own cloud servers. The Linux manual page for `connect()` gives one cause of `Connection refused`: no one listening on the remote address. A firewall can also answer a connection attempt: a Linux `iptables` firewall rule with `REJECT --reject-with tcp-reset` sends a TCP RST packet back.
 
 Exercise scenario: you are told to connect as `ubuntu` but you try `admin` three times and get `Permission denied`. Cloud images come with their own default user names, such as `ubuntu` for Ubuntu and `admin` for Debian images on AWS. For `Permission denied`, Amazon's EC2 troubleshooting guide says to verify that you are connecting with the appropriate username for the image and the proper private key file.
 
@@ -385,7 +398,7 @@ Before you run a command, describe in one sentence where it acts, such as "I am 
 | Forgetting you are on a remote server | The terminal window looks the same after login | Run `hostname`, `whoami`, and `pwd` after connecting and before changing anything |
 | Pasting a password somewhere visible | The password prompt shows nothing as you type, so it looks frozen | Type the password at the SSH prompt and press Enter |
 | Using the wrong remote username | Cloud images come with their own default user names | Read the lab or provider instructions and put that user before the `@` sign |
-| Accepting or removing a host key to silence a warning | The warning looks like a nuisance instead of an identity check | Verify the fingerprint through an independent channel first; for a changed key, follow the careful response in Question 7 |
+| Accepting or removing a host key to silence a warning | The warning looks like a nuisance instead of an identity check | Verify the fingerprint through an independent channel first; for a changed key, follow [If the Host Key Changes](#if-the-host-key-changes) |
 | Overwriting an existing key | Pressing Enter at the file-name prompt without reading it | Pass `-f` with a new file name |
 | Leaving sessions open after the task | The window keeps working after the task ends | Type `exit` or press `Ctrl + D`, then confirm you are back at the local prompt |
 
@@ -436,7 +449,7 @@ With manual SSH you log in to each server and type the commands on each one. An 
 <details>
 <summary>Question 7: While connecting to a production host, SSH warns that the host key changed. What is the careful response?</summary>
 
-Stop and verify the host key before any session is initiated. OpenSSH's warning names two possibilities: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. Get the expected fingerprint by a means whose security does not rely on this connection, such as a telephone call with the server's administrator. If it matches, get the server's public host key from the administrator and confirm that its fingerprint is the one you verified. The warning's own "Add correct host key in ..." line asks you to record that key in a `known_hosts` file. Record it as a line with no marker, in the form shown with the `ssh-keygen -R` paragraph: sshd(8) lists a line's fields as an optional marker, the host names, the key type, the base64-encoded key and a comment, and a `@cert-authority` marker indicates that the line contains a certification authority key. Before you connect again, you must confirm three things. If you cannot confirm all three, contact the administrator before you connect; the warning itself says "Please contact your system administrator." First, the connection makes a fresh SSH handshake: it is a new connection that performs what ssh_config(5) calls "the initial SSH protocol handshake and key exchange", and RFC 4253 says a key exchange method specifies "how the server authentication is done". A session that shares an existing connection does not start a new one: with connection sharing (`ControlMaster`), ssh_config(5) says additional sessions "will try to reuse the master instance's network connection rather than initiating new ones". Second, that handshake can authenticate the server only with the key you recorded. Recording one key does not remove the others: sshd(8) says that host authentication "is accepted if any matching line has the proper key", and your client checks all four known-hosts files by default, so a line for this host in another of them can still be accepted. A matching `@cert-authority` line counts as well: the proper key can also be, sshd(8) says, "if the server has presented a certificate for authentication, the key of the certification authority that signed the certificate". If you cannot tell which keys your client would accept for this host, that is a reason to contact the administrator. Third, every revocation your client applies still applies. A revocation marks a key that must be refused, such as a key on a `@revoked` line, or a key in the file named by the client's `RevokedHostKeys` option, which ssh_config(5) says "will be refused for host authentication". This differs from the `RevokedKeys` file shown earlier, which the server uses to refuse keys for public key authentication.
+Stop: the warning names two possibilities, a man-in-the-middle attack or a changed host key, and does not say which. Follow [If the Host Key Changes](#if-the-host-key-changes): do not connect or remove the old line, get the expected fingerprint from the administrator by a channel that does not depend on this connection, and compare it with the warning's. A mismatch is a possible man-in-the-middle attack to report. On a match, confirm the administrator's copy of the key with `ssh-keygen -lf` and install it the way the administrator tells you before you connect again.
 
 </details>
 
@@ -657,7 +670,7 @@ Ask how you could obtain the expected fingerprint without trusting this connecti
 The client compares the host key the server presents with the key recorded in `~/.ssh/known_hosts`. In this synthetic example the keys differ, so host key verification fails. The warning does not establish why the key changed.
 
 **Hazard of immediate removal:**
-`known_hosts` holds the stored key that `ssh` compares with the presented one, and `ssh-keygen -R` removes the host's ordinary host-key lines, those without a marker, from that file. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.
+`known_hosts` holds the stored key that `ssh` compares with the presented one, and the forum's `ssh-keygen -R` command removes that stored key. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.
 
 **Benign causes and attack scenarios:**
 The warning names both and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. RFC 4251 encourages users to understand the importance of verifying the association between the server's host key and its host name before any session is initiated.
@@ -666,7 +679,7 @@ The warning names both and does not choose between them: someone could be eavesd
 1. Stop connection attempts; do not remove line 42 from `~/.ssh/known_hosts` yet.
 2. Obtain the expected host key fingerprint from the administrator by a means whose security does not rely on this connection.
 3. Compare it with the fingerprint in the warning (`SHA256:uR9v8Kx3Jb5Pq1Lm9N0w2Z4y7Xa6Ce8Gh0Ik2Mo4Qs8`).
-4. If the fingerprints match, ask the administrator for the server's public host key, save it to a file and confirm with `ssh-keygen -lf`, as shown earlier, that its fingerprint is the one you verified. The warning's own "Add correct host key in ..." line asks you to record that key in `~/.ssh/known_hosts`. Record it as a line with no marker, in the form shown with the `ssh-keygen -R` paragraph: sshd(8) lists a line's fields as an optional marker, the host names (here `prod-api.example.com`), the key type, the base64-encoded key and a comment, and a `@cert-authority` marker indicates that the line contains a certification authority key. Before you connect again, you must confirm the three things explained in the answer to Question 7. If you cannot confirm all three, contact your system administrator before you connect; the warning itself says "Please contact your system administrator." First, the connection makes a fresh SSH handshake and does not reuse a shared existing connection. Second, that handshake can authenticate the server only with the key you recorded. Third, every revocation your client applies, such as a `@revoked` line, still applies. If the fingerprints do not match, someone might be attempting a man-in-the-middle attack, and the warning itself says to contact your system administrator.
+4. If the fingerprints match, follow the rest of [If the Host Key Changes](#if-the-host-key-changes): get the verified public host key, or the `known_hosts` line for `prod-api.example.com`, from the administrator, confirm its fingerprint with `ssh-keygen -lf`, and install it as the administrator instructs before you connect again. If the fingerprints do not match, someone might be attempting a man-in-the-middle attack; do not connect, and contact your system administrator, as the warning says.
 
 </details>
 
