@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
+  "page_digest": "sha256:7296f9d89bfc433e734747662441f63065663595b6ebd7a05c4ec83ce626de5f",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh/",
+      "status": 200,
+      "retrieved_at": "2026-12-06T18:47:07.516750+00:00",
+      "html_sha256": "7a194f2e94ceed5cb7db51baa9c9471c5b8b5220eb9f0feb3ec2f0912eb91d57",
+      "checks": {
+        "Module 0.8: Servers and SSH": true,
+        "Local and Remote Are About Where Work Runs": true,
+        "SSH Opens a Secure Shell on Another Machine": true,
+        "Reading Privileges and Output Carefully": true,
+        "Diagnostic Challenge: SSH Failure Layers and Context Evidence": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "ac0d5b62a43423be986adc07c916f6732a568cd5",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47684249255"
+      }
+    }
+  }
+}
