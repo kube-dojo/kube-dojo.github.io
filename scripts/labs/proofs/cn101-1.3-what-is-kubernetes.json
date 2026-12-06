@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md",
-  "page_sha256": "5b52fb155328647e42c83cb04acbb28eb22592af94f2fa9736da2838755454e1",
+  "page_sha256": "ec2b27759e5ceb42f9a62e400fee5e4bcb689876f6239cefac3b8f49c031fa19",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 720,
   "blocks": [

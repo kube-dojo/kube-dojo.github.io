@@ -48,7 +48,7 @@ Steps 1–3 are control plane work. The kubelet and runtime carry out the local 
 <details>
 <summary>Check the component responsibilities</summary>
 
-You can read the existing Pod through the API. A new Pod that needs placement waits for a node assignment. The kubelet on a node can act on its existing assignments while new ones wait.
+Yes. Reading the existing Pod is a request to the API server, which is still reachable. A new Pod that needs placement stays Pending without a node until a scheduler runs and assigns one. The scheduler ignores a Pod whose `nodeName` field, its node assignment, is already set, and the kubelet on that node makes sure its containers run.
 
 </details>
 
@@ -56,7 +56,7 @@ You can read the existing Pod through the API. A new Pod that needs placement wa
 
 There are two levels of recovery. Suppose a web container exits with an error and its Pod's restart policy allows a restart. The kubelet can start a new container in the same Pod on the same node. If the container keeps failing, the kubelet delays further restarts. If someone deletes a Pod managed by a ReplicaSet, the ReplicaSet controller creates a replacement Pod that needs a node assignment. Deleting a standalone Pod leaves no ReplicaSet to replace it.
 
-If a node loses power, the control plane can detect the loss of heartbeats and mark the node unreachable. A toleration can let a Pod stay assigned to an unreachable node for a while before Kubernetes evicts it. Once affected Pods are evicted, workload controllers can create replacements. The scheduler still needs another eligible node with capacity.
+If a node loses power, the control plane can detect the loss of heartbeats and mark the node unreachable. A toleration can let a Pod stay assigned to an unreachable node for a while before Kubernetes evicts it. Once affected Pods are evicted, a ReplicaSet can create replacements for the Pods it manages. The scheduler still needs another eligible node with capacity.
 
 When you raise a Deployment's replica count from three to six, its ReplicaSet can create the extra Pods. When you change the Pod template, such as its container image, a Deployment using the rolling update strategy shifts replicas from the old template to the new one. Watch rollout status. A new Pod can fail to start or become ready even after the API accepts the change.
 
@@ -64,7 +64,7 @@ A Service gives clients a stable endpoint, such as a DNS name, for a changing se
 
 ## Did You Know?
 
-A Kubernetes cluster can run on a single machine with Pods allowed on the control plane node, though a single-machine learning environment has a single point of failure. When a node fails, a controller creates a replacement Pod and the scheduler places it onto a healthy node. A one-node practice cluster has no other node to receive it.
+A Kubernetes cluster can run on a single machine with Pods allowed on the control plane node, though a single-machine learning environment has a single point of failure. If that machine fails, the control plane stops with the workload, so nothing can start replacement Pods. In a cluster whose control plane keeps running, a controller can replace the Pods it manages from a failed node, and the scheduler places them onto a healthy node.
 
 ## Common mistakes when diagnosing a cluster
 
