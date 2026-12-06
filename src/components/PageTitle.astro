@@ -5,9 +5,11 @@
 import type { Props } from '@astrojs/starlight/props';
 import LabBanner from './LabBanner.astro';
 import LabProgressBar from './LabProgressBar.astro';
+import DailyBanner from './DailyBanner.astro';
 import RevisionBanner from './RevisionBanner.astro';
 import QaBanner from './QaBanner.astro';
 import SectionHealthSummary from './SectionHealthSummary.astro';
+import { resolveDailyBanner } from './daily-banner';
 import { labTrackMap } from './labTrackMap';
 import { segmentLabel } from '../data/curriculum-labels';
 const PAGE_TITLE_ID = '_top';
@@ -29,6 +31,11 @@ const isModulePage = pathname.includes('/module-');
 const trackKey = Object.keys(labTrackMap).find(k => pathname.includes(k));
 const labTrack = !isModulePage && trackKey ? labTrackMap[trackKey] : null;
 const isUk = Astro.url.pathname.startsWith('/uk/') || Astro.url.pathname === '/uk';
+const dailyBanner = resolveDailyBanner({
+  pathname: Astro.url.pathname,
+  entryFilePath,
+  isUk,
+});
 // Strip 'uk/' prefix from parts so breadcrumbs work the same way
 const rawParts = slug.split('/').filter(Boolean);
 const parts = (rawParts[0] === 'uk') ? rawParts.slice(1) : rawParts;
@@ -79,6 +86,14 @@ if (parts.length > 1) {
     duration={lab.duration}
     difficulty={lab.difficulty}
     environment={lab.environment}
+  />
+)}
+
+{dailyBanner && (
+  <DailyBanner
+    packId={dailyBanner.packId}
+    href={dailyBanner.href}
+    unitCount={dailyBanner.unitCount}
   />
 )}
 

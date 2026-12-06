@@ -1,14 +1,13 @@
 ---
 /**
- * Player view of one Daily Dojo pack, rendered by src/pages/daily/[pack].astro for a preview pack.
+ * Player view of one registered Daily Dojo pack, rendered by src/pages/daily/[pack].astro.
  * Inlines only its own pack as parser-safe JSON for the player; without JavaScript the first unit
  * stays readable. Moved here unchanged from the pre-#4144 page so the player script is a top-level
  * script of this component.
  */
 import DailyDojoLayout from '../../layouts/DailyDojo.astro';
 import {
-  dailyAnchor,
-  dailyPackPlace,
+  dailyModuleLabel,
   dailyPackRoute,
   serializeForScript,
 } from '../../data/daily/packs';
@@ -17,10 +16,12 @@ import { resolveLabLink } from '../../scripts/daily-player';
 
 interface Props {
   pack: DailyPack;
+  /** Sidebar section the lesson is in, and its hub anchor (pack-spec H3). */
+  sectionLabel: string;
+  sectionAnchor: string;
 }
 
-const { pack } = Astro.props;
-const place = dailyPackPlace(pack);
+const { pack, sectionLabel, sectionAnchor } = Astro.props;
 const firstUnit = pack.units[0];
 const firstLab = resolveLabLink(firstUnit.labUrl, firstUnit.labId);
 const pageTitle = `${pack.title} · ${DAILY_FEATURE_NAME} | KubeDojo`;
@@ -33,8 +34,8 @@ const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-d
       <nav class="dd-breadcrumb" aria-label="Breadcrumb">
         <ol>
           <li><a href={DAILY_ROUTE}>{DAILY_FEATURE_NAME}</a></li>
-          <li><a href={`${DAILY_ROUTE}#${dailyAnchor('section', `${place.track}/${place.section}`)}`}>{place.sectionLabel || place.trackLabel}</a></li>
-          <li><span aria-current="page">{place.moduleLabel}</span></li>
+          <li><a href={`${DAILY_ROUTE}#${sectionAnchor}`}>{sectionLabel}</a></li>
+          <li><span aria-current="page">{dailyModuleLabel(pack)}</span></li>
         </ol>
       </nav>
       <h1>{pack.title}</h1>

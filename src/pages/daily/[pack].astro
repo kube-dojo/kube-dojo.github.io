@@ -1,24 +1,38 @@
 ---
 /**
- * One Daily Dojo route: /daily/<pack-id>/. Owner preview (#2278, #4143): the preview packs rebuilt
- * to docs/daily-dojo/pack-spec.md serve practice; every other published pack id keeps the rebuild
- * notice, so no published URL returns 404.
+ * One Daily Dojo route: /daily/<pack-id>/. A registered pack (registry.ts) serves practice; a withdrawn
+ * id (withdrawn.ts) serves a notice linking its lesson, so no published URL returns 404 (pack-spec G2).
+ * packs.ts has already refused an id that is both registered and withdrawn.
  */
 import DailyNotice from '../../components/daily/DailyNotice.astro';
 import DailyPackView from '../../components/daily/DailyPackView.astro';
-import { DAILY_PREVIEW_IDS } from '../../components/daily/preview';
-import { DAILY_PACKS } from '../../data/daily/packs';
-import type { DailyPack } from '../../data/daily/types';
+import { loadDailyCurriculum } from '../../components/daily/curriculum';
+import { DAILY_PACKS, DAILY_WITHDRAWN, dailyAnchor, dailyPackSection } from '../../data/daily/packs';
+import type { DailyPack, DailyWithdrawnPack } from '../../data/daily/types';
 
-export function getStaticPaths() {
-  return DAILY_PACKS.map((pack) => ({ params: { pack: pack.id }, props: { pack } }));
+export async function getStaticPaths() {
+  const curriculum = await loadDailyCurriculum();
+  return [
+    ...DAILY_PACKS.map((pack) => {
+      const section = dailyPackSection(curriculum, pack);
+      return {
+        params: { pack: pack.id },
+        props: { pack, sectionLabel: section.label, sectionAnchor: dailyAnchor('section', section.directory) },
+      };
+    }),
+    ...DAILY_WITHDRAWN.map((withdrawn) => ({ params: { pack: withdrawn.id }, props: { withdrawn } })),
+  ];
 }
 
-interface Props {
-  pack: DailyPack;
-}
+type Props =
+  | { pack: DailyPack; sectionLabel: string; sectionAnchor: string; withdrawn?: undefined }
+  | { withdrawn: DailyWithdrawnPack; pack?: undefined };
 
-const { pack } = Astro.props;
+const props = Astro.props as Props;
 ---
 
-{DAILY_PREVIEW_IDS.includes(pack.id) ? <DailyPackView pack={pack} /> : <DailyNotice />}
+{props.pack ? (
+  <DailyPackView pack={props.pack} sectionLabel={props.sectionLabel} sectionAnchor={props.sectionAnchor} />
+) : (
+  <DailyNotice lessonPath={props.withdrawn.parentModulePath} />
+)}

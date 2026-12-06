@@ -1,52 +1,153 @@
 /**
- * Verify the published Daily Dojo notice in the built HTML (#4143).
- * Inspect the response body before any browser script runs.
+ * Verify the published Daily Dojo in the built HTML (#2278, #4143; docs/daily-dojo/pack-spec.md).
+ * Inspects the response bodies before any browser script runs:
+ * - the hub lists exactly the registered packs, in curriculum order (sidebar section order from
+ *   astro.config.mjs, then each lesson's sidebar.order), and "Start here" opens the first one (H1, H2);
+ * - each registered /daily/<id>/ serves practice for its own pack, and each withdrawn id serves a notice
+ *   linking its lesson (G2);
+ * - every /daily/ link anywhere on the built site reaches the hub, a built pack page, or a hub fragment
+ *   naming a registered or withdrawn id, so no inbound lesson link lands on a 404 (G3);
+ * - lessons with a registered pack show its banner, the header links Daily Dojo, and the home page does
+ *   not (its entry is #4076).
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const dist = new URL('../dist/', import.meta.url);
-const curriculumStart = '/prerequisites/zero-to-terminal/';
-const modulePath = 'k8s/cka/part1-cluster-architecture/module-1.1-control-plane/';
-const beginnerModulePath = 'prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/';
-const registry = readFileSync(new URL('../src/data/daily/registry.ts', import.meta.url), 'utf8');
-const packs = [...registry.matchAll(/^export \{[^}]+\} from '\.\/([^']+)';$/gm)]
-  .map(([, pack]) => pack);
+const root = fileURLToPath(new URL('..', import.meta.url));
+const dist = join(root, 'dist');
+const read = (path) => readFileSync(join(root, path), 'utf8');
+const readBuiltPage = (path) => readFileSync(join(dist, path, 'index.html'), 'utf8');
 
-function readBuiltPage(path) {
-  return readFileSync(new URL(`${path}index.html`, dist), 'utf8');
+// Registered packs: id and lesson path from each pack file named in registry.ts.
+const registry = read('src/data/daily/registry.ts');
+const packs = [...registry.matchAll(/^export \{ \w+ \} from '\.\/([^']+)';$/gm)].map(([, file]) => {
+  const source = read(`src/data/daily/${file}.ts`);
+  const id = source.match(/^ {2}id: '([^']+)',$/m)?.[1];
+  const lesson = source.match(/^const MODULE_PATH = '([^']+)';$/m)?.[1];
+  assert(id && lesson, `${file}: pack id and MODULE_PATH`);
+  return { id, lesson };
+});
+const withdrawn = [...read('src/data/daily/withdrawn.ts').matchAll(/\{ id: '([^']+)', parentModulePath: '([^']+)' \}/g)].map(
+  ([, id, lesson]) => ({ id, lesson }),
+);
+assert(packs.length > 0 && withdrawn.length > 0);
+const registeredIds = new Set(packs.map((pack) => pack.id));
+const withdrawnIds = new Set(withdrawn.map((record) => record.id));
+assert.deepEqual([...registeredIds].filter((id) => withdrawnIds.has(id)), [], 'an id is both registered and withdrawn');
+
+// Expected curriculum order: first sidebar section (astro.config.mjs) holding the lesson, then the
+// subdirectory path inside it, then the lesson's sidebar.order.
+const config = read('astro.config.mjs');
+const sections = [];
+for (const [, label, directory] of config.matchAll(/\{ label: '([^']+)'[^\n]*?autogenerate: \{ directory: '([^']+)'/g)) {
+  if (!sections.some((section) => section.directory === directory)) sections.push({ label, directory });
 }
-
-function linkTargets(html) {
-  return [...html.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>/g)].map(([, href]) => href);
+function place(lesson) {
+  const id = lesson.replace(/^\/|\/$/g, '');
+  const index = sections.findIndex((section) => id === section.directory || id.startsWith(`${section.directory}/`));
+  assert(index >= 0, `${lesson} is in no sidebar section`);
+  const markdown = read(`src/content/docs/${id}.md`);
+  const order = Number(markdown.match(/^sidebar:\n(?: {2}\w+:[^\n]*\n)*? {2}order: (\d+)$/m)?.[1] ?? Number.MAX_VALUE);
+  const subdir = id.slice(sections[index].directory.length + 1).split('/').slice(0, -1).join('/');
+  return { index, subdir, order, label: sections[index].label };
 }
+const expected = [...packs].sort((a, b) => {
+  const pa = place(a.lesson);
+  const pb = place(b.lesson);
+  return pa.index - pb.index || pa.subdir.localeCompare(pb.subdir, 'en', { numeric: true }) || pa.order - pb.order;
+});
 
-function dailyLinks(html) {
-  return linkTargets(html).filter((href) => href.startsWith('/daily/'));
-}
+const linkTargets = (html) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>/g)].map(([, href]) => href);
+const dailyLinks = (html) => linkTargets(html).filter((href) => href.startsWith('/daily/'));
+const inlineJson = (html, attribute) => {
+  const raw = html.match(new RegExp(`<script type="application/json" ${attribute}>([\\s\\S]*?)</script>`))?.[1];
+  assert(raw, `inline JSON ${attribute}`);
+  return JSON.parse(raw);
+};
 
-assert(packs.includes('cka-module-1.1'));
-assert(packs.includes('ztt-module-0.1'));
+// Hub: registered packs only, in curriculum order, newcomer starts at the first one.
+const hub = readBuiltPage('daily');
+assert.match(hub, /data-daily-hub/);
+assert.doesNotMatch(hub, /count\.js|goatcounter/i);
+const index = inlineJson(hub, 'data-daily-index');
+assert.deepEqual(index.map((entry) => entry.id), expected.map((pack) => pack.id), 'hub index order');
+assert.deepEqual(
+  index.map((entry) => entry.course),
+  expected.map((pack) => place(pack.lesson).label),
+  'each card names its sidebar section (H3)',
+);
+assert.deepEqual(
+  [...hub.matchAll(/data-pack-row data-pack-id="([^"]+)"/g)].map(([, id]) => id),
+  expected.map((pack) => pack.id),
+  'hub directory order',
+);
+assert.equal(hub.match(/href="([^"]+)" data-hub-start/)?.[1], `/daily/${expected[0].id}/`, 'Start here');
+assert.equal(expected[0].id, 'ztt-module-0.1', 'the first Fundamentals pack starts the newcomer path');
+assert.deepEqual(
+  inlineJson(hub, 'data-daily-withdrawn').map((record) => [record.id, record.parentModulePath]),
+  withdrawn.map((record) => [record.id, record.lesson]),
+);
 
-const notice = readBuiltPage('daily/');
-const main = notice.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
-assert(main, 'The notice must have a main landmark');
-assert.deepEqual([...main.matchAll(/<h1\b[^>]*>([^<]*)<\/h1>/g)].map(([, heading]) => heading), ['Daily Dojo']);
-assert.match(main, /We're rebuilding Daily Dojo\./);
-assert.deepEqual(linkTargets(main), [curriculumStart]);
-assert.doesNotMatch(notice, /data-daily-|data-hub-|count\.js|goatcounter/i);
-
+// Registered ids serve practice for their own pack; withdrawn ids serve the lesson notice.
 for (const pack of packs) {
-  assert.equal(readBuiltPage(`daily/${pack}/`), notice, `/daily/${pack}/ must serve the same static notice`);
+  const html = readBuiltPage(`daily/${pack.id}`);
+  assert.equal(inlineJson(html, 'data-daily-pack').id, pack.id, `/daily/${pack.id}/ practice`);
+  assert.match(html, /data-daily-root/);
+  assert.doesNotMatch(html, /data-daily-withdrawn-notice|count\.js|goatcounter/i);
+}
+for (const record of withdrawn) {
+  const html = readBuiltPage(`daily/${record.id}`);
+  assert.match(html, /data-daily-withdrawn-notice/, `/daily/${record.id}/ notice`);
+  assert.doesNotMatch(html, /data-daily-pack|data-daily-root/);
+  assert.equal(html.match(/href="([^"]+)" data-withdrawn-lesson/)?.[1], record.lesson, `/daily/${record.id}/ lesson link`);
 }
 
-assert.deepEqual(dailyLinks(readBuiltPage('')), [], 'The homepage must not promote Daily Dojo');
-const ckaModule = readBuiltPage(modulePath);
-const beginnerModule = readBuiltPage(beginnerModulePath);
-assert.doesNotMatch(ckaModule, /class="[^"]*\bkd-daily-banner\b/);
-assert.doesNotMatch(beginnerModule, /class="[^"]*\bkd-daily-banner\b/);
-assert.deepEqual(dailyLinks(ckaModule), ['/daily/#cka-module-1.1'], modulePath);
-assert.deepEqual(dailyLinks(beginnerModule), [], beginnerModulePath);
-assert.match(readBuiltPage(curriculumStart.slice(1)), /<h1\b[^>]*>Zero to Terminal<\/h1>/);
+// Every /daily/ link on the built site reaches a page that exists (no 404).
+function* htmlFiles(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) yield* htmlFiles(path);
+    else if (entry.name.endsWith('.html')) yield path;
+  }
+}
+let pages = 0;
+const fragments = new Set();
+// A hub fragment may also name an element on the hub itself (a track or section anchor, Today, ...).
+const hubElementIds = new Set([...hub.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
+for (const file of htmlFiles(dist)) {
+  pages += 1;
+  for (const href of dailyLinks(readFileSync(file, 'utf8'))) {
+    const url = new URL(href, 'https://kube-dojo.github.io');
+    assert(existsSync(join(dist, url.pathname, 'index.html')), `${file}: ${href} has no built page`);
+    if (url.pathname === '/daily/' && url.hash) {
+      const id = decodeURIComponent(url.hash.slice(1));
+      fragments.add(id);
+      assert(
+        registeredIds.has(id) || withdrawnIds.has(id) || hubElementIds.has(id),
+        `${file}: ${href} names no pack, withdrawn id or hub anchor`,
+      );
+    }
+  }
+}
 
-console.log(`Verified ${packs.length + 1} static Daily Dojo notices, the curriculum link, homepage, and module navigation.`);
+// Lessons: a registered pack's lesson links it; a withdrawn pack's lesson has no banner.
+for (const pack of packs) {
+  const html = readBuiltPage(pack.lesson.slice(1));
+  const links = dailyLinks(html);
+  assert(
+    links.includes(`/daily/${pack.id}/`) || links.includes(`/daily/#${pack.id}`),
+    `${pack.lesson} links its pack (${links.join(', ')})`,
+  );
+}
+const withdrawnLesson = readBuiltPage('k8s/cka/part1-cluster-architecture/module-1.1-control-plane');
+assert.doesNotMatch(withdrawnLesson, /class="[^"]*\bkd-daily-banner\b/);
+assert(dailyLinks(withdrawnLesson).includes('/daily/'), 'the header links the hub');
+assert.deepEqual(dailyLinks(readBuiltPage('')), [], 'the home page does not link Daily Dojo yet (#4076)');
+
+console.log(
+  `Verified the hub (${packs.length} packs in curriculum order, Start here ${expected[0].id}), ` +
+    `${packs.length} practice pages, ${withdrawn.length} withdrawn notices, ` +
+    `and every /daily/ link on ${pages} built pages (${fragments.size} distinct hub fragments).`,
+);

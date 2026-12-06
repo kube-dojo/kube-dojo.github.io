@@ -7,7 +7,7 @@
  * The Browse catalogue is static HTML inside native <details> and works without JavaScript.
  */
 
-import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
+import { DAILY_FEATURE_NAME, DAILY_ROUTE, type DailyWithdrawnPack } from '../data/daily/types';
 import {
   SESSION_BUDGET_MINUTES,
   daysBetween,
@@ -39,21 +39,26 @@ export function packRoute(packId: string): string {
 /** Where "Done for today" leads: the hub, told the learner chose to stop, so it does not nudge on. */
 export const DONE_FOR_TODAY_ROUTE = `${DAILY_ROUTE}?today=done`;
 
+const SAME_SITE_LESSON_PATH = /^\/[a-z0-9][a-z0-9./-]*\/$/;
+
 export type LegacyHashTarget =
   | { kind: 'none' }
   | { kind: 'pack'; id: string; route: string }
   | { kind: 'anchor' }
+  | { kind: 'withdrawn'; id: string; lessonPath: string }
   | { kind: 'unknown'; text: string };
 
 /**
- * What an incoming /daily/#<fragment> means. A decoded fragment naming a known pack goes to that
- * pack's page; a fragment naming an element on the hub (a section or group anchor) is a normal
- * anchor; anything else, malformed escapes included, is reported, never swapped for another pack.
+ * What an incoming /daily/#<fragment> means. A decoded fragment naming a registered pack goes to that
+ * pack's page; one naming a withdrawn pack gets a notice linking its lesson (pack-spec G3); a fragment
+ * naming an element on the hub (a section or group anchor) is a normal anchor; anything else, malformed
+ * escapes included, is reported, never swapped for another pack.
  */
 export function resolveLegacyHash(
   hash: string,
   index: readonly HubIndexEntry[],
   hubAnchors: ReadonlySet<string>,
+  withdrawn: readonly DailyWithdrawnPack[] = [],
 ): LegacyHashTarget {
   const raw = hash.replace(/^#/, '');
   if (raw === '') return { kind: 'none' };
@@ -65,6 +70,11 @@ export function resolveLegacyHash(
   }
   const pack = index.find((entry) => entry.id === decoded);
   if (pack) return { kind: 'pack', id: pack.id, route: packRoute(pack.id) };
+  const retired = withdrawn.find((record) => record.id === decoded);
+  // The lesson link is read from the page, so it is used only when it is a plain same-site lesson path.
+  if (retired && SAME_SITE_LESSON_PATH.test(retired.parentModulePath)) {
+    return { kind: 'withdrawn', id: retired.id, lessonPath: retired.parentModulePath };
+  }
   if (hubAnchors.has(decoded)) return { kind: 'anchor' };
   return { kind: 'unknown', text: decoded };
 }
@@ -201,10 +211,16 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
   } catch {
     return; // Browse stays usable; Today and Your packs need the index.
   }
+  let withdrawn: DailyWithdrawnPack[] = [];
+  try {
+    withdrawn = JSON.parse(root.querySelector<HTMLScriptElement>('script[data-daily-withdrawn]')?.textContent ?? '[]');
+  } catch {
+    withdrawn = []; // An unreadable list only loses the withdrawn notice; the fragment is then reported as unknown.
+  }
 
   const hubAnchors = new Set(Array.from(doc.querySelectorAll<HTMLElement>('[id]'), (node) => node.id));
   const navigate = options.navigate ?? ((route: string) => window.location.replace(route));
-  let target = resolveLegacyHash(options.hash ?? window.location.hash, index, hubAnchors);
+  let target = resolveLegacyHash(options.hash ?? window.location.hash, index, hubAnchors, withdrawn);
   if (target.kind === 'pack') {
     navigate(target.route);
     return;
@@ -352,6 +368,13 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
     const today = formatLocalDate(now());
     const read = readDailyState(storage);
     const notices: HTMLElement[] = [];
+    if (target.kind === 'withdrawn') {
+      const p = el(doc, 'p', 'dd-alert', 'Practice for this lesson is not available yet. ');
+      p.setAttribute('role', 'status');
+      p.dataset.withdrawnPack = target.id;
+      p.append(link(doc, target.lessonPath, 'Open the full lesson'), '.');
+      notices.push(p);
+    }
     if (target.kind === 'unknown') {
       const p = el(doc, 'p', 'dd-alert', `No ${DAILY_FEATURE_NAME} pack is named "${target.text}". Search or pick one below.`);
       p.setAttribute('role', 'status');
@@ -728,7 +751,7 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
   // A fragment typed or followed while the hub is open gets the same treatment as on load.
   doc.defaultView?.addEventListener('hashchange', () => {
     const nextHash = doc.defaultView!.location.hash;
-    target = resolveLegacyHash(nextHash, index, hubAnchors);
+    target = resolveLegacyHash(nextHash, index, hubAnchors, withdrawn);
     if (target.kind === 'pack') {
       navigate(target.route);
       return;

@@ -1,23 +1,25 @@
 ---
 /**
- * Daily Dojo hub: /daily/. Owner preview (#2278, #4143): lists only the three packs rebuilt to
- * docs/daily-dojo/pack-spec.md, in curriculum order. The catalogue is static HTML with native
- * <details> progressive disclosure (works without JavaScript); Today, Your packs, track filtering
- * and search are enhanced in the browser from the inlined index and browser-only saved progress.
+ * Daily Dojo hub: /daily/. Lists every registered pack in curriculum order (pack-spec H1), read from
+ * the Starlight sidebar, and "Start here" opens the first one (H2). The catalogue is static HTML with
+ * native <details> progressive disclosure (works without JavaScript); Today, Your packs, track
+ * filtering and search are enhanced in the browser from the inlined index and browser-only saved
+ * progress. An old /daily/#<id> link for a withdrawn pack gets a notice linking its lesson (G3).
  */
 import DailyHub from '../../components/daily/DailyHub.astro';
+import { loadDailyCurriculum } from '../../components/daily/curriculum';
 import DailyDojoLayout from '../../layouts/DailyDojo.astro';
-import { dailyBrowseTracks } from '../../data/daily/packs';
+import { DAILY_PACKS, DAILY_WITHDRAWN, dailyCurriculumIndex, dailyCurriculumTracks } from '../../data/daily/packs';
 import { DAILY_FEATURE_NAME } from '../../data/daily/types';
-import { DAILY_PREVIEW_COURSES, DAILY_PREVIEW_INDEX, DAILY_PREVIEW_PACKS } from '../../components/daily/preview';
 
-const tracks = dailyBrowseTracks(DAILY_PREVIEW_PACKS);
+const tracks = dailyCurriculumTracks(await loadDailyCurriculum());
+const index = dailyCurriculumIndex(tracks);
 const pageTitle = `${DAILY_FEATURE_NAME}: 5-minute practice | KubeDojo`;
-const pageDescription = `Practice ${tracks.length} curriculum tracks in 3–5 minute daily lessons with active checks and spaced review. Progress stays only in your browser: no account, no cookies, no analytics.`;
+const pageDescription = `Practice ${DAILY_PACKS.length} lessons in 3–5 minute daily units with active checks and spaced review. Progress stays only in your browser: no account, no cookies, no analytics.`;
 ---
 
 <DailyDojoLayout title={pageTitle} description={pageDescription}>
-  <DailyHub tracks={tracks} courses={DAILY_PREVIEW_COURSES} index={DAILY_PREVIEW_INDEX} totalPacks={DAILY_PREVIEW_PACKS.length} />
+  <DailyHub tracks={tracks} index={index} withdrawn={DAILY_WITHDRAWN} totalPacks={DAILY_PACKS.length} />
 
   <script>
     import '../../scripts/daily-hub';
