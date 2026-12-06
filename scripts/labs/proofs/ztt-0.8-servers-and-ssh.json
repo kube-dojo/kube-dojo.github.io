@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
-  "page_sha256": "83d542f610afb0c82f620312b04aa143ff1845a8e217f8a3cd38cdccb9e12913",
+  "page_sha256": "eda50baf6c75d3cf9f97df7fb9b94c844b61f4ede173bd4761034fd4f634b68c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
