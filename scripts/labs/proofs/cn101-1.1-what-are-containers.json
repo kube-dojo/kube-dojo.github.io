@@ -1,0 +1,146 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md",
+  "page_sha256": "ef985667ccf1c354ca06492a90c6383b2285b56105386b892801c651b6f543a7",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 180,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Check the Docker environment",
+      "line": 176,
+      "lang": "bash",
+      "sha256": "d60f1920fc2cab430fc4311e5820644b93ac219a58799aa3e77d27f708180eb9",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Docker context: ",
+        "Client:",
+        "Server:"
+      ],
+      "verify": [
+        "test -n \"$lab_context\"",
+        "docker context inspect \"$lab_context\" --format '{{.Endpoints.docker.Host}}' | grep -Fx 'unix:///var/run/docker.sock'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Pull the image and start a container",
+      "line": 188,
+      "lang": "bash",
+      "sha256": "5bbdee6f009e7d92f285c48a8a3140c5d0d928c0ff45b0fe97d13b6d0ce0e3e8",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "docker --context \"$lab_context\" image ls >/dev/null",
+        "! docker --context \"$lab_context\" image inspect 'docker.io/library/alpine@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2' >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "Digest: sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2"
+      ],
+      "verify": [
+        "docker --context \"$lab_context\" image inspect \"$lab_image\" >/dev/null"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Pull the image and start a container",
+      "line": 195,
+      "lang": "bash",
+      "sha256": "f243913004f6b61eb49547d680d640b887abab285364e306d9e8da65cf3df5cb",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "First container ID: "
+      ],
+      "verify": [
+        "[[ \"$lab_id\" =~ ^[0-9a-f]{64}$ ]]",
+        "docker --context \"$lab_context\" container inspect --format '{{.State.Running}} {{.Config.Image}}' \"$lab_id\" | grep -Fx \"true $lab_image\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Compare the two PID views",
+      "line": 205,
+      "lang": "bash",
+      "sha256": "66a7d7a1803d1c51f4e4332214b0e5a3e3dbf688d5f81aaadd4610fee87a55fc",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "docker --context \"$lab_context\" container exec \"$lab_id\" ps | awk '$1 == 1 && /sleep 3600/ { found = 1 } END { exit !found }'",
+        "engine_pid=$(docker --context \"$lab_context\" container inspect --format '{{.State.Pid}}' \"$lab_id\") && [[ \"$engine_pid\" =~ ^[0-9]+$ ]] && test \"$engine_pid\" -gt 1",
+        "docker --context \"$lab_context\" container top \"$lab_id\" | awk -v pid=\"$engine_pid\" '$2 == pid && /sleep 3600/ { found = 1 } END { exit !found }'"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Replace the container",
+      "line": 221,
+      "lang": "bash",
+      "sha256": "36a10f39c457f14e4163e3b48431b3819846f4380a8c8897785e8a27da88166d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "lab note\n"
+      ],
+      "verify": [
+        "test \"$(docker --context \"$lab_context\" container exec \"$lab_id\" cat /lesson-note.txt)\" = 'lab note'"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Replace the container",
+      "line": 228,
+      "lang": "bash",
+      "sha256": "0eff0fea7428cca5fb798ce7f527b86eb7cfdd2a256cf5697c93f0f8c0c7d578",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "remaining=$(docker --context \"$lab_context\" container ls -a -q --filter \"id=$lab_id\") && test -z \"$remaining\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Replace the container",
+      "line": 235,
+      "lang": "bash",
+      "sha256": "4f295e4efac8d4a9f6626af6adde98c3b661c09d4b6f5c0858076e50d8e2180e",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "Replacement container ID: ",
+        "Note is absent from the replacement.\n"
+      ],
+      "verify": [
+        "[[ \"$replacement_id\" =~ ^[0-9a-f]{64}$ ]] && test \"$replacement_id\" != \"$lab_id\"",
+        "docker --context \"$lab_context\" container inspect --format '{{.State.Running}} {{.Config.Image}}' \"$replacement_id\" | grep -Fx \"true $lab_image\"",
+        "docker --context \"$lab_context\" container exec \"$replacement_id\" test ! -e /lesson-note.txt"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Clean up and design storage",
+      "line": 253,
+      "lang": "bash",
+      "sha256": "eb3064e6edca3901713a4a50650ad852df144edcd43d69acda15c9f76295f977",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "remaining=$(docker --context \"$lab_context\" container ls -a -q --filter \"id=$replacement_id\") && test -z \"$remaining\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Clean up and design storage",
+      "line": 260,
+      "lang": "bash",
+      "sha256": "146236bfd9c3ec569a15f9b768a0517077e1ee5260848a983510968e0ed7c7d5",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "remaining=$(docker --context \"$lab_context\" container ls -a -q --filter \"id=$lab_id\") && test -z \"$remaining\"",
+        "remaining=$(docker --context \"$lab_context\" container ls -a -q --filter \"id=$replacement_id\") && test -z \"$remaining\""
+      ]
+    }
+  ]
+}

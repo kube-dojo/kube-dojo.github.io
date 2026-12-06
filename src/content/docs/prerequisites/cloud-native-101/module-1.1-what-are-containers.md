@@ -5,626 +5,296 @@ slug: prerequisites/cloud-native-101/module-1.1-what-are-containers
 sidebar:
   order: 2
 ---
-> **Complexity**: `[MEDIUM]` - Long-form foundational read
+> **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
+> **Time to Complete**: 35–50 minutes (estimated, with practice)
 >
-> **Prerequisites**: no prior container knowledge. The optional lab needs Docker and a Bash-compatible terminal.
+> **Prerequisites**: No prior container knowledge. For the hands-on exercise, use a Bash terminal on a disposable Linux machine with Docker already set up for you.
 
 ---
 
 ## What You'll Be Able to Do
 
-After this module, you will be able to make practical decisions about packaging, isolation, repeatability, and state instead of treating containers as a vague deployment buzzword.
-
-- **Debug** an environment drift failure by separating application code, dependencies, configuration, and host assumptions.
-- **Compare** containers with virtual machines and choose the safer packaging model for a given workload.
-- **Diagnose** how namespaces, cgroups, and layered filesystems shape container behavior during runtime failures.
-- **Evaluate** container image names, registries, and tags for repeatable deployment risk.
-- **Design** a simple persistence plan that avoids losing state when a container is replaced.
+- **Debug** an environment drift failure by comparing the application code, dependencies, configuration, and host assumptions.
+- **Compare** containers with virtual machines and choose one for a workload with specific kernel requirements.
+- **Diagnose** a process, port, resource, or filesystem symptom by naming the boundary that explains it.
+- **Evaluate** an image reference for repeatable deployment.
+- **Design** a simple storage plan for files that must survive container replacement.
 
 ## Why This Module Matters
 
-Hypothetical scenario: a small Node.js service passes every test on developer laptops and fails only after the release train reaches production. The application needs a native library that is present on one engineer's workstation, missing from the production host, and quietly different on the staging machine. The outage window is measured in hours, customer-facing work has to be handled manually, and the post-incident review does not blame a single bad line of business logic. It blames an invisible gap between the application the team thought it had shipped and the environment that actually ran it.
-
-That failure is the reason containers matter before Kubernetes matters. Kubernetes is an orchestrator, which means it schedules, restarts, connects, and scales running containers, but it does not magically make a vague application package precise. If a team cannot explain what is inside a container image, what is borrowed from the host kernel, what disappears when a container is replaced, and what must be pinned for repeatability, Kubernetes turns those misunderstandings into faster-moving production incidents.
-
-This module builds the mental model you will use throughout the cloud native track. You will treat a container as an isolated Linux process with a packaged filesystem, not as a tiny virtual machine or a persistent server. That distinction explains why memory limits matter, why `latest` tags cause surprises, and why storage must be designed deliberately.
+Hypothetical scenario: a booking service runs on a developer’s machine. The same code fails on a test server because a library is missing. The two environments have drifted apart even though the application code is identical.
 
 ## The Problem Containers Solve: Environment Drift
 
-Every useful application depends on more than its source code. It depends on a runtime, system libraries, file paths, environment variables, certificates, startup commands, and small operating-system details that are easy to forget because they sit outside the Git repository. When a developer says, "it works on my machine," they are usually telling the truth, but the statement is incomplete. The application works inside one assembled environment, while production is a different assembled environment with different history.
+An **image** is a read-only package with a filesystem and settings for starting a program. A **container** is an instance created from an image. While it runs, its application runs as an isolated process. Put the booking service and the library it needs in the image so the program can load the library from that filesystem.
 
-```text
-Developer: "It works on my machine!"
-Operations: "But it doesn't work in production."
-Developer: "My machine has Python 3.9, the right libraries, correct paths..."
-Operations: "Production has Python 3.7, different libraries, different paths..."
-Everyone: [Frustrated sigh]
-```
+Work through the failure in this order:
 
-The classic response was documentation. A careful team wrote a README that listed every installation step, every package manager command, every environment variable, and every manual tweak needed to prepare a server. That was better than tribal knowledge, but it still relied on humans replaying mutable instructions perfectly against machines that were already drifting. Documentation describes an environment; it does not freeze one.
+1. Check that the workstation and server use the same application revision.
+2. Identify the missing library and add it to the image build.
+3. Run the new image on a compatible Linux test machine. Supply the test settings there, such as the database address. The image can provide defaults, and you can supply different settings when you create a container.
 
-```text
-README.md:
-1. Install Python 3.9.7
-2. Run `pip install -r requirements.txt`
-3. Set environment variables...
-4. Configure paths...
-(Nobody reads this. When they do, it's outdated.)
-```
-
-Virtual machines solved a larger slice of the problem by packaging an entire guest operating system with the application. That gave teams a repeatable server image, strong isolation, and a way to carry custom OS assumptions forward. The tradeoff was weight. A VM image can be large, slow to start, and expensive to multiply across many small services, especially when each service needs only a process, a runtime, and a few libraries rather than a whole independent operating system.
-
-```text
-Ship the entire operating system:
-- Works consistently
-- Image size and startup time vary by workload
-- Heavy resource usage
-- Hard to manage at scale
-```
-
-Containers were the practical middle path. Instead of shipping the whole computer, a container image packages the application and the user-space pieces it needs, then runs that package as an isolated process on a shared host kernel. The host still provides the Linux kernel, device access, and low-level scheduling, but the application sees its own filesystem, process tree, network view, and resource boundaries. The result is lighter than a VM and more precise than a README.
-
-```text
-What if we could package:
-- The application
-- Its dependencies
-- Its configuration
-- Everything it needs to run
-
-Into a lightweight, portable unit that runs the same everywhere?
-
-That's a container.
-```
-
-The practical difference is ownership. Without containers, production often owns the runtime environment and application teams negotiate against it. With containers, the application package declares its own runtime, dependencies, and startup command, while the platform provides a compatible kernel and runtime. That boundary does not remove operational responsibility, but it gives both sides a clearer contract: the image says what to run, and the platform decides where and under what limits it can run.
-
-**Pause and predict:** If a Python service uses a native library installed on the developer laptop but not on the production host, what should change when the service is packaged as a container image?
+**Predict:** The library now loads, but the service was started with the wrong database address. Would rebuilding the same image fix the address it receives at startup?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Check the database setting</summary>
 
-The host does not suddenly become cleaner. The service carries the needed user-space dependency inside the image, so the host's missing package is no longer part of the runtime contract.
+Correct the database address supplied when creating the container. That setting can differ between containers created from the same image.
 
 </details>
-
-This contract is especially useful for teams that deploy many small services. A platform team cannot safely hand-tune every server for every application version, and an application team cannot debug every production host by memory. Containers make the application artifact more complete, which lets automation do repeatable work. A scheduler can pull an image, start a process, enforce limits, restart a failed instance, and repeat the same action across hundreds of machines without reinterpreting a setup guide.
 
 ## Containers vs. Virtual Machines
 
-The shortest useful comparison is this: a virtual machine virtualizes hardware and runs its own operating-system kernel, while a container isolates processes that share the host kernel. That difference explains nearly every operational tradeoff. VMs are heavier but can carry a different kernel and provide hardware-level isolation. Containers are lighter but assume kernel compatibility with the host. Neither is universally better; each solves a different packaging and isolation problem.
+The **kernel** is the part of an operating system that manages processes and hardware. A Linux container uses the Linux kernel of the machine running it. A **virtual machine (VM)** provides virtual hardware and boots a guest operating system with its own kernel.
 
-```mermaid
-flowchart BT
-    subgraph VMs [Virtual Machines]
-        direction BT
-        hw1[Hardware] --> host1[Host OS]
-        host1 --> hyp[Hypervisor]
-        hyp --> g1[Guest OS]
-        hyp --> g2[Guest OS]
-        hyp --> g3[Guest OS]
-        g1 --> app1[App A]
-        g2 --> app2[App B]
-        g3 --> app3[App C]
-    end
+| Workload requirement | Choice | Reason |
+| --- | --- | --- |
+| The booking service needs an application library and works on the host’s Linux kernel. | Linux container | Package the library with the application and use the host kernel. |
+| A service needs a custom Linux kernel patch that the host lacks. | VM | Boot a guest operating system with the required kernel. |
 
-    subgraph Containers [Containers]
-        direction BT
-        hw2[Hardware] --> host2[Host OS]
-        host2 --> cr[Container Runtime]
-        cr --> capp1[App A]
-        cr --> capp2[App B]
-        cr --> capp3[App C]
-    end
-```
+Check the kernel dependency first. An image supplies application files and libraries. Its processes still need a compatible kernel and CPU architecture.
 
-The diagram shows why startup time and density differ. A VM boots a guest OS before the application can run, so it carries kernel initialization, device models, background services, and a larger image. A container runtime starts a process with isolation already provided by the host kernel, so startup can feel close to launching any other Linux process. That speed matters when a scheduler replaces failed instances or adds capacity during a traffic spike.
+## How Containers Work
 
-| Aspect | Virtual Machine | Container |
-|--------|-----------------|-----------|
-| Size | Often gigabytes | Often megabytes; varies by image |
-| Startup | Often slower; boots a guest OS | Often faster; starts a process |
-| OS | Full guest OS per VM | Shared host kernel |
-| Isolation | Hardware virtualization | Process isolation |
-| Portability | VM image formats vary | Often portable across hosts with the same OS kernel family and CPU architecture |
-| Density | Typically fewer VMs per host | Often many more containers per host because they share one kernel |
+### Namespaces give processes separate views
 
-The table should not be read as a scoreboard where every smaller number wins. Hardware virtualization is the right tool when a workload requires a different operating system kernel, custom kernel modules, or a stronger isolation boundary between tenants. A legacy Windows Server application does not become Linux-compatible because it is packaged in a Linux container. If it needs Windows kernel behavior, it needs a Windows environment, usually a VM or a Windows container on a Windows host.
+A Linux **namespace** gives a group of processes its own view of a system resource. A process ID, or **PID**, identifies a process within a PID namespace. The first process in a new PID namespace has PID 1 there. The same process has another PID in the enclosing namespace.
 
-Containers fit modern services that can share the host kernel and benefit from rapid replacement. A stateless API, background worker, queue consumer, or web frontend usually needs a predictable runtime more than it needs its own guest OS. That is why containers became the default unit for Kubernetes: the cluster can treat applications as disposable, repeatable processes instead of long-lived pets that must be patched and tuned in place.
+A network namespace gives processes a separate view of network interfaces and port numbers. Two booking-service containers can each listen on port 8080 when they use separate network namespaces. To publish both ports directly on the same host address, give each mapping a different host port.
 
-There is still a security tradeoff. A VM boundary is not invulnerable, but it is a different boundary from a container namespace and cgroup boundary. If a container breakout vulnerability appears in the kernel or runtime, multiple containers on the same host may be in scope. Sensible teams respond by combining controls: minimal images, non-root users, read-only filesystems where possible, runtime profiles, frequent patching, and separate nodes for workloads with different trust levels.
+A mount makes a source of files accessible at a path. A mount namespace lets a container have its own set of mounts.
 
-Which approach would you choose here and why: a 15-year-old monolith requires a custom Linux kernel patch, while a new Go API only needs a CA bundle and a configuration file? The monolith is a VM candidate because the kernel assumption is part of the workload. The Go API is a container candidate because its dependencies live comfortably in user space and it benefits from fast, repeatable replacement.
+### Control groups limit resource use
 
-A useful operational test is to ask where the workload's weirdness lives. If the weirdness is in kernel behavior, device access, or a proprietary operating-system dependency, a VM may be the honest package. If the weirdness is in user-space libraries, language runtimes, files, and environment variables, a container is usually a cleaner package. Teams get into trouble when they choose containers because they are fashionable rather than because the workload's assumptions fit the container boundary.
+Linux **control groups**, also called **cgroups**, organize processes so the kernel can account for and limit resources such as CPU time and memory.
 
-Cost also needs a precise definition. Containers can improve density because many isolated processes share one kernel, but the platform still needs CPU, memory, storage, network bandwidth, logging, monitoring, and patching. A node packed with containers is still a node that can fail. Container density is valuable only when the team also designs limits, health checks, rollout strategy, and failure isolation around that density.
+| Symptom in a container with limits configured | What to check |
+| --- | --- |
+| The service stays up but slows down under load. | Check whether it is hitting its CPU limit. The kernel can throttle it, which means limiting when it gets CPU time. |
+| Memory use climbs and the service then stops. | Check whether the kernel killed a process when the container hit its memory limit. |
 
-## How Containers Work: Isolation, Limits, and Layers
-
-A container feels like a small machine because the process inside it sees a filtered view of the system. That feeling is useful, but it is also where many beginner mistakes begin. The container is not booting a private Linux kernel. It is a normal process, or a small group of processes, launched with kernel features that give it private names for things like process IDs, network interfaces, mounts, hostnames, and users.
-
-Namespaces provide that private view. A process namespace can make a containerized process appear to be PID 1 inside the container even though the host sees it as a regular process with a regular host PID. A network namespace gives the container its own interfaces, routes, and port space. A mount namespace gives it a filesystem view assembled from image layers and runtime mounts. The application is not alone on the machine, but it is given a convincing local view.
-
-```mermaid
-flowchart LR
-    subgraph Namespaces [Linux Namespaces: What They Isolate]
-        direction TB
-        PID[PID: Process IDs - Container sees PID 1]
-        NET[NET: Network interfaces, IPs, ports]
-        MNT[MNT: Filesystem mounts]
-        UTS[UTS: Hostname and domain]
-        IPC[IPC: Inter-process communication]
-        USER[USER: User and group IDs]
-    end
-    Result[Result: Process thinks it is alone on the system]
-    Namespaces --> Result
-```
-
-The network namespace example makes the idea concrete. Three containers can each run a web server listening on port 8080 because each container has its own network namespace. Inside each namespace, the port is available. The host or orchestrator then decides which container ports are published, proxied, or connected to a service network.
-
-**Pause and predict:** If `NET` namespace isolation failed while the other namespaces kept working, what would three web servers see when they all try to listen on the same port?
+**Predict:** A second service has a memory limit but gets its own network namespace. Can the memory limit explain why both services can listen on port 8080 inside their containers?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Distinguish the two boundaries</summary>
 
-Only one process can bind that port on the shared host network stack. The failure looks like an ordinary "port already in use" error. The root cause is that the platform lost the network illusion containers rely on. If every process shared the host network namespace by default, the second web server would collide with the first.
+The network namespaces give the two services separate port spaces. The memory limit controls how much memory a process group can use.
 
 </details>
 
-Resource limits come from control groups, usually called cgroups. Namespaces decide what a process can see. Cgroups decide how much CPU, memory, and other resources the process group can consume. This matters because isolation without limits is only a partial defense. A runaway memory leak in one application should not be allowed to starve the database, the node agent, or unrelated containers on the same host.
+### Image layers and the writable layer
 
-```mermaid
-flowchart LR
-    Host[Host Resources: CPU & RAM]
-    Host -->|Limit: 0.5 CPU, 512MB| CA[Container A]
-    Host -->|Limit: 1.0 CPU, 1GB| CB[Container B]
-    Host -->|Limit: 0.25 CPU, 256MB| CC[Container C]
-    
-    style Host fill:#f9f,stroke:#333,stroke-width:2px,color:#111
-```
+An image contains filesystem layers. Each layer describes changes to the filesystem, such as adding application files. Docker can reuse layers that are already available locally.
 
-Cgroups also help enforce Kubernetes resource limits. A resource request is the amount a workload asks for when the scheduler chooses a node; a CPU limit is enforced by throttling. If no request or admission default is set, Kubernetes copies the limit into the request. A container exceeding its memory limit may be killed under memory pressure. Set resource boundaries to help protect neighboring workloads.
-
-The third major idea is the layered filesystem. A container image is built from layers, and each layer records filesystem changes from a build step. Layers can be cached, shared, downloaded once, and reused by many images. When a container starts, the runtime gives it a writable layer on top of the read-only image layers. That writable layer belongs to the container instance, not to the image blueprint.
-
-```mermaid
-flowchart BT
-    L1["Layer 1: Ubuntu 22.04 base (shared)"]
-    L2["Layer 2: apt-get install python3 (cached)"]
-    L3["Layer 3: pip install flask (cached)"]
-    L4["Layer 4: COPY app.py /app (tiny)"]
-
-    L1 --> L2
-    L2 --> L3
-    L3 --> L4
-    
-    style L1 fill:#f9f,stroke:#333,stroke-width:2px,color:#111
-    style L2 fill:#bbf,stroke:#333,stroke-width:2px,color:#111
-    style L3 fill:#bbf,stroke:#333,stroke-width:2px,color:#111
-    style L4 fill:#bfb,stroke:#333,stroke-width:2px,color:#111
-```
-
-Layering is why image build order affects performance. If the dependency installation layer changes rarely, it can be reused while small application code changes rebuild only the top layer. If a Dockerfile copies the entire source tree before installing dependencies, a one-line code change may invalidate expensive dependency layers. Even before writing Dockerfiles in the next module, you should recognize layers as a storage, transfer, and build-cache mechanism rather than as a decorative implementation detail.
-
-Exercise scenario: a Java service with a memory leak looks stable in staging because staging has little traffic and no memory limit. In production, the same leak expands until the host begins reclaiming memory aggressively and unrelated services slow down. After the service is run with a real memory limit, it fails faster and more visibly, but the node survives. That is progress: a contained failure is easier to diagnose than a host-wide brownout, and a restartable container gives the platform a clean recovery action after the application exposes the bug.
-
-The container runtime is the component that applies these kernel features and starts the process. Docker made the workflow famous, but the broader ecosystem includes containerd, CRI-O, and OCI specifications that define image and runtime expectations. Kubernetes talks to container runtimes through the Container Runtime Interface, which is why you can learn the container model once and then apply it across different cluster implementations. The names change, but the image, process, namespace, cgroup, and filesystem ideas remain the foundation.
-
-This is also why container debugging often begins by translating a symptom back to ordinary Linux behavior. A permission error may be a user ID, mount, or read-only filesystem issue. A connectivity problem may be a namespace, route, DNS, or port-publishing issue. A sudden restart may be an out-of-memory kill caused by a cgroup limit. Containers add packaging and isolation, but they do not repeal the operating-system rules underneath.
-
-One more detail matters before Kubernetes enters the story: container replacement is normal, not exceptional. The platform is expected to stop old instances and start new ones during rollouts, scaling events, node maintenance, and failure recovery. If the process can only survive by keeping hidden state in its writable layer, the container model will punish that design. If the process can reconstruct itself from image, configuration, and durable services, replacement becomes a routine operation.
-
-## Images, Containers, Registries, and Tags
-
-A container image is a read-only template that contains the filesystem and metadata needed to start a container. It usually includes application code, a runtime, libraries, certificates, default environment values, and a command. A container is a running instance created from that template. The programming analogy is not perfect, but it is useful: an image is like a class or blueprint, while a container is like an object or constructed building.
+With Docker’s default writable container filesystem, a new container gets its own **writable layer** above the image layers. If you create a file there, the image stays the same. Removing the container discards its writable layer.
 
 ```text
-Image → Container
-(Class → Object)
-(Blueprint → Building)
-(Recipe → Meal)
+Booking container A             Booking container B
+  writable layer A                writable layer B
+         \                        /
+          same read-only image layers
 ```
 
-The distinction matters during scaling. If an ecommerce site needs more cart service capacity, the orchestrator does not build new images for each new instance. It starts more containers from an existing image. Building is a supply-chain activity, usually done by CI. Running is a scheduling activity, usually done by a runtime or orchestrator. Confusing those stages leads to slow deployments, unreproducible rollbacks, and mystery differences between instances.
+## Images, Registries, and Tags
 
-Registries are where images are stored and discovered. Public registries such as Docker Hub are convenient for base images and open-source software. Cloud registries such as ECR, Artifact Registry, and Azure Container Registry are common for private application images near the compute platform. GitHub Container Registry and Quay are also common in open-source and enterprise workflows. The registry is not the runtime; it is the distribution point.
+A **registry** stores images and serves them to clients. A **repository** is a named collection of images within a registry. A **tag** is a label within a repository. In the illustrative reference `docker.io/example/booking:release`, `docker.io` is the registry, `example/booking` the repository, and `release` the tag.
 
-```mermaid
-flowchart LR
-    subgraph Public [Public Registries]
-        direction TB
-        DH[Docker Hub: hub.docker.com]
-        GH[GitHub Container: ghcr.io]
-        Q[Quay: quay.io]
-    end
+Pulling an image retrieves it from a registry. Tags can be moved to different content unless the registry enforces immutability. A **digest** identifies content. Use `name@sha256:<digest>` to pull by a recorded SHA-256 digest. The exercise uses a full example.
 
-    subgraph Cloud [Cloud Registries]
-        direction TB
-        AWS[AWS ECR: *.dkr.ecr.*.amazonaws.com]
-        GCP[Google Artifact Registry: LOCATION-docker.pkg.dev]
-        AZ[Azure ACR: *.azurecr.io]
-    end
-```
-
-Pulling an image downloads the referenced layers and metadata to a machine that can run containers. These examples are intentionally simple because the next module goes deeper into Docker commands. The important idea is that a pull resolves an image reference, downloads missing content, and prepares the runtime to create containers from that content. A successful pull does not mean the application is healthy; it means the image artifact was retrieved.
-
-```bash
-docker pull nginx              # From Docker Hub
-```
-
-Google Artifact Registry uses a different hostname than Docker Hub. Private repositories require authentication, so the pull syntax is shown here as a reference rather than a copy-paste lab command:
-
-```text
-docker pull us-docker.pkg.dev/my-project/my-repo/my-app:latest
-```
-
-Image references carry a specific structure. The registry portion is optional because Docker Hub is the default in many tools. A namespace or organization may be present. The repository identifies the image name, and the tag identifies a named version or channel. The danger is that tags are not guaranteed to be immutable unless your registry policy enforces it. A tag is a pointer, and pointers can move.
-
-Google shut down Container Registry on March 18, 2025; Artifact Registry can host `gcr.io` repositories.
-
-```text
-[registry/][namespace/]repository[:tag]
-
-Examples:
-nginx                           # Docker Hub, library/nginx:latest
-nginx:1.31.1                    # Docker Hub, specific version
-mycompany/myapp:v1.0.0         # Docker Hub, custom namespace
-us-docker.pkg.dev/my-project/my-repo/my-app:latest  # Google Artifact Registry
-gcr.io/myproject/myapp:latest  # gcr.io repository hosted on Artifact Registry
-ghcr.io/username/app:sha-abc123 # GitHub Container Registry
-```
-
-Production deployments should avoid mutable tags like `latest` because they hide change. Running the same script on Monday and Thursday can produce different software if the tag was retargeted between runs. A version tag is better, and an image digest is stronger because the digest identifies content rather than a human-readable label. As you advance, you will see Kubernetes manifests that pin images carefully so a rollout can be audited and repeated.
-
-```text
-nginx:latest     # Whatever is newest (unpredictable!)
-nginx:1.31       # Specific version line (better)
-nginx:1.31.1     # Patch version tag (better; a digest is stronger)
-
-Rule: Never use :latest in production
-```
-
-**Practice:** Compare `nginx:latest`, `nginx:1.31.1`, and a reference pinned by digest. Which is easiest to repeat if a tag moves?
+**Compare:** A teammate is using `docker.io/example/booking:preview`. Which parts of the reference match the release example, and which part would you change to select `release`?
 
 <details>
-<summary>Answer</summary>
+<summary>Read the two image references</summary>
 
-The digest identifies the content. Both tags can move unless the registry enforces immutability; `latest` also leaves the version unclear.
-</details>
-
-Hypothetical scenario: a team runs `postgres:latest` for months because the first demo worked and nobody revisits the image reference. The container starts cleanly after each routine restart until a host reboot pulls a newer major image with incompatible expectations for the data directory. The database refuses to start, recovery requires downgrading and careful data handling, and the team loses most of a night to a deployment choice that had looked harmless. Pinning tags is not bureaucracy; it is how you make time behave when automation repeats a deployment after humans have stopped watching the registry.
-
-Before running this in your own environment, what output would you expect if you pulled `nginx:1.31.1` twice in a row? The second pull should reuse layers already present locally unless the registry metadata has changed. That small observation previews a major operational benefit: layered images make repeated deployments cheaper because unchanged content does not need to move again.
-
-A registry path can identify an artifact's owner, while its digest identifies its content.
-
-## The Shipping-Container Analogy and Ephemeral State
-
-The word "container" comes from shipping containers because the software idea borrows the same standardization story. Before standardized cargo containers, freight handling was slow, fragile, and custom. Different goods needed different packing, ports needed specialized labor, and moving cargo between ship, rail, and truck involved repeated manual handling. Standard containers did not make cargo simple, but they made the interface around cargo predictable.
-
-```text
-Before Shipping Containers (1950s):
-- Each product packed differently
-- Manual loading/unloading
-- Products damaged in transit
-- Ships specialized for cargo types
-- Slow, expensive, unreliable
-
-After Shipping Containers:
-- Standard size for everything
-- Automated loading/unloading
-- Protected contents
-- Any ship can carry any container
-- Fast, cheap, reliable
-
-Software Containers:
-- Standard format for any application
-- Automated deployment
-- Protected from environment differences
-- Runs anywhere containers run
-- Fast, portable, reliable
-```
-
-The analogy is powerful only if you keep its limits in mind. A shipping container standardizes the outside shape and handling equipment, not the value or fragility of what is inside. A software container standardizes packaging and runtime assumptions, not application correctness, schema design, or security posture. You can ship a broken application inside a flawless image just as easily as you can ship damaged goods in a strong steel box.
-
-The most important limit for beginners is persistence. A running container usually has a writable layer, but that layer belongs to that particular container instance.
-
-**Pause and predict:** If you write a log file or an uploaded profile picture inside a running container and then remove the container, should the data survive?
-
-<details>
-<summary>Check your prediction</summary>
-
-No, unless you deliberately wrote it to external storage or a mounted volume. The container's internal filesystem is scratch space, not a persistence plan. If the instance is removed and replaced, data written only to that layer is gone. That is what makes containers replaceable: the image stays clean, and a new container starts from the same template.
+The registry and repository match. Change the tag from `preview` to `release` to select the content labeled `release`.
 
 </details>
 
-This is where the container mental model becomes operational rather than philosophical. Stateless processes are easy to replace because their important state lives elsewhere, such as in a database, queue, object store, or mounted volume. Stateful systems can run in containers, but they need explicit storage design, backup strategy, and careful lifecycle management. Kubernetes does not change that law; it gives you primitives such as volumes and StatefulSets, which still require correct design.
+## Did You Know? OCI Specifies Image Format and Runtime Setup
 
-A practical engineering habit is to ask, "What must survive replacement?" before choosing where data goes. Application binaries, libraries, and default configuration belong in the image. Temporary cache files may belong in the container filesystem if they can be rebuilt. User uploads, database files, message queues, and audit logs need external persistence. Once you sort data by replacement tolerance, the container lifecycle becomes much less mysterious.
+The Open Container Initiative (OCI) defines specifications for image format and for configuring how a runtime starts an isolated process. A **container runtime** is the software that sets up the container and starts its process.
 
-A Docker volume is storage managed by Docker outside the container's writable layer. A named volume can be mounted into a replacement container. A bind mount instead connects a file or directory on the host to the container. Neither choice replaces a backup and recovery plan. The next module covers the commands.
+## Common Mistakes in Storage Planning
 
-For an example service, plan storage like this:
+A Docker **volume** is storage managed by Docker outside a container’s writable layer. Mount a named volume at the same upload path in a replacement container to give the new process access to the files. Plan backups separately from container replacement.
 
-| Data | Location | Reason |
-|---|---|---|
-| Application binaries | Image | Shipped with the application |
-| Rebuildable cache | Writable layer | Losing it on replacement is acceptable |
-| User uploads | Volume or external store | Must survive replacement |
-| Database file | Persistent storage with backups | Must survive replacement and be recoverable |
-
-Designing persistence is not the same as refusing containers for stateful workloads. Databases and queues can run in containers when their storage, identity, backup, and recovery rules are designed carefully. The beginner mistake is running stateful software as if the container's writable layer were a durable disk. The professional approach is to separate the process package from the data lifecycle, then decide which platform primitives are responsible for each part.
-
-This separation also helps during local development. A developer may destroy and recreate an application container many times while keeping a local database volume for test data, or they may deliberately remove the volume to reset the environment. Both choices are valid when they are explicit. The danger is not ephemerality itself; the danger is accidental ephemerality where important data disappears because nobody named the boundary.
-
-## Patterns & Anti-Patterns
-
-Good container practice begins with treating images as immutable release artifacts. Build an image once in CI, scan it, tag it clearly, and promote that same artifact across environments. Do not rebuild "the same version" separately for dev, staging, and production because those builds may capture different base images or dependency versions. Promotion should move a known artifact forward, not recreate it and hope it matches.
-
-A second pattern is keeping containers focused on one primary process. This does not mean a container can never have helper processes, but it should have one clear responsibility, one lifecycle, and one health model. When a container behaves like a small general-purpose server with several unrelated daemons, restart behavior becomes confusing. A clean container should be easy to start, stop, observe, and replace.
-
-## When You'd Use This vs Alternatives
-
-Use a container when the workload can share the host kernel, starts from a repeatable user-space package, and benefits from fast replacement. This is the default for most web APIs, workers, scheduled jobs, sidecars, and development environments. The stronger the need for automated rollout and horizontal scaling, the more valuable the container packaging model becomes.
-
-Use a virtual machine when the workload needs a different operating-system kernel, specialized kernel behavior, or a stronger isolation boundary than process isolation provides. VMs also remain useful when a team must run old software with server-level assumptions that would be expensive to untangle immediately. A VM can be a pragmatic bridge while the application is modernized gradually.
-
-Use direct host installation when the software is part of the host itself or when containerizing it would obscure more than it helps. Low-level agents, storage drivers, node bootstrapping tools, and some hardware integrations may need direct host access. Even then, teams often package the surrounding management plane in containers while leaving the host component installed by the operating system or configuration management.
-
-For a quick decision, ask four questions in order. Does the workload require a different kernel? If yes, prefer a VM. Does its important data survive process replacement somewhere explicit? If no, design storage before containerizing. Does it need fast repeatable rollout across environments? If yes, containers fit well. Does it require direct host control? If yes, containerize only the parts that can tolerate the boundary.
-
-The decision is rarely permanent. A team may start by putting a legacy application in a VM, extract a stateless API into containers, and later redesign storage so more components can move into Kubernetes. That staged approach is healthier than forcing every workload through the same packaging model at once. The goal is not to maximize container count; the goal is to make each workload's assumptions visible enough that operations can be automated safely.
-
-When you apply this framework in a real design review, listen for hidden lifecycle words. "Install," "patch," "tune," and "log in to fix" often describe server thinking, while "build," "promote," "replace," and "roll back" describe artifact thinking. Neither vocabulary is morally superior, but mixing them without noticing creates confusion. If the team says it wants containers yet also expects manual changes inside running instances, pause the design and clarify which parts belong in the image, which parts belong in configuration, and which parts belong in persistent services. That conversation is cheaper before the first deployment than during an incident.
-
-## Did You Know?
-
-- **Containers are older than Docker.** The ideas trace back through Unix chroot, BSD jails, and Linux container features, which Docker made approachable for everyday use in 2013.
-- **Alpine Linux is tiny by design.** A minimal Alpine base image is commonly only a few megabytes, while a general Ubuntu base is much larger and a full VM image can be measured in gigabytes.
-- **Container images are intended to be immutable release artifacts.** Once an image is built and identified by digest, changing behavior should mean building a new image rather than editing a running container by hand.
-
-## Common Mistakes
-
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Calling containers "lightweight VMs" | The container shell feels like a small server, so beginners assume there is a private kernel inside. | Teach the shared-kernel model explicitly and reserve VMs for workloads that need a separate operating system. |
-| Treating running containers like pets | Engineers are used to SSHing into servers, installing packages, and preserving manual fixes. | Rebuild the image or change deployment configuration, then replace the container instead of mutating it. |
-| Storing durable data inside the container filesystem | Files appear to persist during one running instance, which hides the replacement boundary. | Mount a volume or use an external durable service for data that must survive container removal. |
-| Deploying `:latest` in production | The tag is convenient during demos and local experiments, but it is a moving pointer. | Pin a version tag or digest, and promote the same image artifact through environments. |
-| Running everything as root | Many base images default to root because it avoids early permission friction. | Create a non-root user where practical and grant only the filesystem and network privileges the process needs. |
-| Skipping resource limits | Small tests do not reveal what happens when traffic, leaks, or batch jobs consume the node. | Set memory and CPU boundaries appropriate to the workload, then observe throttling and kill behavior under load. |
-| Assuming containers are automatically secure | The packaging boundary feels strong, but vulnerable images, broad permissions, and old kernels still matter. | Patch base images, scan dependencies, reduce privileges, and keep the host runtime updated. |
+| Booking service data | Where to put it | Why |
+| --- | --- | --- |
+| Program files and libraries | Image | Every instance needs the same application files. |
+| Rebuildable cache | Writable layer | The service can regenerate it after replacement. |
+| Customer uploads | A named volume mounted at the upload path | The replacement must read files from the same storage. |
 
 ## Quiz
 
 <details>
-<summary>Your team's Node.js application works on a macOS laptop but fails on Ubuntu because a native C++ library is missing. What should containerization change, and what should it not promise?</summary>
+<summary>1. A PDF tool loads on a laptop but fails to find a system library on the test server. The application code is the same. How would you debug the dependency problem and test the fix?</summary>
 
-A correct container image should package the application with the needed user-space runtime and library so the production host no longer needs that exact library installed globally. The container does not make macOS and Linux kernels interchangeable, and it does not remove the need to build for the target architecture and operating-system family. The win is that the runtime contract becomes part of the image artifact instead of a manual server setup assumption. If the image works in one compatible runtime, the same image should behave consistently in another compatible runtime.
+Add the missing library to the image build. Test that image on a compatible host so the program loads the library from the image filesystem.
+
 </details>
 
 <details>
-<summary>A legacy accounting application requires Windows Server kernel APIs, but your servers run Linux. Should you choose a standard Linux container or a VM?</summary>
+<summary>2. An accounting application requires a Windows kernel, and the available host runs Linux. What should the deployment provide?</summary>
 
-Choose a VM, or another environment that provides the Windows kernel APIs the application requires. A Linux container shares the Linux host kernel, so it cannot satisfy a workload whose core assumption is a Windows kernel. This is the practical boundary between containers and VMs: containers package user space around a shared kernel, while VMs can carry a different guest operating system. Containerizing the application without addressing the kernel requirement would only move the failure into a different package.
+Provide a VM with a Windows guest operating system. A Linux container uses the Linux host kernel.
+
 </details>
 
 <details>
-<summary>Three web containers each listen on port 8080, and all start successfully on the same host. What isolation feature explains that result?</summary>
+<summary>3. A worker is still running, but it slows down whenever it reaches its configured CPU limit. Which boundary is responsible?</summary>
 
-Network namespaces explain why the containers can each use the same internal port without colliding. Each container has its own view of network interfaces, routes, and port bindings, so port 8080 inside one namespace is distinct from port 8080 inside another. The host or orchestrator can then map, proxy, or route external traffic to the intended container. If the containers all shared the host network namespace by default, only the first bind would succeed.
+The CPU cgroup limit is a resource boundary. Reaching it can throttle the worker and leave it running.
+
 </details>
 
 <details>
-<summary>A Java service leaks memory until it tries to consume the whole host. What container mechanism limits the blast radius, and what failure should you expect?</summary>
+<summary>4. A rollback pulls a version tag and gets a different image from the one originally tested. How would you make the next rollback repeatable?</summary>
 
-Cgroups limit the memory available to the container's process group when a memory limit is configured. If the process exceeds that boundary, the runtime or kernel can terminate it instead of allowing it to starve the entire host. In Kubernetes, this often appears as an out-of-memory kill for the container, followed by restart behavior depending on the pod policy. That is still a service failure, but it is a contained service failure rather than a node-wide collapse.
+Record the digest when you test the image and pull by that digest during rollback. The digest identifies the content even if the version tag moves.
+
 </details>
 
 <details>
-<summary>During a flash sale, an orchestrator scales one cart service to ten running instances. Does it need nine new images or nine new containers?</summary>
+<summary>5. After container replacement, a photo service needs to rebuild its thumbnails and has lost the original photos. How would you design a storage plan for both kinds of files?</summary>
 
-It needs nine new containers from the existing image, assuming the image is already built and available. The image is the immutable template produced by the build pipeline, while containers are running instances created from that template. This separation is why containers are useful for rapid scaling: the platform can stamp out more identical processes without rebuilding the application. If each scale event required a new image build, deployment speed and repeatability would collapse.
+Keep the rebuildable thumbnails in the writable layer. Put the originals in a named volume mounted at the upload path in each replacement container.
+
 </details>
 
-<details>
-<summary>A blogging platform saves uploaded profile photos under <code>/var/www/uploads</code> inside the running container, then the container is removed and recreated. What happened to the photos?</summary>
+## Hands-On Exercise: Follow a Process and a File
 
-The photos are gone unless that path was backed by a mounted volume or another external storage system. The container's writable layer belongs to the specific container instance, and removing the instance discards that layer. A newly created container starts from the image again, which contains only what was built into the image. Durable user uploads must be stored outside the disposable container filesystem.
-</details>
+Hypothetical scenario: you need to explain why an application reports a different process ID from Docker and why its local troubleshooting note vanished after replacement. Use a disposable container to observe both effects.
 
-<details>
-<summary>A deployment script pulls <code>my-api:latest</code> on Tuesday and succeeds, then pulls the same reference on Thursday and fails with a schema mismatch. What is the most likely packaging problem?</summary>
+### Check the Docker environment
 
-The `latest` tag probably moved to a different image between Tuesday and Thursday. Tags are human-readable pointers, and unless the registry enforces immutability, they can be retargeted to new content. The script looked repeatable because the text was the same, but the artifact behind the text changed. Pinning a version tag or digest gives the deployment a stable reference that can be audited and rolled back.
-</details>
+Use the prepared disposable Linux machine and its assigned Docker context. A context tells the Docker client which engine to contact. Keep one Bash session open so it retains the context and container IDs. Run each block in order. If any step fails or you lose the IDs, stop and ask the person supervising the lab before removing anything.
 
-## Hands-On Exercise: The Illusion of Isolation
-
-This lab proves that a container is an isolated process, not a magical separate machine. You will start a long-running Alpine container, inspect its process view from inside, compare that with the host view, and then destroy data written only to the container filesystem. The exercise is intentionally small because the goal is not Docker fluency yet. The goal is to make the core mental model visible.
-
-Before starting:
-
-- Use a Bash-compatible terminal (WSL or the lab shell on Windows) on a machine you are authorized to use.
-- [Install Docker](https://docs.docker.com/get-docker/) and check that `docker version` works with your local Docker context. Keep the same shell and context throughout.
-- Check `docker ps -a` for the name `isolation-test`. If it is in use, choose a different unused name below; do not remove or use someone else's container.
-
-The lab stores the ID of each newly created container so cleanup targets only that container. Never fill the ID variable with an existing container's ID. Docker Desktop runs the Linux container in a VM, so its native host process view differs.
-
-**Task 1: Start a long-running container process.** Run a simple Alpine container that sleeps for an hour. The `-d` flag starts it in the background so your terminal returns immediately while the process keeps running.
+`docker context show` prints the current context name. The `--context` flag sends each command to the named context. `docker version` shows a Client and a Server section when the client can reach the engine.
 
 ```bash
-isolation_name=isolation-test
-isolation_id=$(docker run -d --name "$isolation_name" alpine sleep 3600) || isolation_id=''
+lab_context=$(docker context show)
+printf 'Docker context: %s\n' "$lab_context"
+docker --context "$lab_context" version
 ```
 
-Verify the container is running by checking the container list for the name you just assigned to this specific lab process.
+Continue only if the printed context is the one assigned to this lab and the Server section is present.
+
+### Pull the image and start a container
+
+> **Lab image snapshot, as of 2026-12.** This digest is the recorded Alpine 3.23 image reference for the exercise. Check the [Docker Hub tag record](https://hub.docker.com/v2/repositories/library/alpine/tags/3.23) when updating it.
 
 ```bash
-test -n "$isolation_id" && docker ps --filter "id=$isolation_id"
+lab_image=docker.io/library/alpine@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+docker --context "$lab_context" image pull "$lab_image"
 ```
 
-<details>
-<summary>Solution notes for Task 1</summary>
-
-A successful creation should appear in the filtered listing. If creation failed, the empty-ID guard prevents later operations. Leave any conflicting container untouched and choose an unused name before retrying. Capturing this creation result is not a general ownership guarantee; losing the shell or changing contexts means stop and recover the evidence rather than guessing.
-</details>
-
-**Task 2: View the process from inside the container.** Execute a shell command inside the container to list processes. The key observation is that the sleep process appears to be PID 1 from inside the container's process namespace.
+`docker container create` prepares the container without starting the program and prints its ID. Save that ID for inspection and cleanup. `docker container start` starts it. In this example `sleep 3600` keeps the container’s process running for up to an hour.
 
 ```bash
-test -n "$isolation_id" && docker exec "$isolation_id" ps aux
+lab_id=$(docker --context "$lab_context" container create "$lab_image" sleep 3600)
+printf 'First container ID: %s\n' "$lab_id"
+docker --context "$lab_context" container start "$lab_id"
 ```
 
-<details>
-<summary>Solution notes for Task 2</summary>
+### Compare the two PID views
 
-The process list should be very small, and `sleep 3600` will likely appear as PID 1. That does not mean it is the first process on the physical host. It means the PID namespace presents a private numbering view to the containerized process, which is exactly the isolation concept from the core lesson.
-</details>
-
-**Task 3: Break the illusion from the host view.** Now look for the same sleep process on the host. On native Linux, the host will show the process with a different PID because the host is seeing through the namespace boundary.
+Before running the block, predict which command will report PID 1 for `sleep`. `docker container exec` runs `ps` inside the container. `docker container top` lists the container’s processes from the Docker engine’s Linux side.
 
 ```bash
-ps aux | grep "sleep 3600"
+docker --context "$lab_context" container exec "$lab_id" ps
+docker --context "$lab_context" container top "$lab_id"
 ```
 
 <details>
-<summary>Solution notes for Task 3</summary>
+<summary>Check the PID for sleep</summary>
 
-The output includes the `grep` command itself; do not mistake that line for `sleep`. On native Linux, find the separate `sleep 3600` line and read its PID in the second column, rather than the in-container PID 1. Other unrelated sleep processes may also appear. On Docker Desktop, the container's process may not appear on the macOS or Windows host because the Linux kernel is inside Docker's managed VM.
+Look for `sleep` in each list. Expect PID 1 in the first list and a different PID in the second. Both numbers refer to the same process, seen from different PID namespaces.
+
 </details>
 
-**Task 4: Prove ephemerality by losing disposable data.** Create a file inside the running container, verify it exists, then remove and recreate the container with the same name. You are deliberately writing to the container's own filesystem, not to a mounted volume.
+### Replace the container
+
+Write a disposable note and read it back. Expect `lab note` from the last command.
 
 ```bash
-test -n "$isolation_id" && docker exec "$isolation_id" sh -c "echo 'Important Data' > /secret.txt"
+docker --context "$lab_context" container exec "$lab_id" sh -c 'printf "%s\n" "lab note" > /lesson-note.txt'
+docker --context "$lab_context" container exec "$lab_id" cat /lesson-note.txt
 ```
 
-Verify it exists before removing the container so you can separate successful file creation from the later replacement behavior.
+Predict whether the note will be present in a new container from the same image. Stop the first container and remove it by its recorded ID. For this disposable sleep process, `-t 1` gives Docker one second to stop it before killing it if it is still running.
 
 ```bash
-test -n "$isolation_id" && docker exec "$isolation_id" cat /secret.txt
+docker --context "$lab_context" container stop -t 1 "$lab_id"
+docker --context "$lab_context" container rm "$lab_id"
 ```
 
-Now stop and remove the container, then start a new one with the exact same name so the replacement boundary is impossible to miss. Stopping may take the default grace period of 10 seconds for a Linux container.
+Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent. The following `&&` prints the confirmation only after that check succeeds.
 
 ```bash
-if test -n "$isolation_id" && docker stop "$isolation_id" && docker rm "$isolation_id"; then
-isolation_id=$(docker run -d --name "$isolation_name" alpine sleep 3600) || isolation_id=''
-fi
-```
-
-Try to read your file again from the new instance, and connect the expected failure back to the writable container layer.
-
-```bash
-test -n "$isolation_id" && docker exec "$isolation_id" cat /secret.txt
-```
-
-<details>
-<summary>Solution notes for Task 4</summary>
-
-The final read should fail because the new container started from the original Alpine image and did not inherit the removed container's writable layer. This is the same reason uploaded user files, database files, and manual package installs disappear when they live only inside a disposable container instance. If the data matters, it needs a volume or an external durable service.
-</details>
-
-**Task 5: Clean up.** Remove the lab container after the evidence is collected so the next experiment starts from a known state instead of inheriting a leftover name.
-
-```bash
-test -n "$isolation_id" && docker stop "$isolation_id" && docker rm "$isolation_id" && isolation_id=''
+replacement_id=$(docker --context "$lab_context" container create "$lab_image" sleep 3600)
+printf 'Replacement container ID: %s\n' "$replacement_id"
+docker --context "$lab_context" container start "$replacement_id"
+docker --context "$lab_context" container exec "$replacement_id" test ! -e /lesson-note.txt && printf 'Note is absent from the replacement.\n'
 ```
 
 <details>
-<summary>Solution notes for Task 5</summary>
+<summary>Explain the missing note</summary>
 
-Cleanup targets only the recorded container from this run and clears its ID afterward. Stop if any step fails. Forced removal is unnecessary here: it can kill a running process, so it is not a general safe response to a familiar name. The lesson is deliberate creation, inspection, and removal of known disposable state.
-</details>
-
-**Task 6: Plan persistence.** List three data items from a service you know and say where each lives and why. For practice, use an app with code, a rebuildable cache, and user uploads if you cannot think of a service.
-
-<details>
-<summary>Hint 1</summary>
-
-Which items must survive container replacement?
-</details>
-
-<details>
-<summary>Hint 2</summary>
-
-Compare the image, writable layer, and storage outside the container in the table above.
-</details>
-
-<details>
-<summary>Example answer</summary>
-
-Put code in the image, the rebuildable cache in the writable layer, and uploads in a volume or external store with a backup plan. The uploads must survive replacement; the cache can be rebuilt.
-</details>
-
-### Success Criteria
-
-- [ ] You verified that the container process believes it is PID 1 because of namespace isolation.
-- [ ] You located the same process from the host or explained why Docker Desktop hides it inside a Linux VM.
-- [ ] You removed a container and observed that data written only inside it disappeared.
-- [ ] You can explain the difference between an image, a container, and a writable container layer.
-- [ ] You listed three data items and chose where each lives, including storage for data that must survive replacement.
-
-A missing import, a bind error, a vanished file, and a missing process can each look like the runtime is broken. For each case, name the failure layer and a next action before opening the answer.
-
-**Card A: Import fails only in production.** The image starts. Python cannot import a native module. That module is installed on the developer laptop. It is not installed on the production host. The Dockerfile never mentioned it.
-
-<details>
-<summary>Answer</summary>
-
-Failure layer: the image does not carry the user-space dependency. Next action: add the library to the image build, then run the import in a container that does not have the laptop's packages.
+The first container’s writable layer held the note. Removing that container discarded its layer. The replacement uses the same image with a new writable layer.
 
 </details>
 
-**Card B: Two of three servers cannot bind.** Three containers share the host network and each tries to listen on port 8080. Two exit with "address already in use". PID, mount, and user namespaces still look separate.
+### Clean up and design storage
+
+Write down the two commands you would use to stop and remove the replacement by its recorded ID. Check them against the block before running it.
+
+```bash
+docker --context "$lab_context" container stop -t 1 "$replacement_id"
+docker --context "$lab_context" container rm "$replacement_id"
+```
+
+Use `docker container ls` with `-a` to include stopped containers and `-q` to show only IDs. Filter by each recorded ID. After successful cleanup, neither command prints an ID.
+
+```bash
+docker --context "$lab_context" container ls -a -q --filter "id=$lab_id"
+docker --context "$lab_context" container ls -a -q --filter "id=$replacement_id"
+```
+
+Compare your observations with your predictions. Record the two PIDs, the original note text, the replacement result, and whether both containers were removed.
+
+Now choose where to put three files in a report service: the program, a preview you can generate again, and the only copy of a submitted report. Explain which read you would repeat after replacement to verify your plan.
 
 <details>
-<summary>Answer</summary>
+<summary>Hint: decide what can be rebuilt</summary>
 
-Failure layer: the shared network namespace. Next action: check the network configuration and give the containers separate network namespaces if appropriate. Publishing multiple containers to the same host port is a separate possible collision.
+Sort the files by whether the service can rebuild them and whether a replacement needs the existing copy.
 
 </details>
 
-**Card C: The upload is gone after replace.** A profile picture was written to `/data/photo.jpg` inside the container. No volume was mounted. After `docker rm` and a new container with the same name, the file is not there.
-
 <details>
-<summary>Answer</summary>
+<summary>Hint: use the upload example</summary>
 
-Failure layer: writable container layer, not the image. Next action: put the upload on a volume or an external store, then replace the container again and read the file from that store.
+Use the booking service’s upload plan for the only copy of the report. Choose a file to read before and after the replacement.
 
 </details>
 
-**Card D: The Mac shows no container sleep process.** Task 3 on Docker Desktop shows the `grep` line but no separate `sleep 3600` process. `docker ps` still lists `isolation-test`.
-
 <details>
-<summary>Answer</summary>
+<summary>Check the storage plan</summary>
 
-Failure layer: you are looking at the desktop OS, not the Linux kernel the container shares. Next action: treat the missing host PID as the Docker Desktop VM boundary, and use `docker exec` for the in-container view.
+Put the program in the image and the preview in the writable layer. Write the submitted report under a named volume’s mount path and mount that volume at the same path in the replacement. Read back the same report before and after replacement.
 
 </details>
 
 ## Sources
 
-- [Docker Docs: What is a container?](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/)
-- [Docker Docs: Understanding image layers](https://docs.docker.com/get-started/docker-concepts/building-images/understanding-image-layers/)
-- [Docker Docs: Volumes](https://docs.docker.com/engine/storage/volumes/)
-- [Docker Docs: Bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)
-- [Docker CLI: docker container stop](https://docs.docker.com/reference/cli/docker/container/stop/)
-- [Docker CLI: docker container run](https://docs.docker.com/reference/cli/docker/container/run/)
-- [Docker CLI: docker container exec](https://docs.docker.com/reference/cli/docker/container/exec/)
-- [Docker CLI: docker image pull](https://docs.docker.com/reference/cli/docker/image/pull/)
-- [Open Container Initiative](https://opencontainers.org/)
-- [OCI Image Format Specification](https://github.com/opencontainers/image-spec)
-- [OCI Runtime Specification](https://github.com/opencontainers/runtime-spec)
-- [Kubernetes Docs: Containers](https://kubernetes.io/docs/concepts/containers/)
-- [Kubernetes Docs: Resource management for pods and containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
-- [Linux man-pages: namespaces](https://man7.org/linux/man-pages/man7/namespaces.7.html)
-- [Linux Kernel Docs: Control Group v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+- [Docker Docs: What is a container?](https://docs.docker.com/learn/content/what-is-a-container/)
+- [Linux man-pages: namespaces](https://man7.org/linux/man-pages/man7/namespaces.7.html), [PID namespaces](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html), and [network namespaces](https://man7.org/linux/man-pages/man7/network_namespaces.7.html)
+- [Linux kernel docs: Control Group v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+- [Docker Docs: Storage drivers](https://docs.docker.com/engine/storage/drivers/) and [volumes](https://docs.docker.com/engine/storage/volumes/)
+- [OCI image specification](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/spec.md) and [OCI Linux runtime configuration](https://raw.githubusercontent.com/opencontainers/runtime-spec/v1.2.1/config-linux.md)
+- [Docker CLI reference](https://docs.docker.com/reference/cli/docker/) and [image pulls](https://docs.docker.com/reference/cli/docker/image/pull/)
 
 ## Next Module
 
-[Module 1.2: Docker Fundamentals](../module-1.2-docker-fundamentals/) - Next you will build and run containers directly so the image, container, layer, and tag concepts become commands you can inspect.
+[Module 1.2: Docker Fundamentals](../module-1.2-docker-fundamentals/) walks through building images and running containers with Docker.
