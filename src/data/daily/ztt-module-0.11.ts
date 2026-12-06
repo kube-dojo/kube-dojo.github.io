@@ -1,150 +1,273 @@
+/**
+ * Daily Dojo pack for Zero to Terminal Module 0.11 (Your First Server), written to
+ * docs/daily-dojo/pack-spec.md (#2278, #4143). Unit ids are new: no unit id of the withdrawn pack is reused.
+ * Every idea, example, correct option and explanation rests on SUPPORTED claims of the accepted
+ * ZTT 0.11 claim set; the unit-to-claim map travels with the pack review, not in this file.
+ */
+
 import type { DailyPack, DailyUnit } from './types';
 
 const MODULE_PATH = '/prerequisites/zero-to-terminal/module-0.11-your-first-server/';
 const LAB_ID = 'Make it yours';
-const LAB_URL = MODULE_PATH + '#hands-on-exercise-make-it-yours';
+const LAB_URL = `${MODULE_PATH}#hands-on-exercise-make-it-yours`;
 
-const HTTP = { title: 'RFC 9110 HTTP semantics', url: 'https://rfc-editor.org/rfc/rfc9110.txt' };
-const NGINX = { title: 'nginx guide to serving static content', url: 'https://nginx.org/en/docs/beginners_guide.html' };
-const CURL = { title: 'curl command-line manual', url: 'https://curl.se/docs/manpage.html' };
-const CURL_ERRORS = { title: 'curl error codes', url: 'https://curl.se/libcurl/c/libcurl-errors.html' };
-const CMP = { title: 'POSIX cmp reference', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cmp.html' };
-const RESPONSE_EXAMPLE = {
-  title: 'MDN example of curl output with response headers',
-  url: 'https://developer.mozilla.org/en-US/docs/Web/WebDriver/Reference/Classic/Commands/NewSession#starting_a_new_session',
+const SECTION_WEB_SERVER = {
+  anchor: 'what-a-web-server-does',
+  title: 'What a web server does',
+};
+const SECTION_CHOOSE = {
+  anchor: 'choose-where-to-run-nginx',
+  title: 'Choose where to run nginx',
+};
+const SECTION_SYMPTOMS = {
+  anchor: 'common-mistakes-read-the-symptom-first',
+  title: 'Common Mistakes: Read the symptom first',
+};
+
+const RFC_9110 = { title: 'RFC 9110: HTTP Semantics', url: 'https://www.rfc-editor.org/rfc/rfc9110.html' };
+const DOCKER_PORT_PUBLISHING = {
+  title: 'Docker documentation: Port publishing and mapping',
+  url: 'https://docs.docker.com/engine/network/port-publishing/',
+};
+const NGINX_BEGINNERS = { title: 'nginx: Beginner’s Guide', url: 'https://nginx.org/en/docs/beginners_guide.html' };
+const NGINX_IMAGE = { title: 'Docker Hub: official nginx image', url: 'https://hub.docker.com/_/nginx' };
+const CURL_ERRORS = {
+  title: 'libcurl error codes',
+  url: 'https://curl.se/libcurl/c/libcurl-errors.html',
+};
+const CONNECT_MAN = { title: 'connect(2) manual page', url: 'https://man7.org/linux/man-pages/man2/connect.2.html' };
+const EC2_GET_STARTED = {
+  title: 'Amazon EC2: Launch and connect to an instance',
+  url: 'https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html',
+};
+const IANA_SPECIAL = {
+  title: 'IANA IPv4 Special-Purpose Address Registry',
+  url: 'https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml',
 };
 
 const units: readonly DailyUnit[] = [
   {
-    id: 'ztt-0-11-trace-static-file',
+    id: 'ztt-0-11-r2-follow-the-request',
     number: 1,
-    title: 'Trace a URL to a Static File',
+    title: 'The URL Picks the Host Port',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A web request names a destination and a path. The destination gets the request to a server. The path tells nginx which content to look for. In the lesson’s simple static site, nginx appends the requested path to the configured document root. The root is a directory on the server. Your browser sends a URL path such as /index.html and never needs the full file path on disk.',
+      'A web server is a program that accepts requests and sends responses; here it is nginx, listening on a port. Follow one request to http://127.0.0.1:8080/index.html. The browser connects to 127.0.0.1, the same machine, on port 8080. Docker forwards that host port to port 80 inside the container, where nginx listens. nginx adds the path /index.html to its document root, the base directory for served files, and sends back an HTTP status and the HTML. The port in the URL selects the host side of the mapping, so a URL with the wrong host port does not reach this nginx.',
     workedExample: {
-      title: 'Follow a request through a static site',
+      title: 'Read the mapping before the URL',
       language: 'text',
-      code: 'Illustrative nginx site\nConfigured root: /srv/demo\nRequested path:  /index.html\nFile to serve:   /srv/demo/index.html',
+      code:
+        'Published mapping:  127.0.0.1:9090 -> container port 80\n' +
+        'Browser URL:        http://127.0.0.1:8080/index.html   (fails)\n' +
+        'Fixed URL:          http://127.0.0.1:9090/index.html   (page loads)',
       takeaway:
-        'Use the root configured for the site you are testing. The same URL path on another site can map to a different file.',
+        'The host side of the mapping is 9090, so only a URL with port 9090 reaches nginx on container port 80.',
     },
     checks: [
       {
-        id: 'ztt-0-11-trace-static-file-q1',
-        prompt: 'The site root is /srv/demo. Which file does the example configuration look for when you request /about.html?',
+        id: 'ztt-0-11-r2-follow-the-request-q1',
+        prompt:
+          'A working local container maps 127.0.0.1:9090 to port 80, but the browser still uses port 8080. What should you change first?',
         options: [
-          { id: 'a', label: '/srv/demo/about.html', correct: true, explanation: 'Combine the configured root with the requested path.' },
-          { id: 'b', label: '/about.html', correct: false, explanation: 'The URL path is interpreted under the site’s configured root.' },
+          {
+            id: 'a',
+            label: 'Use port 80 in the URL, the port nginx listens on.',
+            correct: false,
+            explanation:
+              'Port 80 is the port inside the container. The browser reaches it only through the host side of the mapping, here 9090.',
+          },
+          {
+            id: 'b',
+            label: 'Use port 9090 in the URL, the host side of the mapping.',
+            correct: true,
+            explanation:
+              'The port in the URL selects the host-side mapping, and Docker forwards 9090 to port 80 in the container. Test that URL before changing anything else.',
+          },
+          {
+            id: 'c',
+            label: 'Edit the HTML file, since the page itself may be broken.',
+            correct: false,
+            explanation:
+              'The request is not reaching nginx at all, so the file is not the problem yet. Fix the URL and test it before editing the file.',
+          },
         ],
       },
     ],
-    parentAnchor: 'what-a-web-server-does',
-    parentSectionTitle: 'What a web server does',
+    parentAnchor: SECTION_WEB_SERVER.anchor,
+    parentSectionTitle: SECTION_WEB_SERVER.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [NGINX, HTTP],
+    sources: [RFC_9110, DOCKER_PORT_PUBLISHING, NGINX_BEGINNERS],
   },
   {
-    id: 'ztt-0-11-read-the-symptom',
+    id: 'ztt-0-11-r2-document-root',
     number: 2,
-    title: 'Tell a 404 from a Connection Failure',
+    title: 'Copy the File Where nginx Serves From',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A connection failure and a 404 give you different evidence. A 404 is an HTTP response. In this static nginx example it can mean that the requested file is missing, so compare the URL path with the configured document root. A direct connection failure gives you no HTTP response to interpret. Start with the address, the port and whether a process is listening.',
+      'nginx serves files from its document root, and it reads that directory from its configuration. The two paths in this lesson use different defaults. The official nginx container image serves its default site from /usr/share/nginx/html/. The Ubuntu package site serves from /var/www/html/. Copy your page into the wrong one and nginx keeps serving the old page, so a request can succeed and still show the wrong content. Compare the response body with the file you edited before you count the request as a success.',
     workedExample: {
-      title: 'Compare two observations for the demo',
+      title: 'The right file in the wrong place',
       language: 'text',
-      code: 'Illustrative observations\nMissing file:      HTTP/1.1 404 Not Found\nListener stopped:  curl reports a connection failure',
+      code:
+        'Environment:  official nginx container image\n' +
+        'You copied:   index.html -> /var/www/html/\n' +
+        'Request:      HTTP 200, but the old default page\n' +
+        'Served from:  /usr/share/nginx/html/',
       takeaway:
-        'Record the exact URL and which result you saw. That tells the next person whether to check the file or the connection first.',
+        'The request worked, but nginx served its own document root, which the copy never touched.',
     },
     checks: [
       {
-        id: 'ztt-0-11-read-the-symptom-q1',
-        prompt: 'You reached the demo and received HTTP 404. Which check addresses that symptom first?',
+        id: 'ztt-0-11-r2-document-root-q1',
+        prompt:
+          'You copied index.html into /var/www/html inside the official nginx container. The request succeeds, but the old default page still appears. What should you check?',
         options: [
-          { id: 'a', label: 'Compare the requested path with the configured document root.', correct: true, explanation: 'A responder returned a status, so check the path and the file that should serve it.' },
-          { id: 'b', label: 'Treat the result as a refused connection.', correct: false, explanation: 'A refused connection gives no HTTP status. Here you received 404.' },
+          {
+            id: 'a',
+            label: 'The firewall rules, because the new page is not getting through.',
+            correct: false,
+            explanation:
+              'A page did come back, so the connection works. Old content means nginx served a different file from the one you edited.',
+          },
+          {
+            id: 'b',
+            label: 'Nothing on the server; refreshing the browser will show the copy.',
+            correct: false,
+            explanation:
+              'A refresh asks nginx again, and nginx still serves its own document root. The copy went to a directory this image does not serve.',
+          },
+          {
+            id: 'c',
+            label: 'The image’s document root, /usr/share/nginx/html/, and copy there.',
+            correct: true,
+            explanation:
+              'The official image serves its default site from /usr/share/nginx/html/; /var/www/html/ is the Ubuntu package default. Copy there, then compare the served body again.',
+          },
         ],
       },
     ],
-    parentAnchor: 'common-mistakes-read-the-symptom-first',
-    parentSectionTitle: 'Common Mistakes: Read the symptom first',
+    parentAnchor: SECTION_CHOOSE.anchor,
+    parentSectionTitle: SECTION_CHOOSE.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [HTTP, NGINX, CURL_ERRORS],
+    sources: [NGINX_BEGINNERS, NGINX_IMAGE, RFC_9110],
   },
   {
-    id: 'ztt-0-11-compare-served-html',
+    id: 'ztt-0-11-r2-read-the-404',
     number: 3,
-    title: 'Verify the Page Behind a 200',
+    title: 'A 404 Means Something Answered',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'The lab succeeds when the response has the expected status and contains the file you made. A 200 gives you the status. Saving the response body and comparing it with your source file gives you the second piece of evidence. If the bytes differ, check which URL you requested and which file nginx selects. Keep the two observations together in your lab notes.',
+      'Read the symptom before you change anything, because different failures point to different places. If curl reports a connection error such as curl: (7), no HTTP status came back, so start with the URL, the published port and whether the intended process is listening. An HTTP status means a responder answered. An HTTP 404 therefore sends you to the URL path and the document root, not to the firewall. An HTTP 200 is not automatically success either: compare the body with the file you edited.',
     workedExample: {
-      title: 'Save the body and compare the two files',
-      language: 'bash',
-      code: "curl --noproxy 127.0.0.1 --max-time 5 -sS -o served.html -w '%{http_code}\\n' http://127.0.0.1:8080/index.html\ncmp index.html served.html",
+      title: 'Three results, three places to look',
+      language: 'text',
+      code:
+        'curl: (7) connection refused  -> URL, published port, listening process\n' +
+        'HTTP 404                      -> URL path and document root\n' +
+        'HTTP 200, unexpected HTML     -> compare the body with your file',
       takeaway:
-        'Run this from the lab directory with your local site running. Expect 200 from curl and no output from cmp when the files match.',
+        'Whether a status came back, and which one, tells you whether to look at the connection or at what the server served.',
     },
     checks: [
       {
-        id: 'ztt-0-11-compare-served-html-q1',
-        prompt: 'Your request prints 200, but cmp reports that the files differ. What can you conclude?',
+        id: 'ztt-0-11-r2-read-the-404-q1',
+        prompt: 'A curl request to your page returns HTTP 404. Where should you look first?',
         options: [
-          { id: 'a', label: 'The endpoint responded and the saved body differs from the intended file.', correct: true, explanation: 'You verified the status and found a mismatch in the separate body check.' },
-          { id: 'b', label: 'The status proves that nginx served your intended file.', correct: false, explanation: 'The status and the identity of the returned file are separate checks in this lab.' },
+          {
+            id: 'a',
+            label: 'The URL path and nginx’s document root.',
+            correct: true,
+            explanation:
+              'A 404 is an HTTP status, so a responder answered. Check the requested path and the document root before touching firewall rules.',
+          },
+          {
+            id: 'b',
+            label: 'The firewall rules for the server’s port.',
+            correct: false,
+            explanation:
+              'A blocked connection gives no HTTP status at all. Getting a 404 means the request reached a server that answered.',
+          },
+          {
+            id: 'c',
+            label: 'Whether nginx has stopped running.',
+            correct: false,
+            explanation:
+              'A stopped server cannot answer, and curl then reports a connection error such as curl: (7). A 404 is an answer, so a server is running.',
+          },
         ],
       },
     ],
-    parentAnchor: 'option-a-create-start-and-verify',
-    parentSectionTitle: 'Option A. Create, start and verify',
+    parentAnchor: SECTION_SYMPTOMS.anchor,
+    parentSectionTitle: SECTION_SYMPTOMS.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [CURL, HTTP, CMP],
+    sources: [RFC_9110, CURL_ERRORS],
   },
   {
-    id: 'ztt-0-11-read-curl-response',
+    id: 'ztt-0-11-r2-loopback-listener',
     number: 4,
-    title: 'Read an HTTP Response in curl',
-    estimatedMinutes: 4,
-    reviewMinutes: 1,
+    title: 'Inside Works, Outside Times Out',
+    estimatedMinutes: 5,
+    reviewMinutes: 2,
     idea:
-      'Use curl -i when you want to inspect a response and its body together. For the HTTP/1.1 example, read the status line first. Then read the response headers. A blank line separates those lines from the body. The status shows the result reported by the HTTP responder. The body lets you recognize the page you wrote, which gives you another observation to record beside the status.',
+      'On a cloud VM, a request made inside the server and one made from your computer travel different paths, even when they ask for the same file. Suppose the inside request to 127.0.0.1 returns your page while the external request times out. In the VM’s socket list, 127.0.0.1:80 means that socket accepts only IPv4 loopback connections, so a request from outside has no listener it can reach. A public test needs an authorized public endpoint, a listener and access rules that permit your traffic. Permitting port 80 in the provider’s firewall does not change the listener.',
     workedExample: {
-      title: 'Find the status, header and body',
+      title: 'Two requests, two paths',
       language: 'text',
-      code: 'Illustrative output from curl -i\nHTTP/1.1 200 OK\nContent-Type: text/html\n\n<h1>My first server</h1>',
+      code:
+        'Inside the VM:   curl http://127.0.0.1/  -> your page\n' +
+        'From outside:    the VM’s public IP       -> timeout\n' +
+        'Socket list:     127.0.0.1:80             -> loopback only',
       takeaway:
-        'The first line reports HTTP 200. Content-Type is a header. The HTML after the empty line is the body you can compare with your page.',
+        'The inside request proves nginx serves the page on loopback; it says nothing about the external path, which has no listener to reach.',
     },
     checks: [
       {
-        id: 'ztt-0-11-read-curl-response-q1',
-        prompt: 'Which part of this output shows the text returned for the page?',
+        id: 'ztt-0-11-r2-loopback-listener-q1',
+        prompt:
+          'The VM’s socket list shows only 127.0.0.1:80, and a request inside the VM works. Would permitting TCP 80 in the provider firewall make a request to the public IP work?',
         options: [
-          { id: 'a', label: 'The <h1> line after the blank line.', correct: true, explanation: 'The HTML is in the response body, which follows the header section.' },
-          { id: 'b', label: 'The HTTP/1.1 200 OK line.', correct: false, explanation: 'The first line reports the protocol and status. Read the body to check the page text.' },
+          {
+            id: 'a',
+            label: 'Yes; once TCP 80 is permitted, outside requests reach nginx.',
+            correct: false,
+            explanation:
+              'A rule lets traffic through, but this socket accepts only loopback connections. An outside request still has no listener it can reach.',
+          },
+          {
+            id: 'b',
+            label: 'No; the listener accepts loopback connections, so the rule cannot help yet.',
+            correct: true,
+            explanation:
+              'A rule alone does not change the listener. Decide with the owner whether nginx should serve an approved external address, then check the access rules.',
+          },
+          {
+            id: 'c',
+            label: 'Yes; the inside test already shows the page works from anywhere.',
+            correct: false,
+            explanation:
+              'The inside request used loopback, on the VM itself. It is evidence about a different path from the external request.',
+          },
         ],
       },
     ],
-    parentAnchor: 'option-b-test-both-sides-break-one-file-and-restore-it',
-    parentSectionTitle: 'Option B. Test both sides, break one file and restore it',
+    parentAnchor: SECTION_SYMPTOMS.anchor,
+    parentSectionTitle: SECTION_SYMPTOMS.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [CURL, RESPONSE_EXAMPLE],
+    sources: [CONNECT_MAN, EC2_GET_STARTED, IANA_SPECIAL],
   },
 ];
 
 export const ZTT_MODULE_0_11_PACK: DailyPack = {
   id: 'ztt-module-0.11',
   title: 'Your First Server',
-  subtitle: 'Trace a request, diagnose a failed connection, and verify your served HTML.',
+  subtitle: 'Trace a request to nginx and back, and read each failure for where to look next.',
   parentModulePath: MODULE_PATH,
   parentModuleTitle: 'Module 0.11: Your First Server -- Putting It All Together',
   labId: LAB_ID,
