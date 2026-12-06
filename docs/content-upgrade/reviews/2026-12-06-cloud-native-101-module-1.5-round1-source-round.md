@@ -39,10 +39,11 @@ Each finding gives its class, lesson lines and the verifier's rationale verbatim
 
 | Class | Meaning | Claims |
 | --- | --- | --- |
-| A | Term definition without a defining source. The page defines a term, and no candidate defines it that way. Repair adds a source that defines the term or rewords to what the candidates state. | CN15-006, CN15-007, CN15-010, CN15-019, CN15-026 |
+| A | Term definition without a defining source. The page defines a term, and no candidate defines it that way. Repair adds a source that defines the term or rewords to what the candidates state. | CN15-006, CN15-007, CN15-010, CN15-019 |
 | B | Operating duty no source states. The page names a troubleshooting or tracing duty for a gateway or mesh, and no candidate states it. Repair adds a source that states the duty or narrows the wording. | CN15-041, CN15-043, CN15-053 |
 | C | Design or pilot advice no source states. The page gives a recommendation, pilot step or return path that the candidates do not state. Repair rewords to what the sources state or adds a source that states it. | CN15-018, CN15-021, CN15-022, CN15-023, CN15-045, CN15-062 |
-| D | Partly supported. A candidate supports one part, and another part is missing or stated differently. Repair aligns the unsupported part with the sources or removes it. | CN15-015, CN15-020, CN15-029 |
+| D | Partly supported. A candidate supports one part, and another part is missing or stated differently. Repair aligns the unsupported part with the sources or removes it. | CN15-015, CN15-020 |
+| E | Definition and advice, neither supported. The claim defines a term and gives advice, and the verifier found no candidate support for either part. Repair supplies evidence for both parts or rewords both. | CN15-026, CN15-029 |
 | O | Material omission. The batch 1 census found a page statement outside the claim inventory. Repair adds a claim with a candidate source to the seed, or rewords or removes the statement. | Omissions 1–8 below |
 
 ### CN15-006 · Modular monolith with internal module interfaces
@@ -107,13 +108,13 @@ Lesson line 62. Verdict `UNSUPPORTED`. Class C.
 
 ### CN15-026 · Call timeout and the checkout fallback
 
-Lesson line 66. Verdict `UNSUPPORTED`. Class A.
+Lesson line 66. Verdict `UNSUPPORTED`. Class E.
 
 > The sole candidate source (interservice-communication) mentions configuring a timeout period only to bound retry attempts or maximum latency in retry/service-mesh settings and does not define a call timeout as how long a caller waits for a response; more importantly, it never states deciding what the calling service should show a user when a synchronous downstream call cannot obtain a result.
 
 ### CN15-029 · Pending status and queue wait monitoring
 
-Lesson line 68. Verdict `UNSUPPORTED`. Class D.
+Lesson line 68. Verdict `UNSUPPORTED`. Class E.
 
 > Neither candidate source states that a pending status tells a user which step has completed (interservice-communication mentions delivery status APIs/events and queue checkpointing, and queue-based-load-leveling notes queues are one-way without discussing a pending status). In addition, queue-based-load-leveling recommends monitoring queue depth (and dead-letter queue depth) rather than specifically monitoring how long work waits in the queue.
 
