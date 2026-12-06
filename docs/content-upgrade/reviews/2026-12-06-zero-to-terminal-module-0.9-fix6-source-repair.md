@@ -23,10 +23,10 @@ Lab inventory and binding checks cover all 20 blocks. Their hashes, headings, li
 | --- | --- | --- |
 | S09-144, 385 | The pattern names APT for the Ubuntu or Debian learner who wants to query package status later. | apt(8) synopsis lists `install pkg`; dpkg-query(1) describes itself as “a tool to query the dpkg database.” |
 | S09-084, 385 | The reason is now the observable read of the dpkg database. | dpkg-query(1) says `--status` displays “the entry in the installed package status database.” |
-| S09-085, 386 | The row explains what the learner can inspect before choosing to install. | apt(8) `show` includes “its dependencies,” “sources the package is available from” and “the description.” |
+| S09-085, 386 | The row explains what the learner can inspect before choosing to install. | apt(8) `show` includes “dependencies,” “sources the package is available from” and “the description of the packages content.” |
 | S09-146, 387 | The refresh applies when the learner wants recent data for an upgrade or search. | apt(8) says update downloads “package information from all configured sources” and “Other commands operate on this data” for upgrades and searches. |
 | S09-148, 392 | If duplicate copies make the executable uncertain, check which one Bash would use. | bash(1) says with `-v` it displays a “single word indicating the command or filename used to invoke command.” |
-| S09-149, 393 | The plan informs the decision when APT asks, and the preceding version-check example shows how to inspect the result. | APT `private-install.cc` calls `YnPrompt` with “Do you want to continue?”; htop(1) says “Print version information and exit.” Lesson line 368 runs `htop --version`. |
+| S09-149, 393 | The plan informs the decision when APT asks, and the preceding version-check example shows how to inspect the result. | APT `private-install.cc` calls `YnPrompt` with “Do you want to continue?”; htop(1) says “Output version information and exit.” Lesson line 368 runs `htop --version`. |
 
 ## T1 census
 
