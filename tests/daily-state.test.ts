@@ -323,7 +323,9 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
   'git-scm.com': ['/docs/', '/book/'],
   'pubs.opengroup.org': ['/onlinepubs/'],
   'rfc-editor.org': ['/rfc/rfc1034.txt', '/rfc/rfc3986.txt', '/rfc/rfc9110.txt'],
-  'curl.se': ['/docs/manpage.html'],
+  'curl.se': ['/docs/manpage.html', '/libcurl/c/libcurl-errors.html'],
+  'nginx.org': ['/en/docs/beginners_guide.html'],
+  'developer.mozilla.org': ['/en-US/docs/Web/WebDriver/Reference/Classic/Commands/NewSession'],
   'www.gnu.org': [
     '/software/bash/manual/',
     '/software/coreutils/manual/html_node/cat-invocation.html',
