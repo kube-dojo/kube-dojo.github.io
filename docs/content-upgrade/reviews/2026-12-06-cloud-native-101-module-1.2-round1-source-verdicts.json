@@ -1,0 +1,1936 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:188161998c754fa71c2e637dc939b84bc297ef5d631431a6abbaffed1a82ae30",
+  "seed_digest": "sha256:faa878c0eca6d5c58e511de9daf0f157fb425b3584f8bbf16ee1f8ba9ad58b2c",
+  "packet_digest": "sha256:78fef61194ed6772a001617ac6aa397d9dbc3152467c9e0dadd94be6b003de47",
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "coverage_complete": false,
+  "omissions": [
+    "Line 32: \"**Setup snapshot, as of 2026-12.**\" asserts the currency date for the upstream Docker Engine and Python base image setup table without being covered by CN12-007, CN12-008, or any census claim."
+  ],
+  "run": {
+    "identity": "turn-kd-30-rounds4th",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "kd30r4-cn12-source-b1",
+        "run_nonce": "6c25887fe1e04bb996700bdc59a2ae34",
+        "timing": {
+          "started_at": "2026-12-06T19:21:02.272353+00:00",
+          "finished_at": "2026-12-06T19:27:59.735112+00:00",
+          "duration_s": 409.373
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN12-001",
+          "CN12-002",
+          "CN12-003",
+          "CN12-004",
+          "CN12-005",
+          "CN12-006",
+          "CN12-007",
+          "CN12-008",
+          "CN12-009",
+          "CN12-010",
+          "CN12-011",
+          "CN12-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "kd30r4-cn12-source-b2",
+        "run_nonce": "00036f5d1886441e8189c673fe5ea575",
+        "timing": {
+          "started_at": "2026-12-06T19:21:16.521132+00:00",
+          "finished_at": "2026-12-06T19:28:05.639320+00:00",
+          "duration_s": 401.2
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN12-013",
+          "CN12-014",
+          "CN12-015",
+          "CN12-016",
+          "CN12-017",
+          "CN12-018",
+          "CN12-019",
+          "CN12-020",
+          "CN12-021",
+          "CN12-022",
+          "CN12-023",
+          "CN12-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "kd30r4-cn12-source-b3",
+        "run_nonce": "4d9bff5e16824e8393c9149a85c64454",
+        "timing": {
+          "started_at": "2026-12-06T19:29:11.309571+00:00",
+          "finished_at": "2026-12-06T19:33:00.878066+00:00",
+          "duration_s": 221.186
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN12-025",
+          "CN12-026",
+          "CN12-027",
+          "CN12-028",
+          "CN12-029",
+          "CN12-030",
+          "CN12-031",
+          "CN12-032",
+          "CN12-033",
+          "CN12-034",
+          "CN12-035",
+          "CN12-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "kd30r4-cn12-source-b4",
+        "run_nonce": "cafb54a3f38949ed8c4b17bd8fc2fd60",
+        "timing": {
+          "started_at": "2026-12-06T19:29:31.400639+00:00",
+          "finished_at": "2026-12-06T19:35:11.420365+00:00",
+          "duration_s": 331.394
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN12-037",
+          "CN12-038",
+          "CN12-039",
+          "CN12-040",
+          "CN12-041",
+          "CN12-042",
+          "CN12-043",
+          "CN12-044",
+          "CN12-045",
+          "CN12-046",
+          "CN12-047",
+          "CN12-048"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "kd30r4-cn12-source-b5",
+        "run_nonce": "da1948a53393485ea530562374bff7fd",
+        "timing": {
+          "started_at": "2026-12-06T19:34:21.969053+00:00",
+          "finished_at": "2026-12-06T19:46:00.226625+00:00",
+          "duration_s": 690.335
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN12-049",
+          "CN12-050",
+          "CN12-051",
+          "CN12-052",
+          "CN12-053",
+          "CN12-054",
+          "CN12-055",
+          "CN12-056",
+          "CN12-057",
+          "CN12-058",
+          "CN12-059",
+          "CN12-060"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "kd30r4-cn12-source-b6",
+        "run_nonce": "e4b7fcecda904654817817a9a71a4fcb",
+        "timing": {
+          "started_at": "2026-12-06T19:36:19.150346+00:00",
+          "finished_at": "2026-12-06T19:47:50.637753+00:00",
+          "duration_s": 683.693
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN12-061",
+          "CN12-062",
+          "CN12-063",
+          "CN12-064",
+          "CN12-065",
+          "CN12-066",
+          "CN12-067",
+          "CN12-068",
+          "CN12-069",
+          "CN12-070",
+          "CN12-071",
+          "CN12-072"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "kd30r4-cn12-source-b7",
+        "run_nonce": "457cfce178004c1ba04448399ad65dee",
+        "timing": {
+          "started_at": "2026-12-06T19:47:07.117858+00:00",
+          "finished_at": "2026-12-06T19:53:02.921491+00:00",
+          "duration_s": 347.665
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN12-073",
+          "CN12-074",
+          "CN12-075",
+          "CN12-076",
+          "CN12-077",
+          "CN12-078",
+          "CN12-079",
+          "CN12-080",
+          "CN12-081",
+          "CN12-082",
+          "CN12-083",
+          "CN12-084"
+        ]
+      },
+      {
+        "batch": 8,
+        "task": "kd30r4-cn12-source-b8",
+        "run_nonce": "efea476222a24c1cb51e7ea0ed6f4480",
+        "timing": {
+          "started_at": "2026-12-06T19:48:58.687161+00:00",
+          "finished_at": "2026-12-06T19:53:05.686351+00:00",
+          "duration_s": 238.431
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN12-085",
+          "CN12-086",
+          "CN12-087",
+          "CN12-088",
+          "CN12-089",
+          "CN12-090",
+          "CN12-091",
+          "CN12-092",
+          "CN12-093",
+          "CN12-094",
+          "CN12-095",
+          "CN12-096"
+        ]
+      },
+      {
+        "batch": 9,
+        "task": "kd30r4-cn12-source-b9",
+        "run_nonce": "32cc3ae354c84cb5b6a4f0e9eb847093",
+        "timing": {
+          "started_at": "2026-12-06T19:54:11.420141+00:00",
+          "finished_at": "2026-12-06T19:55:29.933319+00:00",
+          "duration_s": 69.752
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN12-097",
+          "CN12-098",
+          "CN12-099"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "CN12-001",
+      "rationale": "Sole candidate is the lesson page itself (same digest as page_digest). Self-citation cannot verify revision_pending: false, sidebar.order: 3, slug routing, or title; no config, schema, or sibling source is retained.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-002",
+      "rationale": "Sole candidate is the lesson page itself (same digest as page_digest). Self-citation is circular; no complexity rubric, taxonomy, or independent curriculum source is retained for [MEDIUM].",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-003",
+      "rationale": "index.md lists 90–120 min for Module 1.2 but explicitly states its table values come from the module headers rather than independent verification, and it omits the qualifier (long-form read + hands-on exercise).",
+      "source": {
+        "locator": "index.md, closing paragraph",
+        "quote": "These ranges are the Time to Complete values from the five module headers.",
+        "retrieval_uri": "git-object://f6e03ee39731c9ec728c839ad99a8910c6cd2de1",
+        "snapshot_digest": "sha256:17537e09bdcc78d7b7f72607193c5746bc32a692ba37d1e3cca14e363590f9bd"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "module-1.1-what-are-containers.md, Next Module",
+          "quote": "[Module 1.2: Docker Fundamentals](../module-1.2-docker-fundamentals/) walks through building images and running containers with Docker.",
+          "retrieval_uri": "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
+          "snapshot_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a"
+        }
+      ],
+      "claim_id": "CN12-004",
+      "rationale": "Module 1.1 independently confirms its exact title and links Module 1.2: Docker Fundamentals as its immediate Next Module in the curriculum sequence. The self-referential Module 1.2 candidate is not relied upon.",
+      "source": {
+        "locator": "module-1.1-what-are-containers.md, frontmatter",
+        "quote": "title: \"Module 1.1: What Are Containers?\"",
+        "retrieval_uri": "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
+        "snapshot_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-005",
+      "rationale": "Docker Engine Install and Docker Desktop snapshots do not document Bash, curl, local Docker Engine permissions, or the Compose plugin. The lab proof JSON is an unexecuted test specification, not upstream spec or observed output, and omits curl, Linux containers, and engine permissions.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Docker Desktop, Key features",
+          "quote": "On Windows, the ability to toggle between Linux and Windows containers to build applications.",
+          "retrieval_uri": "https://docs.docker.com/desktop/",
+          "snapshot_digest": "sha256:0ef5c5e358a161046a5b47790b6b5f375cb280cf4490d1dd4390839dbb0a6bc8"
+        },
+        {
+          "locator": "Docker contexts, Introduction",
+          "quote": "Each context contains all information required to manage resources on the daemon.",
+          "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+          "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+        },
+        {
+          "locator": "docker context inspect, Description",
+          "quote": "Inspects one or more contexts.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/inspect/",
+          "snapshot_digest": "sha256:80e3879509834d17d46cabc18184d33ad1c3f195528ea469646b5eaa6e77f18b"
+        },
+        {
+          "locator": "docker version, Default output",
+          "quote": "the Client section contains information about the Docker CLI and client\ncomponents, and the Server section contains information about the Docker\nEngine and components used by the Docker Engine",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+          "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b"
+        }
+      ],
+      "claim_id": "CN12-006",
+      "rationale": "Docker Engine Install and Desktop guides cover installing Docker Engine on Linux or via Desktop with Linux container support. Contexts, context inspect, and docker version docs confirm the opening exercise checks report the targeted daemon endpoint and Server Docker Engine.",
+      "source": {
+        "locator": "Install Docker Engine, overview",
+        "quote": "This section describes how to install Docker Engine on Linux. Docker Engine is\nalso available for Windows, macOS, and Linux,\nthrough Docker Desktop.",
+        "retrieval_uri": "https://docs.docker.com/engine/install/",
+        "snapshot_digest": "sha256:2209ec7162cb39d84171e0d0c97221627e55a87620ea6322ae117952568ab050"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-007",
+      "rationale": "Docker port publishing docs explicitly warn that in releases older than 28.0.0, hosts on the same L2 segment can reach ports published to localhost, supporting the 28.0.0 threshold and hedged local-network warning.",
+      "source": {
+        "locator": "Port publishing and mapping, Publishing ports Warning",
+        "quote": "In releases older than 28.0.0, hosts within the same L2 segment (for example,\nhosts connected to the same network switch) can reach ports published to localhost.",
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-008",
+      "rationale": "The Docker Hub tag API snapshot verifies tag 3.12.16-slim is an OCI image index with digest sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 (matching the exercise), and docker image pull docs verify digest pinning. However, no retained upstream image spec or observed execution output verifies that the image supplies the Python interpreter; Hub API JSON holds only manifest metadata, and the lab proof JSON is an unexecuted expected-output spec.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Storage drivers, Container and layers",
+          "quote": "Because each container has its own writable container layer, and all changes are\nstored in this container layer, multiple containers can share access to the same\nunderlying image and yet have their own data state.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+        },
+        {
+          "locator": "Running containers, Environment variables",
+          "quote": "Additionally, you can set any environment variable in the container by using\none or more -e flags.",
+          "retrieval_uri": "https://docs.docker.com/engine/containers/run/",
+          "snapshot_digest": "sha256:ea76ee69c10c837360d6c094825342efcdf74f686f68da334ba674ee68f91852"
+        },
+        {
+          "locator": "docker container run, Description",
+          "quote": "The docker run command runs a command in a new container, pulling the image if needed and starting the container.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/run/",
+          "snapshot_digest": "sha256:2f0d1acb7596f0d2568a553bd8c2b420ed39d51e1d64d7609f088c5b9495476d"
+        }
+      ],
+      "claim_id": "CN12-009",
+      "rationale": "Dockerfile reference defines a Dockerfile as instructions to assemble an image; storage drivers docs confirm images package filesystem layers/metadata and each container gets its own writable layer while multiple containers share one image; running containers docs confirm running a command from an image with per-container -e env vars.",
+      "source": {
+        "locator": "Dockerfile reference, intro",
+        "quote": "A Dockerfile is a text document that contains all the commands a\nuser could call on the command line to assemble an image.",
+        "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+        "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "docker image pull, Pull an image by digest (immutable identifier)",
+          "quote": "Digest can also be used in the FROM of a Dockerfile, for example:",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+        },
+        {
+          "locator": "Dockerfile reference, FROM",
+          "quote": "FROM [--platform=<platform>] <image>[@<digest>] [AS <name>]\nThe FROM instruction initializes a new build stage and sets the\nbase image for subsequent\ninstructions.",
+          "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+          "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+        },
+        {
+          "locator": "Docker Hub v2 tag JSON, top-level fields",
+          "quote": "\"media_type\":\"application/vnd.oci.image.index.v1+json\",\"content_type\":\"image\",\"digest\":\"sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016\"",
+          "retrieval_uri": "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
+          "snapshot_digest": "sha256:5b30178f53e9d9e1f732391e335428312286824f05babc7711c25c8f5ad018bf"
+        }
+      ],
+      "claim_id": "CN12-010",
+      "rationale": "Module 1.1 introduces images, registries, and tags. Docker image pull and Dockerfile docs confirm digest pinning in FROM to build on top of a base image, and the Hub tag snapshot confirms the pinned digest used in the exercise.",
+      "source": {
+        "locator": "module-1.1-what-are-containers.md, Images, Registries, and Tags",
+        "quote": "## Images, Registries, and Tags\n\nA **registry** stores images and serves them to clients. A **repository** is a named collection of images within a registry. A **tag** is a label within a repository.",
+        "retrieval_uri": "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
+        "snapshot_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-011",
+      "rationale": "Dockerfile reference directly states FROM initializes a new build stage and sets the base image for subsequent instructions.",
+      "source": {
+        "locator": "Dockerfile reference, FROM",
+        "quote": "The FROM instruction initializes a new build stage and sets the\nbase image for subsequent\ninstructions.",
+        "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+        "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-012",
+      "rationale": "Dockerfile reference directly states WORKDIR sets the working directory for subsequent RUN, CMD, ENTRYPOINT, COPY, and ADD instructions; the lesson accurately cites RUN, COPY, and CMD as examples.",
+      "source": {
+        "locator": "Dockerfile reference, WORKDIR",
+        "quote": "The WORKDIR instruction sets the working directory for any RUN, CMD,\nENTRYPOINT, COPY and ADD instructions that follow it in the Dockerfile.",
+        "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+        "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-013",
+      "rationale": "Dockerfile reference confirms COPY adds files to the image filesystem and can copy from the build context (its default), matching the lesson's Dockerfile.",
+      "source": {
+        "locator": "COPY",
+        "quote": "The COPY instruction copies new files or directories from <src> and adds\nthem to the filesystem of the image at the path <dest>. Files and directories\ncan be copied from the build context, build stage, named context, or an image.",
+        "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+        "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-014",
+      "rationale": "Dockerfile reference confirms RUN executes commands during the build to create a new layer on top of the current image.",
+      "source": {
+        "locator": "RUN",
+        "quote": "The RUN instruction will execute any commands to create a new layer on top of\nthe current image. The added layer is used in the next step in the Dockerfile.",
+        "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+        "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-015",
+      "rationale": "Dockerfile reference confirms USER sets the default user for subsequent RUN build commands in the stage and for runtime CMD and ENTRYPOINT commands.",
+      "source": {
+        "locator": "USER",
+        "quote": "The USER instruction sets the user name (or UID) and optionally the user\ngroup (or GID) to use as the default user and group for the remainder of the\ncurrent stage. The specified user is used for RUN instructions and at\nruntime runs the relevant ENTRYPOINT and CMD commands.",
+        "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+        "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "EXPOSE",
+          "quote": "The EXPOSE instruction doesn't actually publish the port. It functions as a\ntype of documentation between the person who builds the image and the person who\nruns the container, about which ports are intended to be published.",
+          "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+          "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+        }
+      ],
+      "claim_id": "CN12-016",
+      "rationale": "Dockerfile reference confirms EXPOSE documents intended ports without publishing them, but neither retained candidate supports the qualifier that publishing is required when the host needs access; port-publishing explicitly states all ports of containers on bridge networks are already accessible from the Docker host and -p makes ports available outside the host or to other bridge networks.",
+      "source": {
+        "locator": "Publishing ports",
+        "quote": "When you create or run a container using docker create or docker run, all\nports of containers on bridge networks are accessible from the Docker host and\nother containers connected to the same network. Ports are not accessible from\noutside the host or, with the default configuration, from containers in other\nnetworks.\nUse the --publish or -p flag to make a port available outside the host,\nand to containers in other bridge networks.",
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "CMD",
+          "quote": "The CMD instruction sets the command to be executed when running a container\nfrom an image.",
+          "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+          "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+        }
+      ],
+      "claim_id": "CN12-017",
+      "rationale": "Running containers and Dockerfile reference confirm CMD supplies the image's default command when a container starts without overriding it.",
+      "source": {
+        "locator": "Overriding image defaults > Default command and options",
+        "quote": "This command is optional because whoever created the IMAGE may have already\nprovided a default COMMAND, using the Dockerfile CMD instruction. When you\nrun a container, you can override that CMD instruction just by specifying a\nnew COMMAND.",
+        "retrieval_uri": "https://docs.docker.com/engine/containers/run/",
+        "snapshot_digest": "sha256:ea76ee69c10c837360d6c094825342efcdf74f686f68da334ba674ee68f91852"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Filesystem contexts",
+          "quote": "Build instructions such as COPY and ADD can refer to any of the\nfiles and directories in the context.",
+          "retrieval_uri": "https://docs.docker.com/build/concepts/context/",
+          "snapshot_digest": "sha256:549612018446437a11b17c93c3f72664597360278326da350ee80ea9439d87e6"
+        },
+        {
+          "locator": "Options",
+          "quote": "-t, --tagImage identifier (format: [registry/]repository[:tag])",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/buildx/build/",
+          "snapshot_digest": "sha256:296b2e7e9b25c765b809e6e4b5c02f93f90ebbf1251bf17ed3770b9d31972351"
+        }
+      ],
+      "claim_id": "CN12-018",
+      "rationale": "Build context docs confirm . selects the current directory as the build context supplying files COPY can access, and docker buildx build reference confirms -t tagging; using a fresh directory is exercise guidance.",
+      "source": {
+        "locator": "Local context",
+        "quote": "The following example shows a build command that\nuses the current directory (.) as a build context:\n\n$ docker build .",
+        "retrieval_uri": "https://docs.docker.com/build/concepts/context/",
+        "snapshot_digest": "sha256:549612018446437a11b17c93c3f72664597360278326da350ee80ea9439d87e6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Order your layers",
+          "quote": "By installing dependencies in earlier layers of the Dockerfile, there is\nno need to rebuild those layers when a project file has changed.",
+          "retrieval_uri": "https://docs.docker.com/build/cache/optimize/",
+          "snapshot_digest": "sha256:03e546f4ba49b006145c5fd1da53bdbcc2ccd20c26f0c2e4870cc57771d6c4fa"
+        },
+        {
+          "locator": "How the build cache works",
+          "quote": "Once a layer changes, then all\ndownstream layers need to be rebuilt as well.",
+          "retrieval_uri": "https://docs.docker.com/build/cache/",
+          "snapshot_digest": "sha256:a9b7dfa659767fe77495d2caa394ad81d91793ef18bbc5135f891b8a405d99b7"
+        }
+      ],
+      "claim_id": "CN12-019",
+      "rationale": "Build cache and cache optimization docs confirm copying dependency files and installing before copying source code lets source-only edits reuse the cached installation, while changing an instruction's input invalidates it and downstream layers.",
+      "source": {
+        "locator": "Order your layers",
+        "quote": "Instead, the COPY command can be split in two. First, copy over the package\nmanagement files (in this case, package.json and yarn.lock). Then, install\nthe dependencies. Finally, copy over the project source code, which is subject\nto frequent change.",
+        "retrieval_uri": "https://docs.docker.com/build/cache/optimize/",
+        "snapshot_digest": "sha256:03e546f4ba49b006145c5fd1da53bdbcc2ccd20c26f0c2e4870cc57771d6c4fa"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Order your layers",
+          "quote": "This Dockerfile is rather inefficient. Updating any file causes a reinstall of\nall dependencies every time you build the Docker image even if the dependencies\ndidn't change since last time.",
+          "retrieval_uri": "https://docs.docker.com/build/cache/optimize/",
+          "snapshot_digest": "sha256:03e546f4ba49b006145c5fd1da53bdbcc2ccd20c26f0c2e4870cc57771d6c4fa"
+        }
+      ],
+      "claim_id": "CN12-020",
+      "rationale": "Cache optimization docs confirm a layer is reused when its instruction and input files are unchanged (second Dockerfile), whereas copying all files before installing causes an app edit to trigger a dependency reinstall (first Dockerfile).",
+      "source": {
+        "locator": "Optimize cache usage in builds",
+        "quote": "When building with Docker, a layer is reused from the build cache if the\ninstruction and the files it depends on hasn't changed since it was previously\nbuilt.",
+        "retrieval_uri": "https://docs.docker.com/build/cache/optimize/",
+        "snapshot_digest": "sha256:03e546f4ba49b006145c5fd1da53bdbcc2ccd20c26f0c2e4870cc57771d6c4fa"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Pin base image versions",
+          "quote": "Image tags are mutable, meaning a publisher can update a tag to point to a new\nimage.",
+          "retrieval_uri": "https://docs.docker.com/build/building/best-practices/",
+          "snapshot_digest": "sha256:6efd306456f36c6d1b059fdc7d4ce5631726cf2220db56d447fc14bcec6f33da"
+        },
+        {
+          "locator": "Pull an image by digest (immutable identifier)",
+          "quote": "Docker enables you to pull an image by its\ndigest. When pulling an image by digest, you specify exactly which version\nof an image to pull. Doing so, allows you to \"pin\" an image to that version,\nand guarantee that the image you're using is always the same.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+        },
+        {
+          "locator": "Pull an image by digest (immutable identifier) > Note",
+          "quote": "If you want to pull an updated image, you need to change the\ndigest accordingly.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+        }
+      ],
+      "claim_id": "CN12-021",
+      "rationale": "Building best practices and docker image pull reference confirm choosing a base matching app requirements, mutable tags, digest pinning to pull the same image version again, and updating the digest for a newer image; comparing and testing Python candidates is empirical advice rather than an unverified factual claim.",
+      "source": {
+        "locator": "Choose the right base image",
+        "quote": "When building your own image from a Dockerfile, ensure you choose a minimal base\nimage that matches your requirements.",
+        "retrieval_uri": "https://docs.docker.com/build/building/best-practices/",
+        "snapshot_digest": "sha256:6efd306456f36c6d1b059fdc7d4ce5631726cf2220db56d447fc14bcec6f33da"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "USER",
+          "quote": "The specified user is used for RUN instructions and at\nruntime runs the relevant ENTRYPOINT and CMD commands.",
+          "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+          "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+        },
+        {
+          "locator": "http.server",
+          "quote": "One class, :class:`HTTPServer`, is a :class:`socketserver.TCPServer` subclass.\nIt creates and listens at the HTTP socket, dispatching the requests to a\nhandler.",
+          "retrieval_uri": "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.server.rst",
+          "snapshot_digest": "sha256:e78b375f3489e3b26dac86d236133568987ce5d36a39392f8f9d0d02c75612cf"
+        },
+        {
+          "locator": "NOTES",
+          "quote": "Therefore, if a directory is found to be writable, it probably\n means that files can be created in the directory, and not that the\n directory can be written as a file.",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man2/access.2.html",
+          "snapshot_digest": "sha256:03bd19d8fa5528549fbb0a7572dde44da6432fd7e6edbe2bdfb8f1c0e2c37120"
+        }
+      ],
+      "claim_id": "CN12-022",
+      "rationale": "The lesson's app.py and Dockerfile define reading DOJO_GREETING, listening on port 8000 with HTTPServer, and running as USER 10001:10001; upstream specs confirm HTTPServer listens at the configured socket, USER runs processes as a non-root user without root privileges, and directory write permissions govern file creation. The proof JSON is treated only as expected checks, not observed output.",
+      "source": {
+        "locator": "Dockerfile instructions > USER",
+        "quote": "If a service can run without privileges, use USER to change to a non-root\nuser.",
+        "retrieval_uri": "https://docs.docker.com/build/building/best-practices/",
+        "snapshot_digest": "sha256:6efd306456f36c6d1b059fdc7d4ce5631726cf2220db56d447fc14bcec6f33da"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Use multi-stage builds",
+          "quote": "You can selectively copy artifacts from one stage to\nanother, leaving behind everything you don't want in the final image.",
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-stage/",
+          "snapshot_digest": "sha256:7500db33817d445856ac5cfcf9edb1d210213f5936f178f1ee7ec7bf183f4319"
+        },
+        {
+          "locator": "Use multi-stage builds",
+          "quote": "None of the build tools required to build the application are included in the\nresulting image.",
+          "retrieval_uri": "https://docs.docker.com/build/building/multi-stage/",
+          "snapshot_digest": "sha256:7500db33817d445856ac5cfcf9edb1d210213f5936f178f1ee7ec7bf183f4319"
+        },
+        {
+          "locator": "Choose the right base image",
+          "quote": "In the\nlater stages of development, your image may not require build tools such as\ncompilers, build systems, and debugging tools.",
+          "retrieval_uri": "https://docs.docker.com/build/building/best-practices/",
+          "snapshot_digest": "sha256:6efd306456f36c6d1b059fdc7d4ce5631726cf2220db56d447fc14bcec6f33da"
+        }
+      ],
+      "claim_id": "CN12-023",
+      "rationale": "Storage drivers docs confirm a file deleted in a later layer stays in the previous layer and adds to image size while removed from the combined view; multi-stage and best-practices docs confirm multi-stage builds leave compilers and build tools in the build stage and copy only built artifacts into the final stage.",
+      "source": {
+        "locator": "Images and layers",
+        "quote": "In the example above,\nthe $HOME/.cache directory is removed, but will still be available in the\nprevious layer and add up to the image's total size.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+        "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "COPY > Copying from the build context",
+          "quote": "If the source is a file, the file and its metadata are copied to the\ndestination.",
+          "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+          "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+        }
+      ],
+      "claim_id": "CN12-024",
+      "rationale": "Dockerfile reference confirms COPY copies a specific source file to the destination, and build context docs confirm .dockerignore excludes unwanted files from the build context.",
+      "source": {
+        "locator": ".dockerignore files",
+        "quote": "You can use a .dockerignore file to exclude files or directories from the\nbuild context.",
+        "retrieval_uri": "https://docs.docker.com/build/concepts/context/",
+        "snapshot_digest": "sha256:549612018446437a11b17c93c3f72664597360278326da350ee80ea9439d87e6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section: Pull an image by digest (immutable identifier), Note",
+          "quote": "Using this feature \"pins\" an image to a specific version in time.\nDocker does therefore not pull updated versions of an image, which may include\nsecurity updates. If you want to pull an updated image, you need to change the\ndigest accordingly.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+        }
+      ],
+      "claim_id": "CN12-025",
+      "rationale": "Supported by both Docker best practices and the docker image pull reference: image tags are mutable and can be updated to point to a new image, pinning to a digest guarantees pulling the same version, and pulling an updated base requires changing the digest.",
+      "source": {
+        "locator": "Section: Pin base image versions",
+        "quote": "Image tags are mutable, meaning a publisher can update a tag to point to a new\nimage.",
+        "retrieval_uri": "https://docs.docker.com/build/building/best-practices/",
+        "snapshot_digest": "sha256:6efd306456f36c6d1b059fdc7d4ce5631726cf2220db56d447fc14bcec6f33da"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-026",
+      "rationale": "Unsupported by the retained candidate sources. path_resolution(7) explains Linux owner/group/other permission checks and that root bypasses permission restrictions, access(2) documents permission-check syscalls, and the Dockerfile reference documents USER and COPY --chown/--chmod syntax, but none of the three candidates states that giving an app a root user to fix a directory error is a mistake or prescribes fixing directory ownership and permissions for the app's user instead.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section: Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "Section: Publishing ports, Important",
+          "quote": "If you include the localhost IP address (127.0.0.1, or ::1) with the\npublish flag, only the Docker host can access the published container port.",
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf"
+        }
+      ],
+      "claim_id": "CN12-027",
+      "rationale": "Supported across the Docker contexts guide, Docker CLI reference, and port-publishing docs: the Docker client connects to a Docker daemon selected by the active context (which can be local or remote), and ports published to localhost (127.0.0.1) are only reachable from the Docker host, grounding the lesson's endpoint check and local-daemon assumption.",
+      "source": {
+        "locator": "Section: Introduction",
+        "quote": "This guide shows how you can use contexts to manage Docker daemons from a single client.\nEach context contains all information required to manage resources on the daemon.",
+        "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+        "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section: Examples, Assign name (--name)",
+          "quote": "If you don't specify a custom name using the --name flag, the daemon assigns\na randomly generated name, such as vibrant_cannon, to the container. Using a\ncustom-defined name provides the benefit of having an easy-to-remember ID for a\ncontainer.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/run/",
+          "snapshot_digest": "sha256:2f0d1acb7596f0d2568a553bd8c2b420ed39d51e1d64d7609f088c5b9495476d"
+        }
+      ],
+      "claim_id": "CN12-028",
+      "rationale": "Supported by the docker container create and docker container run references: docker run performs create before starting, docker create prints the container ID to STDOUT without starting so docker start can be run separately, and --name provides an easy-to-remember container identifier shown in listings.",
+      "source": {
+        "locator": "Section: Description",
+        "quote": "The\ncontainer ID is then printed to STDOUT. This is similar to docker run -d\nexcept the container is never started. You can then use the docker container start\n(or shorthand: docker start) command to start the container at any point.\nThis is useful when you want to set up a container configuration ahead of time\nso that it's ready to start when you need it. The initial status of the\nnew container is created.\nThe docker create command shares most of its options with the docker run\ncommand (which performs a docker create before starting it).",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+        "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section: Examples, Publish or expose port (-p, --expose)",
+          "quote": "$ docker run -p 127.0.0.1:80:8080/tcp nginx:alpine\n\nThis binds port 8080 of the container to TCP port 80 on 127.0.0.1 of the\nhost.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/run/",
+          "snapshot_digest": "sha256:2f0d1acb7596f0d2568a553bd8c2b420ed39d51e1d64d7609f088c5b9495476d"
+        }
+      ],
+      "claim_id": "CN12-029",
+      "rationale": "Supported by Docker's port-publishing docs and docker run reference: -p <host_ip>:<host_port>:<container_port> binds the container's TCP port to the specified host loopback port so a client on the Docker host reaches the service running on that container port via 127.0.0.1:<host_port>.",
+      "source": {
+        "locator": "Section: Direct routing to containers in bridge networks, Example",
+        "quote": "Run a container in that network, publishing its port 80 to port 8080 on\nthe host's loopback interface:\n\n$ docker run -d --ip 192.0.2.100 -p 127.0.0.1:8080:80 nginx\n\nThe web server running on the container's port 80 can now be accessed\nfrom the Docker host at http://127.0.0.1:8080",
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section: Publishing ports, examples table",
+          "quote": "-p 192.168.1.100:8080:80Map port 8080 on the Docker host IP 192.168.1.100 to TCP port 80 in the container.",
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf"
+        }
+      ],
+      "claim_id": "CN12-030",
+      "rationale": "Supported by the docker container port reference and port-publishing docs: docker port lists a specific PRIVATE_PORT[/PROTO] mapping such as 8000/tcp, and given the scenario's -p 127.0.0.1:18090:8000 mapping with the app already listening on 8000, the host request targets port 18090.",
+      "source": {
+        "locator": "Section: Usage, Aliases, Description",
+        "quote": "Usagedocker container port CONTAINER [PRIVATE_PORT[/PROTO]]\n\nAliases\n\nAn alias is a short or memorable alternative for a longer command.\n\ndocker port\nDescription\nList port mappings or a specific mapping for the container",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+        "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-031",
+      "rationale": "Supported by the docker container ls reference: docker ps is an alias for docker container ls, shows only running containers by default, and with -a (--all) lists both running and stopped/exited containers along with their status.",
+      "source": {
+        "locator": "Section: Examples, Show both running and stopped containers (-a, --all)",
+        "quote": "Show both running and stopped containers (-a, --all)\nThe docker ps command only shows running containers by default. To see all\ncontainers, use the --all (or -a) flag:\n\n$ docker ps -a",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/ls/",
+        "snapshot_digest": "sha256:e5b820e7cce2eeea924962583015d065e17bf9b90ed3ba8d27e4c92f7632fa8b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-032",
+      "rationale": "Supported by the docker container logs reference: docker logs (alias for docker container logs) retrieves a container's logs, explicitly identified as output from the container's STDOUT and STDERR.",
+      "source": {
+        "locator": "Section: Examples, Stream log output (-f, --follow)",
+        "quote": "The docker logs --follow command will continue streaming the new output from\nthe container's STDOUT and STDERR.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/logs/",
+        "snapshot_digest": "sha256:3c0b70cfac146f9f6b6bff4a834cdc42c6ada07028188e6c8abdbe6919f25b35"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-033",
+      "rationale": "Unsupported by its sole retained candidate snapshot (docker container inspect). That page only states \"Display detailed information on one or more containers\" and lists -f/--format for JSON or Go templates; it does not list docker inspect as an alias, does not specify that state and configuration are reported, and does not advise inspecting only the field you need.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-034",
+      "rationale": "Supported by the docker container top reference: docker top is an alias for docker container top and displays the running processes of a container.",
+      "source": {
+        "locator": "Section: Aliases, Description",
+        "quote": "docker top\nDescription\nDisplay the running processes of a container",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/top/",
+        "snapshot_digest": "sha256:9c5a12772d1bf66a88e87db9eb24398202fe4518555a293d1b9414ea8a504f7b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-035",
+      "rationale": "Supported by the docker container exec reference: docker exec is an alias for docker container exec and runs a new command inside a running container, allowing commands to inspect files inside that container.",
+      "source": {
+        "locator": "Section: Aliases, Description",
+        "quote": "docker exec\nDescription\nThe docker exec command runs a new command in a running container.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+        "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-036",
+      "rationale": "Supported by the docker container port reference: docker port is an alias for docker container port and lists port mappings showing the published host address and port (e.g., 7890/tcp -> 0.0.0.0:4321).",
+      "source": {
+        "locator": "Section: Aliases, Description, Examples",
+        "quote": "docker port\nDescription\nList port mappings or a specific mapping for the container\nExamples\nShow all mapped ports\nYou can find out all the ports mapped by not specifying a PRIVATE_PORT, or\njust a specific mapping:\n\n$ docker ps\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\nb650456536c7 busybox:latest top 54 minutes ago Up 54 minutes 0.0.0.0:1234->9876/tcp, 0.0.0.0:4321->7890/tcp test\n\n$ docker port test\n\n7890/tcp -> 0.0.0.0:4321",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+        "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-037",
+      "rationale": "container/ls confirms exited containers appear in `docker ps -a`, and container/exec confirms `docker exec` requires a running container. However, neither container/inspect (which only states 'Display detailed information on one or more containers') nor container/logs ('Fetch the logs of a container') states that inspecting or reading logs works on an exited container, nor does container/inspect document container state.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Container and layers",
+          "quote": "All writes to the container that add new or modify existing data are stored in\nthis writable layer. When the container is deleted, the writable layer is also\ndeleted.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/drivers/",
+          "snapshot_digest": "sha256:48215b5cb203ba4fbef38e2714a48a05e2df9077a08213497b4578672422cbd2"
+        },
+        {
+          "locator": "Bind mounts overview",
+          "quote": "When you use a bind mount, a file or directory on the host machine is mounted\nfrom the host into a container.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/bind-mounts/",
+          "snapshot_digest": "sha256:65eaeec3d80af63b41e18ce6c475ab4c6da5845fe1e6749a7f35e49102949d96"
+        }
+      ],
+      "claim_id": "CN12-038",
+      "rationale": "Storage drivers and volumes docs confirm container writes live in the writable layer deleted with the container, while a volume exists outside a container's lifecycle, persists after container removal, can be mounted by other containers at a container mount path, and differs from bind mounts that mount a host path into a container.",
+      "source": {
+        "locator": "A volume's lifecycle",
+        "quote": "A volume's contents exist outside the lifecycle of a given container. When a\ncontainer is destroyed, the writable layer is destroyed with it. Using a volume\nensures that the data is persisted even if the container using it is removed.\nA given volume can be mounted into multiple containers simultaneously. When no\nrunning container is using a volume, the volume is still available to Docker\nand isn't removed automatically.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-039",
+      "rationale": "Retained CLI and Compose docs support single-container CLI interaction, declaring service images, commands, and networks in Compose YAML, and service-name discovery on the default Compose network. However, none of the five candidate snapshots states that from inside a client container `localhost` points back to the client itself.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-040",
+      "rationale": "The sole candidate snapshot (docker container inspect) only states 'Display detailed information on one or more containers' plus --format and --size options; it does not state that inspecting reports a container's state or startup settings.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-041",
+      "rationale": "Compose networking docs confirm Compose creates a project default network (`<project-name>_default`), attaches all services to it, and registers each service's name in internal DNS so containers on that network reach another service by name.",
+      "source": {
+        "locator": "Default network and service discovery",
+        "quote": "When you run docker compose up, Compose creates a network named <project-name>_default and attaches all services to it. Each service registers its name with an internal DNS server, so containers can reach each other using the service name directly.",
+        "retrieval_uri": "https://docs.docker.com/compose/how-tos/networking/",
+        "snapshot_digest": "sha256:7940cfb75364a7f4a13b5186621e3878114c7a8d1529092123555ee2b3f76408"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Kubernetes Self-Healing; Self-Healing capabilities",
+          "quote": "It automatically replaces failed containers, reschedules workloads when nodes become unavailable, and ensures that the desired state of the system is maintained.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+          "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+        },
+        {
+          "locator": "Service overview",
+          "quote": "Expose an application running in your cluster behind a single outward-facing endpoint, even when the workload is split across multiple backends.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+        }
+      ],
+      "claim_id": "CN12-042",
+      "rationale": "Kubernetes Deployments, Self-Healing, and Service docs confirm a Deployment declares desired Pod replicas (`.spec.replicas`), Kubernetes reschedules workloads when nodes become unavailable and replaces failed Pods, and a Service exposes the workload behind a single stable endpoint decoupled from changing Pods.",
+      "source": {
+        "locator": "Writing a Deployment Spec > Replicas",
+        "quote": ".spec.replicas is an optional field that specifies the number of desired Pods.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Where attributes are defined",
+          "quote": "The container specification covers the attributes of a single container, such as image, command, and environment.",
+          "retrieval_uri": "https://docs.docker.com/reference/compose-file/services/",
+          "snapshot_digest": "sha256:3d38c931e4fe0103d8b7ba7914be83daae0d8938e83976f3db92f336723454ee"
+        }
+      ],
+      "claim_id": "CN12-043",
+      "rationale": "Compose services reference confirms services inherit the container specification covering the `image` attribute, and Kubernetes Deployments docs confirm container images are configured via `.spec.template.spec.containers[*].image` in the Deployment's Pod template.",
+      "source": {
+        "locator": "Updating a Deployment",
+        "quote": "Alternatively, you can edit the Deployment and change .spec.template.spec.containers[0].image from nginx:1.14.2 to nginx:1.16.1:",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Where attributes are defined",
+          "quote": "The container specification covers the attributes of a single container, such as image, command, and environment.",
+          "retrieval_uri": "https://docs.docker.com/reference/compose-file/services/",
+          "snapshot_digest": "sha256:3d38c931e4fe0103d8b7ba7914be83daae0d8938e83976f3db92f336723454ee"
+        }
+      ],
+      "claim_id": "CN12-044",
+      "rationale": "In page context the greeting is supplied via an environment variable at startup; Compose services reference confirms services configure environment variables with `environment`, and Kubernetes docs confirm setting direct variable values on a container with `env`.",
+      "source": {
+        "locator": "Define an environment variable for a container",
+        "quote": "To set environment variables, include the env or\nenvFrom field in the configuration file.\nThe env and envFrom fields have different effects.envallows you to set environment variables for a container, specifying a value directly for each variable that you name.",
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/inject-data-application/define-environment-variable-container/",
+        "snapshot_digest": "sha256:a3a0a93e7b6220256f4cdb7fed68d511e4691ade5880583e1538bdffa5c52300"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Defining a Service",
+          "quote": "Note:A Service can map any incoming port to a targetPort. By default and\nfor convenience, the targetPort is set to the same value as the port\nfield.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+        },
+        {
+          "locator": "Port publishing and mapping overview",
+          "quote": "Published container ports are mapped to host IP addresses.",
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf"
+        }
+      ],
+      "claim_id": "CN12-045",
+      "rationale": "Compose networking docs confirm service-to-service requests use service name and container port on the project network while a published host port serves host requests; Kubernetes Service docs confirm a Service maps incoming `port` traffic to the Pod's `targetPort`.",
+      "source": {
+        "locator": "Default network and service discovery",
+        "quote": "Networked service-to-service communication uses the CONTAINER_PORT. The host port is only used when accessing the service from outside the network.",
+        "retrieval_uri": "https://docs.docker.com/compose/how-tos/networking/",
+        "snapshot_digest": "sha256:7940cfb75364a7f4a13b5186621e3878114c7a8d1529092123555ee2b3f76408"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Order your layers",
+          "quote": "Because a change causes a rebuild for steps that follow",
+          "retrieval_uri": "https://docs.docker.com/build/cache/optimize/",
+          "snapshot_digest": "sha256:03e546f4ba49b006145c5fd1da53bdbcc2ccd20c26f0c2e4870cc57771d6c4fa"
+        }
+      ],
+      "claim_id": "CN12-046",
+      "rationale": "Docker build cache docs confirm changing a file copied by `COPY` invalidates that layer's cache and forces all downstream layers (here, the installation step) to run again even when later app code is unchanged.",
+      "source": {
+        "locator": "How the build cache works",
+        "quote": "In other words, Docker will invalidate the cache for this\nlayer.\nIf a layer changes, all other layers that come after it are also affected. When\nthe layer with the COPY command gets invalidated, all layers that follow will\nneed to run again, too:",
+        "retrieval_uri": "https://docs.docker.com/build/cache/",
+        "snapshot_digest": "sha256:a9b7dfa659767fe77495d2caa394ad81d91793ef18bbc5135f891b8a405d99b7"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-047",
+      "rationale": "Storage drivers and volumes snapshots confirm deleting a container removes its writable layer and a volume persists data beyond removal, but neither snapshot states that the same container keeps its writable layer across stop and restart.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-048",
+      "rationale": "In Quiz Q3 context the container has exited. While container/exec confirms `docker exec` requires a running container, neither container/logs nor container/inspect states that it works on an exited container, and container/inspect only states 'Display detailed information on one or more containers' without documenting the `docker inspect` alias or that it reports recorded state or configuration.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-049",
+      "rationale": "path_resolution(7) explains non-root permission checks vs root bypass and access(2) notes a writable directory implies files can be created, but neither man page supports adjusting directory access so the app keeps running under the assigned non-root user.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-050",
+      "rationale": "Docker best practices advises a minimal base matching requirements and CI testing, and docker image ls documents cumulative SIZE, but neither source states this workflow (building both candidates with the same app, testing dependencies in the target environment, comparing passing sizes, and keeping the compatible base if the smaller fails).",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Defining a Service",
+          "quote": "A Service can map any incoming port to a targetPort.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+        },
+        {
+          "locator": "Kubernetes Self-Healing",
+          "quote": "reschedules workloads when nodes become unavailable",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+          "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d"
+        }
+      ],
+      "claim_id": "CN12-051",
+      "rationale": "Deployment docs verify desired replicas (.spec.replicas) and Pod template image; Service docs verify ClusterIP mapping port to targetPort on selected Pods; Self-Healing docs verify rescheduling workloads when nodes become unavailable.",
+      "source": {
+        "locator": "Creating a Deployment",
+        "quote": "The Deployment creates a ReplicaSet that creates three replicated Pods, indicated by the .spec.replicas field.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Hands-On Exercise",
+          "quote": "Save that ID for inspection and cleanup.",
+          "retrieval_uri": "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
+          "snapshot_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a"
+        }
+      ],
+      "claim_id": "CN12-052",
+      "rationale": "Module 1.1 verifies retaining session IDs for cleanup; POSIX.1-2024 (§ 2.6.2, § 2.8.1) specifies ${parameter:?[word]} writes word to stderr on unset/null and stops that command without exiting an interactive shell.",
+      "source": {
+        "locator": "2.6.2 Parameter Expansion",
+        "quote": "If parameter is unset or null, the expansion of word (or a message\nindicating it is unset if word is omitted) shall be written to standard error and the shell exits with a non-zero exit\nstatus.",
+        "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+        "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker context show",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/show/",
+          "snapshot_digest": "sha256:56797b66f59363eda7287216fc27f74ce589a3cb14e7ee1bac23bcb8ea9e7c05"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker context inspect [OPTIONS] [CONTEXT] [CONTEXT...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/inspect/",
+          "snapshot_digest": "sha256:80e3879509834d17d46cabc18184d33ad1c3f195528ea469646b5eaa6e77f18b"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker version [OPTIONS]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+          "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker buildx version",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/buildx/version/",
+          "snapshot_digest": "sha256:2f1e4d308e0dc19f7716f702b1a6ce3a4a4ef010326f00d973bffe24ed229507"
+        },
+        {
+          "locator": "Subcommands",
+          "quote": "docker compose versionShow the Docker Compose version information",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/compose/",
+          "snapshot_digest": "sha256:53e6d8eab60b6b0b897f308ba91e43f4365799cc1ec6e79b57e54a39e8c9e130"
+        }
+      ],
+      "claim_id": "CN12-053",
+      "rationale": "Docker CLI docs verify docker context show, docker context inspect, global --context, docker version, docker buildx version, and docker compose version.",
+      "source": {
+        "locator": "Options",
+        "quote": "-c, --contextName of the context to use to connect to the daemon",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+        "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-054",
+      "rationale": "No candidate source for CN12-054 states the general rule that Unix socket addresses start with unix:// (contexts/ shows only one default example; cli/docker/ is absent). Nor does any upstream source or observed output support asking the lab owner when port 18082 or project dojo-cn12 is in use or keeping credentials out; the lab proof JSON is only a proof spec.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "DESCRIPTION",
+          "quote": "-d, --directory\n create a directory, not a file",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
+          "snapshot_digest": "sha256:74186433c4e851311ded2cc0f8b14acab913d1c9ba1a2ef9a436548a9c073266"
+        },
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker image ls [OPTIONS] [REPOSITORY[:TAG]]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/ls/",
+          "snapshot_digest": "sha256:2d22b845651d854ae195f7635022cf0033d405d7d29b98f487a7826430f92d28"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker image pull [OPTIONS] NAME[:TAG|@DIGEST]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/pull/",
+          "snapshot_digest": "sha256:f49c04f4bf4106db273419604dc65872ba1294f1debdaa8c7f745cac8efce36f"
+        }
+      ],
+      "claim_id": "CN12-055",
+      "rationale": "Upstream docs verify mktemp -d, global --context, docker image ls --quiet with REPOSITORY:TAG, docker pull by @DIGEST, and the python:3.12.16-slim OCI index digest.",
+      "source": {
+        "locator": "Tag metadata JSON",
+        "quote": "\"digest\":\"sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016\"",
+        "retrieval_uri": "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
+        "snapshot_digest": "sha256:5b30178f53e9d9e1f732391e335428312286824f05babc7711c25c8f5ad018bf"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview",
+          "quote": "a layer is reused from the build cache if the\ninstruction and the files it depends on hasn't changed",
+          "retrieval_uri": "https://docs.docker.com/build/cache/optimize/",
+          "snapshot_digest": "sha256:03e546f4ba49b006145c5fd1da53bdbcc2ccd20c26f0c2e4870cc57771d6c4fa"
+        },
+        {
+          "locator": "os.environ",
+          "quote": "A :term:`mapping` object where keys and values are strings that represent\n   the process environment.",
+          "retrieval_uri": "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/os.rst",
+          "snapshot_digest": "sha256:72ad4331b490fe71c62dca52f7ddd3fac4b24d10e5670d1a9091b87f496669c6"
+        },
+        {
+          "locator": "sys.exit",
+          "quote": "any other\n   object is printed to :data:`stderr` and results in an exit code of 1.",
+          "retrieval_uri": "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/sys.rst",
+          "snapshot_digest": "sha256:a73b0d8cf8bf39aa954a6caf72c4548334380975a3a1fcf321811e5fe544c9a3"
+        },
+        {
+          "locator": "Warning",
+          "quote": ":mod:`http.server` is not recommended for production.",
+          "retrieval_uri": "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.server.rst",
+          "snapshot_digest": "sha256:e78b375f3489e3b26dac86d236133568987ce5d36a39392f8f9d0d02c75612cf"
+        }
+      ],
+      "claim_id": "CN12-056",
+      "rationale": "In page context (app.py and Dockerfile below), CPython 3.12.16 docs verify os.environ, SystemExit printing a string to stderr with exit code 1, and http.server not being for production; Docker docs verify cache reuse for unchanged layers and COPY --chmod 644 (u=rw,go=r) granting non-root read access.",
+      "source": {
+        "locator": "COPY --chmod",
+        "quote": "For example, u=rwX,go=rX sets\ndirectories to 755 and files to 644",
+        "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+        "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-057",
+      "rationale": "The sole candidate source (scripts/labs/proofs/cn101-1.2-docker-fundamentals.json) is a lab proof spec of expected outputs and verify commands, not an upstream Python spec or observed output, and does not contain or verify render() or str.encode().",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "os.environ",
+          "quote": "A :term:`mapping` object where keys and values are strings that represent\n   the process environment.",
+          "retrieval_uri": "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/os.rst",
+          "snapshot_digest": "sha256:72ad4331b490fe71c62dca52f7ddd3fac4b24d10e5670d1a9091b87f496669c6"
+        },
+        {
+          "locator": "sys.exit",
+          "quote": "Raise a :exc:`SystemExit` exception, signaling an intention to exit the interpreter.",
+          "retrieval_uri": "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/sys.rst",
+          "snapshot_digest": "sha256:a73b0d8cf8bf39aa954a6caf72c4548334380975a3a1fcf321811e5fe544c9a3"
+        }
+      ],
+      "claim_id": "CN12-058",
+      "rationale": "CPython 3.12.16 docs verify all stdlib interfaces in app.py: os.environ mapping, SystemExit, HTTPServer, BaseHTTPRequestHandler with do_GET, send_response, end_headers, wfile, and serve_forever.",
+      "source": {
+        "locator": "BaseHTTPRequestHandler.send_response",
+        "quote": "then :meth:`send_response` should be followed by an :meth:`end_headers`\n      call.",
+        "retrieval_uri": "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.server.rst",
+        "snapshot_digest": "sha256:e78b375f3489e3b26dac86d236133568987ce5d36a39392f8f9d0d02c75612cf"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Tag metadata JSON",
+          "quote": "\"digest\":\"sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016\"",
+          "retrieval_uri": "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
+          "snapshot_digest": "sha256:5b30178f53e9d9e1f732391e335428312286824f05babc7711c25c8f5ad018bf"
+        }
+      ],
+      "claim_id": "CN12-059",
+      "rationale": "Dockerfile reference verifies FROM <image>[@<digest>], WORKDIR, COPY --chmod octal perms and relative dest, USER <UID>:<GID>, EXPOSE <port>, and exec-form CMD; Docker Hub tag metadata verifies the pinned python:3.12.16-slim digest.",
+      "source": {
+        "locator": "FROM",
+        "quote": "FROM [--platform=<platform>] <image>[@<digest>] [AS <name>]",
+        "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+        "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-060",
+      "rationale": "Docker build context docs verify placing a .dockerignore file with newline-separated patterns (rebuild.log) in the build context root to exclude matching files from the build context.",
+      "source": {
+        "locator": ".dockerignore files",
+        "quote": "the build client looks for a file named\n.dockerignore in the root directory of the context.",
+        "retrieval_uri": "https://docs.docker.com/build/concepts/context/",
+        "snapshot_digest": "sha256:549612018446437a11b17c93c3f72664597360278326da350ee80ea9439d87e6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Options (-t)",
+          "quote": "-t, --tagImage identifier (format: [registry/]repository[:tag])",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/buildx/build/",
+          "snapshot_digest": "sha256:296b2e7e9b25c765b809e6e4b5c02f93f90ebbf1251bf17ed3770b9d31972351"
+        },
+        {
+          "locator": "Options (--context)",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        }
+      ],
+      "claim_id": "CN12-061",
+      "rationale": "Upstream CLI docs support global --context, docker build as an alias of docker buildx build accepting PATH, and -t/--tag for image identifiers.",
+      "source": {
+        "locator": "Usage",
+        "quote": "Usagedocker buildx build [OPTIONS] PATH | URL | -",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/buildx/build/",
+        "snapshot_digest": "sha256:296b2e7e9b25c765b809e6e4b5c02f93f90ebbf1251bf17ed3770b9d31972351"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-062",
+      "rationale": "container/create supports creating a named container before starting and printing its ID to STDOUT, and container/ls supports ID filtering. However, no retained source documents duplicate-name conflict behavior when a name is already in use, and POSIX V3_chap02.html does not specify the printf utility (mentioning it only in unrelated examples) or shell-exit variable loss; the git-object is a proof spec, not observed or upstream evidence.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Options (--context)",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "Publish or expose port",
+          "quote": "This binds port 8080 of the container to TCP port 80 on 127.0.0.1 of the\nhost.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/run/",
+          "snapshot_digest": "sha256:2f0d1acb7596f0d2568a553bd8c2b420ed39d51e1d64d7609f088c5b9495476d"
+        },
+        {
+          "locator": "Publishing ports",
+          "quote": "If you include the localhost IP address (127.0.0.1, or ::1) with the\npublish flag, only the Docker host can access the published container port.",
+          "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+          "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker container start [OPTIONS] CONTAINER [CONTAINER...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/start/",
+          "snapshot_digest": "sha256:fd6b214446df77e86438b434a09d372d408612f5b56ad394c573c3cdc27c9e28"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker container port CONTAINER [PRIVATE_PORT[/PROTO]]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+          "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d"
+        },
+        {
+          "locator": "Options / --noproxy",
+          "quote": "The only wildcard is a single \"*\" character, which matches all hosts, and effectively disables the proxy.",
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:b2e3550f1ce880ae323f25ffa633c7c6b479cf610ac184477cad69fa19804c31"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker container top CONTAINER [ps OPTIONS]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/top/",
+          "snapshot_digest": "sha256:9c5a12772d1bf66a88e87db9eb24398202fe4518555a293d1b9414ea8a504f7b"
+        },
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker container exec [OPTIONS] CONTAINER COMMAND [ARG...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+          "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b"
+        },
+        {
+          "locator": "DESCRIPTION (-u)",
+          "quote": "-u, --user\n print only the effective user ID",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/id.1.html",
+          "snapshot_digest": "sha256:2e24acc71702cea9865da6760c8dc8aa4a834c4322630064620ec371b1d3c9c2"
+        }
+      ],
+      "claim_id": "CN12-063",
+      "rationale": "All invoked Docker commands/flags (--context, create --name/-p/-e printing container ID to STDOUT, start, port CONTAINER 8000/tcp, top, exec), loopback port publishing, all curl options (--noproxy '*', combined -fsS, --max-time, --retry, --retry-all-errors), and id -u are backed by the retained upstream specs.",
+      "source": {
+        "locator": "Description",
+        "quote": "The\ncontainer ID is then printed to STDOUT.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/create/",
+        "snapshot_digest": "sha256:859d45da01b81eb79ba9bf161ec03733ea46c5ef5116777c9deee4f38eb0f555"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-064",
+      "rationale": "Asserts specific runtime outputs (127.0.0.1:18082, 'Hello, Docker!', 'python app.py', UID 10001). The git-object is a kubedojo-lab-proof/1 expected-output spec, not observed execution output. Among upstream specs, container/exec does not state exec defaults to Dockerfile USER when -u is omitted, container/top omits output format, and no candidate proves app.py listens on 8000 or returns 'Hello, Docker!'.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Usage",
+          "quote": "Usagedocker container rm [OPTIONS] CONTAINER [CONTAINER...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/rm/",
+          "snapshot_digest": "sha256:052911e18f87cce1ca1ef93827b648ac3e9df2e7ba8fc04875c9e0b01c77ae07"
+        },
+        {
+          "locator": "Options (--context)",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "2.6.2 Parameter Expansion",
+          "quote": "${parameter:?[word]}\nIndicate Error if Null or Unset.",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+        }
+      ],
+      "claim_id": "CN12-065",
+      "rationale": "Upstream Docker CLI docs support --context, docker stop, and docker rm on container arguments, and POSIX V3_chap02.html specifies ${parameter:?[word]} error-if-null-or-unset expansion.",
+      "source": {
+        "locator": "Usage",
+        "quote": "Usagedocker container stop [OPTIONS] CONTAINER [CONTAINER...]",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+        "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-066",
+      "rationale": "build/cache/optimize supports reusing unchanged earlier COPY layers, but no retained upstream source (image/ls, build/cache/optimize, dockerfile) documents building under a second tag or states that doing so preserves the original tagged image; image/ls only lists images by REPOSITORY[:TAG], and the git-object is a proof spec, not upstream or observed evidence.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "2.7.6 Duplicating an Output File Descriptor",
+          "quote": "the file descriptor denoted by n, or standard output if n is not specified, shall be made to be a copy\nof the file descriptor denoted by word",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+        }
+      ],
+      "claim_id": "CN12-067",
+      "rationale": "buildx/build documents --progress=plain printing raw build progress in plaintext format, and POSIX V3_chap02.html documents left-to-right redirection with > and >& so stdout and stderr (including errors) go to rebuild.log.",
+      "source": {
+        "locator": "Set type of progress output",
+        "quote": "plain: Prints the raw build progress in a plaintext format",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/buildx/build/",
+        "snapshot_digest": "sha256:296b2e7e9b25c765b809e6e4b5c02f93f90ebbf1251bf17ed3770b9d31972351"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-068",
+      "rationale": "Docker CLI commands, sed substitution, and POSIX redirection/expansions are backed by retained upstream specs, but no retained upstream source documents grep -F (fixed-string search run inside the container), test -z (empty-string guard), mv, or cat; POSIX V3_chap02.html covers shell syntax rather than those utilities, and the git-object is only a proof spec.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-069",
+      "rationale": "build/cache/optimize supports reusing an unchanged earlier COPY layer, but no retained upstream source documents the literal 'CACHED' token in plain BuildKit logs (seen only in the proof spec's awk check), proves observed file-check output prints the edited line, or states that editing locally and rebuilding under a second tag leaves the original image intact; the git-object is a proof spec, not observed output.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Description",
+          "quote": "The command you specify with docker exec only runs while the container's\nprimary process (PID 1) is running",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/exec/",
+          "snapshot_digest": "sha256:52221929d1e235d72cb6751bc533c674b81683b1566fbd0b8859083cf07d1d2b"
+        }
+      ],
+      "claim_id": "CN12-070",
+      "rationale": "In page context (app.py reads os.environ.get('DOJO_GREETING')), Python os.rst confirms os.environ represents the process environment, and container/exec confirms docker exec only runs while the container's primary process (PID 1) is running.",
+      "source": {
+        "locator": "os.environ",
+        "quote": "A :term:`mapping` object where keys and values are strings that represent\n   the process environment.",
+        "retrieval_uri": "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/os.rst",
+        "snapshot_digest": "sha256:72ad4331b490fe71c62dca52f7ddd3fac4b24d10e5670d1a9091b87f496669c6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Description",
+          "quote": "Display detailed information on one or more containers",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/inspect/",
+          "snapshot_digest": "sha256:4ab38f3633d7a5026e5e753be561a12a08a8c2fa644d10ce9bfc8609ee45c701"
+        },
+        {
+          "locator": "Set environment variables",
+          "quote": "Use the -e, --env, and --env-file flags to set simple (non-array)\nenvironment variables in the container you're running",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/run/",
+          "snapshot_digest": "sha256:2f0d1acb7596f0d2568a553bd8c2b420ed39d51e1d64d7609f088c5b9495476d"
+        }
+      ],
+      "claim_id": "CN12-071",
+      "rationale": "container/logs documents docker logs retrieving container STDOUT/STDERR logs, container/inspect and container/run document docker inspect displaying container details, and container/run documents starting a new container from an image with -e/--env startup settings.",
+      "source": {
+        "locator": "Description",
+        "quote": "The docker logs command batch-retrieves logs present at the time of execution.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/logs/",
+        "snapshot_digest": "sha256:3c0b70cfac146f9f6b6bff4a834cdc42c6ada07028188e6c8abdbe6919f25b35"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-072",
+      "rationale": "container/inspect documents -f/--format Go templates and container/create and container/run document -e for environment variables, but no retained candidate documents the .State.Status template field (container/inspect lists no .State fields and container/run only shows .State.StartedAt), nor does container/inspect list docker inspect as an alias.",
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-073",
+      "rationale": "While retained Docker CLI docs verify --context, create, start, wait, logs, and container inspect --format, no retained upstream snapshot documents the .State.Status container JSON field (or top-level docker inspect --format). docker/container/inspect only refers out to an uncaptured formatting page, and git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f is a lab proof spec rather than an upstream specification or observed log.",
+      "source": {
+        "locator": "Options",
+        "quote": "'TEMPLATE': Print output using the given Go template.\nRefer to https://docs.docker.com/go/formatting/ for more information about formatting output with templates",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/inspect/",
+        "snapshot_digest": "sha256:4ab38f3633d7a5026e5e753be561a12a08a8c2fa644d10ce9bfc8609ee45c701"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-074",
+      "rationale": "Python sys.rst (sys.exit raising SystemExit with a string prints to stderr and exits 1), docker wait, docker logs, and docker run -e support the exit code, log message, and env change, but no retained upstream snapshot documents that docker inspect --format '{{.State.Status}}' outputs the state string 'exited'. The git-object:// file is a proof script's expected output specification, not an upstream spec or observed execution output.",
+      "source": {
+        "locator": "Options",
+        "quote": "'TEMPLATE': Print output using the given Go template.\nRefer to https://docs.docker.com/go/formatting/ for more information about formatting output with templates",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/inspect/",
+        "snapshot_digest": "sha256:4ab38f3633d7a5026e5e753be561a12a08a8c2fa644d10ce9bfc8609ee45c701"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-075",
+      "rationale": "Retained docs verify docker --context, rm, create (-p, -e), start, top, exec, curl flags, and POSIX ${...?...} / $(...), but no retained upstream snapshot documents the .Config.Env container inspect field or Go template {{range ...}}{{println .}}{{end}} syntax (container/inspect only links to an uncaptured formatting page), nor is grep documented in the retained candidates. The git-object:// snapshot is a lab proof spec, not an upstream spec.",
+      "source": {
+        "locator": "Options",
+        "quote": "'TEMPLATE': Print output using the given Go template.\nRefer to https://docs.docker.com/go/formatting/ for more information about formatting output with templates",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/inspect/",
+        "snapshot_digest": "sha256:4ab38f3633d7a5026e5e753be561a12a08a8c2fa644d10ce9bfc8609ee45c701"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-076",
+      "rationale": "No retained upstream snapshot for this claim documents .Config.Env outputting KEY=VALUE lines (or grep filtering it to only DOJO_GREETING), HTTP server/curl output 'Hello again!', or Compose port 18082 conflict behavior (compose-file/services defers ports to an uncaptured Workload specification). The git-object:// snapshot only lists proof-script expect_output and preconditions, not observed execution output.",
+      "source": {
+        "locator": "Options",
+        "quote": "'TEMPLATE': Print output using the given Go template.\nRefer to https://docs.docker.com/go/formatting/ for more information about formatting output with templates",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/inspect/",
+        "snapshot_digest": "sha256:4ab38f3633d7a5026e5e753be561a12a08a8c2fa644d10ce9bfc8609ee45c701"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Usage and Aliases",
+          "quote": "Usagedocker container rm [OPTIONS] CONTAINER [CONTAINER...]\n\nAliases\n\nAn alias is a short or memorable alternative for a longer command.\n\ndocker container remove\ndocker rm",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/rm/",
+          "snapshot_digest": "sha256:052911e18f87cce1ca1ef93827b648ac3e9df2e7ba8fc04875c9e0b01c77ae07"
+        },
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "2.6.2 Parameter Expansion",
+          "quote": "${parameter:?[word]}\nIndicate Error if Null or Unset. If parameter is unset or null, the expansion of word (or a message\nindicating it is unset if word is omitted) shall be written to standard error and the shell exits with a non-zero exit\nstatus.",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+        }
+      ],
+      "claim_id": "CN12-077",
+      "rationale": "Every command, flag, alias, and shell expansion is directly verified by the retained upstream specs: Docker CLI --context, docker stop and docker rm aliases accepting a container ID, and POSIX ${parameter:?word} guarding against unset or empty dojo_fixed.",
+      "source": {
+        "locator": "Usage and Aliases",
+        "quote": "Usagedocker container stop [OPTIONS] CONTAINER [CONTAINER...]\n\nAliases\n\nAn alias is a short or memorable alternative for a longer command.\n\ndocker stop",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+        "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Options for --mount",
+          "quote": "source, srcThe source of the mount. For named volumes, this is the name of the volume. For anonymous volumes, this field is omitted.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+        }
+      ],
+      "claim_id": "CN12-078",
+      "rationale": "docker volume create documents that omitting a volume name causes Docker to generate a random name and that multiple containers can share the same volume; Docker Volumes docs confirm referencing a volume by name in --mount source.",
+      "source": {
+        "locator": "Description",
+        "quote": "Creates a new volume that containers can consume and store data in. If a name is\nnot specified, Docker generates a random name.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/volume/create/",
+        "snapshot_digest": "sha256:f302bd018bf00c330679d1d18262d683bd4e6552f24e013f6d858a6fd1cb7c9b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Usage and Description",
+          "quote": "Usagedocker volume create [OPTIONS] [VOLUME]\nDescription\nCreates a new volume that containers can consume and store data in. If a name is\nnot specified, Docker generates a random name.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/volume/create/",
+          "snapshot_digest": "sha256:f302bd018bf00c330679d1d18262d683bd4e6552f24e013f6d858a6fd1cb7c9b"
+        },
+        {
+          "locator": "Options",
+          "quote": "--rmAutomatically remove the container and its associated anonymous volumes when it exits",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/run/",
+          "snapshot_digest": "sha256:2f0d1acb7596f0d2568a553bd8c2b420ed39d51e1d64d7609f088c5b9495476d"
+        },
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "2.6.2 Parameter Expansion",
+          "quote": "${parameter:?[word]}\nIndicate Error if Null or Unset. If parameter is unset or null, the expansion of word (or a message\nindicating it is unset if word is omitted) shall be written to standard error and the shell exits with a non-zero exit\nstatus.",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+        }
+      ],
+      "claim_id": "CN12-079",
+      "rationale": "Retained upstream docs verify docker --context, docker volume create generating a name, docker run --rm, --mount type=volume with source, target, and readonly keys, and POSIX shell command substitution, ${parameter:?word}, sh -c, and output redirection.",
+      "source": {
+        "locator": "Options for --mount",
+        "quote": "$ docker run --mount type=volume[,src=<volume-name>],dst=<mount-path>[,<key>=<value>...]\n\nValid options for --mount type=volume include:\n\nOptionDescription\nsource, srcThe source of the mount. For named volumes, this is the name of the volume. For anonymous volumes, this field is omitted.\ndestination, dst, targetThe path where the file or directory is mounted in the container.\nvolume-subpathA path to a subdirectory within the volume to mount into the container. The subdirectory must exist in the volume before the volume is mounted to a container. See Mount a volume subdirectory.\nreadonly, roIf present, causes the volume to be mounted into the container as read-only.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "A volume's lifecycle",
+          "quote": "A volume's contents exist outside the lifecycle of a given container. When a\ncontainer is destroyed, the writable layer is destroyed with it. Using a volume\nensures that the data is persisted even if the container using it is removed.",
+          "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+          "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+        },
+        {
+          "locator": "Description",
+          "quote": "Remove one or more volumes. You can't remove a volume that's in use by a container.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/volume/rm/",
+          "snapshot_digest": "sha256:5a276a954e0912acba18f41a80d8aedfa350d2d6c0d449c2ee4f8dac505c0631"
+        }
+      ],
+      "claim_id": "CN12-080",
+      "rationale": "Upstream Docker docs establish that --rm removes the container on exit and only removes volumes specified without a name, that volume contents persist after container removal for a second container mounting the same volume read-only (producing the written marker 'retained'), and that volumes are removed separately by name with docker volume rm.",
+      "source": {
+        "locator": "Examples > Clean up (--rm)",
+        "quote": "--rm: Automatically remove the container and its associated anonymous volumes when it exits\n\nNote\n\nIf you set the --rm flag, Docker also removes the anonymous volumes\nassociated with the container when the container is removed. This is similar\nto running docker rm -v my-container. Only volumes that are specified\nwithout a name are removed.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/run/",
+        "snapshot_digest": "sha256:2f0d1acb7596f0d2568a553bd8c2b420ed39d51e1d64d7609f088c5b9495476d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "2.6.2 Parameter Expansion",
+          "quote": "${parameter:?[word]}\nIndicate Error if Null or Unset. If parameter is unset or null, the expansion of word (or a message\nindicating it is unset if word is omitted) shall be written to standard error and the shell exits with a non-zero exit\nstatus.",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+        }
+      ],
+      "claim_id": "CN12-081",
+      "rationale": "Retained upstream specs verify docker --context, docker volume rm VOLUME, and POSIX ${parameter:?word} parameter expansion.",
+      "source": {
+        "locator": "Usage",
+        "quote": "Usagedocker volume rm [OPTIONS] VOLUME [VOLUME...]",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/volume/rm/",
+        "snapshot_digest": "sha256:5a276a954e0912acba18f41a80d8aedfa350d2d6c0d449c2ee4f8dac505c0631"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-082",
+      "rationale": "No retained candidate source for this claim documents that a Compose service's command attribute overrides the image's default command (or the compose.yaml filename). compose-file/services delegates image, command, and environment to an uncaptured Container specification page, while docker compose run only documents CLI command overrides of a service configuration. The git-object:// snapshot is a proof spec, not an upstream spec.",
+      "source": {
+        "locator": "Where attributes are defined",
+        "quote": "The container specification covers the attributes of a single container, such as image, command, and environment.",
+        "retrieval_uri": "https://docs.docker.com/reference/compose-file/services/",
+        "snapshot_digest": "sha256:3d38c931e4fe0103d8b7ba7914be83daae0d8938e83976f3db92f336723454ee"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-083",
+      "rationale": "While compose/how-tos/networking verifies service-name discovery ('web' on container port 8000) and http.client.rst verifies HTTPConnection/request/getresponse/status/read, compose-file/services delegates image, command, environment, and ports to uncaptured Container and Workload specification pages. Neither pull_policy: never, service-level command list syntax, nor Compose ports host-IP binding (\"127.0.0.1:18082:8000\") is documented in any retained candidate source.",
+      "source": {
+        "locator": "Where attributes are defined",
+        "quote": "The container specification covers the attributes of a single container, such as image, command, and environment.\nThe workload specification covers how Compose builds, exposes, and health-checks a workload, which can be a service or a job, and whether it is included in a given run. It uses attributes such as build, ports, healthcheck, and profiles.",
+        "retrieval_uri": "https://docs.docker.com/reference/compose-file/services/",
+        "snapshot_digest": "sha256:3d38c931e4fe0103d8b7ba7914be83daae0d8938e83976f3db92f336723454ee"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "Options",
+          "quote": "-q, --quietOnly validate the configuration, don't print anything",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/compose/config/",
+          "snapshot_digest": "sha256:934b041fa63f5608d32b22ef2c19b4c11754bc73aca6eb0e2994d4a1b1b2af31"
+        },
+        {
+          "locator": "Options",
+          "quote": "-d, --detachDetached mode: Run containers in the background",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/compose/up/",
+          "snapshot_digest": "sha256:11fa80b91954b1b829c019b49fb3875689dddb10fa9c133fcbee1fa9dbbc1571"
+        },
+        {
+          "locator": "Options",
+          "quote": "-T, --no-ttytrueDisable pseudo-TTY allocation (default: auto-detected)\n-p, --publishPublish a container's port(s) to the host\n--pullpolicyPull image before running (\"always\"|\"missing\"|\"never\")\n-q, --quietDon't print anything to STDOUT\n--quiet-buildSuppress progress output from the build process\n--quiet-pullPull without printing progress information\n--remove-orphansRemove containers for services not defined in the Compose file\n--rmAutomatically remove the container when it exits",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/compose/run/",
+          "snapshot_digest": "sha256:c83401ccfc4520d56dac476ac7aa242e3ef5ace723fdcc8518fa5e75df2acff3"
+        },
+        {
+          "locator": "All options > --noproxy",
+          "quote": "Comma-separated list of hosts for which not to use a proxy, if one is specified. The only wildcard is a single \"*\" character, which matches all hosts, and effectively disables the proxy.",
+          "retrieval_uri": "https://curl.se/docs/manpage.html",
+          "snapshot_digest": "sha256:b2e3550f1ce880ae323f25ffa633c7c6b479cf610ac184477cad69fa19804c31"
+        },
+        {
+          "locator": "2.6.3 Command Substitution",
+          "quote": "Command substitution shall occur when command(s) are enclosed as follows:\n\n$(commands)",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+        }
+      ],
+      "claim_id": "CN12-084",
+      "rationale": "Retained upstream specs verify docker --context, docker compose -f / -p (with valid project name dojo-cn12), config --quiet, up -d web, run --rm -T probe, curl flags (--noproxy '*', -f, -s, -S, --max-time, --retry, --retry-all-errors; note curl cautions against --retry-all-errors with redirected output on partial transfers), and POSIX $(...) command substitution.",
+      "source": {
+        "locator": "Options",
+        "quote": "-f, --fileCompose configuration files\n--parallel-1Control max parallelism, -1 for unlimited\n--profileSpecify a profile to enable\n--progressSet type of progress output (auto, tty, plain, json, quiet)\n--project-directorySpecify an alternate working directory\n(default: the path of the, first specified, Compose file)\n-p, --project-nameProject name",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/compose/",
+        "snapshot_digest": "sha256:53e6d8eab60b6b0b897f308ba91e43f4365799cc1ec6e79b57e54a39e8c9e130"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-085",
+      "rationale": "While Compose networking and port-publishing docs support the general distinction between loopback host ports and service-name container ports, no retained source provides observed execution output proving the expected strings 'Host saw: Hello from Compose!' and 'Probe saw: Hello from Compose!'; the git-object candidate is only a kubedojo-lab-proof/1 specification listing expect_output rather than a run receipt. Additionally, none of this claim's candidate sources documents the --context or -f flags for compose down or proves the directory/context teardown requirement.",
+      "source": {
+        "locator": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json#schema",
+        "quote": "\"schema\": \"kubedojo-lab-proof/1\"",
+        "retrieval_uri": "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f",
+        "snapshot_digest": "sha256:281db86b39f94942bd2ce0da66ad21a3ac5d6634d9b933efcc4a4bb1dc1e9af1"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Options",
+          "quote": "-c, --contextName of the context to use to connect to the daemon (overrides DOCKER_HOST env var and default context set with docker context use)",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/",
+          "snapshot_digest": "sha256:88cbe7f5bdb857f87887eeae4f626a851f89e9722aff93a58059fa69406a2dcc"
+        },
+        {
+          "locator": "Options",
+          "quote": "-f, --fileCompose configuration files\n--parallel-1Control max parallelism, -1 for unlimited\n--profileSpecify a profile to enable\n--progressSet type of progress output (auto, tty, plain, json, quiet)\n--project-directorySpecify an alternate working directory\n(default: the path of the, first specified, Compose file)\n-p, --project-nameProject name",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/compose/",
+          "snapshot_digest": "sha256:53e6d8eab60b6b0b897f308ba91e43f4365799cc1ec6e79b57e54a39e8c9e130"
+        },
+        {
+          "locator": "Description and Usage",
+          "quote": "DescriptionRemove one or more images\nUsagedocker image rm [OPTIONS] IMAGE [IMAGE...]",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/image/rm/",
+          "snapshot_digest": "sha256:d3092f078cf1f0ce9335d74ab3fda4b3dde28d8d0c445af59a695f712dca5ee5"
+        },
+        {
+          "locator": "2.6.2 Parameter Expansion",
+          "quote": "${parameter:?[word]}\nIndicate Error if Null or Unset. If parameter is unset or null, the expansion of word (or a message\nindicating it is unset if word is omitted) shall be written to standard error and the shell exits with a non-zero exit\nstatus. Otherwise, the value of parameter shall be substituted. An interactive shell need not exit.",
+          "retrieval_uri": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "snapshot_digest": "sha256:0889867a53fe12508a71e8739ec23ecdddc95e6f67697c98e26acc8ff0ec1acd"
+        }
+      ],
+      "claim_id": "CN12-086",
+      "rationale": "All CLI syntax, options, subcommands, and shell parameter expansion used in both teardown commands are supported by the upstream Docker CLI, Docker Compose, docker compose down, docker image rm, and POSIX Shell Command Language specifications.",
+      "source": {
+        "locator": "Description",
+        "quote": "Stops containers and removes containers, networks, volumes, and images created by up.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/compose/down/",
+        "snapshot_digest": "sha256:7bfe1452c17f9a60909a053518491f01a2ea98cbc61d8420077e782baa858b28"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-087",
+      "rationale": "The sole retained candidate source is scripts/labs/proofs/cn101-1.2-docker-fundamentals.json, a kubedojo-lab-proof/1 proof-script specification defining expect_output and verify checks rather than observed execution output or an upstream specification. It does not prove that the user check returned 10001 or that the greeting.py copy step stayed cached after an app edit, nor does it verify build-context behavior.",
+      "source": {
+        "locator": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json#schema",
+        "quote": "\"schema\": \"kubedojo-lab-proof/1\"",
+        "retrieval_uri": "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f",
+        "snapshot_digest": "sha256:281db86b39f94942bd2ce0da66ad21a3ac5d6634d9b933efcc4a4bb1dc1e9af1"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-088",
+      "rationale": "The sole retained candidate source is a kubedojo-lab-proof/1 proof-script specification listing expect_output strings (Hello, Docker!, Hello again!, Hello from Compose!) rather than observed execution output or an upstream specification, so it does not prove that the same image returned different greetings when the startup setting changed.",
+      "source": {
+        "locator": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json#schema",
+        "quote": "\"schema\": \"kubedojo-lab-proof/1\"",
+        "retrieval_uri": "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f",
+        "snapshot_digest": "sha256:281db86b39f94942bd2ce0da66ad21a3ac5d6634d9b933efcc4a4bb1dc1e9af1"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-089",
+      "rationale": "The sole retained candidate source is a kubedojo-lab-proof/1 proof-script specification declaring an expected 'retained' output and a volume-inspect command rather than observed execution output or an upstream Docker volumes specification, so it does not prove that the volume marker survived removal of the first container.",
+      "source": {
+        "locator": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json#schema",
+        "quote": "\"schema\": \"kubedojo-lab-proof/1\"",
+        "retrieval_uri": "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f",
+        "snapshot_digest": "sha256:281db86b39f94942bd2ce0da66ad21a3ac5d6634d9b933efcc4a4bb1dc1e9af1"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-090",
+      "rationale": "The sole retained candidate source is a kubedojo-lab-proof/1 proof-script specification listing expected Compose outputs rather than observed execution output, and no upstream Compose networking or port-publishing specification is retained for this claim to support the two-address behavior.",
+      "source": {
+        "locator": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json#schema",
+        "quote": "\"schema\": \"kubedojo-lab-proof/1\"",
+        "retrieval_uri": "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f",
+        "snapshot_digest": "sha256:281db86b39f94942bd2ce0da66ad21a3ac5d6634d9b933efcc4a4bb1dc1e9af1"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-091",
+      "rationale": "The sole retained candidate source is a kubedojo-lab-proof/1 proof-script specification listing verify commands for container, volume, Compose project, and image removal rather than observed execution output or upstream CLI specifications, so it does not prove that the cleanup commands removed those resources.",
+      "source": {
+        "locator": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json#schema",
+        "quote": "\"schema\": \"kubedojo-lab-proof/1\"",
+        "retrieval_uri": "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f",
+        "snapshot_digest": "sha256:281db86b39f94942bd2ce0da66ad21a3ac5d6634d9b933efcc4a4bb1dc1e9af1"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "claim_id": "CN12-092",
+      "rationale": "The linked Docker documentation page is titled 'Running containers' and covers running and configuring containers with the Docker CLI.",
+      "source": {
+        "locator": "Page header",
+        "quote": "Running containers\nRunning and configuring containers with the Docker CLI",
+        "retrieval_uri": "https://docs.docker.com/engine/containers/run/",
+        "snapshot_digest": "sha256:ea76ee69c10c837360d6c094825342efcdf74f686f68da334ba674ee68f91852"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-093",
+      "rationale": "The linked Dockerfile reference page documents all supported Dockerfile instructions and their usage.",
+      "source": {
+        "locator": "Overview",
+        "quote": "Overview\nThe Dockerfile supports the following instructions:",
+        "retrieval_uri": "https://docs.docker.com/reference/dockerfile/",
+        "snapshot_digest": "sha256:fbc3779c67a3cb72dddf86fa1a99e7cc444504434baca24d950b2f7d23e84824"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-094",
+      "rationale": "The linked Docker Build cache optimization page covers build cache reuse and ordering Dockerfile instructions/layers to avoid unnecessary cache invalidation.",
+      "source": {
+        "locator": "Introduction",
+        "quote": "Order your layers: Putting the commands in your\nDockerfile into a logical order can help you avoid unnecessary cache\ninvalidation.",
+        "retrieval_uri": "https://docs.docker.com/build/cache/optimize/",
+        "snapshot_digest": "sha256:03e546f4ba49b006145c5fd1da53bdbcc2ccd20c26f0c2e4870cc57771d6c4fa"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-095",
+      "rationale": "The linked Docker Engine networking page is titled 'Port publishing and mapping' and covers accessing and mapping container ports.",
+      "source": {
+        "locator": "Page header",
+        "quote": "Port publishing and mapping\nAccessing container ports",
+        "retrieval_uri": "https://docs.docker.com/engine/network/port-publishing/",
+        "snapshot_digest": "sha256:b815132028d5191197e571346a23b4193ea009ecb7316809f7ff6495d62ec9bf"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-096",
+      "rationale": "The linked Docker Engine storage page is titled 'Volumes' and covers creating, managing, and using Docker volumes for persistent data.",
+      "source": {
+        "locator": "Page header",
+        "quote": "Volumes\nLearn how to create, manage, and use volumes instead of bind mounts for persisting data generated and used by Docker.",
+        "retrieval_uri": "https://docs.docker.com/engine/storage/volumes/",
+        "snapshot_digest": "sha256:04d31a514d066373771678e049fde7845bff5771af138a60ee0e737285d082b4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-097",
+      "rationale": "The cited URL resolves directly to Docker's official 'Networking in Compose' documentation, matching the link text and covering Compose default networking and service-name discovery referenced in the lesson.",
+      "source": {
+        "locator": "Page title and subtitle",
+        "quote": "Networking in Compose\nHow Docker Compose sets up networking between containers",
+        "retrieval_uri": "https://docs.docker.com/compose/how-tos/networking/",
+        "snapshot_digest": "sha256:7940cfb75364a7f4a13b5186621e3878114c7a8d1529092123555ee2b3f76408"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Page heading and lead summary",
+          "quote": "Service\nExpose an application running in your cluster behind a single outward-facing endpoint, even when the workload is split across multiple backends.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+        }
+      ],
+      "claim_id": "CN12-098",
+      "rationale": "Both cited URLs resolve directly to the official Kubernetes documentation pages for Deployments and Service respectively, matching the link labels and supporting the lesson's Deployment and Service references.",
+      "source": {
+        "locator": "Page heading and lead summary",
+        "quote": "Deployments\nA Deployment manages a set of Pods to run an application workload, usually one that doesn't maintain state.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN12-099",
+      "rationale": "The target git object is the next module in the Cloud Native 101 section (sidebar order 4 after this page's order 3), with exact title 'Module 1.3: What Is Kubernetes?' and slug 'prerequisites/cloud-native-101/module-1.3-what-is-kubernetes', matching the relative link '../module-1.3-what-is-kubernetes/'.",
+      "source": {
+        "locator": "Frontmatter (title, slug, sidebar.order)",
+        "quote": "title: \"Module 1.3: What Is Kubernetes?\"\nslug: prerequisites/cloud-native-101/module-1.3-what-is-kubernetes\nsidebar:\n  order: 4",
+        "retrieval_uri": "git-object://4c7168d4e4ad7d15695c7c5873e764095336f9e6",
+        "snapshot_digest": "sha256:1f06c2ec50a31a25a35cafe46d0fa6258205f912a0167d193a9874b731c19bd9"
+      },
+      "verdict": "SUPPORTED"
+    }
+  ]
+}

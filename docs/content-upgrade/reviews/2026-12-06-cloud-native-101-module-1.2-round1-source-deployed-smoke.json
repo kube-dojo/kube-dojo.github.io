@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
+  "page_digest": "sha256:188161998c754fa71c2e637dc939b84bc297ef5d631431a6abbaffed1a82ae30",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/module-1.2-docker-fundamentals/",
+      "status": 200,
+      "retrieved_at": "2026-12-06T19:49:39.523642+00:00",
+      "html_sha256": "8ce31d42ee25f29de1da981307a2acf6eed303fb4e54e596932fff3d3c26ff0e",
+      "checks": {
+        "Module 1.2: Docker Fundamentals": true,
+        "From Dockerfile to running process": true,
+        "Starting, observing, and replacing containers": true,
+        "Choosing between Docker, Compose, and Kubernetes": true,
+        "Check a Compose service from a second container": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "c025ad7428129de2510c1b70e3eb8f29571fed49",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47690702288"
+      }
+    }
+  }
+}
