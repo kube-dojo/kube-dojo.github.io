@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md",
   "module_key": "prerequisites/cloud-native-101/module-1.5-monolith-to-microservices",
-  "page_sha256": "11cdfc97161a60ad9a80fb1dec6348ce39dd07c3672184d19403a2d5ad0eeb1d",
-  "page_commit": "056ad3be0bd91d871cb3d47d90cdd9c320330cfc",
-  "page_blob": "6ddc55c2b562e6836252e7e4195cb6653ed318be",
+  "page_sha256": "81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
+  "page_commit": "d507fd93d77b043f376e29e4aa7c5a70c7ead7c5",
+  "page_blob": "883083d07bc2a04d7e2e18bcfce9beee75a5aeb4",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,17 +18,17 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6ddc55c2b562e6836252e7e4195cb6653ed318be"
+        "git-object://883083d07bc2a04d7e2e18bcfce9beee75a5aeb4"
       ]
     },
     {
       "claim_id": "CN15-002",
-      "claim_text": "> **Complexity**: [MEDIUM]",
+      "claim_text": "> **Complexity**: `[MEDIUM]`",
       "line_start": 8,
       "line_end": 8,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6ddc55c2b562e6836252e7e4195cb6653ed318be"
+        "git-object://883083d07bc2a04d7e2e18bcfce9beee75a5aeb4"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6ddc55c2b562e6836252e7e4195cb6653ed318be"
+        "git-object://883083d07bc2a04d7e2e18bcfce9beee75a5aeb4"
       ]
     },
     {
@@ -161,14 +161,14 @@
     },
     {
       "claim_id": "CN15-015",
-      "claim_text": "| How do you follow a request? | Follow the calls inside the application. | Follow the calls across services and correlate their logs for the same request. |",
+      "claim_text": "| How do you follow a request? | Follow the calls inside the application. | Pass a shared trace ID, an identifier for the request's path, between services and match their log entries by that ID. |",
       "line_start": 36,
       "line_end": 36,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
         "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
-        "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication"
+        "https://opentelemetry.io/docs/concepts/context-propagation/"
       ]
     },
     {
@@ -205,9 +205,9 @@
     },
     {
       "claim_id": "CN15-019",
-      "claim_text": "1. **Define the boundary.** Catalog owns product records. Let the preview service own preview status and output. Have catalog request a preview using an image identifier and read status through the service's interface.",
-      "line_start": 55,
-      "line_end": 55,
+      "claim_text": "1. **Define the boundary.** Catalog owns product records. Let the preview service own preview status and output. Catalog can request a preview using an image identifier and ask whether it is ready at a status endpoint, an address for those requests.",
+      "line_start": 57,
+      "line_end": 57,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
@@ -216,9 +216,9 @@
     },
     {
       "claim_id": "CN15-020",
-      "claim_text": "2. **Choose the response.** Have the upload return an acknowledgement when the request is accepted. Show that the preview is pending while a worker generates it.",
-      "line_start": 56,
-      "line_end": 56,
+      "claim_text": "2. **Choose the response.** Shoppers can browse the catalog while previews are generated. Put the preview request in a queue that holds it until a worker can take it. Confirm that the request was accepted and show the preview as pending while the worker generates it.",
+      "line_start": 58,
+      "line_end": 58,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
@@ -228,8 +228,8 @@
     {
       "claim_id": "CN15-021",
       "claim_text": "3. **Try the new path.** Route only new preview requests for a pilot group to the new service. Measure checkout response time during imports and how long accepted images wait for their previews.",
-      "line_start": 57,
-      "line_end": 57,
+      "line_start": 59,
+      "line_end": 59,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html",
@@ -238,9 +238,9 @@
     },
     {
       "claim_id": "CN15-022",
-      "claim_text": "4. **Plan the return path.** Agree on a checkout latency or preview-wait limit up front. If the pilot exceeds that limit, send new requests back to the old path. Record how you will finish requests the pilot already accepted before switching the route. Check how users will see the status of work the pilot accepted.",
-      "line_start": 58,
-      "line_end": 58,
+      "claim_text": "4. **Plan the return path.** Agree on a checkout latency or preview-wait limit up front. If the pilot exceeds that limit, send new preview requests back to the monolith. Keep the pilot workers and status endpoint running until they finish jobs already in the pilot queue. Those jobs still have a status at the preview service, so users can keep checking there.",
+      "line_start": 60,
+      "line_end": 60,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html",
@@ -251,8 +251,8 @@
     {
       "claim_id": "CN15-023",
       "claim_text": "Keep the data boundary in the plan even if the first test uses very little traffic. If the preview service owns status, ask it for that status through its interface. Reading or writing its tables directly ties callers to its table layout.",
-      "line_start": 60,
-      "line_end": 60,
+      "line_start": 62,
+      "line_end": 62,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
@@ -262,8 +262,8 @@
     {
       "claim_id": "CN15-024",
       "claim_text": "A synchronous call waits for a response. Use that approach when the caller needs an answer to take its next step.",
-      "line_start": 64,
-      "line_end": 64,
+      "line_start": 66,
+      "line_end": 66,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication"
@@ -272,8 +272,8 @@
     {
       "claim_id": "CN15-025",
       "claim_text": "If checkout requests a price before submitting an order, a slow price service can delay checkout.",
-      "line_start": 64,
-      "line_end": 64,
+      "line_start": 66,
+      "line_end": 66,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
@@ -283,8 +283,8 @@
     {
       "claim_id": "CN15-026",
       "claim_text": "Give the call a timeout, which sets how long the caller will wait, and decide what checkout will show when it cannot obtain a price.",
-      "line_start": 64,
-      "line_end": 64,
+      "line_start": 66,
+      "line_end": 66,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication"
@@ -293,8 +293,8 @@
     {
       "claim_id": "CN15-027",
       "claim_text": "An asynchronous workflow lets a worker handle a message after the caller has handed off the work. In the preview example, a queue holds accepted requests until a worker can process them.",
-      "line_start": 66,
-      "line_end": 66,
+      "line_start": 68,
+      "line_end": 68,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
@@ -304,8 +304,8 @@
     {
       "claim_id": "CN15-028",
       "claim_text": "When workers fall behind, the queue can grow while uploads continue to be accepted.",
-      "line_start": 66,
-      "line_end": 66,
+      "line_start": 68,
+      "line_end": 68,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling"
@@ -314,8 +314,8 @@
     {
       "claim_id": "CN15-029",
       "claim_text": "A pending status tells a user which step has completed. Monitor how long work waits in the queue.",
-      "line_start": 66,
-      "line_end": 66,
+      "line_start": 68,
+      "line_end": 68,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
@@ -325,8 +325,8 @@
     {
       "claim_id": "CN15-030",
       "claim_text": "When a call times out, the caller may be unsure whether the original request succeeded. Use the same job identifier on a retry so the worker can recognize a duplicate. This is an example of idempotency, where repeating the operation has the same intended effect as doing it once.",
-      "line_start": 68,
-      "line_end": 68,
+      "line_start": 70,
+      "line_end": 70,
       "kind": "external",
       "candidate_source_refs": [
         "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
@@ -336,8 +336,8 @@
     {
       "claim_id": "CN15-031",
       "claim_text": "A Pod groups one or more containers that run together.",
-      "line_start": 72,
-      "line_end": 72,
+      "line_start": 74,
+      "line_end": 74,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/"
@@ -346,8 +346,8 @@
     {
       "claim_id": "CN15-032",
       "claim_text": "A replica is one copy of a workload. A rollout applies a new workload version. A rolling update replaces the existing Pods in stages.",
-      "line_start": 72,
-      "line_end": 72,
+      "line_start": 74,
+      "line_end": 74,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -355,9 +355,9 @@
     },
     {
       "claim_id": "CN15-033",
-      "claim_text": "A Deployment can run either version of the retailer's application if the containers can run without keeping their own persistent state. Give the preview service its own Deployment so you can set its replica count and roll it out separately.",
-      "line_start": 72,
-      "line_end": 72,
+      "claim_text": "A Deployment can run the monolith or the extracted preview service. Give the preview service its own Deployment so you can set its replica count and roll it out separately.",
+      "line_start": 74,
+      "line_end": 74,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
@@ -367,8 +367,8 @@
     {
       "claim_id": "CN15-034",
       "claim_text": "| Run copies of the work and update them gradually. | A Deployment manages replica counts and can roll out changes to Pods gradually. | Check the replica count and whether the rollout progresses. |",
-      "line_start": 76,
-      "line_end": 76,
+      "line_start": 78,
+      "line_end": 78,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -377,8 +377,8 @@
     {
       "claim_id": "CN15-035",
       "claim_text": "| Give callers a stable address when Pods change. | A Kubernetes Service gives callers an address for a set of Pods, and cluster DNS gives the Service a name. | Check that catalog uses the Service name for preview status. |",
-      "line_start": 77,
-      "line_end": 77,
+      "line_start": 79,
+      "line_end": 79,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/service/",
@@ -388,8 +388,8 @@
     {
       "claim_id": "CN15-036",
       "claim_text": "| Keep a started Pod out of regular Service traffic until it can answer. | A readiness probe checks whether a container is ready to serve requests. A failed check can remove the Pod from regular Service traffic. | Check that a Pod still loading the program that generates previews is marked unready. |",
-      "line_start": 78,
-      "line_end": 78,
+      "line_start": 80,
+      "line_end": 80,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
@@ -399,8 +399,8 @@
     {
       "claim_id": "CN15-037",
       "claim_text": "| Restart a container that has stopped making progress. | A liveness probe can trigger a container restart after enough failures. | Check how the process reports that it is stuck. |",
-      "line_start": 79,
-      "line_end": 79,
+      "line_start": 81,
+      "line_end": 81,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
@@ -409,8 +409,8 @@
     {
       "claim_id": "CN15-038",
       "claim_text": "| Supply settings that can vary by environment. | A ConfigMap holds non-sensitive configuration apart from the image. | Identify which preview size setting belongs in configuration. |",
-      "line_start": 80,
-      "line_end": 80,
+      "line_start": 82,
+      "line_end": 82,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/configmap/"
@@ -419,8 +419,8 @@
     {
       "claim_id": "CN15-039",
       "claim_text": "| Supply a credential needed by the workload. | A Secret holds sensitive data for a workload to consume. | Identify the credential the preview worker needs to access image storage. |",
-      "line_start": 81,
-      "line_end": 81,
+      "line_start": 83,
+      "line_end": 83,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
@@ -429,8 +429,8 @@
     {
       "claim_id": "CN15-040",
       "claim_text": "A readiness failure affects traffic eligibility. A liveness failure can cause a restart. Choose what each probe checks by asking whether the process should wait before accepting traffic or whether restarting it could fix the problem.",
-      "line_start": 83,
-      "line_end": 83,
+      "line_start": 85,
+      "line_end": 85,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
@@ -439,8 +439,8 @@
     {
       "claim_id": "CN15-041",
       "claim_text": "| API gateway | At the entry point for client requests. | Use it to route requests to backends behind a stable external interface, such as a single public address. Include the gateway when tracing client failures. |",
-      "line_start": 91,
-      "line_end": 91,
+      "line_start": 93,
+      "line_end": 93,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway"
@@ -449,8 +449,8 @@
     {
       "claim_id": "CN15-042",
       "claim_text": "| Sidecar | Beside an application, for example as a helper container in the same Pod. | Use a sidecar for a helper that needs to run alongside that application, such as a log collector. Include its CPU and memory in the workload plan. |",
-      "line_start": 92,
-      "line_end": 92,
+      "line_start": 94,
+      "line_end": 94,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/patterns/sidecar",
@@ -459,9 +459,9 @@
     },
     {
       "claim_id": "CN15-043",
-      "claim_text": "| Service mesh | Across traffic between services. | A mesh can use proxies, which handle traffic on behalf of the services, to apply shared traffic policy, including mutual TLS, which encrypts the connection and lets both peers verify each other's identities. Include proxy behavior and policy in debugging. |",
-      "line_start": 93,
-      "line_end": 93,
+      "claim_text": "| Service mesh | Across traffic between services. | A mesh can use proxies to handle traffic on behalf of the services and apply shared policy. For example, mutual TLS encrypts a connection and lets both peers verify each other's identities. Plan for configuring traffic policy and investigating proxy or certificate problems. |",
+      "line_start": 95,
+      "line_end": 95,
       "kind": "external",
       "candidate_source_refs": [
         "https://istio.io/latest/docs/overview/what-is-istio/",
@@ -472,8 +472,8 @@
     {
       "claim_id": "CN15-044",
       "claim_text": "Put a log-collector sidecar in each preview Pod and give both containers access to the log volume. Account for a collector alongside each preview replica.",
-      "line_start": 100,
-      "line_end": 100,
+      "line_start": 102,
+      "line_end": 102,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/",
@@ -483,8 +483,8 @@
     {
       "claim_id": "CN15-045",
       "claim_text": "2. Keep the modular monolith when the same team can release the work together and you cannot identify a worthwhile split.",
-      "line_start": 107,
-      "line_end": 107,
+      "line_start": 109,
+      "line_end": 109,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment",
@@ -494,8 +494,8 @@
     {
       "claim_id": "CN15-046",
       "claim_text": "| Counting services to judge independence. | Ask which other components must ship when one capability changes. |",
-      "line_start": 120,
-      "line_end": 120,
+      "line_start": 122,
+      "line_end": 122,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
@@ -505,8 +505,8 @@
     {
       "claim_id": "CN15-047",
       "claim_text": "| Giving several services direct write access to one service's tables. | Find the owner of the data and define an interface for the other writers. |",
-      "line_start": 121,
-      "line_end": 121,
+      "line_start": 123,
+      "line_end": 123,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
@@ -516,8 +516,8 @@
     {
       "claim_id": "CN15-048",
       "claim_text": "| Reading an acknowledgement as completion. | Check whether the worker processed the request and what status the user sees. |",
-      "line_start": 122,
-      "line_end": 122,
+      "line_start": 124,
+      "line_end": 124,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
@@ -527,8 +527,8 @@
     {
       "claim_id": "CN15-049",
       "claim_text": "| Using liveness to keep an initializing Pod out of traffic. | Use readiness for traffic eligibility and reserve liveness for a condition a restart could fix. |",
-      "line_start": 123,
-      "line_end": 123,
+      "line_start": 125,
+      "line_end": 125,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
@@ -537,8 +537,8 @@
     {
       "claim_id": "CN15-050",
       "claim_text": "Look for a billing change that preserves checkout's contract and ships by itself. Shared tables can force checkout and billing to change and ship together.",
-      "line_start": 130,
-      "line_end": 130,
+      "line_start": 132,
+      "line_end": 132,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
@@ -549,8 +549,8 @@
     {
       "claim_id": "CN15-051",
       "claim_text": "Measure how long the queued jobs wait and check whether completed previews are keeping pace with accepted requests. The acknowledgement covers acceptance. The worker completes the preview later.",
-      "line_start": 137,
-      "line_end": 137,
+      "line_start": 139,
+      "line_end": 139,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
@@ -560,8 +560,8 @@
     {
       "claim_id": "CN15-052",
       "claim_text": "Put the size setting in a ConfigMap. Use a Deployment to roll out Pods with the new image. Use readiness to keep the Pod out of regular Service traffic until the program can respond.",
-      "line_start": 144,
-      "line_end": 144,
+      "line_start": 146,
+      "line_end": 146,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/configmap/",
@@ -572,35 +572,36 @@
     },
     {
       "claim_id": "CN15-053",
-      "claim_text": "Review the API gateway for the public entry and routing. Review a mesh for policy on calls between services, then decide whether operating it is justified.",
-      "line_start": 151,
-      "line_end": 151,
+      "claim_text": "Use an API gateway for the public entry and routing. A mesh can apply the connection policy between services. The mesh also needs configuration and troubleshooting when a proxy or certificate fails.",
+      "line_start": 153,
+      "line_end": 153,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway",
         "https://istio.io/latest/docs/overview/what-is-istio/",
         "https://istio.io/latest/docs/concepts/security/",
-        "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment"
+        "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication"
       ]
     },
     {
       "claim_id": "CN15-054",
-      "claim_text": "The portal has one release. Report generation is the part that needs extra CPU during the monthly peak. Test more portal replicas against a report service whose copies can scale separately. Keep editing and search together while you test the boundary around reporting. Keep ticket records owned by the portal and expose the data needed for reporting through a contract. Give the report service ownership of its own job status. Follow the report call within the monolith before the split. After the split, look for the same request in the portal and report service logs.",
-      "line_start": 191,
-      "line_end": 191,
+      "claim_text": "The portal has one release. Try adding portal copies first if the cluster has spare CPU and report work can use those copies. That keeps the existing release and data boundaries. Choose a separate report service if the test shows a need to add capacity for reports independently, and account for its extra queue and status endpoint. Leave editing and search together because the scenario gives no separate load or release problem for them. The portal owns ticket records and the report service owns job status, so use the portal's interface to get ticket data. Follow the call within the monolith before the split. After the split, match the request's trace ID in portal and report service logs.",
+      "line_start": 204,
+      "line_end": 204,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
         "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment",
         "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
-        "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication"
+        "https://opentelemetry.io/docs/concepts/context-propagation/",
+        "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling"
       ]
     },
     {
       "claim_id": "CN15-055",
-      "claim_text": "Wait for the result of saving a ticket. Acknowledge the report request after acceptance and show pending until the worker finishes.",
-      "line_start": 193,
-      "line_end": 193,
+      "claim_text": "Wait for the result of saving a ticket because the agent needs confirmation before moving on. Acknowledge a report request after acceptance because the agent can continue their other work. If the report takes longer than usual, show that it is still pending and give the agent a way to check its status.",
+      "line_start": 206,
+      "line_end": 206,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
@@ -610,8 +611,8 @@
     {
       "claim_id": "CN15-056",
       "claim_text": "- Deployment. Check the report replica count and rollout progress.",
-      "line_start": 195,
-      "line_end": 195,
+      "line_start": 208,
+      "line_end": 208,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -620,8 +621,8 @@
     {
       "claim_id": "CN15-057",
       "claim_text": "- Service. Check that the portal reaches report status using the Service name after a Pod change.",
-      "line_start": 196,
-      "line_end": 196,
+      "line_start": 209,
+      "line_end": 209,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/service/",
@@ -631,8 +632,8 @@
     {
       "claim_id": "CN15-058",
       "claim_text": "- Readiness. Check whether a Pod that is still starting stays out of regular traffic.",
-      "line_start": 197,
-      "line_end": 197,
+      "line_start": 210,
+      "line_end": 210,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
@@ -641,9 +642,9 @@
     },
     {
       "claim_id": "CN15-059",
-      "claim_text": "- Liveness. Check whether the workload restarts a container that has stopped making progress.",
-      "line_start": 198,
-      "line_end": 198,
+      "claim_text": "- Liveness. In your test plan, look for a container restart after a stalled report worker fails its liveness checks.",
+      "line_start": 211,
+      "line_end": 211,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
@@ -652,8 +653,8 @@
     {
       "claim_id": "CN15-060",
       "claim_text": "- ConfigMap. Check that the worker uses the specified report format.",
-      "line_start": 199,
-      "line_end": 199,
+      "line_start": 212,
+      "line_end": 212,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/configmap/"
@@ -662,8 +663,8 @@
     {
       "claim_id": "CN15-061",
       "claim_text": "- Secret. Check that the workload can use its credential to read ticket data.",
-      "line_start": 200,
-      "line_end": 200,
+      "line_start": 213,
+      "line_end": 213,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
@@ -671,9 +672,9 @@
     },
     {
       "claim_id": "CN15-062",
-      "claim_text": "Compare ticket edit response time and report wait time under the same test load. If the pilot exceeds your agreed limit, route new report requests to the old path and use your plan to finish accepted requests.",
-      "line_start": 202,
-      "line_end": 202,
+      "claim_text": "Compare ticket edit response time and report wait time under the same test load. If the pilot exceeds your limit, route new report requests back to the portal. Keep the report service processing its existing queue and answering status requests until those jobs finish. The report service already owns their status.",
+      "line_start": 215,
+      "line_end": 215,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html",
@@ -684,8 +685,8 @@
     {
       "claim_id": "CN15-063",
       "claim_text": "Wait for confirmation before telling the patient that the slot is booked. On timeout, tell the patient that the booking status is unknown. Use the same request identifier if the application retries the booking. Include that dependency and its delay when deciding whether to split.",
-      "line_start": 211,
-      "line_end": 211,
+      "line_start": 189,
+      "line_end": 189,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
@@ -696,8 +697,8 @@
     {
       "claim_id": "CN15-064",
       "claim_text": "- [Microsoft .NET architecture guide on monolithic applications](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)",
-      "line_start": 217,
-      "line_end": 217,
+      "line_start": 221,
+      "line_end": 221,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures"
@@ -706,8 +707,8 @@
     {
       "claim_id": "CN15-065",
       "claim_text": "- [Azure Architecture Center on microservices](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices)",
-      "line_start": 218,
-      "line_end": 218,
+      "line_start": 222,
+      "line_end": 222,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
@@ -716,8 +717,8 @@
     {
       "claim_id": "CN15-066",
       "claim_text": "- [Azure Architecture Center on microservices readiness](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment)",
-      "line_start": 219,
-      "line_end": 219,
+      "line_start": 223,
+      "line_end": 223,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment"
@@ -726,8 +727,8 @@
     {
       "claim_id": "CN15-067",
       "claim_text": "- [AWS Prescriptive Guidance on incremental extraction](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html)",
-      "line_start": 220,
-      "line_end": 220,
+      "line_start": 224,
+      "line_end": 224,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html"
@@ -736,8 +737,8 @@
     {
       "claim_id": "CN15-068",
       "claim_text": "- [Azure Architecture Center on communication between services](https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication)",
-      "line_start": 221,
-      "line_end": 221,
+      "line_start": 225,
+      "line_end": 225,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication"
@@ -746,8 +747,8 @@
     {
       "claim_id": "CN15-069",
       "claim_text": "- [Azure Architecture Center on API gateways](https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway)",
-      "line_start": 222,
-      "line_end": 222,
+      "line_start": 226,
+      "line_end": 226,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway"
@@ -756,8 +757,8 @@
     {
       "claim_id": "CN15-070",
       "claim_text": "- [Azure Architecture Center on sidecars](https://learn.microsoft.com/en-us/azure/architecture/patterns/sidecar)",
-      "line_start": 223,
-      "line_end": 223,
+      "line_start": 227,
+      "line_end": 227,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/patterns/sidecar"
@@ -766,8 +767,8 @@
     {
       "claim_id": "CN15-071",
       "claim_text": "- [Istio service mesh overview](https://istio.io/latest/docs/overview/what-is-istio/)",
-      "line_start": 224,
-      "line_end": 224,
+      "line_start": 228,
+      "line_end": 228,
       "kind": "external",
       "candidate_source_refs": [
         "https://istio.io/latest/docs/overview/what-is-istio/"
@@ -776,8 +777,8 @@
     {
       "claim_id": "CN15-072",
       "claim_text": "- [Kubernetes Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)",
-      "line_start": 225,
-      "line_end": 225,
+      "line_start": 229,
+      "line_end": 229,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -786,8 +787,8 @@
     {
       "claim_id": "CN15-073",
       "claim_text": "- [Kubernetes Services](https://kubernetes.io/docs/concepts/services-networking/service/)",
-      "line_start": 226,
-      "line_end": 226,
+      "line_start": 230,
+      "line_end": 230,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/service/"
@@ -796,8 +797,8 @@
     {
       "claim_id": "CN15-074",
       "claim_text": "- [Kubernetes probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/)",
-      "line_start": 227,
-      "line_end": 227,
+      "line_start": 231,
+      "line_end": 231,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
@@ -806,8 +807,8 @@
     {
       "claim_id": "CN15-075",
       "claim_text": "- [Kubernetes ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/)",
-      "line_start": 228,
-      "line_end": 228,
+      "line_start": 232,
+      "line_end": 232,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/configmap/"
@@ -816,8 +817,8 @@
     {
       "claim_id": "CN15-076",
       "claim_text": "- [Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)",
-      "line_start": 229,
-      "line_end": 229,
+      "line_start": 233,
+      "line_end": 233,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
@@ -826,8 +827,8 @@
     {
       "claim_id": "CN15-077",
       "claim_text": "- [Kubernetes DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)",
-      "line_start": 230,
-      "line_end": 230,
+      "line_start": 234,
+      "line_end": 234,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
@@ -836,8 +837,8 @@
     {
       "claim_id": "CN15-078",
       "claim_text": "- [Kubernetes Pods](https://kubernetes.io/docs/concepts/workloads/pods/)",
-      "line_start": 231,
-      "line_end": 231,
+      "line_start": 235,
+      "line_end": 235,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/"
@@ -846,8 +847,8 @@
     {
       "claim_id": "CN15-079",
       "claim_text": "- [Azure Architecture Center on queues under load](https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling)",
-      "line_start": 232,
-      "line_end": 232,
+      "line_start": 236,
+      "line_end": 236,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling"
@@ -856,8 +857,8 @@
     {
       "claim_id": "CN15-080",
       "claim_text": "- [Amazon Builders' Library on retry identifiers](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)",
-      "line_start": 233,
-      "line_end": 233,
+      "line_start": 237,
+      "line_end": 237,
       "kind": "external",
       "candidate_source_refs": [
         "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
@@ -866,8 +867,8 @@
     {
       "claim_id": "CN15-081",
       "claim_text": "- [Istio security and mutual TLS](https://istio.io/latest/docs/concepts/security/)",
-      "line_start": 234,
-      "line_end": 234,
+      "line_start": 238,
+      "line_end": 238,
       "kind": "external",
       "candidate_source_refs": [
         "https://istio.io/latest/docs/concepts/security/"
@@ -876,8 +877,8 @@
     {
       "claim_id": "CN15-082",
       "claim_text": "- [Kubernetes sidecar containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)",
-      "line_start": 235,
-      "line_end": 235,
+      "line_start": 239,
+      "line_end": 239,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/"
@@ -886,8 +887,8 @@
     {
       "claim_id": "CN15-083",
       "claim_text": "Continue with [Kubernetes Basics: Your First Cluster](/prerequisites/kubernetes-basics/module-1.1-first-cluster/).",
-      "line_start": 239,
-      "line_end": 239,
+      "line_start": 244,
+      "line_end": 244,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://dbf771c5541bdfb60876db314ad1d7ba6e525ba5"
@@ -896,19 +897,41 @@
     {
       "claim_id": "CN15-084",
       "claim_text": "Two services can use one database server while keeping their own schemas and exclusive access to their own tables. Both still draw on the server's CPU and memory.",
-      "line_start": 114,
-      "line_end": 114,
+      "line_start": 116,
+      "line_end": 116,
       "kind": "external",
       "candidate_source_refs": [
         "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/data-considerations",
         "https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor"
       ]
+    },
+    {
+      "claim_id": "CN15-085",
+      "claim_text": "Adding whole-application copies can spread the import load if there is spare CPU and imports can run on those copies. Each new copy also runs checkout and catalog. Scaling only the preview service concentrates the extra capacity on the work that needs it. Compare that benefit with the work of operating a separate service.",
+      "line_start": 55,
+      "line_end": 55,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+        "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment",
+        "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
+      ]
+    },
+    {
+      "claim_id": "CN15-086",
+      "claim_text": "- [OpenTelemetry context propagation and log correlation](https://opentelemetry.io/docs/concepts/context-propagation/)",
+      "line_start": 240,
+      "line_end": 240,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://opentelemetry.io/docs/concepts/context-propagation/"
+      ]
     }
   ],
   "sources": {
-    "git-object://6ddc55c2b562e6836252e7e4195cb6653ed318be": {
-      "retrieval_uri": "git-object://6ddc55c2b562e6836252e7e4195cb6653ed318be",
-      "snapshot_digest": "sha256:11cdfc97161a60ad9a80fb1dec6348ce39dd07c3672184d19403a2d5ad0eeb1d",
+    "git-object://883083d07bc2a04d7e2e18bcfce9beee75a5aeb4": {
+      "retrieval_uri": "git-object://883083d07bc2a04d7e2e18bcfce9beee75a5aeb4",
+      "snapshot_digest": "sha256:81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md"
     },
     "git-object://d37ebaf316d8ef6f5011fd156b8270f3ce0d9633": {
@@ -954,6 +977,16 @@
       "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Table of contents \n \n \n \n Exit editor mode\n \n \n \n \n\n \n \n\n \n\n \n \n\n \n\n \n \n \n \n \n \n \n \n\n \n\n \n \n \n\n \n \n \n \n \n \n \n \n \n \n Ask Learn\n \n \n \n \n \n Ask Learn\n \n \n\n \n \n \n \n \n \n \n\n \n \n \n \n \n Reading mode\n \n \n \n \n Table of contents\n \n \n \n \n \n \n Read in English\n \n \n \n \n \n \n \n Add\n \n \n \n \n \n \n Add to Plans\n \n \n \n \n \n \n \n Edit\n \n \n \n \n \n \n \n \n \n \n Copy Markdown\n \n \n \n \n \n \n Print\n \n \n \n \n \n \n \n \n \n \n \n \n\n \n \n\n \n\n \n\n \n Note\n \n \n\n Access to this page requires authorization. You can try signing in or changing directories.\n \n \n\n Access to this page requires authorization. You can try changing directories.\n \n \n \n \n \n \n\nDesign interservice communication for microservices\n \n \n\n \n \n\n \n \n \n \n \n Feedback\n \n \n \n \n \n \n \n \n\n In this article\n \n \n \n\n \n\n \n\n Azure DevOps\n \n \n\n \nCommunication between microservices must be efficient and robust. With lots of small services interacting to complete a single business activity, this can be a challenge. In this article, we examine the tradeoffs between asynchronous messaging versus synchronous APIs. Then we consider some of the challenges in designing resilient interservice communication.\n\nChallenges\n\nHere are some of the main challenges arising from service-to-service communication. Service meshes, described later in this article, are designed to handle many of these challenges.\n\nResiliency. There might be dozens or even hundreds of instances of any given microservice. An instance can fail for any number of reasons. There can be a node-level failure, such as a hardware failure or a VM reboot. An instance might crash, or be overwhelmed with requests and unable to process any new requests. Any of these events can cause a network call to fail. There are two design patterns that can help make service-to-service network calls more resilient:\n\nRetry. A network call might fail because of a transient fault that resolves on its own. Rather than fail outright, the caller should typically retry the operation a specified number of times or until a configured timeout period elapses.\n\nIf an operation isn't idempotent, retries can cause unintended effects. The original call might succeed, but the caller never gets a response. If the caller retries, the operation might be invoked twice. Generally, it's not safe to retry POST or PATCH methods because these operations aren't guaranteed to be idempotent. For more information, see Transient fault handling.\n\nCircuit Breaker. Too many failed requests can cause a bottleneck, as pending requests accumulate in the queue. These blocked requests might hold critical system resources such as memory, threads, and database connections, which can cause cascading failures. The Circuit Breaker pattern can prevent a service from repeatedly trying an operation that is likely to fail.\n\nLoad balancing. When service \"A\" calls service \"B\", the request must reach a running instance of service \"B\". In Kubernetes, the Service resource type provides a stable IP address for a group of pods. Network traffic to the service's IP address gets forwarded to a pod by means of iptable rules. By default, a random pod is chosen. A service mesh can provide more intelligent load balancing algorithms based on observed latency or other metrics.\n\nDistributed tracing. A single transaction might span multiple services. That can make it hard to monitor the overall performance and health of the system. Even if every service generates logs and metrics, without some way to tie them together, they are of limited use.\n\nService versioning. When a team deploys a new version of a service, they must avoid breaking any other services or external clients that depend on it. In addition, you might want to run multiple versions of a service side-by-side, and route requests to a particular version. For more information, see API versioning.\n\nTLS encryption and mutual TLS authentication. For security reasons, you might want to encrypt traffic between services with TLS, and use mutual TLS authentication to authenticate callers.\n\nSynchronous versus asynchronous messaging\n\nThere are two basic messaging patterns that microservices can use to communicate with other microservices.\n\nSynchronous communication. In this pattern, a service calls an API that another service exposes, using a protocol such as HTTP or gRPC. This option is a synchronous messaging pattern because the caller waits for a response from the receiver.\n\nAsynchronous message passing. In this pattern, a service sends message without waiting for a response, and one or more services process the message asynchronously.\n\nIt's important to distinguish between asynchronous I/O and an asynchronous protocol. Asynchronous I/O means the calling thread isn't blocked while the I/O completes. That's important for performance, but is an implementation detail in terms of the architecture. An asynchronous protocol means the sender doesn't wait for a response. HTTP is a synchronous protocol, even though an HTTP client might use asynchronous I/O when it sends a request.\n\nThere are tradeoffs to each pattern. Request/response is a well-understood paradigm, so designing an API might feel more natural than designing a messaging system. However, asynchronous messaging has some advantages that can be useful in a microservices architecture:\n\nReduced coupling. The message sender doesn't need to know about the consumer.\n\nMultiple subscribers. Using a pub/sub model, multiple consumers can subscribe to receive events. See Event-driven architecture style.\n\nFailure isolation. If the consumer fails, the sender can still send messages. The messages are picked up when the consumer recovers. This ability is especially useful in a microservices architecture, because each service has its own lifecycle. A service could become unavailable or be replaced with a newer version at any given time. Asynchronous messaging can handle intermittent downtime. Synchronous APIs, on the other hand, require the downstream service to be available or the operation fails.\n\nResponsiveness. An upstream service can reply faster if it doesn't wait on downstream services. This is especially useful in a microservices architecture. If there's a chain of service dependencies (for example, service A calls B, which calls C), waiting on synchronous calls can add unacceptable amounts of latency.\n\nLoad leveling. A queue can act as a buffer to level the workload, so that receivers can process messages at their own rate.\n\nWorkflows. Queues can be used to manage a workflow, by check-pointing the message after each step in the workflow.\n\nHowever, there are also some challenges to using asynchronous messaging effectively.\n\nCoupling with the messaging infrastructure. Using a particular messaging infrastructure might cause tight coupling with that infrastructure. It can be difficult to switch to another messaging infrastructure later.\n\nLatency. End-to-end latency for an operation might become high if the message queues fill up.\n\nCost. At high throughputs, the monetary cost of the messaging infrastructure could be significant.\n\nComplexity. Handling asynchronous messaging isn't a trivial task. For example, you must handle duplicated messages, either by de-duplicating or by making operations idempotent. It's also hard to implement request-response semantics using asynchronous messaging. To send a response, you need another queue, plus a way to correlate request and response messages.\n\nThroughput. If messages require queue semantics, the queue can become a bottleneck in the system. Each message requires at least one queue operation and one dequeue operation. Moreover, queue semantics generally require some kind of locking inside the messaging infrastructure. If the queue is a managed service, there might be additional latency, because the queue is external to the cluster's virtual network. You can mitigate these issues by batching messages, but that complicates the code. If the messages don't require queue semantics, you might be able to use an eventstream instead of a queue. For more information, see Event-driven architecture style.\n\nDrone Delivery: Choosing the messaging patterns\n\nThis solution uses the Drone Delivery example. It's ideal for the aerospace and aircraft industries.\n\nWith these considerations in mind, the development team made the following design choices for the Drone Delivery application:\n\nThe Ingestion service exposes a public REST API that client applications use to schedule, update, or cancel deliveries.\n\nThe Ingestion service uses Event Hubs to send asynchronous messages to the Scheduler service. Asynchronous messages are necessary to implement the load-leveling that is required for ingestion.\n\nThe Account, Delivery, Package, Drone, and Third-party Transport services all expose internal REST APIs. The Scheduler service calls these APIs to carry out a user request. One reason to use synchronous APIs is that the Scheduler needs to get a response from each of the downstream services. A failure in any of the downstream services means the entire operation failed. However, a potential issue is the amount of latency that is introduced by calling the backend services.\n\nIf any downstream service has a nontransient failure, the entire transaction should be marked as failed. To handle this case, the Scheduler service sends an asynchronous message to the Supervisor, so that the Supervisor can schedule compensating transactions.\n\nThe Delivery service exposes a public API that clients can use to get the status of a delivery. In the article API gateway, we discuss how an API gateway can hide the underlying services from the client, so the client doesn't need to know which services expose which APIs.\n\nWhile a drone is in flight, the Drone service sends events that contain the drone's current location and status. The Delivery service listens to these events in order to track the status of a delivery.\n\nWhen the status of a delivery changes, the Delivery service sends a delivery status event, such as DeliveryCreated or DeliveryCompleted. Any service can subscribe to these events. In the current design, the Delivery History service is the only subscriber, but there might be other subscribers later. For example, the events might go to a real-time analytics service. And because the Scheduler doesn't have to wait for a response, adding more subscribers doesn't affect the main workflow path.\n\nNotice that delivery status events are derived from drone location events. For example, when a drone reaches a delivery location and drops off a package, the Delivery service translates this into a DeliveryCompleted event. This is an example of thinking in terms of domain models. Drone management and shipping use separate bounded contexts, as described in Define bounded contexts. The drone events convey the physical location of a drone. The delivery events, on the other hand, represent changes in the status of a delivery, which is a different business entity.\n\nUsing a service mesh\n\nA service mesh is a software layer that handles service-to-service communication. Service meshes are designed to address many of the concerns listed in the previous section, and to move responsibility for these concerns away from the microservices themselves and into a shared layer. The service mesh acts as a proxy that intercepts network communication between microservices in the cluster. Currently, the service mesh concept applies mainly to container orchestrators, rather than serverless architectures.\n\nNote\n\nService mesh is an example of the Ambassador pattern — a helper service that sends network requests on behalf of the application.\n\nRight now, the main options for a service mesh in Kubernetes are Linkerd and Istio. Both of these technologies are evolving rapidly. However, some features that both Linkerd and Istio have in common include:\n\nLoad balancing at the session level, based on observed latencies or number of outstanding requests. This can improve performance over the layer-4 load balancing that is provided by Kubernetes.\n\nLayer-7 routing based on URL path, Host header, API version, or other application-level rules.\n\nRetry of failed requests. A service mesh understands HTTP error codes, and can automatically retry failed requests. You can configure that maximum number of retries, along with a timeout period in order to bound the maximum latency.\n\nCircuit breaking. If an instance consistently fails requests, the service mesh temporarily marks it as unavailable. After a backoff period, it tries the instance again. You can configure the circuit breaker based on various criteria, such as the number of consecutive failures,\n\nService mesh captures metrics about interservice calls, such as the request volume, latency, error and success rates, and response sizes. The service mesh also enables distributed tracing by adding correlation information for each hop in a request.\n\nMutual TLS Authentication for service-to-service calls.\n\nDo you need a service mesh? It depends. Without a service mesh, you need to consider each of the challenges mentioned at the beginning of this article. You can solve problems like retry, circuit breaker, and distributed tracing without a service mesh, but a service mesh moves these concerns out of the individual services and into a dedicated layer. On the other hand, a service mesh adds complexity to the setup and configuration of the cluster. There might be performance implications, because requests now get routed through the service mesh proxy, and because extra services are now running on every node in the cluster. You should do thorough performance and load testing before deploying a service mesh in production.\n\nDistributed transactions\n\nA common challenge in microservices is correctly handling transactions that span multiple services. Often in this scenario, the success of a transaction is all or nothing — if one of the participating services fails, the entire transaction must fail.\n\nThere are two cases to consider:\n\nA service might experience a transient failure such as a network timeout. These errors can often be resolved by retrying the call. If the operation still fails after a certain number of attempts, it's considered a nontransient failure.\n\nA nontransient failure is any failure that's unlikely to go away by itself. Nontransient failures include normal error conditions, such as invalid input. They also include unhandled exceptions in application code or a process crashing. If this type of error occurs, the entire business transaction must be marked as a failure. It might be necessary to undo other steps in the same transaction that already succeeded.\n\nAfter a nontransient failure, the current transaction might be in a partially failed state, where one or more steps already completed successfully. For example, if the Drone service already scheduled a drone, the drone must be canceled. In that case, the application needs to undo the steps that succeeded, by using a Compensating Transaction. In some cases, this action must be done by an external system or even by a manual process. In your design, remember that compensating measures are also subject to failure.\n\nIf the logic for compensating transactions is complex, consider creating a separate service that is responsible for this process. In the Drone Delivery application, the Scheduler service puts failed operations onto a dedicated queue. A separate microservice, called the Supervisor, reads from this queue and calls a cancellation API on the services that need to compensate. This is a variation of the Scheduler Agent Supervisor pattern. The Supervisor service might take other actions as well, such as notify the user by text or email, or send an alert to an operations dashboard.\n\nThe Scheduler service itself might fail (for example, because a node crashes). In that case, a new instance can spin up and take over. However, any transactions that were already in progress must be resumed.\n\nOne approach is to save a checkpoint to a durable store after each step in the workflow is completed. If an instance of the Scheduler service crashes in the middle of a transaction, a new instance can use the checkpoint to resume where the previous instance left off. However, writing checkpoints can create a performance overhead.\n\nAnother option is to design all operations to be idempotent. An operation is idempotent if it can be called multiple times without producing additional side-effects after the first call. Essentially, the downstream service should ignore duplicate calls, which means the service must be able to detect duplicate calls. It's not always straightforward to implement idempotent methods. For more information, see Idempotent operations.\n\nNext steps\n\nFor microservices that talk directly to each other, it's important to create well-designed APIs.\n\nAPI design\n\nRelated resources\n\nDesign a microservices architecture\n\nDesign patterns for microservices\n\nUsing domain analysis to model microservices\n\nUsing tactical DDD to design microservices\n\nIdentify microservice boundaries\n\n \n \n\n \n \n\n \n\n \n \n \n \n \n \nFeedback\n \n\n \n\n Was this page helpful?\n \n \n\n \n \n \n \n Yes\n \n \n \n \n \n No\n \n \n \n \n \n \n No\n \n \n\n \n\n Need help with this topic?\n \n \n\n Want to try using Ask Learn to clarify or guide you through this topic?\n \n \n \n\n \n\n \n \n \n \n \n \n \n \n \n Ask Learn\n \n \n \n \n \n Ask Learn\n \n \n \n \n \n \n Suggest a fix?",
+      "text_extraction": "html-main-v1"
+    },
+    "https://opentelemetry.io/docs/concepts/context-propagation/": {
+      "retrieval_uri": "https://opentelemetry.io/docs/concepts/context-propagation/",
+      "final_url": "https://opentelemetry.io/docs/concepts/context-propagation/",
+      "retrieved_at": "2026-12-06T16:03:41.090212+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:b2e3629f3f961c07c0b10d01742f5ed6e069a7230894cb547b860c1a4ba434c7",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "Docs\nConcepts\nContext propagation\n\nContext propagation\nLearn about the concept that enables Distributed Tracing.\nWith context propagation, signals (traces,\nmetrics, and logs) can be correlated\nwith each other, regardless of where they are generated. Although not limited to\ntracing, context propagation allows traces to build causal\ninformation about a system across services that are arbitrarily distributed\nacross process and network boundaries.\nTo understand context propagation, you need to understand two separate concepts:\ncontext and propagation.\nContext\nContext is an object that contains the information for the sending and receiving\nservice, or execution unit, to\ncorrelate one signal with another.\nWhen Service A calls Service B, Service A includes a trace ID and a span ID as\npart of the context. Service B uses these values to create a new span that\nbelongs to the same trace, setting the span from Service A as its parent. This\nmakes it possible to track the full flow of a request across service boundaries.\nPropagation\nPropagation is the mechanism that moves context between services and processes.\nIt serializes or deserializes the context object and provides the relevant\ninformation to be propagated from one service to another.\nPropagation is usually handled by instrumentation libraries and is transparent\nto the user. In the event that you need to manually propagate context, you can\nuse the Propagators API.\nOpenTelemetry maintains several official propagators. The default propagator\nuses the headers specified by the\nW3C TraceContext specification.\nExample\nA service called Frontend that provides different HTTP endpoints such as\nPOST /cart/add and GET /checkout/ reaches out to a downstream service\nProduct Catalog via an HTTP endpoint GET /product to receive details on\nproducts that a user wants to add to the cart or that are part of the checkout.\nTo understand activities in the Product Catalog service within the context of\nrequests coming from Frontend, the context (here: Trace ID and Span ID as\n“Parent ID”) is propagated using the traceparent header as it is defined in\nthe W3C TraceContext specification. This means the IDs are embedded in the\nfields of the header:\n<version>-<trace-id>-<parent-id>-<trace-flags>\n\nFor example:\n00-a0892f3577b34da6a3ce929d0e0e4736-f03067aa0ba902b7-01\n\nTraces\nAs mentioned, context propagation allows traces to build causal information\nacross services. In this example, the two calls to the HTTP endpoint\nGET /product of service Product Catalog can be correlated with their\nupstream calls in service Frontend by extracting the remote context from the\ntraceparent header and injecting it into the local context to set the Trace ID\nand Parent ID. With that, it is possible in a backend like\nJaeger to see two requests as spans of one trace.\nLogs\nOpenTelemetry SDKs are able to automatically correlate logs with traces. This\nmeans they can inject context (Trace ID, Span ID) into a log record. This not\nonly enables you to see logs in the context of the trace and span they belong\nto, but it also enables you to see logs that belong together across service or\nexecution unit boundaries.\nMetrics\nIn the case of metrics, context propagation enables you to aggregate\nmeasurements in that context. For example, instead of only looking at the\nresponse time of all the GET /product requests, you can also get metrics for\ncombinations of POST /cart/add > GET /product and\nGET /checkout > GET /product.\nNameCalls Per SecondAverage Response Time\n* > GET /product370300ms\nPOST /cart/add > GET /product330130ms\nGET /checkout > GET /product401703ms\nCustom Context Propagation\nFor most use cases, you will find\ninstrumentation libraries or native library instrumentation\nthat handle the context propagation for you. In some cases no such support is\navailable and you want to create that support for yourself. To do so you need to\nleverage the previously mentioned Propagators API:\nOn the side of the sender, the context is\ninjected into the carrier,\nfor example, into the headers of an HTTP request. In other cases, you need to\nfind a place that can store metadata for your request.\nOn the receiving side, the context is\nextracted from the\ncarrier. Again, in the case of HTTP, this is retrieved from the headers. In\nother cases, you pick the place you chose on the sending side to store the\ncontext.\nNote that it is possible to propagate context in protocols that do not have a\ndedicated field for metadata, but you have to make sure that on the receiving\nside they are extracted and removed before the data is processed, otherwise you\nmay create undefined behavior.\nFor the following languages a step-by-step tutorial exists for custom context\npropagation:\nErlang\nJavaScript\nPHP\nPython\nSecurity best practices\nPropagation involves sending and receiving data across service boundaries, which\ncan have security implications.\nExternal services\nWhen your service interacts with external services (services you do not own or\ntrust), consider the following:\nIncoming context: Be cautious when accepting context from external\nsources. Malicious actors could send forged trace headers to manipulate your\ntracing data or potentially exploit vulnerabilities in context parsing. You\nmight want to ignore or sanitize incoming context from untrusted sources.\nOutgoing context: Be mindful of what you propagate to external services.\nInternal trace IDs, span IDs, or baggage items might reveal sensitive\ninformation about your internal architecture or business logic. You may want\nto configure your propagators to not send context to external or public-facing\nendpoints.\nBaggage\nBaggage allows you to propagate arbitrary key-value\npairs. Since this data is propagated across service boundaries, avoid putting\nsensitive information (like user credentials, API keys, or PII) in baggage, as\nit might be logged or sent to untrusted downstream services.\nSupport in Language SDKs\nFor the individual language-specific implementations of the OpenTelemetry API &\nSDK, you will find details on the support of context propagation in the\nrespective documentation pages:\nC++\n.NET\nErlang\nGo\nJava\nJavaScript\nPHP\nPython\nRuby\nRust\nSwift\n\nHelp wanted\n\nFor languages .NET, Rust, and Swift, the language-specific documentation for\ncontext propagation is missing. If you know any of those languages and are\ninterested to help, learn how you can contribute!\nSpecification\nTo learn more about context propagation, see the\nContext specification.\n\nFeedback\nWas this page helpful?Yes\nNo\nThank you. Your feedback is appreciated!\nPlease let us know how we can improve this page. Your feedback is appreciated!\n\nLast modified August 10, 2026: Fix context propagation example direction (#11254) (89a269b12)",
       "text_extraction": "html-main-v1"
     },
     "https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor": {

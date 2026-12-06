@@ -20,15 +20,29 @@ The repair keeps one beginner page and its design exercise. The learner needs th
 
 This removes the baseline diagram-label and hedge nits along with the affected passages. The time estimate moves from 90–120 to 45–60 minutes for the shorter reading and written exercise. The Cloud Native 101 hub's Module 1.5 time row and aggregate sentence, claims CN018 and CN026, need the coordinating update. The stream lead owns that update. The Ukrainian mirror needs the new English wording and tasks. The Ukrainian lane owns that work.
 
+## Second editorial call
+
+Claude Opus 5.5 reviewed `16c1f225008ac060733f65bceb9b1f90363db7d3` read-only at high effort in native Claude Code, Anthropic family. The call ended at 16:01:49 UTC on 2026-12-06 and returned `NEEDS_CHANGES`. D1–D8 were 4, 4, 4, 4, 3, 4, 4, 4 (31/40). L1–L5 were 4, 5, 4, 3, 4 (20/25). The reply SHA-256 is `6d5b9d008ae7d8bd60b17a841ee051964b01ba29bb8f31d191e858fc254d16c5`. It confirmed all four original outcomes still had teaching and practice.
+
+| Finding | Disposition |
+| --- | --- |
+| ED15-21. The reader has no basis for comparing application replicas with extraction. | The worked example names the spare CPU and parallel-work assumptions. The sample explains when to test portal replicas first and when the cost of a separate service is worth testing. |
+| ED15-22. Rollback does not account for already accepted work. | The pilot keeps its workers and status lookup running while it finishes accepted jobs. New jobs go back to the monolith. The sample and Task 5 hint apply the same check in the reporting case. |
+| ED15-23. The sample gives conclusions without reasons. | The sample explains why editing and search stay together, why an edit waits for confirmation, and why reporting can be acknowledged and remain pending. The worked example introduces the queue while explaining the response the user sees. |
+| ED15-24. The gateway and mesh quiz names the concerns without testing the choice or operating cost. | The prompt requires the pattern for each need and a reasoned cost. The table teaches traffic policy and proxy or certificate troubleshooting before the quiz asks for them. |
+| ED15-25. The transfer card lacks a heading and appears after the sample. | Move it between the hints and success criteria under a descriptive heading and tie it to Task 3. |
+
+The revision restores the complexity marker, explains tracing by shared trace ID, clarifies the report worker's credential and the Deployment example, connects image previews to importer load in the opening, and gives the liveness check a report-specific observation for the learner's test plan.
+
 ## Exercise disposition
 
 Static `lab_proof.py inventory` on both revisions reported zero fenced blocks in the exercise. The baseline's inline `kubectl get pods -A` had no required observation or task that used its output. It could also use whatever Kubernetes context the learner had selected. The repaired exercise asks for a written design, with no cluster, commands, account or cleanup. Its five observable checks cover the release boundary, extraction argument, user-facing status, Kubernetes mapping and rollback. This is the evidence for the lead's later lab execution disposition. It needs no proof JSON or harness README entry.
 
 ## Repaired bindings
 
-The repaired page has 239 lines and 3,057 words. Its Git blob is `6ddc55c2b562e6836252e7e4195cb6653ed318be` and its SHA-256 is `11cdfc97161a60ad9a80fb1dec6348ce39dd07c3672184d19403a2d5ad0eeb1d`. The seed matches the page commit `056ad3be0bd91d871cb3d47d90cdd9c320330cfc`.
+The repaired page has 244 lines and 3,294 words. Its Git blob is `883083d07bc2a04d7e2e18bcfce9beee75a5aeb4` and its SHA-256 is `81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388`. The seed matches the page commit `d507fd93d77b043f376e29e4aa7c5a70c7ead7c5`.
 
-The canonical seed SHA-256 is `317f716f7e77a92ad1792c7686a1053758a34e32699c6425c97f8f843604a629`. The source builder matches the main blob `3fe45b1ff8c2e156003c27f5cef0b8050e742184`. Its `seed` and `packet` commands both exited 0 with 84 claim proposals and 24 source snapshots, including 21 HTTPS captures and three Git objects. The scratch packet SHA-256 is `20e0fca825f0ed7beb04a72f865a612501e2ce2d8d413d3107003e99776a94ee`. The fresh source round is planned as seven batches of 12 claims. The round runner owns the independent judgments and the Batch 1 omission census.
+The canonical seed SHA-256 is `1b12f63e66cd7ed4f66d2b94fb2da2495e39986fde786ec4407e82db4bbfa9ee`. The source builder matches the main blob `3fe45b1ff8c2e156003c27f5cef0b8050e742184`. Its `seed` and `packet` commands both exited 0 with 86 claim proposals and 25 source snapshots, including 22 HTTPS captures and three Git objects. The scratch packet SHA-256 is `05aff8f1eb9f254ce59323d632cbe70e034ec9e8c8a2229cf32e72842abc8c98`. The fresh source round is planned as seven batches of 12 claims and one batch of two claims. The round runner owns the independent judgments and the Batch 1 omission census.
 
 ### Candidate literals
 
@@ -41,10 +55,10 @@ The canonical seed SHA-256 is `317f716f7e77a92ad1792c7686a1053758a34e32699c6425c
 | Page lines | Links | Captured or committed candidates |
 | --- | ---: | --- |
 | 12 | 1 | Module 1.3's title and route in its current main Git object |
-| 217–224 | 8 | Microsoft, AWS and Istio's architecture material |
-| 225–231, 235 | 8 | Upstream Kubernetes documentation |
-| 232–234 | 3 | Microsoft queue guidance, Amazon retry guidance and Istio security documentation |
-| 239 | 1 | Your First Cluster's title and route in its current main Git object |
+| 221–228 | 8 | Microsoft, AWS and Istio's architecture material |
+| 229–235, 239 | 8 | Upstream Kubernetes documentation |
+| 236–238, 240 | 4 | Microsoft queue guidance, Amazon retry guidance, Istio security and OpenTelemetry context propagation |
+| 244 | 1 | Your First Cluster's title and route in its current main Git object |
 
 The packet has zero literal gaps, zero link gaps and zero waivers. The original Kubernetes Secrets capture had a Docker credential detector finding in example text. The seed uses Kubernetes' Secrets good-practices page, which supports the same narrow mechanism and passed the pinned scanner.
 
