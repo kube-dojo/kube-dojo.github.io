@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
-  "page_sha256": "aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2",
+  "page_sha256": "f1b18efd397d9732dd773c6e67c4756419b7f981fd66a6701d55b3de46e0498e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Task 1: Refresh the Package Catalog",
-      "line": 476,
+      "line": 470,
       "lang": "bash",
-      "sha256": "fe1deab9a1a8d1a1cc3d4da9660de8abbe98790511d434e078843faa377c96a2",
+      "sha256": "0d320c95c0d4c280ab5d0859ba1524e9bd83830934a90eaee035e9bd14e33350",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -21,7 +21,7 @@
     {
       "n": 2,
       "heading": "Task 1: Refresh the Package Catalog",
-      "line": 482,
+      "line": 476,
       "lang": "bash",
       "sha256": "14afd7eaba8b396ec56852d79318ece8fb8596993e9a2ffe2f72b56d91b27a62",
       "run": "skip",
@@ -30,7 +30,7 @@
     {
       "n": 3,
       "heading": "Task 2: Install and Run `htop`",
-      "line": 496,
+      "line": 490,
       "lang": "bash",
       "sha256": "955c306b1db07a7fb275a713f730fc3730ed29dbb6fdc593bbb819d05eb9d9e0",
       "statements": 1,
@@ -49,12 +49,33 @@
     {
       "n": 4,
       "heading": "Task 2: Install and Run `htop`",
+      "line": 496,
+      "lang": "bash",
+      "sha256": "d87aa71d4fe6cf8fdf7a8da4d6505a87db10c4da6de083512dd82b9edd95f9a9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "NOTE: This is only a simulation!",
+        "Inst htop"
+      ],
+      "verify": [
+        "test \"$(dpkg-query -W -f='${db:Status-Status}' htop 2>/dev/null)\" != installed"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Install and Run `htop`",
       "line": 502,
       "lang": "bash",
       "sha256": "4c355bb3be1eca461e096d2d844ff5e5ea9250f0a64180fe357d70dc91c18280",
       "statements": 1,
       "run": "required",
       "expect_output": [
+        "The following NEW packages will be installed:",
+        "newly installed",
+        "to remove",
+        "upgraded, ",
+        "of additional disk space will be used",
         "Unpacking htop",
         "Setting up htop"
       ],
@@ -63,7 +84,7 @@
       ]
     },
     {
-      "n": 5,
+      "n": 6,
       "heading": "Task 2: Install and Run `htop`",
       "line": 508,
       "lang": "bash",
@@ -72,16 +93,16 @@
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
-      "n": 6,
+      "n": 7,
       "heading": "Task 2: Install and Run `htop`",
       "line": 514,
       "lang": "bash",
       "sha256": "436241c8cae625d734e5913f75dc97a3c673745c38dfdfbf08c30d8de9868c75",
       "run": "skip",
-      "reason": "Interactive full-screen program that the learner quits with q; the harness closes stdin and has no terminal. Block 12 runs htop --version to prove the installed executable starts."
+      "reason": "Interactive full-screen program that the learner quits with q; the harness closes stdin and has no terminal. Block 13 runs htop --version to prove the installed executable starts."
     },
     {
-      "n": 7,
+      "n": 8,
       "heading": "Task 3: Install and Use `tree`",
       "line": 528,
       "lang": "bash",
@@ -97,7 +118,7 @@
       ]
     },
     {
-      "n": 8,
+      "n": 9,
       "heading": "Task 3: Install and Use `tree`",
       "line": 534,
       "lang": "bash",
@@ -106,7 +127,7 @@
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
-      "n": 9,
+      "n": 10,
       "heading": "Task 3: Install and Use `tree`",
       "line": 540,
       "lang": "bash",
@@ -126,7 +147,7 @@
       ]
     },
     {
-      "n": 10,
+      "n": 11,
       "heading": "Task 3: Install and Use `tree`",
       "line": 550,
       "lang": "bash",
@@ -144,7 +165,7 @@
       ]
     },
     {
-      "n": 11,
+      "n": 12,
       "heading": "Task 3: Install and Use `tree`",
       "line": 556,
       "lang": "bash",
@@ -161,7 +182,7 @@
       ]
     },
     {
-      "n": 12,
+      "n": 13,
       "heading": "Task 4: Search, List, and Check Versions",
       "line": 584,
       "lang": "bash",
@@ -169,7 +190,7 @@
       "statements": 3,
       "run": "required",
       "expect_output": [
-        "does not have a stable CLI interface",
+        "WARNING: apt does not have a stable CLI interface. Use with caution in scripts.",
         "[installed",
         "htop 3."
       ],
@@ -179,7 +200,7 @@
       ]
     },
     {
-      "n": 13,
+      "n": 14,
       "heading": "Task 4: Search, List, and Check Versions",
       "line": 592,
       "lang": "bash",
@@ -188,7 +209,7 @@
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
-      "n": 14,
+      "n": 15,
       "heading": "Task 5: Inspect Dependencies",
       "line": 620,
       "lang": "bash",
@@ -213,7 +234,7 @@
       ]
     },
     {
-      "n": 15,
+      "n": 16,
       "heading": "Task 5: Inspect Dependencies",
       "line": 628,
       "lang": "bash",
@@ -222,7 +243,7 @@
       "reason": "macOS Homebrew path: the hosted runner is Ubuntu 24.04, and the page gives this block as the macOS alternative to the Ubuntu/Debian block beside it."
     },
     {
-      "n": 16,
+      "n": 17,
       "heading": "Task 6: Package Diagnostics (Unguided)",
       "line": 647,
       "lang": "text",
@@ -231,7 +252,7 @@
       "reason": "Synthetic transcript A for the Task 6 diagnosis; text to read, not a command."
     },
     {
-      "n": 17,
+      "n": 18,
       "heading": "Task 6: Package Diagnostics (Unguided)",
       "line": 658,
       "lang": "text",
@@ -240,7 +261,7 @@
       "reason": "Synthetic transcript B for the Task 6 diagnosis; text to read, not a command."
     },
     {
-      "n": 18,
+      "n": 19,
       "heading": "Task 6: Package Diagnostics (Unguided)",
       "line": 674,
       "lang": "text",
@@ -249,7 +270,7 @@
       "reason": "Synthetic transcript C for the Task 6 diagnosis; text to read, not a command."
     },
     {
-      "n": 19,
+      "n": 20,
       "heading": "Cleanup",
       "line": 715,
       "lang": "bash",
