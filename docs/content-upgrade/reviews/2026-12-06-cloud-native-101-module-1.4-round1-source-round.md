@@ -33,13 +33,13 @@ The combined verdict SHA-256 is `cbe5d595d95005b914ef74c38630a8166b0f86dd5ebb90a
 
 ## Rulings on the self-cited claims
 
-The repair's review of record asked this round to rule explicitly on CN14-002 and CN14-013 (F-CN14-01). Each cites only the lesson's own blob, and batch 1's prompt asked for a direct ruling on each.
+The repair's review of record asked this round to rule explicitly on CN14-002 and CN14-013 (F-CN14-01). Each claim cites only the lesson's own blob. Every batch prompt carried the same general rule. A page that cites itself supports only claims about its own structure, links, titles or text, and never an external technical fact. CN14-002 was in batch 1. That prompt also had a paragraph that named both claims and asked what the page blob can and cannot establish. CN14-013 was in batch 2. Its prompt did not have that paragraph, because the paragraph was added only to batch 1. The CN14-013 ruling therefore applies the general rule. A later round can request a separate ruling on CN14-013 if the lead requires one.
 
-- CN14-002, lesson lines 8–10: `UNSUPPORTED`.
+- CN14-002, lesson lines 8–10, batch 1: `UNSUPPORTED`.
 
   > The only candidate source is this page's own blob. Under rule 3, the page blob can establish only that the page displays the `[MEDIUM]` and `45–60 minutes` labels and contains a platform design exercise (lines 136-182). It cannot attest that 45-60 minutes is a substantiated completion-time estimate or that `[MEDIUM]` conforms to an external or curriculum difficulty rubric.
 
-- CN14-013, lesson line 44: `SUPPORTED`.
+- CN14-013, lesson line 44, batch 2: `SUPPORTED`.
 
   > Internal editorial snapshot-date label and reader caveat scoping this page's own Project snapshot table and linked CNCF project pages, present verbatim in the committed page blob.
 
