@@ -1,6 +1,6 @@
 # What Is the Cloud fix round 1: exhaustive census appendix
 
-Generated from the round 1 page (blob `74925f76d4986ee73cb31db9ad47f98a278f53ff`), the repaired page, the round 1 seed, the repaired seed and the fix-round packet lineage. Prose units are table cells, or sentences of other lines, outside the frontmatter and code fences. A unit is `claimed` when a claim's text on that line contains it, and `partly claimed` when a claim contains its start or end. The [repair record](2026-12-06-zero-to-terminal-module-0.10-fix1-source-repair.md) gives the dispositions.
+Generated from the round 1 page (blob `74925f76d4986ee73cb31db9ad47f98a278f53ff`), the repaired page, the round 1 seed, the repaired seed and the fix-round packet lineage. Prose units are table cells, or sentences of other lines, outside the frontmatter and code fences. A unit is `claimed` when a claim's text on that line contains it, and `partly claimed` when a claim's text contains its start or end or sits inside it. For a partly claimed unit, `uncovered` shows the unit's text outside every covering claim, with `[claimed]` marking the covered parts. The [repair record](2026-12-06-zero-to-terminal-module-0.10-fix1-source-repair.md) gives the dispositions.
 
 ## A. Claims
 
@@ -112,7 +112,7 @@ Each line gives the round 1 line, `kept` (the repaired page contains the unit ve
 18	kept	unclaimed	After this module, you will be able to make practical infrastructure comparisons instead of treating "cloud" as a buzzword:
 20	kept	unclaimed	- **Explain** public cloud computing as rented compute, storage, and networking capacity, and how private and hybrid clouds differ, rather than treating the cloud as a vague place where data goes.
 21	kept	unclaimed	- **Compare** cloud computing with on-premises infrastructure and evaluate which tradeoffs matter for a new workload.
-22	kept	partly claimed Z10-005	- **Map** compute, storage, networking, and database services back to the computer parts you already learned in Module 0.1.
+22	kept	partly claimed Z10-005; uncovered: - [claimed]	- **Map** compute, storage, networking, and database services back to the computer parts you already learned in Module 0.1.
 23	kept	unclaimed	- **Diagnose** why Kubernetes is useful when an application must run across many cloud servers instead of one hand-managed machine.
 25	kept	unclaimed	## Why This Module Matters
 27	kept	unclaimed	Hypothetical scenario: your small team has a demo on Friday, and the app needs a server, a place for uploaded files, a public URL, and a database before the customer can try it.
@@ -338,7 +338,7 @@ Each line gives the round 1 line, `kept` (the repaired page contains the unit ve
 260	kept	unclaimed	A useful beginner habit is to ask what should happen when nobody is using a resource.
 260	kept	unclaimed	A production database may need to stay available, but a practice VM, temporary load test, preview environment, or throwaway storage bucket probably does not.
 260	kept	unclaimed	Cloud platforms make it easy to create those resources, so the cleanup rule must be designed before the environment exists.
-260	kept	partly claimed Z10-051	This habit will matter later when Kubernetes creates resources indirectly: deleting an application's storage claim can delete the underlying disk or retain it, depending on the volume's reclaim policy.
+260	kept	partly claimed Z10-051; uncovered: This habit will matter later when Kubernetes creates resources indirectly: [claimed]	This habit will matter later when Kubernetes creates resources indirectly: deleting an application's storage claim can delete the underlying disk or retain it, depending on the volume's reclaim policy.
 262	kept	unclaimed	Pause and predict: your new app gets ten times more traffic on weekends than on weekdays.
 262	kept	unclaimed	Which resource would you consider scaling up for the weekend, and what signal would tell you it is safe to scale back down?
 262	kept	unclaimed	Commit to an answer in your own words before opening the reveal.
@@ -617,7 +617,7 @@ Each line gives the repaired-page line, the coverage in the repaired seed, and t
 343	unclaimed	Weigh the deployment model for each workload instead of choosing cloud by default.
 343	claimed Z10-063	Google Cloud's overview says private clouds hosted in an organization's own data centers, commonly known as on-premises, provide greater control, security, and management of data.
 343	claimed Z10-063	AWS's overview says on-premises deployment doesn't provide many of the benefits of cloud computing but is sometimes sought for its ability to provide dedicated resources.
-372	partly claimed Z10-091	Pay-as-you-go sounds inexpensive, but running instances and retained resources such as disks can continue to incur charges
+372	partly claimed Z10-091; uncovered: Pay-as-you-go sounds inexpensive, but [claimed]	Pay-as-you-go sounds inexpensive, but running instances and retained resources such as disks can continue to incur charges
 374	claimed Z10-070	A provider's catalog can be large, as the AWS count in the provider snapshot shows
 414	unclaimed	I would also ask whether a steady or specialized workload would fit better on owned infrastructure once the full cost is compared, and who will own security, backups, and costs after the move.
 435	claimed Z10-078	`test ! -e cloud-notes.txt` succeeds only when the name `cloud-notes.txt` does not lead to an existing file; for a symbolic link, `-e` checks the file the link points to.
