@@ -1,0 +1,155 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md",
+  "page_sha256": "abd9237a7602c5cb81ec61e5f98fe4786a1c969fb2d324822585bed66513f738",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 720,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 151,
+      "lang": "bash",
+      "sha256": "d7a37e57457da9f18abe5250c78d6509604411db380d4452321e79b5b41dbca6",
+      "statements": 10,
+      "run": "required",
+      "preconditions": [
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cn101-' <<<\"$clusters\""
+      ],
+      "expect_output": [
+        "Lab cluster: cn101-",
+        "Lab kubeconfig:",
+        "Client Version:",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $LAB_CREATED == yes && -f $LAB_KUBECONFIG ]]",
+        "[[ $(labctl config current-context) == \"kind-$LAB_CLUSTER\" ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Read the cluster",
+      "line": 171,
+      "lang": "bash",
+      "sha256": "9c32a41502e80ca276a32cb838ee9176072770d7e39112e5950a749d3353e345",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Ready",
+        "kube-apiserver-cn101-",
+        "default",
+        "kube-system"
+      ],
+      "verify": [
+        "[[ $(labctl get node \"$LAB_CLUSTER-control-plane\" -o 'jsonpath={.status.conditions[?(@.type==\"Ready\")].status}') == True ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2. Create and delete a standalone Pod",
+      "line": 188,
+      "lang": "bash",
+      "sha256": "fe842827ea983f293d4328fdf0f27cd58437b5ecfa1bd0f8d0e217471fa4c188",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "existing=$(labctl get pod hello --ignore-not-found -o name) && [[ -z $existing ]]"
+      ],
+      "expect_output": [
+        "pod/hello created",
+        "pod/hello condition met",
+        "Node:",
+        "State:",
+        "Running",
+        "Events:"
+      ],
+      "verify": [
+        "[[ $(labctl get pod hello -o jsonpath='{.spec.nodeName}') == \"$LAB_CLUSTER-control-plane\" ]]",
+        "owners=$(labctl get pod hello -o jsonpath='{.metadata.ownerReferences}') && [[ -z $owners ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2. Create and delete a standalone Pod",
+      "line": 212,
+      "lang": "bash",
+      "sha256": "f3648e684f2bfb52b7deb046af4f3542f4c3c2453bc1e2f09450957eb2fe0587",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "pod \"hello\" deleted"
+      ],
+      "verify": [
+        "existing=$(labctl get pod hello --ignore-not-found -o name) && [[ -z $existing ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3. Delete a Pod managed by a Deployment",
+      "line": 223,
+      "lang": "bash",
+      "sha256": "ec18b1680f6462c6d5a64436259d9833a93cbb594a70247e6cb6f8bac5c44d14",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "existing=$(labctl get pods -l app=web -o name) && [[ -z $existing ]]",
+        "existing=$(labctl get deployment web --ignore-not-found -o name) && [[ -z $existing ]]",
+        "existing=$(labctl get pod hello --ignore-not-found -o name) && [[ -z $existing ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/web created",
+        "successfully rolled out",
+        "Before deletion: pod/web-"
+      ],
+      "verify": [
+        "[[ $FIRST_POD =~ ^pod/web-[a-z0-9-]+$ && $(labctl get deployment web -o jsonpath='{.spec.replicas}') == 1 ]]",
+        "[[ $(labctl get \"$FIRST_POD\" -o jsonpath='{.metadata.ownerReferences[0].kind}') == ReplicaSet ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3. Delete a Pod managed by a Deployment",
+      "line": 232,
+      "lang": "bash",
+      "sha256": "d6f0118fa9ca5ecbe1e2dd82c804200596329b13932b2cd46f72c89728149c06",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "condition met"
+      ],
+      "verify": [
+        "replacement=$(labctl get pods -l app=web -o name) && [[ $replacement =~ ^pod/web-[a-z0-9-]+$ && $replacement != \"$FIRST_POD\" ]]",
+        "existing=$(labctl get \"$FIRST_POD\" --ignore-not-found -o name) && [[ -z $existing ]]",
+        "replacement=$(labctl get pods -l app=web -o name) && [[ $(labctl get \"$replacement\" -o 'jsonpath={.status.conditions[?(@.type==\"Ready\")].status}') == True ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Cleanup",
+      "line": 244,
+      "lang": "bash",
+      "sha256": "25ae6d6231ea9526bf19107530b92f889aa68034383e81142e4358a2bbe7991b",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -Fxq -- \"$LAB_CLUSTER\" <<<\"$clusters\""
+      ],
+      "verify": [
+        "[[ ! -e $LAB_DIR && ! -e $LAB_KUBECONFIG ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Cleanup",
+      "line": 265,
+      "lang": "bash",
+      "sha256": "fe43636f3dc0b4420cbd5fd9214b40f778aea4b98bfa6ab12c464e6e36f281dc",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq -- \"$LAB_CLUSTER\" <<<\"$clusters\""
+      ]
+    }
+  ]
+}
