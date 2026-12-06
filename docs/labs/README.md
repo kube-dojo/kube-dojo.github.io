@@ -11,6 +11,7 @@ when a pull request or a push to `main` changes the workflow or
   The shared harness has proved these labs:
   - CKA 2.1, Pods (`proofs/cka-2.1-pods.json`)
   - CKA 2.2, Deployments (`proofs/cka-2.2-deployments.json`)
+  - Cloud Native 101 1.1, What Are Containers? (`proofs/cn101-1.1-what-are-containers.json`)
   - Zero to Terminal 0.2, What Is a Terminal? (`proofs/ztt-0.2-what-is-a-terminal.json`)
   - Zero to Terminal 0.3, First Terminal Commands (`proofs/ztt-0.3-first-commands.json`)
   - Zero to Terminal 0.4, Files and Directories (`proofs/ztt-0.4-files-and-directories.json`)
