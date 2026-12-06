@@ -88,7 +88,7 @@ const units: readonly DailyUnit[] = [
     workedExample: {
       title: 'Save the body and compare the two files',
       language: 'bash',
-      code: "curl -sS -o served.html -w '%{http_code}\\n' http://127.0.0.1:8080/index.html\ncmp index.html served.html",
+      code: "curl --noproxy 127.0.0.1 --max-time 5 -sS -o served.html -w '%{http_code}\\n' http://127.0.0.1:8080/index.html\ncmp index.html served.html",
       takeaway:
         'Run this from the lab directory with your local site running. Expect 200 from curl and no output from cmp when the files match.',
     },
