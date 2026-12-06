@@ -249,11 +249,11 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 The output shows the key size, the `SHA256:` fingerprint, a comment, and the key type, such as `256 SHA256:AbCdEf123456... root@server (ED25519)` (synthetic). Compare it with the fingerprint the prompt displays for the same key type. Amazon's EC2 guide states the rule for this comparison: if the fingerprints don't match, someone might be attempting a man-in-the-middle attack; if they match, you can confidently connect.
 
-Each line of a `known_hosts` file holds one host key. The `sshd` manual describes the format: the fields are separated by spaces, and they are an optional marker, the host names, the key type, the base64-encoded key and an optional comment. The key type and the key are taken directly from the server's public host key, for example from its public host key file. A line with no marker therefore has the form `<host names> <key type> <base64-encoded key>`, with an optional comment after them.
+Each line of a `known_hosts` file holds one key. The `sshd` manual describes the format: the fields are separated by spaces, and they are an optional marker (described below), the host names, the key type, the base64-encoded key and an optional comment. The key type and the key are taken directly from the server's public host key, for example from its public host key file. A line with no marker therefore has the form `<host names> <key type> <base64-encoded key>`, with an optional comment after them.
 
-The host name on the line is normally the name you gave `ssh`. For a server on a non-default port, write that name in the bracketed form with the port, as in `[localhost]:2222`. Settings in your SSH client's configuration can make `ssh` look up and save a host key under a different name, such as an alias; the line then holds that name. If you are not sure which name your client uses, ask the administrator.
+The host name on the line is the name you gave `ssh`; for a server on a non-default port, write that name in the bracketed form with the port, as in `[localhost]:2222`. Your SSH client's configuration can instead make `ssh` look up and save the key under a different name, such as an alias; the line then holds that name. If you are not sure which name your client uses, ask the administrator.
 
-A marker, if present, is `@cert-authority` or `@revoked`. A `@cert-authority` line holds the key of a certification authority (CA). A server can present a host certificate, a key that a CA has signed, and the client accepts it when a matching `@cert-authority` line holds the key of the CA that signed it. A `@revoked` line holds a key that must never be accepted.
+A marker, if present, is `@cert-authority` or `@revoked`. A `@cert-authority` line holds the key of a certification authority (CA). A server can present a host certificate, its public key and identity information signed by a CA, and the client can accept that certificate when a matching `@cert-authority` line holds the key of the CA that signed it. A `@revoked` line holds a key that must never be accepted.
 
 `ssh-keygen -R` followed by a host name removes that name's ordinary host-key lines, those without a marker, from a `known_hosts` file and keeps its `@cert-authority` and `@revoked` lines. Give it the name as the file stores it: `'[localhost]:2222'` for the lab server's key stored under the name you gave `ssh`, or the alias for a key stored under an alias. Removing a line does not verify a replacement key, so this module does not use `-R` when a host key changes; follow the steps in [If the Host Key Changes](#if-the-host-key-changes) below.
 
@@ -280,9 +280,9 @@ When the host key a server presents differs from the one recorded for it, `ssh` 
 
 **If you cannot confirm all three conditions, contact the administrator before you connect.**
 
-- **A new connection.** The next connection must make its own handshake, in which the client checks the server's host key. A session that shares an already open connection, through the client's connection-sharing option `ControlMaster`, reuses that connection instead of starting a new one.
-- **Only the verified key.** That handshake must be able to accept the server only with the key you recorded. Recording one key does not remove the others: a matching line in any of the four known-hosts files, or a matching `@cert-authority` line, can still be accepted.
-- **Revocations still apply.** Every key your client refuses stays refused, such as a key on a `@revoked` line or in the file named by the client's `RevokedHostKeys` option, a client setting separate from the server's `RevokedKeys`.
+- **A new connection.** The next connection must make its own handshake, in which the client checks the server's host key. A session that shares an already open connection, through the client's connection-sharing option `ControlMaster`, tries to reuse that connection instead of starting a new one.
+- **Only the verified key.** That handshake must be able to accept the server only with the key you recorded. Recording one key does not remove the others: the client accepts the server if any matching line in the four known-hosts files has the proper key, and a matching `@cert-authority` line counts when the server presents a host certificate.
+- **Revocations still apply.** Every revocation your client applies still applies, such as a key on a `@revoked` line, which is never accepted, or a key in the file named by the client's `RevokedHostKeys` option, which is refused for host authentication. That option is a client setting, separate from the server's `RevokedKeys`.
 
 ## The Lifecycle of a Remote Session
 
@@ -458,7 +458,7 @@ With manual SSH you log in to each server and type the commands on each one. An 
 <details>
 <summary>Question 7: While connecting to a production host, SSH warns that the host key changed. What is the careful response?</summary>
 
-Stop: the warning names two possibilities, a man-in-the-middle attack or a changed host key, and does not say which. Follow [If the Host Key Changes](#if-the-host-key-changes): verify the fingerprint out of band and, if it matches, confirm the administrator's copy of the public host key with `ssh-keygen -lf` and record it as a line with no marker. Before you connect again, confirm that the connection is new, that only the recorded key can be accepted and that revocations still apply. If you cannot confirm all three, contact the administrator before you connect; removing the old line and connecting again verifies nothing.
+Stop: the warning names two possibilities, a man-in-the-middle attack or a changed host key, and does not say which. Follow [If the Host Key Changes](#if-the-host-key-changes): verify the fingerprint out of band and, if it matches, confirm the administrator's copy of the public host key with `ssh-keygen -lf` and record it as a line with no marker. Before you connect again, confirm that the connection is new, that only the recorded key can be accepted and that revocations still apply. If you cannot confirm all three, contact the administrator before you connect; removing the old line and connecting again does not verify the new key.
 
 </details>
 
@@ -679,7 +679,7 @@ Ask how you could obtain the expected fingerprint without trusting this connecti
 The client compares the host key the server presents with the key recorded in `~/.ssh/known_hosts`. In this synthetic example the keys differ, so host key verification fails. The warning does not establish why the key changed.
 
 **Hazard of immediate removal:**
-`known_hosts` holds the stored key that `ssh` compares with the presented one, and `ssh-keygen -R` removes the host's ordinary host-key lines, those without a marker, from that file. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.
+`known_hosts` holds the stored key that `ssh` compares with the presented one, and the forum's `ssh-keygen -R` command removes that stored key. RFC 4251 notes that a connection whose host key is not checked becomes vulnerable to active man-in-the-middle attacks.
 
 **Benign causes and attack scenarios:**
 The warning names both and does not choose between them: someone could be eavesdropping (a man-in-the-middle attack), or a host key has just been changed. RFC 4251 encourages users to understand the importance of verifying the association between the server's host key and its host name before any session is initiated.
