@@ -16,7 +16,7 @@ sidebar:
 ## What You'll Be Able to Do
 
 - Build an image from a Dockerfile and explain how build inputs, instruction order, and the base image affect it.
-- Run a named container with a published port and a runtime setting. Keep a file across container replacement with a named volume.
+- Run a named container with a published port and a runtime setting. Keep a file across container replacement with a Docker volume.
 - Diagnose an exited container with logs and inspection. Use process and file checks once the replacement is running.
 - Check which user the application runs as and explain how to choose a compatible base image.
 - Run cooperating services with Compose and identify when a problem calls for a cluster orchestrator.
@@ -89,12 +89,12 @@ The `docker` client sends requests to a Docker daemon. A Docker context tells th
 
 `docker run` creates and starts a container. You can also use `docker create` and `docker start` as separate commands. Creating first gives you the new container ID before it starts. Keep that ID for inspection and cleanup. Use a named container to make it easier to recognize in a listing.
 
-When the container starts, follow the request. With `-p 127.0.0.1:18082:8000`, the client on your machine contacts host port 18082. Docker forwards to port 8000 in the container. The app must listen where the connection arrives.
+When the container starts, follow the request. With `-p 127.0.0.1:18082:8000`, the client on your machine contacts host port 18082. Docker forwards to port 8000 in the container. The app must listen on that container port.
 
 **Pause and predict:** A teammate maps `-p 127.0.0.1:18090:8000`. The app still listens on 8000, and a request to host port 18082 fails. Which observation would you check before changing the app?
 
 <details>
-<summary>Check the published endpoint</summary>
+<summary>Compare your diagnosis</summary>
 
 Use `docker port` to see which host port was published for 8000/tcp. In this case the host request belongs on port 18090. The app already listens on the mapped container port.
 
@@ -111,7 +111,7 @@ Use `docker port` to see which host port was published for 8000/tcp. In this cas
 
 Read state and logs before changing the container. An exited container can still appear in `docker ps -a`. You can inspect it and read its logs, but `docker exec` needs a running container.
 
-A file written to the container's writable layer disappears when you remove that container. A Docker volume has a separate lifecycle. Mount the same volume into a replacement container to read the files it holds. The app writes to the mount path inside the container. A bind mount instead connects a path from the Docker host.
+A file written to the container's writable layer disappears when you remove that container. A Docker volume has a separate lifecycle. Mount the same volume into a replacement container to read the files it holds. The mount path is where the volume appears inside the container. A bind mount instead connects a path from the Docker host.
 
 ## Choosing between Docker, Compose, and Kubernetes
 
@@ -121,7 +121,7 @@ Use the Docker CLI when you're investigating one container. When a local app has
 | --- | --- |
 | What state or settings one container got at startup | Docker CLI. Inspect that container directly. |
 | Whether a local client can reach another service by name | Compose. Run the services on the project network. |
-| How to give clients a stable address for a replicated service in a cluster | Kubernetes. Deployments manage Pods and Services give clients a stable endpoint. |
+| How to run replicas on a pool of machines and recover from a machine failure | Kubernetes. A Deployment declares the desired number of replicas. Kubernetes can replace lost Pods on available machines, and a Service gives clients a stable endpoint. |
 
 | What the app needs | In the Compose exercise | In Kubernetes |
 | --- | --- | --- |
@@ -132,9 +132,9 @@ Use the Docker CLI when you're investigating one container. When a local app has
 ## Quiz
 
 <details>
-<summary>1. A page edit makes your team's image rebuild reinstall all its dependencies. What change would you ask for in the Dockerfile?</summary>
+<summary>1. Your Dockerfile copies a dependency file and installs from it before copying the app. A teammate updates the dependency file and leaves the app alone. Should Docker reuse the old installation step on the next build? Why?</summary>
 
-Copy the dependency files and install from them first. Copy the application source afterward so a source edit can reuse the cached installation.
+The changed dependency file invalidates its copy step. Docker then runs the installation again, even though the app code is unchanged.
 
 </details>
 
@@ -160,16 +160,16 @@ Check whether the process user can write to the report directory. Adjust access 
 </details>
 
 <details>
-<summary>5. Two base images run your Python app on your laptop. One is smaller but fails a dependency test on your target platform. Which one would you use and what would you verify?</summary>
+<summary>5. A teammate wants to switch the app to a smaller base image. What would you compare before changing the Dockerfile used for releases?</summary>
 
-Choose the compatible base and compare the finished image sizes after installing the app's dependencies. A smaller download has little value if the resulting image cannot run the app.
+Build both images with the same app and test its dependencies where the service will run. Compare the sizes of the finished images that pass. Keep the compatible base if the smaller candidate fails a required test.
 
 </details>
 
 <details>
-<summary>6. A later version of the demo needs replicas on a cluster. Clients should connect on port 80, but the app still listens on port 8000. What carries the image setting, and where do the two port numbers go?</summary>
+<summary>6. The team has several machines and wants three copies of the app, with replacements when a machine goes offline. Clients should connect on port 80, and the app listens on 8000. Which tool fits? Where do the image setting and the two ports go?</summary>
 
-Put the image in the Deployment's Pod template. Set the Service's `port` to 80 and its `targetPort` to 8000. Clients use the Service's port, and the Service routes connections to port 8000 on the selected Pods.
+Use Kubernetes to manage the workload across machines. In the Deployment, set the desired replica count to three and put the image in its Pod template. For clients in the cluster, set the Service's `port` to 80 and its `targetPort` to 8000. The Service routes connections to port 8000 on the selected Pods.
 
 </details>
 
@@ -195,7 +195,7 @@ In the context details, look at Endpoints → docker → Host. A Unix socket add
 
 ### Level 1. Build the image, start the app, and verify a request
 
-Build the app image, start it with a greeting, and make one request from the host. Point to the Dockerfile line that sets the process user and predict which port the app needs to listen on. Then check the process and port mapping.
+Build the app image, start it with a greeting, and make one request from the host. Point to the Dockerfile line that sets the process user and predict which user ID the check will print. Then inspect the process and port mapping.
 
 <details>
 <summary>Build and check the greeting app</summary>
@@ -284,7 +284,7 @@ docker --context "$dojo_context" rm "${dojo_web:?Missing container ID}"
 Edit the app without changing its helper. Before opening the worked example, predict which copy Docker can reuse. Build under a second tag so the rest of the exercise can still use the original image.
 
 <details>
-<summary>Check a cache hit on an unchanged file</summary>
+<summary>Walk through the rebuild</summary>
 
 Change the greeting passed to the helper. Build with plain progress output, which puts the build steps in the log. If the build stops, open `rebuild.log` to read the error.
 
@@ -340,7 +340,7 @@ docker --context "$dojo_context" inspect --format '{{.State.Status}}' "$dojo_fai
 docker --context "$dojo_context" logs "$dojo_failed"
 ```
 
-Look for exit code `1`, state `exited`, and the message `Set DOJO_GREETING`. That message comes from the app. Keep the same image and change the replacement's environment.
+Look for exit code `1` from `docker wait`, state `exited` from `docker inspect`, and the message `Set DOJO_GREETING` in the logs. That message comes from the app. Keep the same image and change the replacement's environment.
 
 ```bash
 docker --context "$dojo_context" rm "${dojo_failed:?Missing container ID}"
@@ -380,7 +380,7 @@ docker --context "$dojo_context" run --rm \
   "$dojo_base" cat /data/marker
 ```
 
-Expect the second container to print `retained`. The first run's `--rm` removed its container on exit. The same volume holds the marker for the second run. After reading the marker, remove the exercise volume using your recorded name.
+Expect the second container to print `retained`. The first run's `--rm` removed its container on exit. The volume survives because the mount specified it by name. After reading the marker, remove the exercise volume using your recorded name.
 
 ```bash
 docker --context "$dojo_context" volume rm "${dojo_volume:?Missing volume name}"
