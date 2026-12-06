@@ -19,7 +19,7 @@ The seed cites three committed Git objects: the lesson itself, the lab proof `sc
 
 ## Independent source verification
 
-The one batch used attested Gemini 4 Neon High (Google family) on AGY at high effort, pinned to the unpushed packet commit `167cb08c81de171c6d5c57d1fc96b5de6d74a9bb`. The dispatcher resolved the model from the AGY stream. That is the same verifier identity as the earlier rounds of this lesson. The reply was checked for packet binding, claim coverage, candidate sources, snapshot digests and literal quotes before merging. The 52 carried judgments, all by the earlier Google verifier, remain supported. CN11-022 changed its candidate sources, so its claim digest changed: the new `SUPPORTED` judgment is not a verdict flip. The round needed no adjudication.
+The one batch used attested Gemini 4 Neon High (Google family) on AGY at high effort, pinned to the unpushed packet commit `167cb08c81de171c6d5c57d1fc96b5de6d74a9bb`. The dispatcher resolved the model from the AGY stream. That is the same verifier identity as the immediately preceding source round (fix 3), which judged all 52 carried claims. The two rounds before it (round 1 and fix 2) used Claude Opus 5.5. The reply was checked for packet binding, claim coverage, candidate sources, snapshot digests and literal quotes before merging. The 52 carried judgments, all by the earlier Google verifier, remain supported. CN11-022 changed its candidate sources, so its claim digest changed: the new `SUPPORTED` judgment is not a verdict flip. The round needed no adjudication.
 
 | Batch | Run nonce | Supported | Unsupported | Contradicted | Unreadable | Omissions |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
