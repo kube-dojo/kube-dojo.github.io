@@ -27,6 +27,17 @@ The Flask, nginx, PostgreSQL and interactive package installation variants becom
 
 The prior port-conflict recovery is replaced by a prepared unused loopback port and capture of the new container ID before start. The earlier volume name reuse issue is removed by Docker generating the volume name. The old database password, tag currency, and post-removal cleanup questions no longer apply to the greeting app. The separate image tags and volume have explicit teardown. There are no hosted playground links.
 
+The second editorial call ran on `6b204b41f8c7718b512e39758ac75885d64cc4bd` and independently verified the hosted exercise. Claude Opus 5.5 (Anthropic, native Claude Code) returned `NEEDS_CHANGES` on 2026-12-06 at 11:55:06 UTC. D1–D8 were eight scores of 4 (32/40), and L1–L5 were `4, 5, 4, 4, 4` (21/25). The archive retains the sealed reply, SHA-256 `0653291eea7edf1d5be47e4a6f5564c8a78649da47e5afc237f99f139ca37e75`.
+
+| Second-call finding | Change |
+| --- | --- |
+| R1. The question supplied the choice of a cluster orchestrator | The decision table names recovery across a pool of machines. Quiz 6 now asks learners to select a tool from that requirement and justify the image and port settings. |
+| R2. Two reveal titles disclosed the answers | "Compare your diagnosis" and "Walk through the rebuild" leave the decisions to the learner. |
+| N1–N4 and N9. Repeated predictions and unclear feedback | Level 1 asks about the process user. Quiz 1 changes the dependency file, and Quiz 5 asks for evidence before switching bases. The volume explanation names why the explicit mount survives removal and where it appears. |
+| N5–N8. Optional setup and command explanations | The failure diagnosis names which observation comes from each command, and the request explanation names the container port. The remaining suggestions concern command-option detail, a tag-conflict diagnostic, estimated study time, and the app bind address. |
+
+The quiz and feedback changes leave the hosted commands unchanged. The proof and seed are rebound to the new page. The final-byte editorial verdict and hosted result are recorded on the PR.
+
 ## Lab diagnosis and proof
 
 The baseline scratch-HOME inventory found six blocks under Hands-On Exercise. Every block has a decision.
@@ -44,11 +55,11 @@ The baseline Compose example outside the lab required an interactive log follow 
 
 In the first hosted run, the HTTP request reached the port before the app was ready and curl reported a connection reset. The proof stopped before cleanup, which left port 8080 occupied for the following proof. The revised lab uses port 18082 and bounded retries that include connection resets. The proof checks the new port's availability and still requires the expected response.
 
-The final page has blob `bebf28323551850dfcee7e6174ec5278739f0805`, SHA-256 `45ce9147ce05786d4054d1877bbbf0dc0741156912f5ae051b79b95f40406bce`, and 466 lines. `lab_proof.py check` bound all 13 required blocks and 62 statements to proof SHA-256 `84ac1b7a603443ccfea5262b5ff764ca0b70737c0347c3f74b07ee170466750d`. The proof checks that the pinned base is absent before the hosted pull, the local endpoint is available, and the Compose project has no prior containers or network. It verifies the greeting, non-root UID, cache step, expected app exit, retained marker and cleanup. The PR carries the hosted run IDs and results.
+The final page has blob `aa491b3e16b9967f353e5612cf9872aa1fc3871c`, SHA-256 `188161998c754fa71c2e637dc939b84bc297ef5d631431a6abbaffed1a82ae30`, and 466 lines. `lab_proof.py check` bound all 13 required blocks and 62 statements to proof SHA-256 `281db86b39f94942bd2ce0da66ad21a3ac5d6634d9b933efcc4a4bb1dc1e9af1`. The proof checks that the pinned base is absent before the hosted pull, the local endpoint is available, and the Compose project has no prior containers or network. It verifies the greeting, non-root UID, cache step, expected app exit, retained marker and cleanup. The PR carries the hosted run IDs and results.
 
 ## Source packet
 
-Main's unmodified builder exited 0 for `seed` and `packet`. The canonical seed SHA-256 is `b0585e0130784a11af5cb2ca759b2cefc0d70045d710e81996a9b38468fc7e5c`. The scratch packet SHA-256 is `5e0a5e98e9bf63b30f5d3d83725fd82b875c22afad8368c1c21eca111f802a79`. There are 99 author claims and 67 snapshots, including 62 upstream captures and five Git objects. The fresh source round has nine planned batches, eight of 12 claims and one of three.
+Main's unmodified builder exited 0 for `seed` and `packet`. The canonical seed SHA-256 is `339acd32e1c252b7d4cb5d81a6af1869c779567612dca346549bf399838251fe`. The scratch packet SHA-256 is `b9b683726f600423f55c119421cd11c594d6caf34472c796ff0798b0db97b7f8`. There are 99 author claims and 68 snapshots, including 63 upstream captures and five Git objects. The fresh source round has nine planned batches, eight of 12 claims and one of three.
 
 ### Candidate literals
 

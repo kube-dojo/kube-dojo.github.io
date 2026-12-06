@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
   "module_key": "prerequisites/cloud-native-101/module-1.2-docker-fundamentals",
-  "page_sha256": "45ce9147ce05786d4054d1877bbbf0dc0741156912f5ae051b79b95f40406bce",
-  "page_commit": "f6263a3a8a108a026a80f79cb8c2b4fdd2cb2258",
-  "page_blob": "bebf28323551850dfcee7e6174ec5278739f0805",
+  "page_sha256": "188161998c754fa71c2e637dc939b84bc297ef5d631431a6abbaffed1a82ae30",
+  "page_commit": "b935f72ab52c2cca7a384fffd5373040487e19e2",
+  "page_blob": "aa491b3e16b9967f353e5612cf9872aa1fc3871c",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bebf28323551850dfcee7e6174ec5278739f0805"
+        "git-object://aa491b3e16b9967f353e5612cf9872aa1fc3871c"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 8,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bebf28323551850dfcee7e6174ec5278739f0805"
+        "git-object://aa491b3e16b9967f353e5612cf9872aa1fc3871c"
       ]
     },
     {
@@ -49,7 +49,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://bf42244a541813858ca33640349266864761f5f9",
-        "git-object://bebf28323551850dfcee7e6174ec5278739f0805"
+        "git-object://aa491b3e16b9967f353e5612cf9872aa1fc3871c"
       ]
     },
     {
@@ -59,7 +59,7 @@
       "line_end": 14,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d",
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f",
         "https://docs.docker.com/engine/install/",
         "https://docs.docker.com/desktop/"
       ]
@@ -97,7 +97,7 @@
       "candidate_source_refs": [
         "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
         "https://docs.docker.com/reference/cli/docker/image/pull/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -255,7 +255,7 @@
         "https://docs.docker.com/build/building/best-practices/",
         "https://man7.org/linux/man-pages/man2/access.2.html",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.server.rst",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -331,7 +331,7 @@
     },
     {
       "claim_id": "CN12-029",
-      "claim_text": "When the container starts, follow the request. With `-p 127.0.0.1:18082:8000`, the client on your machine contacts host port 18082. Docker forwards to port 8000 in the container. The app must listen where the connection arrives.",
+      "claim_text": "When the container starts, follow the request. With `-p 127.0.0.1:18082:8000`, the client on your machine contacts host port 18082. Docker forwards to port 8000 in the container. The app must listen on that container port.",
       "line_start": 92,
       "line_end": 92,
       "kind": "external",
@@ -426,7 +426,7 @@
     },
     {
       "claim_id": "CN12-038",
-      "claim_text": "A file written to the container's writable layer disappears when you remove that container. A Docker volume has a separate lifecycle. Mount the same volume into a replacement container to read the files it holds. The app writes to the mount path inside the container. A bind mount instead connects a path from the Docker host.",
+      "claim_text": "A file written to the container's writable layer disappears when you remove that container. A Docker volume has a separate lifecycle. Mount the same volume into a replacement container to read the files it holds. The mount path is where the volume appears inside the container. A bind mount instead connects a path from the Docker host.",
       "line_start": 114,
       "line_end": 114,
       "kind": "external",
@@ -472,13 +472,14 @@
     },
     {
       "claim_id": "CN12-042",
-      "claim_text": "| How to give clients a stable address for a replicated service in a cluster | Kubernetes. Deployments manage Pods and Services give clients a stable endpoint. |",
+      "claim_text": "| How to run replicas on a pool of machines and recover from a machine failure | Kubernetes. A Deployment declares the desired number of replicas. Kubernetes can replace lost Pods on available machines, and a Service gives clients a stable endpoint. |",
       "line_start": 124,
       "line_end": 124,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
-        "https://kubernetes.io/docs/concepts/services-networking/service/"
+        "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "https://kubernetes.io/docs/concepts/architecture/self-healing/"
       ]
     },
     {
@@ -502,7 +503,7 @@
       "candidate_source_refs": [
         "https://docs.docker.com/reference/compose-file/services/",
         "https://kubernetes.io/docs/tasks/inject-data-application/define-environment-variable-container/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -519,7 +520,7 @@
     },
     {
       "claim_id": "CN12-046",
-      "claim_text": "Copy the dependency files and install from them first. Copy the application source afterward so a source edit can reuse the cached installation.",
+      "claim_text": "The changed dependency file invalidates its copy step. Docker then runs the installation again, even though the app code is unchanged.",
       "line_start": 137,
       "line_end": 137,
       "kind": "external",
@@ -564,7 +565,7 @@
     },
     {
       "claim_id": "CN12-050",
-      "claim_text": "Choose the compatible base and compare the finished image sizes after installing the app's dependencies. A smaller download has little value if the resulting image cannot run the app.",
+      "claim_text": "Build both images with the same app and test its dependencies where the service will run. Compare the sizes of the finished images that pass. Keep the compatible base if the smaller candidate fails a required test.",
       "line_start": 165,
       "line_end": 165,
       "kind": "external",
@@ -575,13 +576,14 @@
     },
     {
       "claim_id": "CN12-051",
-      "claim_text": "Put the image in the Deployment's Pod template. Set the Service's `port` to 80 and its `targetPort` to 8000. Clients use the Service's port, and the Service routes connections to port 8000 on the selected Pods.",
+      "claim_text": "Use Kubernetes to manage the workload across machines. In the Deployment, set the desired replica count to three and put the image in its Pod template. For clients in the cluster, set the Service's `port` to 80 and its `targetPort` to 8000. The Service routes connections to port 8000 on the selected Pods.",
       "line_start": 172,
       "line_end": 172,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
-        "https://kubernetes.io/docs/concepts/services-networking/service/"
+        "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "https://kubernetes.io/docs/concepts/architecture/self-healing/"
       ]
     },
     {
@@ -593,7 +595,7 @@
       "candidate_source_refs": [
         "git-object://bf42244a541813858ca33640349266864761f5f9",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -610,7 +612,7 @@
         "https://docs.docker.com/reference/cli/docker/version/",
         "https://docs.docker.com/reference/cli/docker/buildx/version/",
         "https://docs.docker.com/reference/cli/docker/compose/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -625,7 +627,7 @@
         "https://docs.docker.com/reference/cli/docker/version/",
         "https://docs.docker.com/compose/how-tos/project-name/",
         "https://docs.docker.com/engine/network/port-publishing/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -640,7 +642,7 @@
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/image/pull/",
         "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -655,7 +657,7 @@
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/os.rst",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/sys.rst",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.server.rst",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -665,7 +667,7 @@
       "line_end": 220,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -678,7 +680,7 @@
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.server.rst",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/os.rst",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/sys.rst",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -690,7 +692,7 @@
       "candidate_source_refs": [
         "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
         "https://docs.docker.com/reference/dockerfile/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -701,7 +703,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.docker.com/build/concepts/context/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -713,7 +715,7 @@
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/buildx/build/",
         "https://docs.docker.com/reference/cli/docker/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -726,7 +728,7 @@
         "https://docs.docker.com/reference/cli/docker/container/create/",
         "https://docs.docker.com/reference/cli/docker/container/ls/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -746,7 +748,7 @@
         "https://docs.docker.com/reference/cli/docker/container/top/",
         "https://docs.docker.com/reference/cli/docker/container/exec/",
         "https://man7.org/linux/man-pages/man1/id.1.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -764,7 +766,7 @@
         "https://docs.docker.com/reference/dockerfile/",
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -778,7 +780,7 @@
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -791,7 +793,7 @@
         "https://docs.docker.com/reference/cli/docker/image/ls/",
         "https://docs.docker.com/build/cache/optimize/",
         "https://docs.docker.com/reference/dockerfile/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -803,7 +805,7 @@
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/buildx/build/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -820,7 +822,7 @@
         "https://man7.org/linux/man-pages/man1/sed.1.html",
         "https://docs.docker.com/reference/cli/docker/container/run/",
         "https://docs.docker.com/reference/cli/docker/image/rm/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -834,7 +836,7 @@
         "https://docs.docker.com/reference/dockerfile/",
         "https://docs.docker.com/build/cache/optimize/",
         "https://docs.docker.com/engine/containers/run/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -846,7 +848,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/os.rst",
         "https://docs.docker.com/reference/cli/docker/container/exec/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -886,12 +888,12 @@
         "https://docs.docker.com/reference/cli/docker/container/wait/",
         "https://docs.docker.com/reference/cli/docker/container/inspect/",
         "https://docs.docker.com/reference/cli/docker/container/logs/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
       "claim_id": "CN12-074",
-      "claim_text": "Look for exit code `1`, state `exited`, and the message `Set DOJO_GREETING`. That message comes from the app. Keep the same image and change the replacement's environment.",
+      "claim_text": "Look for exit code `1` from `docker wait`, state `exited` from `docker inspect`, and the message `Set DOJO_GREETING` in the logs. That message comes from the app. Keep the same image and change the replacement's environment.",
       "line_start": 343,
       "line_end": 343,
       "kind": "mixed",
@@ -901,7 +903,7 @@
         "https://docs.docker.com/reference/cli/docker/container/inspect/",
         "https://docs.docker.com/reference/cli/docker/container/logs/",
         "https://docs.docker.com/reference/cli/docker/container/run/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -921,7 +923,7 @@
         "https://docs.docker.com/reference/cli/docker/container/exec/",
         "https://docs.docker.com/reference/cli/docker/container/inspect/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -937,7 +939,7 @@
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
         "https://docs.docker.com/reference/compose-file/services/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -951,7 +953,7 @@
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -977,12 +979,12 @@
         "https://docs.docker.com/engine/storage/volumes/",
         "https://docs.docker.com/reference/cli/docker/container/run/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
       "claim_id": "CN12-080",
-      "claim_text": "Expect the second container to print `retained`. The first run's `--rm` removed its container on exit. The same volume holds the marker for the second run. After reading the marker, remove the exercise volume using your recorded name.",
+      "claim_text": "Expect the second container to print `retained`. The first run's `--rm` removed its container on exit. The volume survives because the mount specified it by name. After reading the marker, remove the exercise volume using your recorded name.",
       "line_start": 383,
       "line_end": 383,
       "kind": "mixed",
@@ -990,7 +992,7 @@
         "https://docs.docker.com/reference/cli/docker/container/run/",
         "https://docs.docker.com/engine/storage/volumes/",
         "https://docs.docker.com/reference/cli/docker/volume/rm/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1003,7 +1005,7 @@
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/volume/rm/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1016,7 +1018,7 @@
         "https://docs.docker.com/reference/compose-file/services/",
         "https://docs.docker.com/reference/cli/docker/compose/run/",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.client.rst",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1029,7 +1031,7 @@
         "https://docs.docker.com/reference/compose-file/services/",
         "https://docs.docker.com/compose/how-tos/networking/",
         "https://raw.githubusercontent.com/python/cpython/v3.12.16/Doc/library/http.client.rst",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1046,7 +1048,7 @@
         "https://docs.docker.com/reference/cli/docker/compose/run/",
         "https://curl.se/docs/manpage.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1061,7 +1063,7 @@
         "https://docs.docker.com/compose/how-tos/project-name/",
         "https://docs.docker.com/engine/network/port-publishing/",
         "https://docs.docker.com/reference/cli/docker/image/rm/",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1076,7 +1078,7 @@
         "https://docs.docker.com/reference/cli/docker/compose/down/",
         "https://docs.docker.com/reference/cli/docker/image/rm/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1086,7 +1088,7 @@
       "line_end": 447,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1096,7 +1098,7 @@
       "line_end": 448,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1106,7 +1108,7 @@
       "line_end": 450,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1116,7 +1118,7 @@
       "line_end": 451,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1126,7 +1128,7 @@
       "line_end": 452,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d"
+        "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
     },
     {
@@ -1212,9 +1214,9 @@
     }
   ],
   "sources": {
-    "git-object://bebf28323551850dfcee7e6174ec5278739f0805": {
-      "retrieval_uri": "git-object://bebf28323551850dfcee7e6174ec5278739f0805",
-      "snapshot_digest": "sha256:45ce9147ce05786d4054d1877bbbf0dc0741156912f5ae051b79b95f40406bce",
+    "git-object://aa491b3e16b9967f353e5612cf9872aa1fc3871c": {
+      "retrieval_uri": "git-object://aa491b3e16b9967f353e5612cf9872aa1fc3871c",
+      "snapshot_digest": "sha256:188161998c754fa71c2e637dc939b84bc297ef5d631431a6abbaffed1a82ae30",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md"
     },
     "git-object://f6e03ee39731c9ec728c839ad99a8910c6cd2de1": {
@@ -1227,9 +1229,9 @@
       "snapshot_digest": "sha256:42e92c80bf8d0ab1b04662ccc201420054525a848ec95ab2ddb4268a2f215ca7",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md"
     },
-    "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d": {
-      "retrieval_uri": "git-object://f3f616eba18d45bd195d89be56a0764bac59dd6d",
-      "snapshot_digest": "sha256:84ac1b7a603443ccfea5262b5ff764ca0b70737c0347c3f74b07ee170466750d",
+    "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f": {
+      "retrieval_uri": "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f",
+      "snapshot_digest": "sha256:281db86b39f94942bd2ce0da66ad21a3ac5d6634d9b933efcc4a4bb1dc1e9af1",
       "path": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json"
     },
     "https://docs.docker.com/engine/install/": {
@@ -1645,6 +1647,16 @@
       "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Kubernetes Documentation\nConcepts\nServices, Load Balancing, and Networking\nService\n\nService\nExpose an application running in your cluster behind a single outward-facing endpoint, even when the workload is split across multiple backends.\nIn Kubernetes, a Service is a method for exposing a network application that is running as one or more\nPods in your cluster.\nA key aim of Services in Kubernetes is that you don't need to modify your existing\napplication to use an unfamiliar service discovery mechanism.\nYou can run code in Pods, whether this is a code designed for a cloud-native world, or\nan older app you've containerized. You use a Service to make that set of Pods available\non the network so that clients can interact with it.\nIf you use a Deployment to run your app,\nthat Deployment can create and destroy Pods dynamically. From one moment to the next,\nyou don't know how many of those Pods are working and healthy; you might not even know\nwhat those healthy Pods are named.\nKubernetes Pods are created and destroyed\nto match the desired state of your cluster. Pods are ephemeral resources (you should not\nexpect that an individual Pod is reliable and durable).\nEach Pod gets its own IP address (Kubernetes expects network plugins to ensure this).\nFor a given Deployment in your cluster, the set of Pods running in one moment in\ntime could be different from the set of Pods running that application a moment later.\nThis leads to a problem: if some set of Pods (call them \"backends\") provides\nfunctionality to other Pods (call them \"frontends\") inside your cluster,\nhow do the frontends find out and keep track of which IP address to connect\nto, so that the frontend can use the backend part of the workload?\nEnter Services.\nServices in Kubernetes\nThe Service API, part of Kubernetes, is an abstraction to help you expose groups of\nPods over a network. Each Service object defines a logical set of endpoints (usually\nthese endpoints are Pods) along with a policy about how to make those pods accessible.\nFor example, consider a stateless image-processing backend which is running with\n3 replicas. Those replicas are fungible—frontends do not care which backend\nthey use. While the actual Pods that compose the backend set may change, the\nfrontend clients should not need to be aware of that, nor should they need to keep\ntrack of the set of backends themselves.\nThe Service abstraction enables this decoupling.\nCanary deployments are a common use case for Services. To learn what's involved, follow the Deploy a Release Using a Canary Deployment tutorial.\nThe set of Pods targeted by a Service is usually determined\nby a selector that you\ndefine.\nTo learn about other ways to define Service endpoints,\nsee Services without selectors.\nIf your workload speaks HTTP, you might choose to use an\nIngress to control how web traffic\nreaches that workload.\nIngress is not a Service type, but it acts as the entry point for your\ncluster. An Ingress lets you consolidate your routing rules into a single resource, so\nthat you can expose multiple components of your workload, running separately in your\ncluster, behind a single listener.\nThe Gateway API for Kubernetes\nprovides extra capabilities beyond Ingress and Service. You can add Gateway to your cluster -\nit is a family of extension APIs, implemented using\nCustomResourceDefinitions -\nand then use these to configure access to network services that are running in your cluster.\nCloud-native service discovery\nIf you're able to use Kubernetes APIs for service discovery in your application,\nyou can query the API server\nfor matching EndpointSlices. Kubernetes updates the EndpointSlices for a Service\nwhenever the set of Pods in a Service changes.\nFor non-native applications, Kubernetes offers ways to place a network port or load\nbalancer in between your application and the backend Pods.\nEither way, your workload can use these service discovery\nmechanisms to find the target it wants to connect to.\nDefining a Service\nA Service is an object\n(the same way that a Pod or a ConfigMap is an object). You can create,\nview or modify Service definitions using the Kubernetes API. Usually\nyou use a tool such as kubectl to make those API calls for you.\nFor example, suppose you have a set of Pods that each listen on TCP port 9376\nand are labelled as app.kubernetes.io/name=MyApp. You can define a Service to\npublish that TCP listener:\n\nservice/simple-service.yaml\n\napiVersion: v1\nkind: Service\nmetadata:\n name: my-service\nspec:\n selector:\n app.kubernetes.io/name: MyApp\n ports:\n - protocol: TCP\n port: 80\n targetPort: 9376\n\nApplying this manifest creates a new Service named \"my-service\" with the default\nClusterIP service type. The Service\ntargets TCP port 9376 on any Pod with the app.kubernetes.io/name: MyApp label.\nKubernetes assigns this Service an IP address (the cluster IP),\nthat is used by the virtual IP address mechanism. For more details on that mechanism,\nread Virtual IPs and Service Proxies.\nThe controller for that Service continuously scans for Pods that\nmatch its selector, and then makes any necessary updates to the set of\nEndpointSlices for the Service.\nThe name of a Service object must be a valid\nRFC 1123 label name.\n\nNote:A Service can map any incoming port to a targetPort. By default and\nfor convenience, the targetPort is set to the same value as the port\nfield.\nPort definitions\nPort definitions in Pods have names, and you can reference these names in the\ntargetPort attribute of a Service. For example, we can bind the targetPort\nof the Service to the Pod port in the following way:\napiVersion: v1\nkind: Service\nmetadata:\n name: nginx-service\nspec:\n selector:\n app.kubernetes.io/name: proxy\n ports:\n - name: name-of-service-port\n protocol: TCP\n port: 80\n targetPort: http-web-svc\n\n---\napiVersion: v1\nkind: Pod\nmetadata:\n name: nginx\n labels:\n app.kubernetes.io/name: proxy\nspec:\n containers:\n - name: nginx\n image: nginx:stable\n ports:\n - containerPort: 80\n name: http-web-svc\n\nThis works even if there is a mixture of Pods in the Service using a single\nconfigured name, with the same network protocol available via different\nport numbers. This offers a lot of flexibility for deploying and evolving\nyour Services. For example, you can change the port numbers that Pods expose\nin the next version of your backend software, without breaking clients.\nThe default protocol for Services is\nTCP; you can also\nuse any other supported protocol.\nBecause many Services need to expose more than one port, Kubernetes supports\nmultiple port definitions for a single Service.\nEach port definition can have the same protocol, or a different one.\nServices without selectors\nServices most commonly abstract access to Kubernetes Pods thanks to the selector,\nbut when used with a corresponding set of\nEndpointSlices\nobjects and without a selector, the Service can abstract other kinds of backends,\nincluding ones that run outside the cluster.\nFor example:\nYou want to have an external database cluster in production, but in your\ntest environment you use your own databases.\nYou want to point your Service to a Service in a different\nNamespace or on another cluster.\nYou are migrating a workload to Kubernetes. While evaluating the approach,\nyou run only a portion of your backends in Kubernetes.\nIn any of these scenarios you can define a Service without specifying a\nselector to match Pods. For example:\napiVersion: v1\nkind: Service\nmetadata:\n name: my-service\nspec:\n ports:\n - name: http\n protocol: TCP\n port: 80\n targetPort: 9376\n\nBecause this Service has no selector, the corresponding EndpointSlice\nobjects are not created automatically. You can map the Service\nto the network address and port where it's running, by adding an EndpointSlice\nobject manually. For example:\napiVersion: discovery.k8s.io/v1\nkind: EndpointSlice\nmetadata:\n name: my-service-1 # by convention, use the name of the Service\n # as a prefix for the name of the EndpointSlice\n labels:\n # You should set the \"kubernetes.io/service-name\" label.\n # Set its value to match the name of the Service\n kubernetes.io/service-name: my-service\naddressType: IPv4\nports:\n - name: http # should match with the name of the service port defined above\n appProtocol: http\n protocol: TCP\n port: 9376\nendpoints:\n - addresses:\n - \"10.4.5.6\"\n - addresses:\n - \"10.1.2.3\"\n\nCustom EndpointSlices\nWhen you create an EndpointSlice object for a Service, you can\nuse any name for the EndpointSlice. Each EndpointSlice in a namespace must have a\nunique name. You link an EndpointSlice to a Service by setting the\nkubernetes.io/service-name label\non that EndpointSlice.\n\nNote:\nThe endpoint IPs must not be: loopback (127.0.0.0/8 for IPv4, ::1/128 for IPv6), or\nlink-local (169.254.0.0/16 and 224.0.0.0/24 for IPv4, fe80::/64 for IPv6).\nThe endpoint IP addresses cannot be the cluster IPs of other Kubernetes Services,\nbecause kube-proxy doesn't support virtual IPs\nas a destination.\nFor an EndpointSlice that you create yourself, or in your own code,\nyou should also pick a value to use for the label\nendpointslice.kubernetes.io/managed-by.\nIf you create your own controller code to manage EndpointSlices, consider using a\nvalue similar to my-domain.example/name-of-controller. If you are using a third\nparty tool, use the name of the tool in all-lowercase and change spaces and other\npunctuation to dashes (-).\nIf people are directly using a tool such as kubectl to manage EndpointSlices,\nuse a name that describes this manual management, such as staff or\ncluster-admins. You should\navoid using the reserved value controller, which identifies EndpointSlices\nmanaged by Kubernetes' own control plane.\nAccessing a Service without a selector\nAccessing a Service without a selector works the same as if it had a selector.\nIn the example for a Service without a selector,\ntraffic is routed to one of the two endpoints defined in\nthe EndpointSlice manifest: a TCP connection to 10.1.2.3 or 10.4.5.6, on port 9376.\n\nNote:The Kubernetes API server does not allow proxying to endpoints that are not mapped to\npods. Actions such as kubectl port-forward service/<service-name> forwardedPort:servicePort where the service has no\nselector will fail due to this constraint. This prevents the Kubernetes API server\nfrom being used as a proxy to endpoints the caller may not be authorized to access.\nAn ExternalName Service is a special case of Service that does not have\nselectors and uses DNS names instead. For more information, see the\nExternalName section.\nEndpointSlices\nFeature state:\nStable since Kubernetes v1.21\nEndpointSlices are objects that\nrepresent a subset (a slice) of the backing network endpoints for a Service.\nYour Kubernetes cluster tracks how many endpoints each EndpointSlice represents.\nIf there are so many endpoints for a Service that a threshold is reached, then\nKubernetes adds another empty EndpointSlice and stores new endpoint information\nthere.\nBy default, Kubernetes makes a new EndpointSlice once the existing EndpointSlices\nall contain at least 100 endpoints. Kubernetes does not make the new EndpointSlice\nuntil an extra endpoint needs to be added.\nSee EndpointSlices for more\ninformation about this API.\nEndpoints (deprecated)\nFeature state:\nDeprecated since Kubernetes v1.33\nThe EndpointSlice API is the evolution of the older\nEndpoints\nAPI. The deprecated Endpoints API has several problems relative to\nEndpointSlice:\nIt does not support dual-stack clusters.\nIt does not contain information needed to support newer features, such as\ntrafficDistribution.\nIt will truncate the list of endpoints if it is too long to fit in a single object.\nBecause of this, it is recommended that all clients use the\nEndpointSlice API rather than Endpoints.\nOver-capacity endpoints\nKubernetes limits the number of endpoints that can fit in a single Endpoints\nobject. When there are over 1000 backing endpoints for a Service, Kubernetes\ntruncates the data in the Endpoints object. Because a Service can be linked\nwith more than one EndpointSlice, the 1000 backing endpoint limit only\naffects the legacy Endpoints API.\nIn that case, Kubernetes selects at most 1000 possible backend endpoints to store\ninto the Endpoints object, and sets an\nannotation on the Endpoints:\nendpoints.kubernetes.io/over-capacity: truncated.\nThe control plane also removes that annotation if the number of backend Pods drops below 1000.\nTraffic is still sent to backends, but any load balancing mechanism that relies on the\nlegacy Endpoints API only sends traffic to at most 1000 of the available backing endpoints.\nThe same API limit means that you cannot manually update an Endpoints to have more than 1000 endpoints.\nApplication protocol\nFeature state:\nStable since Kubernetes v1.20\nThe appProtocol field provides a way to specify an application protocol for\neach Service port. This is used as a hint for implementations to offer\nricher behavior for protocols that they understand.\nThe value of this field is mirrored by the corresponding\nEndpoints and EndpointSlice objects.\nThis field follows standard Kubernetes label syntax. Valid values are one of:\n\nIANA standard service names.\n\nImplementation-defined prefixed names such as mycompany.com/my-custom-protocol.\n\nKubernetes-defined prefixed names:\nProtocolDescription\nkubernetes.io/h2cHTTP/2 over cleartext as described in RFC 9113\nkubernetes.io/wsWebSocket over cleartext as described in RFC 6455\nkubernetes.io/wssWebSocket over TLS as described in RFC 6455\nMulti-port Services\nFor some Services, you need to expose more than one port.\nKubernetes lets you configure multiple port definitions on a Service object.\nWhen using multiple ports for a Service, you must give all of your ports names\nso that these are unambiguous.\nFor example:\napiVersion: v1\nkind: Service\nmetadata:\n name: my-service\nspec:\n selector:\n app.kubernetes.io/name: MyApp\n ports:\n - name: http\n protocol: TCP\n port: 80\n targetPort: 9376\n - name: https\n protocol: TCP\n port: 443\n targetPort: 9377\n\nNote:\nAs with Kubernetes names in general, names for ports\nmust only contain lowercase alphanumeric characters and -. Port names must\nalso start and end with an alphanumeric character.\nFor example, the names 123-abc and web are valid, but 123_abc and -web are not.\nService type \nFor some parts of your application (for example, frontends) you may want to expose a\nService onto an external IP address, one that's accessible from outside of your\ncluster.\nKubernetes Service types allow you to specify what kind of Service you want.\nThe available type values and their behaviors are:ClusterIPExposes the Service on a cluster-internal IP. Choosing this value\nmakes the Service only reachable from within the cluster. This is the\ndefault that is used if you don't explicitly specify a type for a Service.\nYou can expose the Service to the public internet using an\nIngress or a\nGateway.NodePortExposes the Service on each Node's IP at a static port (the NodePort).\nTo make the node port available, Kubernetes sets up a cluster IP address,\nthe same as if you had requested a Service of type: ClusterIP.LoadBalancerExposes the Service externally using an external load balancer. Kubernetes\ndoes not directly offer a load balancing component; you must provide one, or\nyou can integrate your Kubernetes cluster with a cloud provider.ExternalNameMaps the Service to the contents of the externalName field (for example,\nto the hostname api.foo.bar.example). The mapping configures your cluster's\nDNS server to return a CNAME record with that external hostname value.\nNo proxying of any kind is set up.\nThe type field in the Service API is designed as nested functionality - each level\nadds to the previous. However there is an exception to this nested design. You can\ndefine a LoadBalancer Service by\ndisabling the load balancer NodePort allocation.\ntype: ClusterIP\nThis default Service type assigns an IP address from a pool of IP addresses that\nyour cluster has reserved for that purpose.\nSeveral of the other types for Service build on the ClusterIP type as a\nfoundation.\nIf you define a Service that has the .spec.clusterIP set to \"None\" then\nKubernetes does not assign an IP address. See headless Services\nfor more information.\nChoosing your own IP address\nYou can specify your own cluster IP address as part of a Service creation\nrequest. To do this, set the .spec.clusterIP field. For example, if you\nalready have an existing DNS entry that you wish to reuse, or legacy systems\nthat are configured for a specific IP address and difficult to re-configure.\nThe IP address that you choose must be a valid IPv4 or IPv6 address from within the\nservice-cluster-ip-range CIDR range that is configured for the API server.\nIf you try to create a Service with an invalid clusterIP address value, the API\nserver will return a 422 HTTP status code to indicate that there's a problem.\nRead avoiding collisions\nto learn how Kubernetes helps reduce the risk and impact of two different Services\nboth trying to use the same IP address.\ntype: NodePort\nIf you set the type field to NodePort, the Kubernetes control plane\nallocates a port from a range specified by --service-node-port-range flag (default: 30000-32767).\nEach node proxies that port (the same port number on every Node) into your Service.\nYour Service reports the allocated port in its .spec.ports[*].nodePort field.\nUsing a NodePort gives you the freedom to set up your own load balancing solution,\nto configure environments that are not fully supported by Kubernetes, or even\nto expose one or more nodes' IP addresses directly.\nFor a node port Service, Kubernetes additionally allocates a port (TCP, UDP or\nSCTP to match the protocol of the Service). Every node in the cluster configures\nitself to listen on that assigned port and to forward traffic to one of the ready\nendpoints associated with that Service. You'll be able to contact the type: NodePort\nService, from outside the cluster, by connecting to any node using the appropriate\nprotocol (for example: TCP), and the appropriate port (as assigned to that Service).\nChoosing your own port\nIf you want a specific port number, you can specify a value in the nodePort\nfield. The control plane will either allocate you that port or report that\nthe API transaction failed.\nThis means that you need to take care of possible port collisions yourself.\nYou also have to use a valid port number, one that's inside the range configured\nfor NodePort use.\nHere is an example manifest for a Service of type: NodePort that specifies\na NodePort value (30007, in this example):\napiVersion: v1\nkind: Service\nmetadata:\n name: my-service\nspec:\n type: NodePort\n selector:\n app.kubernetes.io/name: MyApp\n ports:\n - port: 80\n # By default and for convenience, the `targetPort` is set to\n # the same value as the `port` field.\n targetPort: 80\n # Optional field\n # By default and for convenience, the Kubernetes control plane\n # will allocate a port from a range (default: 30000-32767)\n nodePort: 30007\n\nReserve Nodeport ranges to avoid collisions \nThe policy for assigning ports to NodePort services applies to both the auto-assignment and\nthe manual assignment scenarios. When a user wants to create a NodePort service that\nuses a specific port, the target port may conflict with another port that has already been assigned.\nTo avoid this problem, the port range for NodePort services is divided into two bands.\nDynamic port assignment uses the upper band by default, and it may use the lower band once the\nupper band has been exhausted. Users can then allocate from the lower band with a lower risk of port collision.\nWhen using the default NodePort range 30000-32767, the bands are partitioned as follows:\nStatic band: 30000-30085\nDynamic band: 30086-32767\nSee Avoid Collisions Assigning Ports to NodePort Services\nfor more details on how the static and dynamic bands are calculated.\nIP address configuration for type: NodePort Services\nWhen using kube-proxy in iptables\nmode, NodePort Services are\navailable on all node IPs by default. When using nftables\nmode, they are only\navailable only on the node's primary IP (or dual-stack primary IPs) by default.\nYou can change the set of node IPs that NodePort Services are available on with the\n--nodeport-addresses flag for kube-proxy, or the equivalent nodePortAddresses\nfield of the kube-proxy configuration file.\nIt accepts a comma-delimited list of IP blocks (e.g. 10.0.0.0/8, 192.0.2.0/25) or one\nof more of the following keywords:\nprimary - the node's primary IPv4 and/or IPv6 address, according to the Node object.\n(This is the default value for nftables mode.)\nlocalhost - the node's loopback addresses (127.0.0.0/8, ::1/128).\nall - all addresses. (This is the default value for iptables and ipvs mode.)\nFor example, if you start kube-proxy with the flag --nodeport-addresses=192.168.0.0/24,\nthen kube-proxy will try to find a local IP address on that subnet on each node, and serve\nNodePort Services only via that IP.\ntype: NodePort Services via localhost\nThe mechanisms used by service proxies to implement NodePort Services do not always\nsupport providing NodePort Services on localhost. For kube-proxy:\n\nWhen using iptables mode, with a --nodeport-addresses value that includes\n127.0.0.1, NodePort services will be available on 127.0.0.1. However, this\nrequires enabling a kernel sysctl (route_localnet) that may have insecure side\neffects in some clusters. IPTables localhost NodePorts can be disabled by passing\n--iptables-localhost-nodeports false to kube-proxy, or by setting\n--nodeport-addresses to a range that does not include 127.0.0.1.\n\nWhen using ipvs mode, or iptables mode in a single-stack IPv6 clusters, NodePorts\nServices are not available on localhost.\nFeature state:\nAlpha since Kubernetes v1.37; disabled by default\nMore information about this feature\nTo use this feature, you (or a cluster administrator) will need to enable the KubeProxyNFTablesLocalhostNodePorts feature gate for all relevant components in your cluster.\nSee Enable Or Disable Feature Gates for more information.\nWhen using nftables mode, NodePort Services will be available on localhost when the\nKubeProxyNFTablesLocalhostNodePorts feature gate is enabled, and\n--nodeport-addresses is set to a value that explicitly includes localhost.\n(Setting it to just all will not enable localhost NodePort Services.) This is\nimplemented by redirecting localhost NodePort connections through a userspace proxy,\nso it is not as efficient as ordinary service proxying.\nThird-party network plugins that have their own service proxy implementations may or may\nnot support localhost NodePorts; consult the documentation for those plugins.\ntype: LoadBalancer\nOn cloud providers which support external load balancers, setting the type\nfield to LoadBalancer provisions a load balancer for your Service.\nThe actual creation of the load balancer happens asynchronously, and\ninformation about the provisioned balancer is published in the Service's\n.status.loadBalancer field.\nFor example:\napiVersion: v1\nkind: Service\nmetadata:\n name: my-service\nspec:\n selector:\n app.kubernetes.io/name: MyApp\n ports:\n - protocol: TCP\n port: 80\n targetPort: 9376\n clusterIP: 10.0.171.239\n type: LoadBalancer\nstatus:\n loadBalancer:\n ingress:\n - ip: 192.0.2.127\n\nTraffic from the external load balancer is directed at the backend Pods. The cloud\nprovider decides how it is load balanced.\nTo implement a Service of type: LoadBalancer, Kubernetes typically starts off\nby making the changes that are equivalent to you requesting a Service of\ntype: NodePort. The cloud-controller-manager component then configures the external\nload balancer to forward traffic to that assigned node port.\nYou can configure a load balanced Service to\nomit assigning a node port, provided that the\ncloud provider implementation supports this.\nSome cloud providers allow you to specify the loadBalancerIP. In those cases, the load-balancer is created\nwith the user-specified loadBalancerIP. If the loadBalancerIP field is not specified,\nthe load balancer is set up with an ephemeral IP address. If you specify a loadBalancerIP\nbut your cloud provider does not support the feature, the loadbalancerIP field that you\nset is ignored.\n\nNote:\nThe.spec.loadBalancerIP field for a Service was deprecated in Kubernetes v1.24.\nThis field was under-specified and its meaning varies across implementations.\nIt also cannot support dual-stack networking. This field may be removed in a future API version.\nIf you're integrating with a provider that supports specifying the load balancer IP address(es)\nfor a Service via a (provider specific) annotation, you should switch to doing that.\nIf you are writing code for a load balancer integration with Kubernetes, avoid using this field.\nYou can integrate with Gateway rather than Service, or you\ncan define your own (provider specific) annotations on the Service that specify the equivalent detail.\nNode liveness impact on load balancer traffic\nLoad balancer health checks are critical to modern applications. They are used to\ndetermine which server (virtual machine, or IP address) the load balancer should\ndispatch traffic to. The Kubernetes APIs do not define how health checks have to be\nimplemented for Kubernetes managed load balancers, instead it's the cloud providers\n(and the people implementing integration code) who decide on the behavior. Load\nbalancer health checks are extensively used within the context of supporting the\nexternalTrafficPolicy field for Services.\nLoad balancers with mixed protocol types\n\nThis is a stable feature in Kubernetes, and has been since the 1.26 release. You can no longer toggle this feature (the associated feature gate has been removed).\nBy default, for LoadBalancer type of Services, when there is more than one port defined, all\nports must have the same protocol, and the protocol must be one which is supported\nby the cloud provider.\nThe feature gate MixedProtocolLBService (enabled by default for the kube-apiserver as of v1.24) allows the use of\ndifferent protocols for LoadBalancer type of Services, when there is more than one port defined.\n\nNote:The set of protocols that can be used for load balanced Services is defined by your\ncloud provider; they may impose restrictions beyond what the Kubernetes API enforces.\nDisabling load balancer NodePort allocation\nFeature state:\nStable since Kubernetes v1.24\nYou can optionally disable node port allocation for a Service of type: LoadBalancer, by setting\nthe field spec.allocateLoadBalancerNodePorts to false. This should only be used for load balancer implementations\nthat route traffic directly to pods as opposed to using node ports. By default, spec.allocateLoadBalancerNodePorts\nis true and type LoadBalancer Services will continue to allocate node ports. If spec.allocateLoadBalancerNodePorts\nis set to false on an existing Service with allocated node ports, those node ports will not be de-allocated automatically.\nYou must explicitly remove the nodePorts entry in every Service port to de-allocate those node ports.\nSpecifying class of load balancer implementation\nFeature state:\nStable since Kubernetes v1.24\nFor a Service with type set to LoadBalancer, the .spec.loadBalancerClass field\nenables you to use a load balancer implementation other than the cloud provider default.\nBy default, .spec.loadBalancerClass is not set and a LoadBalancer\ntype of Service uses the cloud provider's default load balancer implementation if the\ncluster is configured with a cloud provider using the --cloud-provider component\nflag.\nIf you specify .spec.loadBalancerClass, it is assumed that a load balancer\nimplementation that matches the specified class is watching for Services.\nAny default load balancer implementation (for example, the one provided by\nthe cloud provider) will ignore Services that have this field set.\nspec.loadBalancerClass can be set on a Service of type LoadBalancer only.\nOnce set, it cannot be changed.\nThe value of spec.loadBalancerClass must be a label-style identifier,\nwith an optional prefix such as \"internal-vip\" or \"example.com/internal-vip\".\nUnprefixed names are reserved for end-users.\nLoad balancer IP address mode\nFor a Service of type: LoadBalancer, a controller can set .status.loadBalancer.ingress.ipMode.\nThe .status.loadBalancer.ingress.ipMode specifies how the load-balancer IP behaves.\nIt may be specified only when the .status.loadBalancer.ingress.ip field is also specified.\nThere are two possible values for .status.loadBalancer.ingress.ipMode: \"VIP\" and \"Proxy\".\nThe default value is \"VIP\" meaning that traffic is delivered to the node\nwith the destination set to the load-balancer's IP and port.\nThere are two cases when setting this to \"Proxy\", depending on how the load-balancer\nfrom the cloud provider delivers the traffics:\nIf the traffic is delivered to the node then DNATed to the pod, the destination would be set to the node's IP and node port;\nIf the traffic is delivered directly to the pod, the destination would be set to the pod's IP and port.\nService implementations may use this information to adjust traffic routing.\nInternal load balancer\nIn a mixed environment it is sometimes necessary to route traffic from Services inside the same\n(virtual) network address block.\nIn a split-horizon DNS environment you would need two Services to be able to route both external\nand internal traffic to your endpoints.\nTo set an internal load balancer, add one of the following annotations to your Service\ndepending on the cloud service provider you're using:\n\nDefault\n\nGCP\n\nAWS\n\nAzure\n\nIBM Cloud\n\nOpenStack\n\nBaidu Cloud\n\nTencent Cloud\n\nAlibaba Cloud\n\nOCI\n\nSelect one of the tabs.\n\nmetadata:\n name: my-service\n annotations:\n networking.gke.io/load-balancer-type: \"Internal\"\n\nmetadata:\n name: my-service\n annotations:\n service.beta.kubernetes.io/aws-load-balancer-scheme: \"internal\"\n\nmetadata:\n name: my-service\n annotations:\n service.beta.kubernetes.io/azure-load-balancer-internal: \"true\"\n\nmetadata:\n name: my-service\n annotations:\n service.kubernetes.io/ibm-load-balancer-cloud-provider-ip-type: \"private\"\n\nmetadata:\n name: my-service\n annotations:\n service.beta.kubernetes.io/openstack-internal-load-balancer: \"true\"\n\nmetadata:\n name: my-service\n annotations:\n service.beta.kubernetes.io/cce-load-balancer-internal-vpc: \"true\"\n\nmetadata:\n annotations:\n service.kubernetes.io/qcloud-loadbalancer-internal-subnetid: subnet-xxxxx\n\nmetadata:\n annotations:\n service.beta.kubernetes.io/alibaba-cloud-loadbalancer-address-type: \"intranet\"\n\nmetadata:\n name: my-service\n annotations:\n service.beta.kubernetes.io/oci-load-balancer-internal: true\n\ntype: ExternalName\nServices of type ExternalName map a Service to a DNS name, not to a typical selector such as\nmy-service or cassandra. You specify these Services with the spec.externalName parameter.\nThis Service definition, for example, maps\nthe my-service Service in the prod namespace to my.database.example.com:\napiVersion: v1\nkind: Service\nmetadata:\n name: my-service\n namespace: prod\nspec:\n type: ExternalName\n externalName: my.database.example.com\n\nNote:\nA Service of type: ExternalName accepts an IPv4 address string,\nbut treats that string as a DNS name comprised of digits,\nnot as an IP address (the internet does not however allow such names in DNS).\nServices with external names that resemble IPv4\naddresses are not resolved by DNS servers.\nIf you want to map a Service directly to a specific IP address, consider using\nheadless Services.\nWhen looking up the host my-service.prod.svc.cluster.local, the cluster DNS Service\nreturns a CNAME record with the value my.database.example.com. Accessing\nmy-service works in the same way as other Services but with the crucial\ndifference that redirection happens at the DNS level rather than via proxying or\nforwarding. Should you later decide to move your database into your cluster, you\ncan start its Pods, add appropriate selectors or endpoints, and change the\nService's type.\n\nCaution:\nYou may have trouble using ExternalName for some common protocols, including HTTP and HTTPS.\nIf you use ExternalName then the hostname used by clients inside your cluster is different from\nthe name that the ExternalName references.\nFor protocols that use hostnames this difference may lead to errors or unexpected responses.\nHTTP requests will have a Host: header that the origin server does not recognize;\nTLS servers will not be able to provide a certificate matching the hostname that the client connected to.\nHeadless Services\nSometimes you don't need load-balancing and a single Service IP. In\nthis case, you can create what are termed headless Services, by explicitly\nspecifying \"None\" for the cluster IP address (.spec.clusterIP).\nYou can use a headless Service to interface with other service discovery mechanisms,\nwithout being tied to Kubernetes' implementation.\nFor headless Services, a cluster IP is not allocated, kube-proxy does not handle\nthese Services, and there is no load balancing or proxying done by the platform for them.\nA headless Service allows a client to connect to whichever Pod it prefers, directly. Services that are headless don't\nconfigure routes and packet forwarding using\nvirtual IP addresses and proxies; instead, headless Services report the\nendpoint IP addresses of the individual pods via internal DNS records, served through the cluster's\nDNS service.\nTo define a headless Service, you make a Service with .spec.type set to ClusterIP (which is also the default for type),\nand you additionally set .spec.clusterIP to None.\nThe string value None is a special case and is not the same as leaving the .spec.clusterIP field unset.\nHow DNS is automatically configured depends on whether the Service has selectors defined:\nWith selectors\nFor headless Services that define selectors, the endpoints controller creates\nEndpointSlices in the Kubernetes API, and modifies the DNS configuration to return\nA or AAAA records (IPv4 or IPv6 addresses) that point directly to the Pods backing the Service.\nWithout selectors\nFor headless Services that do not define selectors, the control plane does\nnot create EndpointSlice objects. However, the DNS system looks for and configures\neither:\nDNS CNAME records for type: ExternalName Services.\nDNS A / AAAA records for all IP addresses of the Service's ready endpoints,\nfor all Service types other than ExternalName.\nFor IPv4 endpoints, the DNS system creates A records.\nFor IPv6 endpoints, the DNS system creates AAAA records.\nWhen you define a headless Service without a selector, the port must\nmatch the targetPort.\nDiscovering services\nFor clients running inside your cluster, Kubernetes supports two primary modes of\nfinding a Service: environment variables and DNS.\nEnvironment variables\nWhen a Pod is run on a Node, the kubelet adds a set of environment variables\nfor each active Service. It adds {SVCNAME}_SERVICE_HOST and {SVCNAME}_SERVICE_PORT variables,\nwhere the Service name is upper-cased and dashes are converted to underscores.\nFor example, the Service redis-primary which exposes TCP port 6379 and has been\nallocated cluster IP address 10.0.0.11, produces the following environment\nvariables:\nREDIS_PRIMARY_SERVICE_HOST=10.0.0.11\nREDIS_PRIMARY_SERVICE_PORT=6379\nREDIS_PRIMARY_PORT=tcp://10.0.0.11:6379\nREDIS_PRIMARY_PORT_6379_TCP=tcp://10.0.0.11:6379\nREDIS_PRIMARY_PORT_6379_TCP_PROTO=tcp\nREDIS_PRIMARY_PORT_6379_TCP_PORT=6379\nREDIS_PRIMARY_PORT_6379_TCP_ADDR=10.0.0.11\n\nNote:\nWhen you have a Pod that needs to access a Service, and you are using\nthe environment variable method to publish the port and cluster IP to the client\nPods, you must create the Service before the client Pods come into existence.\nOtherwise, those client Pods won't have their environment variables populated.\nIf you only use DNS to discover the cluster IP for a Service, you don't need to\nworry about this ordering issue.\nKubernetes also supports and provides variables that are compatible with Docker\nEngine's \"legacy container links\" feature.\nYou can read makeLinkVariables\nto see how this is implemented in Kubernetes.\nDNS\nYou can (and almost always should) set up a DNS service for your Kubernetes\ncluster using an add-on.\nA cluster-aware DNS server, such as CoreDNS, watches the Kubernetes API for new\nServices and creates a set of DNS records for each one. If DNS has been enabled\nthroughout your cluster then all Pods should automatically be able to resolve\nServices by their DNS name.\nFor example, if you have a Service called my-service in a Kubernetes\nnamespace my-ns, the control plane and the DNS Service acting together\ncreate a DNS record for my-service.my-ns. Pods in the my-ns namespace\nshould be able to find the service by doing a name lookup for my-service\n(my-service.my-ns would also work).\nPods in other namespaces must qualify the name as my-service.my-ns. These names\nwill resolve to the cluster IP assigned for the Service.\nKubernetes also supports DNS SRV (Service) records for named ports. If the\nmy-service.my-ns Service has a port named http with the protocol set to\nTCP, you can do a DNS SRV query for _http._tcp.my-service.my-ns to discover\nthe port number for http, as well as the IP address.\nThe Kubernetes DNS server is the only way to access ExternalName Services.\nYou can find more information about ExternalName resolution in\nDNS for Services and Pods.\nVirtual IP addressing mechanism\nRead Virtual IPs and Service Proxies explains the\nmechanism Kubernetes provides to expose a Service with a virtual IP address.\nTraffic policies\nYou can set the .spec.internalTrafficPolicy and .spec.externalTrafficPolicy fields\nto control how Kubernetes routes traffic to healthy (“ready”) backends.\nSee Traffic Policies for more details.\nTraffic distribution control\nThe .spec.trafficDistribution field provides another way to influence traffic\nrouting within a Kubernetes Service. While traffic policies focus on strict\nsemantic guarantees, traffic distribution allows you to express preferences\n(such as routing to topologically closer endpoints). This can help optimize for\nperformance, cost, or reliability. In Kubernetes 1.37, the\nfollowing values are supported:PreferSameZoneIndicates a preference for routing traffic to endpoints that are in the same\nzone as the client.PreferSameNodeIndicates a preference for routing traffic to endpoints that are on the same\nnode as the client.PreferClose (deprecated)This is an older alias for PreferSameZone that is less clear about\nthe semantics.\nIf the field is not set, the implementation will apply its default routing strategy.\nSee Traffic\nDistribution for\nmore details\nSession stickiness\nIf you want to make sure that connections from a particular client are passed to\nthe same Pod each time, you can configure session affinity based on the client's\nIP address. Read session affinity\nto learn more.\nExternal IPs\nFeature state:\nDeprecated since Kubernetes v1.36\nAll users should begin migrating away from externalIPs.\nConsider using an external load balancer controller or a Gateway API\nimplementation instead.\nIf there are external IPs that route to one or more cluster nodes, Kubernetes Services\ncan be exposed on those externalIPs. When network traffic arrives into the cluster, with\nthe external IP (as destination IP) and the port matching that Service, rules and routes\nthat Kubernetes has configured ensure that the traffic is routed to one of the endpoints\nfor that Service.\nWhen you define a Service, you can specify externalIPs for any\nservice type.\nIn the example below, the Service named \"my-service\" can be accessed by clients using TCP,\non \"198.51.100.32:80\" (calculated from .spec.externalIPs[] and .spec.ports[].port).\napiVersion: v1\nkind: Service\nmetadata:\n name: my-service\nspec:\n selector:\n app.kubernetes.io/name: MyApp\n ports:\n - name: http\n protocol: TCP\n port: 80\n targetPort: 49152\n externalIPs:\n - 198.51.100.32\n\nNote:Kubernetes does not manage allocation of externalIPs; these are the responsibility\nof the cluster administrator.\nAPI Object\nService is a top-level resource in the Kubernetes REST API. You can find more details\nabout the Service API object.\nWhat's next\nLearn more about Services and how they fit into Kubernetes:\nFollow the Connecting Applications with Services\ntutorial.\nRead about Ingress, which\nexposes HTTP and HTTPS routes from outside the cluster to Services within\nyour cluster.\nRead about Gateway, an extension to\nKubernetes that provides more flexibility than Ingress.\nFor more context, read the following:\nVirtual IPs and Service Proxies\nEndpointSlices\nService API reference\nEndpointSlice API reference\nEndpoint API reference (legacy)\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified October 24, 2026 at 8:33 PM PST: fix: drop double quotes and use italics for new terms (06f36f4975)",
+      "text_extraction": "html-main-v1"
+    },
+    "https://kubernetes.io/docs/concepts/architecture/self-healing/": {
+      "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+      "final_url": "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+      "retrieved_at": "2026-12-06T11:59:06.282664+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:dca4890a5cc3a8f1e2199525b5022bfabf52d7af9deeaf072ad5e49a2c21cf6d",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "Kubernetes Documentation\nConcepts\nCluster Architecture\nKubernetes Self-Healing\n\nKubernetes Self-Healing\nKubernetes is designed with self-healing capabilities that help maintain the health and availability of workloads.\nIt automatically replaces failed containers, reschedules workloads when nodes become unavailable, and ensures that the desired state of the system is maintained.\nSelf-Healing capabilities\n\nContainer-level restarts: If a container inside a Pod fails, Kubernetes restarts it based on the restartPolicy.\n\nReplica replacement: If a Pod in a Deployment or StatefulSet fails, Kubernetes creates a replacement Pod to maintain the specified number of replicas.\nIf a Pod that is part of a DaemonSet fails, the control plane\ncreates a replacement Pod to run on the same node.\n\nPersistent storage recovery: If a node is running a Pod with a PersistentVolume (PV) attached, and the node fails, Kubernetes can reattach the volume to a new Pod on a different node.\n\nLoad balancing for Services: If a Pod behind a Service fails, Kubernetes automatically removes it from the Service's endpoints to route traffic only to healthy Pods.\nHere are some of the key components that provide Kubernetes self-healing:\n\nkubelet: Ensures that containers are running, and restarts those that fail.\n\nDeployment (via ReplicaSet), ReplicaSet, StatefulSet and DaemonSet controllers: Maintain the desired number of Pod replicas.\n\nPersistentVolume controller: Manages volume attachment and detachment for stateful workloads.\nConsiderations\n\nStorage Failures: If a persistent volume becomes unavailable, recovery steps may be required.\n\nApplication Errors: Kubernetes can restart containers, but underlying application issues must be addressed separately.\nWhat's next\nRead more about Pods\nLearn about Kubernetes Controllers\nExplore PersistentVolumes\nRead about node autoscaling. Node autoscaling\nalso provides automatic healing if or when nodes fail in your cluster.\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified November 20, 2025 at 8:48 PM PST: Fix formatting (ac13c80817)",
       "text_extraction": "html-main-v1"
     },
     "https://kubernetes.io/docs/concepts/workloads/pods/": {
