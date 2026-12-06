@@ -62,6 +62,14 @@ const INIT_CONTAINERS = {
   title: 'Kubernetes documentation: Init Containers',
   url: 'https://kubernetes.io/docs/concepts/workloads/pods/init-containers/',
 };
+const POD_API = {
+  title: 'Kubernetes API reference: Pod',
+  url: 'https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/',
+};
+const KUBE_APISERVER = {
+  title: 'Kubernetes documentation: kube-apiserver',
+  url: 'https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/',
+};
 const PROBES = {
   title: 'Kubernetes documentation: Liveness, Readiness, and Startup Probes',
   url: 'https://kubernetes.io/docs/concepts/workloads/pods/probes/',
@@ -179,7 +187,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_CREATING.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [RESOURCES],
+    sources: [RESOURCES, POD_API],
   },
   {
     id: 'cka-2-1-r2-phase-during-crash-loop',
@@ -394,7 +402,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_DEBUGGING.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [DEBUG_RUNNING_POD],
+    sources: [DEBUG_RUNNING_POD, KUBE_APISERVER],
   },
   {
     id: 'cka-2-1-r2-init-and-sidecar',
@@ -456,7 +464,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_MULTI.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [INIT_CONTAINERS, SIDECARS],
+    sources: [INIT_CONTAINERS, SIDECARS, POD_LIFECYCLE],
   },
   {
     id: 'cka-2-1-r2-probe-consequences',

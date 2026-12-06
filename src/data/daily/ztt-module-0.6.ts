@@ -205,7 +205,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_COMMITS.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [GIT_DIFF],
+    sources: [GIT_DIFF, GIT_ADD],
   },
   {
     id: 'ztt-0-6-r2-push-rejected',

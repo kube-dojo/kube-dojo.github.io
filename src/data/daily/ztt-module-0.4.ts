@@ -71,14 +71,14 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-4-r2-path-for-a-script-q1',
         prompt:
-          'A script that teammates may start from any directory on your shared machine must read `/home/user/projects/app/README.md`. Which path should it use?',
+          'On your shared machine, teammates start a script from different folders, and it must read `README.md` in the folder `/home/user/projects/app`. Which path should the script use?',
         options: [
           {
             id: 'a',
-            label: '`../README.md`',
+            label: '`projects/app/README.md`',
             correct: false,
             explanation:
-              'A relative path starts from the working directory. `../README.md` reaches the file only when the script is started from the `src` folder.',
+              'A relative path starts from the working directory. `projects/app/README.md` reaches the file only when the script is started in `/home/user`.',
           },
           {
             id: 'b',

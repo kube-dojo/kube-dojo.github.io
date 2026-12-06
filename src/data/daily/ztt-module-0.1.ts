@@ -36,6 +36,14 @@ const ACTIVITY_MONITOR_MEMORY = {
   title: 'Apple Support: View memory usage in Activity Monitor on Mac',
   url: 'https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac',
 };
+const WINDOWS_PERFORMANCE_TIPS = {
+  title: 'Microsoft Support: Tips to improve PC performance in Windows',
+  url: 'https://support.microsoft.com/en-us/windows/tips-to-improve-pc-performance-in-windows-b3b3ef5b-5953-fb6a-2528-4bbed82fba96',
+};
+const WINDOWS_SUPPORT_TOOLS = {
+  title: 'Microsoft Support: Navigate Windows support tools',
+  url: 'https://support.microsoft.com/en-au/accessibility/windows/use-a-screen-reader-to-navigate-windows-support-tools',
+};
 const NIST_VOLATILE = {
   title: 'NIST glossary: volatile memory',
   url: 'https://csrc.nist.gov/glossary/term/volatile_memory',
@@ -120,7 +128,15 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: RAM_SECTION.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [WORKING_SET, KERNEL_MEMORY, FREE_MAN, ACTIVITY_MONITOR_MEMORY],
+    sources: [
+      WORKING_SET,
+      KERNEL_MEMORY,
+      FREE_MAN,
+      ACTIVITY_MONITOR_MEMORY,
+      NIST_VOLATILE,
+      WINDOWS_SUPPORT_TOOLS,
+      WINDOWS_PERFORMANCE_TIPS,
+    ],
   },
   {
     id: 'ztt-0-1-r2-what-survives-power-loss',
