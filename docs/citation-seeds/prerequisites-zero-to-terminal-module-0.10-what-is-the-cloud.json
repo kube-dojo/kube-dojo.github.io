@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud",
-  "page_sha256": "c34ff3b8da96c6dc47b7650955630618ee9642a97a3cdfb5f7338d9f022f6be4",
-  "page_commit": "6e05a8086ecfe7cb9823deb4cbd7501189187c67",
-  "page_blob": "bad237d32efa4dc29fb5245d3a95bc3f8d62d38c",
+  "page_sha256": "1d9d2ff4d9bb89655300621d9566e2f8037655d0d8b49d349fd3bf0013384eed",
+  "page_commit": "5a50a2c7601e8372bc9363855d40b7100f67613e",
+  "page_blob": "e47d47703b68e98543a34ec12c891dc79dabb30d",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -18,7 +18,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c"
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 5,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c",
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d",
         "git-object://953e1b9649a0a99472917cede169ef26fc386856",
         "git-object://600c10f82389c5b7cc6687f3dc7a9771c9c507cd"
       ]
@@ -40,7 +40,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c"
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d"
       ]
     },
     {
@@ -186,7 +186,7 @@
       "line_end": 63,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c",
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d",
         "https://cloud.google.com/learn/what-is-cloud-computing",
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html",
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/types-of-cloud-computing.html"
@@ -222,7 +222,7 @@
       "line_end": 85,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c",
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d",
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html",
         "https://learn.microsoft.com/en-us/azure/virtual-machines/states-billing",
         "https://docs.cloud.google.com/compute/docs/instances/stop-start-instance"
@@ -257,12 +257,12 @@
       "line_end": 105,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c"
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d"
       ]
     },
     {
       "claim_id": "Z10-022",
-      "claim_text": "The contrast is not that cloud providers skip engineering. They did the engineering earlier and offer the result through self-service interfaces, so you provision what you need as you need it. In Amazon EC2, for example, that means virtual servers, persistent storage volumes, security groups that act as virtual firewalls, and key pairs for secure login, plus related services.",
+      "claim_text": "The contrast is not that cloud providers skip engineering. They did the engineering earlier and offer the result through self-service interfaces, so you provision what you need as you need it. One provider's virtual-server service, for example, offers virtual servers, persistent storage volumes, virtual firewalls, and key pairs for secure login, plus related services.",
       "line_start": 110,
       "line_end": 110,
       "kind": "external",
@@ -286,7 +286,7 @@
     },
     {
       "claim_id": "Z10-024",
-      "claim_text": "The second problem is capacity guessing. AWS puts it this way: when you make a capacity decision before deploying an application, you often end up either sitting on expensive idle resources or dealing with limited capacity. With cloud computing, AWS says, you can access as much or as little capacity as you need and scale up and down as required with only a few minutes' notice.",
+      "claim_text": "The second problem is capacity guessing. AWS puts it this way: when you make a capacity decision before deploying an application, you often end up either sitting on expensive idle resources or dealing with limited capacity; with cloud computing, you can access as much or as little capacity as you need and scale up and down as required with only a few minutes' notice.",
       "line_start": 121,
       "line_end": 121,
       "kind": "external",
@@ -346,7 +346,7 @@
       "line_end": 133,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c",
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d",
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html",
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
         "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
@@ -521,7 +521,7 @@
     },
     {
       "claim_id": "Z10-044",
-      "claim_text": "It does not map neatly to a single laptop part because it answers a different question: who is signed in, and what are they allowed to do with which resources? People are not the only ones who need permissions: AWS IAM can authenticate an application as a principal, and Microsoft Entra Workload ID manages identities for applications, services, and containers.",
+      "claim_text": "It does not map neatly to a single laptop part because it answers a different question: who is signed in, and what are they allowed to do with which resources? People are not the only ones who need permissions: applications, services, and containers can also have their own identities, which are authenticated and given permissions.",
       "line_start": 208,
       "line_end": 208,
       "kind": "external",
@@ -561,12 +561,12 @@
       "line_end": 251,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c"
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d"
       ]
     },
     {
       "claim_id": "Z10-048",
-      "claim_text": "The numbers are hypothetical, not a provider price quote. Actual rates and billing units depend on the service and can change; check the provider's pricing page, including storage and outbound data transfer. Stopping compute may leave other charges. For predictable, steady usage, a provider may also offer commitments: with Google Cloud's committed use discounts, for example, you commit to a minimum amount of resource usage or spend for one or three years in return for discounted prices.",
+      "claim_text": "The numbers are hypothetical, not a provider price quote. Actual rates and billing units depend on the service and can change; check the provider's pricing page, including storage and outbound data transfer. Stopping compute may leave other charges. For predictable, steady usage, a provider may also offer a commitment discount: you commit to a minimum amount of resource usage or spend for a set term in return for discounted prices.",
       "line_start": 254,
       "line_end": 254,
       "kind": "external",
@@ -636,7 +636,7 @@
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
         "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
         "git-object://953e1b9649a0a99472917cede169ef26fc386856",
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c",
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d",
         "https://kubernetes.io/docs/concepts/overview/"
       ]
     },
@@ -749,7 +749,7 @@
         "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
         "git-object://c322720db8c5c676cdc90ff5569f2387612a010b",
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c",
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d",
         "git-object://600c10f82389c5b7cc6687f3dc7a9771c9c507cd",
         "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8"
       ]
@@ -839,7 +839,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html",
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c"
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d"
       ]
     },
     {
@@ -912,12 +912,12 @@
     },
     {
       "claim_id": "Z10-078",
-      "claim_text": "`pwd` should print a path ending in `kubedojo-cloud-notes`, and `ls -a` should list only `.` and `..`. Next, write the starting template for your notes. `test ! -e cloud-notes.txt` succeeds only when the name `cloud-notes.txt` does not lead to an existing file; for a symbolic link, `-e` checks the file the link points to. The `&&` after it lets Bash run the rest of the command only when that test succeeds. Bash then opens `cloud-notes.txt` for writing, creating the file if it does not exist, and `cat` copies its standard input to standard output, which now goes to that file. The standard input is every line between the first line and the closing `NOTES` line, exactly as written. If `-e` finds an existing file, the test fails, and the command writes nothing and leaves that file alone. A symbolic link whose target is missing does not count as an existing file, so the test succeeds and Bash goes on to the redirection. If the file cannot be created, the redirection fails and you get no notes file. In any of these three cases, run `pwd` and return to the setup block.",
+      "claim_text": "`pwd` should print a path ending in `kubedojo-cloud-notes`, and `ls -a` should list only `.` and `..`. Next, write the starting template for your notes. `test ! -e cloud-notes.txt` succeeds only when `-e` finds no existing file at that name (for a symbolic link, `-e` checks the file the link points to), and the `&&` runs the rest of the command only then. Bash opens `cloud-notes.txt` for writing, creating the file if it does not exist, and `cat` copies its standard input into it: every line up to the closing `NOTES` line, exactly as written. If `-e` finds an existing file, nothing is written and that file is left alone; if the file cannot be created, the redirection fails. In either case, run `pwd` and return to the setup block.",
       "line_start": 435,
       "line_end": 435,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://8566e426b9251a598cbd6d13df56857e2c7a4614",
+        "git-object://58f846f411627a153a2b4f51465e6ba8902dd326",
         "https://manpages.debian.org/bookworm/coreutils/pwd.1.en.html",
         "https://manpages.debian.org/bookworm/coreutils/ls.1.en.html",
         "https://manpages.debian.org/bookworm/bash/bash.1.en.html",
@@ -1001,8 +1001,8 @@
       "line_end": 517,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c",
-        "git-object://8566e426b9251a598cbd6d13df56857e2c7a4614"
+        "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d",
+        "git-object://58f846f411627a153a2b4f51465e6ba8902dd326"
       ]
     },
     {
@@ -1074,9 +1074,9 @@
     }
   ],
   "sources": {
-    "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c": {
-      "retrieval_uri": "git-object://bad237d32efa4dc29fb5245d3a95bc3f8d62d38c",
-      "snapshot_digest": "sha256:c34ff3b8da96c6dc47b7650955630618ee9642a97a3cdfb5f7338d9f022f6be4",
+    "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d": {
+      "retrieval_uri": "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d",
+      "snapshot_digest": "sha256:1d9d2ff4d9bb89655300621d9566e2f8037655d0d8b49d349fd3bf0013384eed",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md"
     },
     "git-object://953e1b9649a0a99472917cede169ef26fc386856": {
@@ -1769,9 +1769,9 @@
       "text": "mkdir(1) — coreutils — Debian bookworm — Debian Manpages\n\n \n\n \n\n \n \n \nMANPAGES\n \n\n \n \n \n \n \n \n \n \n \n \n\nSkip Quicknav\n\n \nIndex\n \nAbout Manpages\n \nFAQ\n \nService Information\n\n \n \n \n / bookworm\n \n \n \n / coreutils\n \n \n \n / mkdir(1)\n \n \n\nlinks\n\nlanguage-indep link\n\npackage tracker\n\nraw man page\n\ntable of contents\n\n NAME\n\n SYNOPSIS\n\n DESCRIPTION\n\n AUTHOR\n\n REPORTING BUGS\n\n COPYRIGHT\n\n SEE ALSO\n\nother versions\n\nbookworm 9.1-1\n\ntesting 9.7-3\n\nunstable 9.7-3\n\nother languages\n\nčeština\n\ndansk\n\nDeutsch\n\nEnglish\n\nespañol\n\nsuomi\n\nfrançais\n\nmagyar\n\nIndonesia\n\n日本語\n\nnorsk bokmål\n\nNederlands\n\npolski\n\nportuguês (pt-BR)\n\nromână\n\nсрпски\n\nsvenska\n\nTürkçe\n\nукраїнська\n\nTiếng Việt\n\n中文 (zh-CN)\n\n繁體中文 (zh-TW)\n\nother sections\n\n1 (progs)\n\n1plan9 (progs)\n\n2 (syscalls)\n\n2freebsd (syscalls)\n\nScroll to navigation\n\n \n\n MKDIR(1)\n User Commands\n MKDIR(1)\n \n\nNAME¶\n\nmkdir - make directories\n\nSYNOPSIS¶\n\nmkdir [OPTION]... DIRECTORY...\n\nDESCRIPTION¶\n\nCreate the DIRECTORY(ies), if they do not already exist.\n\nMandatory arguments to long options are mandatory for short\n options too.\n\n -m,\n --mode=MODE\n set file mode (as in chmod), not a=rwx - umask\n -p, --parents\n no error if existing, make parent directories as needed, with their file\n modes unaffected by any -m option.\n -v, --verbose\n print a message for each created directory\n -Z\n set SELinux security context of each created directory to the default\n type\n --context[=CTX]\n like -Z, or if CTX is specified then set the SELinux or SMACK\n security context to CTX\n --help\n display this help and exit\n --version\n output version information and exit\n\nAUTHOR¶\n\nWritten by David MacKenzie.\n\nREPORTING BUGS¶\n\nGNU coreutils online help:\n <https://www.gnu.org/software/coreutils/>\n \n\n Report any translation bugs to\n <https://translationproject.org/team/>\n\nCOPYRIGHT¶\n\nCopyright © 2022 Free Software Foundation, Inc. License\n GPLv3+: GNU GPL version 3 or later\n <https://gnu.org/licenses/gpl.html>.\n \n\n This is free software: you are free to change and redistribute it. There is NO\n WARRANTY, to the extent permitted by law.\n\nSEE ALSO¶\n\nmkdir(2)\n\nFull documentation\n <https://www.gnu.org/software/coreutils/mkdir>\n \n\n or available locally via: info '(coreutils) mkdir invocation'\n\n \n\n September 2022\n GNU coreutils 9.1\n \n\nSource file:\n\nmkdir.1.en.gz (from coreutils 9.1-1)\n\nSource last updated:\n\n2022-09-20T15:27:27Z\n\nConverted to HTML:\n\n2025-06-28T02:49:42Z\n\ndebiman HEAD, see github.com/Debian/debiman.\nFound a problem? See the FAQ.",
       "text_extraction": "full-v1"
     },
-    "git-object://8566e426b9251a598cbd6d13df56857e2c7a4614": {
-      "retrieval_uri": "git-object://8566e426b9251a598cbd6d13df56857e2c7a4614",
-      "snapshot_digest": "sha256:6d7648b42acee3fed462cf0fe2c78fc293a75bc5fd989f186a10b9859392963d",
+    "git-object://58f846f411627a153a2b4f51465e6ba8902dd326": {
+      "retrieval_uri": "git-object://58f846f411627a153a2b4f51465e6ba8902dd326",
+      "snapshot_digest": "sha256:c7703720d2da96c55a4d3a7667b0c7a80fcf2dc0608f0dc482afdae501213369",
       "path": "scripts/labs/proofs/ztt-0.10-what-is-the-cloud.json"
     },
     "https://manpages.debian.org/bookworm/coreutils/pwd.1.en.html": {

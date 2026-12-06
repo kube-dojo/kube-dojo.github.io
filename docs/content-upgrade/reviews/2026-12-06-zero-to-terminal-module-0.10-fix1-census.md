@@ -595,21 +595,20 @@ Each line gives the round 1 line, `kept` (the repaired page contains the unit ve
 543	kept	claimed Z10-086	[Module 0.11: Your First Server](../module-0.11-your-first-server/) continues the capstone path by putting the pieces together: terminal skills, remote machines, files, and cloud thinking become your first deployed website.
 ```
 
-## C. Repaired page units not on the round 1 page (31)
+## C. Repaired page units not on the round 1 page (26)
 
 Each line gives the repaired-page line, the coverage in the repaired seed, and the unit.
 
 ```text
 31	claimed Z10-009	Cloud computing is the bridge from "I can operate one remote machine" to "I can reason about many machines that are provisioned and released as demand changes, and that I pay for by how much I use."
 110	claimed Z10-022	They did the engineering earlier and offer the result through self-service interfaces, so you provision what you need as you need it.
-110	claimed Z10-022	In Amazon EC2, for example, that means virtual servers, persistent storage volumes, security groups that act as virtual firewalls, and key pairs for secure login, plus related services.
-121	claimed Z10-024	AWS puts it this way: when you make a capacity decision before deploying an application, you often end up either sitting on expensive idle resources or dealing with limited capacity.
-121	claimed Z10-024	With cloud computing, AWS says, you can access as much or as little capacity as you need and scale up and down as required with only a few minutes' notice.
+110	claimed Z10-022	One provider's virtual-server service, for example, offers virtual servers, persistent storage volumes, virtual firewalls, and key pairs for secure login, plus related services.
+121	claimed Z10-024	AWS puts it this way: when you make a capacity decision before deploying an application, you often end up either sitting on expensive idle resources or dealing with limited capacity; with cloud computing, you can access as much or as little capacity as you need and scale up and down as required with only a few minutes' notice.
 143	unclaimed	Map each cloud service below back to the ordinary computer parts you already understand.
 204	claimed Z10-090	For a sense of scale, the [Overview of Amazon Web Services](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html) whitepaper, published June 2026, says over 200 AWS services are available.
 208	unclaimed	There is one more category to learn: identity and access management.
-208	claimed Z10-044	People are not the only ones who need permissions: AWS IAM can authenticate an application as a principal, and Microsoft Entra Workload ID manages identities for applications, services, and containers.
-254	claimed Z10-048	For predictable, steady usage, a provider may also offer commitments: with Google Cloud's committed use discounts, for example, you commit to a minimum amount of resource usage or spend for one or three years in return for discounted prices.
+208	claimed Z10-044	People are not the only ones who need permissions: applications, services, and containers can also have their own identities, which are authenticated and given permissions.
+254	claimed Z10-048	For predictable, steady usage, a provider may also offer a commitment discount: you commit to a minimum amount of resource usage or spend for a set term in return for discounted prices.
 260	claimed Z10-050	Engineers influence cost through the choices that pricing pages charge for, such as the instance type and how long it runs, how much data is stored, how many requests are made, and how much data is transferred.
 321	claimed Z10-059	A provider can manage the scale, availability, patches, and upgrades of the Kubernetes control plane for you, while you still decide what workloads to deploy, what permissions to grant, and how much capacity the cluster needs.
 321	unclaimed	Compare that split with the shared responsibility model earlier in this module.
@@ -620,14 +619,10 @@ Each line gives the repaired-page line, the coverage in the repaired seed, and t
 372	partly claimed Z10-091; uncovered: Pay-as-you-go sounds inexpensive, but [claimed]	Pay-as-you-go sounds inexpensive, but running instances and retained resources such as disks can continue to incur charges
 374	claimed Z10-070	A provider's catalog can be large, as the AWS count in the provider snapshot shows
 414	unclaimed	I would also ask whether a steady or specialized workload would fit better on owned infrastructure once the full cost is compared, and who will own security, backups, and costs after the move.
-435	claimed Z10-078	`test ! -e cloud-notes.txt` succeeds only when the name `cloud-notes.txt` does not lead to an existing file; for a symbolic link, `-e` checks the file the link points to.
-435	claimed Z10-078	The `&&` after it lets Bash run the rest of the command only when that test succeeds.
-435	claimed Z10-078	Bash then opens `cloud-notes.txt` for writing, creating the file if it does not exist, and `cat` copies its standard input to standard output, which now goes to that file.
-435	claimed Z10-078	The standard input is every line between the first line and the closing `NOTES` line, exactly as written.
-435	claimed Z10-078	If `-e` finds an existing file, the test fails, and the command writes nothing and leaves that file alone.
-435	claimed Z10-078	A symbolic link whose target is missing does not count as an existing file, so the test succeeds and Bash goes on to the redirection.
-435	claimed Z10-078	If the file cannot be created, the redirection fails and you get no notes file.
-435	claimed Z10-078	In any of these three cases, run `pwd` and return to the setup block.
+435	claimed Z10-078	`test ! -e cloud-notes.txt` succeeds only when `-e` finds no existing file at that name (for a symbolic link, `-e` checks the file the link points to), and the `&&` runs the rest of the command only then.
+435	claimed Z10-078	Bash opens `cloud-notes.txt` for writing, creating the file if it does not exist, and `cat` copies its standard input into it: every line up to the closing `NOTES` line, exactly as written.
+435	claimed Z10-078	If `-e` finds an existing file, nothing is written and that file is left alone; if the file cannot be created, the redirection fails.
+435	claimed Z10-078	In either case, run `pwd` and return to the setup block.
 531	unclaimed	- [AWS: Six advantages of cloud computing](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html), [Overview of Amazon Web Services](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), and [Types of cloud computing](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/types-of-cloud-computing.html); [Google Cloud: What is cloud computing?](https://cloud.google.com/learn/what-is-cloud-computing)
 535	unclaimed	- [AWS Identity and Access Management](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html) and [What is Microsoft Entra?](https://learn.microsoft.com/en-us/entra/fundamentals/whatis)
 538	unclaimed	- Shell and editor behavior in the exercise: [bash(1)](https://manpages.debian.org/bookworm/bash/bash.1.en.html), [ls(1)](https://manpages.debian.org/bookworm/coreutils/ls.1.en.html), [pwd(1)](https://manpages.debian.org/bookworm/coreutils/pwd.1.en.html), [mkdir(1)](https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html), [cat(1)](https://manpages.debian.org/bookworm/coreutils/cat.1.en.html), and the [GNU nano manual](https://www.nano-editor.org/dist/latest/nano.html)
