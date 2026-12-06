@@ -48,7 +48,7 @@ print("Hello, World!")
 
 That one line shows the first important separation. Programs in a high-level language are written to be human-readable, and they must also be translatable into unambiguous instructions for the computer's hardware.
 
-Some languages produce an executable file before you run them. Go commonly follows this model: `go build` compiles the source code, and the compiler generates machine code for a target operating system and CPU architecture. The example below is readable by a human, but the processor runs the machine code the compiler produced, not the words `package`, `import`, or `fmt.Println`.
+Some languages produce an executable file before you run them. Go follows this model: `go build` compiles the source code, and the compiler generates machine code for a target operating system and CPU architecture. The example below is readable by a human, but the processor runs the machine code the compiler produced, not the words `package`, `import`, or `fmt.Println`.
 
 ```go
 package main
@@ -76,7 +76,7 @@ flowchart LR
     style C fill:#bbf,stroke:#333,stroke-width:2px,color:#111
 ```
 
-Once the binary exists, running it is simpler from the user's point of view. The operating system refuses to run a file you have no execute permission for; otherwise it loads the program and starts it. That is why many tools can be run by typing a path or command name after installation.
+Once the binary exists, running it is simpler from the user's point of view. The operating system refuses to run a file you have no execute permission for; otherwise it loads the program and starts it. That is why, after installation, a tool can be run by typing its path or command name.
 
 ```bash
 ./my-program
@@ -88,7 +88,7 @@ If you compiled the Go example above into `my-program`, running it would print t
 Hello from Go!
 ```
 
-Not every language makes you compile first. Python code is usually run by an interpreter, and JavaScript is interpreted or compiled just in time. Other tools arrive already built: the Kubernetes documentation installs `kubectl` by downloading a release binary or from a package. So installing a tool means placing its executable files, the libraries they need, and their supporting files where the operating system and your shell can find them.
+Not every language makes you compile first. The Python interpreter reads and executes code interactively or runs a script from a file, and JavaScript is interpreted or compiled just in time. Other tools arrive already built: the Kubernetes documentation installs `kubectl` by downloading a release binary or from a package. So installing a tool means placing its executable files, the libraries they need, and their supporting files where the operating system and your shell can find them.
 
 Pause and predict: if a processor ultimately runs machine instructions, what has to be true before a command like `htop` can work from any terminal window? Think through the path from source code, to packaged files, to an executable location, to your shell finding the command name without you typing a full path.
 
@@ -97,11 +97,11 @@ Pause and predict: if a processor ultimately runs machine instructions, what has
 For `htop` to run by name from a given shell, check these conditions:
 
 1. **Compatibility**: The executable must be built for your system's operating system and processor architecture.
-2. **A directory on `PATH`**: The binary must sit in one of the directories listed in your shell's `PATH` variable, such as `/usr/bin` or `/usr/local/bin`, because the shell searches only those directories for a command name without a slash.
+2. **A directory on `PATH`**: The binary must sit in one of the directories listed in your shell's `PATH` variable, such as `/usr/bin` or `/usr/local/bin`, because the shell searches those directories for a command name without a slash.
 3. **Execute permission**: Your user must be permitted to execute the file.
-4. **Shared libraries**: The dynamic linker must be able to find every shared library the program needs.
+4. **Shared libraries**: The dynamic linker must be able to find the shared libraries the program needs.
 
-A package manager can install a package and the packages it depends on, but each shell still finds commands through its own `PATH`.
+A package manager can install a package and the packages it depends on, but the shell still finds commands through its `PATH`.
 
 </details>
 
@@ -136,7 +136,7 @@ Exercise scenario: You are preparing two laptops for a study group. One runs Ubu
 
 ## Privilege, Trust, and `sudo`
 
-A system package installs its files into system directories. On a Linux system, executable programs usually live under `/usr/bin`, libraries under `/usr/lib`, and system-wide configuration under `/etc`.
+A system package installs its files into system directories. On a Linux system, `/usr/bin` is the primary directory for executable programs, `/usr/lib` holds libraries, and `/etc` holds configuration files that are local to the machine.
 
 `sudo` runs a command as another user, root by default, when the configured security policy permits it. Depending on that policy, it may ask for your password and may log the command. The extra authority applies to the command you put after `sudo`, so read that command before you run it.
 
@@ -161,7 +161,7 @@ Privilege should feel deliberate, not scary. When a command asks for administrat
 
 ## Dependencies and Version Constraints
 
-Software often uses other software. A web application might require a database driver, a command-line tool might require a terminal UI library, and a Python application might require Python and additional packages. These required supporting pieces are dependencies.
+Software can use other software. A web application might require a database driver, a command-line tool might require a terminal UI library, and a Python application might require Python and additional packages. These required supporting pieces are dependencies.
 
 ```mermaid
 flowchart TD
@@ -173,7 +173,7 @@ flowchart TD
     style A fill:#dfd,stroke:#333,stroke-width:2px,color:#111
 ```
 
-A Debian package lists the packages it needs in its `Depends` field and the packages normally installed alongside it in its `Recommends` field. When you ask `apt` to install one program, it can also install packages that program requires.
+A Debian package lists the packages it needs in its `Depends` field and, in its `Recommends` field, the packages found together with it in all but unusual installations. When you ask `apt` to install one program, it can also install packages that program requires.
 
 ```bash
 sudo apt install some-program
@@ -205,7 +205,7 @@ A package can install while leaving an old configuration file in place. After an
 
 ## Installing, Updating, Removing, and Searching
 
-Package managers normally separate refreshing metadata from installing packages. On Ubuntu and Debian, `apt update` downloads package information from every configured source. It does not upgrade any installed package; it refreshes the local catalog so later install or upgrade commands work from current information.
+On Ubuntu and Debian, refreshing metadata is a separate step from installing packages. `apt update` downloads package information from all configured sources, and other commands, such as upgrades and searches, then operate on that information.
 
 ```bash
 sudo apt update
@@ -281,7 +281,7 @@ On macOS, list outdated Homebrew packages with:
 brew outdated
 ```
 
-`apt upgrade` installs the available upgrades. It installs new packages when an upgrade needs them, but it never removes an installed package: if upgrading a package would require removing another one, that upgrade is not performed. You will often see the refresh and the upgrade joined with `&&`, which means "run the second command only if the first command succeeds." The `apt-get update` option `--error-on=any` makes the refresh fail if any error occurred, even a transient one, so the chain stops there:
+`apt upgrade` installs the available upgrades. It installs new packages when an upgrade needs them, but it never removes an installed package: if upgrading a package would require removing another one, that upgrade is not performed. You can join the refresh and the upgrade with `&&`, which means "run the second command only if the first command succeeds." The `apt-get update` option `--error-on=any` makes the refresh fail if any error occurred, even a transient one, so the chain stops there:
 
 ```bash
 sudo apt-get update --error-on=any && sudo apt upgrade
@@ -295,13 +295,13 @@ brew update && brew upgrade
 
 Review the list of available upgrades before you run either upgrade.
 
-Removing software should also go through the package manager when possible. If you installed a package with `apt`, remove it with `apt`. If you delete a package's files by hand instead, `dpkg --verify` checks the files listed for the package in the `dpkg` database and reports each listed file that is no longer present as `missing`.
+Removing software should also go through the package manager when possible. If you installed a package with `apt`, remove it with `apt`. If you delete a package's files by hand instead, `dpkg --verify` compares the files installed by a package with the file information stored in the `dpkg` database, and its report can list a deleted file as `missing`.
 
 ```bash
 sudo apt remove package-name
 ```
 
-`apt remove` removes the named package but usually leaves its modified configuration files. `apt purge` also removes those leftover configuration files, but not data or configuration in your home directory. Packages that were installed automatically as dependencies stay after removal; `apt autoremove` removes the ones that are no longer needed. Read its proposed list before confirming, since it may include software you still use. See the [apt manual](https://manpages.debian.org/trixie/apt/apt.8.en.html).
+`apt remove` removes the named package's packaged data but leaves its modified configuration files behind. `apt purge` also removes those leftover configuration files, but not data or configuration in your home directory. Packages that were installed automatically as dependencies stay after removal; `apt autoremove` removes the ones that are no longer needed. Read its proposed list before confirming, since it may include software you still use. See the [apt manual](https://manpages.debian.org/trixie/apt/apt.8.en.html).
 
 Homebrew has the same idea with a different verb. If you installed a formula with Homebrew, uninstall it with Homebrew. `brew autoremove` then uninstalls formulae that were installed only as dependencies and are no longer needed.
 
@@ -335,7 +335,7 @@ Upgrades and removals change installed packages too. `apt upgrade` installs new 
 
 ## Reading Package Metadata
 
-Installing a tool is only half the skill. The other half is reading the package manager's explanation of what it knows. Package metadata answers questions such as which version is available, which repository provides it, which dependencies it needs, and what description the maintainer published. This is the difference between "I ran a command" and "I can diagnose what the command changed."
+Installing a tool is one part of the skill. Another part is reading the package manager's explanation of what it knows. Package metadata answers questions such as which version is available, which repository provides it, which dependencies it needs, and what description the maintainer published. This is the difference between "I ran a command" and "I can diagnose what the command changed."
 
 On Ubuntu and Debian systems, `apt show` displays metadata for a package, such as its version, dependencies and the source it comes from. To compare the version installed on your machine with the candidate, the version `apt` would select for installation, use `apt-cache policy`. `command -v` prints the path of the command your shell would run.
 
@@ -363,7 +363,7 @@ Homebrew's list command shows installed formulae and casks. On a fresh machine t
 brew list
 ```
 
-Version checks are a practical habit because bug reports and setup guides often depend on exact versions. `htop` prints its version with `--version` or `-V`. When a teammate says "it works for me," the next useful question is often "which version are you running?"
+Version checks are a practical habit because a bug report or setup guide can depend on an exact version. `htop` prints its version with `--version` or `-V`. When a teammate says "it works for me," a useful next question is "which version are you running?"
 
 ```bash
 htop --version
@@ -385,11 +385,11 @@ Your setup instructions should name the operating system, package manager, comma
 |---------|-------------|--------------|
 | Prefer the platform package manager | Your distribution packages the tool, as Ubuntu packages `htop` and `tree` in this module's lab | The package manager records what it installed, so upgrades and removals stay manageable. |
 | Inspect package metadata first | Before you install an unfamiliar package | Metadata shows a package's version, dependencies, source and description before the install changes your machine. |
-| Update metadata before install or upgrade | Before you install or upgrade from the configured sources | Refreshing downloads current package information from every configured source. |
+| Update metadata before install or upgrade | Before you install or upgrade from the configured sources | Refreshing downloads package information from all configured sources. |
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
-| Copying installer commands from untrusted pages | The commands run with your user's privileges, or as root under `sudo` | Obtain software only from official sources, as OWASP advises for software components, and inspect package metadata. |
+| Copying installer commands from untrusted pages | Under `sudo`, the copied commands run as the superuser or another user that the security policy permits | Obtain software only from official sources, as OWASP advises for software components, and inspect package metadata. |
 | Mixing package manager and manual installs for one tool | With two copies on `PATH`, a `PATH` search finds the one in the earliest directory, and Bash can also reuse a path it remembered from an earlier search | Pick one installation method per tool, and check which copy runs with `command -v`. |
 | Ignoring update output | `apt upgrade` can install new packages, and `apt full-upgrade` can remove installed ones | Read the planned changes before confirming and verify versions afterward. |
 
@@ -400,7 +400,7 @@ Your setup instructions should name the operating system, package manager, comma
 | Installing a common terminal utility | `apt`, `dnf`, `pacman`, or `brew` | Each of these installs, upgrades and removes packages from the sources it is configured to use. |
 | Installing a fast-moving vendor CLI | Official vendor repository or installer | The vendor documents its supported install methods and versions; for `kubectl`, the Kubernetes documentation also states which cluster versions it supports. |
 | Installing libraries for one application | Project-level package manager or isolated environment | A Python virtual environment, for example, has its own installed Python packages, isolated from other environments. |
-| Diagnosing what is already installed | Package metadata commands | The package database records each installed package's version and dependencies. |
+| Diagnosing what is already installed | Package metadata commands | `dpkg-query` lists the packages in the `dpkg` database with their installed versions. |
 
 ## Common Mistakes
 
@@ -411,12 +411,12 @@ Your setup instructions should name the operating system, package manager, comma
 | Installing before refreshing package metadata | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information. |
 | Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Preview the plan with `apt-get install -s package-name`, an estimate that changes nothing, then read the plan the real install prints: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
 | Typing a package name from memory | When APT's package information has no entry for the typed name, `apt` reports `Unable to locate package`. | Use `apt search keyword` or `brew search keyword`, then inspect the candidate with `apt show` or `brew info`. |
-| Deleting installed files by hand | `dpkg --verify` reports each deleted file from the package's recorded file list as `missing`. | Remove software with the same package manager that installed it, such as `sudo apt remove package-name` or `brew uninstall package-name`. |
+| Deleting installed files by hand | `dpkg --verify` can list a deleted file as `missing`. | Remove software with the same package manager that installed it, such as `sudo apt remove package-name` or `brew uninstall package-name`. |
 | Treating updates as harmless on servers | An upgrade can install new packages, and a full upgrade can remove installed ones. | Read the proposed changes, test the updated software's compatibility where you can, and verify the installed versions afterward. |
 
 ## Quiz
 
-Use these scenarios to test whether you can reason about package management rather than only recall command names. Each answer explains the operational tradeoff, because real troubleshooting usually depends on why the command is appropriate.
+Use these scenarios to test whether you can reason about package management rather than only recall command names. Each answer explains why the command fits the situation.
 
 <details><summary>Question 1: You need to execute software installations for <code>htop</code>, <code>tree</code>, and a Kubernetes client on an Ubuntu learning machine. A friend suggests downloading random binaries from search results because it seems faster. What package-management approach should you choose first, and why?</summary>
 
@@ -426,13 +426,13 @@ Start with the operating system package manager or the official vendor installat
 
 <details><summary>Question 2: You compare package managers across two machines: Ubuntu uses <code>apt</code>, macOS uses <code>brew</code>, and Fedora documentation mentions <code>dnf</code>. What should stay conceptually the same even though the commands differ?</summary>
 
-The shared concept is that these package managers can search configured catalogs, handle dependencies, install packages, and provide update and removal commands. The command syntax differs, and after its initial installation Homebrew does not need `sudo` to install formulae. Refresh metadata, inspect package details, choose a source, and verify the result.
+The shared concept is that these package managers can search for packages, handle dependencies, install packages, and provide update and removal commands. The command syntax differs, and after its initial installation Homebrew does not need `sudo` to install formulae. Refresh metadata, inspect package details, choose a source, and verify the result.
 
 </details>
 
 <details><summary>Question 3: You no longer need a package on a shared Ubuntu server. What is the difference between remove, purge and autoremove, and what should you check first?</summary>
 
-`remove` removes the package while usually retaining modified configuration; `purge` also removes those configuration files. `autoremove` targets automatically installed dependencies that are no longer needed. Check the proposed removal list and whether other users or services need the software before confirming.
+`remove` removes the package but leaves its modified configuration files behind; `purge` also removes those configuration files. `autoremove` targets automatically installed dependencies that are no longer needed. Check the proposed removal list and whether other users or services need the software before confirming.
 
 </details>
 
