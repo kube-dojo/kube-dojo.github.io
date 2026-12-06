@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.8-servers-and-ssh",
-  "page_sha256": "b57320395418fedc045afce597e296e8120bf9e747dd61c44bf9d386346f1ea6",
-  "page_commit": "6e2d1e19188de93e1e204007282f5ae7c30ab086",
-  "page_blob": "a076cbe2b67f515f739234a07f8a2c341807c998",
+  "page_sha256": "83d542f610afb0c82f620312b04aa143ff1845a8e217f8a3cd38cdccb9e12913",
+  "page_commit": "7ccbb82ffe9ba6121b50809ba3d88d1c0e0e7a15",
+  "page_blob": "1147c8bc52af524e0c119899c6c8496d468e3804",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -18,7 +18,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
       ]
     },
@@ -29,7 +29,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
         "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
         "git-object://30fe75ff2d036f929007e995b850013141cf09e8"
@@ -42,7 +42,7 @@
       "line_end": 12,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/index.json"
       ]
     },
@@ -53,7 +53,7 @@
       "line_end": 14,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998"
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804"
       ]
     },
     {
@@ -63,7 +63,7 @@
       "line_end": 16,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
       ]
     },
@@ -74,7 +74,7 @@
       "line_end": 18,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
         "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
         "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
@@ -98,7 +98,7 @@
       "line_end": 35,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://man7.org/linux/man-pages/man1/hostname.1.html",
         "https://man7.org/linux/man-pages/man1/whoami.1.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html"
@@ -163,7 +163,7 @@
       "line_end": 62,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -198,7 +198,7 @@
       "line_end": 71,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -254,7 +254,7 @@
       "line_end": 88,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://man.openbsd.org/ssh",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
@@ -278,7 +278,7 @@
       "line_end": 107,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://man.openbsd.org/ssh",
         "https://en.wikipedia.org/wiki/Server_(computing)"
       ]
@@ -814,7 +814,7 @@
       "line_end": 250,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131",
+        "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3",
         "https://man.openbsd.org/ssh-keygen",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/ssh-keygen.c",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshkey.c",
@@ -834,7 +834,7 @@
     },
     {
       "claim_id": "S08-168",
-      "claim_text": "A line in a `known_hosts` file can start with a marker. sshd(8) lists a line's fields as an optional marker, the host names, the key type, the base64-encoded key and a comment, says that the fields are separated by spaces and that the comment is optional, and says that the key type and base64-encoded key \"are taken directly from the host key\", for example from the server's public host key file. A line with no marker therefore has the form `<host names> <key type> <base64-encoded key>`, with an optional comment after them. sshd(8) also says that a marker, if present, is either `@cert-authority`, \"to indicate that the line contains a certification authority (CA) key\", or `@revoked`, \"to indicate that the key contained on the line is revoked and must not ever be accepted\".",
+      "claim_text": "A line in a `known_hosts` file can start with a marker. sshd(8) lists a line's fields as an optional marker, the host names, the key type, the base64-encoded key and a comment, says that the fields are separated by spaces and that the comment is optional, and says that the key type and base64-encoded key \"are taken directly from the host key\", for example from the server's public host key file. A line with no marker therefore has the form `<host names> <key type> <base64-encoded key>`, with an optional comment after them. For a server on a non-default port, write the host name in the bracketed form: sshd(8) says a host name \"may optionally be enclosed within ‘[’ and ‘]’ brackets then followed by ‘:’ and a non-standard port number\", as in `[localhost]:2222`. sshd(8) also says that a marker, if present, is either `@cert-authority`, \"to indicate that the line contains a certification authority (CA) key\", or `@revoked`, \"to indicate that the key contained on the line is revoked and must not ever be accepted\".",
       "line_start": 252,
       "line_end": 252,
       "kind": "external",
@@ -862,7 +862,7 @@
       "line_end": 252,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://www.rfc-editor.org/rfc/rfc4251",
         "https://man.openbsd.org/ssh-keygen"
       ]
@@ -1089,7 +1089,7 @@
       "line_end": 321,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/setup.sh",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/index.json"
@@ -1186,7 +1186,7 @@
       "line_end": 369,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/setup.sh",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
         "https://man.openbsd.org/ssh",
@@ -1255,7 +1255,7 @@
       "line_end": 388,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998"
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804"
       ]
     },
     {
@@ -1334,7 +1334,7 @@
       "line_end": 418,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/step3/text.md"
       ]
     },
@@ -1379,8 +1379,9 @@
       "claim_text": "Get the expected fingerprint by a means whose security does not rely on this connection, such as a telephone call with the server's administrator. If it matches, get the server's public host key from the administrator and confirm that its fingerprint is the one you verified. The warning's own \"Add correct host key in ...\" line asks you to record that key in a `known_hosts` file. Record it as a line with no marker, in the form shown with the `ssh-keygen -R` paragraph: sshd(8) lists a line's fields as an optional marker, the host names, the key type, the base64-encoded key and a comment, and a `@cert-authority` marker indicates that the line contains a certification authority key.",
       "line_start": 439,
       "line_end": 439,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://www.rfc-editor.org/rfc/rfc4251",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://man.openbsd.org/ssh-keygen",
@@ -1396,7 +1397,7 @@
       "line_end": 439,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://www.rfc-editor.org/rfc/rfc4253",
         "https://man.openbsd.org/ssh_config.5",
@@ -1412,7 +1413,7 @@
       "line_end": 439,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://man.openbsd.org/sshd",
         "https://man.openbsd.org/ssh_config.5",
         "https://man.openbsd.org/sshd_config"
@@ -1425,8 +1426,8 @@
       "line_end": 445,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
-        "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
+        "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3",
         "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-0.8-servers-ssh/intro.md",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html"
       ]
@@ -1459,7 +1460,7 @@
       "line_end": 460,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://man.openbsd.org/ssh-keygen"
       ]
     },
@@ -1472,7 +1473,7 @@
       "candidate_source_refs": [
         "https://man.openbsd.org/ssh",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html",
-        "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131"
+        "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3"
       ]
     },
     {
@@ -1484,7 +1485,7 @@
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc5737.html",
         "https://man.openbsd.org/ssh",
-        "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131"
+        "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3"
       ]
     },
     {
@@ -1506,7 +1507,7 @@
       "line_end": 498,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998"
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804"
       ]
     },
     {
@@ -1595,7 +1596,7 @@
       "line_end": 605,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
       ]
     },
@@ -1630,7 +1631,7 @@
       "line_end": 615,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://git-scm.com/docs/git-pull"
       ]
     },
@@ -1687,7 +1688,7 @@
       "line_end": 669,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://man.openbsd.org/ssh-keygen",
         "https://man.openbsd.org/sshd",
@@ -1703,7 +1704,7 @@
       "line_end": 669,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://man.openbsd.org/ssh_config.5",
         "https://man.openbsd.org/sshd"
@@ -1727,7 +1728,7 @@
       "line_end": 683,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131",
+        "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://man.openbsd.org/ssh-keygen",
@@ -1749,7 +1750,7 @@
         "https://man.openbsd.org/ssh-keygen",
         "https://man.openbsd.org/ssh",
         "https://man.openbsd.org/sshd",
-        "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131"
+        "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3"
       ]
     },
     {
@@ -1759,7 +1760,7 @@
       "line_end": 683,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131",
+        "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -1792,7 +1793,7 @@
       "line_end": 200,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131"
+        "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3"
       ]
     },
     {
@@ -1802,7 +1803,7 @@
       "line_end": 602,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998"
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804"
       ]
     },
     {
@@ -1812,7 +1813,7 @@
       "line_end": 605,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html"
       ]
     },
@@ -1823,7 +1824,7 @@
       "line_end": 609,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://man.openbsd.org/ssh"
       ]
     },
@@ -1834,7 +1835,7 @@
       "line_end": 610,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://man.openbsd.org/ssh",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/ls.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html"
@@ -1847,7 +1848,7 @@
       "line_end": 612,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
         "https://man.openbsd.org/ssh"
       ]
@@ -1859,7 +1860,7 @@
       "line_end": 615,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998"
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804"
       ]
     },
     {
@@ -1869,7 +1870,7 @@
       "line_end": 615,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998"
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804"
       ]
     },
     {
@@ -1891,7 +1892,7 @@
       "line_end": 668,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
+        "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
         "https://raw.githubusercontent.com/openssh/openssh-portable/V_10_2_P1/sshconnect.c",
         "https://www.rfc-editor.org/rfc/rfc4251",
         "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html"
@@ -1899,9 +1900,9 @@
     }
   ],
   "sources": {
-    "git-object://a076cbe2b67f515f739234a07f8a2c341807c998": {
-      "retrieval_uri": "git-object://a076cbe2b67f515f739234a07f8a2c341807c998",
-      "snapshot_digest": "sha256:b57320395418fedc045afce597e296e8120bf9e747dd61c44bf9d386346f1ea6",
+    "git-object://1147c8bc52af524e0c119899c6c8496d468e3804": {
+      "retrieval_uri": "git-object://1147c8bc52af524e0c119899c6c8496d468e3804",
+      "snapshot_digest": "sha256:83d542f610afb0c82f620312b04aa143ff1845a8e217f8a3cd38cdccb9e12913",
       "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md"
     },
     "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
@@ -2269,9 +2270,9 @@
       "text": "Testing your SSH connection\n\nAfter you've set up your SSH key and added it to GitHub, you can test your connection.\n\nCopy markdown\n\nMac\nWindows\nLinux\n\nMac\nWindows\nLinux\nMore\n\nBefore testing your SSH connection, you should have already:\n\nChecked for existing SSH keys\n\nGenerated a new SSH key\n\nAdded a new SSH key to your GitHub account\n\nYou'll need to authenticate this action using your password, which is the SSH key passphrase you created earlier. See Working with SSH key passphrases.\n\nOpen TerminalTerminalGit Bash.\n\nEnter the following:\n\nShellssh -T git@github.com\n# Attempts to ssh to GitHub\nssh -T git@github.com\n# Attempts to ssh to GitHub\n\nYou may see a warning like this:\n> The authenticity of host 'github.com (IP ADDRESS)' can't be established.\n> ED25519 key fingerprint is SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU.\n> Are you sure you want to continue connecting (yes/no)?\n\nVerify that the fingerprint in the message you see matches GitHub's public key fingerprint. If it does, then type yes:\n> Hi USERNAME! You've successfully authenticated, but GitHub does not\n> provide shell access.\n\nYou may see this error message:\n...\nAgent admitted failure to sign using the key.\ndebug1: No more authentication methods to try.\nPermission denied (publickey).\n\nThis is a known problem with certain Linux distributions. For more information, see Error: Agent admitted failure to sign.\n\nNote\n\nThe remote command should exit with code 1.\n\nVerify that the resulting message contains your username. If you receive a \"permission denied\" message, see Error: Permission denied (publickey).\n\nTip\n\n If you are accessing GitHub at a different domain such as octocorp.ghe.com, then you need to replace git@github.com with octocorp@octocorp.ghe.com.\nssh -T octocorp@octocorp.ghe.com\n# Attempts to ssh to octocorp.ghe.com",
       "text_extraction": "html-main-v1"
     },
-    "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131": {
-      "retrieval_uri": "git-object://e0da5d3c9b5ec751fd18bf1fde53a4fee5e9b131",
-      "snapshot_digest": "sha256:d3f706de15801dafeb5d6ab164491723e0cbc2df578377d2067509d4b311323e",
+    "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3": {
+      "retrieval_uri": "git-object://ba5ed93c7717bc782fa7bbb1d0ee0d511920c7d3",
+      "snapshot_digest": "sha256:424e90c42a929b16ba30bd6822f7c1b444beca58ce7ccbfce4c349a2bbaed2d3",
       "path": "scripts/labs/proofs/ztt-0.8-servers-and-ssh.json"
     },
     "https://www.rfc-editor.org/rfc/rfc4254": {
