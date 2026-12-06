@@ -73,7 +73,7 @@ The packet carries 79 judgments and re-verifies 92 claims in 8 batches of at mos
 
 ## Class census
 
-Membership is computed by script from the full-round seed and verdicts, not chosen by hand. K1 selects every claim whose candidates include the lesson page or the lab-proof spec, or whose text links to an anchor on the page. K2 selects every claim text that attributes a statement to a named source or to tool output, through `Amazon`, `Microsoft`, `RFC`, `manual`, `README`, `guide`, `OpenSSH`, `IANA`, `Ansible`, `ssh-keygen -l` or `SHA256:`. K3 selects every claim whose text or candidates name the lab link, the KubeDojo lab or a kubedojo-labs file. K4 lists every line of the Common Mistakes table and of the Incident C label and transcript with the claims that cover it.
+Membership is computed by script from the full-round seed and verdicts, not chosen by hand. K1 selects every claim whose candidates include the lesson page or the lab-proof spec, or whose text links to an anchor on the page. K2 selects every claim text that defines SSH or attributes a statement to a named source or to tool output, through `stands for`, `Amazon`, `Microsoft`, `RFC`, `manual`, `README`, `guide`, `OpenSSH`, `IANA`, `Ansible`, `ssh-keygen -l` or `SHA256:`. K3 selects every claim whose text or candidates name the lab link, the KubeDojo lab or a kubedojo-labs file. K4 lists every line of the Common Mistakes table and of the Incident C label and transcript with the claims that cover it.
 
 ### K1: candidates include the page or the lab-proof spec, or the text links to an in-page anchor (42 members)
 
@@ -122,11 +122,12 @@ Membership is computed by script from the full-round seed and verdicts, not chos
 | S08-163 | SUPPORTED | unchanged |
 | S08-165 | SUPPORTED | unchanged |
 
-### K2: the text attributes a statement to a named source or names fingerprint output (48 members)
+### K2: the text defines SSH, attributes a statement to a named source, or names fingerprint output (49 members)
 
 | Claim | Full-round verdict | Disposition |
 | --- | --- | --- |
 | S08-012 | SUPPORTED | unchanged |
+| S08-023 | UNSUPPORTED | text changed |
 | S08-025 | SUPPORTED | unchanged |
 | S08-033 | SUPPORTED | unchanged |
 | S08-034 | SUPPORTED | unchanged |
