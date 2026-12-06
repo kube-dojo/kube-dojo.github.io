@@ -179,7 +179,7 @@ A Debian package lists the packages it needs in its `Depends` field and, in its 
 sudo apt install some-program
 ```
 
-Before it changes anything, `apt` prints a plan that lists the packages it will install, as you will see in Task 2. This synthetic example shows the start of one.
+Before it installs packages, `apt` prints a plan that lists the packages it will install, as you will see in Task 2. This synthetic example shows the start of one.
 
 ```text
 Reading package lists... Done
@@ -337,7 +337,7 @@ Upgrades and removals change installed packages too. `apt upgrade` installs new 
 
 Installing a tool is one part of the skill. Another part is reading the package manager's explanation of what it knows. Package metadata answers questions such as which version is available, which repository provides it, which dependencies it needs, and what description the maintainer published. This is the difference between "I ran a command" and "I can diagnose what the command changed."
 
-On Ubuntu and Debian systems, `apt show` displays metadata for a package, such as its version, dependencies and the source it comes from. To compare the version installed on your machine with the candidate, the version `apt` would select for installation, use `apt-cache policy`. `command -v` prints the path of the command your shell would run.
+On Ubuntu and Debian systems, `apt show` displays metadata for a package, such as its version, dependencies and the source it comes from. To compare the version installed on your machine with the candidate, the version `apt` would select for installation, use `apt-cache policy`. `command -v` reports what the shell would use to run a command name, such as the path of an executable file.
 
 ```bash
 apt show htop
@@ -390,24 +390,24 @@ Your setup instructions should name the operating system, package manager, comma
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
 | Copying installer commands from untrusted pages | Under `sudo`, the copied commands run as the superuser or another user that the security policy permits | Obtain software only from official sources, as OWASP advises for software components, and inspect package metadata. |
-| Mixing package manager and manual installs for one tool | With two copies on `PATH`, a `PATH` search finds the one in the earliest directory, and Bash can also reuse a path it remembered from an earlier search | Pick one installation method per tool, and check which copy runs with `command -v`. |
+| Mixing package manager and manual installs for one tool | With two copies on `PATH`, a `PATH` search finds the one in the earliest directory, and Bash can also reuse a path it remembered from an earlier search | Pick one installation method per tool, and check with `command -v` what the shell resolves its name to. |
 | Ignoring update output | `apt upgrade` can install new packages, and `apt full-upgrade` can remove installed ones | Read the planned changes before confirming and verify versions afterward. |
 
 ## When You'd Use This vs Alternatives
 
 | Situation | Prefer | Reason |
 |-----------|--------|--------|
-| Installing a common terminal utility | `apt`, `dnf`, `pacman`, or `brew` | Each of these installs, upgrades and removes packages from the sources it is configured to use. |
+| Installing a terminal utility such as `htop` or `tree` | `apt`, `dnf`, `pacman`, or `brew` | Each of these has commands to install, upgrade and remove packages. |
 | Installing a fast-moving vendor CLI | Official vendor repository or installer | The vendor documents its supported install methods and versions; for `kubectl`, the Kubernetes documentation also states which cluster versions it supports. |
 | Installing libraries for one application | Project-level package manager or isolated environment | A Python virtual environment, for example, has its own installed Python packages, isolated from other environments. |
-| Diagnosing what is already installed | Package metadata commands | `dpkg-query` lists the packages in the `dpkg` database with their installed versions. |
+| Diagnosing what is already installed | Package metadata commands | In `dpkg-query --list` output, the second status letter shows whether a package is installed (`i`) or only its configuration files remain (`c`). |
 
 ## Common Mistakes
 
 | Mistake | What Happens | How to Fix It |
 |---------|--------------|---------------|
 | Forgetting `sudo` with `apt install` on Linux | In the Ubuntu lab, `apt install` run as an ordinary user stops with `Could not open lock file` and `are you root?`. | Re-run the install as `sudo apt install package-name`, then read the package plan, and the prompt if `apt` shows one. |
-| Using `sudo` with normal Homebrew installs | Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root. | Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case. |
+| Using `sudo` with Homebrew formula installs | Running a `brew` command with `sudo` trusts the Homebrew prefix owner, and anyone who can modify Homebrew's code, to run arbitrary code as root. | Use `brew install package-name` without `sudo` unless official Homebrew documentation says otherwise for a special case. |
 | Installing before refreshing package metadata | Other `apt` commands, such as upgrades, operate on the package information that `apt update` downloads. | Run `sudo apt update` or `brew update` first so installs and upgrades use current catalog information. |
 | Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Preview the plan with `apt-get install -s package-name`, an estimate that changes nothing, then read the plan the real install prints: in the Ubuntu lab it lists the new packages, a count of upgrades, new installs and removals, and the additional disk space. |
 | Typing a package name from memory | When APT's package information has no entry for the typed name, `apt` reports `Unable to locate package`. | Use `apt search keyword` or `brew search keyword`, then inspect the candidate with `apt show` or `brew info`. |
@@ -450,7 +450,7 @@ Not automatically. Extra packages may be packages the program depends on, which 
 
 <details><summary>Question 6: A teammate's laptop runs a different <code>htop</code> than yours. Which commands would you compare on Ubuntu and macOS before reinstalling anything, and what would each tell you?</summary>
 
-On Ubuntu, compare `command -v htop` (which file the shell runs), `htop --version` (what that file reports), and `apt-cache policy htop` (the installed and candidate versions, and the priority and package lists APT shows for each version). On macOS, compare `command -v htop`, `htop --version`, and `brew info htop`.
+On Ubuntu, compare `command -v htop` (what the shell resolves `htop` to), `htop --version` (the version that `htop` reports), and `apt-cache policy htop` (the installed and candidate versions, and the priority and package lists APT shows for each version). On macOS, compare `command -v htop`, `htop --version`, and `brew info htop`.
 
 </details>
 
@@ -458,7 +458,7 @@ On Ubuntu, compare `command -v htop` (which file the shell runs), `htop --versio
 
 Exercise scenario: you are writing the setup notes for the two-laptop study group from earlier in this module. Prove each step on your own machine first: refresh the catalog, install `htop` and `tree`, run them, then find, list and inspect packages the way a teammate would when something looks different. Tasks 1 to 3 show every command. In Tasks 4 and 5 you choose the commands yourself, with hints if you need them, and Task 6 asks you to diagnose transcripts without a recipe. Finish with the cleanup.
 
-Use either the Ubuntu/Debian path or the macOS path depending on your machine. If you are using a temporary lab environment, it is normal for the package lists and installed package counts to differ from your personal computer.
+Use either the Ubuntu/Debian path or the macOS path depending on your machine. If you are using a temporary lab environment, the package lists and installed package counts can differ from your personal computer.
 
 On Windows, use an authorized Ubuntu WSL shell or an appropriate Ubuntu lab shell; the [linked Killercoda scenario](https://killercoda.com/kubedojo/scenario/prereq-0.9-packages) is an additional option.
 
@@ -692,7 +692,7 @@ Transcript A: APT prints `Unable to locate package nginx` when its package infor
 
 Transcript B: The plan adds seven packages that were not named, among them `xterm` and `libx11-6`, and needs 18.5 MB of additional disk space. `apt-cache depends net-speed-check` lists the tool's dependencies by relationship type, and `apt show` displays each package's details. Answer `n` to abort, then inspect those details before deciding whether this tool belongs on the server.
 
-Transcript C: The simulated outputs show `htop 3.0.5` on workstation A and `htop 3.3.0` on workstation B. Compare `command -v htop`, `apt show htop`, and `apt-cache policy htop` on each machine to inspect the selected executable, the package's details, the installed and candidate versions, and the priority and package lists APT shows for each version, before reinstalling anything.
+Transcript C: The simulated outputs show `htop 3.0.5` on workstation A and `htop 3.3.0` on workstation B. Compare `command -v htop`, `apt show htop`, and `apt-cache policy htop` on each machine to inspect what the shell resolves `htop` to, the package's details, the installed and candidate versions, and the priority and package lists APT shows for each version, before reinstalling anything.
 
 </details>
 
