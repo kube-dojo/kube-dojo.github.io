@@ -40,11 +40,22 @@ The repair retires airport and restaurant analogies, the dense sequence diagram,
 
 The time band moves from 90–120 to 60–80 minutes. The shorter reading path and the dedicated cluster setup are both in that estimate. The Cloud Native 101 hub's 1.3 row and aggregate time sentence (CN016 and CN026) need the coordinating update. Its setup guidance should also point to this lesson's own disposable cluster. `turn-kd-30` owns the hub follow-up.
 
+## Second editorial call
+
+Claude Opus 5.5 returned `NEEDS_CHANGES` on `09ca79a889fbfacb24dd52e4e96f6feea63ad4c1`. The reviewer was outside the author family and ran on native Claude Code. The call ended at 14:03:55 UTC on 2026-12-06. The reply SHA-256 is `8b1f26145486d47d4d6a49fd8f71bc60f4286973d916b2f7f053255fb2dcc711`. D1–D8 were `5, 4, 4, 4, 4, 4, 4, 4` (33/40). L1–L5 were `4, 5, 4, 4, 4` (21/25). Both rubric floors passed, with two material findings.
+
+- F1. Define kubeconfig in the first explanation of kubectl so the API quiz can use the term. The setup refers back to the definition.
+- F2. Explain the `app=web` label and selector before the Deployment exercise. Put both cards under a heading that names their tasks, and give the stable-access card its own feedback.
+
+The repair also defines namespace before the first namespace-scoped read and clarifies what the Deployment does with its ReplicaSets during updates. These are prose changes. All eight Bash block digests match the previous revision, and the proof is rebound to the new page. Storage is beyond this stateless example. Kubernetes Basics 1.4 teaches rollout and rollback, and Kubernetes Basics 1.6 covers ConfigMaps and Secrets.
+
+The remaining optional notes concern the toleration term, template headings, failed or interrupted setup, a learner-side owner check, and a definition of managed application services. The bounded exercise keeps same-terminal cleanup, and the explanation keeps toleration to account for the delay before eviction. The setup link explicitly directs readers to Docker and kind installation and gives this lab's kubectl version in its snapshot. The verifier's required headings and the existing owner check in the proof remain in use.
+
 ## Repaired bindings
 
-The 299-line page at `4e716bd518886419fd5412deddbd7a0640fea07b` has Git blob `7b9c7072c32654de4a495d4e7203f1baa7092181` and SHA-256 `abd9237a7602c5cb81ec61e5f98fe4786a1c969fb2d324822585bed66513f738`. The proof SHA-256 is `0d389c0c6f15e5b1c2eb9c4cc06b9faa8619d121107c90b8c9bf78a5c720fff6`. The static proof check binds eight required blocks and 28 statements. The proof checks a fresh kind cluster, the client/server connection, the original and replacement Pods, and removal from the same Docker daemon. The first site health check caught missing daemon and derived-name checks before deletion. Cleanup now checks the daemon recorded by Setup and derives the cluster name from the validated run directory. The renewed site health check returned zero errors and four unrelated warnings. The module verifier returned T0 with nine reachable Sources links. GitHub CI supplies execution evidence for the pinned cluster.
+The 308-line page at `d8b730359fcc48809777d104a81842666c5996e9` has Git blob `9f66553087d0f228131dd5113286d017ed83cad7` and SHA-256 `a936ea1b151e590a8a1c67069926602af89f1ef3462311d499bd672c65cefb34`. The proof SHA-256 is `c40ff9187a6449a5e530361efb586d0f7e1704bcdf12458a8a0076e6fc81d4c8`. The static proof check binds eight required blocks and 28 statements. The proof checks a fresh kind cluster, the client/server connection, the original and replacement Pods, and removal from the same Docker daemon. The first site health check caught missing daemon and derived-name checks before deletion. Cleanup now checks the daemon recorded by Setup and derives the cluster name from the validated run directory. The renewed site health check returned zero errors and four unrelated warnings. The module verifier returned T0 with nine reachable Sources links. GitHub CI supplies execution evidence for the pinned cluster.
 
-The canonical seed SHA-256 is `2f5e9836f047d28e144d54b42b1f8d663134f78a5c555934bdb80dc15f92b630`. Main's source builder generated the seed and then the scratch packet with exit 0. It records 77 claim proposals and 60 source snapshots (53 external and 7 Git). The scratch packet SHA-256 is `16131c7e95ee1099958fa38daa9a4912d86af514dedecd02b780a97a50901a2b`. The source round plans seven batches with 12 claims in each of the first six and five in the last. Independent claim judgments and the batch 1 omission review belong to the separate source round.
+The canonical seed SHA-256 is `f106ba78315f521d7ee4a55e96230b80b3d3b32e29d0f964cefd3e9f401e4acf`. Main's source builder generated the seed and then the scratch packet with exit 0. It records 80 claim proposals and 60 source snapshots (53 external and 7 Git). The scratch packet SHA-256 is `2a632d10450e09c681f22cff2c2d4cc6a475d582efa4737b6f0100558db3e215`. The source round plans seven batches with 12 claims in each of the first six and eight in the last. Independent claim judgments and the batch 1 omission review belong to the separate source round.
 
 ### Candidate literals
 
@@ -54,7 +65,7 @@ The canonical seed SHA-256 is `2f5e9836f047d28e144d54b42b1f8d663134f78a5c555934b
 | `--image`, `--kubeconfig`, `--name`, `--wait` | 3, 2, 2, 1 | kind quick start and pinned create/delete command sources, kubectl reference where applicable |
 | `--for`, `--replicas`, `--restart`, `--timeout` | 2, 1, 1, 5 | kubectl wait, create deployment, run, delete and rollout status references |
 | `kind create`, `kind delete`, `kind get` | 1 each | kind quick start |
-| `kubectl create`, `kubectl delete`, `kubectl describe`, `kubectl get` | 1, 2, 1, 6 | Generated kubectl references |
+| `kubectl create`, `kubectl delete`, `kubectl describe`, `kubectl get` | 2, 2, 1, 6 | Generated kubectl references |
 | `kubectl rollout status`, `kubectl run`, `kubectl version`, `kubectl wait` | 1, 1, 1, 2 | Generated kubectl references |
 
 The packet has zero literal gaps, zero link gaps and zero waivers. The evidence archive retains the exact per-claim literal matches and link candidates.
@@ -66,12 +77,12 @@ The packet has zero literal gaps, zero link gaps and zero waivers. The evidence 
 | 12 | 2 | Container and Docker prerequisite page blobs |
 | 92–95 | 8 | kind, minikube, EKS, AKS, GKE, kubeadm, kind release notes and kubectl install documentation |
 | 146 | 1 | First Cluster setup section in its page blob |
-| 290–295 | 9 | Kubernetes overview, components, workloads, networking and production documentation |
-| 299 | 1 | Cloud Native Ecosystem page blob |
+| 299–304 | 9 | Kubernetes overview, components, workloads, networking and production documentation |
+| 308 | 1 | Cloud Native Ecosystem page blob |
 
 ### Omission census
 
-The author census compared exact claim substrings with all 299 page lines, including table prose, quiz premises, hints, feedback and success criteria. It classified all 72 nonempty unclaimed lines. No uncovered material statements remain in this census.
+The author census compared exact claim substrings with all 308 page lines, including table prose, quiz premises, hints, feedback and success criteria. It classified all 74 nonempty unclaimed lines. No uncovered material statements remain in this census.
 
 | Remaining text | Disposition |
 | --- | --- |
