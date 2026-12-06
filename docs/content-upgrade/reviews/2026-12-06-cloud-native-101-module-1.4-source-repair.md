@@ -36,6 +36,8 @@ Claude Opus 5.5 (Anthropic, native Claude Code, high effort) returned `NEEDS_CHA
 
 The optional wording and ordering nits are in the archived reply. The Git revert note was addressed in the delivery model answer. For the optional inspection, the API server is a stable visible component on the pinned fresh cluster. Identifying that role supports the distinction between Kubernetes components and other Pods without asking a beginner to infer an add-on from a name alone.
 
+The coordinator granted one additional exact-head editorial check of F1–F3 and rubric regressions. The final confirmation and hosted lab run evidence belong to [PR #4279](https://github.com/kube-dojo/kube-dojo.github.io/pull/4279).
+
 ## Inspection proof
 
 The baseline inventory used a scratch HOME. It found zero fenced lab blocks and zero statements. The only learner command was the inline optional `kubectl get pods -A`, which assumed an available cluster and offered no stable observation to check. The repair keeps the design exercise free of provisioning and moves the optional command into one executable block. It uses the project-pinned kind v0.33.0 node image for Kubernetes 1.37.0, creates a fresh named cluster with a private kubeconfig, observes the API server Pod in `kube-system`, and deletes the cluster and temporary directory. The proof checks both starting and final absence.
