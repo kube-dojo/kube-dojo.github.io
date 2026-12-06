@@ -3,12 +3,12 @@
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md",
   "module_key": "prerequisites/cloud-native-101/module-1.1-what-are-containers",
   "page_sha256": "2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
-  "page_commit": "e2632341c593db27c3107241e5c39761f7662758",
+  "page_commit": "aa9b025233ffdc0301cbfa265dba614a510f7a35",
   "page_blob": "d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-cloud-native-101-module-1.1-fix2-source-verdicts.json"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-cloud-native-101-module-1.1-fix3-source-repair.md#author-change-and-routing-ruling"
   },
   "claims": [
     {

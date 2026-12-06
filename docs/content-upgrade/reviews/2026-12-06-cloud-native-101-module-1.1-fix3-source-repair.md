@@ -24,18 +24,18 @@ The lesson changes on lines 236 and 242 only. It keeps 315 lines, blob `d9df52c4
 
 ## Author change and routing ruling
 
-The Codex pool refused new Sol work, so this repair was dispatched to Claude Opus 5.5 (Anthropic, native Claude Code, account b). Every earlier verifier of this page was also Claude Opus 5.5. The stream driver `turn-kd-30` ruled on 2026-12-06 at 17:27 UTC:
+Claude Opus 5.5 (Anthropic, native Claude Code) wrote this repair, not the page's original author family. Commit `e2632341c593db27c3107241e5c39761f7662758` carries the lesson change and its `X-Agent: claude/turn-kd-30-cn11fix3` trailer, and the seed's author `evidence_ref` points to this section. Every earlier verifier of this page was also Claude Opus 5.5. The stream driver `turn-kd-30` ruled on 2026-12-06 at 17:27 UTC:
 
 - The seed names the repair author truthfully as `claude-opus-5-5`, Anthropic.
-- Every prior Opus judgment reopens as `prior_not_independent`.
+- All 53 claims reopen: 44 as `prior_not_independent` because an Opus verifier judged them, and 9 as `source_changed`.
 - The next 1.1 source round re-verifies all 53 claims on `gemini-4-neon-high`. No judgment carries, so no cross-family flip can arise.
 - Editorial runs on `gemini-4-neon-high`. The resolver selects the review of record with the Anthropic author model. Grok and Neon are excluded from that seat.
 
 ## Seed, packet and batch plan
 
-Main's `build_source_receipt seed` ran with parent `41b9934c…` and the retained captures. It exited 0 with 53 claims and 37 sources (34 HTTPS, 3 Git). The new seed SHA-256 is `912f636f1c94bc44b1f67bd1af84b4487889173fc8695bcf41d881fa90d56ec0`. CN11-040 has the new wording plus the BusyBox candidate. The internal candidates now bind the current page, the lab proof and the Module 1.2 objects. The parent seed bound earlier objects for all three.
+Main's `build_source_receipt seed` ran with parent `41b9934c…` and the retained captures. It exited 0 with 53 claims and 37 sources (34 HTTPS, 3 Git). The new seed SHA-256 is `c10e3b34ed8982d06e9e28984bdbb9bff1bb00e4db36f1093bcebb1dcb743ab5`. CN11-040 has the new wording plus the BusyBox candidate. The internal candidates now bind the current page, the lab proof and the Module 1.2 objects. The parent seed bound earlier objects for all three.
 
-`packet` used the parent seed and the committed fix-round verdicts (SHA-256 `08eb6e2e73b959317ef1050b6fe023d1da0d013d50b8b974a03b631d60d2a64d`). It exited 0 with zero literal gaps and zero link gaps. The packet SHA-256 is `2d132ce184bfb58c8357d2f4bfaea649379dbfb4d516d2b1762cd3dc8b8fc74a`. The omission census has scope `changed` and covers lines 220–253.
+`packet` used the parent seed and the committed fix-round verdicts (SHA-256 `08eb6e2e73b959317ef1050b6fe023d1da0d013d50b8b974a03b631d60d2a64d`). It exited 0 with zero literal gaps and zero link gaps. The packet SHA-256 is `2811e661d068eb160bfb5587274c8589fd6e490f74b584eb5be4e2c940ab2542`. The omission census has scope `changed` and covers lines 220–253.
 
 | Reason | Count | Claims |
 | --- | ---: | --- |
