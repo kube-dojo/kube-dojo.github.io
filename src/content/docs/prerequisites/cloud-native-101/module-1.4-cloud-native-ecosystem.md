@@ -175,17 +175,23 @@ Hypothetical scenario: a ticketing company runs a web API, a worker and a manage
 
 Use a machine you control with local Docker, kind and kubectl installed. Use [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and a kubectl client compatible with the Kubernetes 1.37 lab image. Confirm Docker is connected to your local practice machine. Run the entire block in Bash.
 
-The block creates a disposable kind cluster with its own kubeconfig, lists Pods in all namespaces and deletes the practice cluster when the block exits. If a cluster with the generated name already exists, the block stops before changing it.
+The block creates a disposable kind cluster with its own kubeconfig, lists Pods in all namespaces and deletes the practice cluster when the block exits. If the generated name is already in use, the block stops before changing that cluster. Cleanup checks that Docker is still connected to the same daemon, the service that runs the kind nodes. If cleanup reports an error, keep the printed cluster name and kubeconfig path and check your Docker connection.
 
 ```bash
 (
   set -e
   export KIND_EXPERIMENTAL_PROVIDER=docker
+  lab_daemon=$(docker info --format '{{.ID}}')
+  [[ -n $lab_daemon ]] || exit 1
   lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/cn101-ecosystem.XXXXXXXX")
   lab_config="$lab_dir/kubeconfig"
   lab_started=no
   cleanup() {
     if [[ $lab_started == yes ]]; then
+      if ! current_daemon=$(docker info --format '{{.ID}}') || [[ $current_daemon != "$lab_daemon" ]]; then
+        printf 'Use the same Docker daemon as setup. Cluster kept: %s\n' "$lab_name" >&2
+        exit 1
+      fi
       kind delete cluster --name "$lab_name" --kubeconfig "$lab_config" || exit 1
     fi
     if [[ -f $lab_config ]]; then
@@ -202,6 +208,7 @@ The block creates a disposable kind cluster with its own kubeconfig, lists Pods 
     exit 1
   fi
   printf 'Practice cluster: %s\n' "$lab_name"
+  printf 'Practice kubeconfig: %s\n' "$lab_config"
   lab_started=yes
   kind create cluster --name "$lab_name" --kubeconfig "$lab_config" --wait 120s \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
