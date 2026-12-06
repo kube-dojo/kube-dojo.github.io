@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md",
+  "page_digest": "sha256:90f97ebc94f6d4aa17cd9d137dafa6b4287f0f3de487c41ec4603c55bc94b2de",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/module-1.1-what-are-containers/",
+      "status": 200,
+      "retrieved_at": "2026-12-06T16:41:56.643963+00:00",
+      "html_sha256": "aa87eccf3def937ff1bd502bae2495e242e63bc973f5769f2e60f0f886c4e769",
+      "checks": {
+        "Module 1.1: What Are Containers?": true,
+        "The Problem Containers Solve: Environment Drift": true,
+        "Namespaces give processes separate views": true,
+        "A Storage Pattern for Replaceable Containers": true,
+        "Hands-On Exercise: Follow a Process and a File": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "bdd4a423d061d7db31f910ea70e9b684003ae412",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47673708264"
+      }
+    }
+  }
+}
