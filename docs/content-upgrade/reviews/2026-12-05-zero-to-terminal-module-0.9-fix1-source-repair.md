@@ -6,11 +6,11 @@ This record was first written for #4244 and continued on #4253; both capped at f
 
 ## Binding
 
-- Base `main` `8a49f8331` (#4241 landed the round 1 record). Page before: blob `30fe75ff2d036f929007e995b850013141cf09e8`, SHA-256 `aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2`. Page after the replacement PR: blob `dc7c8211a412be01fad12d16353138bb784c2e52`, SHA-256 `b5535bd35e78c47b96849080cfbde719edfbe96624a6b89d758455b0e6f57964`, 752 lines (88 insertions, 84 deletions against the page before). #4244 and #4253 bound blob `654f2fe5…`, SHA-256 `9a0c347d…`.
-- Lab proof `scripts/labs/proofs/ztt-0.9-software-and-packages.json`: blob `6d8d3a0d609ec7e3c45a96403c07633cf2bd22d0`, SHA-256 `5d11e7dc8859985e225db20d5c1042478fef952f8739902ad70ac3578cabaa67`; `lab_proof.py check` binds it to the new page bytes. Only `page_sha256` changed in the replacement PR. The lab workflow is unchanged.
-- Seed `docs/citation-seeds/prerequisites-zero-to-terminal-module-0.9-software-and-packages.json`: SHA-256 `07b9b1be4db809d4699b2c6bdf5ef3383a64979828e97dc417eba096391040a1`, 171 claims (124 external, 23 internal, 24 mixed) and 62 sources (54 retained captures, 8 Git objects). Its parent is the round 1 seed `c1a2b624b287b6c1a74ba8a55e752c4dafed2ee5773d1e9e71aa9636d01ca662`. Its `page_commit` is this branch's page commit, because the builder records `HEAD` at seed time; no tool reads that field. TruffleHog 3.99.0 redacted the same `sources.list(5)` example URI as in round 1; no claim quotes it. Against #4253's seed, only three Git objects differ: the new page and proof blobs, and Module 0.8's blob `902ee085…` (changed on `main` by #4251), which S09-002 cites for its `order: 9`.
+- Base `main` `8a49f8331` (#4241 landed the round 1 record). Page before: blob `30fe75ff2d036f929007e995b850013141cf09e8`, SHA-256 `aeb3ed2ae12e183cf792942892468139f969d9dd8ec27bc3ec69850315ab57f2`. Page after the replacement PR: blob `953e1b9649a0a99472917cede169ef26fc386856`, SHA-256 `f1b18efd397d9732dd773c6e67c4756419b7f981fd66a6701d55b3de46e0498e`, 752 lines (90 insertions, 86 deletions against the page before). #4244 and #4253 bound blob `654f2fe5…`, SHA-256 `9a0c347d…`.
+- Lab proof `scripts/labs/proofs/ztt-0.9-software-and-packages.json`: blob `9a8ebafdefa6a6811267001bb3198afb3194f8dc`, SHA-256 `59e327cb1ec7e9949511140afdd0b68d00be177d28ed56ad18b0a43caa27017e`; `lab_proof.py check` binds it to the new page bytes. Only `page_sha256` changed in the replacement PR. The lab workflow is unchanged.
+- Seed `docs/citation-seeds/prerequisites-zero-to-terminal-module-0.9-software-and-packages.json`: SHA-256 `44f3a0c3cb55230af69b89dd2ff155d319c11b8e8aef996bacf9f9925770b583`, 171 claims (124 external, 23 internal, 24 mixed) and 62 sources (54 retained captures, 8 Git objects). Its parent is the round 1 seed `c1a2b624b287b6c1a74ba8a55e752c4dafed2ee5773d1e9e71aa9636d01ca662`. Its `page_commit` is this branch's page commit, because the builder records `HEAD` at seed time; no tool reads that field. TruffleHog 3.99.0 redacted the same `sources.list(5)` example URI as in round 1; no claim quotes it. Against #4253's seed, only three Git objects differ: the new page and proof blobs, and Module 0.8's blob `902ee085…` (changed on `main` by #4251), which S09-002 cites for its `order: 9`. Redactions are identical.
 - Prior set: [round 1 verdicts](2026-12-05-zero-to-terminal-module-0.9-round1-source-verdicts.json), SHA-256 `952bfb0d9c23204a1a0cbe1cf903ae1a0d3c881d6ff61710f31e3b27b14e4311`.
-- Scratch packet from main's builder (`scripts/quality/build_source_receipt.py` identical to `main`): SHA-256 `281be2dc1f61043c52b817b5726b6942ea752b3d10ab921a1233ca66dec77c07` (`c7ed0e64…` on #4244 and #4253), exit 0, no `candidate_coverage_gap`. One stated link waiver, below.
+- Scratch packet from main's builder (`scripts/quality/build_source_receipt.py` identical to `main`): SHA-256 `43ae8e49d0fbebc3fa78311549d8ef3a197b7be2b409814dc0ee03b3df679ac6` (`c7ed0e64…` on #4244 and #4253), exit 0, no `candidate_coverage_gap`. One stated link waiver, below.
 
 Rebuild the packet from the worktree root (the captures directory is in the hand-off archive):
 
@@ -25,11 +25,11 @@ git show 8a49f8331:docs/citation-seeds/prerequisites-zero-to-terminal-module-0.9
 
 ## Fix round plan
 
-- `batch` reports 14 batches of up to 12 claims (packets from 0.44 MB to 0.96 MB). The census scope is the whole page.
-- Re-verified: 168 claims. 49 added, 43 `source_changed` (every claim that cites the page blob or the lab proof, plus claims whose candidates changed), 42 `touched` (their own lines changed) and 34 `affected` (unchanged text in a changed section). Carried: 3 (S09-005, S09-006, S09-118). Removed: 3 (S09-023, S09-074, S09-104).
-- Re-opened by the replacement PR's page edits, against the #4253 packet: S09-010, S09-011, S09-014, S09-019, S09-021, S09-040, S09-047, S09-070, S09-075 and S09-098 move from `affected` to `touched` (their lines changed); S09-055 and S09-087 move to `source_changed` (one candidate each dropped: the Homebrew manpage, which S09-055 no longer needs, and the Homebrew FAQ, which S09-087 no longer cites). Every other claim keeps its #4253 lineage reason.
-- **Flip exposure.** These 33 `affected` claims carry a round 1 SUPPORTED verdict on an unchanged claim digest; a negative on any of them is a flip that needs an adjudicator outside OpenAI, Anthropic and xAI: S09-007, S09-008, S09-009, S09-012, S09-013, S09-018, S09-020, S09-024, S09-025, S09-028, S09-033, S09-034, S09-036, S09-038, S09-041, S09-043, S09-044, S09-053, S09-056, S09-057, S09-058, S09-061, S09-063, S09-064, S09-065, S09-068, S09-071, S09-072, S09-073, S09-080, S09-090, S09-103, S09-108. S09-122 is also `affected`, with a round 1 UNSUPPORTED verdict.
-- Why so wide: the page edits fall in three changed ranges (lines 39-456, 465-698 and 722-749), and any page byte change re-opens every claim that cites the page blob or the proof.
+- `batch` reports 15 batches: 14 of 12 claims and one of 1 (packets from 0.17 MB to 0.96 MB). The census scope is the whole page.
+- Re-verified: 169 claims. 49 added, 43 `source_changed` (every claim that cites the page blob or the lab proof, plus claims whose candidates changed), 42 `touched` (their own lines changed) and 35 `affected` (unchanged text in a changed section). Carried: 2 (S09-005, S09-006). Removed: 3 (S09-023, S09-074, S09-104).
+- Re-opened by the replacement PR's page edits, against the #4253 packet: S09-010, S09-011, S09-014, S09-019, S09-021, S09-040, S09-047, S09-070, S09-075 and S09-098 move from `affected` to `touched` (their lines changed); S09-055 and S09-087 move to `source_changed` (one candidate each dropped: the Homebrew manpage, which S09-055 no longer needs, and the Homebrew FAQ, which S09-087 no longer cites). S09-118 moves from carried to `affected`: the edit at line 695 joins the changed ranges into one (lines 39-749), which now covers its section. Every other claim keeps its #4253 lineage reason.
+- **Flip exposure.** These 34 `affected` claims carry a round 1 SUPPORTED verdict on an unchanged claim digest; a negative on any of them is a flip that needs an adjudicator outside OpenAI, Anthropic and xAI: S09-007, S09-008, S09-009, S09-012, S09-013, S09-018, S09-020, S09-024, S09-025, S09-028, S09-033, S09-034, S09-036, S09-038, S09-041, S09-043, S09-044, S09-053, S09-056, S09-057, S09-058, S09-061, S09-063, S09-064, S09-065, S09-068, S09-071, S09-072, S09-073, S09-080, S09-090, S09-103, S09-108, S09-118. S09-122 is also `affected`, with a round 1 UNSUPPORTED verdict.
+- Why so wide: the page edits fall in one changed range (lines 39-749), and any page byte change re-opens every claim that cites the page blob or the proof.
 
 ## Replacement PR: page scope
 
@@ -238,7 +238,7 @@ Excerpts the #4253 record held that this PR dropped:
 
 ## Dispositions
 
-Quotes come from the sources the new seed binds (captures, the page blob, the content schema or the lab proof), with whitespace normalized; a script checked all 334 against their sources (0 misses), and every quote in the census tables above against its source (0 misses). Every row except the six cuts quotes each part of its fix. Each excerpt that documents a command, option or field starts at the heading that names it, or names it itself (C2 census above).
+Quotes come from the sources the new seed binds (captures, the page blob, the content schema or the lab proof), with whitespace normalized; a script checked all 327 against their sources (0 misses), and every quote in the census tables above against its source (0 misses). Every row except the six cuts quotes each part of its fix. Each excerpt that documents a command, option or field starts at the heading that names it, or names it itself (C2 census above).
 
 ### Unsupported claims (41)
 
@@ -332,7 +332,7 @@ S09-128 claims the frontmatter `lab:` block, whose `url` is this page's own Kill
 
 ## Lab proof
 
-The proof binds the new page (SHA-256 `b5535bd3…` after the replacement PR's prose edits, which changed no block; `9a0c347d…` before) with 20 blocks (11 required, 19 statements; 9 skipped with unchanged reasons, block 7's now pointing at block 13). Changes:
+The proof binds the new page (SHA-256 `f1b18efd…` after the replacement PR's prose edits, which changed no block; `9a0c347d…` before) with 20 blocks (11 required, 19 statements; 9 skipped with unchanged reasons, block 7's now pointing at block 13). Changes:
 
 - Block 1 (Task 1) is now `sudo apt-get update --error-on=any`; its two `verify` checks (htop and tree absent) are unchanged.
 - New block 4 (Task 2, review round 2 F3) runs `apt-get install -s htop` as the ordinary runner user and requires `NOTE: This is only a simulation!` and `Inst htop`; its `verify` check requires that `htop` is still not installed.
@@ -361,7 +361,7 @@ The 25 round 1 omissions are each covered by a claim, narrowed into one, or cut 
 
 ### Literal and link census
 
-Main's `coverage_gaps` finds one gap, the waived Killercoda link. A shadow run with the page, the proof and `lab_proof.py` removed from every claim's candidates finds no further gap. A manual pass over all 218 inline code spans in claim texts found 105 that no external candidate contains verbatim: command forms whose manual documents the subcommand (`apt full-upgrade` under `apt(8)` `full-upgrade`, `dpkg --verify` under `-V, --verify`), placeholders and page examples (`package-name`, `my-program`), lab output that the proof requires (`Could not open lock file`, the full CLI warning, `[error opening dir]`), and transcript text that the page blob holds (`htop 3.0.5`, `libx11-6`).
+Main's `coverage_gaps` finds one gap, the waived Killercoda link. A shadow run with the page, the proof and `lab_proof.py` removed from every claim's candidates finds no further gap. A manual pass over all 224 inline code spans in claim texts (218 at #4253) found 107 that no external candidate contains verbatim (105 at #4253; the two new ones are S09-116's `htop`, the lab's package name, and S09-120's `dpkg-query --list`, which dpkg-query(1) documents under `-l, --list`): command forms whose manual documents the subcommand (`apt full-upgrade` under `apt(8)` `full-upgrade`, `dpkg --verify` under `-V, --verify`), placeholders and page examples (`package-name`, `my-program`), lab output that the proof requires (`Could not open lock file`, the full CLI warning, `[error opening dir]`), and transcript text that the page blob holds (`htop 3.0.5`, `libx11-6`).
 
 ## Review of record, round 1
 
