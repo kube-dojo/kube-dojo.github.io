@@ -48,7 +48,7 @@
       "line_end": 12,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6eae5bfe193203af8df78a1a78573675e1db97e6",
+        "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
         "git-object://aa491b3e16b9967f353e5612cf9872aa1fc3871c"
       ]
     },
@@ -120,7 +120,7 @@
       "line_end": 43,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://6eae5bfe193203af8df78a1a78573675e1db97e6",
+        "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
         "https://docs.docker.com/reference/cli/docker/image/pull/",
         "https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim",
         "https://docs.docker.com/reference/dockerfile/"
@@ -593,7 +593,7 @@
       "line_end": 184,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://6eae5bfe193203af8df78a1a78573675e1db97e6",
+        "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
         "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f"
       ]
@@ -1224,9 +1224,9 @@
       "snapshot_digest": "sha256:17537e09bdcc78d7b7f72607193c5746bc32a692ba37d1e3cca14e363590f9bd",
       "path": "src/content/docs/prerequisites/cloud-native-101/index.md"
     },
-    "git-object://6eae5bfe193203af8df78a1a78573675e1db97e6": {
-      "retrieval_uri": "git-object://6eae5bfe193203af8df78a1a78573675e1db97e6",
-      "snapshot_digest": "sha256:90f97ebc94f6d4aa17cd9d137dafa6b4287f0f3de487c41ec4603c55bc94b2de",
+    "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6": {
+      "retrieval_uri": "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
+      "snapshot_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md"
     },
     "git-object://809d7ff858a14b60c44c42b14a1a422693bcdd6f": {
