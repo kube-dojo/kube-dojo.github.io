@@ -193,7 +193,7 @@ lab_image=docker.io/library/alpine@sha256:469c9ea410b9215eaee7976ba6c0639039b444
 docker --context "$lab_context" image pull "$lab_image"
 ```
 
-`docker container create` prepares the container without starting the program and prints its ID. Save that ID for inspection and cleanup. `docker container start` starts it.
+`docker container create` prepares the container without starting the program and prints its ID. Save that ID for inspection and cleanup. `docker container start` starts it. Use `sleep` as the lab process for the PID comparison.
 
 ```bash
 lab_id=$(docker --context "$lab_context" container create "$lab_image" sleep 3600)
@@ -213,7 +213,7 @@ docker --context "$lab_context" container top "$lab_id"
 <details>
 <summary>Check the PID for sleep</summary>
 
-Docker gives containers their own PID namespace by default. Find `sleep` in both lists and compare its PIDs.
+Docker gives containers their own PID namespace by default. In the first list, PID 1 identifies the first process in that namespace. If `sleep` has another PID in the engine's list, that number identifies the same process in the enclosing namespace.
 
 </details>
 
@@ -233,7 +233,7 @@ docker --context "$lab_context" container stop -t 1 "$lab_id"
 docker --context "$lab_context" container rm "$lab_id"
 ```
 
-Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent. Look for the printed confirmation.
+Create and start a replacement. Compare the printed ID with the first ID. Inside the replacement, `test ! -e` succeeds silently if the note path is absent. Look for the printed confirmation. If you see neither confirmation nor an error, ask your supervisor before cleanup.
 
 ```bash
 replacement_id=$(docker --context "$lab_context" container create "$lab_image" sleep 3600)
