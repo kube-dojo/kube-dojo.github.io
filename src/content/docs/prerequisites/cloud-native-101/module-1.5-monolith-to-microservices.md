@@ -42,7 +42,7 @@ If two services change the same database tables, a schema change can force both 
 <details>
 <summary>Check the shared-database prediction</summary>
 
-The import and checkout share the database's CPU, so saturation can slow both even when their modules never call each other. Do checkout queries take longer during an import than they do at other times? If so, what else would you check at the database?
+Compare how long checkout waits for its database queries during an import with how long it usually waits. The import and checkout share the database's CPU, so saturation can slow both even when their modules never call each other.
 
 </details>
 
@@ -56,14 +56,14 @@ Adding whole-application copies can spread the import load if there is spare CPU
 
 1. **Define the boundary.** Catalog owns product records. The preview service owns preview status and output. Catalog submits an image identifier and gets a URL for the job's status endpoint, which it can query to find out whether the preview is ready.
 2. **Choose the response.** The preview service puts the request in a queue for a worker and acknowledges acceptance. While the worker generates the preview, the status endpoint can report that the job is pending. Shoppers can keep browsing.
-3. **Try the new path.** During an incremental migration, a routing layer can direct requests to either the old or the new implementation. Suppose only a pilot group's new preview requests take the new path. How would you compare checkout response time during imports and the time from preview acceptance to completion?
-4. **Plan the return path.** Suppose the monolith can still take new preview requests. At what checkout response time or preview wait would you send new requests back to it? For jobs already accepted, the preview worker can finish its queue and catalog can keep checking the status URLs it received. What would catalog lose if the team turned off the entire preview service at once?
+3. **Try the new path.** During an incremental migration, a routing layer can direct requests to either the old or the new implementation. In this pilot, only the group's new preview requests take the new path. The team runs the same import load on both paths and compares checkout response time and time from preview acceptance to completion.
+4. **Plan the return path.** Before the pilot, the team agrees on the longest wait it will accept for a preview. Suppose previews exceed that limit and the monolith can still take requests. The team sends new requests back to the monolith. For jobs already accepted, the preview worker can finish its queue and catalog can keep checking the status URLs it received.
 
 Reading or writing another service's tables directly ties callers to its table layout. Even for a small pilot, what would catalog need to change if it read preview status from those tables and the preview team changed their layout? What would change if catalog used the status endpoint instead and its response stayed compatible?
 
 ## Choose where the caller waits
 
-A synchronous call waits for a response. Use that approach when the caller needs an answer to take its next step. If checkout requests a price before submitting an order, a slow price service can delay checkout. A request timeout puts a time limit on waiting for a response. What should checkout show if the time limit expires before it gets a price?
+A synchronous call waits for a response. Use that approach when the caller needs an answer to take its next step. If checkout requests a price before submitting an order, a slow price service can delay checkout. A request timeout puts a time limit on waiting for a response. If the time limit expires before checkout gets a price, the retailer could show “Price unavailable. Try again.” and leave the order unsubmitted.
 
 An asynchronous workflow lets a worker handle a message after the caller has handed off the work. In the preview example, a queue holds accepted requests until a worker can process them. When workers fall behind, the queue can grow while uploads continue to be accepted. A pending status means the job has been accepted and its result is still outstanding. If that continues for several imports, what would a growing queue tell you?
 
@@ -92,7 +92,7 @@ The application returns the job's pending or completed status. The Deployment ru
 | --- | --- | --- |
 | API gateway | At the entry point for client requests. | Use it to route requests to backends behind a stable external interface, such as a single public address. A gateway can assign a request identifier that services include in logs to help locate a failure. |
 | Sidecar | Beside an application, for example as a helper container in the same Pod. | Use a sidecar for a helper that needs to run alongside that application, such as a log collector. Include its CPU and memory in the workload plan. |
-| Service mesh | Across traffic between services. | A mesh can use proxies to handle traffic on behalf of the services and apply shared policy. For example, mutual TLS encrypts a connection and lets both peers verify each other's identities. Configuring the mesh adds work. If an encrypted connection fails, Istio documents how to inspect the certificates its proxy uses. |
+| Service mesh | Across traffic between services. | A mesh can use proxies to handle traffic on behalf of the services and apply shared policy. For example, mutual TLS encrypts a connection and lets both peers verify each other's identities. Configuring the mesh adds work. In a mesh such as Istio, you can inspect the proxy's certificates when an encrypted connection fails. |
 
 **Place a helper.** Each preview Pod writes a local log file. It can share storage with a log collector that needs access to that file. Where would you run the collector, and how many copies would you plan for as the preview workload grows?
 
@@ -150,7 +150,7 @@ Put the size setting in a ConfigMap. Use a Deployment to roll out Pods with the 
 <details>
 <summary>A team wants one public URL for catalog requests and one policy for encrypted connections between internal services. Which pattern handles each need? What extra work would the team take on with a mesh?</summary>
 
-Use an API gateway for the public entry and routing. A mesh can apply the connection policy between services. The team takes on mesh configuration. For example, when debugging a connection that uses mutual TLS, an Istio operator can inspect which certificates are loaded in a proxy.
+Use an API gateway for the public entry and routing. A mesh can apply the connection policy between services. The team takes on mesh configuration. With Istio, checking which certificates a proxy has loaded can help diagnose a mutual TLS failure.
 
 </details>
 
@@ -212,7 +212,7 @@ Wait for the result of saving a ticket because the agent needs confirmation befo
 - ConfigMap. Check that the worker uses the specified report format.
 - Secret. Check that the workload can use its credential to read ticket data.
 
-I would compare ticket edit response time and the time from report acceptance to completion at the same test load. If edits stay as slow as before or reports exceed our agreed wait limit, I would send new report requests back to the portal. For a job the pilot already accepted, which URL should the agent still check? The URL the report service gave them at acceptance. In this design, its worker finishes those jobs and its status endpoint stays available while they do.
+The pilot compares ticket edit response time and time from report acceptance to completion at the same test load. If edits stay as slow as before or reports exceed the agreed wait limit, the team sends new requests back to the portal. The report worker finishes the jobs the pilot already accepted. Agents continue to check the status URL they received for each job.
 
 </details>
 
