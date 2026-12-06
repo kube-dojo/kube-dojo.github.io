@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md",
   "module_key": "prerequisites/cloud-native-101/module-1.5-monolith-to-microservices",
-  "page_sha256": "1b135eb125c62b35611942ddecc12d1b834683603b69cb38068099d1679d70b5",
-  "page_commit": "4585708fac8f1b79edea1ba5e6ce9af8d2ce87f4",
-  "page_blob": "bd6069c6098d866d5bc27b52d2cc05ced7311df2",
+  "page_sha256": "3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+  "page_commit": "46e1a0cb095a1f1fdb87a89384601209ff5df711",
+  "page_blob": "51c8433fbd0dc9f73824e9e558959bc21071f592",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bd6069c6098d866d5bc27b52d2cc05ced7311df2"
+        "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 8,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bd6069c6098d866d5bc27b52d2cc05ced7311df2"
+        "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bd6069c6098d866d5bc27b52d2cc05ced7311df2"
+        "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592"
       ]
     },
     {
@@ -226,7 +226,7 @@
     },
     {
       "claim_id": "CN15-021",
-      "claim_text": "During an incremental migration, a routing layer can direct requests to either the old or the new implementation.",
+      "claim_text": "During an incremental migration, a routing layer can direct requests to either the old or the new implementation. In this pilot, only the group's new preview requests take the new path. The team runs the same import load on both paths and compares checkout response time and time from preview acceptance to completion.",
       "line_start": 59,
       "line_end": 59,
       "kind": "external",
@@ -279,7 +279,7 @@
     },
     {
       "claim_id": "CN15-026",
-      "claim_text": "A request timeout puts a time limit on waiting for a response.",
+      "claim_text": "A request timeout puts a time limit on waiting for a response. If the time limit expires before checkout gets a price, the retailer could show “Price unavailable. Try again.” and leave the order unsubmitted.",
       "line_start": 66,
       "line_end": 66,
       "kind": "external",
@@ -456,7 +456,7 @@
     },
     {
       "claim_id": "CN15-043",
-      "claim_text": "| Service mesh | Across traffic between services. | A mesh can use proxies to handle traffic on behalf of the services and apply shared policy. For example, mutual TLS encrypts a connection and lets both peers verify each other's identities. Configuring the mesh adds work. If an encrypted connection fails, Istio documents how to inspect the certificates its proxy uses. |",
+      "claim_text": "| Service mesh | Across traffic between services. | A mesh can use proxies to handle traffic on behalf of the services and apply shared policy. For example, mutual TLS encrypts a connection and lets both peers verify each other's identities. Configuring the mesh adds work. In a mesh such as Istio, you can inspect the proxy's certificates when an encrypted connection fails. |",
       "line_start": 95,
       "line_end": 95,
       "kind": "external",
@@ -561,7 +561,7 @@
     },
     {
       "claim_id": "CN15-053",
-      "claim_text": "Use an API gateway for the public entry and routing. A mesh can apply the connection policy between services. The team takes on mesh configuration. For example, when debugging a connection that uses mutual TLS, an Istio operator can inspect which certificates are loaded in a proxy.",
+      "claim_text": "Use an API gateway for the public entry and routing. A mesh can apply the connection policy between services. The team takes on mesh configuration. With Istio, checking which certificates a proxy has loaded can help diagnose a mutual TLS failure.",
       "line_start": 153,
       "line_end": 153,
       "kind": "external",
@@ -664,7 +664,7 @@
     },
     {
       "claim_id": "CN15-062",
-      "claim_text": "For a job the pilot already accepted, which URL should the agent still check? The URL the report service gave them at acceptance. In this design, its worker finishes those jobs and its status endpoint stays available while they do.",
+      "claim_text": "The report worker finishes the jobs the pilot already accepted. Agents continue to check the status URL they received for each job.",
       "line_start": 215,
       "line_end": 215,
       "kind": "external",
@@ -1001,12 +1001,22 @@
       "candidate_source_refs": [
         "https://opentelemetry.io/docs/concepts/signals/traces/"
       ]
+    },
+    {
+      "claim_id": "CN15-095",
+      "claim_text": "Compare how long checkout waits for its database queries during an import with how long it usually waits.",
+      "line_start": 45,
+      "line_end": 45,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor"
+      ]
     }
   ],
   "sources": {
-    "git-object://bd6069c6098d866d5bc27b52d2cc05ced7311df2": {
-      "retrieval_uri": "git-object://bd6069c6098d866d5bc27b52d2cc05ced7311df2",
-      "snapshot_digest": "sha256:1b135eb125c62b35611942ddecc12d1b834683603b69cb38068099d1679d70b5",
+    "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592": {
+      "retrieval_uri": "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592",
+      "snapshot_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md"
     },
     "git-object://f0987e51d0d80cc8fc1dc04883e67c2460be67b6": {
