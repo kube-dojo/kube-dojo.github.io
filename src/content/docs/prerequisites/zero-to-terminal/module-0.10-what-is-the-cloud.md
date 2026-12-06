@@ -107,7 +107,7 @@ IT department: "OK. We need to:
 Company: "But we need to launch next week..."
 ```
 
-The contrast is not that cloud providers skip engineering. They did the engineering earlier and offer the result through self-service interfaces, so you provision what you need as you need it. In Amazon EC2, for example, that means virtual servers, persistent storage volumes, security groups that act as virtual firewalls, and key pairs for secure login, plus related services.
+The contrast is not that cloud providers skip engineering. They did the engineering earlier and offer the result through self-service interfaces, so you provision what you need as you need it. One provider's virtual-server service, for example, offers virtual servers, persistent storage volumes, virtual firewalls, and key pairs for secure login, plus related services.
 
 Synthetic dialogue; availability and provisioning time vary:
 
@@ -118,7 +118,7 @@ Cloud: "Here are your 10 servers. They're ready now."
 Time elapsed: about 2 minutes.
 ```
 
-The second problem is capacity guessing. AWS puts it this way: when you make a capacity decision before deploying an application, you often end up either sitting on expensive idle resources or dealing with limited capacity. With cloud computing, AWS says, you can access as much or as little capacity as you need and scale up and down as required with only a few minutes' notice.
+The second problem is capacity guessing. AWS puts it this way: when you make a capacity decision before deploying an application, you often end up either sitting on expensive idle resources or dealing with limited capacity; with cloud computing, you can access as much or as little capacity as you need and scale up and down as required with only a few minutes' notice.
 
 Hypothetical scenario: a small game launches with a modest audience estimate, then a popular streamer features it unexpectedly on a Saturday. A team locked to fixed on-premises capacity may have no fast way to add machines, so players experience errors while the team waits for procurement or tries risky emergency changes. A team using cloud capacity still has application limits to solve, but it can usually add compute, storage throughput, or network capacity faster than it could acquire new physical hardware.
 
@@ -205,7 +205,7 @@ For a sense of scale, the [Overview of Amazon Web Services](https://docs.aws.ama
 
 Before you move on, test the mapping instead of memorizing product names. Pick any product name from the first four rows of the snapshot and, before you read its Job column, say which category it belongs to: compute, storage, networking, or database. Then check your answer against the Job column. If you can perform that mapping, you can learn new cloud services without being overwhelmed by branding.
 
-There is one more category to learn: identity and access management. It does not map neatly to a single laptop part because it answers a different question: who is signed in, and what are they allowed to do with which resources? People are not the only ones who need permissions: AWS IAM can authenticate an application as a principal, and Microsoft Entra Workload ID manages identities for applications, services, and containers. Treat identity as the lock-and-key system for the rented building. A powerful server with careless permissions is not a strong architecture; it is an expensive way to create risk.
+There is one more category to learn: identity and access management. It does not map neatly to a single laptop part because it answers a different question: who is signed in, and what are they allowed to do with which resources? People are not the only ones who need permissions: applications, services, and containers can also have their own identities, which are authenticated and given permissions. Treat identity as the lock-and-key system for the rented building. A powerful server with careless permissions is not a strong architecture; it is an expensive way to create risk.
 
 Observability is another supporting category that becomes important as soon as a system has users. Systems emit signals such as logs, metrics, and traces: a log is a timestamped message from a service or component, a metric is a measurement of a service captured at runtime, and a trace records the path of one request through several services. These signals do not replace compute, storage, or networking, but they make those resources operable. A cloud system you cannot observe is like a rented kitchen with no thermometers, receipts, or inspection records.
 
@@ -251,7 +251,7 @@ Example:
   $0.01 x 100 x 2 = $2.00
 ```
 
-The numbers are hypothetical, not a provider price quote. Actual rates and billing units depend on the service and can change; check the provider's pricing page, including storage and outbound data transfer. Stopping compute may leave other charges. For predictable, steady usage, a provider may also offer commitments: with Google Cloud's committed use discounts, for example, you commit to a minimum amount of resource usage or spend for one or three years in return for discounted prices.
+The numbers are hypothetical, not a provider price quote. Actual rates and billing units depend on the service and can change; check the provider's pricing page, including storage and outbound data transfer. Stopping compute may leave other charges. For predictable, steady usage, a provider may also offer a commitment discount: you commit to a minimum amount of resource usage or spend for a set term in return for discounted prices.
 
 Hypothetical scenario: your team creates a performance-test environment with many servers for a two-hour benchmark, then forgets to delete it before the weekend. The resources keep running and accumulating charges.
 
@@ -432,7 +432,7 @@ pwd &&
 ls -a
 ```
 
-`pwd` should print a path ending in `kubedojo-cloud-notes`, and `ls -a` should list only `.` and `..`. Next, write the starting template for your notes. `test ! -e cloud-notes.txt` succeeds only when the name `cloud-notes.txt` does not lead to an existing file; for a symbolic link, `-e` checks the file the link points to. The `&&` after it lets Bash run the rest of the command only when that test succeeds. Bash then opens `cloud-notes.txt` for writing, creating the file if it does not exist, and `cat` copies its standard input to standard output, which now goes to that file. The standard input is every line between the first line and the closing `NOTES` line, exactly as written. If `-e` finds an existing file, the test fails, and the command writes nothing and leaves that file alone. A symbolic link whose target is missing does not count as an existing file, so the test succeeds and Bash goes on to the redirection. If the file cannot be created, the redirection fails and you get no notes file. In any of these three cases, run `pwd` and return to the setup block.
+`pwd` should print a path ending in `kubedojo-cloud-notes`, and `ls -a` should list only `.` and `..`. Next, write the starting template for your notes. `test ! -e cloud-notes.txt` succeeds only when `-e` finds no existing file at that name (for a symbolic link, `-e` checks the file the link points to), and the `&&` runs the rest of the command only then. Bash opens `cloud-notes.txt` for writing, creating the file if it does not exist, and `cat` copies its standard input into it: every line up to the closing `NOTES` line, exactly as written. If `-e` finds an existing file, nothing is written and that file is left alone; if the file cannot be created, the redirection fails. In either case, run `pwd` and return to the setup block.
 
 ```bash
 test ! -e cloud-notes.txt && cat > cloud-notes.txt <<'NOTES'
