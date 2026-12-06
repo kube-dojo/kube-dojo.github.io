@@ -11,7 +11,6 @@ when a pull request or a push to `main` changes the workflow or
   The shared harness has proved these labs:
   - CKA 2.1, Pods (`proofs/cka-2.1-pods.json`)
   - CKA 2.2, Deployments (`proofs/cka-2.2-deployments.json`)
-  - Cloud Native 101 1.2, Docker Fundamentals (`proofs/cn101-1.2-docker-fundamentals.json`, [PR #4270 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4270/checks))
   - Zero to Terminal 0.2, What Is a Terminal? (`proofs/ztt-0.2-what-is-a-terminal.json`)
   - Zero to Terminal 0.3, First Terminal Commands (`proofs/ztt-0.3-first-commands.json`)
   - Zero to Terminal 0.4, Files and Directories (`proofs/ztt-0.4-files-and-directories.json`)
@@ -22,6 +21,7 @@ when a pull request or a push to `main` changes the workflow or
   - Zero to Terminal 0.9, Software and Packages (`proofs/ztt-0.9-software-and-packages.json`, [main run 47556959966](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47556959966/job/145789328191))
   - Zero to Terminal 0.10, What Is the Cloud? (`proofs/ztt-0.10-what-is-the-cloud.json`, [main run 47563346490](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47563346490/job/145809421485))
   - Zero to Terminal 0.11, Your First Server (`proofs/ztt-0.11-your-first-server.json`, [PR #4230 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4230/checks))
+  - Cloud Native 101 1.2, Docker Fundamentals (`proofs/cn101-1.2-docker-fundamentals.json`, [PR #4270 lab checks](https://github.com/kube-dojo/kube-dojo.github.io/pull/4270/checks))
 - **The CKA 5.1 pilot,** `scripts/labs/cka-5.1-methodology.sh`, which checks
   each result the module states against a quoted module sentence. It predates
   the harness and moves to it when its page is next changed.
