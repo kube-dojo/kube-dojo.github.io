@@ -1,0 +1,154 @@
+# Daily Dojo pack specification
+
+Status: binding for every pack written after this note lands (#2278, #4143). Written 2026-12-06.
+Implementation of the registry, hub and test changes named here belongs to the pack-building task, not to this note.
+
+A Daily Dojo pack is short daily practice for one **accepted** lesson. Each unit teaches one idea from that lesson,
+shows it once, and asks the learner a question about it. A pack never teaches anything the lesson does not teach,
+and it is not a summary of the lesson. Rules have IDs so a reviewer can cite them per unit or per check.
+
+## 1. Learner voice
+
+| ID | Rule |
+|---|---|
+| V1 | Write to the learner in the second person ("you"). The reader is a person learning, not a worker carrying out a task. |
+| V2 | Each unit's `idea` teaches **one** idea and says why it matters to the learner **before** any question. |
+| V3 | No instructions to an operator or agent: no "record", "note down", "keep X with the result", "so you can explain later", "use N for the entry". Imperatives are allowed only for things a learner does to learn ("look at", "compare", "try"). |
+| V4 | No meta-commentary about evidence, sources, claims, reviews, verification or the pack itself in learner-visible text. |
+| V5 | The worked example's `takeaway` states what the example **shows**, in one or two sentences. It does not tell the learner what to write down. |
+
+Before and after, from the withdrawn `ztt-module-0.1` pack. Claim IDs refer to the accepted ZTT 0.1 verdict set
+(page `sha256:0f2a87e4…`). Each cited claim is SUPPORTED, and its recorded source qualifies under S4 (NIST
+glossary, Linux man pages). The correct option is in bold.
+
+| Rule | Before (counter-example) | After |
+|---|---|---|
+| V3, V5 (worked example of unit 1) | Example: "Installed RAM: 8 GiB / Filesystem: 200 GiB capacity, 50 GiB available". Takeaway: "Use 8 GiB for the RAM entry. Use 200 GiB and 50 GiB for the file storage entry. Record both capacity and available space so you can explain each number later." | Example: "10:00 You save report.txt and the save finishes / 10:05 You type a new paragraph / 10:06 The power goes out". Takeaway: "The 10:00 version was already on storage, so it should normally still be there after the restart, but the new paragraph was only in RAM, which needs power to keep its contents." (Z020, Z040, Z135) |
+| L1, L3, Q2, Q3 (check of unit 3) | "The root filesystem has free space, but the project is on another mounted filesystem. Where should you look first?" Two options. (The lesson never teaches mounts.) | "Saving a file fails, and an update will not install either. What should you check first?" "How much RAM your open apps are using." (Common Mistake: confusing RAM and storage; contradicted by Z139) / **"How much free storage space is left."** (Z118, Z183) / "How busy the CPU is while you save." (contradicted by Z139: a full disk breaks saves even with a fast CPU and enough RAM) |
+
+## 2. Level fit
+
+Before writing, the writer builds the pack's **term list** and keeps every unit inside it.
+
+| ID | Rule |
+|---|---|
+| L1 | Read the audience from the lesson: its track and position in the sidebar, `Prerequisites`, `Complexity`, and its learning outcomes. A Zero to Terminal lesson with `Prerequisites: None` is written for someone who has never used a terminal. |
+| L2 | The term list is every term the lesson **defines** in its core sections, plus terms defined by the lessons named in `Prerequisites` and by earlier lessons in the same track. A term that the lesson only mentions, or explains only in an `Optional preview` section, is not on the list. |
+| L3 | A term that is not on the list does not appear in any idea, example, stem, option or explanation. Example: ZTT 0.1 mentions the Kubernetes control plane but never teaches it, so a ZTT 0.1 unit may not ask about it. |
+| L4 | Commands, outputs and file names in worked examples are ones the lesson itself shows or are trivially derived from them (same command, the learner's own values). |
+| L5 | Every unit maps to one of the lesson's stated outcomes. A unit that serves no outcome is cut. |
+| L6 | Units are ordered as the lesson orders their sections. A later unit may build on an earlier one, never the reverse. |
+
+## 3. Unit shape
+
+The existing `DailyPack` and `DailyUnit` types in `src/data/daily/types.ts` are enough. **No type change is
+needed.** The claim map lives in the pack PR body (§5), not in the data, so learner-facing data stays free of
+review metadata (V4).
+
+| Field | Rule |
+|---|---|
+| Pack size | One unit per outcome the pack practises: 3 to 6 units. Exception (G6): a lesson whose accepted bytes carry an inline Daily Dojo line keeps the unit count that line states. |
+| `id` | Pack id keeps the old id (`ztt-module-0.1`) so old links keep working. Unit ids are new for every rebuilt unit (for example `ztt-0-1-r2-ram-vs-storage`). A retired unit id is never reused: saved progress is keyed by unit id, and reuse would mark a learner as having done practice they never saw. |
+| `title` | Names the idea in plain words the learner already knows (L3). |
+| `idea` | One idea (V2), at the lesson's level (§2). 60 to 150 words is typical. |
+| `workedExample` | One concrete example of the idea; `language: 'text'` unless the lesson shows the command or file. `takeaway` follows V5. |
+| `checks` | 1 or 2 checks per unit (current test limit), each following §4. |
+| `parentAnchor` / `parentSectionTitle` | The heading of the section that **teaches** the unit's idea and correct answer (S5). |
+| `labId` / `labUrl` | The lesson's hands-on exercise heading. |
+| `sources` | §5, rule S4. |
+| Length | 120 to 450 words per unit, as counted by `countUnitWords` (the test enforces both limits). `estimatedMinutes` 3 to 5; `reviewMinutes` 1 to 2. |
+
+## 4. Quiz rules
+
+| ID | Rule |
+|---|---|
+| Q1 | The correct option **directly answers the stem**. If the stem asks "what does X tell you", the answer states what X tells you. |
+| Q2 | Every check has **exactly three options**: one correct and two distractors. A fourth option is allowed only when a fourth distinct misconception from Q3's sources exists. Two-option checks are not allowed. (Three plausible options measure as well as more: Rodriguez, 2005, *Educational Measurement: Issues and Practice* 24(2).) |
+| Q3 | Each distractor is a real misconception: taken from the lesson's Common Mistakes table, a wrong path its quiz or "Pause and predict" blocks discuss, or a claim the lesson explicitly contradicts. Name the source in the PR claim map. Joke options and options that are wrong because of grammar or scope are not allowed. |
+| Q4 | Every option is something a learner at this level could believe (L3 applies to options). |
+| Q5 | Options have similar length (no option more than about 1.5 times the length of another), the same grammatical form, and no "all/none of the above". Absolute words (only, any, always, never) do not appear in distractors unless the correct option uses them too. The correct option is not always the longest one, and its position varies across the pack (the player keeps authored order). The stem does not name the answer or rule out a distractor (a stem that says "disk full" answers a storage question), and every distractor responds to the stem's situation. |
+| Q6 | Every option's `explanation` teaches. The correct option says why it is right. A distractor's explanation names the misconception and what is actually true. "Incorrect." or a restated label is not an explanation. |
+| Q7 | The unit's `idea` and worked example alone are enough to answer the check. No check needs a fact the unit has not taught. |
+| Q8 | The stem is a situation the learner might meet (apply, predict, diagnose), not a recall of a definition, where the lesson's outcome allows it. |
+
+**Reviewer checklist, applied to every check.** Any "no" fails the check.
+
+- [ ] Does the correct option answer the exact question in the stem? (Q1)
+- [ ] Are there three options (or four with a named fourth misconception)? (Q2)
+- [ ] Can you name the Common Mistake, quiz wrong path or contradicted claim behind each distractor? (Q3)
+- [ ] Would a learner who skipped the unit find each distractor tempting? (Q3, Q4)
+- [ ] Are all terms in the stem and options on the pack's term list? (L3, Q4)
+- [ ] Could you spot the answer from length, form, position, absolute wording or a word in the stem alone? Must be no. Does every distractor respond to the stem's situation? (Q5)
+- [ ] Does each explanation teach something, including why the distractor is wrong? (Q6)
+- [ ] Does the unit's idea teach what is needed to answer? (Q7)
+- [ ] Is the correct answer backed by SUPPORTED, qualifying claim IDs in the PR claim map? (S1, S4)
+
+## 5. Sources and claims
+
+| ID | Rule |
+|---|---|
+| S1 | Every idea, worked example, correct option and distractor explanation rests on claim IDs with verdict `SUPPORTED` in the lesson's **current accepted** claim set: the seed under `docs/citation-seeds/` whose digest matches `source_acceptance.seed_digest` in `docs/content-upgrade/page-reviews.json`, and that record's verdicts. Claims from superseded rounds do not count. |
+| S2 | The pack PR body carries the claim map: one row per unit with columns Idea, Worked example, Check (correct option), Distractors (misconception source). The PR also states the page digest and seed digest the map was made against. Precedent for the format: #4245, #4249, #4258, #4265. |
+| S3 | Nothing in the unit goes beyond its claims: no extra numbers, product names, versions or facts. Values in a hypothetical scenario (a time, a file name) are allowed only when they assert no fact about the world. |
+| S4 | A claim **qualifies** for a pack only when its recorded source (`source.retrieval_uri` in the accepted verdicts) is an official or standards source: vendor or project documentation, man pages, RFCs, NIST. Encyclopedia and internal `git-object://` sources do not qualify. Every claim a unit uses, in its idea, example, correct option or explanations, qualifies; otherwise choose another SUPPORTED claim or drop the unit. `sources` lists exactly the recorded sources of the unit's claims. A source that does not support the unit's claims is never added, for example to satisfy a test allowlist. (The withdrawn ZTT 0.1 pack cited Kubernetes node-pressure docs for a lesson about RAM and storage.) When a recorded source path is not on the test allowlist, the pack PR adds that exact path. |
+| S5 | `parentAnchor` resolves to a heading on the lesson (the test checks this) **and** that section is where the unit's idea and correct answer are explained. Pointing at a nearby or related section fails (#4266: a hybrid-deployment unit linked to the Build Versus Rent section instead of the section that explains hybrid deployment). |
+| S6 | Volatile facts (prices, versions, product rosters) follow `.claude/rules/durable-vendor-content.md`: teach the durable idea and leave volatile facts out of the pack. |
+
+## 6. Green rule
+
+| ID | Rule |
+|---|---|
+| G1 | A pack is registered, and its page is published, only when **both** hold: (a) the lesson's English page has acceptance recorded (`acceptance_recorded: true` from the coverage API `/api/content/coverage`, computed from `docs/content-upgrade/page-reviews.json`); (b) the pack was written under this note and approved: §8 for the three previews, an exact-head APPROVE against this note for each later pack. A legacy pack never qualifies under (a) alone, even when its lesson is green (for example CKA 2.6, whose old pack has two-option checks). |
+| G2 | **Mechanism (simplest first):** `registry.ts` exports only packs that meet G1. On the first preview PR that is the three previews and nothing else. Every other pack file is deleted and remains in Git history. One exported list in `src/data/daily/` records each withdrawn pack as `{ id, parentModulePath }`, copied from the deleted file. It covers every id ever published that is not registered. On the first preview PR, the three preview ids (which reuse their legacy ids) serve practice and the other 52 legacy ids are withdrawn records; the two sets are disjoint and together cover all 55 published ids. `[pack].astro` builds a notice page for each withdrawn record, linking to its lesson, so no published `/daily/<id>/` URL returns 404. A rebuilt pack keeps its old pack id and leaves the withdrawn list in the same PR. |
+| G3 | Lessons link to packs only through `/daily/#<id>`, which always loads the hub (no 404 is possible). For a withdrawn id, the hub uses the same withdrawn records to show "practice for this lesson is not available yet" with a link to the lesson. An id that is neither registered nor withdrawn gets a generic message. |
+| G4 | **Losing acceptance.** The acceptance guard in the required pytest job already fails any PR that loses or re-stamps an accepted page, so an ordinary lesson edit cannot drop acceptance; that guard is the first line and this note does not change it. If acceptance is nevertheless lost, the pack is withdrawn: remove the registry line, delete the file, add its withdrawn record. An authorized loss withdraws the pack in the same PR. A loss no PR caused (the coverage API stops reporting the page as accepted) is withdrawn in the next Daily Dojo PR. The pack test (hand-off item 3) fails while any registered pack's lesson is not accepted. A pack is also withdrawn on its own (pack-only PR) when a review finds it breaks this note. |
+| G5 | **Re-acceptance.** When a lesson regains acceptance through the acceptance process with new bytes or a new seed, the PR that re-registers its pack re-checks the claim map against the new verdicts (S1, S2) and the anchors (S5). |
+| G6 | An accepted lesson's bytes are never edited for a pack. Its inline Daily Dojo line, if present, stays, and the pack keeps the unit count that line states. Today this applies to CKA 2.1 (8 units) and CKA 2.6 (6 units). |
+
+## 7. Hub order
+
+| ID | Rule |
+|---|---|
+| H1 | The hub lists packs in curriculum order: tab order, then the section order in the `astro.config.mjs` sidebar, then each lesson's `sidebar.order`. It does not sort alphabetically. Today's sort puts `/k8s/` before `/prerequisites/` and Git Deep Dive before Philosophy & Design. |
+| H2 | "Start here" for a newcomer (no saved progress) points at the first pack in H1 order. That is the first Fundamentals pack (Zero to Terminal 0.1 when it is registered), never CKA. |
+| H3 | Each pack card shows its track and lesson number (for example "Zero to Terminal · Module 0.1") so the order is visible. |
+
+## 8. Owner review of the first three preview packs
+
+The pack-building task first delivers three preview packs: the first three green lessons in H1 order (today ZTT 0.1,
+0.2 and 0.3, the newcomer's path). They come as one PR **before** any other pack is written. The owner and the reviewer of record read each preview pack on the
+PR's preview build or the rendered unit text. They apply:
+
+- [ ] Every unit reads as teaching to a learner, with no task or recording instructions (V1–V5).
+- [ ] Nothing assumes knowledge the lesson does not teach (L1–L6). The reviewer lists the term list used.
+- [ ] Every check passes the §4 checklist: three options, real misconceptions, and an answer that answers.
+- [ ] Every unit's claim-map row has SUPPORTED IDs in the current accepted set, and its anchor opens the teaching section (S1–S5).
+- [ ] The hub shows the packs in curriculum order, and "Start here" opens the first Fundamentals pack (H1–H3).
+- [ ] Only the three preview packs are registered, and their `/daily/<id>/` URLs serve practice. The other 52 legacy URLs show their notice; the registered and withdrawn sets are disjoint and cover all 55 published ids. Every lesson `/daily/#<id>` link reaches a pack or the withdrawn message, never a 404 (G1–G3).
+
+**"Approved"** means two things on the same exact head: the reviewer of record's APPROVE, and the owner's recorded
+go-ahead (relayed by claude-cto). Until both exist, no further packs are written. An owner objection becomes a rule
+change in this note, through its own reviewed PR, before the next batch.
+
+## 9. Owner complaints and the rules that forbid them
+
+| Owner complaint (withdrawn ZTT 0.1 pack, #4143) | Rules that forbid it |
+|---|---|
+| Packs read as instructions to an agent, not teaching to a learner | V1, V3, V4, V5 |
+| Level jumps (mounted filesystems, control plane for absolute beginners) | L1, L2, L3, L4; Q4; S4 (no off-level sources) |
+| Two-option quizzes with one obviously wrong option | Q2, Q3, Q4, Q5 |
+| An answer that does not answer its question (withdrawn unit 4: "A Linux command is missing in PowerShell. What does that tell you about the cluster control plane?" Correct: "Check the local command environment first." The option does not answer the stem.) | Q1, Q7; reviewer checklist item 1 |
+| Hub did not show lesson order; "Start here" sent newcomers to CKA 1.1 | H1, H2, H3 |
+
+## Hand-off to the pack-building task
+
+Each item is an implementation step for the pack-building child, listed here so its scope is clear.
+
+1. Registry and data: register only the packs that meet G1 (the three previews first), delete every other pack file, and add the withdrawn records and their notice routes (G2).
+2. Hub: order by curriculum (H1), make the newcomer start the first Fundamentals pack (H2), and resolve withdrawn and unknown fragments as G3 says.
+3. Tests. These existing tests pin behaviour this note changes, so they are updated, not deleted:
+   - `tests/daily-state.test.ts` pins `CKA_MODULE_5_1_PACK` and allows two-option checks. It should require at least three options per check (Q2) and an accepted lesson for every registered pack (G1). It should also refuse an id that is both registered and withdrawn. Its CKA-first hub-order assertions follow H1 and H2.
+   - `tests/daily-state.test.ts` and `tests/daily-banner.test.ts` import the CKA 5.1 pack directly; their player and banner fixtures move to a registered pack or a local fixture.
+   - `tests/daily-e2e.mjs` (run by the required Astro build job) asserts that CKA 1.1 is registered and that every pack route serves the rebuild notice. It should instead assert that registered ids serve practice, and that withdrawn direct URLs serve their notice.
+   Per the rules core, **a new test case needs CTO approval**; updates to existing tests that pin changed behaviour do not.
+4. Proof on the built site: each registered id serves practice; each withdrawn `/daily/<id>/` serves its notice; a lesson's `/daily/#<id>` link reaches the pack or the withdrawn message.
