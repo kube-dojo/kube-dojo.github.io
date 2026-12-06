@@ -197,7 +197,7 @@ The server may require another authentication step or reject the login.
 
 A public key file is not sensitive and can be readable by anyone, so you can share it with systems that should accept your login. A private key file must be readable only by you; OpenSSH ignores a private key file that other users can access.
 
-OpenSSH's `ssh-keygen` generates key pairs. You do not need to create a key to read this module; the exercise creates a throwaway key in a temporary directory. In the command below, `-t ed25519` selects the type of key to create; the `ssh-keygen` manual lists `ed25519` among the possible values. When you create one for real use, give `-f` a file name that is not in use yet, so that no existing key is replaced; if the file exists, `ssh-keygen` asks before overwriting it:
+OpenSSH's `ssh-keygen` generates key pairs. You do not need to create a key to read this module; the exercise creates a throwaway key in a temporary directory. In the command below, `-t ed25519` selects the type of key to create; the `ssh-keygen` manual lists `ed25519` among the possible values. When you create one for real use, give `-f` a name that no existing file uses, with or without `.pub` appended: `ssh-keygen` asks before it overwrites an existing private key file, but it writes the `.pub` file without asking:
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/practice_ed25519
@@ -399,7 +399,7 @@ Before you run a command, describe in one sentence where it acts, such as "I am 
 | Pasting a password somewhere visible | The password prompt shows nothing as you type, so it looks frozen | Type the password at the SSH prompt and press Enter |
 | Using the wrong remote username | Cloud images come with their own default user names | Read the lab or provider instructions and put that user before the `@` sign |
 | Accepting or removing a host key to silence a warning | The warning looks like a nuisance instead of an identity check | Verify the fingerprint through an independent channel first; for a changed key, follow [If the Host Key Changes](#if-the-host-key-changes) |
-| Overwriting an existing key | Answering `y` at `ssh-keygen`'s `Overwrite (y/n)?` question without reading which file it names | Answer `n`, then rerun `ssh-keygen` with `-f` and a file name that is not in use yet |
+| Overwriting an existing key | Answering `y` at `ssh-keygen`'s `Overwrite (y/n)?` question without reading which file it names | Answer `n`; `ssh-keygen` then exits without saving a new key |
 | Leaving sessions open after the task | The window keeps working after the task ends | Type `exit`, then compare `echo "$SSH_CONNECTION"` with the value you recorded before connecting |
 
 ## Quiz
@@ -694,7 +694,7 @@ Your Part 1 notes show your local context, the two key files and which one stays
 <details>
 <summary>Solution guidance</summary>
 
-**Part 1.** `pwd` prints the new workspace path, and outside an SSH session the `SSH_CONNECTION` line normally ends right after the colon. `ls -l` shows `practice_key`, readable only by you (`-rw-------`), and `practice_key.pub`. The fingerprint line ends with `practice (ED25519)`. `practice_key.pub` holds the public key line that a server's authorized keys file may list; `practice_key` is the private key, which should be readable by you but not accessible by others. `ssh -G` prints `user ops`, `hostname 203.0.113.10`, `port 2200`, and an `identityfile` line with your workspace path.
+**Part 1.** `pwd` prints the new workspace path, and outside an SSH session the `SSH_CONNECTION` line normally ends right after the colon. `ls -l` shows `practice_key` and `practice_key.pub`. The fingerprint line ends with `practice (ED25519)`. `practice_key.pub` holds the public key line that a server's authorized keys file may list; `practice_key` is the private key, which should be readable by you but not accessible by others. `ssh -G` prints `user ops`, `hostname 203.0.113.10`, `port 2200`, and an `identityfile` line with your workspace path.
 
 **Part 2.** Inside the session, `SSH_CONNECTION` shows four values: the client address and port, then the server address and port, with server port `2222` in the lab. `hostname` prints the same name inside and outside the session because `localhost` is the same machine. The remote command you would build for another server follows the same shape as Question 4: options first, then `user@host`.
 
