@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md",
-  "page_sha256": "8058dfc0d4b274644de69c0e876c7904a712bc4ead40f43948773fafb548bdce",
+  "page_sha256": "04bd7e6b461e42e2734e7bfbc220050c95099949146e1c0e944f478503f5825c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Step 1: Set up your notes",
-      "line": 426,
+      "line": 428,
       "lang": "bash",
       "sha256": "7ff953ced6f0b0dcfc6975acfdfe86534a15c4a6ab7ab4adc02c01a90029c4a4",
       "statements": 1,
@@ -24,7 +24,7 @@
     {
       "n": 2,
       "heading": "Step 1: Set up your notes",
-      "line": 436,
+      "line": 438,
       "lang": "bash",
       "sha256": "ff5943337cd0cf7fe532ef86e9bdc46c4dc6612f22a23601ea04a1f9e0ba8270",
       "statements": 1,
@@ -39,7 +39,7 @@
     {
       "n": 3,
       "heading": "Step 1: Set up your notes",
-      "line": 470,
+      "line": 472,
       "lang": "bash",
       "sha256": "c347eb79422021be58460967955a045877226aed42dc79076c08add4af152a5d",
       "run": "skip",
@@ -48,7 +48,7 @@
     {
       "n": 4,
       "heading": "Step 6: Check your notes",
-      "line": 512,
+      "line": 514,
       "lang": "bash",
       "sha256": "8f032b36566b048557986ce7cc6bf99b26855a06419ded346df84a07e3d01ab5",
       "statements": 1,
