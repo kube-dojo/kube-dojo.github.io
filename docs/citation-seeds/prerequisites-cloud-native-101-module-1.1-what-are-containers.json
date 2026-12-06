@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md",
   "module_key": "prerequisites/cloud-native-101/module-1.1-what-are-containers",
-  "page_sha256": "5136c394545959443d6d085740c6e0ef7261d7b2e1ed9ae5ab93ddaf0f43e963",
-  "page_commit": "30edcb6789c13efd95d8530c96ad828c60193213",
-  "page_blob": "7e12662c2fd2eddb97fb1f44dd8975c438d61aa2",
+  "page_sha256": "c242852d3a7ab2eec2fa27ba085021568cb9e9680f428fd3578e737635ea6aa4",
+  "page_commit": "fa9eb1531afca1ab803a9dfde9dc851d0d6f4722",
+  "page_blob": "bd098168b51178467476e407ccf6c569334d4c27",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 12,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://7e12662c2fd2eddb97fb1f44dd8975c438d61aa2"
+        "git-object://bd098168b51178467476e407ccf6c569334d4c27"
       ]
     },
     {
@@ -113,7 +113,7 @@
     },
     {
       "claim_id": "CN11-010",
-      "claim_text": "A network namespace gives processes a separate view of network interfaces and port numbers. Two booking-service containers can each listen on port 8080 when they use separate network namespaces. To publish both ports directly on the same host address, give each mapping a different host port.",
+      "claim_text": "A network namespace gives processes a separate view of network interfaces and port numbers. Two booking-service containers can each listen on port 8080 when they use separate network namespaces. When you **publish** a container port, Docker forwards traffic from a host port to that port inside the container. To publish port 8080 for both containers on one host address, choose a different host port for each.",
       "line_start": 64,
       "line_end": 64,
       "kind": "external",
@@ -169,7 +169,7 @@
     },
     {
       "claim_id": "CN11-015",
-      "claim_text": "The network namespaces give the two services separate port spaces. The memory limit controls how much memory a process group can use.",
+      "claim_text": "Check whether the two containers use separate network namespaces. Each namespace has its own port numbers, so both services can listen on port 8080. The memory limits control memory use.",
       "line_start": 82,
       "line_end": 82,
       "kind": "external",
@@ -323,7 +323,7 @@
     },
     {
       "claim_id": "CN11-029",
-      "claim_text": "The CPU cgroup limit is a resource boundary. Reaching it can throttle the worker and leave it running.",
+      "claim_text": "Check for CPU throttling first. A CPU cgroup limit can slow the worker by limiting when it gets CPU time while it keeps running.",
       "line_start": 151,
       "line_end": 151,
       "kind": "external",
@@ -388,7 +388,7 @@
         "https://hub.docker.com/v2/repositories/library/alpine/tags/3.23",
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/image/pull/",
-        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
+        "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e"
       ]
     },
     {
@@ -402,7 +402,7 @@
         "https://docs.docker.com/reference/cli/docker/container/create/",
         "https://docs.docker.com/reference/cli/docker/container/start/",
         "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
-        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
+        "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e"
       ]
     },
     {
@@ -417,7 +417,7 @@
         "https://docs.docker.com/reference/cli/docker/container/top/",
         "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
         "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
-        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
+        "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e"
       ]
     },
     {
@@ -431,7 +431,7 @@
         "https://man7.org/linux/man-pages/man7/namespaces.7.html",
         "https://docs.docker.com/reference/cli/docker/container/top/",
         "https://raw.githubusercontent.com/moby/moby/v28.2.2/daemon/top_unix.go",
-        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
+        "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e"
       ]
     },
     {
@@ -446,7 +446,7 @@
         "https://manpages.debian.org/bookworm/busybox/busybox.1.en.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
         "https://docs.docker.com/engine/storage/drivers/",
-        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
+        "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e"
       ]
     },
     {
@@ -459,7 +459,7 @@
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
-        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
+        "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e"
       ]
     },
     {
@@ -475,7 +475,7 @@
         "https://docs.docker.com/reference/cli/docker/container/exec/",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/test.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
-        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
+        "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e"
       ]
     },
     {
@@ -498,7 +498,7 @@
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/container/stop/",
         "https://docs.docker.com/reference/cli/docker/container/rm/",
-        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
+        "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e"
       ]
     },
     {
@@ -510,7 +510,7 @@
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/",
         "https://docs.docker.com/reference/cli/docker/container/ls/",
-        "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f"
+        "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e"
       ]
     },
     {
@@ -623,9 +623,9 @@
     }
   ],
   "sources": {
-    "git-object://7e12662c2fd2eddb97fb1f44dd8975c438d61aa2": {
-      "retrieval_uri": "git-object://7e12662c2fd2eddb97fb1f44dd8975c438d61aa2",
-      "snapshot_digest": "sha256:5136c394545959443d6d085740c6e0ef7261d7b2e1ed9ae5ab93ddaf0f43e963",
+    "git-object://bd098168b51178467476e407ccf6c569334d4c27": {
+      "retrieval_uri": "git-object://bd098168b51178467476e407ccf6c569334d4c27",
+      "snapshot_digest": "sha256:c242852d3a7ab2eec2fa27ba085021568cb9e9680f428fd3578e737635ea6aa4",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md"
     },
     "https://docs.docker.com/learn/content/what-is-a-container/": {
@@ -878,9 +878,9 @@
       "text": "{\"creator\":1156886,\"id\":1023750594,\"images\":[{\"architecture\":\"amd64\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:644c1ad8fc45cc581ab1b5ea7ec1bebc9b037fd4801ad697ca124deb3f9c9332\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3852589,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:50:36.974756957Z\",\"last_pushed\":\"2026-11-05T20:25:17.648931832Z\"},{\"architecture\":\"ppc64le\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:8f71f3177261ff69106afdb8689edcda0f6a8e0a4908b5fa9e9e594c87b95330\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3819006,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.987816187Z\",\"last_pushed\":\"2026-11-05T23:24:34.516378331Z\"},{\"architecture\":\"386\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:e1811e759db73e07a7df4e7c667fe39a90166e5a4c66a3c22eb40bbb1031194a\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3678580,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.984010313Z\",\"last_pushed\":\"2026-11-05T20:25:20.296528727Z\"},{\"architecture\":\"s390x\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:351387295e68f7f676a9ecfd067c4f9354f17b55901a3109f0fb715287fae75d\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3718347,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.985885581Z\",\"last_pushed\":\"2026-11-05T20:25:20.90862185Z\"},{\"architecture\":\"arm\",\"features\":\"\",\"variant\":\"v7\",\"digest\":\"sha256:a69938a920926e3ddb659f68a1432d1bcda694b411e4352b1e7a16aff20f5f05\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3266828,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.990748569Z\",\"last_pushed\":\"2026-11-05T20:25:18.868709276Z\"},{\"architecture\":\"arm64\",\"features\":\"\",\"variant\":\"v8\",\"digest\":\"sha256:5dda816445facf5f7282dc7689a333278834c74265ba25db2e2eb90509e3a9dd\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":4190221,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:45:32.664296187Z\",\"last_pushed\":\"2026-11-05T20:25:19.65522344Z\"},{\"architecture\":\"arm\",\"features\":\"\",\"variant\":\"v6\",\"digest\":\"sha256:fe51c49f7aa554ee1f8be0ec3853955d4f97792f1ace4767fc35e3a1a4238c43\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3558251,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:44:01.804028554Z\",\"last_pushed\":\"2026-11-05T20:25:18.275386393Z\"},{\"architecture\":\"riscv64\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:843a1432c85bfc86472f0acbabab595312dfb22a50de027328216cf41e0611c4\",\"os\":\"linux\",\"os_features\":\"\",\"os_version\":null,\"size\":3580129,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.98820278Z\",\"last_pushed\":\"2026-11-08T14:24:32.923277983Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:6c05ea273689c2e603fb46ecda3b498f7dc3ba1d06b0ff8d5845f68e4d1d5048\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":84143,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:43:22.189045862Z\",\"last_pushed\":\"2026-11-05T20:25:17.956200408Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:11aa2ac517e50febc9964f43819e143dbbde49b3a9f196fe5e1b3426dbc57721\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83539,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.984444349Z\",\"last_pushed\":\"2026-11-05T23:24:34.80449603Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:7b98fcf5441703fd635c6b1fb84d7669c77202898da5dd6b57a52272f314dac1\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":4863,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.987737342Z\",\"last_pushed\":\"2026-11-05T20:25:18.556536754Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:f59174c9b37a8c74610818350787ea34e5ae3721c3c24d26e3dacec01aac2c3a\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83535,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.986731845Z\",\"last_pushed\":\"2026-11-08T14:24:33.233843071Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:c2806eb015567383d852d0349e09d11e2388b9cdcfac766d50cb457a164c3b76\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83538,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.993479146Z\",\"last_pushed\":\"2026-11-05T20:25:19.294399592Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:47252149c969645b571164f96c6f1d0ee18d135512f05ac063caf25d479dd009\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83569,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:44:01.623534585Z\",\"last_pushed\":\"2026-11-05T20:25:19.943161168Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:4242809ebadacee5d5c2d06eb26ff729c9aa941efa65a7b559b6b469855308ce\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":84099,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.990606975Z\",\"last_pushed\":\"2026-11-05T20:25:20.597805107Z\"},{\"architecture\":\"unknown\",\"features\":\"\",\"variant\":null,\"digest\":\"sha256:0e5deb169734626d23dc714a773bcad5157be0f8fb12617b27f29a386699c4a3\",\"os\":\"unknown\",\"os_features\":\"\",\"os_version\":null,\"size\":83489,\"status\":\"active\",\"last_pulled\":\"2026-12-06T10:49:06.984676694Z\",\"last_pushed\":\"2026-11-05T20:25:21.204119962Z\"}],\"last_updated\":\"2026-11-08T14:24:34.214135Z\",\"last_updater\":1156886,\"last_updater_username\":\"doijanky\",\"name\":\"3.23\",\"repository\":160398,\"full_size\":3852589,\"v2\":true,\"tag_status\":\"active\",\"tag_last_pulled\":\"2026-12-06T10:50:36.974756957Z\",\"tag_last_pushed\":\"2026-11-08T14:24:34.214135Z\",\"media_type\":\"application/vnd.oci.image.index.v1+json\",\"content_type\":\"image\",\"digest\":\"sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2\"}",
       "text_extraction": "full-v1"
     },
-    "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f": {
-      "retrieval_uri": "git-object://809cb1bf9adf8a1e111e808206e29d86f7a4b24f",
-      "snapshot_digest": "sha256:9a6ae9ac4f00d3e9d21717d18a9f4d3eebde63403f1c97537ebc2fb9fb426c79",
+    "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e": {
+      "retrieval_uri": "git-object://2bdab41112c0bf5dfb349b8e23d1977990897d5e",
+      "snapshot_digest": "sha256:6a884bcf44acadc541b904c3b97d399f1a652d5efdaba3434a808b8b39afa25a",
       "path": "scripts/labs/proofs/cn101-1.1-what-are-containers.json"
     },
     "https://docs.docker.com/reference/cli/docker/container/start/": {

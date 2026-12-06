@@ -24,6 +24,17 @@ The audience is new to containers. The executable route uses a prepared disposab
 
 Baseline optional nits N1–N9 are removed or covered by these edits. One supervised Linux route replaces the Desktop and remote process-search paths. The container/VM contrast remains taught independently of the exercise. The estimate changes from 80–110 to 35–50 minutes with practice. The page has a shorter reading assignment, one Docker environment and nine bounded command blocks. The Cloud Native 101 hub row 1.1 Time and the aggregate sentence (hub claims CN014 and CN026) remain out of sync. The stream driver, `turn-kd-30`, owns the hub update and source round after the module repairs land.
 
+## Pre-review editorial call
+
+`kd30-cn11-editorial-final` (`fe0069780d454b909148a0ed61114045`) returned `NEEDS_CHANGES` at `4e69a2912093a5809c2fa313fb61769cd08b95e2`. Claude Opus 5.5 ran read-only at high effort in native Claude Code on account a, Anthropic family. It confirmed the disposition of all 18 baseline findings and scored the module `5, 4, 4, 4, 4, 4, 4, 4` (33/40) and the lab `4, 4, 4, 4, 5` (21/25). Its verbatim reply SHA-256 is `59e6b64e50774459160b9a592eb2df686942e2335e4a2c896424a147e839dadf`.
+
+| Finding | Disposition |
+| --- | --- |
+| CN11-FR-01. The page uses port publishing without an explanation. | The namespace section now explains that Docker forwards a published host port to the port inside the container. |
+| CN11-FR-02. Two prompts give the diagnosis away. | The port prompt presents the symptom and a teammate’s hypothesis. Quiz 3 gives the workload symptoms and both limits, then asks what to check first. |
+
+The six optional nits remain in the archived reply. These fixes preserve all exercise commands and rebind the proof and claim ledger to the changed page.
+
 ## Baseline lab decisions
 
 The baseline `lab_proof.py inventory` found nine exercise blocks. It used a scratch HOME and executed none of the commands. The separate `docker pull nginx` demonstration on baseline line 255 was outside the exercise and is removed. Other removed text and diagram fences were illustrative.
@@ -42,13 +53,13 @@ The baseline `lab_proof.py inventory` found nine exercise blocks. It used a scra
 
 ## Page and proof bindings
 
-The repaired page has 315 lines, blob `7e12662c2fd2eddb97fb1f44dd8975c438d61aa2` and SHA-256 `5136c394545959443d6d085740c6e0ef7261d7b2e1ed9ae5ab93ddaf0f43e963`. The proof SHA-256 is `9a6ae9ac4f00d3e9d21717d18a9f4d3eebde63403f1c97537ebc2fb9fb426c79`. The static binding check passes for 9 required blocks, 22 statements and no skipped blocks. The proof checks that the image reference starts absent on the hosted engine, then confirms the pulled digest, both PIDs, image and container identities, note contents and absence, and both removals. The paper storage plan has no command block. The hosted execution and final editorial records belong in the PR discussion.
+The repaired page has 315 lines, blob `bd098168b51178467476e407ccf6c569334d4c27` and SHA-256 `c242852d3a7ab2eec2fa27ba085021568cb9e9680f428fd3578e737635ea6aa4`. The proof SHA-256 is `6a884bcf44acadc541b904c3b97d399f1a652d5efdaba3434a808b8b39afa25a`. The static binding check passes for 9 required blocks, 22 statements and no skipped blocks. The proof checks that the image reference starts absent on the hosted engine, then confirms the pulled digest, both PIDs, image and container identities, note contents and absence, and both removals. The paper storage plan has no command block. The hosted execution and final editorial records belong in the PR discussion.
 
 The first hosted attempt completed 10 of 22 statements. The learner commands showed PID 1 inside the container and a different PID in the engine view for the same sleep process. Block 4’s final verification lost the engine PID because the harness starts a separate subshell for each verification. The corrected verification reads, checks and matches that PID inside one subshell. A Bash check against the observed process row reproduced the failed split and passed the combined assertion. The exercise commands stayed the same.
 
 ## Candidate source coverage
 
-Main’s `build_source_receipt seed` and `packet` exited 0 with 53 claims and 36 snapshots (33 HTTPS and 3 Git). The seed SHA-256 is `e1473d23abc70bbed73b1270e6e994e7efb7057191888be3d67a4fc29eb76ba4`. The scratch packet SHA-256 is `7f097e7e1b01b91a39802110d9dbece0bf817a0c065a3434f50757a174692ca7`. The builder re-derived each external snapshot's seed text from its retained raw capture. The five planned batches contain 12, 12, 12, 12 and 5 claims. The round runner owns the independent source judgments.
+Main’s `build_source_receipt seed` and `packet` exited 0 with 53 claims and 36 snapshots (33 HTTPS and 3 Git). The seed SHA-256 is `43741c9a3d34272b2a39bc9e28488eba9fe02ab8fdcbf49c5900b5e419053097`. The scratch packet SHA-256 is `fc048b61dc8f1c33bfbd856542535008d293db53cc9dddd8439101969df64655`. The builder re-derived each external snapshot's seed text from its retained raw capture. The five planned batches contain 12, 12, 12, 12 and 5 claims. The round runner owns the independent source judgments.
 
 | Literal | Claims checked | Stating candidate |
 | --- | ---: | --- |
