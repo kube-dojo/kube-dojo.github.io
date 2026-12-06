@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.8-servers-and-ssh",
   "page_sha256": "aeb0f5f96a01997828dc4cf2f188b3aa40d1346bc7c23a946d9560d85ae5004c",
-  "page_commit": "199392269b65d76022b58264353bcce94d85f414",
+  "page_commit": "61ed683592b2ce8a76c47f21fc41962e5b7b5f12",
   "page_blob": "79cbde8e47b1c6b5da758caed9eb9a94ee6f4779",
   "author": {
     "identity": "claude-opus-5-5",
@@ -2506,9 +2506,5 @@
       "reason": "The frontmatter link is this page's own KubeDojo lab scenario (site-about-itself). killercoda.com is not an allowlisted capture domain and is never a factual source; the scenario definition at kube-dojo/kubedojo-labs f2249ec1 (prereq-0.8-servers-ssh/index.json) is the candidate that states its id, time, difficulty and image.",
       "kind": "link"
     }
-  ],
-  "parent": {
-    "seed_digest": "sha256:b9317c385a130d06109504a278525180b2aceb1f7b756e7fdbefbccc4677c27f",
-    "page_digest": "sha256:b33c53cf0fadb26b83b569ab2fbaccd48bc1a21b1116349d6a2bf19c5854a0bb"
-  }
+  ]
 }
