@@ -3,12 +3,12 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.11-your-first-server.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.11-your-first-server",
   "page_sha256": "25433e13347298f8dcfc1000370196a99073fa444dddb6bbc0c18b3e6a34bf7c",
-  "page_commit": "637be84a87a3619f4afcedd85fcf48c01076b483",
+  "page_commit": "3fb206d9c949f5bbd01913f98c25718f3bee0291",
   "page_blob": "600c10f82389c5b7cc6687f3dc7a9771c9c507cd",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-05-zero-to-terminal-module-0.11-fix-round1-repair.md"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-zero-to-terminal-module-0.11-fix3-repair.md"
   },
   "claims": [
     {
@@ -1056,7 +1056,8 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://curl.se/docs/manpage.html",
-        "https://www.rfc-editor.org/rfc/rfc9110.html"
+        "https://www.rfc-editor.org/rfc/rfc9110.html",
+        "https://developer.mozilla.org/en-US/docs/Web/WebDriver/Reference/Classic/Commands/NewSession"
       ]
     },
     {
@@ -1758,6 +1759,16 @@
       "text": "Cheatsheet for GNU nano\n\nOverview of nano's shortcuts        \n\nThe editor's keystrokes and their functions             \n\nFile handling\n\nCtrl+S   Save current buffer\n\nCtrl+OOffer to write buffer (\"Save as\")\n\nCtrl+RRead a file\n\nCtrl+XClose buffer, exit from nano\n\nEditing\n\nCtrl+K   Cut current line into cutbuffer\n\nAlt+6Copy current line into cutbuffer\n\nCtrl+UPaste contents of cutbuffer\n\nCtrl+]Complete current word\n\nAlt+3Comment/uncomment line/region\n\nAlt+UUndo last action\n\nAlt+ERedo last undone action\n\nSearch and replace\n\nCtrl+B   Start backward search\n\nCtrl+FStart forward search\n\nAlt+BFind next occurrence backward\n\nAlt+FFind next occurrence forward\n\nAlt+RStart a replacing session\n\nDeletion\n\nCtrl+HDelete character before cursor      \n\nCtrl+DDelete character under cursor\n\nAlt+BspDelete word to the left\n\nCtrl+Del   Delete word to the right\n\nAlt+DelDelete current line\n\nOperations\n\nCtrl+T   Execute some command\n\nCtrl+T Ctrl+SRun a spell check\n\nCtrl+T Ctrl+YRun a syntax check\n\nCtrl+T Ctrl+O  Run a formatter\n\nTabIndent marked region\n\nShift+Tab   Unindent marked region\n\nCtrl+JJustify paragraph or region\n\nAlt+JJustify entire buffer\n\nAlt+TCut until end of buffer\n\nAlt+VEnter next keystroke verbatim\n\nAlt+:Start/stop recording of macro      \n\nAlt+;Replay macro\n\nMoving around\n\n←One character backward\n\n→One character forward\n\nCtrl+←One word backward\n\nCtrl+→One word forward\n\nCtrl+ATo start of line\n\nCtrl+ETo end of line\n\nCtrl+POne line up\n\nCtrl+NOne line down\n\nCtrl+↑To previous block\n\nCtrl+↓To next block\n\nAlt+Home  To first row in viewport\n\nAlt+EndTo last row in viewport\n\nCtrl+YOne page up\n\nCtrl+VOne page down\n\nAlt+\\To top of buffer\n\nAlt+/To end of buffer\n\nSpecial movement\n\nAlt+G     Go to a specified line\n\nAlt+]Go to complementary bracket\n\nAlt+<Scroll viewport to the left\n\nAlt+>Scroll viewport to the right\n\nAlt+↑Scroll viewport up\n\nAlt+↓Scroll viewport down\n\nCtrl+LCenter the current line\n\nAlt+←Switch to preceding buffer\n\nAlt+→Switch to succeeding buffer\n\nInformation\n\nCtrl+C   Report cursor position\n\nAlt+DReport line/word/character counts\n\nCtrl+GDisplay help text\n\nVarious\n\nAlt+A     Set or unset the mark\n\nAlt+CTurn constant position info on/off\n\nAlt+NTurn line numbers on/off\n\nAlt+PTurn visible whitespace on/off\n\nAlt+STurn softwrapping on/off\n\nAlt+XHide/unhide the help lines\n\nAlt+ZHide/unhide the info bars",
       "text_extraction": "full-v1"
     },
+    "https://developer.mozilla.org/en-US/docs/Web/WebDriver/Reference/Classic/Commands/NewSession": {
+      "retrieval_uri": "https://developer.mozilla.org/en-US/docs/Web/WebDriver/Reference/Classic/Commands/NewSession",
+      "final_url": "https://developer.mozilla.org/en-US/docs/Web/WebDriver/Reference/Classic/Commands/NewSession",
+      "retrieved_at": "2026-12-06T03:01:28.523559+00:00",
+      "content_type": "text/html",
+      "snapshot_digest": "sha256:aa07ab6e35845786598fb93a6126af059abc0b3d1d5f051f2e1ff33edd063c51",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "New Session\n \n \n \n \n\n Limited availability\n \n \n \n \n\n \n \n \n \n \n \n \n \n \n \n \n\n \nThis feature is not Baseline because it does not work in some of the most widely-used browsers.\nWant more browser support for this feature? Tell us why.\n \n \n \n\n \n See full compatibility\n \n \n \n\n \n Learn more\n \n \n \n \n \n \n \nThe New Session command of the WebDriver API creates a new WebDriver session with the browser.\nThe session identifier returned in the response is required for all subsequent commands.\n \n \n \n \n \nIn this article\n \n \n\n Syntax\n \n\n Examples\n \n\n Specifications\n \n\n Browser compatibility\n \n\n See also\n \n \n \n \n \n \n\n \n \nSyntax\n \n\nMethod\nURI template\n\nPOST\n/session\n\n \n \nPayload\n \ncapabilities\n\nUsed to define the features the driver must satisfy when creating a new session.\nSee Capabilities for available options.\n\n \n \nResponse\n \nThe response payload is a JSON object with:\n\nsessionId\n\nThe unique identifier of the session.\n\ncapabilities\n\nThe negotiated capabilities of the session.\n\n \n \nErrors\n \nsession not created\n\nA new session could not be created.\n\n \n \nExamples\n \n \n \nStarting a new session\n \nWith a WebDriver server running on localhost:4444, the following command starts a new WebDriver session requesting Firefox as the browser:\n\nbashcurl -i -H \"Content-Type: application/json\" -d '{\"capabilities\": {\"alwaysMatch\": {\"browserName\": \"firefox\"}}}' http://localhost:4444/session\n\nThe output will look similar to the following, where 27c8437e-5e42-43f9-a26f-2db0fd509ec1 is the unique identifier of this session:\n\nhttpHTTP/1.1 200 OK\ncontent-type: application/json; charset=utf-8\n\n{\"value\":{\"sessionId\":\"27c8437e-5e42-43f9-a26f-2db0fd509ec1\",\"capabilities\":{\"acceptInsecureCerts\":false,\"browserName\":\"firefox\",\"browserVersion\":\"147.0.4\",\"pageLoadStrategy\":\"normal\",\"platformName\":\"mac\",\"proxy\":{},\"setWindowRect\":true,\"strictFileInteractability\":false,\"timeouts\":{\"implicit\":0,\"pageLoad\":300000,\"script\":30000}}}}\n\n \n \nSpecifications\n \n \n \n\n \n Specification\n \n \n \n \n \n\n WebDriver\n# new-session\n \n \n \n \n \nBrowser compatibility\n \n\n \n \nSee also\n \n\nCapabilities\n\n \n \n \n\n \n\n \n\n Help improve MDN\n \n \n\n Learn how to contribute \n\n This page was last modified on May 7, 2026 by MDN contributors.\n \n\n View this page on GitHub • Report a problem with this content",
+      "text_extraction": "html-main-v1"
+    },
     "https://man7.org/linux/man-pages/man1/mv.1.html": {
       "retrieval_uri": "https://man7.org/linux/man-pages/man1/mv.1.html",
       "final_url": "https://man7.org/linux/man-pages/man1/mv.1.html",
@@ -1786,7 +1797,7 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:2cdff1fc4a037bc4d6fb1298b71dd45d7ca8a74b324ce562ec2858ad217ec733",
-    "page_digest": "sha256:9248b30874fff9d0d42b09298bd8007e38d3a0cc89ac58046af4fbb8cb794501"
+    "seed_digest": "sha256:3a189ec1d2a9c1a6f48c23e207a66d20a09e488439536b271e2efee34f2b1191",
+    "page_digest": "sha256:25433e13347298f8dcfc1000370196a99073fa444dddb6bbc0c18b3e6a34bf7c"
   }
 }
