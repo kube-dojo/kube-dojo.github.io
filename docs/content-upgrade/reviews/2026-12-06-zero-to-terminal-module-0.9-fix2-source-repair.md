@@ -4,7 +4,7 @@ The [fix-round-1 record](2026-12-06-zero-to-terminal-module-0.9-fix1-round-recor
 
 ## Route ruling for the next round
 
-The fix-round-1 verdict set still holds two unadjudicated verdict changes, S09-018 and S09-122, so section 3 of the [source receipt procedure](../source-receipt-procedure.md) refuses it as a parent. turn-kd-29 ruled option A on 2026-12-06: reseed without `--parent-seed`, and run the next round as a full section-2 round on the independent checker `gemini-4-neon-high`. This seed has no `parent` field.
+The fix-round-1 verdict set still holds two unadjudicated verdict changes, S09-018 and S09-122, so section 3 of the [source receipt procedure](../source-receipt-procedure.md) refuses it as a parent. claude-cto ruled option A on 2026-12-06 (message `message_d316a5c364444bd185f39014f50bbf9b`, relayed by turn-kd-29): reseed without `--parent-seed` and without `--prior-verdicts`, and run the next round as a full section-2 round on the independent checker `gemini-4-neon-high`. The fix-round-1 verdict set stays history, not a parent. This seed has no `parent` field.
 
 ## Frozen inputs and outputs
 
