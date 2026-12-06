@@ -1,0 +1,430 @@
+/**
+ * Daily Dojo pack for Cloud Native 101 Module 1.3 (What Is Kubernetes?), written to
+ * docs/daily-dojo/pack-spec.md (#2278, #4143). One unit per practised lesson outcome, in lesson order.
+ * Every idea, example, correct option and explanation rests on SUPPORTED claims of the accepted
+ * Cloud Native 101 1.3 claim set; the unit-to-claim map travels with the pack review, not in this file.
+ */
+
+import type { DailyPack, DailyUnit } from './types';
+
+const MODULE_PATH = '/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes/';
+const LAB_ID = 'Hands-On Exercise';
+const LAB_URL = `${MODULE_PATH}#hands-on-exercise`;
+
+const SECTION_REQUEST = {
+  anchor: 'what-the-cluster-does-with-a-request',
+  title: 'What the cluster does with a request',
+};
+const SECTION_RECOVERY = {
+  anchor: 'recovery-changes-and-stable-access',
+  title: 'Recovery, changes and stable access',
+};
+const SECTION_WHERE = {
+  anchor: 'where-kubernetes-runs',
+  title: 'Where Kubernetes runs',
+};
+const SECTION_DECIDE = {
+  anchor: 'decide-whether-you-need-orchestration',
+  title: 'Decide whether you need orchestration',
+};
+
+const OVERVIEW = {
+  title: 'Kubernetes documentation: Overview',
+  url: 'https://kubernetes.io/docs/concepts/overview/',
+};
+const COMPONENTS = {
+  title: 'Kubernetes documentation: Kubernetes Components',
+  url: 'https://kubernetes.io/docs/concepts/overview/components/',
+};
+const CONTROLLING_ACCESS = {
+  title: 'Kubernetes documentation: Controlling Access to the Kubernetes API',
+  url: 'https://kubernetes.io/docs/concepts/security/controlling-access/',
+};
+const DEPLOYMENTS = {
+  title: 'Kubernetes documentation: Deployments',
+  url: 'https://kubernetes.io/docs/concepts/workloads/controllers/deployment/',
+};
+const REPLICASETS = {
+  title: 'Kubernetes documentation: ReplicaSet',
+  url: 'https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/',
+};
+const SCHEDULER = {
+  title: 'Kubernetes documentation: Kubernetes Scheduler',
+  url: 'https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/',
+};
+const ASSIGN_POD_NODE = {
+  title: 'Kubernetes documentation: Assigning Pods to Nodes',
+  url: 'https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/',
+};
+const POD_LIFECYCLE = {
+  title: 'Kubernetes documentation: Pod Lifecycle',
+  url: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/',
+};
+const SERVICES = {
+  title: 'Kubernetes documentation: Service',
+  url: 'https://kubernetes.io/docs/concepts/services-networking/service/',
+};
+const NODES = {
+  title: 'Kubernetes documentation: Nodes',
+  url: 'https://kubernetes.io/docs/concepts/architecture/nodes/',
+};
+const DEBUG_PODS = {
+  title: 'Kubernetes documentation: Debug Pods',
+  url: 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/',
+};
+const PRODUCTION = {
+  title: 'Kubernetes documentation: Production environment',
+  url: 'https://kubernetes.io/docs/setup/production-environment/',
+};
+const LEARNING = {
+  title: 'Kubernetes documentation: Learning environment',
+  url: 'https://kubernetes.io/docs/setup/learning-environment/',
+};
+const DOCKER_RESTART = {
+  title: 'Docker documentation: Start containers automatically',
+  url: 'https://docs.docker.com/engine/containers/start-containers-automatically/',
+};
+
+const units: readonly DailyUnit[] = [
+  {
+    id: 'cn101-1-3-r2-request-path',
+    number: 1,
+    title: 'Follow a Request to the Node',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'When something looks stuck, first ask which component holds the request now. When you ask for three web Pods with a Deployment, the work passes through four hands. The API server receives the request and, if it is valid and permitted, records it in etcd. Controllers notice the missing Pods and create them from the Deployment’s template. The scheduler finds an eligible node for each unassigned Pod and records that assignment through the API. Then the kubelet on the assigned node makes sure the Pod’s containers run, using the container runtime. kubectl is a client of the Kubernetes API, so reading an existing Pod is a request to the API server: it works without logging in to the Pod’s node, and without the scheduler. A new Pod that needs placement waits for the scheduler.',
+    workedExample: {
+      title: 'The scheduler has stopped',
+      language: 'text',
+      code:
+        'API server:  reachable\n' +
+        'Worker nodes: reachable\n' +
+        'Scheduler:   stopped\n' +
+        '\n' +
+        'Read an existing Pod   -> works, it is a request to the API server\n' +
+        'Create a new Pod       -> recorded, but Pending with no node assignment',
+      takeaway:
+        'Reading goes to the API server, so it still works; placing a new Pod is the scheduler’s step, so the new Pod waits there.',
+    },
+    checks: [
+      {
+        id: 'cn101-1-3-r2-request-path-q1',
+        prompt:
+          'The API server and the worker nodes are reachable, but the scheduler has stopped. You create a new Pod. Where does its progress stop?',
+        options: [
+          {
+            id: 'a',
+            label: 'It stays Pending, with no node assigned to it.',
+            correct: true,
+            explanation:
+              'The API server records the valid request, but finding a node for an unassigned Pod is the scheduler’s job. Until a scheduler runs and assigns one, the Pod stays Pending without a node.',
+          },
+          {
+            id: 'b',
+            label: 'The API server refuses to record the new Pod.',
+            correct: false,
+            explanation:
+              'The API server is still reachable, and it records a request that is valid and permitted. The stop happens later, at placement.',
+          },
+          {
+            id: 'c',
+            label: 'A kubelet picks a node and starts it without help.',
+            correct: false,
+            explanation:
+              'A kubelet runs the containers of Pods assigned to its own node. Choosing the node for an unassigned Pod is the scheduler’s step.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: SECTION_REQUEST.anchor,
+    parentSectionTitle: SECTION_REQUEST.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [CONTROLLING_ACCESS, DEPLOYMENTS, SCHEDULER, POD_LIFECYCLE, COMPONENTS, ASSIGN_POD_NODE],
+  },
+  {
+    id: 'cn101-1-3-r2-restart-or-replace',
+    number: 2,
+    title: 'Restart, Replace, or Gone',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'You delete a Pod and expect it to come back. Whether it does depends on what declared it. Kubernetes recovers at two levels. If a container exits with an error and the Pod’s restart policy allows it, the kubelet starts a new container in the same Pod on the same node; if it keeps failing, the kubelet waits longer between restarts. If you delete a Pod that a ReplicaSet manages, for example one created by a Deployment, the ReplicaSet controller creates a replacement Pod with a new name, because the desired count is still not met. A standalone Pod has no ReplicaSet behind it, so deleting it simply removes it. Before you delete a Pod to “restart” it, check which of these cases you are in.',
+    workedExample: {
+      title: 'Two deletions, two results',
+      language: 'text',
+      code:
+        'Pod hello      created on its own         delete it -> gone, nothing replaces it\n' +
+        'Pod web-...    managed by a ReplicaSet    delete it -> a Pod with a new name appears\n' +
+        'Container in web-... exits with an error  -> kubelet restarts it in the same Pod',
+      takeaway:
+        'Only the Pod with a ReplicaSet behind it was replaced, and a crashing container is restarted inside its existing Pod rather than replaced.',
+    },
+    checks: [
+      {
+        id: 'cn101-1-3-r2-restart-or-replace-q1',
+        prompt:
+          'You delete a Pod named hello that you created on its own, with no Deployment. A teammate predicts it will come back. What do you see?',
+        options: [
+          {
+            id: 'a',
+            label: 'A new hello Pod appears, created by its ReplicaSet.',
+            correct: false,
+            explanation:
+              'A ReplicaSet replaces deleted Pods that it manages. A standalone Pod has no ReplicaSet declaring that it should exist, so nothing creates a replacement.',
+          },
+          {
+            id: 'b',
+            label: 'The kubelet restarts hello on the same node.',
+            correct: false,
+            explanation:
+              'The kubelet restarts a failed container inside an existing Pod. Deleting the Pod removes it, so there is no Pod left for the kubelet to restart.',
+          },
+          {
+            id: 'c',
+            label: 'hello stays gone, since nothing declares it.',
+            correct: true,
+            explanation:
+              'Deleting a standalone Pod leaves no ReplicaSet to replace it. Only a Pod managed by a ReplicaSet gets a replacement after deletion.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: SECTION_RECOVERY.anchor,
+    parentSectionTitle: SECTION_RECOVERY.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [POD_LIFECYCLE, REPLICASETS],
+  },
+  {
+    id: 'cn101-1-3-r2-node-loss',
+    number: 3,
+    title: 'A Replacement Still Needs Room',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'When a whole machine fails, it helps to know exactly what Kubernetes can and cannot do for you. When a node loses power, the control plane notices the missing heartbeats and marks the node unreachable. After a while the affected Pods are evicted, and a ReplicaSet creates replacements for the Pods it manages. Creating a replacement is only half of recovery. The scheduler still has to find another eligible node with capacity for it. If the remaining nodes are full, the replacement exists but stays Pending with no node assignment. When a Pod is Pending without a node, read its scheduling events and look for an unmet resource request or placement constraint.',
+    workedExample: {
+      title: 'One node lost, the rest full',
+      language: 'text',
+      code:
+        'node-1   unreachable   its managed Pods are evicted\n' +
+        'node-2   full\n' +
+        'node-3   full\n' +
+        '\n' +
+        'ReplicaSet creates replacement Pods -> Pending, no node assignment',
+      takeaway:
+        'The ReplicaSet did its part by creating replacements, but without an eligible node with capacity the scheduler cannot place them.',
+    },
+    checks: [
+      {
+        id: 'cn101-1-3-r2-node-loss-q1',
+        prompt:
+          'A worker node loses power, and the other nodes have no spare capacity. What happens to the Pods a ReplicaSet managed on the lost node once they are evicted?',
+        options: [
+          {
+            id: 'a',
+            label: 'Replacements start on another node as soon as they exist.',
+            correct: false,
+            explanation:
+              'Creating a replacement and finding somewhere to run it are separate steps. The scheduler still needs an eligible node with capacity.',
+          },
+          {
+            id: 'b',
+            label: 'Replacements are created but stay Pending without a node.',
+            correct: true,
+            explanation:
+              'The ReplicaSet creates replacements for the Pods it manages, but with every other node full the scheduler has no eligible node to assign them to.',
+          },
+          {
+            id: 'c',
+            label: 'The kubelet restarts their containers on the lost node.',
+            correct: false,
+            explanation:
+              'A kubelet restart keeps a Pod on its own node. The lost node has no power, so recovery here depends on replacement Pods and free capacity elsewhere.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: SECTION_RECOVERY.anchor,
+    parentSectionTitle: SECTION_RECOVERY.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [NODES, SCHEDULER, DEBUG_PODS, POD_LIFECYCLE],
+  },
+  {
+    id: 'cn101-1-3-r2-rollout-ready',
+    number: 4,
+    title: 'Accepted Is Not Released',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'After you ship a new version, the question is when the release is really done. When you change a Deployment’s Pod template, for example its container image, a Deployment using the rolling update strategy shifts replicas from the old template to the new one. The API accepting your change is only the start: a new Pod can still fail to start or become ready. A readiness probe checks whether a container is ready for traffic, and a running container can still be unready. The Deployment can wait for its new replicas to become available, so watch rollout status and look at the new Pods’ readiness before you call the release complete.',
+    workedExample: {
+      title: 'An update that has not finished',
+      language: 'text',
+      code:
+        'Deployment web     new image accepted by the API\n' +
+        'New Pods           container Running, readiness probe failing\n' +
+        'Rollout status     waiting for new replicas to become available',
+      takeaway:
+        'The change was accepted and the containers run, but the new replicas are not ready, so the rollout is still waiting.',
+    },
+    checks: [
+      {
+        id: 'cn101-1-3-r2-rollout-ready-q1',
+        prompt:
+          'The API accepts your Deployment’s new image. The new containers start, but their readiness probes fail. What tells you the release is complete?',
+        options: [
+          {
+            id: 'a',
+            label: 'The API accepting the new Pod template.',
+            correct: false,
+            explanation:
+              'Acceptance only starts the rollout. A new Pod can still fail to start or become ready after the API accepts the change.',
+          },
+          {
+            id: 'b',
+            label: 'The new containers reaching the Running state.',
+            correct: false,
+            explanation:
+              'A running container can still be unready. Here the readiness probes fail, so the new Pods are not ready for traffic.',
+          },
+          {
+            id: 'c',
+            label: 'Rollout status showing the new replicas available.',
+            correct: true,
+            explanation:
+              'The Deployment waits for its new replicas to become available. Rollout status, together with the new Pods’ readiness, shows when that has happened.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: SECTION_RECOVERY.anchor,
+    parentSectionTitle: SECTION_RECOVERY.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [DEPLOYMENTS, SERVICES],
+  },
+  {
+    id: 'cn101-1-3-r2-who-operates',
+    number: 5,
+    title: 'Who Runs the Control Plane?',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'A local cluster is where you learn the API, but a production decision starts with a different question: who will operate the control plane and respond when it fails? There are three common answers. In local practice you start and remove a test cluster on your own machine; a production cluster needs its own planning for availability and changing demand. In managed production the provider operates the control plane, while workload and access decisions stay with your team, and node and upgrade duties depend on the service and mode. In self-managed production your team operates the control plane and the nodes, and plans upgrades, backups of cluster data and recovery. With a managed mode, ask who handles upgrades, backups and outages in that mode.',
+    workedExample: {
+      title: 'Three places a cluster can run',
+      language: 'text',
+      code:
+        'Local practice          you start and remove it     learn the API\n' +
+        'Managed production      provider runs control plane  ask about upgrades, backups, outages\n' +
+        'Self-managed production your team runs everything   plan upgrades, backups, recovery',
+      takeaway:
+        'Each row names who carries the operating work; even in a managed mode, upgrades, backups and outages still need a named owner.',
+    },
+    checks: [
+      {
+        id: 'cn101-1-3-r2-who-operates-q1',
+        prompt:
+          'Your team is choosing a managed Kubernetes mode, where the provider operates the control plane. Which question should you still ask before you choose?',
+        options: [
+          {
+            id: 'a',
+            label: 'Who handles upgrades, backups and outages in this mode?',
+            correct: true,
+            explanation:
+              'In managed production, node and upgrade duties depend on the service and mode, so you ask who handles upgrades, backups and outages before choosing.',
+          },
+          {
+            id: 'b',
+            label: 'Which of our engineers will patch the control plane?',
+            correct: false,
+            explanation:
+              'Operating the control plane is your team’s job in self-managed production. In a managed mode the provider operates it.',
+          },
+          {
+            id: 'c',
+            label: 'Can our local practice cluster serve production instead?',
+            correct: false,
+            explanation:
+              'A local cluster is for learning the API and observing resources. A production cluster needs its own planning for availability and changing demand.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: SECTION_WHERE.anchor,
+    parentSectionTitle: SECTION_WHERE.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [PRODUCTION, LEARNING],
+  },
+  {
+    id: 'cn101-1-3-r2-need-orchestration',
+    number: 6,
+    title: 'Name the Failure Before the Platform',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'A working container image does not by itself mean you need Kubernetes. Start with the failure or change you need to handle. Docker restart policies can restart a container on its own host, but they do not place a replacement on a second machine when the first is gone. For a single internal report that can wait for an operator to restore it, a VM or a managed application service may be enough. For a checkout service where losing a host must trigger replacement on another host, clients need one stable address and the team ships often, Deployments and Services handle those repeated coordination tasks. Weigh that benefit against the effort of operating the cluster, and against the same capabilities on a managed application service.',
+    workedExample: {
+      title: 'Two workloads, two answers',
+      language: 'text',
+      code:
+        'Internal report   can wait for an operator after a failure\n' +
+        '                  -> a VM or a managed application service may be enough\n' +
+        'Checkout          must be replaced on another host, one stable address,\n' +
+        '                  frequent releases -> Deployment and Service fit the need',
+      takeaway:
+        'The workload’s failure and release needs, not the fact that it runs in a container, decide whether orchestration is worth its operating effort.',
+    },
+    checks: [
+      {
+        id: 'cn101-1-3-r2-need-orchestration-q1',
+        prompt:
+          'An internal report runs on one server. If the server fails, the report can wait for an operator to restore it. What fits this workload?',
+        options: [
+          {
+            id: 'a',
+            label: 'A Kubernetes cluster, since the report runs in a container image.',
+            correct: false,
+            explanation:
+              'A working image does not create the need. Kubernetes helps with repeated coordination such as replacement on another host; this report can wait for an operator.',
+          },
+          {
+            id: 'b',
+            label: 'A VM or a managed application service may be enough.',
+            correct: true,
+            explanation:
+              'The report tolerates waiting for an operator, so the simpler environment covers its failure case without the operating effort of a cluster.',
+          },
+          {
+            id: 'c',
+            label: 'Docker restart policies, to move it to a second machine.',
+            correct: false,
+            explanation:
+              'A Docker restart policy restarts a container on its own host. It does not place a replacement on a second machine when the first is gone.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: SECTION_DECIDE.anchor,
+    parentSectionTitle: SECTION_DECIDE.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [OVERVIEW, DOCKER_RESTART],
+  },
+];
+
+export const CLOUD_NATIVE_101_MODULE_1_3_PACK: DailyPack = {
+  id: 'cloud-native-101-module-1.3',
+  title: 'What Is Kubernetes?',
+  subtitle: 'Follow a request through the cluster, predict how it recovers, and decide when you need it.',
+  parentModulePath: MODULE_PATH,
+  parentModuleTitle: 'Module 1.3: What Is Kubernetes?',
+  labId: LAB_ID,
+  labUrl: LAB_URL,
+  units,
+};
