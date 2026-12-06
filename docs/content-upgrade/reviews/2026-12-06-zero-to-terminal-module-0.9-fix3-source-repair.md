@@ -1,12 +1,12 @@
 # Software and Packages source repair for a reduced fix round
 
-The [full source round](2026-12-06-zero-to-terminal-module-0.9-full-source-round.md) judged 184 claims SUPPORTED, 2 UNSUPPORTED and 0 CONTRADICTED on **Software and Packages**, reported 2 omissions, and the receipt builder refused the page with `material_omissions`. This repair resolves the two negatives and the two omissions by cutting or narrowing wording, gives the macOS path of Task 5 a dependency command (review round 1, F1; round 2, F6), and reseeds the page with the full-round seed as its parent. [Standing repair scope in #2278](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)
+The [full source round](2026-12-06-zero-to-terminal-module-0.9-full-source-round.md) judged 184 claims SUPPORTED, 2 UNSUPPORTED and 0 CONTRADICTED on **Software and Packages**, reported 2 omissions, and the receipt builder refused the page with `material_omissions`. This repair resolves the two negatives and the two omissions by cutting or narrowing wording, gives the macOS path of Task 5 a dependency command (PR #4282 review round 1, F1; round 2, F6; every F-number in this record is a PR #4282 review finding), and reseeds the page with the full-round seed as its parent. [Standing repair scope in #2278](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)
 
 ## Frozen inputs and outputs
 
 | Input or output | Value |
 | --- | --- |
-| Base | main `995433ac4e5c909554fa26c812d2c072cbcb94e1` |
+| Base | main `995433ac4e5c909554fa26c812d2c072cbcb94e1`; main `ac0d5b62a43423be986adc07c916f6732a568cd5`, the base of PR #4287 that carries this record, has the same lesson, seed, lab proof, verdicts, builder and lab-proof tool blobs |
 | Lesson before | blob `9d3e0e3c7e74646937c4a75aa156a53f55e83c03`, SHA-256 `1977386b238ab4225174a4f134c91ead065581a432d195d0a811d1bf617fb4f2` |
 | Lesson after | blob `c3d5d0daa53c6b4e520d370a8afeafa676df7741`, SHA-256 `3e2e79877941dafc58d0999f20ea302984e072b3cf32bcf462da1f4f26992810` |
 | Lab proof after | blob `22f2e8cfddfc23a3090875eba62beff610deedbf`, SHA-256 `1dc8ee3588521a90d42f6a826ae1c0b7850558a9e596ba6e12cb7b9ebb8ee1f5` |
@@ -33,7 +33,7 @@ No SUPPORTED claim's text, kind or candidate list changed (script check over all
 
 ## Census
 
-The classes and their members were computed by script over the whole page from the new seed and the full-round verdicts.
+K1's members were computed by script over the whole page from the new seed and the full-round verdicts; K2 is frozen to the edited lines.
 
 **K1, literal output or availability whose only candidate is the page or the lab-proof spec.** Claims whose candidates are only the page and/or the lab-proof spec: S09-001, S09-126, S09-134, S09-003, S09-129, S09-130 (frontmatter, metadata and outcomes describing this page), S09-037 (this module's own examples), S09-167, S09-169, S09-171 (statements about the page's own synthetic transcripts). All were SUPPORTED and describe the page itself, so they are unchanged. S09-144 was the only member asserting an outside fact; it is cut above. Synthetic output on the page (`text` fences): lines 65-68 (diagram), 87-89 (Go output), 184-187 (S09-049 example, fixed), 259-268 (tree outline, S09-063 SUPPORTED, labelled synthetic), 646-653, 657-669 and 673-681 (Task 6 transcripts A to C, each labelled synthetic or simulated; no claim asserts their bytes as real output, and the full round raised no finding). Unchanged.
 
