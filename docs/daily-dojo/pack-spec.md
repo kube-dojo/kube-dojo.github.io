@@ -18,13 +18,14 @@ and it is not a summary of the lesson. Rules have IDs so a reviewer can cite the
 | V5 | The worked example's `takeaway` states what the example **shows**, in one or two sentences. It does not tell the learner what to write down. |
 
 Before and after, from the withdrawn `ztt-module-0.1` pack. Claim IDs refer to the accepted ZTT 0.1 verdict set
-(page `sha256:0f2a87e4…`).
+(page `sha256:0f2a87e4…`). Each cited claim is SUPPORTED, and its recorded source qualifies under S4 (NIST
+glossary, Linux man pages, Microsoft documentation). The correct option is in bold.
 
 | Rule | Before (counter-example) | After |
 |---|---|---|
-| V3, V5 (takeaway of unit 1) | "Use 8 GiB for the RAM entry. Use 200 GiB and 50 GiB for the file storage entry. Record both capacity and available space so you can explain each number later." | "The 8 GiB is counter space: where your open programs do their work. The 200 GiB is the pantry, and 50 GiB of it is still free for new files. A bigger pantry does not give your programs more room to work." (Z008, Z009, Z191, Z196) |
-| L1, L3 (check of unit 3) | "The root filesystem has free space, but the project is on another mounted filesystem. Where should you look first?" (the lesson never teaches mounts) | "Saving a large video fails with a 'disk full' message, but your computer still has plenty of free RAM. What should you check first?" Correct: "How much free storage space is left." (Z118, Z139, Z183, Z191) |
-| Q1, Q4 (check of unit 4) | "A Linux command is missing in PowerShell. What does that tell you about the cluster control plane?" Correct: "Check the local command environment first." (does not answer the stem) | "You type a Linux command into PowerShell on your Windows laptop and it fails. What should you do?" Options: **"Run it in the Linux environment the lesson uses, such as WSL."** (Z055) / "Skip it, because Linux commands are optional in this course." (Common Mistake: Linux as optional trivia, Z080) / "Replace the laptop with one that runs Linux first." (contradicts Z083) |
+| V3, V5 (worked example of unit 1) | Example: "Installed RAM: 8 GiB / Filesystem: 200 GiB capacity, 50 GiB available". Takeaway: "Use 8 GiB for the RAM entry. Use 200 GiB and 50 GiB for the file storage entry. Record both capacity and available space so you can explain each number later." | Example: "10:00 You save report.txt / 10:05 You type a new paragraph / 10:06 The power goes out". Takeaway: "After the restart, report.txt holds the 10:00 version: saving copied it to storage, but the new paragraph was only in RAM, which needs power to keep its contents." (Z020, Z040, Z135) |
+| L1, L3, Q2, Q3 (check of unit 3) | "The root filesystem has free space, but the project is on another mounted filesystem. Where should you look first?" Two options. (The lesson never teaches mounts.) | "Saving a large video fails with a 'disk full' message, but your computer still has plenty of free RAM. What should you check first?" **"How much free storage space is left."** (Z118, Z183) / "Whether closing apps frees enough RAM." (Common Mistake: confusing RAM and storage; contradicted by Z139) / "Whether the CPU is too slow for video." (contradicted by Z139: a full disk breaks saves even with a fast CPU and enough RAM) |
+| Q1, Q4, L3 (check of unit 4) | "A Linux command is missing in PowerShell. What does that tell you about the cluster control plane?" Correct: "Check the local command environment first." (It does not answer the stem, and neither PowerShell nor the control plane is taught.) | "An exercise says its commands need Linux, and your laptop runs Windows. Where can you run them?" **"In WSL, which lets you use Linux tools on Windows."** (Z055) / "Only on a second computer that runs Linux." (contradicted by Z055: WSL or a VM on the same laptop) / "In the usual Windows terminal, as Windows uses the same commands." (contradicted by Z033 and Z034: the lesson shows different Linux and Windows commands) |
 
 ## 2. Level fit
 
@@ -81,7 +82,7 @@ review metadata (V4).
 - [ ] Could you spot the answer from length, form or position alone? Must be no. (Q5)
 - [ ] Does each explanation teach something, including why the distractor is wrong? (Q6)
 - [ ] Does the unit's idea teach what is needed to answer? (Q7)
-- [ ] Is the correct answer backed by SUPPORTED claim IDs in the PR claim map? (S1)
+- [ ] Is the correct answer backed by SUPPORTED, qualifying claim IDs in the PR claim map? (S1, S4)
 
 ## 5. Sources and claims
 
@@ -89,8 +90,8 @@ review metadata (V4).
 |---|---|
 | S1 | Every idea, worked example, correct option and distractor explanation rests on claim IDs with verdict `SUPPORTED` in the lesson's **current accepted** claim set: the seed under `docs/citation-seeds/` whose digest matches `source_acceptance.seed_digest` in `docs/content-upgrade/page-reviews.json`, and that record's verdicts. Claims from superseded rounds do not count. |
 | S2 | The pack PR body carries the claim map: one row per unit with columns Idea, Worked example, Check (correct option), Distractors (misconception source). The PR also states the page digest and seed digest the map was made against. Precedent for the format: #4245, #4249, #4258, #4265. |
-| S3 | Nothing in the unit goes beyond its claims: no extra numbers, product names, versions or facts. |
-| S4 | `sources` lists upstream URLs that the accepted verdicts cite for the unit's claims (`source.retrieval_uri`), and only those. A source that does not support the unit's claims is never added, for example to satisfy a test allowlist. (The withdrawn ZTT 0.1 pack cited Kubernetes node-pressure docs for a lesson about RAM and storage.) Internal `git-object://` sources are not learner sources. When a cited path is not on the test allowlist, the pack PR adds that exact path. Its host must be an official or standards source (vendor or project docs, man pages, RFCs, NIST); encyclopedias are not added. If no supporting source qualifies, choose another SUPPORTED claim for the unit or drop the unit. |
+| S3 | Nothing in the unit goes beyond its claims: no extra numbers, product names, versions or facts. Values in a hypothetical scenario (a time, a file name) are allowed only when they assert no fact about the world. |
+| S4 | A claim **qualifies** for a pack only when its recorded source (`source.retrieval_uri` in the accepted verdicts) is an official or standards source: vendor or project documentation, man pages, RFCs, NIST. Encyclopedia and internal `git-object://` sources do not qualify. Every claim a unit uses, in its idea, example, correct option or explanations, qualifies; otherwise choose another SUPPORTED claim or drop the unit. `sources` lists exactly the recorded sources of the unit's claims. A source that does not support the unit's claims is never added, for example to satisfy a test allowlist. (The withdrawn ZTT 0.1 pack cited Kubernetes node-pressure docs for a lesson about RAM and storage.) When a recorded source path is not on the test allowlist, the pack PR adds that exact path. |
 | S5 | `parentAnchor` resolves to a heading on the lesson (the test checks this) **and** that section is where the unit's idea and correct answer are explained. Pointing at a nearby or related section fails (#4266: a hybrid-deployment unit linked to the Build Versus Rent section instead of the section that explains hybrid deployment). |
 | S6 | Volatile facts (prices, versions, product rosters) follow `.claude/rules/durable-vendor-content.md`: teach the durable idea and leave volatile facts out of the pack. |
 
@@ -98,11 +99,11 @@ review metadata (V4).
 
 | ID | Rule |
 |---|---|
-| G1 | A pack is registered, and its page is published, only when the lesson's English page has acceptance recorded: `acceptance_recorded: true` from the coverage API (`/api/content/coverage`), computed from `docs/content-upgrade/page-reviews.json`. |
-| G2 | **Mechanism (simplest first):** `registry.ts` exports only green packs. Pack files for lessons that are not green are deleted; they remain in Git history. One exported list of withdrawn pack ids in `src/data/daily/` keeps every withdrawn id that has been published. `[pack].astro` builds the rebuild notice for each withdrawn id, so no published `/daily/<id>/` URL returns 404. |
-| G3 | Lessons link to packs only through `/daily/#<id>`, which always loads the hub (no 404 is possible). The hub shows an honest "practice for this lesson is not available yet" message for an id that is not registered, with a link back to the lesson. |
-| G4 | **Losing acceptance.** When a change leaves a lesson not accepted (for example an edit to accepted bytes), the same PR withdraws its pack: remove the registry line, delete the file, add the id to the withdrawn list. CI's acceptance guard already reports the loss; the pack test (hand-off item 3) fails if a registered pack's lesson is not accepted. |
-| G5 | **Re-acceptance.** When a lesson is re-accepted with new bytes or a new seed, the PR that re-registers its pack re-checks the claim map against the new verdicts (S1, S2) and the anchors (S5). |
+| G1 | A pack is registered, and its page is published, only when **both** hold: (a) the lesson's English page has acceptance recorded (`acceptance_recorded: true` from the coverage API `/api/content/coverage`, computed from `docs/content-upgrade/page-reviews.json`); (b) the pack was written under this note and approved: §8 for the three previews, an exact-head APPROVE against this note for each later pack. A legacy pack never qualifies under (a) alone, even when its lesson is green (for example CKA 2.6, whose old pack has two-option checks). |
+| G2 | **Mechanism (simplest first):** `registry.ts` exports only packs that meet G1. On the first preview PR that is the three previews and nothing else. Every other pack file is deleted and remains in Git history. One exported list in `src/data/daily/` records each withdrawn pack as `{ id, parentModulePath }`, copied from the deleted file. It covers every id ever published that is not registered; today that is all 55 legacy ids. `[pack].astro` builds a notice page for each withdrawn record, linking to its lesson, so no published `/daily/<id>/` URL returns 404. A rebuilt pack keeps its old pack id and leaves the withdrawn list in the same PR. |
+| G3 | Lessons link to packs only through `/daily/#<id>`, which always loads the hub (no 404 is possible). For a withdrawn id, the hub uses the same withdrawn records to show "practice for this lesson is not available yet" with a link to the lesson. An id that is neither registered nor withdrawn gets a generic message. |
+| G4 | **Losing acceptance.** The acceptance guard in the required pytest job already fails any PR that loses or re-stamps an accepted page, so an ordinary lesson edit cannot drop acceptance; that guard is the first line and this note does not change it. If acceptance is nevertheless lost, the pack is withdrawn: remove the registry line, delete the file, add its withdrawn record. An authorized loss withdraws the pack in the same PR. A loss no PR caused (the coverage API stops reporting the page as accepted) is withdrawn in the next Daily Dojo PR. The pack test (hand-off item 3) fails while any registered pack's lesson is not accepted. A pack is also withdrawn on its own (pack-only PR) when a review finds it breaks this note. |
+| G5 | **Re-acceptance.** When a lesson regains acceptance through the acceptance process with new bytes or a new seed, the PR that re-registers its pack re-checks the claim map against the new verdicts (S1, S2) and the anchors (S5). |
 | G6 | An accepted lesson's bytes are never edited for a pack. Its inline Daily Dojo line, if present, stays, and the pack keeps the unit count that line states. Today this applies to CKA 2.1 (8 units) and CKA 2.6 (6 units). |
 
 ## 7. Hub order
@@ -124,7 +125,7 @@ PR's preview build or the rendered unit text. They apply:
 - [ ] Every check passes the §4 checklist: three options, real misconceptions, and an answer that answers.
 - [ ] Every unit's claim-map row has SUPPORTED IDs in the current accepted set, and its anchor opens the teaching section (S1–S5).
 - [ ] The hub shows the packs in curriculum order, and "Start here" opens the first Fundamentals pack (H1–H3).
-- [ ] Withdrawn pack URLs show the notice, not a 404 (G2, G3).
+- [ ] Only the preview packs are registered. Every legacy `/daily/<id>/` URL shows its notice, and every lesson `/daily/#<id>` link reaches a pack or the withdrawn message, never a 404 (G1–G3).
 
 **"Approved"** means two things on the same exact head: the reviewer of record's APPROVE, and the owner's recorded
 go-ahead (relayed by claude-cto). Until both exist, no further packs are written. An owner objection becomes a rule
@@ -144,6 +145,11 @@ change in this note, through its own reviewed PR, before the next batch.
 
 Each item is an implementation step for the pack-building child, listed here so its scope is clear.
 
-1. Registry and data: register only green packs, delete the rest, and add the withdrawn-id list and its notice route (G2).
-2. Hub: order by curriculum (H1), make the newcomer start the first Fundamentals pack (H2), and show the honest unknown-id message (G3).
-3. Tests: the existing pack test pins `CKA_MODULE_5_1_PACK` (not green) and allows two-option checks. Update it to match this note: at least three options per check (Q2), and every registered pack's lesson accepted (G1). It should also check that no id is both registered and withdrawn. The tests that pin the CKA-first hub order also change. Per the rules core, **a new test case needs CTO approval**; updates to existing tests that pin changed behaviour do not.
+1. Registry and data: register only the packs that meet G1 (the three previews first), delete every other pack file, and add the withdrawn records and their notice routes (G2).
+2. Hub: order by curriculum (H1), make the newcomer start the first Fundamentals pack (H2), and resolve withdrawn and unknown fragments as G3 says.
+3. Tests. These existing tests pin behaviour this note changes, so they are updated, not deleted:
+   - `tests/daily-state.test.ts` pins `CKA_MODULE_5_1_PACK` and allows two-option checks. It should require at least three options per check (Q2) and an accepted lesson for every registered pack (G1). It should also refuse an id that is both registered and withdrawn. Its CKA-first hub-order assertions follow H1 and H2.
+   - `tests/daily-state.test.ts` and `tests/daily-banner.test.ts` import the CKA 5.1 pack directly; their player and banner fixtures move to a registered pack or a local fixture.
+   - `tests/daily-e2e.mjs` (run by the required Astro build job) asserts that CKA 1.1 is registered and that every pack route serves the rebuild notice. It should instead assert that registered ids serve practice, and that withdrawn direct URLs serve their notice.
+   Per the rules core, **a new test case needs CTO approval**; updates to existing tests that pin changed behaviour do not.
+4. Proof on the built site: each registered id serves practice; each withdrawn `/daily/<id>/` serves its notice; a lesson's `/daily/#<id>` link reaches the pack or the withdrawn message.
