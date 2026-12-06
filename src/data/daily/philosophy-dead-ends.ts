@@ -65,47 +65,50 @@ const units: readonly DailyUnit[] = [
   {
     id: 'philosophy-1-4-r2-which-swarm',
     number: 1,
-    title: 'Name the Exact Product First',
+    title: 'Which Swarm Is Dead?',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Before you call a tool a dead end, find out exactly which product you are looking at. "Docker Swarm" names two different things. Classic Swarm was an earlier standalone product, and it is no longer actively developed. Swarm mode is the orchestration built into Docker Engine, and Docker’s documentation describes it as a production runtime in current Engine versions. So a statement like "Swarm is no longer developed" is true for one product and false for the other. Which product a team runs decides which documentation, which status and which support questions apply.',
+      'Teams often hear "that tool is dead, do not use it." Getting that call wrong is expensive either way: a team may rewrite a system that works, or keep one that has no future. So before you believe "dead", find out exactly which product is meant. Docker Swarm is container orchestration from Docker, the same kind of job Kubernetes does, and its name covers two products. Classic Swarm was an earlier standalone product, and it is no longer actively developed. Swarm mode is built into Docker Engine, and Docker documents it as a production runtime in current Engine versions. So "Swarm is dead" is true for one product and false for the other.',
     workedExample: {
-      title: 'One claim, two products',
+      title: 'A colleague says "Swarm is dead"',
       language: 'text',
       code:
-        'Claim heard: "Swarm is no longer developed"\n' +
-        'Classic Swarm (standalone product):  no longer actively developed\n' +
-        'Swarm mode (built into Docker Engine): documented production runtime',
+        'Your team runs:  Swarm mode, built into Docker Engine\n' +
+        'Colleague:       "Swarm is dead, we must migrate."\n' +
+        'First question:  which Swarm?\n' +
+        'Classic Swarm:   no longer actively developed\n' +
+        'Swarm mode:      documented production runtime\n' +
+        'For your setup:  the claim is false, so it is no reason to migrate',
       takeaway:
-        'The same claim is true for Classic Swarm and false for Swarm mode, so it cannot be judged until you know which product the team runs.',
+        'Asking which Swarm turns an alarming claim into one you can check; for Swarm mode it does not hold, so it gives no reason to migrate.',
     },
     checks: [
       {
         id: 'philosophy-1-4-r2-which-swarm-q1',
         prompt:
-          'A colleague says your team’s Docker Swarm setup is a dead end because Swarm is no longer developed. What do you need to find out first?',
+          'Another team tells you their Docker Swarm cluster has to be replaced because Swarm is no longer developed. What should you ask them first?',
         options: [
           {
             id: 'a',
-            label: 'Nothing more, since a product called Swarm is no longer developed.',
+            label: 'Nothing; the name Swarm already tells you it is no longer developed.',
             correct: false,
             explanation:
               'This lets the product name decide. The name covers two products: Classic Swarm is no longer actively developed, but Swarm mode is a documented production runtime in current Docker Engine.',
           },
           {
             id: 'b',
-            label: 'Whether the team runs Classic Swarm or Swarm mode in Docker Engine.',
+            label: 'Whether they run Classic Swarm or Swarm mode in Docker Engine.',
             correct: true,
             explanation:
               'The claim is true for Classic Swarm, which is no longer actively developed, and false for Swarm mode, which Docker documents as a production runtime. Knowing the product tells you which status applies.',
           },
           {
             id: 'c',
-            label: 'How quickly the team can move its services over to Kubernetes.',
+            label: 'How quickly they can move their services over to Kubernetes.',
             correct: false,
             explanation:
-              'This starts the migration before the claim is checked. If the team runs Swarm mode, Docker still documents it as a production runtime, so the claim may not apply at all.',
+              'This starts the migration before the claim is checked. If they run Swarm mode, Docker still documents it as a production runtime, so the claim may not apply at all.',
           },
         ],
       },
@@ -123,7 +126,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A formal retirement is a recorded fact with a date. Apache Mesos was a two-level resource scheduler, and Marathon ran on it to orchestrate containers. The Apache Attic record shows that the Apache Mesos project was retired in August 2025, and that its move to the Attic was completed in October 2025. That record dates the end of the Apache project. It is not a complete support assessment of any one team’s Mesos installation: the distribution a team runs, the frameworks it uses and its maintenance arrangements are separate questions, answered by separate evidence.',
+      'Apache Mesos was a two-level resource scheduler, and Marathon ran on it to orchestrate containers. When someone says Mesos is retired, they are pointing at a recorded fact with a date: the Apache Attic record shows that the Apache Mesos project was retired in August 2025, and that its move to the Attic was completed in October 2025. That record dates the end of the Apache project. It is not a complete support assessment of any one team’s Mesos installation: the distribution a team runs, the frameworks it uses and its maintenance arrangements are separate questions, answered by separate evidence.',
     workedExample: {
       title: 'Read the record for what it says',
       language: 'text',
@@ -178,7 +181,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      '"Docker" can mean several things, among them Dockerfiles and image builds, and Docker Engine. On each node, Kubernetes runs the kubelet and a container runtime. Before version 1.24, a built-in piece called dockershim connected the kubelet to Docker Engine. Kubernetes 1.24 removed that built-in dockershim. It did not remove Dockerfiles or image building. Kubernetes 1.35 requires a runtime that speaks CRI, the communication interface between the kubelet and a container runtime; containerd and CRI-O are documented examples, and an external adapter, cri-dockerd, can still connect the kubelet to Docker Engine. So the removal is a question about how the node reaches its runtime, not about how images are built.',
+      'You may hear "Kubernetes removed Docker, so we have to rewrite our Dockerfiles." Start by separating two things the word Docker covers: Dockerfiles and image builds on one side, and Docker Engine, a container runtime, on the other. On each node, Kubernetes runs the kubelet and a container runtime. Before version 1.24, a built-in piece called dockershim connected the kubelet to Docker Engine. Kubernetes 1.24 removed that built-in dockershim. It did not remove Dockerfiles or image building. Kubernetes 1.35 requires a runtime that speaks CRI, the communication interface between the kubelet and a container runtime; containerd and CRI-O are documented examples, and an external adapter, cri-dockerd, can still connect the kubelet to Docker Engine. So the removal is a question about how the node reaches its runtime, not about how images are built.',
     workedExample: {
       title: 'Before and after 1.24',
       language: 'text',

@@ -69,27 +69,28 @@ const units: readonly DailyUnit[] = [
   {
     id: 'ztt-0-1-r2-ram-runs-short',
     number: 1,
-    title: 'When Open Programs Outgrow RAM',
+    title: 'A Full Desk Slows Everything Down',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'RAM is your computer’s working space: it holds the code and data of the programs you are using right now. When the programs you have open need more working space than RAM can give them, the operating system has to make room. It can drop data it can recreate later, compress what is in memory, or move less active data out to the disk. Moving data between RAM and the disk is called swapping or paging, and while it happens, switching from one program to another can slow down. Whether this happens depends on how much memory your programs actually need, so you find out by looking at memory pressure (how well memory is serving your current work) and swap activity during the slowdown.',
+      'You have a browser with many tabs, a video call and a document open, and every time you switch to the document the computer freezes for a few seconds. What you are feeling is RAM running short. Picture RAM as your desk: it holds the programs and files you are working on right now, its space is limited, and it is cleared when the power goes off. Storage is the filing cabinet that keeps your files. Every open program takes desk space. When the desk is full, the operating system moves less active papers into the cabinet and brings them back when you need them. That is called swapping, or paging, and it is why switching between programs slows down. The problem is a full desk, not a full cabinet, so free disk space does not help. You can see it as memory pressure in Activity Monitor on a Mac, or as memory usage in Task Manager on Windows.',
     workedExample: {
-      title: 'Read what happens during the pause',
+      title: 'Forty tabs, a video call and a document',
       language: 'text',
       code:
-        'Open: a browser with many tabs, a meeting app, a code editor\n' +
-        'You switch to the editor: it pauses for a few seconds\n' +
-        'During the pause: memory pressure is high, swap is in use and growing\n' +
-        'Free storage on the disk: plenty',
+        'Open: 40 browser tabs, a video call, a document\n' +
+        'Switch to the document: it freezes for a few seconds\n' +
+        'Free disk space: plenty\n' +
+        'Activity Monitor: memory pressure high, swap in use\n' +
+        'After closing most of the tabs: switching no longer freezes',
       takeaway:
-        'The pause comes while memory pressure is high and swap is growing, which shows the active data no longer fits in RAM; plenty of free storage does not change that.',
+        'The freezes came from a full desk, not a full cabinet: the open programs needed more RAM than there was, so the computer was swapping, and closing tabs gave the desk its space back.',
     },
     checks: [
       {
         id: 'ztt-0-1-r2-ram-runs-short-q1',
         prompt:
-          'Your laptop pauses every time you switch between a browser with many tabs, a meeting app and a code editor. What should you check first?',
+          'Your laptop freezes for a few seconds every time you switch between a browser with many tabs, a video call and a document. What should you check first?',
         options: [
           {
             id: 'a',

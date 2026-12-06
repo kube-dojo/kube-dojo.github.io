@@ -75,7 +75,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A Pod is a group of one or more containers, and all of them share the Pod’s network namespace and its IP addresses. That has two everyday effects. First, two containers in the same Pod talk to each other through localhost. Second, they share ports: if the main application listens on TCP port 8080, a second container in that Pod cannot open the same listener in the usual configuration, so a helper uses a different port or connects to the existing one. Containers in separate Pods on the ordinary Pod network have their own addresses, so each of them can listen on 8080.',
+      'A Pod is a group of one or more containers, and all of them share the Pod’s network namespace and its IP addresses. That has two everyday effects. First, two containers in the same Pod talk to each other through localhost. Second, they share ports: if the main application listens on TCP port 8080, a second container in that Pod cannot also listen on port 8080, because the port is already taken; a helper uses a different port or connects to the existing one. Containers in separate Pods on the ordinary Pod network have their own addresses, so each of them can listen on 8080.',
     workedExample: {
       title: 'One Pod, two containers',
       language: 'text',
@@ -91,7 +91,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-1-r2-shared-network-q1',
         prompt:
-          'A log helper runs in the same Pod as an app that listens on TCP port 8080. Which statement about the helper is true in the usual configuration?',
+          'A log helper runs in the same Pod as an app that listens on TCP port 8080. Which statement about the helper is true?',
         options: [
           {
             id: 'a',
