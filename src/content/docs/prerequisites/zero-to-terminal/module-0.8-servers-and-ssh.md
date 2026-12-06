@@ -197,14 +197,13 @@ The server may require another authentication step or reject the login.
 
 A public key file is not sensitive and can be readable by anyone, so you can share it with systems that should accept your login. A private key file must be readable only by you; OpenSSH ignores a private key file that other users can access.
 
-OpenSSH's `ssh-keygen` generates key pairs. You do not need to create a key to read this module; the exercise creates a throwaway key in a temporary directory. When you create one for real use, give `-f` a file name that is not in use yet, so that no existing key is replaced; if the file exists, `ssh-keygen` asks before overwriting it:
+OpenSSH's `ssh-keygen` generates key pairs. You do not need to create a key to read this module; the exercise creates a throwaway key in a temporary directory. In the command below, `-t ed25519` selects the type of key to create; ssh-keygen(1) lists `ed25519` among the possible values. When you create one for real use, give `-f` a file name that is not in use yet, so that no existing key is replaced; if the file exists, `ssh-keygen` asks before overwriting it:
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/practice_ed25519
 ```
 
 `ssh-keygen` stores the private key in the file you name and the public key in a file with the same name and `.pub` appended. Without `-i`, the SSH client tries default key files such as `~/.ssh/id_ed25519`.
-In that command, `-t ed25519` selects the type of key to create; ssh-keygen(1) lists `ed25519` among the possible values.
 
 ```text
 ~/.ssh/practice_ed25519      private key, kept on your computer
@@ -242,7 +241,7 @@ Are you sure you want to continue connecting (yes/no/[fingerprint])?
 
 In that prompt, `SHA256:` names the fingerprint's hash algorithm: ssh_config(5) says `FingerprintHash` "Specifies the hash algorithm used when displaying key fingerprints" and that sha256 is the default.
 
-Before you answer, verify that the fingerprint in the message matches one you obtained by a means whose security does not rely on this connection, such as a telephone call with the server's administrator, a secured web page or the server's own console output. This module calls that an out-of-band check. On the server's console, print the fingerprint of its Ed25519 public host key:
+Before you answer, verify that the fingerprint in the message matches one you obtained by a means whose security does not rely on this connection, such as a telephone call with the server's administrator, a secured web page or the server's own console output. This module calls that an out-of-band check. In the command below, `-l` shows the fingerprint of a public key file and `-f` names that file. On the server's console, print the fingerprint of its Ed25519 public host key:
 
 ```bash
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
@@ -250,7 +249,7 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 
 The output shows the key size, the `SHA256:` fingerprint, a comment, and the key type, such as `256 SHA256:AbCdEf123456... root@server (ED25519)` (synthetic). Compare it with the fingerprint the prompt displays for the same key type. Amazon's EC2 guide states the rule for this comparison: if the fingerprints don't match, someone might be attempting a man-in-the-middle attack; if they match, you can confidently connect.
 
-A line in a `known_hosts` file can start with a marker. sshd(8) lists a line's fields as an optional marker, the host names, the key type, the base64-encoded key and a comment, and says that a marker, if present, is either `@cert-authority`, "to indicate that the line contains a certification authority (CA) key", or `@revoked`, "to indicate that the key contained on the line is revoked and must not ever be accepted". `ssh-keygen -R hostname` removes a host's ordinary host-key lines, those without a marker, from a `known_hosts` file and keeps its `@cert-authority` and `@revoked` lines; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`. Removing those lines leaves the server's identity unverified, so this module does not use `-R` as the response to a changed host key: Question 7 and Incident C give the careful response, which records a verified key.
+A line in a `known_hosts` file can start with a marker. sshd(8) lists a line's fields as an optional marker, the host names, the key type, the base64-encoded key and a comment, and says that a marker, if present, is either `@cert-authority`, "to indicate that the line contains a certification authority (CA) key", or `@revoked`, "to indicate that the key contained on the line is revoked and must not ever be accepted". `ssh-keygen -R hostname` removes a host's ordinary host-key lines, those without a marker, from a `known_hosts` file and keeps its `@cert-authority` and `@revoked` lines; for a server on another port, name it as `'[hostname]:port'`, such as `'[localhost]:2222'`. Removing those lines does not by itself verify the replacement key, so this module does not use `-R` as the response to a changed host key: Question 7 and Incident C give the careful response, which records a verified key.
 
 Pause and predict: five engineers administer one server. In one design they share an account password; in the other, each has a key pair and the server lists five public keys. For each design, what reaches the server at login, and which one can a script use with `BatchMode yes`? In the key design, how could the server refuse one engineer's key?
 
@@ -304,7 +303,7 @@ This is also why destructive commands deserve a context check. If you are logged
 
 After login, `hostname`, `whoami`, and `pwd` report the host, the user and the directory, as described earlier, and `date` writes the server's date and time.
 
-Connection failures are part of the lifecycle too, and each message points at a different stage:
+Connection failures are part of the lifecycle too, and each message helps identify which stage failed:
 
 | Message | Stage that failed | Checks in a vendor troubleshooting guide |
 |---------|-------------------|-------------|
@@ -466,7 +465,7 @@ ls -l "$workdir"
 ssh-keygen -lf "$workdir/practice_key.pub"
 ```
 
-Ask `ssh` how it would read a connection command without connecting. `-G` makes `ssh` print its configuration and exit, and `-F none` means no configuration file is read. `grep -E` then selects the lines that match its pattern, here the four settings `user`, `hostname`, `port` and `identityfile`.
+Ask `ssh` how it would read a connection command without connecting. `-G` makes `ssh` print its configuration and exit, and `-F none` means no configuration file is read. `grep -E` then selects the lines that match its pattern, which `-E` makes an extended regular expression, here the four settings `user`, `hostname`, `port` and `identityfile`.
 
 ```bash
 ssh -F none -G -p 2200 -i "$workdir/practice_key" ops@203.0.113.10 | grep -E '^(user|hostname|port|identityfile) '
