@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
-  "page_sha256": "aeb0f5f96a01997828dc4cf2f188b3aa40d1346bc7c23a946d9560d85ae5004c",
+  "page_sha256": "7296f9d89bfc433e734747662441f63065663595b6ebd7a05c4ec83ce626de5f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -97,7 +97,7 @@
       "heading": "Diagnostic Challenge: SSH Failure Layers and Context Evidence",
       "line": 635,
       "lang": "text",
-      "sha256": "c4f9291faf810106216e5af37101e60c7d9b518fce98466bbde5eae160df61d2",
+      "sha256": "20f9cec9b8c7fcd7b27ac52112ca8ea79afc4d84a14ccb709ac8954d19fef824",
       "run": "skip",
       "reason": "Incident C: a synthetic changed-host-key warning for learners to diagnose; it is output to read, not commands to run."
     }
