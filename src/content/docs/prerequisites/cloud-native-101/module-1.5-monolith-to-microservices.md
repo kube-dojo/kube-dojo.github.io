@@ -5,7 +5,7 @@ slug: prerequisites/cloud-native-101/module-1.5-monolith-to-microservices
 sidebar:
   order: 6
 ---
-> **Complexity**: [MEDIUM]
+> **Complexity**: `[MEDIUM]`
 >
 > **Time to Complete**: 45–60 minutes (reading and design exercise)
 >
@@ -22,7 +22,7 @@ sidebar:
 
 ## Why this module matters
 
-Hypothetical scenario. A retailer runs catalog, checkout, and image processing in one application. Catalog imports use enough CPU to slow checkout. The team can add copies of the entire application or move image processing into a service that can run more copies independently. Before choosing, compare what would change in the release process and on a busy day.
+Hypothetical scenario. A retailer runs catalog, checkout, and image processing in one application. Catalog imports generate image previews and use enough CPU to slow checkout. The team can add copies of the entire application or move image processing into a service that can run more copies independently. Before choosing, compare what would change in the release process and on a busy day.
 
 A monolith ships as one deployable application. A modular monolith keeps that single release while giving internal modules clear interfaces. An interface describes what a caller can ask a module to do and what it returns. A catalog fix can stay within the catalog module, while shipping the fix still means releasing the whole application.
 
@@ -33,7 +33,7 @@ A microservice implements a business capability and can be deployed independentl
 | What ships together? | Release the whole application. | Release the changed service if its contracts remain compatible. |
 | What gets more copies? | Replicate the application when it needs more capacity. | Replicate the service under pressure. |
 | Who controls the data? | Modules can use a shared database. | Give the owning service control of its data. Other services use its interface. |
-| How do you follow a request? | Follow the calls inside the application. | Follow the calls across services and correlate their logs for the same request. |
+| How do you follow a request? | Follow the calls inside the application. | Pass a shared trace ID, an identifier for the request's path, between services and match their log entries by that ID. |
 
 If two services change the same database tables, a schema change can force both teams to coordinate their releases. Separate processes can still have tightly coupled releases. One way to test a proposed boundary is to ask what else must change when one team updates its code or data.
 
@@ -52,10 +52,12 @@ Keep work with unclear boundaries inside the modular monolith. Consider an extra
 
 In the retailer scenario, measure which work is consuming CPU before splitting anything. Suppose the team confirms that generating image previews is the expensive step. Give the preview service one job. Have it generate a smaller image for the catalog. Leave checkout and catalog editing in the monolith.
 
-1. **Define the boundary.** Catalog owns product records. Let the preview service own preview status and output. Have catalog request a preview using an image identifier and read status through the service's interface.
-2. **Choose the response.** Have the upload return an acknowledgement when the request is accepted. Show that the preview is pending while a worker generates it.
+Adding whole-application copies can spread the import load if there is spare CPU and imports can run on those copies. Each new copy also runs checkout and catalog. Scaling only the preview service concentrates the extra capacity on the work that needs it. Compare that benefit with the work of operating a separate service.
+
+1. **Define the boundary.** Catalog owns product records. Let the preview service own preview status and output. Catalog can request a preview using an image identifier and ask whether it is ready at a status endpoint, an address for those requests.
+2. **Choose the response.** Shoppers can browse the catalog while previews are generated. Put the preview request in a queue that holds it until a worker can take it. Confirm that the request was accepted and show the preview as pending while the worker generates it.
 3. **Try the new path.** Route only new preview requests for a pilot group to the new service. Measure checkout response time during imports and how long accepted images wait for their previews.
-4. **Plan the return path.** Agree on a checkout latency or preview-wait limit up front. If the pilot exceeds that limit, send new requests back to the old path. Record how you will finish requests the pilot already accepted before switching the route. Check how users will see the status of work the pilot accepted.
+4. **Plan the return path.** Agree on a checkout latency or preview-wait limit up front. If the pilot exceeds that limit, send new preview requests back to the monolith. Keep the pilot workers and status endpoint running until they finish jobs already in the pilot queue. Those jobs still have a status at the preview service, so users can keep checking there.
 
 Keep the data boundary in the plan even if the first test uses very little traffic. If the preview service owns status, ask it for that status through its interface. Reading or writing its tables directly ties callers to its table layout.
 
@@ -69,7 +71,7 @@ When a call times out, the caller may be unsure whether the original request suc
 
 ## Match Kubernetes mechanisms to the workload
 
-A Pod groups one or more containers that run together. A replica is one copy of a workload. A rollout applies a new workload version. A rolling update replaces the existing Pods in stages. A Deployment can run either version of the retailer's application if the containers can run without keeping their own persistent state. Give the preview service its own Deployment so you can set its replica count and roll it out separately.
+A Pod groups one or more containers that run together. A replica is one copy of a workload. A rollout applies a new workload version. A rolling update replaces the existing Pods in stages. In this example, assume catalog and preview data live outside the containers. A Deployment can run the monolith or the extracted preview service. Give the preview service its own Deployment so you can set its replica count and roll it out separately.
 
 | Need | Mechanism | What to check in the preview example |
 | --- | --- | --- |
@@ -90,9 +92,9 @@ Define who owns preview status and what to show while a preview is pending in th
 | --- | --- | --- |
 | API gateway | At the entry point for client requests. | Use it to route requests to backends behind a stable external interface, such as a single public address. Include the gateway when tracing client failures. |
 | Sidecar | Beside an application, for example as a helper container in the same Pod. | Use a sidecar for a helper that needs to run alongside that application, such as a log collector. Include its CPU and memory in the workload plan. |
-| Service mesh | Across traffic between services. | A mesh can use proxies, which handle traffic on behalf of the services, to apply shared traffic policy, including mutual TLS, which encrypts the connection and lets both peers verify each other's identities. Include proxy behavior and policy in debugging. |
+| Service mesh | Across traffic between services. | A mesh can use proxies to handle traffic on behalf of the services and apply shared policy. For example, mutual TLS encrypts a connection and lets both peers verify each other's identities. Plan for configuring traffic policy and investigating proxy or certificate problems. |
 
-**Place a helper.** Each preview Pod writes logs to a file in storage shared by the containers in that Pod. A log collector must read each file. Where would you run the collector, and how many copies would you plan for as the preview workload grows?
+**Place a helper.** Each preview Pod writes a local log file. It can share storage with a log collector that needs access to that file. Where would you run the collector, and how many copies would you plan for as the preview workload grows?
 
 <details>
 <summary>Check where the collector runs</summary>
@@ -146,9 +148,9 @@ Put the size setting in a ConfigMap. Use a Deployment to roll out Pods with the 
 </details>
 
 <details>
-<summary>A team wants one public URL for catalog requests and one policy for encrypted connections between internal services. Which two concerns would you review separately?</summary>
+<summary>A team wants one public URL for catalog requests and one policy for encrypted connections between internal services. Which pattern handles each need? What extra work would the team take on with a mesh?</summary>
 
-Review the API gateway for the public entry and routing. Review a mesh for policy on calls between services, then decide whether operating it is justified.
+Use an API gateway for the public entry and routing. A mesh can apply the connection policy between services. The mesh also needs configuration and troubleshooting when a proxy or certificate fails.
 
 </details>
 
@@ -158,7 +160,7 @@ Write a short design review for the scenario below. Work on paper or in a text e
 
 ### Setup
 
-Hypothetical scenario. A support portal ships ticket editing, search, and reporting as one application. During the monthly reporting period, generating large reports uses enough CPU to slow ticket edits. A report may finish later, while an agent needs immediate confirmation that a ticket edit was saved. The portal team wants to keep search and ticket editing in its next release. For the pilot, assume the report worker and a status endpoint run together and use a credential to read the ticket data.
+Hypothetical scenario. A support portal ships ticket editing, search, and reporting as one application. During the monthly reporting period, generating large reports uses enough CPU to slow ticket edits. A report may finish later, while an agent needs immediate confirmation that a ticket edit was saved. The portal team wants to keep search and ticket editing in its next release. In the pilot, the report worker runs alongside an endpoint that answers status requests. The worker uses a credential to read ticket data through the portal's interface.
 
 ### Tasks
 
@@ -173,7 +175,18 @@ Hypothetical scenario. A support portal ships ticket editing, search, and report
 <details>
 <summary>Get a more specific hint</summary>
 
-Trace the two user actions separately. Start with when the portal can report that it saved an edit. Then separate accepting a report request from returning a finished report. For the Kubernetes mapping, start with reaching the status endpoint while Pods change.
+For Task 2, list which parts get extra copies in each design. For Task 3, start with when the portal can report that it saved an edit. For Task 4, start with reaching the status endpoint while Pods change. For Task 5, circle jobs the pilot has already accepted. Ask which component still knows their status after you redirect new requests.
+
+</details>
+
+### Transfer the wait decision to appointment booking
+
+Apply Task 3's decision about when a user needs to wait. Suppose an appointment system moves booking confirmations into a separate service. A patient needs to know whether a slot is booked before leaving the page. How would a slow confirmation service affect your design? Explain what to show on success and on a timeout.
+
+<details>
+<summary>Check the transfer to appointment booking</summary>
+
+Wait for confirmation before telling the patient that the slot is booked. On timeout, tell the patient that the booking status is unknown. Use the same request identifier if the application retries the booking. Include that dependency and its delay when deciding whether to split.
 
 </details>
 
@@ -188,27 +201,18 @@ Trace the two user actions separately. Start with when the portal can report tha
 <details>
 <summary>Compare your reasoning with a sample review</summary>
 
-The portal has one release. Report generation is the part that needs extra CPU during the monthly peak. Test more portal replicas against a report service whose copies can scale separately. Keep editing and search together while you test the boundary around reporting. Keep ticket records owned by the portal and expose the data needed for reporting through a contract. Give the report service ownership of its own job status. Follow the report call within the monolith before the split. After the split, look for the same request in the portal and report service logs.
+The portal has one release. Try adding portal copies first if the cluster has spare CPU and report work can use those copies. That keeps the existing release and data boundaries. Choose a separate report service if the test shows a need to add capacity for reports independently, and account for its extra queue and status endpoint. Leave editing and search together because the scenario gives no separate load or release problem for them. The portal owns ticket records and the report service owns job status, so use the portal's interface to get ticket data. Follow the call within the monolith before the split. After the split, match the request's trace ID in portal and report service logs.
 
-Wait for the result of saving a ticket. Acknowledge the report request after acceptance and show pending until the worker finishes. In the runtime plan, pair each object or check with an observation.
+Wait for the result of saving a ticket because the agent needs confirmation before moving on. Acknowledge a report request after acceptance because the agent can continue their other work. If the report takes longer than usual, show that it is still pending and give the agent a way to check its status. In the runtime plan, pair each object or check with an observation.
 
 - Deployment. Check the report replica count and rollout progress.
 - Service. Check that the portal reaches report status using the Service name after a Pod change.
 - Readiness. Check whether a Pod that is still starting stays out of regular traffic.
-- Liveness. Check whether the workload restarts a container that has stopped making progress.
+- Liveness. In your test plan, look for a container restart after a stalled report worker fails its liveness checks.
 - ConfigMap. Check that the worker uses the specified report format.
 - Secret. Check that the workload can use its credential to read ticket data.
 
-Compare ticket edit response time and report wait time under the same test load. If the pilot exceeds your agreed limit, route new report requests to the old path and use your plan to finish accepted requests.
-
-</details>
-
-**Try the reasoning on a different case.** Suppose an appointment system moves booking confirmations into a separate service. A patient needs to know whether a slot is booked before leaving the page. How would a slow confirmation service affect your design? Explain what to show on success and on a timeout.
-
-<details>
-<summary>Check the transfer to appointment booking</summary>
-
-Wait for confirmation before telling the patient that the slot is booked. On timeout, tell the patient that the booking status is unknown. Use the same request identifier if the application retries the booking. Include that dependency and its delay when deciding whether to split.
+Compare ticket edit response time and report wait time under the same test load. If the pilot exceeds your limit, route new report requests back to the portal. Keep the report service processing its existing queue and answering status requests until those jobs finish. The report service already owns their status.
 
 </details>
 
@@ -233,6 +237,7 @@ Wait for confirmation before telling the patient that the slot is booked. On tim
 - [Amazon Builders' Library on retry identifiers](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)
 - [Istio security and mutual TLS](https://istio.io/latest/docs/concepts/security/)
 - [Kubernetes sidecar containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)
+- [OpenTelemetry context propagation and log correlation](https://opentelemetry.io/docs/concepts/context-propagation/)
 
 ## Next Module
 
