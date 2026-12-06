@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md",
+  "page_digest": "sha256:9e05fcf09c5838915acc8678d23010d72dabd5918fb75b4a4ffa879e31d336eb",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes/",
+      "status": 200,
+      "retrieved_at": "2026-12-06T18:05:08.041215+00:00",
+      "html_sha256": "a721c27a323b456f139ac5fd707aae90acd08a313b9137a0599b998377ed9bfa",
+      "checks": {
+        "Module 1.3: What Is Kubernetes?": true,
+        "What the cluster does with a request": true,
+        "Recovery, changes and stable access": true,
+        "Decide whether you need orchestration": true,
+        "Hands-On Exercise": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "e6c3e65c1db044f1c73cd1a892e5e09ece757419",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47680324636"
+      }
+    }
+  }
+}
