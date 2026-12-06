@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md",
   "module_key": "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes",
-  "page_sha256": "a936ea1b151e590a8a1c67069926602af89f1ef3462311d499bd672c65cefb34",
-  "page_commit": "d8b730359fcc48809777d104a81842666c5996e9",
-  "page_blob": "9f66553087d0f228131dd5113286d017ed83cad7",
+  "page_sha256": "9e05fcf09c5838915acc8678d23010d72dabd5918fb75b4a4ffa879e31d336eb",
+  "page_commit": "6c4de060e2c714e5831d694557826093b53cac0b",
+  "page_blob": "d37ebaf316d8ef6f5011fd156b8270f3ce0d9633",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9f66553087d0f228131dd5113286d017ed83cad7"
+        "git-object://d37ebaf316d8ef6f5011fd156b8270f3ce0d9633"
       ]
     },
     {
@@ -28,7 +28,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9f66553087d0f228131dd5113286d017ed83cad7"
+        "git-object://d37ebaf316d8ef6f5011fd156b8270f3ce0d9633"
       ]
     },
     {
@@ -473,7 +473,7 @@
     },
     {
       "claim_id": "CN13-040",
-      "claim_text": "LAB_DIR=$(mktemp -d \"${TMPDIR:-/tmp}/cn101.XXXXXXXX\")\nLAB_CLUSTER=$(printf 'cn101-%s' \"${LAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nLAB_KUBECONFIG=\"${LAB_DIR:?Could not make a lab directory}/kubeconfig\"",
+      "claim_text": "LAB_DIR=$(mktemp -d \"${TMPDIR:-/tmp}/cn101.XXXXXXXX\")\nLAB_CLUSTER=$(printf 'cn101-%s' \"${LAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nLAB_KUBECONFIG=\"${LAB_DIR:+$LAB_DIR/kubeconfig}\"",
       "line_start": 152,
       "line_end": 154,
       "kind": "external",
@@ -495,7 +495,7 @@
     },
     {
       "claim_id": "CN13-042",
-      "claim_text": "printf 'Lab cluster: %s\\nLab kubeconfig: %s\\n' \"$LAB_CLUSTER\" \"$LAB_KUBECONFIG\"\nLAB_CREATED=no\n[[ -n \"$LAB_DOCKER_ID\" ]] &&\n  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$LAB_CLUSTER\" \\\n    --kubeconfig \"$LAB_KUBECONFIG\" --wait 180s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 && LAB_CREATED=yes\nlabctl() { command kubectl --kubeconfig \"${LAB_KUBECONFIG:?Run Setup first}\" \"$@\"; }",
+      "claim_text": "printf 'Lab cluster: %s\\nLab kubeconfig: %s\\n' \"$LAB_CLUSTER\" \"$LAB_KUBECONFIG\"\nLAB_CREATED=no\n[[ -n \"$LAB_DOCKER_ID\" && -d \"$LAB_DIR\" ]] &&\n  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$LAB_CLUSTER\" \\\n    --kubeconfig \"$LAB_KUBECONFIG\" --wait 180s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 && LAB_CREATED=yes\nlabctl() { command kubectl --kubeconfig \"${LAB_KUBECONFIG:?Run Setup first}\" \"$@\"; }",
       "line_start": 156,
       "line_end": 162,
       "kind": "external",
@@ -955,9 +955,9 @@
     }
   ],
   "sources": {
-    "git-object://9f66553087d0f228131dd5113286d017ed83cad7": {
-      "retrieval_uri": "git-object://9f66553087d0f228131dd5113286d017ed83cad7",
-      "snapshot_digest": "sha256:a936ea1b151e590a8a1c67069926602af89f1ef3462311d499bd672c65cefb34",
+    "git-object://d37ebaf316d8ef6f5011fd156b8270f3ce0d9633": {
+      "retrieval_uri": "git-object://d37ebaf316d8ef6f5011fd156b8270f3ce0d9633",
+      "snapshot_digest": "sha256:9e05fcf09c5838915acc8678d23010d72dabd5918fb75b4a4ffa879e31d336eb",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md"
     },
     "git-object://bd098168b51178467476e407ccf6c569334d4c27": {
