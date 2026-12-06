@@ -1,0 +1,1868 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:9e05fcf09c5838915acc8678d23010d72dabd5918fb75b4a4ffa879e31d336eb",
+  "seed_digest": "sha256:f1f7ff62f9a326cd6d7cfd9bd1b672f3bec8e4443dc4a38819a09f16e01a6fa9",
+  "packet_digest": "sha256:1dea23e648644dcf28e69dfb87ca3fa0bce5fe3c8122bfd34ffe5bc608215643",
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "coverage_complete": true,
+  "omissions": [],
+  "run": {
+    "identity": "turn-kd-30-rounds2nd",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-30-rounds2nd-r3b1",
+        "run_nonce": "cfee1776a40a4421830a56527d2f22e9",
+        "timing": {
+          "started_at": "2026-12-06T17:30:24.320122+00:00",
+          "finished_at": "2026-12-06T17:39:09.216991+00:00",
+          "duration_s": 482.352
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN13-001",
+          "CN13-002",
+          "CN13-003",
+          "CN13-004",
+          "CN13-005",
+          "CN13-006",
+          "CN13-007",
+          "CN13-008",
+          "CN13-009",
+          "CN13-010",
+          "CN13-011",
+          "CN13-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-30-rounds2nd-r3b2",
+        "run_nonce": "69d8e4490c6c411ab8b6a3fe0d1b1ffe",
+        "timing": {
+          "started_at": "2026-12-06T17:31:13.973276+00:00",
+          "finished_at": "2026-12-06T17:39:39.190552+00:00",
+          "duration_s": 496.481
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN13-013",
+          "CN13-014",
+          "CN13-015",
+          "CN13-016",
+          "CN13-017",
+          "CN13-018",
+          "CN13-019",
+          "CN13-020",
+          "CN13-021",
+          "CN13-022",
+          "CN13-023",
+          "CN13-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-30-rounds2nd-r3b3",
+        "run_nonce": "66ec0226775d4ea48ff5943a3045e647",
+        "timing": {
+          "started_at": "2026-12-06T17:40:25.385387+00:00",
+          "finished_at": "2026-12-06T17:47:48.065030+00:00",
+          "duration_s": 434.192
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN13-025",
+          "CN13-026",
+          "CN13-027",
+          "CN13-028",
+          "CN13-029",
+          "CN13-030",
+          "CN13-031",
+          "CN13-032",
+          "CN13-033",
+          "CN13-034",
+          "CN13-035",
+          "CN13-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-30-rounds2nd-r3b4",
+        "run_nonce": "a4d4ff1d709842abb4599581e6243ecb",
+        "timing": {
+          "started_at": "2026-12-06T17:40:49.203282+00:00",
+          "finished_at": "2026-12-06T17:47:39.105472+00:00",
+          "duration_s": 401.543
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN13-037",
+          "CN13-038",
+          "CN13-039",
+          "CN13-040",
+          "CN13-041",
+          "CN13-042",
+          "CN13-043",
+          "CN13-044",
+          "CN13-045",
+          "CN13-046",
+          "CN13-047",
+          "CN13-048"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-30-rounds2nd-r3b5",
+        "run_nonce": "d87fd132bb6340f3ad144aa866642553",
+        "timing": {
+          "started_at": "2026-12-06T17:48:58.797466+00:00",
+          "finished_at": "2026-12-06T17:56:19.209133+00:00",
+          "duration_s": 431.902
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN13-049",
+          "CN13-050",
+          "CN13-051",
+          "CN13-052",
+          "CN13-053",
+          "CN13-054",
+          "CN13-055",
+          "CN13-056",
+          "CN13-057",
+          "CN13-058",
+          "CN13-059",
+          "CN13-060"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-30-rounds2nd-r3b6",
+        "run_nonce": "ae6c592e026a481fa85aa50d0694cb0e",
+        "timing": {
+          "started_at": "2026-12-06T17:49:18.387376+00:00",
+          "finished_at": "2026-12-06T17:55:29.123854+00:00",
+          "duration_s": 362.868
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN13-061",
+          "CN13-062",
+          "CN13-063",
+          "CN13-064",
+          "CN13-065",
+          "CN13-066",
+          "CN13-067",
+          "CN13-068",
+          "CN13-069",
+          "CN13-070",
+          "CN13-071",
+          "CN13-072"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "turn-kd-30-rounds2nd-r3b7",
+        "run_nonce": "6cd5bd74531d453eb6720ab8ac039fe5",
+        "timing": {
+          "started_at": "2026-12-06T17:57:24.284848+00:00",
+          "finished_at": "2026-12-06T18:02:41.309410+00:00",
+          "duration_s": 308.971
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN13-073",
+          "CN13-074",
+          "CN13-075",
+          "CN13-076",
+          "CN13-077",
+          "CN13-078",
+          "CN13-079",
+          "CN13-080"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-001",
+      "rationale": "Internal frontmatter metadata (revision_pending, title, slug, and sidebar order 4) matches lines 1-6 of the committed page blob verbatim.",
+      "source": {
+        "locator": "Frontmatter (lines 1-6)",
+        "quote": "---\nrevision_pending: false\ntitle: \"Module 1.3: What Is Kubernetes?\"\nslug: prerequisites/cloud-native-101/module-1.3-what-is-kubernetes\nsidebar:\n  order: 4",
+        "retrieval_uri": "git-object://d37ebaf316d8ef6f5011fd156b8270f3ce0d9633",
+        "snapshot_digest": "sha256:9e05fcf09c5838915acc8678d23010d72dabd5918fb75b4a4ffa879e31d336eb"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-002",
+      "rationale": "Internal lesson header metadata (complexity label and estimated completion time) matches lines 8-10 of the committed page blob verbatim.",
+      "source": {
+        "locator": "Header metadata callout (lines 8-10)",
+        "quote": "> **Complexity**: `[MEDIUM]`\n>\n> **Time to Complete**: 60–80 minutes (reading and hands-on practice)",
+        "retrieval_uri": "git-object://d37ebaf316d8ef6f5011fd156b8270f3ce0d9633",
+        "snapshot_digest": "sha256:9e05fcf09c5838915acc8678d23010d72dabd5918fb75b4a4ffa879e31d336eb"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Frontmatter (lines 3-4)",
+          "quote": "title: \"Module 1.2: Docker Fundamentals\"\nslug: prerequisites/cloud-native-101/module-1.2-docker-fundamentals",
+          "retrieval_uri": "git-object://aa491b3e16b9967f353e5612cf9872aa1fc3871c",
+          "snapshot_digest": "sha256:188161998c754fa71c2e637dc939b84bc297ef5d631431a6abbaffed1a82ae30"
+        }
+      ],
+      "claim_id": "CN13-003",
+      "rationale": "Both relative prerequisite links resolve to the committed slugs and titles of Modules 1.1 and 1.2, which respectively cover packaging applications in container images to avoid drift and basic Docker CLI commands.",
+      "source": {
+        "locator": "Frontmatter (lines 3-4)",
+        "quote": "title: \"Module 1.1: What Are Containers?\"\nslug: prerequisites/cloud-native-101/module-1.1-what-are-containers",
+        "retrieval_uri": "git-object://bd098168b51178467476e407ccf6c569334d4c27",
+        "snapshot_digest": "sha256:c242852d3a7ab2eec2fa27ba085021568cb9e9680f428fd3578e737635ea6aa4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Default network and service discovery",
+          "quote": "Each container for a service joins the default network and is both reachable by other containers on that network, and discoverable by its service name.",
+          "retrieval_uri": "https://docs.docker.com/compose/how-tos/networking/",
+          "snapshot_digest": "sha256:7940cfb75364a7f4a13b5186621e3878114c7a8d1529092123555ee2b3f76408"
+        }
+      ],
+      "claim_id": "CN13-004",
+      "rationale": "Docker restart policies only restart containers on the local Docker daemon (explicitly contrasted with Swarm services), and Compose networking provides service-name discovery on a Compose network; neither places a replacement onto a second host when the single server fails.",
+      "source": {
+        "locator": "Start containers automatically (intro)",
+        "quote": "Docker provides restart policies\nto control whether your containers start automatically when they exit, or when\nDocker restarts.",
+        "retrieval_uri": "https://docs.docker.com/engine/containers/start-containers-automatically/",
+        "snapshot_digest": "sha256:82dce294f7c9c6398f65c15147a4f5a3302d16686c51a154a7c30314d4092893"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What Kubernetes is not",
+          "quote": "Additionally, Kubernetes is not a mere orchestration system. In fact, it eliminates the need\nfor orchestration.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+          "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+        }
+      ],
+      "claim_id": "CN13-005",
+      "rationale": "Desired state, controllers watching cluster state and making changes, and inspecting state via the API/kubectl are supported, but none of the four candidate sources calls this process \"reconciliation\" (the controller doc calls them control loops). In addition, the overview source defines Kubernetes as a platform for \"managing\" containerized workloads and states under \"What Kubernetes is not\" that it \"is not a mere orchestration system\" and \"eliminates the need for orchestration.\"",
+      "source": {
+        "locator": "Controllers (intro)",
+        "quote": "In Kubernetes, controllers are control loops that watch the state of your\ncluster, then make or request\nchanges where needed.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/controller/",
+        "snapshot_digest": "sha256:8d1a402125c2e2e0af979680ff834edb06faba303030fb99a6221de329cf43ef"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Pod networking",
+          "quote": "Within a Pod, containers share an IP address and port space, and\ncan find each other via localhost.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+          "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904"
+        },
+        {
+          "locator": "Nodes (intro)",
+          "quote": "A node may be a virtual or physical machine, depending on the cluster.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+          "snapshot_digest": "sha256:bf96524dd3b7e14c6ffa7be5505f6f413319b6a490e0028584a82076ab16deaf"
+        }
+      ],
+      "claim_id": "CN13-006",
+      "rationale": "The nodes doc defines a node as a virtual or physical machine; the pods doc defines a Pod as the smallest deployable unit containing one or more containers, co-located and co-scheduled on one node, sharing network identity including IP address and port space.",
+      "source": {
+        "locator": "Pods (intro)",
+        "quote": "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+        "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "ReplicaSet (intro)",
+          "quote": "A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        }
+      ],
+      "claim_id": "CN13-007",
+      "rationale": "The Deployment doc documents .spec.template (Pod template), .spec.replicas (desired Pods), and scaling ReplicaSets up and down during updates; the ReplicaSet doc states its purpose is maintaining a specified number of replica Pods.",
+      "source": {
+        "locator": "Use Case",
+        "quote": "A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet, ensuring Pods are replaced at a controlled rate.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Server side field validation",
+          "quote": "Starting with Kubernetes v1.25, the API server offers server side\nfield validation\nthat detects unrecognized or duplicate fields in an object.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/",
+          "snapshot_digest": "sha256:133fb9006565cb2b608bbca1f42c759a8ceb35989ef8d44cc416e9a14271ec13"
+        }
+      ],
+      "claim_id": "CN13-008",
+      "rationale": "The cited sources support that kube-apiserver exposes the HTTP API, validates object fields, and uses etcd as the backing store for API server data, and that a Deployment can request three Pods; however, none of the three candidate sources supports the claim that the API server checks whether the request is permitted (authorization/access control) before recording the Deployment in etcd.",
+      "source": {
+        "locator": "Control Plane Components",
+        "quote": "kube-apiserverThe core component server that exposes the Kubernetes HTTP API.etcdConsistent and highly-available key value store for all API server data.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "How a ReplicaSet works",
+          "quote": "When a ReplicaSet needs to create new Pods, it uses its Pod\ntemplate.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        },
+        {
+          "locator": "Control Plane Components",
+          "quote": "kube-controller-managerRuns controllers to implement Kubernetes API behavior.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        }
+      ],
+      "claim_id": "CN13-009",
+      "rationale": "The Deployment doc states the Deployment controller creates and manages ReplicaSets, the ReplicaSet doc states the ReplicaSet controller creates Pods from its Pod template to maintain the desired replica count, and the components doc states kube-controller-manager runs controllers (with both workload docs also referencing kube-controller-manager for their controller behavior).",
+      "source": {
+        "locator": "Rollover (aka multiple updates in-flight)",
+        "quote": "Each time a new Deployment is observed by the Deployment controller, a ReplicaSet is created to bring up\nthe desired Pods.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "kube-scheduler",
+          "quote": "In a cluster, Nodes that meet the scheduling requirements for a Pod\nare called feasible nodes. If none of the nodes are suitable, the pod\nremains unscheduled until the scheduler is able to place it.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "CN13-010",
+      "rationale": "The kube-scheduler doc directly supports watching unassigned Pods, finding feasible nodes based on resource requests and placement/policy constraints, leaving a Pod unscheduled when no node is feasible, and notifying the API server of the node assignment (binding).",
+      "source": {
+        "locator": "kube-scheduler",
+        "quote": "The scheduler then notifies\nthe API server about this decision in a process called binding.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Container states",
+          "quote": "Once the scheduler\nassigns a Pod to a Node, the kubelet starts creating containers for that Pod\nusing a container runtime.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+        },
+        {
+          "locator": "Pod conditions",
+          "quote": "A Pod has a PodStatus, which has an array of\nPodConditions\nthrough which the Pod has or has not passed. The kubelet manages the following\nPodConditions:",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+        }
+      ],
+      "claim_id": "CN13-011",
+      "rationale": "The components and pod-lifecycle docs confirm that the kubelet on the assigned node ensures the Pod's containers run using the container runtime and updates/manages the Pod's status (PodStatus conditions and terminal phase) in the Kubernetes API.",
+      "source": {
+        "locator": "Node Components",
+        "quote": "kubeletEnsures that Pods are running, including their containers.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Command line tool (kubectl)",
+          "quote": "Kubernetes provides a command line tool for communicating with a Kubernetes cluster's\ncontrol plane,\nusing the Kubernetes API.\nThis tool is named kubectl.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/",
+          "snapshot_digest": "sha256:1dabd57bf9554d7d05b0c40f493a5d16e951a7de8bfd4251cf32d1e51e614bd5"
+        },
+        {
+          "locator": "Organizing Cluster Access Using kubeconfig Files",
+          "quote": "The kubectl command-line tool uses kubeconfig files to\nfind the information it needs to choose a cluster and communicate with the API server\nof a cluster.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+          "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+        }
+      ],
+      "claim_id": "CN13-012",
+      "rationale": "The components doc places API server, etcd, controller manager, and scheduler in the control plane and kubelet plus container runtime on nodes; the kubectl and kubeconfig docs show kubectl communicates with the cluster API server using kubeconfig (including from outside the cluster) to retrieve resource state without direct node login.",
+      "source": {
+        "locator": "Control Plane Components",
+        "quote": "Control Plane Components\nManage the overall state of the cluster:kube-apiserverThe core component server that exposes the Kubernetes HTTP API.etcdConsistent and highly-available key value store for all API server data.kube-schedulerLooks for Pods not yet bound to a node, and assigns each Pod to a suitable node.kube-controller-managerRuns controllers to implement Kubernetes API behavior.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Scheduling overview",
+          "quote": "A scheduler watches for newly created Pods that have no Node assigned.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "CN13-013",
+      "rationale": "The candidate sources only describe normal-operation roles of kube-apiserver, kube-scheduler, kubelet, and kubectl. None of them state failure-isolation behavior when the scheduler has stopped—specifically that API Pod reads continue, new Pods wait because the scheduler stopped (rather than lacking feasible nodes), or kubelet continues acting on existing assignments while new ones wait.",
+      "source": {
+        "locator": "Core Components / Control Plane Components",
+        "quote": "kube-schedulerLooks for Pods not yet bound to a node, and assigns each Pod to a suitable node.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Alternatives to ReplicaSet / Bare Pods",
+          "quote": "Unlike the case where a user directly created Pods, a ReplicaSet replaces Pods that are deleted or",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        },
+        {
+          "locator": "Control via API server",
+          "quote": "act on the new information (there are new Pods to schedule and run),",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/controller/",
+          "snapshot_digest": "sha256:8d1a402125c2e2e0af979680ff834edb06faba303030fb99a6221de329cf43ef"
+        }
+      ],
+      "claim_id": "CN13-014",
+      "rationale": "Pod Lifecycle confirms container-level restarts by kubelet inside the same Pod on the same node according to restartPolicy with exponential backoff delay, and that replacement Pods are new Pods scheduled to nodes. ReplicaSet confirms ReplicaSets replace deleted Pods while delegating local container restarts to kubelet, unlike standalone (bare) Pods, and Controllers confirms newly created Pods are then scheduled and run.",
+      "source": {
+        "locator": "Container restarts / Pod-level container restart policy",
+        "quote": "same Pod and running on the same node. After containers in a Pod exit, the kubelet",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+        "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Taint based Evictions",
+          "quote": "You can specify tolerationSeconds for a Pod to define how long that Pod stays bound",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+          "snapshot_digest": "sha256:6544e5b5fc162f6089201ff661aa10e2cdbf798cf968b9597e87ec882a96482a"
+        },
+        {
+          "locator": "Node selection in kube-scheduler",
+          "quote": "schedule the Pod. For example, the PodFitsResources filter checks whether a",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "CN13-015",
+      "rationale": "Nodes, Taints and Tolerations, and Kubernetes Scheduler support heartbeat-based unreachable detection/tainting, tolerationSeconds delaying eviction on unreachable nodes, and the scheduler requiring another feasible node with capacity. However, none of these three candidate sources state that workload controllers create replacement Pods once affected Pods are evicted.",
+      "source": {
+        "locator": "Node heartbeats",
+        "quote": "Heartbeats, sent by Kubernetes nodes, help your cluster determine the",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+        "snapshot_digest": "sha256:bf96524dd3b7e14c6ffa7be5505f6f413319b6a490e0028584a82076ab16deaf"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Scaling a ReplicaSet",
+          "quote": "A ReplicaSet can be easily scaled up or down by simply updating the .spec.replicas field.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        },
+        {
+          "locator": "Synopsis",
+          "quote": "By default 'rollout status' will watch the status of the latest rollout until it's done.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
+          "snapshot_digest": "sha256:f33145e35b3e564ef839bbf7a1cebacd719244fc198c25bac0248fbe72d50d9d"
+        }
+      ],
+      "claim_id": "CN13-016",
+      "rationale": "Deployments and ReplicaSets confirm scaling a Deployment's replicas creates extra Pods via its ReplicaSet, changing the Pod template (such as container image) triggers a RollingUpdate shifting replicas from old to new ReplicaSet, kubectl rollout status watches rollout completion, and a rollout can stall after API acceptance due to readiness probe failures, image pull errors, or runtime issues.",
+      "source": {
+        "locator": "Deployment status / Failed Deployment",
+        "quote": "Your Deployment may get stuck trying to deploy its newest ReplicaSet without ever completing. This can occur",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "DNS for Services and Pods",
+          "quote": "Services with consistent DNS names instead of IP addresses.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+          "snapshot_digest": "sha256:aea35416e8fde4b5a11d3181e8160064baa28d3b4e3673a82d7b1f80050894f9"
+        },
+        {
+          "locator": "Container probes / Readiness probe",
+          "quote": "Readiness probes determine when a container is ready to accept traffic.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+        }
+      ],
+      "claim_id": "CN13-017",
+      "rationale": "Service and DNS for Services and Pods confirm Services provide a single stable endpoint such as a DNS name, match Pods by label selector (e.g., key: value), and continuously update EndpointSlices as Pods change. Pod Lifecycle confirms readiness probes check traffic readiness and a failed probe removes the Pod's IP from matching Services' EndpointSlices.",
+      "source": {
+        "locator": "Service",
+        "quote": "Expose an application running in your cluster behind a single outward-facing endpoint, even when the workload is split across multiple backends.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "kube-scheduler",
+          "quote": "remains unscheduled until the scheduler is able to place it.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "CN13-018",
+      "rationale": "None of the five candidate sources state that a single-node practice cluster runs control plane components and application Pods on the same node, nor that a single-node cluster is sufficient to observe Pod replacement while observing recovery after node loss requires another eligible node (none even document that a lost node becomes ineligible for scheduling).",
+      "source": {
+        "locator": "Setting up local Kubernetes environments / minikube",
+        "quote": "minikube runs a single-node Kubernetes cluster on your local machine.",
+        "retrieval_uri": "https://kubernetes.io/docs/setup/learning-environment/",
+        "snapshot_digest": "sha256:17c4c444701b0561991ec604d42c2f0494ec7a4530cdeefbec0a0c52c786d760"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Core Components / Control Plane Components",
+          "quote": "kube-apiserverThe core component server that exposes the Kubernetes HTTP API.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        }
+      ],
+      "claim_id": "CN13-019",
+      "rationale": "Kubeconfig and kubectl docs confirm kubectl uses kubeconfig context/server settings to select a cluster and reach its API server, and Components separates control plane and node components. However, none of the three candidate sources state that a client's inability to connect to the API says nothing about whether the workload is still serving.",
+      "source": {
+        "locator": "Organizing Cluster Access Using kubeconfig Files",
+        "quote": "find the information it needs to choose a cluster and communicate with the API server",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+        "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "kube-scheduler",
+          "quote": "policy constraints, affinity and anti-affinity specifications, data",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "CN13-020",
+      "rationale": "Debug Pods confirms a Pod stuck in Pending cannot be scheduled onto a node and directs inspecting kubectl describe events for scheduler messages (such as insufficient resources/requests or hostPort constraints). Kubernetes Scheduler confirms scheduling filters check resource requests (PodFitsResources) and placement/policy constraints.",
+      "source": {
+        "locator": "Debugging Pods / My pod stays pending",
+        "quote": "If a Pod is stuck in Pending it means that it can not be scheduled onto a node.",
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
+        "snapshot_digest": "sha256:98fe3a3621871ddb2f01ef1ff81a44f7ca6dd0364bbbeffbed637b91c64e2131"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Debugging Pods / My pod stays waiting",
+          "quote": "If a Pod is stuck in the Waiting state, then it has been scheduled to a worker node,",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
+          "snapshot_digest": "sha256:98fe3a3621871ddb2f01ef1ff81a44f7ca6dd0364bbbeffbed637b91c64e2131"
+        }
+      ],
+      "claim_id": "CN13-021",
+      "rationale": "Pod Lifecycle confirms Pending includes time after scheduling while downloading container images or before a primary container starts OK, and directs checking container state and events with kubectl describe pod. Debug Pods confirms a scheduled Pod stuck in Waiting can't run on its node, most commonly from an image pull failure, with details in kubectl describe.",
+      "source": {
+        "locator": "Pod phase",
+        "quote": "PendingThe Pod has been accepted by the Kubernetes cluster, but one or more of the containers has not been set up and made ready to run. This includes time a Pod spends waiting to be scheduled as well as the time spent downloading container images over the network.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+        "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Pod conditions",
+          "quote": "Ready: the Pod is able to serve requests and should be added to the load",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+        }
+      ],
+      "claim_id": "CN13-022",
+      "rationale": "Service confirms a Service targets Pods whose labels match its selector and updates EndpointSlices accordingly. Pod Lifecycle confirms a Pod must be Ready to be added to the load balancing pools of matching Services, and a failed readiness probe removes its IP from those EndpointSlices.",
+      "source": {
+        "locator": "Defining a Service",
+        "quote": "The controller for that Service continuously scans for Pods that",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Production considerations",
+          "quote": "Managed control plane: Let the provider manage the scale and availability",
+          "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/",
+          "snapshot_digest": "sha256:6632636ed39ebf56ba046b6112f6ba414b4625ac5a4fc0c130b2c532e71ff18e"
+        }
+      ],
+      "claim_id": "CN13-023",
+      "rationale": "Learning environment confirms local clusters (e.g., minikube on your local machine with kubectl) provide a safe environment to practice and experiment. Production environment frames production decisions around how much management to take on or hand to providers (such as a managed control plane), control plane availability, and ensuring the cluster can be repaired when something goes wrong.",
+      "source": {
+        "locator": "Setting up local Kubernetes environments",
+        "quote": "Running Kubernetes locally gives you a safe environment to learn and experiment.",
+        "retrieval_uri": "https://kubernetes.io/docs/setup/learning-environment/",
+        "snapshot_digest": "sha256:17c4c444701b0561991ec604d42c2f0494ec7a4530cdeefbec0a0c52c786d760"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Creating a Cluster",
+          "quote": "Creating a Kubernetes cluster is as simple as kind create cluster.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        }
+      ],
+      "claim_id": "CN13-024",
+      "rationale": "Learning environment and kind Quick Start support creating and deleting a local cluster on your machine to learn/experiment with kubectl without affecting production systems, and Learning environment notes production-like clusters are significantly more complex. However, neither candidate source mentions production capacity or production recovery belonging in a separate design.",
+      "source": {
+        "locator": "Setting up local Kubernetes environments",
+        "quote": "Running Kubernetes locally gives you a safe environment to learn and experiment. You can set up and tear down clusters without worrying about costs or affecting production systems.",
+        "retrieval_uri": "https://kubernetes.io/docs/setup/learning-environment/",
+        "snapshot_digest": "sha256:17c4c444701b0561991ec604d42c2f0494ec7a4530cdeefbec0a0c52c786d760"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "What is Azure Kubernetes Service (AKS)?",
+          "quote": "AKS Automatic: A fully managed experience with production-ready defaults. Azure handles node management, scaling, security, monitoring, and upgrades automatically.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/aks/what-is-aks",
+          "snapshot_digest": "sha256:ef92bc9beb5a6d7a4797c69573c8dcf0938f18bcb1d1fac33370cd2a67db7e46"
+        },
+        {
+          "locator": "Amazon EKS: Simplified Kubernetes Management",
+          "quote": "EKS standard: AWS manages the Kubernetes control plane when you create a cluster with EKS.",
+          "retrieval_uri": "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html",
+          "snapshot_digest": "sha256:aec97d33b784c40eab660cbb6ec4c6eb79996413fc2b837513f5491b1702bc3e"
+        },
+        {
+          "locator": "Kubernetes versions and features",
+          "quote": "GKE automatically upgrades the control plane and worker nodes of clusters to new Kubernetes versions so that the clusters receives new features, bug fixes, and security patches.",
+          "retrieval_uri": "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/kubernetes-engine-overview",
+          "snapshot_digest": "sha256:b9220fb069b259448669e2b999ff6330c4317ab6edfaa906790417f54db97fba"
+        }
+      ],
+      "claim_id": "CN13-025",
+      "rationale": "Production environment docs cover managed control planes, evaluating user access and workloads, upgrades, etcd backups, and availability, while AKS, EKS, and GKE docs confirm providers operate the control plane and that node and upgrade duties depend on service and mode.",
+      "source": {
+        "locator": "Production considerations",
+        "quote": "Managed control plane: Let the provider manage the scale and availability",
+        "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/",
+        "snapshot_digest": "sha256:6632636ed39ebf56ba046b6112f6ba414b4625ac5a4fc0c130b2c532e71ff18e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Limitations > Cluster resilience",
+          "quote": "Regularly back up etcd.",
+          "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/",
+          "snapshot_digest": "sha256:8d9923490c89bed62c153b2eeb7d49cc7051dc1a5ac6d7e86236d97ddd4f47c4"
+        }
+      ],
+      "claim_id": "CN13-026",
+      "rationale": "Production environment docs cover operating your own control plane and worker nodes, planning upgrades, backing up etcd for repair/recovery, and deciding how much management and repair work to own; kubeadm docs reinforce etcd backups and cluster upgrades.",
+      "source": {
+        "locator": "Production control plane",
+        "quote": "backing up the etcd database should be done regularly to ensure that you can",
+        "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/",
+        "snapshot_digest": "sha256:6632636ed39ebf56ba046b6112f6ba414b4625ac5a4fc0c130b2c532e71ff18e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Start your cluster",
+          "quote": "If minikube fails to start, see the drivers page for help setting up a compatible container or virtual-machine manager.",
+          "retrieval_uri": "https://minikube.sigs.k8s.io/docs/start/",
+          "snapshot_digest": "sha256:a681cdd3a55d7d0b2927d16ed044fee0f7ba9ebc1eba932258c293ae5ec2f5b5"
+        }
+      ],
+      "claim_id": "CN13-027",
+      "rationale": "Both linked pages match the URLs and state that kind runs a local Kubernetes cluster using containers as nodes and that minikube runs local Kubernetes using a container or virtual-machine driver/manager.",
+      "source": {
+        "locator": "Building Images",
+        "quote": "kind runs a local Kubernetes cluster by using Docker containers as “nodes”.",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview of AKS",
+          "quote": "The Azure platform manages the AKS control plane, which is responsible for the Kubernetes objects and worker nodes that you deploy to run your applications.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/aks/what-is-aks",
+          "snapshot_digest": "sha256:ef92bc9beb5a6d7a4797c69573c8dcf0938f18bcb1d1fac33370cd2a67db7e46"
+        },
+        {
+          "locator": "How GKE works",
+          "quote": "control plane and system components for you.",
+          "retrieval_uri": "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/kubernetes-engine-overview",
+          "snapshot_digest": "sha256:b9220fb069b259448669e2b999ff6330c4317ab6edfaa906790417f54db97fba"
+        }
+      ],
+      "claim_id": "CN13-028",
+      "rationale": "All three linked provider pages match the URLs and explicitly state that AWS (EKS), Azure (AKS), and Google Cloud (GKE) manage the Kubernetes control plane.",
+      "source": {
+        "locator": "Amazon EKS: Simplified Kubernetes Management",
+        "quote": "EKS standard: AWS manages the Kubernetes control plane when you create a cluster with EKS.",
+        "retrieval_uri": "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html",
+        "snapshot_digest": "sha256:aec97d33b784c40eab660cbb6ec4c6eb79996413fc2b837513f5491b1702bc3e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-029",
+      "rationale": "The linked kubeadm guide (under Bootstrapping clusters with kubeadm) confirms kubeadm bootstraps a cluster that your team installs and operates on its own machines.",
+      "source": {
+        "locator": "Creating a cluster with kubeadm",
+        "quote": "Using kubeadm, you can create a minimum viable Kubernetes cluster that conforms to best practices.",
+        "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/",
+        "snapshot_digest": "sha256:8d9923490c89bed62c153b2eeb7d49cc7051dc1a5ac6d7e86236d97ddd4f47c4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Supported version skew > kubectl",
+          "quote": "kubectl is supported within one minor version (older or newer) of kube-apiserver.",
+          "retrieval_uri": "https://kubernetes.io/releases/version-skew-policy/",
+          "snapshot_digest": "sha256:647a6e2bb8871c695c65ebc873e5c974969374dfc143b44e9db76baab5e7040d"
+        },
+        {
+          "locator": "Install Tools > kubectl",
+          "quote": "kubectl is installable on a variety of Linux platforms, macOS and Windows.",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/",
+          "snapshot_digest": "sha256:9d5d4db7a2301296d73112f676f6d1c9cffb0a5cda79f23f2cc2796ecc2d889b"
+        },
+        {
+          "locator": "kind_node_images",
+          "quote": "\"1.37\": \"kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5\"",
+          "retrieval_uri": "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
+          "snapshot_digest": "sha256:3faee52aba4a0b7c3ba1a546d29a8417a7ca1d24baa04471925b5c8a36139a50"
+        },
+        {
+          "locator": "jobs.lab.env",
+          "quote": "KIND_VERSION: v0.33.0",
+          "retrieval_uri": "git-object://d61de929a53d0148edcb9d6a7e64a2c26e161e0f",
+          "snapshot_digest": "sha256:cbeeef8aa57a6b935a7c55b14a42b28bc6c8f27a787e3ebd86113dad01a7d852"
+        }
+      ],
+      "claim_id": "CN13-030",
+      "rationale": "The kind v0.33.0 release notes and repo pins confirm the v1.37.0 node image used in the exercise; lab-pilot.yml pins kind v0.33.0 and kubectl v1.37.3; version-skew-policy confirms kubectl 1.37 is supported for a 1.37 cluster; and the tools link points to kubectl installation docs.",
+      "source": {
+        "locator": "Breaking Changes",
+        "quote": "The default node image is now kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5.",
+        "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+        "snapshot_digest": "sha256:f66178b93cc60328dc5784ee0db128528841f949f607aadd24e37a6a8f7fa422"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Use Case",
+          "quote": "A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet, ensuring Pods are replaced at a controlled rate.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+        },
+        {
+          "locator": "Service",
+          "quote": "Expose an application running in your cluster behind a single outward-facing endpoint, even when the workload is split across multiple backends.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+        },
+        {
+          "locator": "Create a production-quality Kubernetes cluster",
+          "quote": "A production-quality Kubernetes cluster requires planning and preparation.",
+          "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/",
+          "snapshot_digest": "sha256:6632636ed39ebf56ba046b6112f6ba414b4625ac5a4fc0c130b2c532e71ff18e"
+        },
+        {
+          "locator": "Node controller",
+          "quote": "for all of the Pods on the unreachable node.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+          "snapshot_digest": "sha256:bf96524dd3b7e14c6ffa7be5505f6f413319b6a490e0028584a82076ab16deaf"
+        }
+      ],
+      "claim_id": "CN13-031",
+      "rationale": "Overview, Deployment, Service, and Nodes docs confirm Deployment/ReplicaSet and Service handle Pod replacement after host loss, controlled rollouts, and a single stable endpoint, while production-environment docs support comparing cluster planning/effort with non-cluster serverless options and their usage charges.",
+      "source": {
+        "locator": "Why you need Kubernetes and what it can do",
+        "quote": "It takes care of scaling and failover for",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+        "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Control Plane Components",
+          "quote": "The core component server that exposes the Kubernetes HTTP API.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        },
+        {
+          "locator": "Command line tool (kubectl)",
+          "quote": "using the Kubernetes API.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/",
+          "snapshot_digest": "sha256:1dabd57bf9554d7d05b0c40f493a5d16e951a7de8bfd4251cf32d1e51e614bd5"
+        }
+      ],
+      "claim_id": "CN13-032",
+      "rationale": "Kubeconfig and kubectl docs confirm kubectl uses kubeconfig to select a cluster and API server endpoint, and components docs separate the control plane API server from node components serving Pods/Services, supporting checking the laptop API connection and kubeconfig endpoint.",
+      "source": {
+        "locator": "Organizing Cluster Access Using kubeconfig Files",
+        "quote": "find the information it needs to choose a cluster and communicate with the API server",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+        "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Node controller",
+          "quote": "for all of the Pods on the unreachable node.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+          "snapshot_digest": "sha256:bf96524dd3b7e14c6ffa7be5505f6f413319b6a490e0028584a82076ab16deaf"
+        },
+        {
+          "locator": "Bare Pods",
+          "quote": "terminated for any reason, such as in the case of node failure or disruptive node maintenance,",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        },
+        {
+          "locator": "Concepts",
+          "quote": "lifecycle controller evicts the Pods from the node.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+          "snapshot_digest": "sha256:6544e5b5fc162f6089201ff661aa10e2cdbf798cf968b9597e87ec882a96482a"
+        }
+      ],
+      "claim_id": "CN13-033",
+      "rationale": "Nodes and taint-eviction docs confirm Pods on unreachable nodes are evicted; ReplicaSet docs confirm controllers create replacement Pods; and kube-scheduler docs confirm scheduling is a separate step watching unassigned Pods and leaving them unscheduled without feasible node capacity.",
+      "source": {
+        "locator": "kube-scheduler",
+        "quote": "remains unscheduled until the scheduler is able to place it.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Container probes > Readiness probe",
+          "quote": "Readiness probes determine when a container is ready to accept traffic.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+        },
+        {
+          "locator": "Synopsis",
+          "quote": "By default 'rollout status' will watch the status of the latest rollout until it's done.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
+          "snapshot_digest": "sha256:f33145e35b3e564ef839bbf7a1cebacd719244fc198c25bac0248fbe72d50d9d"
+        }
+      ],
+      "claim_id": "CN13-034",
+      "rationale": "Deployment docs state rollouts are monitored via kubectl rollout status, only complete once all replicas are available, and can stall on readiness probe failures; pod-lifecycle docs confirm readiness probes run on running containers to determine readiness.",
+      "source": {
+        "locator": "Progressing Deployment",
+        "quote": "You can monitor the progress for a Deployment by using kubectl rollout status.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Features of Amazon EKS > Security",
+          "quote": "The shared responsibility model is employed as it relates to Security in Amazon EKS.",
+          "retrieval_uri": "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html",
+          "snapshot_digest": "sha256:aec97d33b784c40eab660cbb6ec4c6eb79996413fc2b837513f5491b1702bc3e"
+        },
+        {
+          "locator": "Choose your AKS mode",
+          "quote": "AKS offers two modes for creating and operating clusters.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/aks/what-is-aks",
+          "snapshot_digest": "sha256:ef92bc9beb5a6d7a4797c69573c8dcf0938f18bcb1d1fac33370cd2a67db7e46"
+        },
+        {
+          "locator": "How GKE works",
+          "quote": "Google Cloud also manages your worker nodes.",
+          "retrieval_uri": "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/kubernetes-engine-overview",
+          "snapshot_digest": "sha256:b9220fb069b259448669e2b999ff6330c4317ab6edfaa906790417f54db97fba"
+        }
+      ],
+      "claim_id": "CN13-035",
+      "rationale": "Production environment docs present serverless non-cluster options alongside managed control planes and managed worker nodes while noting teams still evaluate user access and workload resources; EKS, AKS, and GKE docs confirm provider control plane and node duties vary by mode while teams own workloads and access policies.",
+      "source": {
+        "locator": "Production considerations",
+        "quote": "Before building a Kubernetes production environment on your own, consider",
+        "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/",
+        "snapshot_digest": "sha256:6632636ed39ebf56ba046b6112f6ba414b4625ac5a4fc0c130b2c532e71ff18e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Scaling a ReplicaSet",
+          "quote": "A ReplicaSet can be easily scaled up or down by simply updating the .spec.replicas field. The ReplicaSet controller",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        },
+        {
+          "locator": "Scaling a Deployment",
+          "quote": "You can scale a Deployment by using the following command:",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+        }
+      ],
+      "claim_id": "CN13-036",
+      "rationale": "ReplicaSet and Deployment docs confirm scaling desired replicas changes the number of Pods (while ReplicaSet delegates local container restarts to kubelet), and pod-lifecycle docs confirm kubelet restarts per restartPolicy make replacement containers inside the same existing Pod.",
+      "source": {
+        "locator": "Pod-level container restart policy",
+        "quote": "policy, that only applies to restarts that make replacement containers inside the",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+        "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Introduction",
+          "quote": "This guide shows how you can use contexts to manage Docker daemons from a single client.",
+          "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+          "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+        },
+        {
+          "locator": "Creating a Cluster",
+          "quote": "kind can auto-detect the docker, podman, or nerdctl installed and choose the available one.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "Docker Hub tag metadata JSON",
+          "quote": "\"name\":\"1.30.8\"",
+          "retrieval_uri": "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8/",
+          "snapshot_digest": "sha256:5a43396c3b55a9c7ff4cf2c3fe529439eaf3d1e672c2147e9e6497b034bf5c38"
+        }
+      ],
+      "claim_id": "CN13-037",
+      "rationale": "The linked module-1.1-first-cluster slug (prerequisites/kubernetes-basics/module-1.1-first-cluster) contains the exact heading Set up the tools for your platform covering Docker and kind installation (while pinning kubectl v1.35.0 there, which explains deferring to this page tool snapshot for kubectl v1.37.x). Docker contexts confirm a client may target local or remote daemons, kind uses Docker and kubectl, and Docker Hub hosts the nginx:1.30.8 image pulled in the lab.",
+      "source": {
+        "locator": "Section 4: Bootstrapping and Verifying the First Cluster",
+        "quote": "### Set up the tools for your platform",
+        "retrieval_uri": "git-object://dbf771c5541bdfb60876db314ad1d7ba6e525ba5",
+        "snapshot_digest": "sha256:99351c962d8e6e8f5f99a98ffe56f601b61bda95f75c0bf3920c6685a49ffbb2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Interacting With Your Cluster",
+          "quote": "You can use the --kubeconfig flag when creating the cluster, then only that file is loaded.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "Merging kubeconfig files",
+          "quote": "If the --kubeconfig flag is set, use only the specified file. Do not merge.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+          "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+        },
+        {
+          "locator": "Command line tool (kubectl)",
+          "quote": "You can specify other kubeconfig",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/",
+          "snapshot_digest": "sha256:1dabd57bf9554d7d05b0c40f493a5d16e951a7de8bfd4251cf32d1e51e614bd5"
+        }
+      ],
+      "claim_id": "CN13-038",
+      "rationale": "Both kind createcluster.go and kind Quick Start confirm --kubeconfig writes and loads a dedicated kubeconfig file for the new cluster, and Kubernetes kubeconfig and kubectl docs confirm kubectl --kubeconfig (wrapped by labctl) uses only that specified file.",
+      "source": {
+        "locator": "NewCommand --kubeconfig flag",
+        "quote": "sets kubeconfig path instead of $KUBECONFIG or $HOME/.kube/config",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+        "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-039",
+      "rationale": "The docker system info reference documents docker info as an alias, documents --format accepting a Go text/template, and shows ID as a top-level field in both default output and --format {{json .}} output, supporting docker info --format '{{.ID}}'.",
+      "source": {
+        "locator": "Options (--format)",
+        "quote": "'TEMPLATE': Print output using the given Go template.",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+        "snapshot_digest": "sha256:b3cae10af5745f317b29aefa255ee332b26a41f62c51cb45b5d66a5db04c291f"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "BUGS",
+          "quote": "in the shell by running LC_ALL=C tr instead of plain tr.",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/tr.1.html",
+          "snapshot_digest": "sha256:26bcc681aeda7f48c0d2f94f646ad8eb7eece5312a8b0dbfc3c1789ac2708933"
+        },
+        {
+          "locator": "NewCommand --name flag",
+          "quote": "cluster name, overrides KIND_CLUSTER_NAME, config (default kind)",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+          "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+        }
+      ],
+      "claim_id": "CN13-040",
+      "rationale": "mktemp(1) confirms -d creates a temporary directory from a template with at least 3 consecutive Xs in the last component and prints its name. tr(1) confirms LC_ALL=C tr is safe in GNU systems and supports quoted [:upper:] and [:lower:] pairs for case conversion. createcluster.go confirms kind accepts custom --name and --kubeconfig values.",
+      "source": {
+        "locator": "DESCRIPTION",
+        "quote": "TEMPLATE must contain at least 3 consecutive 'X's in last",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
+        "snapshot_digest": "sha256:74186433c4e851311ded2cc0f8b14acab913d1c9ba1a2ef9a436548a9c073266"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-041",
+      "rationale": "The Docker Hub v2 API record for library/nginx tag 1.30.8 (active OCI image index) reports the exact digest sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9.",
+      "source": {
+        "locator": "Docker Hub library/nginx tag 1.30.8 JSON",
+        "quote": "\"digest\":\"sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9\"",
+        "retrieval_uri": "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8/",
+        "snapshot_digest": "sha256:5a43396c3b55a9c7ff4cf2c3fe529439eaf3d1e672c2147e9e6497b034bf5c38"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Creating a Cluster",
+          "quote": "use the environment variable KIND_EXPERIMENTAL_PROVIDER=docker, KIND_EXPERIMENTAL_PROVIDER=podman or KIND_EXPERIMENTAL_PROVIDER=nerdctl to",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "Breaking Changes",
+          "quote": "The default node image is now kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5.",
+          "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+          "snapshot_digest": "sha256:f66178b93cc60328dc5784ee0db128528841f949f607aadd24e37a6a8f7fa422"
+        },
+        {
+          "locator": "Merging kubeconfig files",
+          "quote": "If the --kubeconfig flag is set, use only the specified file. Do not merge.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+          "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+        }
+      ],
+      "claim_id": "CN13-042",
+      "rationale": "kind Quick Start confirms KIND_EXPERIMENTAL_PROVIDER=docker, createcluster.go confirms kind create cluster flags --name, --kubeconfig, --wait (with a duration unit such as 180s), and --image, kind v0.33.0 release notes confirm the exact kindest/node:v1.37.0@sha256 digest, and kubeconfig docs confirm kubectl --kubeconfig uses only that file.",
+      "source": {
+        "locator": "NewCommand --wait flag",
+        "quote": "The length of time to wait for control plane node to be ready (default 0s). Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h).",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+        "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "NewCmdVersion",
+          "quote": "Short:   i18n.T(\"Print the client and server version information\"),",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
+          "snapshot_digest": "sha256:a7450deda9163122e0b09d187fffdde6d974615bad41744b1dc40caf85b18c81"
+        }
+      ],
+      "claim_id": "CN13-043",
+      "rationale": "With labctl wrapping kubectl --kubeconfig, both the kubectl version reference (which lists --kubeconfig as an inherited option) and v1.37.0 version.go confirm kubectl version prints client and server version information.",
+      "source": {
+        "locator": "Synopsis",
+        "quote": "Print the client and server version information for the current context.",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+        "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Synopsis",
+          "quote": "Print the client and server version information for the current context.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+          "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365"
+        },
+        {
+          "locator": "Merging kubeconfig files",
+          "quote": "If there is no server location, fail.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+          "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+        }
+      ],
+      "claim_id": "CN13-044",
+      "rationale": "In version.go, Options.Run prints Client Version unconditionally, prints Server Version only when versionInfo.ServerVersion is non-nil, and returns serverErr to cmdutil.CheckErr when contacting the server fails. Combined with kubectl_version and kubeconfig server-resolution rules, a missing server version with a connection error indicates a cluster or kubeconfig problem to check before continuing.",
+      "source": {
+        "locator": "Options.Run",
+        "quote": "versionInfo.ServerVersion, serverErr = o.discoveryClient.ServerVersion()",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
+        "snapshot_digest": "sha256:a7450deda9163122e0b09d187fffdde6d974615bad41744b1dc40caf85b18c81"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Parent Options Inherited",
+          "quote": "-n, --namespace string",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+        }
+      ],
+      "claim_id": "CN13-045",
+      "rationale": "The Namespaces concept page states that namespaces isolate groups of resources, provide a scope for names, and include the kube-system initial namespace; the kubectl get reference confirms -n, --namespace sets the namespace scope for the request.",
+      "source": {
+        "locator": "Namespaces",
+        "quote": "In Kubernetes, namespaces provide a mechanism for isolating groups of resources within a single cluster.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+        "snapshot_digest": "sha256:4f028c814be632106c64f016c78dc957c22404299875bfa0a95a8bcb66f9ad7c"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Manual Node administration",
+          "quote": "You can create and modify Node objects using",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+          "snapshot_digest": "sha256:bf96524dd3b7e14c6ffa7be5505f6f413319b6a490e0028584a82076ab16deaf"
+        }
+      ],
+      "claim_id": "CN13-046",
+      "rationale": "kubectl get prints a table of specified Kubernetes API resources using --kubeconfig (via labctl), and the Nodes documentation defines Node as a Kubernetes API resource with name and Ready condition inspected via kubectl.",
+      "source": {
+        "locator": "Synopsis",
+        "quote": "Prints a table of the most important information about the specified resources.",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Initial namespaces (kube-system)",
+          "quote": "The namespace for objects created by the Kubernetes system.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+          "snapshot_digest": "sha256:4f028c814be632106c64f016c78dc957c22404299875bfa0a95a8bcb66f9ad7c"
+        }
+      ],
+      "claim_id": "CN13-047",
+      "rationale": "kubectl get explicitly documents kubectl get pods, inherited -n, --namespace, and --kubeconfig (via labctl), and the Namespaces documentation confirms kube-system is the initial namespace for Kubernetes system objects and shows kubectl get pods with --namespace.",
+      "source": {
+        "locator": "Examples",
+        "quote": "kubectl get pods",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Synopsis",
+          "quote": "Display one or many resources.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+        }
+      ],
+      "claim_id": "CN13-048",
+      "rationale": "The Namespaces documentation explicitly demonstrates listing cluster namespaces with kubectl get (showing default and kube-system), and kubectl get documents displaying resources in table form with --kubeconfig (via labctl) and plural resource types.",
+      "source": {
+        "locator": "Viewing namespaces",
+        "quote": "You can list the current namespaces in a cluster using:",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+        "snapshot_digest": "sha256:4f028c814be632106c64f016c78dc957c22404299875bfa0a95a8bcb66f9ad7c"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-049",
+      "rationale": "The namespaces doc confirms default and kube-system appear in the namespace list and the nodes doc mentions a Ready condition in Node .status, but no candidate source states that kubectl get pods -n kube-system lists a system Pod whose name includes kube-apiserver (components only describes kube-apiserver as a control plane component and kind quick-start does not mention kube-apiserver Pods) or that kubectl get nodes outputs a Ready status column.",
+      "source": {
+        "locator": "Control Plane Components",
+        "quote": "kube-apiserverThe core component server that exposes the Kubernetes HTTP API.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Control Plane Components",
+          "quote": "kube-apiserverThe core component server that exposes the Kubernetes HTTP API.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        },
+        {
+          "locator": "Command line tool (kubectl)",
+          "quote": "Kubernetes provides a command line tool for communicating with a Kubernetes cluster's",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/",
+          "snapshot_digest": "sha256:1dabd57bf9554d7d05b0c40f493a5d16e951a7de8bfd4251cf32d1e51e614bd5"
+        },
+        {
+          "locator": "Initial namespaces",
+          "quote": "kube-systemThe namespace for objects created by the Kubernetes system.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+          "snapshot_digest": "sha256:4f028c814be632106c64f016c78dc957c22404299875bfa0a95a8bcb66f9ad7c"
+        }
+      ],
+      "claim_id": "CN13-050",
+      "rationale": "kind runs a local cluster using Docker containers as nodes with the default cluster's single control-plane node shown as kind-control-plane/, components identifies kube-apiserver as the control-plane component exposing the Kubernetes HTTP API, kubectl communicates with the control plane using the Kubernetes API to serve the get requests, and namespaces defines kube-system as the namespace for objects created by the Kubernetes system.",
+      "source": {
+        "locator": "Building Images",
+        "quote": "kind runs a local Kubernetes cluster by using Docker containers as “nodes”.",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-051",
+      "rationale": "kubectl run documents syntax 'kubectl run NAME --image=image' to create and run a particular image in a pod and accepts '--restart=Never' (legal values Always, OnFailure, Never); labctl is defined earlier on the page as a kubectl wrapper.",
+      "source": {
+        "locator": "Options > --restart",
+        "quote": "The restart policy for this Pod. Legal values [Always, OnFailure, Never].",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/",
+        "snapshot_digest": "sha256:553679ea15a0763bb1f7680b85644ac9ea19f2d1c0814311cd9fe68188a151f5"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-052",
+      "rationale": "kubectl wait documents waiting on a pod/<name> resource with '--for=condition=Ready' (defaulting to true) and '--timeout' duration (e.g. --timeout=120s) to specify how long to wait before giving up.",
+      "source": {
+        "locator": "Examples",
+        "quote": "kubectl wait --for=condition=Ready pod/busybox1",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/",
+        "snapshot_digest": "sha256:0cdd1317021eb031e5f41fe8f72f860d8386f46bfae271fd90785a6b5ab0745a"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-053",
+      "rationale": "kubectl describe documents the 'kubectl describe TYPE NAME_PREFIX' syntax (checking for an exact match on TYPE and NAME_PREFIX first) to display details and events for a specified resource such as a pod.",
+      "source": {
+        "locator": "Synopsis",
+        "quote": "kubectl describe (-f FILENAME | TYPE [NAME_PREFIX | -l label] | TYPE/NAME)",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/",
+        "snapshot_digest": "sha256:c4458d4d84a04c5ece0a9e934fd782720d7601b876815f3e1fc36b5656dd1811"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-054",
+      "rationale": "Pod Lifecycle and Debug Pods confirm that kubectl describe pod shows container state (e.g., Running or Waiting), but none of this claim's candidate sources (kubectl_describe, debug-pods, pod-lifecycle) document a 'Node' field in kubectl describe pod output showing placement.",
+      "source": {
+        "locator": "Container states",
+        "quote": "kubectl describe pod <name-of-pod>. The output shows the state for each container",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+        "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "My pod stays pending",
+          "quote": "There should be messages from the scheduler about why it can not schedule your pod.",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
+          "snapshot_digest": "sha256:98fe3a3621871ddb2f01ef1ff81a44f7ca6dd0364bbbeffbed637b91c64e2131"
+        }
+      ],
+      "claim_id": "CN13-055",
+      "rationale": "describe.go prints 'Node:' with pod.Spec.NodeName (or '<none>' when unassigned) and prints the 'Events:' table via DescribeEvents; Debug Pods confirms that when a Pod cannot be scheduled onto a node, kubectl describe includes scheduler messages explaining why.",
+      "source": {
+        "locator": "describePod",
+        "quote": "w.Write(LEVEL_0, \"Node:\\t%s\\n\", pod.Spec.NodeName+\"/\"+pod.Status.HostIP)",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go",
+        "snapshot_digest": "sha256:80d15a0450c3cc84c807eeb09247bdc07ee2b431002275b796cf89cd3ae8e30b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "My pod stays waiting",
+          "quote": "If a Pod is stuck in the Waiting state, then it has been scheduled to a worker node,",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
+          "snapshot_digest": "sha256:98fe3a3621871ddb2f01ef1ff81a44f7ca6dd0364bbbeffbed637b91c64e2131"
+        },
+        {
+          "locator": "Container states > Waiting",
+          "quote": "a Reason field to summarize why the container is in that state.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+        }
+      ],
+      "claim_id": "CN13-056",
+      "rationale": "describe.go prints container 'State:' as 'Running' or 'Waiting' (with 'Reason:' when waiting) plus 'Events:'; Pod Lifecycle confirms Waiting shows a Reason and covers startup operations like pulling images on the assigned node; Debug Pods confirms a Waiting Pod is already scheduled to a node and image pull failure is the most common cause.",
+      "source": {
+        "locator": "describeContainerState",
+        "quote": "describeStatus(\"State\", status.State, w)",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go",
+        "snapshot_digest": "sha256:80d15a0450c3cc84c807eeb09247bdc07ee2b431002275b796cf89cd3ae8e30b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-057",
+      "rationale": "kubectl delete documents 'kubectl delete TYPE NAME' (e.g. 'kubectl delete pod foo') and the '--timeout duration' flag specifying how long to wait before giving up on a delete.",
+      "source": {
+        "locator": "Options > --timeout",
+        "quote": "The length of time to wait before giving up on a delete, zero means determine a timeout from the size of the object",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
+        "snapshot_digest": "sha256:5c2fb9bf2e5b7516c93910c288d86d8fed2feee1e341e3d091e17215e4d09ece"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-058",
+      "rationale": "kubectl get explicitly documents 'kubectl get pods' to list all pods in the current namespace in table output format.",
+      "source": {
+        "locator": "Examples",
+        "quote": "kubectl get pods",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Synopsis",
+          "quote": "Create and run a particular image in a pod.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/",
+          "snapshot_digest": "sha256:553679ea15a0763bb1f7680b85644ac9ea19f2d1c0814311cd9fe68188a151f5"
+        },
+        {
+          "locator": "Synopsis",
+          "quote": "Prints a table of the most important information about the specified resources.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+        },
+        {
+          "locator": "ReplicaSet",
+          "quote": "A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        }
+      ],
+      "claim_id": "CN13-059",
+      "rationale": "kubectl run creates a standalone Pod with no ReplicaSet; kubectl delete defaults to --wait=true so the Pod is gone before returning and disappears from the kubectl get pods table, and ReplicaSet confirms a ReplicaSet is what declares and maintains replica Pods.",
+      "source": {
+        "locator": "Options > --wait",
+        "quote": "If true, wait for resources to be gone before returning. This waits for finalizers.",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
+        "snapshot_digest": "sha256:5c2fb9bf2e5b7516c93910c288d86d8fed2feee1e341e3d091e17215e4d09ece"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Options > --replicas",
+          "quote": "Number of replicas to create. Default is 1.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
+          "snapshot_digest": "sha256:b91a0146c8a0862cdfdcb19c918a1273dd3f5baddd79ab0110ec05e3e40ffa0b"
+        },
+        {
+          "locator": "Options > -l, --selector",
+          "quote": "Selector (label query) to filter on, supports '=', '==', '!=', 'in', 'notin'.(e.g. -l key1=value1,key2=value2,key3 in (value3)).",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+        }
+      ],
+      "claim_id": "CN13-060",
+      "rationale": "create_deployment.go sets labels := map[string]string{\"app\": o.Name} on the Deployment's Pod template (giving Pods created by 'create deployment web' the label app=web), kubectl create deployment supports '--replicas=1' and '--image', and kubectl get documents '-l' as a label selector filtering resources matching key=value.",
+      "source": {
+        "locator": "createDeployment",
+        "quote": "labels := map[string]string{\"app\": o.Name}",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_deployment.go",
+        "snapshot_digest": "sha256:82311fe3d197352e8ae72511d11090331d69a89daa822b6d30c00593cd71a915"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-061",
+      "rationale": "The kubectl create deployment reference documents creating a named Deployment with --image and --replicas (int32, default 1) and inherits --kubeconfig (used by labctl).",
+      "source": {
+        "locator": "Examples",
+        "quote": "kubectl create deployment my-dep --image=nginx --replicas=3",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
+        "snapshot_digest": "sha256:b91a0146c8a0862cdfdcb19c918a1273dd3f5baddd79ab0110ec05e3e40ffa0b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-062",
+      "rationale": "The kubectl rollout status reference documents TYPE/NAME syntax (example: deployment/nginx), --timeout with duration units such as 120s, default watch behavior, and inherited --kubeconfig.",
+      "source": {
+        "locator": "Synopsis and Options",
+        "quote": "kubectl rollout status (TYPE NAME | TYPE/NAME) [flags]",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
+        "snapshot_digest": "sha256:f33145e35b3e564ef839bbf7a1cebacd719244fc198c25bac0248fbe72d50d9d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "createDeployment",
+          "quote": "labels := map[string]string{\"app\": o.Name}",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_deployment.go",
+          "snapshot_digest": "sha256:82311fe3d197352e8ae72511d11090331d69a89daa822b6d30c00593cd71a915"
+        }
+      ],
+      "claim_id": "CN13-063",
+      "rationale": "kubectl get supports pods, -l label selector (app=web), -o name output, and inherited --kubeconfig; create_deployment.go confirms kubectl create deployment web applies label app=web to the Pod template.",
+      "source": {
+        "locator": "Options",
+        "quote": "Output format. One of: (json, yaml, kyaml, name,",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-064",
+      "rationale": "kubectl_delete supports --kubeconfig and --timeout=120s, but in page context $FIRST_POD comes from `get pods -o name` (`resource/name`, e.g. `pod/<name>`). The sole candidate source documents only separate `TYPE [(NAME | -l label | --all)]` arguments and never documents accepting a single `TYPE/NAME` argument.",
+      "source": {
+        "locator": "Synopsis",
+        "quote": "kubectl delete ([-f FILENAME] | [-k DIRECTORY] | TYPE [(NAME | -l label | --all)])",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
+        "snapshot_digest": "sha256:5c2fb9bf2e5b7516c93910c288d86d8fed2feee1e341e3d091e17215e4d09ece"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "RunWaitContext",
+          "quote": "if containsCondition(o.ForCondition, \"create\") {",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/wait/wait.go",
+          "snapshot_digest": "sha256:278a643094fa2ebbb450787b365a4e70e9122493c11f1f5e63dd26fb08513a66"
+        }
+      ],
+      "claim_id": "CN13-065",
+      "rationale": "kubectl wait documents pod with -l app=web, --timeout=120s, inherited --kubeconfig, and multiple --for flags with --for=create waited first; wait.go confirms RunWaitContext polls ResourceFinder until a matching resource exists before evaluating condition=Ready.",
+      "source": {
+        "locator": "Options (--for)",
+        "quote": "Multiple conditions are supported and AND'ed to each other in a sequential order. If --for=create is passed, it is always waited first.",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/",
+        "snapshot_digest": "sha256:0cdd1317021eb031e5f41fe8f72f860d8386f46bfae271fd90785a6b5ab0745a"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "createDeployment",
+          "quote": "labels := map[string]string{\"app\": o.Name}",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_deployment.go",
+          "snapshot_digest": "sha256:82311fe3d197352e8ae72511d11090331d69a89daa822b6d30c00593cd71a915"
+        }
+      ],
+      "claim_id": "CN13-066",
+      "rationale": "kubectl get documents listing pods filtered by -l app=web with -o name output and inherited --kubeconfig; create_deployment.go confirms pods created by deployment web carry label app=web.",
+      "source": {
+        "locator": "Options (-l, --selector)",
+        "quote": "Selector (label query) to filter on, supports '=', '==', '!=', 'in', 'notin'.",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Recreate Deployment (Note)",
+          "quote": "If you manually delete a Pod, the lifecycle is controlled by the ReplicaSet and the",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+        }
+      ],
+      "claim_id": "CN13-067",
+      "rationale": "Deployment and ReplicaSet docs confirm the Deployment keeps its desired replica count (1) and its ReplicaSet immediately creates a replacement Pod upon deletion (even while the old Pod is terminating), using generateName with the ReplicaSet prefix to produce a distinct Pod name.",
+      "source": {
+        "locator": "Bare Pods",
+        "quote": "a ReplicaSet replaces Pods that are deleted or",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+        "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Show output",
+          "quote": "ID: c20f7230-59a2-4824-a2f4-fda71c982ee6",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+          "snapshot_digest": "sha256:b3cae10af5745f317b29aefa255ee332b26a41f62c51cb45b5d66a5db04c291f"
+        },
+        {
+          "locator": "OPTIONS",
+          "quote": "ignore nonexistent files and arguments, never prompt",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/rm.1.html",
+          "snapshot_digest": "sha256:fc0f22eb32b0921e8c9535d38e98835a9cceeff37112b144e5cb7f9879b864d4"
+        }
+      ],
+      "claim_id": "CN13-068",
+      "rationale": "deletecluster.go documents idempotent kind delete cluster with --name and --kubeconfig (safe to retry after resolving errors), docker system info exposes daemon ID via --format, tr lowercases the derived name, and rm -f/rmdir remove local kubeconfig files and the temp directory.",
+      "source": {
+        "locator": "NewCommand",
+        "quote": "This is an idempotent operation, meaning it may be called multiple times without",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+        "snapshot_digest": "sha256:f4fc4a61f80cda72eecde7afca32ebc30fd50fa9788788fd74734b9c894e91d2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Creating a Cluster",
+          "quote": "use the environment variable KIND_EXPERIMENTAL_PROVIDER=docker",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "Options",
+          "quote": "'TEMPLATE': Print output using the given Go template.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+          "snapshot_digest": "sha256:b3cae10af5745f317b29aefa255ee332b26a41f62c51cb45b5d66a5db04c291f"
+        },
+        {
+          "locator": "BUGS",
+          "quote": "in the shell by running LC_ALL=C tr instead of plain tr.",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/tr.1.html",
+          "snapshot_digest": "sha256:26bcc681aeda7f48c0d2f94f646ad8eb7eece5312a8b0dbfc3c1789ac2708933"
+        },
+        {
+          "locator": "OPTIONS",
+          "quote": "ignore nonexistent files and arguments, never prompt",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/rm.1.html",
+          "snapshot_digest": "sha256:fc0f22eb32b0921e8c9535d38e98835a9cceeff37112b144e5cb7f9879b864d4"
+        },
+        {
+          "locator": "DESCRIPTION",
+          "quote": "Remove the DIRECTORY(ies), if they are empty.",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/rmdir.1.html",
+          "snapshot_digest": "sha256:783dcb8d2ecf13e1f33dccd3bb2c96eef79f82d3b749e5f7cc49e396ce7d1114"
+        }
+      ],
+      "claim_id": "CN13-069",
+      "rationale": "Each external command in lab_cleanup is supported: docker info --format '{{.ID}}' reads daemon ID, LC_ALL=C tr '[:upper:]' '[:lower:]' lowercases the suffix safely, KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster supports --name and --kubeconfig, rm -f -- ignores missing files, and rmdir removes the empty directory.",
+      "source": {
+        "locator": "NewCommand flags",
+        "quote": "\"sets kubeconfig path instead of $KUBECONFIG or $HOME/.kube/config\"",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+        "snapshot_digest": "sha256:f4fc4a61f80cda72eecde7afca32ebc30fd50fa9788788fd74734b9c894e91d2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-070",
+      "rationale": "The kind Quick Start documents both KIND_EXPERIMENTAL_PROVIDER=docker to select the Docker runtime and `kind get clusters` to list created clusters.",
+      "source": {
+        "locator": "Interacting With Your Cluster",
+        "quote": "kind get clusters",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "kube-scheduler",
+          "quote": "individual and collective resource requirements, hardware / software /",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "CN13-071",
+      "rationale": "Debug Pods confirms checking kubectl describe events for scheduler messages on Pending/unscheduled Pods and verifying the image name and describe details on Waiting/image-pull failures; kube-scheduler confirms unmet resource requests and placement constraints prevent scheduling.",
+      "source": {
+        "locator": "My pod stays pending",
+        "quote": "There should be messages from the scheduler about why it can not schedule your pod.",
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
+        "snapshot_digest": "sha256:98fe3a3621871ddb2f01ef1ff81a44f7ca6dd0364bbbeffbed637b91c64e2131"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "DNS for Services and Pods",
+          "quote": "Services with consistent DNS names instead of IP addresses.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+          "snapshot_digest": "sha256:aea35416e8fde4b5a11d3181e8160064baa28d3b4e3673a82d7b1f80050894f9"
+        },
+        {
+          "locator": "createDeployment",
+          "quote": "labels := map[string]string{\"app\": o.Name}",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_deployment.go",
+          "snapshot_digest": "sha256:82311fe3d197352e8ae72511d11090331d69a89daa822b6d30c00593cd71a915"
+        },
+        {
+          "locator": "How a ReplicaSet works",
+          "quote": "When a ReplicaSet needs to create new Pods, it uses its Pod",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        }
+      ],
+      "claim_id": "CN13-072",
+      "rationale": "create_deployment.go sets label app=web on the Deployment's Pod template, ReplicaSet uses that template for replacements, Service selects matching Pods dynamically without client changes, and DNS lets clients contact the Service by name instead of Pod IP.",
+      "source": {
+        "locator": "Services in Kubernetes",
+        "quote": "While the actual Pods that compose the backend set may change, the",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Synopsis",
+          "quote": "Print a detailed description of the selected resources, including related resources such as events or controllers.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/",
+          "snapshot_digest": "sha256:c4458d4d84a04c5ece0a9e934fd782720d7601b876815f3e1fc36b5656dd1811"
+        },
+        {
+          "locator": "Pod lifetime > Pods and fault recovery",
+          "quote": "even have same name (as in .metadata.name) that the old Pod had, but the replacement",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+        }
+      ],
+      "claim_id": "CN13-073",
+      "rationale": "Only partially supported. The cited sources support why a bare Pod stays absent while a Deployment/ReplicaSet replaces a deleted Pod (replicaset), using a Service and DNS for a stable name (service, dns-pod-service), and deleting/checking a kind cluster (kind quick-start). However, none of the candidate sources identifies which kubectl output proves API access (components only states kube-apiserver exposes the HTTP API), documents the Node: field in kubectl describe pod output for Pod placement (kubectl_describe lists only command syntax and flags, and pod-lifecycle notes container states/events and PodScheduled), or establishes that a Deployment replacement Pod has a different name from the deleted Pod (replicaset shows generateName in an example without stating replacements get new names, while pod-lifecycle states a replacement Pod can even have the same .metadata.name with a different UID).",
+      "source": {
+        "locator": "Alternatives to ReplicaSet > Bare Pods",
+        "quote": "Unlike the case where a user directly created Pods, a ReplicaSet replaces Pods that are deleted or",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+        "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+      },
+      "verdict": "UNSUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-074",
+      "rationale": "The linked URL matches the retained official Kubernetes Documentation Concepts > Overview page, which explicitly identifies itself as an overview of Kubernetes.",
+      "source": {
+        "locator": "Overview",
+        "quote": "This page is an overview of Kubernetes.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/",
+        "snapshot_digest": "sha256:0b632147a2ee90b6031a23c27b6cdb7e944d40eda8efd399b32657a5ef0e159d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-075",
+      "rationale": "The linked URL matches the retained official Kubernetes Documentation Kubernetes Components page covering control plane, node, and addon components.",
+      "source": {
+        "locator": "Kubernetes Components",
+        "quote": "An overview of the key components that make up a Kubernetes cluster.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Pod Lifecycle",
+          "quote": "This page describes the lifecycle of a Pod.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+        }
+      ],
+      "claim_id": "CN13-076",
+      "rationale": "Both linked URLs match the retained official Kubernetes Documentation pages titled Pods and Pod Lifecycle.",
+      "source": {
+        "locator": "Pods",
+        "quote": "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+        "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "ReplicaSet",
+          "quote": "A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        }
+      ],
+      "claim_id": "CN13-077",
+      "rationale": "Both linked URLs match the retained official Kubernetes Documentation pages for Deployments and ReplicaSet.",
+      "source": {
+        "locator": "Deployments",
+        "quote": "A Deployment manages a set of Pods to run an application workload, usually one that doesn't maintain state.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "DNS for Services and Pods",
+          "quote": "Your workload can discover Services within your cluster using DNS; this page explains how that works.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+          "snapshot_digest": "sha256:aea35416e8fde4b5a11d3181e8160064baa28d3b4e3673a82d7b1f80050894f9"
+        }
+      ],
+      "claim_id": "CN13-078",
+      "rationale": "Both linked URLs match the retained official Kubernetes Documentation pages for Service and DNS for Services and Pods.",
+      "source": {
+        "locator": "Service",
+        "quote": "Expose an application running in your cluster behind a single outward-facing endpoint, even when the workload is split across multiple backends.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-079",
+      "rationale": "The linked URL matches the retained official Kubernetes Documentation Getting started > Production environment page on setting up production-quality Kubernetes clusters.",
+      "source": {
+        "locator": "Production environment",
+        "quote": "Create a production-quality Kubernetes cluster",
+        "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/",
+        "snapshot_digest": "sha256:6632636ed39ebf56ba046b6112f6ba414b4625ac5a4fc0c130b2c532e71ff18e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN13-080",
+      "rationale": "The target committed file src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md has the exact title \"Module 1.4: The Cloud Native Ecosystem\", slug prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem matching the relative link ../module-1.4-cloud-native-ecosystem/, and sidebar.order 5 following Module 1.3 (order 4).",
+      "source": {
+        "locator": "Frontmatter (lines 3-6)",
+        "quote": "title: \"Module 1.4: The Cloud Native Ecosystem\"\nslug: prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem\nsidebar:\n  order: 5",
+        "retrieval_uri": "git-object://d55dfee27c3c78e1a8815243201874e20075be56",
+        "snapshot_digest": "sha256:30b1de3259883fc72090735aa32be4020cb9bebb5e8460b535337b1567a0940e"
+      },
+      "verdict": "SUPPORTED"
+    }
+  ]
+}
