@@ -1,24 +1,24 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
-  CKA_MODULE_5_1_PACK,
-  CKA_MODULE_5_1_UNITS,
-  PARENT_LAB_URL,
-} from '../src/data/daily/cka-module-5.1';
-import {
-  DAILY_INDEX,
   DAILY_PACKS,
+  DAILY_WITHDRAWN,
+  dailyIndexEntry,
   findDailyPackByModulePath,
   serializeForScript,
 } from '../src/data/daily/packs';
+import { DAILY_WITHDRAWN_PACKS } from '../src/data/daily/withdrawn';
 import { hasLegacyInlineDailyBanner } from '../src/components/daily-banner';
 import {
   DAILY_FEATURE_NAME,
   DAILY_MAX_UNIT_WORDS,
   countUnitWords,
   type DailyPack,
+  type DailyUnit,
+  type DailyWithdrawnPack,
 } from '../src/data/daily/types';
 import {
   DAILY_STORAGE_KEY,
@@ -48,7 +48,70 @@ import {
 } from '../src/scripts/daily-hub';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const validUnitIds = new Set(CKA_MODULE_5_1_UNITS.map((u) => u.id));
+
+// The state, player and hub tests own their data: in-test packs shaped like real ones, so they keep
+// testing the player and the hub whichever packs are registered. The player pack keeps the ten unit
+// ids, the two-check unit and the 4-minute/2-minute timings the assertions below rely on.
+const FIXTURE_LAB_URL = 'https://killercoda.com/kubedojo/scenario/fixture-lab';
+
+function fixtureUnit(id: string, number: number, checkIds: readonly string[] = [`${id}-q1`]): DailyUnit {
+  return {
+    id,
+    number,
+    title: `Fixture unit ${number}`,
+    estimatedMinutes: 4,
+    reviewMinutes: 2,
+    idea: `Fixture idea for unit ${number}.`,
+    workedExample: { title: 'Fixture example', language: 'text', code: 'fixture', takeaway: 'Fixture takeaway.' },
+    checks: checkIds.map((checkId) => ({
+      id: checkId,
+      prompt: `Fixture question ${checkId}?`,
+      options: [
+        { id: 'a', label: 'Wrong answer A', correct: false, explanation: 'Fixture explanation of a wrong answer.' },
+        { id: 'b', label: 'Right answer B', correct: true, explanation: 'Fixture explanation of the right answer.' },
+        { id: 'c', label: 'Wrong answer C', correct: false, explanation: 'Fixture explanation of another wrong answer.' },
+      ],
+    })),
+    parentAnchor: `fixture-section-${number}`,
+    parentSectionTitle: `Fixture section ${number}`,
+    labId: 'fixture-lab',
+    labUrl: FIXTURE_LAB_URL,
+    sources: [{ title: 'Fixture source', url: 'https://kubernetes.io/docs/' }],
+  };
+}
+
+function fixturePack(id: string, parentModulePath: string, unitIds: readonly string[], twoChecks: Record<string, readonly string[]> = {}): DailyPack {
+  return {
+    id,
+    title: `Fixture pack ${id}`,
+    subtitle: 'In-test pack',
+    parentModulePath,
+    parentModuleTitle: `Fixture module ${id}`,
+    labId: 'fixture-lab',
+    labUrl: FIXTURE_LAB_URL,
+    units: unitIds.map((unitId, index) => fixtureUnit(unitId, index + 1, twoChecks[unitId])),
+  };
+}
+
+const FIXTURE_PACK = fixturePack(
+  'fixture-player-pack',
+  '/k8s/fixture/module-9.1-fixture/',
+  [
+    'observe-before-mutating',
+    'isolate-by-layer',
+    'follow-pod-lifecycle',
+    'describe-before-logs',
+    'previous-and-multicontainer-logs',
+    'exit-codes-and-oom',
+    'running-is-not-ready',
+    'service-endpoints-before-dns',
+    'storage-bind-vs-mount',
+    'repair-small-validate-path',
+  ],
+  { 'service-endpoints-before-dns': ['svc-q1', 'svc-q2'] },
+);
+const FIXTURE_UNITS = FIXTURE_PACK.units;
+const validUnitIds = new Set(FIXTURE_UNITS.map((u) => u.id));
 
 function memoryStorage(initial: string | null = null, opts: { failRead?: boolean; failWrite?: boolean } = {}) {
   let raw = initial;
@@ -96,7 +159,7 @@ describe('calendar date helpers', () => {
 describe('Daily Dojo state transitions (AC-02)', () => {
   it('does not record an incorrect first session as a completion or start a streak', () => {
     const state = createEmptyState();
-    const unitId = CKA_MODULE_5_1_UNITS[0].id;
+    const unitId = FIXTURE_UNITS[0].id;
     expect(applyUnitSession(state, unitId, 'missed', '2026-12-03', validUnitIds)).toEqual({
       ok: true,
       state,
@@ -104,7 +167,7 @@ describe('Daily Dojo state transitions (AC-02)', () => {
   });
 
   it('schedules tomorrow on first completion, advances on correct reviews, and resets to tomorrow on miss', () => {
-    const unitId = CKA_MODULE_5_1_UNITS[0].id;
+    const unitId = FIXTURE_UNITS[0].id;
     let state = createEmptyState();
 
     // First completion on day 1 -> interval index 0 (+1 day)
@@ -169,8 +232,8 @@ describe('Daily Dojo state transitions (AC-02)', () => {
   });
 
   it('tracks a gentle streak across same-day, consecutive-day, multi-day gap, and backward clock', () => {
-    const u1 = CKA_MODULE_5_1_UNITS[0].id;
-    const u2 = CKA_MODULE_5_1_UNITS[1].id;
+    const u1 = FIXTURE_UNITS[0].id;
+    const u2 = FIXTURE_UNITS[1].id;
     let state = createEmptyState();
 
     // Day 1
@@ -207,40 +270,40 @@ describe('Daily Dojo state transitions (AC-02)', () => {
   });
 
   it('offers the review-or-new choice when a due review plus next new unit exceeds 5 minutes', () => {
-    const u1 = CKA_MODULE_5_1_UNITS[0].id;
+    const u1 = FIXTURE_UNITS[0].id;
     const base = createEmptyState();
     const afterDay1 = applyUnitSession(base, u1, 'correct', '2026-11-28', validUnitIds);
     if (!afterDay1.ok) throw new Error('expected ok');
 
     // Same day: no due review yet -> mode is 'new'
-    const sameDay = getDailyRecommendation(CKA_MODULE_5_1_UNITS, afterDay1.state, '2026-11-28', SESSION_BUDGET_MINUTES);
+    const sameDay = getDailyRecommendation(FIXTURE_UNITS, afterDay1.state, '2026-11-28', SESSION_BUDGET_MINUTES);
     expect(sameDay.mode).toBe('new');
     expect(sameDay.dueUnits).toHaveLength(0);
-    expect(sameDay.nextNewUnit?.id).toBe(CKA_MODULE_5_1_UNITS[1].id);
+    expect(sameDay.nextNewUnit?.id).toBe(FIXTURE_UNITS[1].id);
 
     // Next day: Unit 1 is due (2 min) + Unit 2 is new (4 min) = 6 min > 5 min -> mode is 'choice'
-    const nextDay = getDailyRecommendation(CKA_MODULE_5_1_UNITS, afterDay1.state, '2026-11-29', SESSION_BUDGET_MINUTES);
+    const nextDay = getDailyRecommendation(FIXTURE_UNITS, afterDay1.state, '2026-11-29', SESSION_BUDGET_MINUTES);
     expect(nextDay.mode).toBe('choice');
     expect(nextDay.dueUnits.map((u) => u.id)).toEqual([u1]);
-    expect(nextDay.nextNewUnit?.id).toBe(CKA_MODULE_5_1_UNITS[1].id);
+    expect(nextDay.nextNewUnit?.id).toBe(FIXTURE_UNITS[1].id);
     expect(nextDay.combinedMinutes).toBe(6);
 
     // With a higher budget (6 min), both fit -> mode is 'both'
-    const wider = getDailyRecommendation(CKA_MODULE_5_1_UNITS, afterDay1.state, '2026-11-29', 6);
+    const wider = getDailyRecommendation(FIXTURE_UNITS, afterDay1.state, '2026-11-29', 6);
     expect(wider.mode).toBe('both');
 
     // All 10 completed on day 1 -> caught-up on day 1, review-only on day 2
     let allDone = createEmptyState();
-    for (const unit of CKA_MODULE_5_1_UNITS) {
+    for (const unit of FIXTURE_UNITS) {
       const r = applyUnitSession(allDone, unit.id, 'correct', '2026-11-28', validUnitIds);
       if (!r.ok) throw new Error('expected ok');
       allDone = r.state;
     }
-    const caughtUp = getDailyRecommendation(CKA_MODULE_5_1_UNITS, allDone, '2026-11-28');
+    const caughtUp = getDailyRecommendation(FIXTURE_UNITS, allDone, '2026-11-28');
     expect(caughtUp.mode).toBe('caught-up');
     expect(caughtUp.nextScheduledDate).toBe('2026-11-29');
 
-    const reviewOnly = getDailyRecommendation(CKA_MODULE_5_1_UNITS, allDone, '2026-11-29');
+    const reviewOnly = getDailyRecommendation(FIXTURE_UNITS, allDone, '2026-11-29');
     expect(reviewOnly.mode).toBe('review');
     expect(reviewOnly.dueUnits).toHaveLength(10);
     expect(reviewOnly.nextNewUnit).toBeNull();
@@ -256,7 +319,7 @@ describe('Daily Dojo state transitions (AC-02)', () => {
 
     const recordOnCorrupt = recordUnitSession(
       corrupt.storage,
-      CKA_MODULE_5_1_UNITS[0].id,
+      FIXTURE_UNITS[0].id,
       'correct',
       '2026-11-28',
       validUnitIds,
@@ -280,7 +343,7 @@ describe('Daily Dojo state transitions (AC-02)', () => {
 
     const failWrite = memoryStorage(null, { failWrite: true });
     expect(
-      recordUnitSession(failWrite.storage, CKA_MODULE_5_1_UNITS[0].id, 'correct', '2026-11-28', validUnitIds),
+      recordUnitSession(failWrite.storage, FIXTURE_UNITS[0].id, 'correct', '2026-11-28', validUnitIds),
     ).toMatchObject({ ok: false, reason: 'write' });
 
     const clean = memoryStorage(null);
@@ -289,7 +352,7 @@ describe('Daily Dojo state transitions (AC-02)', () => {
       reason: 'unknown-unit',
     });
     expect(
-      recordUnitSession(clean.storage, CKA_MODULE_5_1_UNITS[0].id, 'correct', '2026-02-30', validUnitIds),
+      recordUnitSession(clean.storage, FIXTURE_UNITS[0].id, 'correct', '2026-02-30', validUnitIds),
     ).toMatchObject({ ok: false, reason: 'invalid-date' });
     expect(clean.writes).toHaveLength(0);
 
@@ -308,7 +371,8 @@ function headingSlug(title: string): string {
     .replace(/ /g, '-');
 }
 
-// One allowlist: each official host maps to its documentation path prefixes.
+// One allowlist: each official host maps to its documentation path prefixes. Rebuilt packs add the
+// exact recorded source paths of their accepted claims (pack-spec S4), never a wider prefix.
 // Every other host or path (blogs, dated coredns.io/YYYY/... posts, community/contributing pages) fails closed.
 const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   'kubernetes.io': ['/docs/'],
@@ -325,25 +389,140 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
   'rfc-editor.org': ['/rfc/rfc1034.txt', '/rfc/rfc3986.txt', '/rfc/rfc9110.txt'],
   'curl.se': ['/docs/manpage.html', '/libcurl/c/libcurl-errors.html'],
   'nginx.org': ['/en/docs/beginners_guide.html'],
-  'developer.mozilla.org': ['/en-US/docs/Web/WebDriver/Reference/Classic/Commands/NewSession'],
+  'developer.mozilla.org': [
+    '/en-US/docs/Web/WebDriver/Reference/Classic/Commands/NewSession',
+    '/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line',
+  ],
   'www.gnu.org': [
     '/software/bash/manual/',
     '/software/coreutils/manual/html_node/cat-invocation.html',
     '/software/coreutils/manual/html_node/pwd-invocation.html',
+    '/software/coreutils/manual/html_node/Setting-Permissions.html',
+    '/software/coreutils/manual/html_node/df-invocation.html',
+    '/software/coreutils/manual/html_node/mv-invocation.html',
   ],
   'man7.org': ['/linux/man-pages/'],
   'manpages.debian.org': [
     '/bookworm/nano/nano.1.en.html',
     '/bookworm/nano/nanorc.5.en.html',
     '/bookworm/bind9-dnsutils/nslookup.1.en.html',
+    '/stable/bash/bash.1.en.html',
+    '/trixie/hostname/hostname.1.en.html',
   ],
-  'learn.microsoft.com': ['/en-us/powershell/'],
+  'learn.microsoft.com': [
+    '/en-us/powershell/',
+    '/en-us/azure/virtual-machines/overview',
+    '/en-us/windows/terminal/',
+    '/en-us/windows/terminal/faq',
+    '/en-us/windows/win32/memory/working-set',
+  ],
   'docs.aws.amazon.com': [
     '/AmazonS3/latest/userguide/Welcome.html',
     '/AWSEC2/latest/UserGuide/concepts.html',
     '/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html',
     '/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html',
     '/whitepapers/latest/aws-overview/types-of-cloud-computing.html',
+    '/AWSEC2/latest/UserGuide/EC2_GetStarted.html',
+    '/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html',
+    '/AmazonRDS/latest/UserGuide/Welcome.html',
+  ],
+  'attic.apache.org': [
+    '/projects/mesos.html',
+  ],
+  'aws.amazon.com': [
+    '/compliance/shared-responsibility-model/',
+  ],
+  'csrc.nist.gov': [
+    '/glossary/term/volatile_memory',
+    '/pubs/sp/800/145/final',
+  ],
+  'docs.docker.com': [
+    '/build/building/multi-platform/',
+    '/compose/',
+    '/compose/how-tos/production/',
+    '/engine/containers/resource_constraints/',
+    '/engine/containers/start-containers-automatically/',
+    '/engine/network/port-publishing/',
+    '/engine/storage/drivers/',
+    '/engine/storage/volumes/',
+    '/engine/swarm/',
+    '/learn/content/what-is-a-container/',
+    '/reference/cli/docker/container/create/',
+    '/reference/cli/docker/image/pull/',
+    '/reference/compose-file/volumes/',
+  ],
+  'docs.github.com': [
+    '/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository',
+    '/en/repositories/working-with-files/managing-large-files/about-large-files-on-github',
+  ],
+  'docs.kernel.org': [
+    '/admin-guide/cgroup-v2.html',
+    '/admin-guide/mm/concepts.html',
+  ],
+  'grafana.com': [
+    '/docs/learning-paths/explore-time-series/read-time/',
+  ],
+  'hub.docker.com': [
+    '/_/nginx',
+  ],
+  'man.openbsd.org': [
+    '/ssh',
+    '/ssh-keygen',
+    '/ssh_config.5',
+    '/sshd',
+  ],
+  'manpages.ubuntu.com': [
+    '/manpages/stonking/man1/fish-doc.1.html',
+  ],
+  'mesos.apache.org': [
+    '/documentation/architecture/',
+  ],
+  'physics.nist.gov': [
+    '/cuu/Units/binary.html',
+  ],
+  'raw.githubusercontent.com': [
+    '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc',
+    '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc',
+    '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc',
+    '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-status.adoc',
+    '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc',
+    '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/glossary-content.adoc',
+    '/mdn/content/main/files/en-us/learn_web_development/getting_started/environment_setup/command_line/index.md',
+    '/vim/vim/master/runtime/doc/intro.txt',
+  ],
+  'support.apple.com': [
+    '/en-tm/guide/terminal/apd5265185d-f365-44cb-8b09-71a064a42125/mac',
+    '/guide/activity-monitor/view-memory-usage-actmntr1004/mac',
+    '/guide/mac-help/delete-files-and-folders-on-mac-mchlp1093/mac',
+  ],
+  'support.microsoft.com': [
+    '/en-au/accessibility/windows/use-a-screen-reader-to-navigate-windows-support-tools',
+    '/en-gb/visio/create-a-basic-flowchart-in-visio',
+    '/en-us/office/collab-files/what-is-autosave',
+    '/en-us/windows/tips-to-improve-pc-performance-in-windows-b3b3ef5b-5953-fb6a-2528-4bbed82fba96',
+  ],
+  'v1-35.docs.kubernetes.io': [
+    '/docs/concepts/containers/cri/',
+    '/docs/concepts/overview/components/',
+    '/docs/setup/production-environment/container-runtimes/',
+  ],
+  'www.iana.org': [
+    '/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml',
+  ],
+  'www.rfc-editor.org': [
+    '/rfc/rfc1034',
+    '/rfc/rfc1918',
+    '/rfc/rfc3022',
+    '/rfc/rfc3986.txt',
+    '/rfc/rfc4251',
+    '/rfc/rfc4252',
+    '/rfc/rfc6335',
+    '/rfc/rfc791.html',
+    '/rfc/rfc792.html',
+    '/rfc/rfc9110.html',
+    '/rfc/rfc9110.txt',
+    '/rfc/rfc9293',
+    '/rfc/rfc9499.html',
   ],
 };
 
@@ -378,8 +557,6 @@ function bannerCountDrift(counts: readonly number[], packUnits: number): string 
 describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, AC-04)', () => {
   it('every registered pack defines valid units within 450 words each with official docs and real parent anchors', () => {
     expect(DAILY_PACKS.length).toBeGreaterThanOrEqual(1);
-    expect(DAILY_PACKS.map((p) => p.id)).toContain(CKA_MODULE_5_1_PACK.id);
-    expect(CKA_MODULE_5_1_UNITS).toHaveLength(10);
     const seenPackIds = new Set<string>();
     // Unit ids key saved progress, so they must be unique across all packs, not just within one.
     const seenIds = new Set<string>();
@@ -418,8 +595,10 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
         expect(unit.checks.length).toBeGreaterThanOrEqual(1);
         expect(unit.checks.length).toBeLessThanOrEqual(2);
         for (const check of unit.checks) {
-          expect(check.options.some((o) => o.correct)).toBe(true);
-          expect(check.options.some((o) => !o.correct)).toBe(true);
+          // pack-spec Q2: three options (a fourth only for a fourth named misconception), one correct.
+          expect(check.options.length, `${check.id} options`).toBeGreaterThanOrEqual(3);
+          expect(check.options.length, `${check.id} options`).toBeLessThanOrEqual(4);
+          expect(check.options.filter((o) => o.correct), `${check.id} correct options`).toHaveLength(1);
           for (const opt of check.options) {
             expect(opt.explanation.trim().length).toBeGreaterThan(15);
           }
@@ -459,6 +638,55 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
     expect(isOfficialDailyDocUrl('https://kind.sigs.k8s.io/docs/user/quick-start/')).toBe(true);
   });
 
+  it("every registered pack's parent lesson is source-accepted in docs/content-upgrade/page-reviews.json, and the registered and withdrawn id sets are disjoint (defect class: a pack published for a non-green module, or an id both live and withdrawn)", () => {
+    const reviews = JSON.parse(readFileSync(resolve(repoRoot, 'docs/content-upgrade/page-reviews.json'), 'utf8')) as {
+      pages: Array<{
+        path: string;
+        page_digest?: string;
+        disposition?: string;
+        acceptance_refs?: unknown;
+        independent_statuses?: Record<string, string>;
+        source_acceptance?: { page_digest?: string; seed_digest?: string };
+      }>;
+    };
+    const sha256 = (path: string) => `sha256:${createHash('sha256').update(readFileSync(path)).digest('hex')}`;
+    const REQUIRED_LAYERS = ['page_presence', 'structural_checks', 'technical_source', 'editorial_review', 'deployed_smoke'];
+    // Accepted, as scripts/quality/content_coverage.py reads the record: retained, a lead acceptance
+    // reference, every independent layer passed, and the source acceptance made against today's page
+    // bytes and today's committed claim seed.
+    function acceptanceGaps(lesson: string): string[] {
+      const record = reviews.pages.find((page) => page.path === lesson);
+      if (!record) return ['no review record'];
+      const gaps: string[] = [];
+      const pageDigest = sha256(resolve(repoRoot, 'src/content/docs', lesson));
+      if (record.disposition !== 'retain') gaps.push(`disposition ${record.disposition}`);
+      if (!Array.isArray(record.acceptance_refs) || record.acceptance_refs.length === 0) gaps.push('no acceptance reference');
+      for (const layer of REQUIRED_LAYERS) {
+        if (record.independent_statuses?.[layer] !== 'pass') gaps.push(`${layer} ${record.independent_statuses?.[layer]}`);
+      }
+      if (!['pass', 'not_applicable'].includes(record.independent_statuses?.lab_execution ?? '')) gaps.push('lab_execution');
+      if (record.page_digest !== pageDigest) gaps.push('page digest is not the current page');
+      if (record.source_acceptance?.page_digest !== pageDigest) gaps.push('source acceptance is not for the current page');
+      const seedPath = resolve(repoRoot, 'docs/citation-seeds', `${lesson.replace(/\.md$/, '').replace(/\//g, '-')}.json`);
+      if (!existsSync(seedPath) || record.source_acceptance?.seed_digest !== sha256(seedPath)) gaps.push('seed is not the accepted seed');
+      return gaps;
+    }
+
+    for (const pack of DAILY_PACKS) {
+      const lesson = `${pack.parentModulePath.replace(/^\/|\/$/g, '')}.md`;
+      expect(acceptanceGaps(lesson), `${pack.id} lesson ${lesson}`).toEqual([]);
+    }
+    // A planted lesson with no acceptance record fails the same check.
+    expect(acceptanceGaps('prerequisites/zero-to-terminal/no-such-lesson.md')).toEqual(['no review record']);
+
+    // Disjoint and complete: each published id either serves practice or is withdrawn, never both.
+    const registered = new Set(DAILY_PACKS.map((pack) => pack.id));
+    const withdrawnIds = DAILY_WITHDRAWN_PACKS.map((record) => record.id);
+    expect(new Set(withdrawnIds).size, 'withdrawn ids are unique').toBe(withdrawnIds.length);
+    expect(withdrawnIds.filter((id) => registered.has(id)), 'ids both registered and withdrawn').toEqual([]);
+    expect(DAILY_WITHDRAWN).toEqual(DAILY_WITHDRAWN_PACKS);
+  });
+
   it('keeps the feature name in one constant and omits all analytics from the standalone layout/route', () => {
     expect(DAILY_FEATURE_NAME).toBe('Daily Dojo');
 
@@ -480,7 +708,6 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
     expect(layoutSrc).not.toMatch(/<script[^>]*count\.js/i);
     expect(layoutSrc).not.toMatch(/data-goatcounter/i);
     expect(pageSrc).not.toMatch(/count\.js|goatcounter/i);
-    expect(pageSrc).not.toMatch(/<script\b|DailyHub|daily-hub/);
   });
 
   it('fails when a Short on time banner unit count drifts from the pack', () => {
@@ -547,14 +774,14 @@ describe('Daily Dojo player DOM workflow', () => {
     }
 
     const root1 = createShell();
-    mountDailyPlayer(root1, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => currentDay });
+    mountDailyPlayer(root1, { pack: FIXTURE_PACK, storage: store.storage, now: () => currentDay });
 
     // Unit 1 is active and exposes parent anchor and lab links
-    expect(root1.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
+    expect(root1.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(FIXTURE_UNITS[0].id);
     expect(root1.querySelector('[data-parent-link]')?.getAttribute('href')).toBe(
-      `${CKA_MODULE_5_1_PACK.parentModulePath}#${CKA_MODULE_5_1_UNITS[0].parentAnchor}`,
+      `${FIXTURE_PACK.parentModulePath}#${FIXTURE_UNITS[0].parentAnchor}`,
     );
-    expect(root1.querySelector('[data-lab-link]')?.getAttribute('href')).toBe(PARENT_LAB_URL);
+    expect(root1.querySelector('[data-lab-link]')?.getAttribute('href')).toBe(FIXTURE_LAB_URL);
 
     // Choosing an answer records nothing; "Check answer" with nothing chosen asks for a choice.
     root1.querySelector<HTMLButtonElement>('[data-check-submit]')!.click();
@@ -588,7 +815,7 @@ describe('Daily Dojo player DOM workflow', () => {
     // Advance clock to tomorrow and remount (simulating reload the next day)
     currentDay = new Date(2026, 10, 29, 10, 0, 0);
     const root2 = createShell();
-    mountDailyPlayer(root2, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => currentDay });
+    mountDailyPlayer(root2, { pack: FIXTURE_PACK, storage: store.storage, now: () => currentDay });
 
     expect(root2.querySelector('[data-stat="completed"] .dd-stat-value')?.textContent).toBe('1 / 10');
     expect(root2.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('1');
@@ -601,10 +828,10 @@ describe('Daily Dojo player DOM workflow', () => {
     expect(reviewDueBtn).not.toBeNull();
 
     learnNewBtn!.click();
-    expect(root2.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[1].id);
+    expect(root2.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(FIXTURE_UNITS[1].id);
 
     reviewDueBtn!.click();
-    expect(root2.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(CKA_MODULE_5_1_UNITS[0].id);
+    expect(root2.querySelector('[data-unit-id]')?.getAttribute('data-unit-id')).toBe(FIXTURE_UNITS[0].id);
 
     // Complete due review of Unit 1 correctly (+3 days -> 2026-12-02), then check a distractor to compare explanations:
     // hint must reflect the saved 2026-12-02 date rather than falsely claiming tomorrow (F2).
@@ -633,7 +860,7 @@ describe('Daily Dojo player DOM workflow', () => {
     const readOnlyStore = memoryStorage(null, { failWrite: true });
     let roDay = new Date(2026, 10, 29, 10, 0, 0);
     const root3 = createShell();
-    mountDailyPlayer(root3, { pack: CKA_MODULE_5_1_PACK, storage: readOnlyStore.storage, now: () => roDay });
+    mountDailyPlayer(root3, { pack: FIXTURE_PACK, storage: readOnlyStore.storage, now: () => roDay });
     answer(root3, true);
     expect(root3.querySelector('.dd-result-text')?.textContent).toContain('this visit only');
     expect(root3.querySelector('.dd-result-text')?.textContent).not.toContain('Saved locally');
@@ -651,7 +878,7 @@ describe('Daily Dojo player DOM workflow', () => {
   });
 
   it("Daily Dojo pack pages share one saved store and keep each pack's progress separate (defect class: cross-pack progress bleed)", () => {
-    const template = CKA_MODULE_5_1_UNITS[0];
+    const template = FIXTURE_UNITS[0];
     const secondPack: DailyPack = {
       id: 'second-pack',
       title: 'Second Pack',
@@ -683,7 +910,7 @@ describe('Daily Dojo player DOM workflow', () => {
     expect(completed(rootB)).toBe('1 / 2');
     expect(Object.keys(JSON.parse(store.raw()!).units)).toEqual(['second-a']);
     const rootA = shell();
-    mountDailyPlayer(rootA, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => day });
+    mountDailyPlayer(rootA, { pack: FIXTURE_PACK, storage: store.storage, now: () => day });
     expect(completed(rootA)).toBe('0 / 10');
     expect(rootA.querySelector('[data-stat="streak"] .dd-stat-value')?.textContent).toBe('1 day');
 
@@ -693,7 +920,7 @@ describe('Daily Dojo player DOM workflow', () => {
     const nextB = shell();
     mountDailyPlayer(nextB, { pack: secondPack, storage: store.storage, now: () => day });
     const nextA = shell();
-    mountDailyPlayer(nextA, { pack: CKA_MODULE_5_1_PACK, storage: store.storage, now: () => day });
+    mountDailyPlayer(nextA, { pack: FIXTURE_PACK, storage: store.storage, now: () => day });
     expect(nextB.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('1');
     expect(nextA.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('0');
     expect(store.writes.length).toBe(writesBefore);
@@ -715,28 +942,92 @@ const PRE_REDESIGN_RECORD = {
   },
 };
 
-describe('Daily Dojo hub (/daily/)', () => {
-  const index: HubIndexEntry[] = JSON.parse(serializeForScript(DAILY_INDEX));
+// Hub fixtures with the legacy pack ids and unit ids the saved record above was written against.
+const HUB_FIXTURE_PACKS: readonly DailyPack[] = [
+  fixturePack('cka-module-1.1', '/k8s/cka/part1-cluster-architecture/module-1.1-control-plane/', [
+    'cka-1-1-component-map',
+    'cka-1-1-request-path',
+    'cka-1-1-health-endpoints',
+    'cka-1-1-etcd-checks',
+    'cka-1-1-scheduler-signals',
+    'cka-1-1-leader-leases',
+    'cka-1-1-static-pods',
+    'cka-1-1-failed-transition',
+  ]),
+  fixturePack('ckad-module-4.1', '/k8s/ckad/part4-environment/module-4.1-configmaps/', [
+    'ckad-4-1-create-sources',
+    'ckad-4-1-object-rules',
+    'ckad-4-1-env-envfrom',
+  ]),
+];
+const HUB_FIXTURE_WITHDRAWN: readonly DailyWithdrawnPack[] = [
+  { id: 'retired-pack', parentModulePath: '/k8s/cka/part9-retired/module-9.9-retired/' },
+  { id: 'unsafe-pack', parentModulePath: '//example.com/' },
+];
 
-  it('sends an old /daily/#<pack-id> link to that pack page and reports unknown or malformed ids (defect class: an old /daily/#<pack> link not reaching its pack)', () => {
+describe('Daily Dojo hub (/daily/)', () => {
+  const index: HubIndexEntry[] = JSON.parse(
+    serializeForScript(HUB_FIXTURE_PACKS.map((pack) => dailyIndexEntry(pack, pack.id.startsWith('ckad') ? 'CKAD' : 'CKA'))),
+  );
+
+  it('sends an old /daily/#<pack-id> link to that pack page or its withdrawn notice and reports unknown or malformed ids (defect class: an old /daily/#<pack> link not reaching its pack or its lesson)', () => {
     const anchors = new Set(['browse', 'today', 'section-k8s-cka-part1-cluster-architecture']);
-    expect(resolveLegacyHash('#cka-module-5.1', index, anchors)).toEqual({ kind: 'pack', id: 'cka-module-5.1', route: '/daily/cka-module-5.1/' });
+    expect(resolveLegacyHash('#cka-module-1.1', index, anchors)).toEqual({ kind: 'pack', id: 'cka-module-1.1', route: '/daily/cka-module-1.1/' });
     expect(resolveLegacyHash('#%63kad-module-4.1', index, anchors)).toEqual({ kind: 'pack', id: 'ckad-module-4.1', route: '/daily/ckad-module-4.1/' });
     expect(resolveLegacyHash('', index, anchors)).toEqual({ kind: 'none' });
     expect(resolveLegacyHash('#browse', index, anchors)).toEqual({ kind: 'anchor' });
     expect(resolveLegacyHash('#section-k8s-cka-part1-cluster-architecture', index, anchors)).toEqual({ kind: 'anchor' });
     expect(resolveLegacyHash('#no-such-pack', index, anchors)).toEqual({ kind: 'unknown', text: 'no-such-pack' });
     expect(resolveLegacyHash('#%E0%A4%A', index, anchors)).toEqual({ kind: 'unknown', text: '%E0%A4%A' });
+    // A withdrawn id gets its lesson notice; a lesson link that is not a plain same-site path is refused.
+    expect(resolveLegacyHash('#retired-pack', index, anchors, HUB_FIXTURE_WITHDRAWN)).toEqual({
+      kind: 'withdrawn',
+      id: 'retired-pack',
+      lessonPath: '/k8s/cka/part9-retired/module-9.9-retired/',
+    });
+    expect(resolveLegacyHash('#unsafe-pack', index, anchors, HUB_FIXTURE_WITHDRAWN)).toEqual({ kind: 'unknown', text: 'unsafe-pack' });
+    expect(resolveLegacyHash('#retired-pack', index, anchors)).toEqual({ kind: 'unknown', text: 'retired-pack' });
+
+    // The live catalogue: every registered id reaches its page and every withdrawn id its lesson (pack-spec G3).
+    const liveIndex: HubIndexEntry[] = JSON.parse(serializeForScript(DAILY_PACKS.map((pack) => dailyIndexEntry(pack, 'live'))));
+    for (const pack of DAILY_PACKS) {
+      expect(resolveLegacyHash(`#${pack.id}`, liveIndex, anchors, DAILY_WITHDRAWN)).toEqual({ kind: 'pack', id: pack.id, route: `/daily/${pack.id}/` });
+    }
+    for (const record of DAILY_WITHDRAWN) {
+      expect(resolveLegacyHash(`#${record.id}`, liveIndex, anchors, DAILY_WITHDRAWN)).toEqual({
+        kind: 'withdrawn',
+        id: record.id,
+        lessonPath: record.parentModulePath,
+      });
+    }
 
     // Every registered pack id resolves to its own page, and the hub navigates there with a replace.
     for (const entry of index) {
       expect(resolveLegacyHash(`#${encodeURIComponent(entry.id)}`, index, anchors)).toMatchObject({ route: `/daily/${entry.id}/` });
     }
     const root = document.createElement('main');
-    root.innerHTML = `<script type="application/json" data-daily-index>${serializeForScript(DAILY_INDEX)}</script>`;
+    root.innerHTML = `<script type="application/json" data-daily-index>${serializeForScript(index)}</script>`;
     const visited: string[] = [];
-    mountDailyHub(root, { hash: '#cka-module-5.1', navigate: (route) => visited.push(route), storage: memoryStorage(null).storage });
-    expect(visited).toEqual(['/daily/cka-module-5.1/']);
+    mountDailyHub(root, { hash: '#cka-module-1.1', navigate: (route) => visited.push(route), storage: memoryStorage(null).storage });
+    expect(visited).toEqual(['/daily/cka-module-1.1/']);
+
+    // On the hub, a withdrawn fragment shows the notice with its lesson link and navigates nowhere.
+    const hub = document.createElement('main');
+    hub.innerHTML = `<script type="application/json" data-daily-index>${serializeForScript(index)}</script><script type="application/json" data-daily-withdrawn>${serializeForScript(HUB_FIXTURE_WITHDRAWN)}</script><div data-hub-notice hidden></div>`;
+    const hubVisits: string[] = [];
+    mountDailyHub(hub, { hash: '#retired-pack', navigate: (route) => hubVisits.push(route), storage: memoryStorage(null).storage });
+    expect(hubVisits).toEqual([]);
+    const notice = hub.querySelector('[data-withdrawn-pack="retired-pack"]');
+    expect(notice?.textContent).toBe('Practice for this lesson is not available yet. Open the full lesson.');
+    expect(notice?.querySelector('a')?.getAttribute('href')).toBe('/k8s/cka/part9-retired/module-9.9-retired/');
+    expect(hub.querySelector<HTMLElement>('[data-hub-notice]')?.hidden).toBe(false);
+
+    // A browser that blocks storage still gets Start here on the first pack (pack-spec H2).
+    const blocked = document.createElement('main');
+    blocked.innerHTML = `<script type="application/json" data-daily-index>${serializeForScript(index)}</script><section data-hub-today><h2>Today</h2></section><div data-hub-notice hidden></div>`;
+    mountDailyHub(blocked, { hash: '', storage: memoryStorage(null, { failRead: true }).storage });
+    expect(blocked.querySelector<HTMLElement>('[data-hub-today]')?.hidden).toBe(false);
+    expect(blocked.querySelector('[data-hub-today] .dd-hub-cta')?.getAttribute('href')).toBe(`/daily/${index[0].id}/`);
   });
 
   it('loads saved progress written before the hub and per-pack pages, without changing it (defect class: saved progress from before the change not loading)', () => {
@@ -759,14 +1050,14 @@ describe('Daily Dojo hub (/daily/)', () => {
 
     // The hub and the pack page both show it, and opening either writes nothing.
     const hub = document.createElement('main');
-    hub.innerHTML = `<script type="application/json" data-daily-index>${serializeForScript(DAILY_INDEX)}</script><section data-hub-today hidden><h2>Today</h2></section><section data-hub-yours hidden><h2>Your packs</h2></section><p data-hub-orphans hidden></p><span data-pack-status="cka-module-1.1"></span>`;
+    hub.innerHTML = `<script type="application/json" data-daily-index>${serializeForScript(index)}</script><section data-hub-today hidden><h2>Today</h2></section><section data-hub-yours hidden><h2>Your packs</h2></section><p data-hub-orphans hidden></p><span data-pack-status="cka-module-1.1"></span>`;
     mountDailyHub(hub, { hash: '', storage: store.storage, now: () => new Date(2026, 11, 4, 9, 0, 0) });
     expect(hub.querySelector('[data-hub-continue]')?.getAttribute('href')).toBe('/daily/cka-module-1.1/');
     expect(hub.querySelector('[data-pack-status="cka-module-1.1"]')?.textContent).toBe('2 of 8 done · 2 due');
     expect(hub.querySelector('[data-your-pack="ckad-module-4.1"]')).not.toBeNull();
     expect(hub.querySelector('[data-hub-orphans]')?.textContent).toBe('1 saved entry is not in the current catalogue; it is kept.');
 
-    const pack = DAILY_PACKS.find((p) => p.id === 'cka-module-1.1')!;
+    const pack = HUB_FIXTURE_PACKS.find((p) => p.id === 'cka-module-1.1')!;
     const page = document.createElement('main');
     page.innerHTML =
       '<div data-daily-stats></div><div data-daily-notice hidden></div><section data-daily-plan></section><nav data-daily-nav></nav><section data-daily-unit></section>';

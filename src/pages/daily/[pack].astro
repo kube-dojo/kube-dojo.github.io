@@ -1,10 +1,38 @@
 ---
-import DailyNotice from './index.astro';
-import { DAILY_PACKS } from '../../data/daily/packs';
+/**
+ * One Daily Dojo route: /daily/<pack-id>/. A registered pack (registry.ts) serves practice; a withdrawn
+ * id (withdrawn.ts) serves a notice linking its lesson, so no published URL returns 404 (pack-spec G2).
+ * packs.ts has already refused an id that is both registered and withdrawn.
+ */
+import DailyNotice from '../../components/daily/DailyNotice.astro';
+import DailyPackView from '../../components/daily/DailyPackView.astro';
+import { loadDailyCurriculum } from '../../components/daily/curriculum';
+import { DAILY_PACKS, DAILY_WITHDRAWN, dailyAnchor, dailyPackSection } from '../../data/daily/packs';
+import type { DailyPack, DailyWithdrawnPack } from '../../data/daily/types';
 
-export function getStaticPaths() {
-  return DAILY_PACKS.map(({ id }) => ({ params: { pack: id } }));
+export async function getStaticPaths() {
+  const curriculum = await loadDailyCurriculum();
+  return [
+    ...DAILY_PACKS.map((pack) => {
+      const section = dailyPackSection(curriculum, pack);
+      return {
+        params: { pack: pack.id },
+        props: { pack, sectionLabel: section.label, sectionAnchor: dailyAnchor('section', section.directory) },
+      };
+    }),
+    ...DAILY_WITHDRAWN.map((withdrawn) => ({ params: { pack: withdrawn.id }, props: { withdrawn } })),
+  ];
 }
+
+type Props =
+  | { pack: DailyPack; sectionLabel: string; sectionAnchor: string; withdrawn?: undefined }
+  | { withdrawn: DailyWithdrawnPack; pack?: undefined };
+
+const props = Astro.props as Props;
 ---
 
-<DailyNotice />
+{props.pack ? (
+  <DailyPackView pack={props.pack} sectionLabel={props.sectionLabel} sectionAnchor={props.sectionAnchor} />
+) : (
+  <DailyNotice lessonPath={props.withdrawn.parentModulePath} />
+)}

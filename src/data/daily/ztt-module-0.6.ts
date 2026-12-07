@@ -1,177 +1,329 @@
+/**
+ * Daily Dojo pack for Zero to Terminal Module 0.6 (Git Basics), written to
+ * docs/daily-dojo/pack-spec.md (#2278, #4143). Unit ids are new: no unit id of the withdrawn pack is reused.
+ * Every idea, example, correct option and explanation rests on SUPPORTED claims of the accepted
+ * ZTT 0.6 claim set; the unit-to-claim map travels with the pack review, not in this file.
+ */
+
 import type { DailyPack, DailyUnit } from './types';
 
 const MODULE_PATH = '/prerequisites/zero-to-terminal/module-0.6-git-basics/';
-const LAB_ID = 'Deployment Handoff Repository';
+const LAB_ID = 'Hands-On Exercise';
 const LAB_URL = `${MODULE_PATH}#hands-on-exercise`;
 
-const GIT_ADD = {
-  title: 'Git documentation: git-add',
-  url: 'https://git-scm.com/docs/git-add',
+const SECTION_MODEL = { anchor: 'how-git-thinks-about-your-files', title: 'How Git Thinks About Your Files' };
+const SECTION_COMMITS = { anchor: 'build-commits-deliberately', title: 'Build Commits Deliberately' };
+const SECTION_REMOTES = {
+  anchor: 'work-with-remotes-without-losing-the-plot',
+  title: 'Work With Remotes Without Losing the Plot',
 };
-const GIT_STATUS = {
-  title: 'Git documentation: git-status',
-  url: 'https://git-scm.com/docs/git-status',
+const SECTION_IGNORE = { anchor: 'ignore-noise-and-protect-secrets', title: 'Ignore Noise and Protect Secrets' };
+
+const GIT_DOC = 'https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation';
+const GIT_ADD = { title: 'Git documentation: git-add', url: `${GIT_DOC}/git-add.adoc` };
+const GIT_STATUS = { title: 'Git documentation: git-status', url: `${GIT_DOC}/git-status.adoc` };
+const GIT_DIFF = { title: 'Git documentation: git-diff', url: `${GIT_DOC}/git-diff.adoc` };
+const GIT_PUSH = { title: 'Git documentation: git-push', url: `${GIT_DOC}/git-push.adoc` };
+const GIT_GLOSSARY_CONTENT = { title: 'Git documentation: glossary', url: `${GIT_DOC}/glossary-content.adoc` };
+const GITIGNORE = { title: 'Git documentation: gitignore', url: `${GIT_DOC}/gitignore.adoc` };
+const PRO_GIT_WHAT_IS_GIT = {
+  title: 'Pro Git: What is Git?',
+  url: 'https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F',
 };
-const GIT_COMMIT = {
-  title: 'Git documentation: git-commit',
-  url: 'https://git-scm.com/docs/git-commit',
+const PRO_GIT_RECORDING = {
+  title: 'Pro Git: Recording Changes to the Repository',
+  url: 'https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository',
 };
-const GIT_DIFF = {
-  title: 'Git documentation: git-diff',
-  url: 'https://git-scm.com/docs/git-diff',
+const GITHUB_SENSITIVE_DATA = {
+  title: 'GitHub Docs: Removing sensitive data from a repository',
+  url: 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository',
 };
-const GITIGNORE = {
-  title: 'Git documentation: gitignore',
-  url: 'https://git-scm.com/docs/gitignore',
-};
-const GIT_RM = {
-  title: 'Git documentation: git-rm',
-  url: 'https://git-scm.com/docs/git-rm',
-};
-const GIT_FETCH = {
-  title: 'Git documentation: git-fetch',
-  url: 'https://git-scm.com/docs/git-fetch',
-};
-const GIT_LOG = {
-  title: 'Git documentation: git-log',
-  url: 'https://git-scm.com/docs/git-log',
-};
-const GIT_PUSH = {
-  title: 'Git documentation: git-push',
-  url: 'https://git-scm.com/docs/git-push',
+const GITHUB_LARGE_FILES = {
+  title: 'GitHub Docs: About large files on GitHub',
+  url: 'https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github',
 };
 
 const units: readonly DailyUnit[] = [
   {
-    id: 'ztt-0-6-stage-one-change',
+    id: 'ztt-0-6-r2-stage-only-the-fix',
     number: 1,
-    title: 'Stage One Change and Leave Another',
+    title: 'Commit the Fix, Keep the Debug Lines',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'The staging area, also called the index, holds the version Git will use in the next commit. git add stages a file\'s current content. If you edit that file again, the later edit stays in the working tree until you stage it too. Because you choose what to stage, you can stage one file and leave another file\'s edits unstaged, then commit only the change you meant to save.',
+      'While chasing a bug you often change more files than the fix needs, such as temporary debug lines. Git lets you choose what goes into the next commit. The working directory is your project folder on disk, where your editor writes. The staging area, also called the index, holds the version Git will use in the next commit. You can stage one file and leave another file’s edits unstaged, and git commit records only what is staged. So you stage the real fix with git add, commit it, and the debug lines stay in your working directory, untouched and out of the commit.',
     workedExample: {
-      title: 'Commit the database fix, keep the debug lines on disk',
-      language: 'text',
-      code: 'Tracked edits, with no changes staged yet\n  db.py   database connection fix\n  api.py  temporary print statements\n\n$ git add db.py\n$ git commit -m "fix: correct database connection"\n\nThe commit holds the db.py fix.\napi.py keeps its print statements as unstaged edits.',
+      title: 'One fix, two files of debug lines',
+      language: 'bash',
+      code:
+        '# db.py holds the fix; auth.py and api.py hold temporary debug lines\n' +
+        'git add db.py\n' +
+        'git commit -m "fix: database connection"\n' +
+        'git status    # auth.py and api.py: changes not staged',
       takeaway:
-        'Only db.py was staged, so only its fix went into the commit. The temporary edits in api.py remain unstaged in the working directory.',
+        'Only db.py was staged, so only the fix went into the commit; the debug edits are still on disk as unstaged changes.',
     },
     checks: [
       {
-        id: 'ztt-0-6-stage-one-change-q1',
-        prompt: 'You stage namespace.yaml, then edit namespace.yaml again before committing. Which version does the next commit record?',
+        id: 'ztt-0-6-r2-stage-only-the-fix-q1',
+        prompt:
+          'You fixed a bug in parser.py and also added debug lines to main.py. Nothing was staged yet. You ran git add parser.py and then git commit. Where are the debug lines now?',
         options: [
-          { id: 'a', label: 'The version you staged, without the later edit.', correct: true, explanation: 'git add staged the content the file had at that moment. The later edit stays in the working tree until you stage it too.' },
-          { id: 'b', label: 'The latest version on disk, including the later edit.', correct: false, explanation: 'The commit uses what the index holds. The later edit is a working-tree change that has not been staged yet.' },
+          {
+            id: 'a',
+            label: 'In the commit, together with the fix in parser.py.',
+            correct: false,
+            explanation:
+              'git commit without other arguments commits only staged changes. Only parser.py was staged, so the commit holds the fix alone.',
+          },
+          {
+            id: 'b',
+            label: 'Still on disk in main.py, outside the commit.',
+            correct: true,
+            explanation:
+              'The staging area holds what the next commit records. With only parser.py staged, the commit holds the fix, and main.py keeps its edits in the working directory.',
+          },
+          {
+            id: 'c',
+            label: 'Gone, since Git discards unstaged edits on commit.',
+            correct: false,
+            explanation:
+              'Committing leaves unstaged edits alone. They stay in the working directory, where you can keep, stage or remove them later.',
+          },
         ],
       },
     ],
-    parentAnchor: 'how-git-thinks-about-your-files',
-    parentSectionTitle: 'How Git Thinks About Your Files',
+    parentAnchor: SECTION_MODEL.anchor,
+    parentSectionTitle: SECTION_MODEL.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [GIT_ADD, GIT_STATUS, GIT_COMMIT],
+    sources: [PRO_GIT_WHAT_IS_GIT, GIT_STATUS, GIT_ADD],
   },
   {
-    id: 'ztt-0-6-diff-before-and-after-staging',
+    id: 'ztt-0-6-r2-read-git-status',
     number: 2,
-    title: 'Read the Diff Before and After Staging',
+    title: 'Staging Takes a Snapshot of the File',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Plain git diff compares your working files with the index, so it shows unstaged changes. Right after you stage a file, its working copy matches the index and plain git diff prints nothing for it. To see the staged change, use git diff --staged. It compares the index with the last commit. The --cached option does the same thing.',
+      'You stage a file, keep editing it, and then wonder which version your next commit will hold. git status reports, for each changed file, which state it is in, and its wording is exact. "Untracked" means the file is not in the index and not ignored. "Changes not staged" means the working file differs from its staged copy. "Changes to be committed" means the staged copy differs from the last commit. git add stages the file’s content as it is at that moment. If you edit the file again afterwards, that later edit stays in the working directory until you stage it too, so one file can appear in two sections at once.',
     workedExample: {
-      title: 'Follow one label through both diffs',
+      title: 'Edit after staging',
       language: 'text',
-      code: 'A tracked namespace.yaml gains two label lines.\n\n$ git diff\n  shows the two added label lines\n\n$ git add namespace.yaml\n$ git diff\n  prints nothing\n\n$ git diff --staged\n  shows the same two added label lines',
+      code:
+        'git add config.yaml      # stages the file as it is now\n' +
+        '(edit config.yaml again)\n' +
+        'git status\n' +
+        '  Changes to be committed:  modified: config.yaml\n' +
+        '  Changes not staged:       modified: config.yaml',
       takeaway:
-        'Staging saved the edited file to the index. The working file now matches it. The staged diff still shows both added lines against the last commit.',
+        'The staged copy holds the first edit and the working file holds the second, so git status lists the same file under both headings.',
     },
     checks: [
       {
-        id: 'ztt-0-6-diff-before-and-after-staging-q1',
-        prompt: 'You staged a change and plain git diff now prints nothing. Which command shows what the next commit will record?',
+        id: 'ztt-0-6-r2-read-git-status-q1',
+        prompt:
+          'You ran git add deploy.yaml, then edited deploy.yaml again. You want the next commit to hold the latest version. What do you run before git commit?',
         options: [
-          { id: 'a', label: 'git diff --staged', correct: true, explanation: 'It compares the index with the last commit, which is exactly the content the next commit will record.' },
-          { id: 'b', label: 'git diff, run again', correct: false, explanation: 'Plain git diff compares working files with the index. They match after staging, so it keeps printing nothing.' },
+          {
+            id: 'a',
+            label: 'Nothing, since git add keeps following the file.',
+            correct: false,
+            explanation:
+              'git add stages the content as it is at that moment; it does not follow later edits. The second edit stays unstaged until you add it again.',
+          },
+          {
+            id: 'b',
+            label: 'git status, which stages the edit it lists.',
+            correct: false,
+            explanation:
+              'git status only reports which state each file is in; it stages nothing. git add is the command that stages content.',
+          },
+          {
+            id: 'c',
+            label: 'git add deploy.yaml again, to stage the new edit.',
+            correct: true,
+            explanation:
+              'git add stages the file as it is at that moment, so the later edit stays in the working directory until you stage it. Running git add again stages the latest content.',
+          },
         ],
       },
     ],
-    parentAnchor: 'build-commits-deliberately',
-    parentSectionTitle: 'Build Commits Deliberately',
+    parentAnchor: SECTION_COMMITS.anchor,
+    parentSectionTitle: SECTION_COMMITS.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [GIT_STATUS, GIT_ADD, PRO_GIT_RECORDING],
+  },
+  {
+    id: 'ztt-0-6-r2-diff-and-staged-diff',
+    number: 3,
+    title: 'An Empty git diff Is Not an Empty Commit',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'Before you commit, you read the exact lines you changed, and there are two diffs for that. Plain git diff compares your working files with the staging area, so it shows the changes you have not staged yet. git diff --staged, which is the same as --cached, compares the staging area with the last commit, so it shows what the next commit will record. After you stage everything, plain git diff prints nothing, because the working files now match the staging area. That does not mean nothing will be committed; the staged diff is where your changes now show.',
+    workedExample: {
+      title: 'Where the change shows before and after staging',
+      language: 'text',
+      code:
+        'edit namespace.yaml     git diff: +  labels:    git diff --staged: (nothing)\n' +
+        'git add namespace.yaml  git diff: (nothing)     git diff --staged: +  labels:',
+      takeaway:
+        'Staging moved the change from one comparison to the other: before git add it was an unstaged change, after it the change is in what the next commit records.',
+    },
+    checks: [
+      {
+        id: 'ztt-0-6-r2-diff-and-staged-diff-q1',
+        prompt:
+          'git diff --staged prints nothing, while git diff shows your edit to service.yaml. If you run git commit now, what does it record from service.yaml?',
+        options: [
+          {
+            id: 'a',
+            label: 'Nothing yet: the edit is still unstaged.',
+            correct: true,
+            explanation:
+              'git diff --staged compares the staging area with the last commit, and it shows nothing, so nothing is staged. The edit that git diff shows is unstaged, and git commit records only staged changes.',
+          },
+          {
+            id: 'b',
+            label: 'The edit, since git diff lists what will be committed.',
+            correct: false,
+            explanation:
+              'Plain git diff compares the working files with the staging area, so it shows unstaged changes. What the next commit records is what git diff --staged shows.',
+          },
+          {
+            id: 'c',
+            label: 'The edit, since git commit saves edited files.',
+            correct: false,
+            explanation:
+              'git commit without other arguments commits only staged changes. Stage the edit with git add first.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: SECTION_COMMITS.anchor,
+    parentSectionTitle: SECTION_COMMITS.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
     sources: [GIT_DIFF, GIT_ADD],
   },
   {
-    id: 'ztt-0-6-ignore-rules-and-tracked-files',
-    number: 3,
-    title: 'Predict What Git Ignores',
+    id: 'ztt-0-6-r2-push-rejected',
+    number: 4,
+    title: 'When Your Push Is Rejected',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A .gitignore file holds patterns for untracked files you want Git to ignore. Git normally hides those matching untracked files from status. Matching files that are already tracked stay tracked. To stop tracking one while keeping your local copy, name it in git rm with --cached and commit the removal. Earlier commits still contain the file.',
+      'A teammate tells you they pushed to main while you were working on your own commit. A remote is another repository you push to and fetch from. origin/main is a local record of the remote branch as of your last fetch, not a live view of the server. When a teammate has pushed commits you do not have, a normal push refuses to replace the shared branch, so it is rejected. Forcing the push could remove your teammate’s commit from that branch. The safe order is: fetch, which updates origin/main without changing your branch, compare both histories, and only then choose how to combine them and push again.',
     workedExample: {
-      title: 'Predict which new files status will list',
-      language: 'text',
-      code: '.gitignore contains:\n  *.tfstate\n  secret-keys.yaml\n\nNew untracked files:\n  main.tfstate\n  secret-keys.yaml\n  secret-keys.txt\n\ngit status lists secret-keys.txt as untracked.',
+      title: 'Refresh origin/main before you compare',
+      language: 'bash',
+      code:
+        '# a teammate pushed to main after your last fetch\n' +
+        'git log --oneline HEAD..origin/main  # the new commits are missing: origin/main is old\n' +
+        'git fetch origin                     # update origin/main\n' +
+        'git log --oneline HEAD..origin/main  # now lists the teammate’s commits',
       takeaway:
-        'main.tfstate matches the wildcard and secret-keys.yaml matches the exact name, so both are ignored. secret-keys.txt matches no rule. The new .gitignore may also appear if it has not been staged or committed.',
+        'Before the fetch, origin/main still showed the remote as it was at your last fetch; after it, you can see the commits your branch lacks before you decide how to integrate them.',
     },
     checks: [
       {
-        id: 'ztt-0-6-ignore-rules-and-tracked-files-q1',
-        prompt: 'settings.env was committed last week. Today you add settings.env to .gitignore. What happens to it?',
+        id: 'ztt-0-6-r2-push-rejected-q1',
+        prompt: 'Your git push is rejected because the remote branch has commits your branch lacks. What do you do first?',
         options: [
-          { id: 'a', label: 'Git keeps tracking it until you run git rm --cached on it and commit the removal.', correct: true, explanation: 'Ignore rules apply to untracked files. A tracked match stays tracked, and the earlier commit still contains the file.' },
-          { id: 'b', label: 'Git stops tracking it and removes it from earlier commits.', correct: false, explanation: 'An ignore rule does not untrack a tracked file, and untracking it later still leaves earlier commits intact.' },
+          {
+            id: 'a',
+            label: 'Force the push, since your local branch is the newest copy.',
+            correct: false,
+            explanation:
+              'Forcing replaces the shared branch and can remove your teammate’s commit from it. The rejection is telling you the remote has work you do not.',
+          },
+          {
+            id: 'b',
+            label: 'Read origin/main, which shows the server as it is right now.',
+            correct: false,
+            explanation:
+              'origin/main records the remote branch as of your last fetch, not a live view. Fetch first so it reflects what was pushed.',
+          },
+          {
+            id: 'c',
+            label: 'Fetch, compare both histories, then choose how to integrate.',
+            correct: true,
+            explanation:
+              'Fetching updates your record of the remote without changing your branch. Comparing both sides shows what each has before you combine them and push again.',
+          },
         ],
       },
     ],
-    parentAnchor: 'ignore-noise-and-protect-secrets',
-    parentSectionTitle: 'Ignore Noise and Protect Secrets',
+    parentAnchor: SECTION_REMOTES.anchor,
+    parentSectionTitle: SECTION_REMOTES.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [GITIGNORE, GIT_RM, GIT_STATUS, GIT_COMMIT],
+    sources: [GIT_GLOSSARY_CONTENT, GIT_PUSH],
   },
   {
-    id: 'ztt-0-6-compare-before-integrating',
-    number: 4,
-    title: 'Compare Both Histories Before You Integrate',
+    id: 'ztt-0-6-r2-ignore-after-commit',
+    number: 5,
+    title: '.gitignore Does Not Undo a Commit',
     estimatedMinutes: 5,
-    reviewMinutes: 1,
+    reviewMinutes: 2,
     idea:
-      'origin/main is a local remote-tracking ref. It records where the remote branch pointed when the ref was last updated. git fetch origin refreshes it without integrating it into your branch. Then git log HEAD..origin/main lists commits on the fetched side that your history lacks, and git log origin/main..HEAD lists your local-only commits. When each side has commits the other lacks, the histories have diverged.',
+      'You add a file to .gitignore, yet git status keeps reporting your edits to it. Projects produce files that do not belong in history, such as logs, build output and local secret files. A .gitignore file at the repository root lists patterns for files Git should ignore, but only while they are untracked: a file that is already tracked stays tracked even if a pattern matches it. To stop tracking a file and keep your local copy, you run git rm --cached on it and commit that removal, and earlier commits still contain the file. If one of those commits held a real credential and was pushed, the fix is to revoke or rotate the credential with its provider, not just to ignore the file.',
     workedExample: {
-      title: 'Find out why a push was rejected',
-      language: 'text',
-      code: '$ git fetch origin\n$ git log --oneline HEAD..origin/main\n7c1d2e3 docs: add rollout note\n$ git log --oneline origin/main..HEAD\n4b5a6f7 chore: raise replica count\n\n(Commit IDs and subjects are illustrative.)',
+      title: 'An ignore rule added too late',
+      language: 'bash',
+      code:
+        '# debug.log was committed last week\n' +
+        '# today you add the line debug.log to .gitignore\n' +
+        'git status                 # debug.log edits still show: it is tracked\n' +
+        'git rm --cached debug.log  # stop tracking, keep the local file\n' +
+        'git commit -m "chore: stop tracking debug.log"',
       takeaway:
-        'Each side has a commit the other lacks, so the histories have diverged. A normal push refuses to replace the shared branch while its tip holds the teammate\'s commit. Inspect both histories and choose how to integrate before retrying.',
+        'The ignore rule did nothing for the tracked file; git rm --cached stopped tracking it from now on, and last week’s commit still holds the old debug.log.',
     },
     checks: [
       {
-        id: 'ztt-0-6-compare-before-integrating-q1',
-        prompt: 'git push reports a non-fast-forward rejection. What should you do first?',
+        id: 'ztt-0-6-r2-ignore-after-commit-q1',
+        prompt:
+          'Last week you committed and pushed a file that holds a real credential. Today you add it to .gitignore, run git rm --cached on it and commit. What else must you do?',
         options: [
-          { id: 'a', label: 'Fetch, compare both histories, then choose how to integrate before retrying.', correct: true, explanation: 'The remote branch may have commits your branch lacks. Fetching and comparing shows them before you decide how to combine the work.' },
-          { id: 'b', label: 'Force the push so the remote matches your branch.', correct: false, explanation: 'Forcing the update can remove a teammate\'s commit from the shared branch.' },
+          {
+            id: 'a',
+            label: 'Nothing; the next commit removes it from history.',
+            correct: false,
+            explanation:
+              'Untracking a file with git rm --cached and committing leaves earlier commits intact, so the credential is still in the history that was pushed.',
+          },
+          {
+            id: 'b',
+            label: 'Revoke or rotate the credential with its provider.',
+            correct: true,
+            explanation:
+              'Earlier commits still contain the file, and they were pushed. Ignoring and untracking change no commit, so the credential itself has to be revoked or rotated with its provider.',
+          },
+          {
+            id: 'c',
+            label: 'Nothing; .gitignore keeps it off the remote now.',
+            correct: false,
+            explanation:
+              'An ignore pattern applies only to untracked files and changes no commit. The pushed commits still hold the credential.',
+          },
         ],
       },
     ],
-    parentAnchor: 'work-with-remotes-without-losing-the-plot',
-    parentSectionTitle: 'Work With Remotes Without Losing the Plot',
+    parentAnchor: SECTION_IGNORE.anchor,
+    parentSectionTitle: SECTION_IGNORE.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [GIT_FETCH, GIT_LOG, GIT_PUSH],
+    sources: [GITIGNORE, PRO_GIT_RECORDING, GITHUB_LARGE_FILES, GITHUB_SENSITIVE_DATA],
   },
 ];
 
 export const ZTT_MODULE_0_6_PACK: DailyPack = {
   id: 'ztt-module-0.6',
   title: 'Git Basics',
-  subtitle: 'Stage one change, read both diffs, ignore untracked noise and compare histories before integrating.',
+  subtitle: 'Read what Git will save, commit one change at a time, and share work without losing anyone’s.',
   parentModulePath: MODULE_PATH,
   parentModuleTitle: 'Module 0.6: Git Basics — Track Your Work',
   labId: LAB_ID,

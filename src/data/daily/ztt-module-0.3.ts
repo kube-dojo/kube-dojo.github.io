@@ -1,169 +1,289 @@
+/**
+ * Daily Dojo pack for Zero to Terminal Module 0.3 (First Terminal Commands), written to
+ * docs/daily-dojo/pack-spec.md (#2278, #4143). Unit ids are new: no unit id of the withdrawn pack is reused.
+ * Every idea, example, correct option and explanation rests on SUPPORTED claims of the accepted
+ * ZTT 0.3 claim set; the unit-to-claim map travels with the pack review, not in this file.
+ */
+
 import type { DailyPack, DailyUnit } from './types';
 
 const MODULE_PATH = '/prerequisites/zero-to-terminal/module-0.3-first-commands/';
 const LAB_ID = 'Build a Restaurant File Structure';
 const LAB_URL = `${MODULE_PATH}#hands-on-exercise-build-a-restaurant-file-structure`;
 
-const POSIX_PWD = {
-  title: 'POSIX pwd utility',
-  url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html',
+const SECTION_NAVIGATE = {
+  anchor: 'navigate-directory-paths-with-pwd-ls-and-cd',
+  title: 'Navigate Directory Paths with `pwd`, `ls`, and `cd`',
 };
-const POSIX_CD = {
-  title: 'POSIX cd utility',
-  url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html',
+const SECTION_CREATE = {
+  anchor: 'create-folders-and-files-with-mkdir-touch-cp-and-mv',
+  title: 'Create Folders and Files with `mkdir`, `touch`, `cp`, and `mv`',
 };
-const POSIX_MKDIR = {
-  title: 'POSIX mkdir utility',
-  url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html',
+const SECTION_DELETE = {
+  anchor: 'delete-and-clean-up-safely-with-rm-and-clear',
+  title: 'Delete and Clean Up Safely with `rm` and `clear`',
 };
-const POSIX_CP = {
-  title: 'POSIX cp utility',
-  url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html',
+const SECTION_PIPES = {
+  anchor: 'combine-commands-with-pipes-and-filters',
+  title: 'Combine Commands with Pipes and Filters',
 };
-const POSIX_MV = {
-  title: 'POSIX mv utility',
-  url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html',
+
+const PWD_SPEC = { title: 'POSIX: pwd', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/pwd.html' };
+const CD_SPEC = { title: 'POSIX: cd', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cd.html' };
+const PATH_RESOLUTION = {
+  title: 'path_resolution(7) manual page',
+  url: 'https://man7.org/linux/man-pages/man7/path_resolution.7.html',
 };
-const POSIX_SHELL = {
-  title: 'POSIX Shell Command Language',
+const MKDIR_SPEC = { title: 'POSIX: mkdir', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html' };
+const TOUCH_SPEC = { title: 'POSIX: touch', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html' };
+const CP_SPEC = { title: 'POSIX: cp', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html' };
+const MV_SPEC = { title: 'POSIX: mv', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html' };
+const MV_GNU = {
+  title: 'GNU coreutils manual: mv invocation',
+  url: 'https://www.gnu.org/software/coreutils/manual/html_node/mv-invocation.html',
+};
+const RM_SPEC = { title: 'POSIX: rm', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html' };
+const MAC_DELETE = {
+  title: 'Apple Support: Delete files and folders on Mac',
+  url: 'https://support.apple.com/guide/mac-help/delete-files-and-folders-on-mac-mchlp1093/mac',
+};
+const SHELL_SPEC = {
+  title: 'POSIX: Shell Command Language',
   url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html',
 };
-const POSIX_DEFINITIONS = {
-  title: 'POSIX Base Definitions: definitions of terms',
-  url: 'https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap03.html',
-};
+const ECHO_SPEC = { title: 'POSIX: echo', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/echo.html' };
+const CAT_SPEC = { title: 'POSIX: cat', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cat.html' };
+const GREP_SPEC = { title: 'POSIX: grep', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html' };
 
 const units: readonly DailyUnit[] = [
   {
-    id: 'ztt-0-3-check-location-first',
+    id: 'ztt-0-3-r2-where-am-i',
     number: 1,
-    title: 'Check Where You Are Before You Act',
+    title: 'A Command Acts Where You Are Standing',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'The pwd command answers "Where am I?" by printing your current working directory. The cd command changes that directory and nothing else: it creates and deletes nothing, but every relative name you type afterwards starts from the new place. The mkdir command is different. It creates a directory and leaves you where you were, so after mkdir my-first-folder your current directory has not changed. Run cd my-first-folder only when you mean to enter it, and run pwd again when you are unsure.',
+      'You run `mkdir projects`, it succeeds, and later the folder is not where you expected. Nothing went wrong with `mkdir`: the shell always has a current working directory, and a relative name such as `projects` or `notes.txt` is resolved from there. `cd` changes that location silently when it succeeds, while `mkdir` creates a folder and `touch` creates an empty file, and neither moves you anywhere. So the habit is a short loop before you create, copy, move or delete anything: `pwd` to print where you are, `ls` to see what is there, and `cd` to move on purpose, then `pwd` again to confirm.',
     workedExample: {
-      title: 'Watch which command changes the location',
+      title: 'The folder that landed in the wrong place',
       language: 'text',
-      code: '$ pwd\n/home/yourname/kubedojo-first-commands\n$ mkdir reports\n$ pwd\n/home/yourname/kubedojo-first-commands\n$ cd reports\n$ pwd\n/home/yourname/kubedojo-first-commands/reports',
+      code:
+        '$ pwd\n' +
+        '/home/yourname/Downloads\n' +
+        '$ mkdir projects\n' +
+        '(the new folder is /home/yourname/Downloads/projects)\n' +
+        '$ cd ~\n' +
+        '$ pwd\n' +
+        '/home/yourname',
       takeaway:
-        'The mkdir step added a directory but left pwd unchanged. Only cd moved you, so only after cd would a relative name such as notes.txt be created inside reports.',
+        'The shell was still in Downloads, so `projects` was created there; `pwd` before `mkdir` would have shown that, and `cd ~` then returns you to a known place.',
     },
     checks: [
       {
-        id: 'ztt-0-3-check-location-first-q1',
-        prompt: 'You run mkdir notes and then touch todo.txt without any cd. Where is todo.txt created?',
+        id: 'ztt-0-3-r2-where-am-i-q1',
+        prompt:
+          '`pwd` prints `/home/yourname/Desktop`. You run `mkdir drafts` and then `touch todo.txt`. Where is `todo.txt`?',
         options: [
-          { id: 'a', label: 'In the directory pwd printed before mkdir.', correct: true, explanation: 'The mkdir command does not move you, so the relative name todo.txt is resolved from the same current directory.' },
-          { id: 'b', label: 'Inside the new notes directory.', correct: false, explanation: 'Creating a directory does not enter it. You would need cd notes first, or the path notes/todo.txt.' },
+          {
+            id: 'a',
+            label: 'In your home directory, the default for new files.',
+            correct: false,
+            explanation:
+              'A relative name is resolved from the current working directory, here Desktop, not from your home directory.',
+          },
+          {
+            id: 'b',
+            label: 'In Desktop, where the shell is still standing.',
+            correct: true,
+            explanation:
+              '`mkdir` only creates the folder; the shell stays in Desktop, so `touch` resolves the relative name `todo.txt` from there, in Desktop.',
+          },
+          {
+            id: 'c',
+            label: 'In Desktop/drafts, the folder you just made.',
+            correct: false,
+            explanation:
+              '`mkdir` does not move you into the new folder. Only `cd` changes your location, so `todo.txt` was created where the shell already stood.',
+          },
         ],
       },
     ],
-    parentAnchor: 'navigate-directory-paths-with-pwd-ls-and-cd',
-    parentSectionTitle: 'Navigate Directory Paths with `pwd`, `ls`, and `cd`',
+    parentAnchor: SECTION_NAVIGATE.anchor,
+    parentSectionTitle: SECTION_NAVIGATE.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [POSIX_PWD, POSIX_CD, POSIX_MKDIR],
+    sources: [PWD_SPEC, CD_SPEC, PATH_RESOLUTION, MKDIR_SPEC, TOUCH_SPEC],
   },
   {
-    id: 'ztt-0-3-copy-or-move',
+    id: 'ztt-0-3-r2-copy-or-move',
     number: 2,
     title: 'Copy Keeps the Original, Move Does Not',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'The cp and mv commands both take a source and then a destination, but only cp leaves the original in place. Use cp when you need a duplicate or a fallback before experimenting. Use mv when there should be one final location. The mv command also renames, because a file\'s name is the last part of its path. Before either command, check the destination: an existing file there may be overwritten.',
+      'You are tidying a project: one file has to appear in a second folder, and another has to move somewhere else. `cp` and `mv` look alike: both take a source and then a destination. The difference is what is left behind. `cp` creates a duplicate and leaves the original in place, so afterwards there are two files. `mv` changes a file’s name or location, so afterwards there is one file, somewhere else or under a new name; renaming is a move too, because a file’s name is part of its path. Pick by the result you want: two files, use `cp`; one file in a new place, use `mv`. With either command, check the destination first, because an existing file there can be overwritten.',
     workedExample: {
-      title: 'Follow one file through three commands',
+      title: 'Two requirements, two commands',
       language: 'text',
-      code: 'cp menu.txt menu-backup.txt\n  -> menu.txt and menu-backup.txt both exist\nmv menu-backup.txt sample-cafe/\n  -> ./menu-backup.txt becomes ./sample-cafe/menu-backup.txt\nmv menu.txt daily-specials.txt\n  -> same directory, new final name',
+      code:
+        'Logo must stay in assets/ and also be in public/   -> cp assets/logo.png public/\n' +
+        'Config must move to settings/, with no copy left   -> mv app.conf settings/',
       takeaway:
-        'After the copy there are two files. Each mv changes a path rather than adding a file: the first changes the directory, the second changes only the final name.',
+        'The logo needs two files, so `cp`; the config needs one file in a new place, so `mv`, which leaves nothing behind.',
     },
     checks: [
       {
-        id: 'ztt-0-3-copy-or-move-q1',
-        prompt: 'Before editing settings.txt, you want a fallback you can return to. Which command fits?',
+        id: 'ztt-0-3-r2-copy-or-move-q1',
+        prompt:
+          'Before a command, only the current folder held `draft.txt`. Afterwards, `ls` lists `draft.txt` here, and `ls backup/` lists `draft.txt` too. Which command ran?',
         options: [
-          { id: 'a', label: 'cp settings.txt settings-backup.txt', correct: true, explanation: 'A copy leaves settings.txt in place and adds a separate file you can return to, provided the destination name was free.' },
-          { id: 'b', label: 'mv settings.txt settings-backup.txt', correct: false, explanation: 'A move renames the only file, so there is no settings.txt left to edit and no second copy to fall back on.' },
+          {
+            id: 'a',
+            label: '`cp draft.txt backup/`',
+            correct: true,
+            explanation:
+              '`cp` creates a duplicate and leaves the original in place, and the source comes before the destination, so there are now two files.',
+          },
+          {
+            id: 'b',
+            label: '`mv draft.txt backup/`',
+            correct: false,
+            explanation:
+              '`mv` changes the file’s location and leaves nothing behind, so `draft.txt` would no longer be in the current folder.',
+          },
+          {
+            id: 'c',
+            label: '`cp backup/ draft.txt`',
+            correct: false,
+            explanation:
+              'Both commands take the source first and the destination second. This line names `backup/` as the thing to copy, the reverse of what happened.',
+          },
         ],
       },
     ],
-    parentAnchor: 'create-folders-and-files-with-mkdir-touch-cp-and-mv',
-    parentSectionTitle: 'Create Folders and Files with `mkdir`, `touch`, `cp`, and `mv`',
+    parentAnchor: SECTION_CREATE.anchor,
+    parentSectionTitle: SECTION_CREATE.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [POSIX_CP, POSIX_MV],
+    sources: [CP_SPEC, MV_SPEC, MV_GNU],
   },
   {
-    id: 'ztt-0-3-names-with-spaces',
+    id: 'ztt-0-3-r2-rm-has-no-trash',
     number: 3,
-    title: 'Keep a Space From Splitting a Name',
-    estimatedMinutes: 3,
-    reviewMinutes: 1,
-    idea:
-      'Spaces are allowed in file names, but the shell uses spaces to separate the words of a command into arguments. An unquoted name with a space therefore reaches the command as more than one argument. Quote the whole name when you need the space, or choose a dashed name, which avoids the quoting problem altogether. The practice workspace, kubedojo-first-commands, is a dashed name of this kind.',
-    workedExample: {
-      title: 'Two ways to make one directory',
-      language: 'bash',
-      code: 'mkdir "my folder"\nmkdir my-folder',
-      takeaway:
-        'In both lines mkdir receives one name. The quotes keep the space inside the argument; the dash avoids needing quotes at all.',
-    },
-    checks: [
-      {
-        id: 'ztt-0-3-names-with-spaces-q1',
-        prompt: 'Which command passes the name "team notes" to mkdir as a single argument?',
-        options: [
-          { id: 'a', label: 'mkdir "team notes"', correct: true, explanation: 'The quotes stop the shell from splitting at the space, so mkdir receives one argument.' },
-          { id: 'b', label: 'mkdir team notes', correct: false, explanation: 'Unquoted, the shell treats the space as a separator, so mkdir receives "team" and "notes" as separate arguments.' },
-        ],
-      },
-    ],
-    parentAnchor: 'common-mistakes',
-    parentSectionTitle: 'Common Mistakes',
-    labId: LAB_ID,
-    labUrl: LAB_URL,
-    sources: [POSIX_SHELL, POSIX_MKDIR],
-  },
-  {
-    id: 'ztt-0-3-relative-path-from-here',
-    number: 4,
-    title: 'Read a Relative Path From Where You Stand',
+    title: '`rm` Has No Trash to Restore From',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A relative path starts where pwd says you are. In the exercise, kitchen and storage are sibling directories inside restaurant. From inside kitchen, the path storage/pantry/ is looked up below kitchen, not beside it, so a command using it fails with a missing-path error such as "No such file or directory". Start the path with .. to reach the parent, or cd .. first; from restaurant you can name paths into both directories.',
+      'On a desktop, deleting a file usually moves it to the Trash, where you can put it back until the Trash is emptied. The terminal’s `rm` is more direct: it removes the file at the path you give, with no Trash and no Undo for ordinary users. If you need the file again, it has to come from a backup, a copy or version control. That is why deleting gets its own routine: run `pwd` to confirm where you are, `ls` to confirm the exact name, and remove only that target. When being wrong would be costly, first move the file into a holding folder and delete it once you are sure.',
     workedExample: {
-      title: 'Diagnose the failed path, then fix it',
+      title: 'Check, then remove',
       language: 'text',
-      code: 'pwd\n  -> .../kubedojo-first-commands/restaurant/kitchen\ntouch storage/pantry/olive-oil.txt\n  -> No such file or directory\ntouch olive-oil.txt\n  -> the file is created in kitchen\nmv olive-oil.txt ../storage/pantry/\n  -> the file moves to restaurant/storage/pantry/',
+      code:
+        '$ pwd\n' +
+        '/home/yourname/kubedojo-first-commands\n' +
+        '$ ls\n' +
+        'daily-specials.txt    my-first-folder    sample-cafe\n' +
+        '$ rm daily-specials.txt',
       takeaway:
-        'The first path failed because it searched below kitchen. Starting with .. climbs to restaurant, where storage exists, so the move reaches the pantry.',
+        'The location and the exact name were confirmed before `rm` ran, because once it runs there is no Trash to bring the file back from.',
     },
     checks: [
       {
-        id: 'ztt-0-3-relative-path-from-here-q1',
-        prompt: 'You are in restaurant/kitchen. Which path names the pantry directory?',
+        id: 'ztt-0-3-r2-rm-has-no-trash-q1',
+        prompt:
+          'You ran `rm report.txt` in the wrong folder and removed a file you still needed. Where can you get it back from?',
         options: [
-          { id: 'a', label: '../storage/pantry/', correct: true, explanation: 'The leading .. reaches restaurant, the shared parent, and storage/pantry/ continues from there.' },
-          { id: 'b', label: 'storage/pantry/', correct: false, explanation: 'This relative path is looked up inside kitchen, which has no storage directory, so it fails.' },
+          {
+            id: 'a',
+            label: 'From the desktop Trash, where `rm` puts removed files.',
+            correct: false,
+            explanation:
+              'Ordinary `rm` does not send files to the desktop Trash. The Trash is a safety net of the graphical file manager, not of `rm`.',
+          },
+          {
+            id: 'b',
+            label: 'From a backup, a copy or version control, if one exists.',
+            correct: true,
+            explanation:
+              '`rm` removes the file name immediately and has no recovery workflow of its own, so a backup, copy or version-control record is the way back.',
+          },
+          {
+            id: 'c',
+            label: 'By pressing Undo in the terminal straight after `rm`.',
+            correct: false,
+            explanation:
+              'The terminal has no Undo button for `rm`. Check the location and the name before you remove anything.',
+          },
         ],
       },
     ],
-    parentAnchor: 'step-7-diagnostic-challenge-locate-and-relocate-a-misplaced-file',
-    parentSectionTitle: 'Step 7: Diagnostic challenge: locate and relocate a misplaced file',
+    parentAnchor: SECTION_DELETE.anchor,
+    parentSectionTitle: SECTION_DELETE.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [POSIX_CD, POSIX_MV, POSIX_DEFINITIONS],
+    sources: [MAC_DELETE, RM_SPEC, MV_SPEC],
+  },
+  {
+    id: 'ztt-0-3-r2-empty-pipe-output',
+    number: 4,
+    title: 'Empty Output Can Be an Answer',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'You filter a file for one word, get no output at all, and wonder whether the command broke. A pipe, written `|`, sends the output of the command on its left into the command on its right. In `cat daily-specials.txt | grep "pasta"`, `cat` prints the file and `grep` keeps only the lines that contain `pasta`. Filters answer exactly the question you ask, so sometimes the answer is nothing: if no line matches, `grep` prints nothing, and that is not an error. When a filter comes back empty, look at the unfiltered input, for example by running `cat daily-specials.txt` on its own, or try a broader search word before deciding that something is broken.',
+    workedExample: {
+      title: 'A search that finds nothing',
+      language: 'text',
+      code:
+        '$ cat daily-specials.txt | grep "pizza"\n' +
+        '(no output, no error)\n' +
+        '$ cat daily-specials.txt\n' +
+        'Wednesday: pasta with marinara',
+      takeaway:
+        'The pipe worked; the file simply has no line with `pizza`, which running `cat` on its own made visible.',
+    },
+    checks: [
+      {
+        id: 'ztt-0-3-r2-empty-pipe-output-q1',
+        prompt:
+          '`cat orders.txt | grep "refund"` prints nothing and shows no error. Before you report the command as broken, what do you run next?',
+        options: [
+          {
+            id: 'a',
+            label: 'The same pipeline again, since the pipe likely failed.',
+            correct: false,
+            explanation:
+              'Empty output is not a sign of failure. A filter such as `grep` prints nothing when no line matches, so rerunning the same line answers the same question again.',
+          },
+          {
+            id: 'b',
+            label: 'A different file, since `cat` could not read this one.',
+            correct: false,
+            explanation:
+              'No error appeared, and empty output from a filter usually means no line matched. Look at what the input contains before you change it.',
+          },
+          {
+            id: 'c',
+            label: '`cat orders.txt` alone, to see the unfiltered text.',
+            correct: true,
+            explanation:
+              'Inspecting the unfiltered output shows whether any line could match. If none mentions `refund`, the empty result was the right answer; a broader search word is the other check.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: SECTION_PIPES.anchor,
+    parentSectionTitle: SECTION_PIPES.title,
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [SHELL_SPEC, GREP_SPEC, CAT_SPEC, ECHO_SPEC],
   },
 ];
 
 export const ZTT_MODULE_0_3_PACK: DailyPack = {
   id: 'ztt-module-0.3',
   title: 'First Terminal Commands',
-  subtitle: 'Check where you are, then copy, move and name files on purpose.',
+  subtitle: 'Know where a command acts, copy or move on purpose, delete with care, and read filter output.',
   parentModulePath: MODULE_PATH,
   parentModuleTitle: 'Module 0.3: First Terminal Commands',
   labId: LAB_ID,

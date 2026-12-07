@@ -5,10 +5,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { hasLegacyInlineDailyBanner, resolveDailyBanner } from '../src/components/daily-banner';
-import { CKA_MODULE_5_1_PACK } from '../src/data/daily/cka-module-5.1';
+import { CKA_MODULE_2_1_PACK } from '../src/data/daily/cka-module-2.1';
 import {
   DAILY_PACKS,
-  dailyPackRoute,
   findDailyPackByModulePath,
   normalizeDailyParentPath,
 } from '../src/data/daily/packs';
@@ -25,19 +24,19 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
     // Controlled fixture with legacy inline line
     const tmp = mkdtempSync(join(tmpdir(), 'kd-daily-banner-legacy-'));
     try {
-      const relPath = 'src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md';
+      const relPath = 'src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md';
       const fullPath = join(tmp, relPath);
       mkdirSync(dirname(fullPath), { recursive: true });
       writeFileSync(
         fullPath,
         [
           '---',
-          'title: "Module 5.1: Troubleshooting Methodology"',
+          'title: "Module 2.1: Pods"',
           '---',
           '',
           '> **Complexity**: [MEDIUM]',
           '',
-          '**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-5.1) (10 units, browser-only progress, no analytics).',
+          '**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-2.1) (8 units, browser-only progress, no analytics).',
           '',
           '## Learning Outcomes',
         ].join('\n'),
@@ -46,7 +45,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
 
       expect(
         resolveDailyBanner({
-          pathname: CKA_MODULE_5_1_PACK.parentModulePath,
+          pathname: CKA_MODULE_2_1_PACK.parentModulePath,
           entryFilePath: relPath,
           rootDir: tmp,
         }),
@@ -77,7 +76,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
           `${pack.id} must render the registry banner when legacy line is absent`,
         ).toEqual({
           packId: pack.id,
-          href: dailyPackRoute(pack.id),
+          href: `/daily/#${pack.id}`,
           unitCount: pack.units.length,
           featureName: DAILY_FEATURE_NAME,
         });
@@ -88,20 +87,20 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
   it('renders one registry banner with the registered pack route when a registered module has no legacy inline line (defect class: missing or mislinked registry Daily Dojo banner when legacy inline line is absent)', () => {
     const tmp = mkdtempSync(join(tmpdir(), 'kd-daily-banner-reg-'));
     try {
-      const relPath = 'src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md';
+      const relPath = 'src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md';
       const fullPath = join(tmp, relPath);
       mkdirSync(dirname(fullPath), { recursive: true });
-      // Include a fenced code example mentioning [Daily Dojo](/daily/#cka-module-5.1) to prove
+      // Include a fenced code example mentioning [Daily Dojo](/daily/#cka-module-2.1) to prove
       // code blocks never falsely suppress the real registry banner.
       writeFileSync(
         fullPath,
         [
           '---',
-          'title: "Module 5.1: Troubleshooting Methodology"',
+          'title: "Module 2.1: Pods"',
           '---',
           '',
           '```markdown',
-          '**Short on time?** [Daily Dojo](/daily/#cka-module-5.1)',
+          '**Short on time?** [Daily Dojo](/daily/#cka-module-2.1)',
           '```',
           '',
           'Inline ```code``` should not open a fence either.',
@@ -112,7 +111,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
       );
 
       const banner = resolveDailyBanner({
-        pathname: 'k8s/cka/part5-troubleshooting/module-5.1-methodology',
+        pathname: 'k8s/cka/part2-workloads-scheduling/module-2.1-pods',
         entryFilePath: relPath,
         rootDir: tmp,
       });
@@ -125,24 +124,25 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
             'title: "Inline fence check"',
             '---',
             'Inline ```code``` span.',
-            '**Short on time?** Practice with [Daily Dojo](/daily/#cka-module-5.1) (10 units, browser-only progress, no analytics).',
+            '**Short on time?** Practice with [Daily Dojo](/daily/#cka-module-2.1) (8 units, browser-only progress, no analytics).',
           ].join('\n'),
         ),
       ).toBe(true);
 
       expect(banner).toEqual({
-        packId: CKA_MODULE_5_1_PACK.id,
-        href: dailyPackRoute(CKA_MODULE_5_1_PACK.id),
-        unitCount: CKA_MODULE_5_1_PACK.units.length,
+        packId: CKA_MODULE_2_1_PACK.id,
+        href: `/daily/#${CKA_MODULE_2_1_PACK.id}`,
+        unitCount: CKA_MODULE_2_1_PACK.units.length,
         featureName: DAILY_FEATURE_NAME,
       });
-      expect(banner?.href).toBe('/daily/cka-module-5.1/');
+      // Lessons link a pack through the hub fragment (pack-spec G3).
+      expect(banner?.href).toBe('/daily/#cka-module-2.1');
 
       // Fail closed when a registered module's source filePath is missing or unreadable,
       // preventing silent duplicate banners if the build loader cannot supply filePath.
       expect(() =>
         resolveDailyBanner({
-          pathname: CKA_MODULE_5_1_PACK.parentModulePath,
+          pathname: CKA_MODULE_2_1_PACK.parentModulePath,
           entryFilePath: undefined,
           rootDir: tmp,
         }),
@@ -150,7 +150,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
 
       expect(() =>
         resolveDailyBanner({
-          pathname: CKA_MODULE_5_1_PACK.parentModulePath,
+          pathname: CKA_MODULE_2_1_PACK.parentModulePath,
           entryFilePath: 'src/content/docs/does-not-exist.md',
           rootDir: tmp,
         }),
@@ -165,12 +165,10 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
     expect(bannerSrc).not.toMatch(/['"`]Daily Dojo['"`]/);
     expect(bannerSrc).not.toMatch(/<script\b/i);
     expect(bannerSrc).not.toMatch(/count\.js|goatcounter/i);
-    const pageTitleSrc = readFileSync(resolve(repoRoot, 'src/components/PageTitle.astro'), 'utf8');
-    expect(pageTitleSrc).not.toMatch(/DailyBanner|daily-banner/);
   });
 
   it('renders no banner on unregistered modules, index pages, and Ukrainian mirrors (defect class: spurious Daily Dojo banner on unregistered module or non-English mirror)', () => {
-    const packs = [CKA_MODULE_5_1_PACK];
+    const packs = [CKA_MODULE_2_1_PACK];
     const unregisteredPaths = [
       '/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/',
       '/k8s/cka/part1-cluster-architecture/',
@@ -189,7 +187,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
     }
 
     // Ukrainian mirror of a registered English module must never receive an English registry banner.
-    const ukPathname = `/uk${CKA_MODULE_5_1_PACK.parentModulePath}`;
+    const ukPathname = `/uk${CKA_MODULE_2_1_PACK.parentModulePath}`;
     expect(normalizeDailyParentPath(ukPathname)).toBe(ukPathname);
     expect(findDailyPackByModulePath(ukPathname)).toBeUndefined();
     expect(
@@ -248,7 +246,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
       );
 
       const digestBefore = sha256File(fullPath);
-      const packsBeforeRegistration = [CKA_MODULE_5_1_PACK];
+      const packsBeforeRegistration = [CKA_MODULE_2_1_PACK];
 
       // Before pack registration: no banner renders.
       expect(
@@ -262,12 +260,12 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
 
       // Add a pack only in the registry array without touching the parent Markdown file.
       const fixturePack: DailyPack = {
-        ...CKA_MODULE_5_1_PACK,
+        ...CKA_MODULE_2_1_PACK,
         id: 'ztt-module-0.1',
         title: 'What Is a Computer?',
         parentModulePath: targetRoute,
         parentModuleTitle: 'Module 0.1: What Is a Computer?',
-        units: CKA_MODULE_5_1_PACK.units.slice(0, 3).map((u, idx) => ({
+        units: CKA_MODULE_2_1_PACK.units.slice(0, 3).map((u, idx) => ({
           ...u,
           id: `fixture-ztt-u${idx + 1}`,
           number: idx + 1,
@@ -284,7 +282,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
 
       expect(rendered).toEqual({
         packId: 'ztt-module-0.1',
-        href: '/daily/ztt-module-0.1/',
+        href: '/daily/#ztt-module-0.1',
         unitCount: 3,
         featureName: DAILY_FEATURE_NAME,
       });

@@ -6,88 +6,22 @@
  * workbench. Every pack is a static HTML link inside native <details> so the full catalogue
  * remains reachable without JavaScript.
  */
-import { segmentLabel } from '../../data/curriculum-labels';
 import type { DailyBrowseTrack, DailyIndexEntry } from '../../data/daily/packs';
-import { dailyPackPlace, dailyPackRoute, serializeForScript } from '../../data/daily/packs';
-import { DAILY_FEATURE_NAME } from '../../data/daily/types';
+import { dailyModuleLabel, dailyPackRoute, serializeForScript } from '../../data/daily/packs';
+import { DAILY_FEATURE_NAME, type DailyWithdrawnPack } from '../../data/daily/types';
 
 interface Props {
+  /** Packs grouped and ordered by the sidebar (dailyCurriculumTracks, pack-spec H1). */
   tracks: readonly DailyBrowseTrack[];
-  courses: readonly string[];
+  /** Hub index in the same curriculum order (dailyCurriculumIndex). */
   index: readonly DailyIndexEntry[];
+  /** Withdrawn pack ids, so an old /daily/#<id> link gets its lesson notice (G3). */
+  withdrawn: readonly DailyWithdrawnPack[];
   totalPacks: number;
 }
 
-const { tracks, courses, index, totalPacks } = Astro.props;
-
-// Curriculum route order with Certifications/Kubernetes first.
-const TRACK_ORDER: readonly string[] = [
-  'k8s',
-  'prerequisites',
-  'linux',
-  'cloud',
-  'platform',
-  'on-premises',
-  'ai',
-  'ai-ml-engineering',
-];
-
-// Human track labels extending src/data/curriculum-labels.ts for tracks not yet in SEGMENT_LABELS.
-const TRACK_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
-  ai: 'AI',
-  'ai-ml-engineering': 'AI/ML Engineering',
-};
-
-function trackRank(trackKey: string): number {
-  const idx = TRACK_ORDER.indexOf(trackKey);
-  return idx >= 0 ? idx : TRACK_ORDER.length;
-}
-
-function humanTrackLabel(track: DailyBrowseTrack): string {
-  if (Object.hasOwn(TRACK_LABEL_OVERRIDES, track.track)) return TRACK_LABEL_OVERRIDES[track.track];
-  return segmentLabel(track.track) || track.label;
-}
-
-function humanSectionLabel(trackKey: string, sectionKey: string, fallback: string): string {
-  const parts = sectionKey.split('/').slice(1);
-  if (parts.length === 0) return fallback;
-  return parts
-    .map((seg) => (trackKey !== 'prerequisites' && seg === 'prerequisites' ? 'Prerequisites' : segmentLabel(seg)))
-    .join(' › ');
-}
-
-const orderedTracks = [...tracks]
-  .map((track) => ({
-    ...track,
-    label: humanTrackLabel(track),
-    sections: track.sections.map((section) => ({
-      ...section,
-      label: humanSectionLabel(track.track, section.key, section.label),
-    })),
-  }))
-  .sort((a, b) => {
-    const diff = trackRank(a.track) - trackRank(b.track);
-    return diff !== 0 ? diff : a.label.localeCompare(b.label, 'en');
-  });
-
-// Order index entries to follow curriculum track order (CKA/Certifications first).
-const indexById = new Map(index.map((e) => [e.id, e]));
-const orderedIndex: DailyIndexEntry[] = [];
-const addedIds = new Set<string>();
-for (const track of orderedTracks) {
-  for (const section of track.sections) {
-    for (const pack of section.packs) {
-      const entry = indexById.get(pack.id);
-      if (entry && !addedIds.has(entry.id)) {
-        orderedIndex.push(entry);
-        addedIds.add(entry.id);
-      }
-    }
-  }
-}
-for (const entry of index) {
-  if (!addedIds.has(entry.id)) orderedIndex.push(entry);
-}
+const { tracks: orderedTracks, index: orderedIndex, withdrawn, totalPacks } = Astro.props;
+const courses = [...new Set(orderedIndex.map((entry) => entry.course))];
 
 const courseList =
   courses.length > 1
@@ -100,27 +34,10 @@ const headerSub =
     ? `Master ${totalPacks} curriculum modules across ${orderedTracks.length} tracks in 3–5 minute active-recall units — browser-only progress, zero analytics.`
     : `Practice ${courseList} in 3–5 minute active-recall units with spaced review — browser-only progress, zero analytics.`;
 
-// First-visit "Start here": prefer the CKA starting pack (cka-module-1.1 or first CKA pack),
-// then CKAD and Fundamentals/CKS (or next distinct courses in curriculum order), capped at 3.
-const PREFERRED_STARTER_COURSES: readonly string[] = ['CKA', 'CKAD', 'Fundamentals', 'CKS'];
+// First-visit "Start here" (pack-spec H2): the first pack in curriculum order, then one pack
+// from each later course, capped at 3.
 const starters: DailyIndexEntry[] = [];
 const seenCourses = new Set<string>();
-const ckaStart =
-  orderedIndex.find((entry) => entry.id === 'cka-module-1.1') ??
-  orderedIndex.find((entry) => entry.course === 'CKA');
-if (ckaStart) {
-  starters.push(ckaStart);
-  seenCourses.add(ckaStart.course);
-}
-for (const course of PREFERRED_STARTER_COURSES) {
-  if (starters.length >= 3) break;
-  if (seenCourses.has(course)) continue;
-  const match = orderedIndex.find((entry) => entry.course === course);
-  if (match) {
-    starters.push(match);
-    seenCourses.add(match.course);
-  }
-}
 for (const entry of orderedIndex) {
   if (starters.length >= 3) break;
   if (seenCourses.has(entry.course)) continue;
@@ -139,6 +56,7 @@ function subgroupOf(sectionLabel: string): string {
 <div class="dd-main dd-hub dd-exp" data-daily-hub data-hub-layout="explorer">
   <div class="dd-sr-only" aria-live="polite" aria-atomic="true" data-daily-live></div>
   <script type="application/json" data-daily-index set:html={serializeForScript(orderedIndex)} />
+  <script type="application/json" data-daily-withdrawn set:html={serializeForScript(withdrawn)} />
 
   <header class="dd-exp-header">
     <div class="dd-exp-header-top">
@@ -174,7 +92,7 @@ function subgroupOf(sectionLabel: string): string {
             id="dd-filter-input"
             type="search"
             autocomplete="off"
-            placeholder={`Jump to any of ${totalPacks} packs (e.g. RBAC, Helm, 5.1, etcd)…`}
+            placeholder={`Jump to any of ${totalPacks} packs (e.g. RAM, SSH, 2.1, Deployments)…`}
             data-hub-filter-input
           />
         </div>
@@ -261,7 +179,7 @@ function subgroupOf(sectionLabel: string): string {
                 <button
                   type="button"
                   class="dd-exp-track-btn"
-                  data-track-accent={track.track}
+                  data-track-accent={track.accent}
                   data-hub-track-tab={track.track}
                   aria-pressed={idx === 0 ? 'true' : 'false'}
                   aria-controls={track.anchor}
@@ -284,7 +202,7 @@ function subgroupOf(sectionLabel: string): string {
               class="dd-hub-track dd-exp-pane"
               id={track.anchor}
               data-hub-track={track.track}
-              data-track-accent={track.track}
+              data-track-accent={track.accent}
               data-browse-group
               open={trackIdx === 0}
             >
@@ -328,14 +246,13 @@ function subgroupOf(sectionLabel: string): string {
                       </summary>
                       <ul class="dd-hub-pack-grid dd-exp-pack-list">
                         {section.packs.map((pack) => {
-                          const place = dailyPackPlace(pack);
                           const minutes = Math.max(...pack.units.map((unit) => unit.estimatedMinutes));
                           return (
                             <li class="dd-hub-pack-card" data-pack-row data-pack-id={pack.id}>
                               <a class="dd-hub-pack-link" href={dailyPackRoute(pack.id)}>
                                 <span class="dd-hub-pack-title">{pack.title}</span>
                                 <span class="dd-hub-pack-meta">
-                                  {place.moduleLabel} · {pack.units.length} units · up to {minutes} min
+                                  {section.label} · {dailyModuleLabel(pack)} · {pack.units.length} units · up to {minutes} min
                                 </span>
                               </a>
                               <span class="dd-hub-pack-status" data-pack-status={pack.id}></span>
@@ -353,6 +270,27 @@ function subgroupOf(sectionLabel: string): string {
       </div>
     </div>
   </section>
+
+  {/* Without JavaScript the hub cannot follow an old /daily/#<id> link, so each id has a static
+      target here: a registered pack links its page, a withdrawn one its lesson (pack-spec G3).
+      Inside <noscript>, the targets never duplicate an id while the script runs. */}
+  <noscript>
+    <section class="dd-hub-direct" aria-labelledby="direct-links-title" data-hub-direct-links>
+      <h2 id="direct-links-title">Pack links</h2>
+      <ul>
+        {orderedIndex.map((entry) => (
+          <li id={entry.id}>
+            <a href={dailyPackRoute(entry.id)}>{entry.course} · {entry.moduleLabel}: {entry.title}</a>
+          </li>
+        ))}
+        {withdrawn.map((record) => (
+          <li id={record.id}>
+            Practice for this lesson is not available yet. <a href={record.parentModulePath}>Open the full lesson</a>.
+          </li>
+        ))}
+      </ul>
+    </section>
+  </noscript>
 
   <section id="saved-progress" class="dd-hub-saved" aria-labelledby="saved-progress-title">
     <div class="dd-hub-saved-copy">
