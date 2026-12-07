@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/kubernetes-basics/module-1.1-first-cluster.md",
   "module_key": "prerequisites/kubernetes-basics/module-1.1-first-cluster",
-  "page_sha256": "85e711859c5ba68493c5c6ee4adb1f490817bc8fb0fb9fdb68a43f68d1d1592c",
-  "page_commit": "68a1094198aedb016cd8cf3d4375b5ea86880220",
-  "page_blob": "be44ee22ef689f0920791be44a64fe82c4cea973",
+  "page_sha256": "7eddd92e15f2b3286c57b085122d9f76c6972bd091da7d14ddbb8e41edccf8a2",
+  "page_commit": "b18fc775f09ba3b99ed3cd644f7adaced3a21ce4",
+  "page_blob": "34ecfd59990f59254e5ba96fdac854ad479346f4",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -362,8 +362,8 @@
     {
       "claim_id": "KB11-026",
       "claim_text": "Kind creates a Docker container for each node. A `Ready` node is evidence that Kubernetes sees it as healthy and ready to accept Pods. A successful API request shows that your selected destination is reachable with the credentials you used for that request. Inspect the two signals separately.",
-      "line_start": 114,
-      "line_end": 114,
+      "line_start": 135,
+      "line_end": 135,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -376,8 +376,8 @@
     {
       "claim_id": "KB11-027",
       "claim_text": "| Docker reports a Client version but cannot reach its server. | Check the selected Docker context and start your local engine before retrying cluster creation. |",
-      "line_start": 118,
-      "line_end": 118,
+      "line_start": 139,
+      "line_end": 139,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
@@ -393,8 +393,8 @@
     {
       "claim_id": "KB11-028",
       "claim_text": "| Docker responds, but kind fails during creation. | Read the failing stage. If kind left a node behind, use kind's exported logs to inspect bootstrap. If Docker cannot pull an image, check access to the registry and local disk space. |",
-      "line_start": 119,
-      "line_end": 119,
+      "line_start": 140,
+      "line_end": 140,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -412,8 +412,8 @@
     {
       "claim_id": "KB11-029",
       "claim_text": "| The node is running, but your kubectl request fails or shows an unexpected version. | Check the current context and the selected server address. Compare it with the Docker port mapping before changing either cluster. |",
-      "line_start": 120,
-      "line_end": 120,
+      "line_start": 141,
+      "line_end": 141,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
@@ -430,8 +430,8 @@
     {
       "claim_id": "KB11-030",
       "claim_text": "| The API answers, but a node shows `NotReady`. | Inspect node details and events. API reachability and node readiness answer different questions. |",
-      "line_start": 121,
-      "line_end": 121,
+      "line_start": 142,
+      "line_end": 142,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/node/node-status/",
@@ -447,8 +447,8 @@
     {
       "claim_id": "KB11-031",
       "claim_text": "| A `LoadBalancer` Service has no external address in a plain kind cluster. | Check whether a load balancer implementation is installed. For a local application check, use a temporary port forward. It carries traffic from a local port to a Pod, which you can select through a Service. |",
-      "line_start": 122,
-      "line_end": 122,
+      "line_start": 143,
+      "line_end": 143,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/service/",
@@ -465,8 +465,8 @@
     {
       "claim_id": "KB11-032",
       "claim_text": "Kind binds the API to IPv4 loopback and chooses an available host port by default. A stopped node can make its API unreachable. **Lesson guidance.** Keep the default binding and record the actual port. If you see a connection error, check the Docker state and API destination independently.",
-      "line_start": 124,
-      "line_end": 124,
+      "line_start": 145,
+      "line_end": 145,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/configuration/",
@@ -485,8 +485,8 @@
     {
       "claim_id": "KB11-033",
       "claim_text": "Kind reports success when you ask it to delete a cluster that is already absent. A successful command alone gives you no evidence that you selected the right Docker daemon. **Lesson guidance.** Match the daemon and saved node IDs before deleting, then confirm the cluster names are absent.",
-      "line_start": 128,
-      "line_end": 128,
+      "line_start": 149,
+      "line_end": 149,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -504,8 +504,8 @@
     {
       "claim_id": "KB11-034",
       "claim_text": "| Treating a successful create command as a workload test | Read the node and system Pod lists first. Then run the workload-specific check. |",
-      "line_start": 134,
-      "line_end": 134,
+      "line_start": 155,
+      "line_end": 155,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/architecture/nodes/",
@@ -521,8 +521,8 @@
     {
       "claim_id": "KB11-035",
       "claim_text": "| Building an image on the host and expecting a Pod in kind to find it | Load the image into the named kind cluster or publish it to a registry the cluster can reach. |",
-      "line_start": 135,
-      "line_end": 135,
+      "line_start": 156,
+      "line_end": 156,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -537,8 +537,8 @@
     {
       "claim_id": "KB11-036",
       "claim_text": "| Switching context and assuming the kubectl executable changed | Read the client and server version lines separately. The context changes the server, not the client binary. |",
-      "line_start": 136,
-      "line_end": 136,
+      "line_start": 157,
+      "line_end": 157,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
@@ -555,8 +555,8 @@
     {
       "claim_id": "KB11-037",
       "claim_text": "| Treating an existing cluster name as proof of ownership | Confirm the daemon and recorded node identity before cleanup. If creation stopped before recording an ID, keep the workspace and investigate before doing anything destructive. |",
-      "line_start": 137,
-      "line_end": 137,
+      "line_start": 158,
+      "line_end": 158,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -574,8 +574,8 @@
     {
       "claim_id": "KB11-038",
       "claim_text": "The unassigned Pod still needs a scheduling decision. The assigned Pod needs the kubelet and runtime to finish container startup. Already running Pods have their assignments and do not need a new scheduler decision.",
-      "line_start": 144,
-      "line_end": 144,
+      "line_start": 165,
+      "line_end": 165,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
@@ -586,8 +586,8 @@
     {
       "claim_id": "KB11-039",
       "claim_text": "Use k3d for the first test because it runs K3s. Use a multi-node kind configuration for the placement test. A spread test needs multiple eligible workers and evidence of where each replica lands. A single-node run can show that the cluster accepts and runs the workload at that scale.",
-      "line_start": 151,
-      "line_end": 151,
+      "line_start": 172,
+      "line_end": 172,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
@@ -598,22 +598,24 @@
     },
     {
       "claim_id": "KB11-040",
-      "claim_text": "Read the current context and its server address, then compare the reported server version with the image pin for that context. The same executable can query both servers.",
-      "line_start": 158,
-      "line_end": 158,
+      "claim_text": "Identify the context used for each request and its server address. Use the context that was current at the time or the explicit `--context` value. Compare each reported server version with the image pin for that context. The same executable can query both servers.",
+      "line_start": 179,
+      "line_end": 179,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
         "https://kubernetes.io/releases/version-skew-policy/",
-        "https://kind.sigs.k8s.io/docs/user/configuration/"
+        "https://kind.sigs.k8s.io/docs/user/configuration/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/"
       ]
     },
     {
       "claim_id": "KB11-041",
       "claim_text": "Check the selected Docker context and whether its local engine is running. Kubernetes has no node or API to query yet. A client version only tells you the Docker client executable ran.",
-      "line_start": 165,
-      "line_end": 165,
+      "line_start": 186,
+      "line_end": 186,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
@@ -623,9 +625,9 @@
     },
     {
       "claim_id": "KB11-042",
-      "claim_text": "Open a dedicated terminal and start Bash. Print the selected Docker context and confirm it is the local engine you want. The checks reject a Docker host override and require a Unix socket. The lesson writes its own kubeconfig in a private temporary directory and generates fresh cluster names from that directory's name. Save the Docker context, daemon ID, both names and the workspace path in your notes. Close the dedicated shell at the end to discard its environment variables.",
-      "line_start": 175,
-      "line_end": 175,
+      "claim_text": "Open a dedicated terminal and run `bash` to start a nested shell. Print the selected Docker context and confirm it is the local engine you want. The checks reject a Docker host override and require a Unix socket. The lesson writes its own kubeconfig in a private temporary directory and generates fresh cluster names from that directory's name. Save the Docker context, daemon ID, both names and the workspace path in your notes. Close the nested shell at the end to discard its environment variables.",
+      "line_start": 196,
+      "line_end": 196,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
@@ -638,9 +640,9 @@
     },
     {
       "claim_id": "KB11-043",
-      "claim_text": "[[ -z ${DOCKER_HOST:-} ]] || { echo 'Select a local Docker context without a DOCKER_HOST override.' >&2; exit 1; }\nDOCKER_CONTEXT=$(docker context show) || exit 1\nexport DOCKER_CONTEXT KIND_EXPERIMENTAL_PROVIDER=docker\nendpoint=$(docker context inspect \"$DOCKER_CONTEXT\" --format '{{.Endpoints.docker.Host}}') || exit 1\n[[ $endpoint == unix:///* ]] || { echo 'Use a local Docker context with a Unix socket.' >&2; exit 1; }\ndocker version --format '{{.Server.Version}}' || exit 1\ndaemon_id=$(docker info --format '{{.ID}}') && [[ -n $daemon_id ]] || exit 1\nkind_version=$(kind version) && [[ $kind_version == 'kind v0.33.0 '* ]] || { echo 'Install kind v0.33.0.' >&2; exit 1; }\nclient_version=$(kubectl version --client -o yaml) || exit 1\nprintf '%s\\n' \"$client_version\" | grep -Eq '^  gitVersion: v1[.]37[.]' || { echo 'Install kubectl v1.37.x.' >&2; exit 1; }\nlab_dir=$(mktemp -d \"${TMPDIR:-/tmp}/kb11.XXXXXX\") || exit 1\nlab_suffix=$(printf '%s' \"${lab_dir##*.}\" | tr '[:upper:]' '[:lower:]')\nprimary=\"kb11-$lab_suffix\"\ncompare=\"$primary-compare\"\nexport KUBECONFIG=\"$lab_dir/config\"\nprintf 'Docker context: %s\\nDocker daemon ID: %s\\nWorkspace: %s\\nClusters: %s %s\\n' \"$DOCKER_CONTEXT\" \"$daemon_id\" \"$lab_dir\" \"$primary\" \"$compare\"",
-      "line_start": 178,
-      "line_end": 193,
+      "claim_text": "[[ -z ${DOCKER_HOST:-} ]] || { echo 'Select a local Docker context without a DOCKER_HOST override.' >&2; exit 1; }\nDOCKER_CONTEXT=$(docker context show) || exit 1\nexport DOCKER_CONTEXT KIND_EXPERIMENTAL_PROVIDER=docker\nendpoint=$(docker context inspect \"$DOCKER_CONTEXT\" --format '{{.Endpoints.docker.Host}}') || exit 1\n[[ $endpoint == unix:///* ]] || { echo 'Use a local Docker context with a Unix socket.' >&2; exit 1; }\ndocker version --format '{{.Server.Version}}' || exit 1\ndaemon_id=$(docker info --format '{{.ID}}') && [[ -n $daemon_id ]] || exit 1\nkind_version=$(kind version) && [[ $kind_version == 'kind v0.33.0 '* ]] || { echo 'Install kind v0.33.0.' >&2; exit 1; }\nclient_version=$(kubectl version --client -o yaml) || exit 1\nprintf '%s\\n' \"$client_version\" | grep -Eq '^  gitVersion: v1[.]37[.]' || { echo 'Install kubectl v1.37.x.' >&2; exit 1; }\nlab_dir=$(mktemp -d \"${TMPDIR:-/tmp}/kb11.XXXXXX\") || exit 1\nlab_suffix=$(printf '%s' \"${lab_dir##*.}\" | tr '[:upper:]' '[:lower:]')\nprimary=\"kb11-$lab_suffix\"\ncompare=\"$primary-compare\"\nprimary_image=kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5\ncompare_image=kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed\nexport KUBECONFIG=\"$lab_dir/config\"\nprintf 'Docker context: %s\\nDocker daemon ID: %s\\nWorkspace: %s\\nClusters: %s %s\\n' \"$DOCKER_CONTEXT\" \"$daemon_id\" \"$lab_dir\" \"$primary\" \"$compare\"",
+      "line_start": 199,
+      "line_end": 216,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
@@ -651,14 +653,15 @@
         "https://kubernetes.io/docs/tasks/tools/install-kubectl-macos/",
         "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
-        "https://man7.org/linux/man-pages/man1/bash.1.html"
+        "https://man7.org/linux/man-pages/man1/bash.1.html",
+        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
       ]
     },
     {
       "claim_id": "KB11-044",
       "claim_text": "1. **Start with the layer.** The node runs inside Docker. Compare what the host publishes with what the client sees.",
-      "line_start": 205,
-      "line_end": 205,
+      "line_start": 228,
+      "line_end": 228,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/configuration/",
@@ -674,8 +677,8 @@
     {
       "claim_id": "KB11-045",
       "claim_text": "2. **Start with the selection.** A context changes where the request goes. Keep separate columns for the context and both version lines.",
-      "line_start": 206,
-      "line_end": 206,
+      "line_start": 229,
+      "line_end": 229,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
@@ -693,8 +696,8 @@
     {
       "claim_id": "KB11-046",
       "claim_text": "3. **Start with two observations.** A response can come from the wrong cluster. Which Docker state would distinguish that mistake from a stopped node?",
-      "line_start": 207,
-      "line_end": 207,
+      "line_start": 230,
+      "line_end": 230,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
@@ -712,8 +715,8 @@
     {
       "claim_id": "KB11-047",
       "claim_text": "4. **Start with ownership.** Find the daemon and saved container IDs before choosing what to remove.",
-      "line_start": 208,
-      "line_end": 208,
+      "line_start": 231,
+      "line_end": 231,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
@@ -729,22 +732,23 @@
     },
     {
       "claim_id": "KB11-048",
-      "claim_text": "Compare the current context's server address with the recorded endpoint and current Docker port mapping. A different port is evidence to investigate which cluster the context selects and whether the node was recreated. A running Docker container by itself gives you no proof that an API server is responding.",
-      "line_start": 245,
-      "line_end": 245,
+      "claim_text": "Compare the current context's server address with the recorded endpoint. A different port is evidence to investigate which cluster the context selects and whether the node was recreated. Ask your teammate to check the published API port and the node's Docker ID. That gives you an independent address and identity to compare with your notes. A running Docker container by itself gives you no proof that an API server is responding.",
+      "line_start": 268,
+      "line_end": 268,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
         "https://docs.docker.com/reference/cli/docker/container/port/",
         "https://docs.docker.com/reference/cli/docker/inspect/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://docs.docker.com/reference/cli/docker/inspect/"
       ]
     },
     {
       "claim_id": "KB11-049",
       "claim_text": "Check for a collision, create the pinned single-node cluster, and save the node ID after successful creation. If creation stops before the ID is recorded, keep the workspace and inspect the failing stage. Treat an unrecorded node as unconfirmed.",
-      "line_start": 261,
-      "line_end": 261,
+      "line_start": 284,
+      "line_end": 284,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -754,9 +758,9 @@
     },
     {
       "claim_id": "KB11-050",
-      "claim_text": "clusters=$(kind get clusters) || exit 1\nif grep -Fxq \"$primary\" <<< \"$clusters\"; then echo 'Cluster name exists. Start a fresh lesson.' >&2; exit 1; fi\nkind create cluster --name \"$primary\" --kubeconfig \"$KUBECONFIG\" --wait 120s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || exit 1\nprimary_id=$(docker inspect --type container --format '{{.Id}}' \"$primary-control-plane\") && [[ -n $primary_id ]] || exit 1\nprintf '%s\\n' \"$primary_id\" > \"$lab_dir/primary.id\"\nkubectl cluster-info --context \"kind-$primary\"\ndocker port \"$primary_id\" 6443/tcp\nkubectl get nodes --context \"kind-$primary\"\nkubectl get pods --context \"kind-$primary\" --namespace kube-system",
-      "line_start": 264,
-      "line_end": 272,
+      "claim_text": "clusters=$(kind get clusters) || exit 1\nif grep -Fxq \"$primary\" <<< \"$clusters\"; then echo 'Cluster name exists. Start a fresh lesson.' >&2; exit 1; fi\nkind create cluster --name \"$primary\" --kubeconfig \"$KUBECONFIG\" --wait 120s --image \"$primary_image\" || exit 1\nprimary_id=$(docker inspect --type container --format '{{.Id}}' \"$primary-control-plane\") && [[ -n $primary_id ]] || exit 1\nprintf '%s\\n' \"$primary_id\" > \"$lab_dir/primary.id\"\nkubectl cluster-info --context \"kind-$primary\"\ndocker port \"$primary_id\" 6443/tcp\nkubectl get nodes --context \"kind-$primary\"\nkubectl get pods --context \"kind-$primary\" --namespace kube-system",
+      "line_start": 287,
+      "line_end": 295,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -774,8 +778,8 @@
     {
       "claim_id": "KB11-051",
       "claim_text": "Expect the two endpoint reports to show the same numeric port on `127.0.0.1`. The node list should have one Ready node, and the system Pod list should contain the API server Pod. These observations distinguish the host port mapping, Kubernetes readiness, and the API object for the control-plane component.",
-      "line_start": 275,
-      "line_end": 275,
+      "line_start": 298,
+      "line_end": 298,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/configuration/",
@@ -790,8 +794,8 @@
     {
       "claim_id": "KB11-052",
       "claim_text": "Create a second cluster with the older image. View the kubeconfig with the default redaction, then select each context in the private file and record its reply. The cluster and user entries for each kind context use that context's name. Keep the redacted view local because it still includes context names and server addresses.",
-      "line_start": 282,
-      "line_end": 282,
+      "line_start": 305,
+      "line_end": 305,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -804,9 +808,9 @@
     },
     {
       "claim_id": "KB11-053",
-      "claim_text": "clusters=$(kind get clusters) || exit 1\nif grep -Fxq \"$compare\" <<< \"$clusters\"; then echo 'Comparison name exists. Stop and clean up the primary.' >&2; exit 1; fi\nkind create cluster --name \"$compare\" --kubeconfig \"$KUBECONFIG\" --wait 120s --image kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed || exit 1\ncompare_id=$(docker inspect --type container --format '{{.Id}}' \"$compare-control-plane\") && [[ -n $compare_id ]] || exit 1\nprintf '%s\\n' \"$compare_id\" > \"$lab_dir/compare.id\"\nkubectl config view\nkubectl config get-contexts\nkubectl config use-context \"kind-$primary\" || exit 1\nkubectl version\nkubectl config use-context \"kind-$compare\" || exit 1\nkubectl version",
-      "line_start": 285,
-      "line_end": 295,
+      "claim_text": "clusters=$(kind get clusters) || exit 1\nif grep -Fxq \"$compare\" <<< \"$clusters\"; then echo 'Comparison name exists. Stop and clean up the primary.' >&2; exit 1; fi\nkind create cluster --name \"$compare\" --kubeconfig \"$KUBECONFIG\" --wait 120s --image \"$compare_image\" || exit 1\ncompare_id=$(docker inspect --type container --format '{{.Id}}' \"$compare-control-plane\") && [[ -n $compare_id ]] || exit 1\nprintf '%s\\n' \"$compare_id\" > \"$lab_dir/compare.id\"\nkubectl config view\nkubectl config get-contexts\nkubectl config use-context \"kind-$primary\" || exit 1\nkubectl version\nkubectl config use-context \"kind-$compare\" || exit 1\nkubectl version",
+      "line_start": 308,
+      "line_end": 318,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -821,8 +825,8 @@
     {
       "claim_id": "KB11-054",
       "claim_text": "Expect the first selection to report server `v1.37.0` and the second to report `v1.36.4`. Both commands should report the same v1.37 client. If the servers are reversed, compare the selected context names before changing any image pin.",
-      "line_start": 298,
-      "line_end": 298,
+      "line_start": 321,
+      "line_end": 321,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/releases/version-skew-policy/",
@@ -834,9 +838,9 @@
     },
     {
       "claim_id": "KB11-055",
-      "claim_text": "Check the daemon ID again and use the recorded primary container ID. Stopping that node stops the only control plane for the primary cluster. The first read below uses your current context. Record which cluster answered before making the explicit requests.",
-      "line_start": 305,
-      "line_end": 305,
+      "claim_text": "Check the daemon ID again and use the recorded primary container ID. Stopping that node stops the only control plane for the primary cluster. After checking Docker's state, the first API read uses your current context. Record which cluster answered before making the explicit requests.",
+      "line_start": 328,
+      "line_end": 328,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
@@ -850,8 +854,8 @@
     {
       "claim_id": "KB11-056",
       "claim_text": "if [[ $(docker info --format '{{.ID}}') != \"$daemon_id\" ]]; then echo 'Docker daemon changed. Stop.' >&2; exit 1; fi\n[[ -n $primary_id && $primary_id == \"$(cat \"$lab_dir/primary.id\")\" ]] || { echo 'Primary node record missing. Stop.' >&2; exit 1; }\ndocker stop \"$primary_id\"\ndocker inspect --type container --format '{{.State.Status}}' \"$primary_id\"\nkubectl get nodes\nkubectl config current-context\nkubectl config view --minify",
-      "line_start": 308,
-      "line_end": 314,
+      "line_start": 331,
+      "line_end": 337,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/system/info/",
@@ -867,8 +871,8 @@
     {
       "claim_id": "KB11-057",
       "claim_text": "The unqualified read should show the comparison node because its context is still current. This next request names the primary context and is expected to fail. The timeout bounds the wait. Look for an error connecting to the primary API endpoint.",
-      "line_start": 317,
-      "line_end": 317,
+      "line_start": 340,
+      "line_end": 340,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
@@ -884,8 +888,8 @@
     {
       "claim_id": "KB11-058",
       "claim_text": "kubectl get nodes --context \"kind-$primary\" --request-timeout=5s",
-      "line_start": 320,
-      "line_end": 320,
+      "line_start": 343,
+      "line_end": 343,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -896,8 +900,8 @@
     {
       "claim_id": "KB11-059",
       "claim_text": "Now check the other API. It should still show one Ready node. The stopped container and the two different replies are the evidence for your diagnosis.",
-      "line_start": 323,
-      "line_end": 323,
+      "line_start": 346,
+      "line_end": 346,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
@@ -910,8 +914,8 @@
     {
       "claim_id": "KB11-060",
       "claim_text": "kubectl get nodes --context \"kind-$compare\" --request-timeout=5s",
-      "line_start": 326,
-      "line_end": 326,
+      "line_start": 349,
+      "line_end": 349,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -921,28 +925,34 @@
     },
     {
       "claim_id": "KB11-061",
-      "claim_text": "**Lesson guidance.** Check the daemon and each saved node ID before using its cluster name for deletion. Kind can return success for a missing cluster, so check the inventory. If the shell closes during cleanup, keep the workspace and your notes. In a fresh dedicated Bash shell, restore `lab_dir`, `primary`, `compare` and `daemon_id` from your notes. Export the recorded `DOCKER_CONTEXT`, set `KIND_EXPERIMENTAL_PROVIDER` to `docker` and set `KUBECONFIG` to `config` inside the same workspace. Use the original daemon ID and node ID files for the checks. The loop skips a cluster only when a successful inventory confirms that its name is absent.",
-      "line_start": 334,
-      "line_end": 334,
+      "claim_text": "**Lesson guidance.** Check the daemon and each saved node ID before using its cluster name for deletion. Kind can return success for a missing cluster, so check the inventory. If the shell closes during cleanup, keep the workspace and your notes. In a nested Bash shell, restore `lab_dir`, `primary`, `compare` and `daemon_id` from your notes. Verify `DOCKER_HOST` is unset. Export the recorded `DOCKER_CONTEXT`, `KIND_EXPERIMENTAL_PROVIDER=docker`, and `KUBECONFIG=\"$lab_dir/config\"` before retrying. Use the original daemon ID and node ID files for the checks. The loop skips a cluster only when a successful inventory confirms that its name is absent.",
+      "line_start": 357,
+      "line_end": 357,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/system/info/",
         "https://docs.docker.com/reference/cli/docker/inspect/",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+        "https://man7.org/linux/man-pages/man1/bash.1.html",
+        "https://docs.docker.com/engine/manage-resources/contexts/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
         "P1": "Docker object IDs identify the nodes independently of cluster names.",
         "P2": "Kind deletion of an absent cluster succeeds.",
-        "P3": "The active Docker endpoint governs which containers kind sees."
+        "P3": "The active Docker endpoint governs which containers kind sees.",
+        "P4": "A child process receives exported environment settings.",
+        "P5": "DOCKER_CONTEXT selects the recorded Docker daemon when no host override is set.",
+        "P6": "KUBECONFIG directs unqualified kubectl commands to the private file."
       }
     },
     {
       "claim_id": "KB11-062",
       "claim_text": "if [[ -z ${daemon_id:-} || $(docker info --format '{{.ID}}') != \"$daemon_id\" ]]; then echo 'Docker daemon changed. Stop.' >&2; exit 1; fi\n[[ -d ${lab_dir:?} && ${KUBECONFIG:?} == \"$lab_dir/config\" ]] || exit 1\nfor target in primary compare; do\n  cluster=${!target}\n  clusters=$(kind get clusters) || exit 1\n  if ! grep -Fxq \"${cluster:?}\" <<< \"$clusters\"; then continue; fi\n  recorded_id=$(cat \"$lab_dir/$target.id\") && [[ -n $recorded_id ]] || exit 1\n  current_id=$(docker inspect --type container --format '{{.Id}}' \"$cluster-control-plane\") || exit 1\n  [[ $current_id == \"$recorded_id\" ]] || { echo 'Node identity changed. Stop.' >&2; exit 1; }\n  kind delete cluster --name \"$cluster\" --kubeconfig \"$KUBECONFIG\" || exit 1\ndone\nclusters=$(kind get clusters) || exit 1\nif grep -Fxq -e \"$primary\" -e \"$compare\" <<< \"$clusters\"; then echo 'A lesson cluster still exists. Keep the workspace.' >&2; exit 1; fi\nprintf 'Deleted lesson clusters: %s %s\\n' \"$primary\" \"$compare\"",
-      "line_start": 337,
-      "line_end": 350,
+      "line_start": 360,
+      "line_end": 373,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/system/info/",
@@ -954,8 +964,8 @@
     {
       "claim_id": "KB11-063",
       "claim_text": "After the inventory confirms both names are absent, remove the private workspace. Close the Bash shell to return to the parent terminal's settings.",
-      "line_start": 353,
-      "line_end": 353,
+      "line_start": 376,
+      "line_end": 376,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -966,8 +976,8 @@
     {
       "claim_id": "KB11-064",
       "claim_text": "- [Kubernetes Components](https://kubernetes.io/docs/concepts/overview/components/)",
-      "line_start": 366,
-      "line_end": 366,
+      "line_start": 389,
+      "line_end": 389,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/components/"
@@ -976,8 +986,8 @@
     {
       "claim_id": "KB11-065",
       "claim_text": "- [Organizing Cluster Access Using kubeconfig Files](https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/)",
-      "line_start": 367,
-      "line_end": 367,
+      "line_start": 390,
+      "line_end": 390,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/"
@@ -986,8 +996,8 @@
     {
       "claim_id": "KB11-066",
       "claim_text": "- [Kubernetes Version Skew Policy](https://kubernetes.io/releases/version-skew-policy/)",
-      "line_start": 368,
-      "line_end": 368,
+      "line_start": 391,
+      "line_end": 391,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/releases/version-skew-policy/"
@@ -996,8 +1006,8 @@
     {
       "claim_id": "KB11-067",
       "claim_text": "- [kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)",
-      "line_start": 369,
-      "line_end": 369,
+      "line_start": 392,
+      "line_end": 392,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/"
@@ -1006,8 +1016,8 @@
     {
       "claim_id": "KB11-068",
       "claim_text": "- [kind Configuration](https://kind.sigs.k8s.io/docs/user/configuration/)",
-      "line_start": 370,
-      "line_end": 370,
+      "line_start": 393,
+      "line_end": 393,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/configuration/"
@@ -1016,8 +1026,8 @@
     {
       "claim_id": "KB11-069",
       "claim_text": "- [Docker contexts](https://docs.docker.com/engine/manage-resources/contexts/)",
-      "line_start": 371,
-      "line_end": 371,
+      "line_start": 394,
+      "line_end": 394,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/"
@@ -1026,8 +1036,8 @@
     {
       "claim_id": "KB11-070",
       "claim_text": "[Module 1.2: kubectl Basics](/prerequisites/kubernetes-basics/module-1.2-kubectl-basics/) continues with resource inspection and command-line practice.",
-      "line_start": 375,
-      "line_end": 375,
+      "line_start": 398,
+      "line_end": 398,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://52c6b5a61b357f9ee86b0475298f34fa00e77128"
@@ -1049,8 +1059,8 @@
     {
       "claim_id": "KB11-072",
       "claim_text": "Use the port mapping from `docker port` and the API address from `kubectl cluster-info`. If the addresses match but a node shows `NotReady`, the API already answers. Read the node's status and events next.",
-      "line_start": 213,
-      "line_end": 213,
+      "line_start": 236,
+      "line_end": 236,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/container/port/",
@@ -1068,8 +1078,8 @@
     {
       "claim_id": "KB11-073",
       "claim_text": "Use `kubectl config get-contexts` to list the entries and `kubectl config use-context` to select one. A server version that matches the other image pin is a reason to check the selected context before recreating a cluster.",
-      "line_start": 220,
-      "line_end": 220,
+      "line_start": 243,
+      "line_end": 243,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/",
@@ -1087,8 +1097,8 @@
     {
       "claim_id": "KB11-074",
       "claim_text": "Use `kubectl config current-context` and `kubectl config view --minify` to check the default target and its server. Use `docker inspect` on the saved primary ID to check its state. A successful response from the comparison cluster says nothing about reachability of the primary API.",
-      "line_start": 227,
-      "line_end": 227,
+      "line_start": 250,
+      "line_end": 250,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/",
@@ -1107,8 +1117,8 @@
     {
       "claim_id": "KB11-075",
       "claim_text": "If the daemon check fails, compare the selected Docker context with your notes before retrying. If a node ID differs, stop. The cluster name alone cannot identify your original container. Use `kind get clusters` to confirm the inventory after successful deletion.",
-      "line_start": 234,
-      "line_end": 234,
+      "line_start": 257,
+      "line_end": 257,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
@@ -1121,6 +1131,103 @@
         "P1": "Docker targets the endpoint selected by its context.",
         "P2": "Docker object IDs distinguish containers independently of names.",
         "P3": "Kind lists clusters on the selected daemon."
+      }
+    },
+    {
+      "claim_id": "KB11-076",
+      "claim_text": "kind create cluster --name NAME --image IMAGE@sha256:DIGEST --kubeconfig FILE --wait 120s",
+      "line_start": 117,
+      "line_end": 117,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
+      ]
+    },
+    {
+      "claim_id": "KB11-077",
+      "claim_text": "`--name` identifies the cluster. `--image` selects the node image, including a digest that pins its contents. `--kubeconfig` tells kind where to write access for the new cluster. `--wait` sets how long kind waits for the control plane to become ready.",
+      "line_start": 120,
+      "line_end": 120,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
+      ]
+    },
+    {
+      "claim_id": "KB11-078",
+      "claim_text": "| `docker port` | The host port published by Docker for the node's API server. |",
+      "line_start": 126,
+      "line_end": 126,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://docs.docker.com/reference/cli/docker/container/port/",
+        "https://kind.sigs.k8s.io/docs/user/configuration/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go"
+      ]
+    },
+    {
+      "claim_id": "KB11-079",
+      "claim_text": "| `kubectl cluster-info` | An API response for the selected context at `https://127.0.0.1:49153`. Its port agrees with Docker's mapping. |",
+      "line_start": 127,
+      "line_end": 127,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cluster-info/",
+        "https://kind.sigs.k8s.io/docs/user/configuration/",
+        "https://docs.docker.com/reference/cli/docker/container/port/",
+        "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/"
+      ]
+    },
+    {
+      "claim_id": "KB11-080",
+      "claim_text": "| `kubectl get nodes` | The cluster's node list and each node's readiness, including the one Ready node in this example. |",
+      "line_start": 128,
+      "line_end": 128,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/architecture/nodes/",
+        "https://kubernetes.io/docs/reference/node/node-status/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://kind.sigs.k8s.io/docs/user/configuration/"
+      ]
+    },
+    {
+      "claim_id": "KB11-081",
+      "claim_text": "| `kubectl get pods --namespace kube-system` | The system Pod list. Look for the API server Pod to connect the API response to the component Kubernetes reports. |",
+      "line_start": 129,
+      "line_end": 129,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://kubernetes.io/docs/concepts/overview/components/",
+        "https://kubernetes.io/docs/concepts/architecture/nodes/"
+      ]
+    },
+    {
+      "claim_id": "KB11-082",
+      "claim_text": "With two clusters in the file, `kubectl config use-context` changes the default destination for later commands. **Lesson guidance.** Pass `--context` when you want to direct one request without changing that default. Read `kubectl version` for the selected server version and the client version separately. When cleaning up, pass the same private file to `kind delete cluster --name NAME --kubeconfig FILE` so kind updates the lab file.",
+      "line_start": 131,
+      "line_end": 131,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_use-context/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+        "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go"
+      ],
+      "claim_class": "author_guidance",
+      "premises": {
+        "P1": "A context selects the default API destination.",
+        "P2": "An explicit context can override the default for one request.",
+        "P3": "Kubectl version reports the separate client and server versions.",
+        "P4": "Kind deletion uses the kubeconfig file specified for that command."
       }
     }
   ],
@@ -1561,6 +1668,16 @@
       "text": "Docs/Application development/Reference/docker/docker inspect\ndocker inspect\n\nAsk Docker\n\nCopy Markdown\n\nView\nMarkdown\n\nOn this page:\ndocker\nOverview\ndocker build\nbuilder\nbuild\nprune\nbuildx\nbake\nbuild\ncreate\ndap\nbuild\ndebug\nbuild\ndial-stdio\ndu\nhistory\nexport\nimport\ninspect\nattachment\nlogs\nls\nopen\nrm\ntrace\nimagetools\ncreate\ninspect\ninspect\nls\npolicy\neval\ntest\nprune\nreplay\nbuild\nrm\nstop\nuse\nversion\ncheckpoint\ncreate\nls\nrm\ncompose\ndry-run\nscale\nwatch\nattach\nbridge\nconvert\ntransformations\ncreate\nlist\nbuild\ncommit\nconfig\nconvert\ncp\ncreate\ndown\nevents\nexec\nexport\nimages\nkill\nlogs\nls\npause\nport\nps\npublish\npull\npush\nrestart\nrm\nrun\nscale\nstart\nstats\nstop\ntop\nunpause\nup\nversion\nvolumes\nwait\nwatch\nconfig\ncreate\ninspect\nls\nrm\ncontainer\nattach\ncommit\ncp\ncreate\ndiff\nexec\nexport\ninspect\nkill\nlogs\nls\npause\nport\nprune\nrename\nrestart\nrm\nrun\nstart\nstats\nstop\ntop\nunpause\nupdate\nwait\ncontext\ncreate\nexport\nimport\ninspect\nls\nrm\nshow\nupdate\nuse\ndebug\ndesktop\nauth\nstatus\ndiagnose\ndisable\nmodel-runner\nenable\nmodel-runner\nengine\nls\nuse\nkubernetes\nimages\nreset-cluster\nstatus\nlogs\nrestart\nstart\nstatus\nstop\nupdate\nversion\ndhi\nattestation\nget\nlist\nsbom\nauth\napk\ndeb\ncatalog\nget\nlist\ncustomization\nbuild\nget\nlist\nlogs\ncreate\ndelete\nedit\nget\nlist\nprepare\nmirror\nlist\nstart\nstop\ndocker exec\nimage\nbuild\nhistory\nimport\ninspect\nload\nls\nprune\npull\npush\nrm\nsave\ntag\ndocker images\ndocker info\ninit\ninspect\nlogin\nlogout\nmanifest\nannotate\ncreate\ninspect\npush\nrm\nmcp\ncatalog\ncreate\nlist\nls\npull\npush\nremove\nrm\nserver\nadd\ninspect\nls\nremove\nshow\ntag\nclient\nconnect\ndisconnect\nls\nfeature\ndisable\nenable\nlist\nls\ngateway\nrun\nprofile\nconfig\ncreate\nexport\nimport\nlist\npull\npush\nremove\nserver\nadd\nls\nremove\nshow\ntools\nsecret\nls\nrm\nset\nserver\ninit\ntools\ncall\ncount\ninspect\nlist\nls\nversion\nmodel\nbench\ncontext\ncreate\ninspect\nls\nrm\nuse\ndf\ngateway\ninspect\ninstall-runner\nlaunch\nlist\nlogs\npackage\nps\npull\npurge\npush\nreinstall-runner\nrequests\nrestart-runner\nrm\nrun\nsearch\nshow\nskills\nstart-runner\nstatus\nstop-runner\ntag\nuninstall-runner\nunload\nversion\nnetwork\nconnect\ncreate\ndisconnect\ninspect\nls\nprune\nrm\nnode\ndemote\ninspect\nls\npromote\nps\nrm\nupdate\noffload\ncreate\ndiagnose\nrm\nstart\nstatus\nstop\nversion\npass\nget\nls\nplugins\n1password\npurge\nsetup\ndisable\nenable\nls\nrm\nrun\nset\nplugin\ncreate\ndisable\nenable\ninspect\ninstall\nls\npush\nrm\nset\nupgrade\ndocker ps\ndocker pull\ndocker push\ndocker run\nscout\nattestation\nadd\nget\nlist\ncache\ndf\nprune\ncompare\nconfig\ncves\nenroll\nenvironment\nhelp\nintegration\nconfigure\ndelete\nlist\npolicy\npublish\npush\nquickview\nrecommendations\nrepo\ndisable\nenable\nlist\nsbom\nstream\nversion\nvex\nget\nwatch\nsearch\nsecret\ncreate\ninspect\nls\nrm\nservice\ncreate\ninspect\nlogs\nls\nps\nrm\nrollback\nscale\nupdate\nstack\nconfig\ndeploy\nls\nps\nrm\nservices\nswarm\nca\ninit\njoin\njoin-token\nleave\nunlock\nunlock-key\nupdate\nsystem\ndf\nevents\ninfo\nprune\ntrust\ninspect\nkey\ngenerate\nload\nrevoke\nsign\nsigner\nadd\nremove\nversion\nvolume\ncreate\ninspect\nls\nprune\nrm\nupdate\n\nDescriptionReturn low-level information on Docker objects\nUsagedocker inspect [OPTIONS] NAME|ID [NAME|ID...]\nDescription\nDocker inspect provides detailed information on constructs controlled by Docker.\nBy default, docker inspect will render results in a JSON array.\nOptions\n\nOptionDefaultDescription\n-f, --formatFormat output using a custom template:\n'json': Print in JSON format\n'TEMPLATE': Print output using the given Go template.\nRefer to https://docs.docker.com/go/formatting/ for more information about formatting output with templates\n-s, --sizeDisplay total file sizes if the type is container\n--typeOnly inspect objects of the given type\nExamples\nFormat the output (--format)\nIf a format is specified, the given template will be executed for each result.\nGo's text/template package describes\nall the details of the format.\nSpecify target type (--type)\n--type config|container|image|node|network|secret|service|volume|task|plugin\nThe docker inspect command matches any type of object by either ID or name. In\nsome cases multiple type of objects (for example, a container and a volume)\nexist with the same name, making the result ambiguous.\nTo restrict docker inspect to a specific type of object, use the --type\noption.\nThe following example inspects a volume named myvolume.\n\n$ docker inspect --type=volume myvolume\n\nInspect the size of a container (-s, --size)\nThe --size, or short-form -s, option adds two additional fields to the\ndocker inspect output. This option only works for containers. The container\ndoesn't have to be running, it also works for stopped containers.\n\n$ docker inspect --size mycontainer\n\nThe output includes the full output of a regular docker inspect command, with\nthe following additional fields:\nSizeRootFs: the total size of all the files in the container, in bytes.\nSizeRw: the size of the files that have been created or changed in the\ncontainer, compared to it's image, in bytes.\n\n$ docker run --name database -d redis\n3b2cbf074c99db4a0cad35966a9e24d7bc277f5565c17233386589029b7db273\n$ docker inspect --size database -f '{{ .SizeRootFs }}'\n123125760\n$ docker inspect --size database -f '{{ .SizeRw }}'\n8192\n$ docker exec database fallocate -l 1000 /newfile\n$ docker inspect --size database -f '{{ .SizeRw }}'\n12288\n\nGet an instance's IP address\nFor the most part, you can pick out any field from the JSON in a fairly\nstraightforward manner.\n\n$ docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $INSTANCE_ID\n\nGet an instance's MAC address\n\n$ docker inspect --format='{{range .NetworkSettings.Networks}}{{.MacAddress}}{{end}}' $INSTANCE_ID\n\nGet an instance's log path\n\n$ docker inspect --format='{{.LogPath}}' $INSTANCE_ID\n\nGet an instance's image name\n\n$ docker inspect --format='{{.Config.Image}}' $INSTANCE_ID\n\nList all port bindings\nYou can loop over arrays and maps in the results to produce simple text output:\n\n$ docker inspect --format='{{range $p, $conf := .NetworkSettings.Ports}} {{$p}} -> {{with $conf}}{{(index . 0).HostPort}}{{else}}none{{end}} {{end}}' $INSTANCE_ID\n\nFind a specific port mapping\nThe .Field syntax doesn't work when the field name begins with a number, but\nthe template language's index function does. The .NetworkSettings.Ports\nsection contains a map of the internal port mappings to a list of external\naddress/port objects. To grab just the numeric public port, you use index to\nfind the specific port map, and then index 0 contains the first object inside\nof that. Then, specify the HostPort field to get the public address.\n\n$ docker inspect --format='{{(index (index .NetworkSettings.Ports \"8787/tcp\") 0).HostPort}}' $INSTANCE_ID\n\nGet a subsection in JSON format\nIf you request a field which is itself a structure containing other fields, by\ndefault you get a Go-style dump of the inner values. Docker adds a template\nfunction, json, which can be applied to get results in JSON format.\n\n$ docker inspect --format='{{json .Config}}' $INSTANCE_ID\n\nRequest changes\n\nTable of contents\nDescription\nOptions\nExamples\nFormat the output (--format)\nSpecify target type (--type)\nInspect the size of a container (-s, --size)\nGet an instance's IP address\nGet an instance's MAC address\nGet an instance's log path\nGet an instance's image name\nList all port bindings\nFind a specific port mapping\nGet a subsection in JSON format\n\nAsk a question about Docker\n\nAsk Docker",
       "text_extraction": "html-main-v1"
     },
+    "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/": {
+      "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/",
+      "final_url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/",
+      "retrieved_at": "2026-12-07T06:22:16.440755+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:b1a16312341dc5669df0c80c43ab53817f0bde67d192496703061e1d133ef6d5",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "Kubernetes Documentation\nReference\nCommand line tool (kubectl)\nkubectl reference\nkubectl config\n\nkubectl config\nModify kubeconfig files\nSynopsis\nModify kubeconfig files using subcommands like \"kubectl config set current-context my-context\".\nThe loading order follows these rules:\nIf the --kubeconfig flag is set, then only that file is loaded. The flag may only be set once and no merging takes place.\nIf $KUBECONFIG environment variable is set, then it is used as a list of paths (normal path delimiting rules for your system). These paths are merged. When a value is modified, it is modified in the file that defines the stanza. When a value is created, it is created in the first file that exists. If no files in the chain exist, then it creates the last file in the list.\nOtherwise, ${HOME}/.kube/config is used and no merging takes place.kubectl config SUBCOMMAND\n\nOptions\n-h, --help\n\nhelp for config\n--kubeconfig string\n\nuse a particular kubeconfig file\nParent Options Inherited\n--as string\n\nUsername to impersonate for the operation. User could be a regular user or a service account in a namespace.\n--as-group strings\n\nGroup to impersonate for the operation, this flag can be repeated to specify multiple groups.\n--as-uid string\n\nUID to impersonate for the operation.\n--as-user-extra strings\n\nUser extras to impersonate for the operation, this flag can be repeated to specify multiple values for the same key.\n--cache-dir string     Default: \"$HOME/.kube/cache\"\n\nDefault cache directory\n--certificate-authority string\n\nPath to a cert file for the certificate authority\n--client-certificate string\n\nPath to a client certificate file for TLS\n--client-key string\n\nPath to a client key file for TLS\n--cluster string\n\nThe name of the kubeconfig cluster to use\n--context string\n\nThe name of the kubeconfig context to use\n--disable-compression\n\nIf true, opt-out of response compression for all requests to the server\n--insecure-skip-tls-verify\n\nIf true, the server's certificate will not be checked for validity. This will make your HTTPS connections insecure\n--kuberc string\n\nPath to the kuberc file to use for preferences. This can be disabled by exporting KUBECTL_KUBERC=false feature gate or turning off the feature KUBERC=off.\n--match-server-version\n\nRequire server version to match client version\n-n, --namespace string\n\nIf present, the namespace scope for this CLI request\n--password string\n\nPassword for basic authentication to the API server\n--profile string     Default: \"none\"\n\nName of profile to capture. One of (none|cpu|heap|goroutine|threadcreate|block|mutex|trace)\n--profile-output string     Default: \"profile.pprof\"\n\nName of the file to write the profile to\n--proxy-url string\n\nProxy URL to use for requests to the API server\n--request-timeout string     Default: \"0\"\n\nThe length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h). A value of zero means don't timeout requests.\n-s, --server string\n\nThe address and port of the Kubernetes API server\n--storage-driver-buffer-duration duration     Default: 1m0s\n\nWrites in the storage driver will be buffered for this duration, and committed to the non memory backends as a single transaction\n--storage-driver-db string     Default: \"cadvisor\"\n\ndatabase name\n--storage-driver-host string     Default: \"localhost:8086\"\n\ndatabase host:port\n--storage-driver-password string     Default: \"root\"\n\ndatabase password\n--storage-driver-secure\n\nuse secure connection with database\n--storage-driver-table string     Default: \"stats\"\n\ntable name\n--storage-driver-user string     Default: \"root\"\n\ndatabase username\n--tls-server-name string\n\nServer name to use for server certificate validation. If it is not provided, the hostname used to contact the server is used\n--token string\n\nBearer token for authentication to the API server\n--user string\n\nThe name of the kubeconfig user to use\n--username string\n\nUsername for basic authentication to the API server\n--version version[=true]\n\n--version, --version=raw prints version information and quits; --version=vX.Y.Z... sets the reported version\n--warnings-as-errors\n\nTreat warnings received from the server as errors and exit with a non-zero exit code\nSee Also\nkubectl - kubectl controls the Kubernetes cluster manager\nkubectl config current-context - Display the current-context\nkubectl config delete-cluster - Delete the specified cluster from the kubeconfig\nkubectl config delete-context - Delete the specified context from the kubeconfig\nkubectl config delete-user - Delete the specified user from the kubeconfig\nkubectl config get-clusters - Display clusters defined in the kubeconfig\nkubectl config get-contexts - Describe one or many contexts\nkubectl config get-users - Display users defined in the kubeconfig\nkubectl config rename-context - Rename a context from the kubeconfig file\nkubectl config set - Set an individual value in a kubeconfig file\nkubectl config set-cluster - Set a cluster entry in kubeconfig\nkubectl config set-context - Set a context entry in kubeconfig\nkubectl config set-credentials - Set a user entry in kubeconfig\nkubectl config unset - Unset an individual value in a kubeconfig file\nkubectl config use-context - Set the current-context in a kubeconfig file\nkubectl config view - Display merged kubeconfig settings or a specified kubeconfig file\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified August 26, 2026 at 11:17 PM PST: Update the kubectl reference for v1.37 (43d4354c0d)\n\nThis page is automatically generated.\nIf you plan to report an issue with this page, mention that the page is auto-generated in your issue description. The fix may need to happen elsewhere in the Kubernetes project.",
+      "text_extraction": "html-main-v1"
+    },
     "https://man7.org/linux/man-pages/man1/mktemp.1.html": {
       "retrieval_uri": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
       "final_url": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
@@ -1579,16 +1696,6 @@
       "snapshot_digest": "sha256:cc7e80a07cc6466be43a69e769517116cf5d11e17dcf5e31ef01be31a5aab182",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Kubernetes Documentation\nReference\nCommand line tool (kubectl)\nkubectl reference\nkubectl cluster-info\n\nkubectl cluster-info\nDisplay cluster information\nSynopsis\nDisplay addresses of the control plane and services with label kubernetes.io/cluster-service=true. To further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.kubectl cluster-info [flags]\n\nExamples # Print the address of the control plane and cluster services\n kubectl cluster-info\n\nOptions\n-h, --help\n\nhelp for cluster-info\nParent Options Inherited\n--as string\n\nUsername to impersonate for the operation. User could be a regular user or a service account in a namespace.\n--as-group strings\n\nGroup to impersonate for the operation, this flag can be repeated to specify multiple groups.\n--as-uid string\n\nUID to impersonate for the operation.\n--as-user-extra strings\n\nUser extras to impersonate for the operation, this flag can be repeated to specify multiple values for the same key.\n--cache-dir string     Default: \"$HOME/.kube/cache\"\n\nDefault cache directory\n--certificate-authority string\n\nPath to a cert file for the certificate authority\n--client-certificate string\n\nPath to a client certificate file for TLS\n--client-key string\n\nPath to a client key file for TLS\n--cluster string\n\nThe name of the kubeconfig cluster to use\n--context string\n\nThe name of the kubeconfig context to use\n--disable-compression\n\nIf true, opt-out of response compression for all requests to the server\n--insecure-skip-tls-verify\n\nIf true, the server's certificate will not be checked for validity. This will make your HTTPS connections insecure\n--kubeconfig string\n\nPath to the kubeconfig file to use for CLI requests.\n--kuberc string\n\nPath to the kuberc file to use for preferences. This can be disabled by exporting KUBECTL_KUBERC=false feature gate or turning off the feature KUBERC=off.\n--match-server-version\n\nRequire server version to match client version\n-n, --namespace string\n\nIf present, the namespace scope for this CLI request\n--password string\n\nPassword for basic authentication to the API server\n--profile string     Default: \"none\"\n\nName of profile to capture. One of (none|cpu|heap|goroutine|threadcreate|block|mutex|trace)\n--profile-output string     Default: \"profile.pprof\"\n\nName of the file to write the profile to\n--proxy-url string\n\nProxy URL to use for requests to the API server\n--request-timeout string     Default: \"0\"\n\nThe length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h). A value of zero means don't timeout requests.\n-s, --server string\n\nThe address and port of the Kubernetes API server\n--storage-driver-buffer-duration duration     Default: 1m0s\n\nWrites in the storage driver will be buffered for this duration, and committed to the non memory backends as a single transaction\n--storage-driver-db string     Default: \"cadvisor\"\n\ndatabase name\n--storage-driver-host string     Default: \"localhost:8086\"\n\ndatabase host:port\n--storage-driver-password string     Default: \"root\"\n\ndatabase password\n--storage-driver-secure\n\nuse secure connection with database\n--storage-driver-table string     Default: \"stats\"\n\ntable name\n--storage-driver-user string     Default: \"root\"\n\ndatabase username\n--tls-server-name string\n\nServer name to use for server certificate validation. If it is not provided, the hostname used to contact the server is used\n--token string\n\nBearer token for authentication to the API server\n--user string\n\nThe name of the kubeconfig user to use\n--username string\n\nUsername for basic authentication to the API server\n--version version[=true]\n\n--version, --version=raw prints version information and quits; --version=vX.Y.Z... sets the reported version\n--warnings-as-errors\n\nTreat warnings received from the server as errors and exit with a non-zero exit code\nSee Also\nkubectl - kubectl controls the Kubernetes cluster manager\nkubectl cluster-info dump - Dump relevant information for debugging and diagnosis\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified August 26, 2026 at 11:17 PM PST: Update the kubectl reference for v1.37 (43d4354c0d)\n\nThis page is automatically generated.\nIf you plan to report an issue with this page, mention that the page is auto-generated in your issue description. The fix may need to happen elsewhere in the Kubernetes project.",
-      "text_extraction": "html-main-v1"
-    },
-    "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/": {
-      "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/",
-      "final_url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/",
-      "retrieved_at": "2026-12-07T06:22:16.440755+00:00",
-      "content_type": "text/html; charset=utf-8",
-      "snapshot_digest": "sha256:b1a16312341dc5669df0c80c43ab53817f0bde67d192496703061e1d133ef6d5",
-      "capture_method": "scripts.fetch_citation._fetch_once",
-      "text": "Kubernetes Documentation\nReference\nCommand line tool (kubectl)\nkubectl reference\nkubectl config\n\nkubectl config\nModify kubeconfig files\nSynopsis\nModify kubeconfig files using subcommands like \"kubectl config set current-context my-context\".\nThe loading order follows these rules:\nIf the --kubeconfig flag is set, then only that file is loaded. The flag may only be set once and no merging takes place.\nIf $KUBECONFIG environment variable is set, then it is used as a list of paths (normal path delimiting rules for your system). These paths are merged. When a value is modified, it is modified in the file that defines the stanza. When a value is created, it is created in the first file that exists. If no files in the chain exist, then it creates the last file in the list.\nOtherwise, ${HOME}/.kube/config is used and no merging takes place.kubectl config SUBCOMMAND\n\nOptions\n-h, --help\n\nhelp for config\n--kubeconfig string\n\nuse a particular kubeconfig file\nParent Options Inherited\n--as string\n\nUsername to impersonate for the operation. User could be a regular user or a service account in a namespace.\n--as-group strings\n\nGroup to impersonate for the operation, this flag can be repeated to specify multiple groups.\n--as-uid string\n\nUID to impersonate for the operation.\n--as-user-extra strings\n\nUser extras to impersonate for the operation, this flag can be repeated to specify multiple values for the same key.\n--cache-dir string     Default: \"$HOME/.kube/cache\"\n\nDefault cache directory\n--certificate-authority string\n\nPath to a cert file for the certificate authority\n--client-certificate string\n\nPath to a client certificate file for TLS\n--client-key string\n\nPath to a client key file for TLS\n--cluster string\n\nThe name of the kubeconfig cluster to use\n--context string\n\nThe name of the kubeconfig context to use\n--disable-compression\n\nIf true, opt-out of response compression for all requests to the server\n--insecure-skip-tls-verify\n\nIf true, the server's certificate will not be checked for validity. This will make your HTTPS connections insecure\n--kuberc string\n\nPath to the kuberc file to use for preferences. This can be disabled by exporting KUBECTL_KUBERC=false feature gate or turning off the feature KUBERC=off.\n--match-server-version\n\nRequire server version to match client version\n-n, --namespace string\n\nIf present, the namespace scope for this CLI request\n--password string\n\nPassword for basic authentication to the API server\n--profile string     Default: \"none\"\n\nName of profile to capture. One of (none|cpu|heap|goroutine|threadcreate|block|mutex|trace)\n--profile-output string     Default: \"profile.pprof\"\n\nName of the file to write the profile to\n--proxy-url string\n\nProxy URL to use for requests to the API server\n--request-timeout string     Default: \"0\"\n\nThe length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h). A value of zero means don't timeout requests.\n-s, --server string\n\nThe address and port of the Kubernetes API server\n--storage-driver-buffer-duration duration     Default: 1m0s\n\nWrites in the storage driver will be buffered for this duration, and committed to the non memory backends as a single transaction\n--storage-driver-db string     Default: \"cadvisor\"\n\ndatabase name\n--storage-driver-host string     Default: \"localhost:8086\"\n\ndatabase host:port\n--storage-driver-password string     Default: \"root\"\n\ndatabase password\n--storage-driver-secure\n\nuse secure connection with database\n--storage-driver-table string     Default: \"stats\"\n\ntable name\n--storage-driver-user string     Default: \"root\"\n\ndatabase username\n--tls-server-name string\n\nServer name to use for server certificate validation. If it is not provided, the hostname used to contact the server is used\n--token string\n\nBearer token for authentication to the API server\n--user string\n\nThe name of the kubeconfig user to use\n--username string\n\nUsername for basic authentication to the API server\n--version version[=true]\n\n--version, --version=raw prints version information and quits; --version=vX.Y.Z... sets the reported version\n--warnings-as-errors\n\nTreat warnings received from the server as errors and exit with a non-zero exit code\nSee Also\nkubectl - kubectl controls the Kubernetes cluster manager\nkubectl config current-context - Display the current-context\nkubectl config delete-cluster - Delete the specified cluster from the kubeconfig\nkubectl config delete-context - Delete the specified context from the kubeconfig\nkubectl config delete-user - Delete the specified user from the kubeconfig\nkubectl config get-clusters - Display clusters defined in the kubeconfig\nkubectl config get-contexts - Describe one or many contexts\nkubectl config get-users - Display users defined in the kubeconfig\nkubectl config rename-context - Rename a context from the kubeconfig file\nkubectl config set - Set an individual value in a kubeconfig file\nkubectl config set-cluster - Set a cluster entry in kubeconfig\nkubectl config set-context - Set a context entry in kubeconfig\nkubectl config set-credentials - Set a user entry in kubeconfig\nkubectl config unset - Unset an individual value in a kubeconfig file\nkubectl config use-context - Set the current-context in a kubeconfig file\nkubectl config view - Display merged kubeconfig settings or a specified kubeconfig file\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified August 26, 2026 at 11:17 PM PST: Update the kubectl reference for v1.37 (43d4354c0d)\n\nThis page is automatically generated.\nIf you plan to report an issue with this page, mention that the page is auto-generated in your issue description. The fix may need to happen elsewhere in the Kubernetes project.",
       "text_extraction": "html-main-v1"
     },
     "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_view/": {

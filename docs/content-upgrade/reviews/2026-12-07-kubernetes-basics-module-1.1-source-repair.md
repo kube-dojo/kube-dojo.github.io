@@ -30,8 +30,27 @@ The page and proof bind the hosted lab statements. The PR records the final edit
 
 The Kubernetes Basics hub still matches the lesson's title, route and 80–110 minute planning estimate. Module 1.2 links the preserved Section 4 anchor but still uses a v1.35.0 lab cluster and describes a working cluster as a prerequisite. Its authoring lane owns that adjacent alignment. The Ukrainian mirror and its independent review belong to the Ukrainian lane.
 
-## Repaired bindings
+## First repaired revision
 
 The repaired page is 375 lines, SHA-256 `85e711859c5ba68493c5c6ee4adb1f490817bc8fb0fb9fdb68a43f68d1d1592c`. The lab proof is SHA-256 `658db90581ad0bd840e38e5d6edb4519602b28d720a85b5a4116e9ec3517a883` and binds all eight exercise blocks and 55 statements, including one expected connection failure. The page commit is `68a1094198aedb016cd8cf3d4375b5ea86880220`. The checksum-verified kubectl v1.37.3 emitted `client-key-data: DATA+OMITTED` for a synthetic kubeconfig. The proof checks that exact credential field.
 
 Main's source builder blob `12b396707ad4093f3030d8ea684670253619699c` generated the canonical seed, SHA-256 `12a84918298d527d7596b60ff7e6799d8d7fad759a19a76fc2aad24118ec7ae7`, and scratch packet, SHA-256 `aaf1f00cca1e0b045623bb1cf3098afc563c84515918e8c8a7e90ebdd1b92672`. Both commands exited 0 with 75 claims, 29 labelled guidance claims and 55 sources. The planned source round has six batches of 12 and a final batch of three. Batch 1 independently repeats the whole-page omission census. The author census checked each line, including heading, table, prompt, frontmatter and link text, and found zero unclaimed material statements. The 18 link occurrences have 17 captured or Git-bound matches and the authorized Killercoda link waiver for KB11-001. There are zero candidate-literal gaps and zero unwaived link gaps. No lab proof specification is a source candidate.
+
+## First repaired revision editorial and follow-up
+
+Gemini 4 Neon High (Google, native AGY, high effort) reviewed `c708bfcb86dda2b64b322ea194d29d1f86c5709a` in `turn-kd-32-kb11-ed2`, nonce `51ab2832c1be46948e97af87f5a0e73e`. At 07:11:07 UTC on 2026-12-07 it returned `NEEDS_CHANGES`, sealed SHA-256 `f60c7678267268830c7b26042682434c936f927a409e4780354f70e7cf5e69fe`. D1–D8 were 4, 3, 4, 4, 4, 3, 4, 4 (30/40). L1–L5 were 3, 3, 4, 3, 4 (17/25). It confirmed all five outcomes were still in scope and rejected recovery guidance KB11-061. The exact head passed eight blocks and 55 statements in the hosted run. [First repaired revision lab](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47767084134)
+
+| Finding | Disposition |
+|---|---|
+| KB11-ED2-01. The body omitted core CLI scaffolding | Section 4 now works through the create flags, four distinct verification signals, one-request context overrides and cleanup with the private kubeconfig. The example is illustrative and all executable blocks remain in the exercise. |
+| KB11-ED2-02. Tasks depended on hidden inputs | Setup shows both image pins. Tasks 1 and 2 give the variables, specify both container ID records and require the comparison context to be current after Task 2. |
+| KB11-ED2-03. Task 4 duplicated the transfer question | Task 4 ends at verified cleanup. The single transfer card asks for a port diagnosis and what evidence to request from a teammate with Docker access. |
+| KB11-ED2-04. Recovery omitted exported settings | KB11-061 names the unset `DOCKER_HOST` check and the three exported settings needed by child commands. The recovery uses the originally noted daemon ID and saved container IDs. |
+
+The repair also clarifies the nested shell, aligns Task 3's read order with its solution, and makes the context used by each quiz request explicit. It keeps both installation anchors and the same five outcomes.
+
+## Current bindings
+
+The revised 398-line page is SHA-256 `7eddd92e15f2b3286c57b085122d9f76c6972bd091da7d14ddbb8e41edccf8a2`. The lab proof is SHA-256 `0b0be8f9282e50af750222a3a90babe76395ee8e8605092c5e2448ced52c41d5` and binds eight required blocks and 57 statements. The page commit is `b18fc775f09ba3b99ed3cd644f7adaced3a21ce4`.
+
+Main's builder regenerated the seed and packet with 82 claims, 30 labelled guidance claims and 55 snapshots. Both commands exited 0. The canonical seed SHA-256 is `bea82e0e6c15b13abd10363e6631d30b01446ec3aceb4e83cf0d86ea39360d4b`. The scratch packet SHA-256 is `59521a985718154c7beb6776b53e0558650288eb6c877b1deff0f61a2c977177`. The planned source round has six batches of 12 and a final batch of 10. The updated census has zero uncovered material statements. The 18 link occurrences still carry one approved Killercoda waiver, with zero literal and unwaived link gaps. The PR records the current-head execution and repeat editorial evidence.
