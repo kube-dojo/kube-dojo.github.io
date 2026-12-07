@@ -135,9 +135,10 @@ def lab_bundle(bundle, monkeypatch):
     proof = root / LAB_PROOF
     proof.parent.mkdir(parents=True)
     proof.write_text('{"schema":"kubedojo-lab-proof/1"}')
-    subprocess.run(["git", "-C", str(root), "add", LAB_PROOF], check=True)
+    subprocess.run(["git", "-C", str(root), "add", LAB_PROOF], check=True, timeout=15)
     subprocess.run(["git", "-C", str(root), "-c", "user.name=Fixture", "-c",
-                    "user.email=fixture@example.test", "commit", "-qm", "add lab proof"], check=True)
+                    "user.email=fixture@example.test", "-c", "commit.gpgsign=false",
+                    "commit", "-qm", "add lab proof"], check=True, timeout=15)
     sha = builder.git(root, "rev-parse", "HEAD").decode().strip()
     repo = {"full_name": acceptance.LAB_REPOSITORY}
     workflow_blob, harness_blob, parser_blob = "a" * 40, "b" * 40, "c" * 40
@@ -268,9 +269,13 @@ def test_lab_run_evidence_not_verified_against_run_and_job_is_refused(lab_bundle
 ])
 def test_state_claim_without_recorded_verification_statement_is_refused(lab_bundle, defect, reason):
     """A verdict cannot turn a command's exit status or another stream into the claimed evidence."""
-    root, seed_path, packet_path, verdicts, _, _, _, _, _ = lab_bundle
+    root, seed_path, packet_path, verdicts, proposals, _, _, _, reseed = lab_bundle
     receipt = builder.receipt(root, seed_path, packet_path, verdicts)
     if defect == "state":
+        proposals["claims"][0]["lab_observation"] = "state"
+        with pytest.raises(acceptance.LabRunRefusal) as error:
+            reseed()
+        assert error.value.code == "lab_run_verification_statement_required"
         payload = json.loads(seed_path.read_bytes())
         uri, source = next(iter(payload["sources"].items()))
         ref = uri.removesuffix("/stdout") + "/state"

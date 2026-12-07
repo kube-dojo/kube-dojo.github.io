@@ -43,7 +43,7 @@ LAB_DIGEST = re.compile(r"[0-9a-f]{64}")
 # Authorized producer Git blobs, in workflow / harness / parser order. Keep
 # the approved tuples when updating the producer so older evidence can replay.
 LAB_PRODUCERS = {
-    ("1bc2fea87011b674d47250b3297b8e020a7e37c1", "63a8edbfbf96c1b36efdf8dd31193c82a212c426",
+    ("1bc2fea87011b674d47250b3297b8e020a7e37c1", "5655bb43703b596e9925ece06af58222611f91bb",
      "f1b6fe2e6b5f09efbcddaa725dc3101ec75c7a67"),
 }
 
@@ -190,7 +190,9 @@ def lab_source_view(uri: str, source: dict, inventory: dict, page_digest: str) -
     require_lab(status not in ("SKIPPED", "NOT RUN"), "statement_skipped", "lab block was skipped or did not run")
     require_lab(status != "FAIL", "statement_failed", "lab block failed")
     row_digest = index["statements"].get(statement)
-    require_lab(status == "PASS" and row_digest is not None, "statement_mismatch", "statement is absent from the hosted record")
+    require_lab(status == "PASS" and row_digest is not None,
+                "verification_statement_required" if scope == "state" else "statement_mismatch",
+                "statement is absent from the hosted record")
     row = source["observation"]
     require_lab(canonical_digest(row) == source.get("snapshot_digest") == "sha256:" + row_digest,
                 "statement_mismatch", "retained statement digest differs from the hosted record")

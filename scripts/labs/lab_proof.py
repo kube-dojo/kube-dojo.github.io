@@ -883,7 +883,11 @@ def main(argv: list[str] | None = None) -> int:
                 )
             print(f"{args.proof}: bound to {proof.page_rel} ({proof.page_sha256})")
             return 0
-        context = json.loads(args.record_context.read_bytes()) if args.record_context else None
+        context = None
+        if args.record_context is not None:
+            context = json.loads(args.record_context.read_bytes())
+            if not isinstance(context, dict):
+                raise ProofError("record context must be a JSON object")
         return run(proof, args.work_dir, context)
     except (ProofError, OSError, UnicodeDecodeError, ValueError) as exc:
         print(f"lab_proof: {exc}", file=sys.stderr)

@@ -494,6 +494,15 @@ def _lab_archive_entry(archive: ZipFile, path: str) -> bytes:
         raise LabRunRefusal("statement_mismatch", "hosted record member is missing") from exc
 
 
+def _read_lab_json(raw: bytes) -> dict:
+    try:
+        value = json.loads(raw)
+    except (ValueError, RecursionError) as exc:
+        raise LabRunRefusal("bindings_invalid", "hosted record member is not valid JSON") from exc
+    require_lab(isinstance(value, dict), "bindings_invalid", "hosted record member is not a JSON object")
+    return value
+
+
 def _lab_candidate(candidate: dict, scope: str, runs: dict, archives: dict) -> dict:
     require_lab(isinstance(candidate, dict) and set(candidate) == {"artifact_id", "proof", "block", "statement"},
                 "bindings_invalid", "lab_run candidate needs artifact_id, proof, block and statement")
@@ -514,18 +523,21 @@ def _lab_candidate(candidate: dict, scope: str, runs: dict, archives: dict) -> d
         run = runs.setdefault(str(artifact), {"manifest": _lab_archive_entry(archive, "manifest.sha256").decode(), "proofs": {}})
         directory = name[1]
         if proof not in run["proofs"]:
-            run["proofs"][proof] = json.loads(_lab_archive_entry(archive, f"{directory}/index.json"))
+            run["proofs"][proof] = _read_lab_json(_lab_archive_entry(archive, f"{directory}/index.json"))
         statement = f"b{block}{'v' if scope == 'state' else 's'}{number}"
         index = run["proofs"][proof]
         status = index["blocks"].get(str(block))
         require_lab(status not in ("SKIPPED", "NOT RUN"), "statement_skipped", "lab block was skipped or did not run")
         require_lab(status != "FAIL", "statement_failed", "lab block failed")
+        if scope == "state":
+            require_lab(statement in index["statements"], "verification_statement_required",
+                        "the hosted record has no such verification statement")
         raw = _lab_archive_entry(archive, f"{directory}/{statement}.json")
     return {
         "retrieval_uri": f"{LAB_PREFIX}{artifact}/{proof}/{statement}/{scope}",
         "snapshot_digest": digest(raw),
         "lab_run": {"artifact_id": artifact, "proof": proof, "statement": statement, "scope": scope},
-        "observation": json.loads(raw),
+        "observation": _read_lab_json(raw),
     }
 
 
