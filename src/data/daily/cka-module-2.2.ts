@@ -142,28 +142,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-2-r2-rolling-update-budget-q1',
         prompt:
-          'A Deployment runs ten replicas with the default RollingUpdate settings, and you set a new image. How many non-terminating Pods can the controller target, and how many of the ten desired replicas must it keep available?',
+          'A Deployment runs ten replicas with the default RollingUpdate settings, and you set a new image. How many non-terminating Pods can the controller target, and how much availability may it give up during the rollout?',
         options: [
           {
             id: 'a',
-            label: 'Up to 12 non-terminating Pods, with at least 7 available.',
+            label: 'Up to 12 non-terminating Pods; it may give up 3 of the ten.',
             correct: false,
             explanation:
-              'This rounds the wrong way. The controller rounds surge up and unavailability down, so 2.5 becomes 3 extra Pods and 2 replicas it may give up, which keeps at least 8 of the ten available.',
+              'This rounds the wrong way. The controller rounds surge up and unavailability down, so 2.5 becomes 3 extra Pods and 2 replicas of availability it may give up.',
           },
           {
             id: 'b',
-            label: 'Up to 13 non-terminating Pods, with at least 8 available.',
+            label: 'Up to 13 non-terminating Pods; it may give up 2 of the ten.',
             correct: true,
             explanation:
-              'Both defaults are 25%, which is 2.5 at ten replicas. The controller rounds surge up to 3 extra non-terminating Pods above the ten, and unavailability down to 2, so at least 8 of the ten desired replicas stay available.',
+              'Both defaults are 25%, which is 2.5 at ten replicas. The controller rounds surge up to 3 extra non-terminating Pods above the ten, and the availability it may give up during the rollout down to 2.',
           },
           {
             id: 'c',
-            label: 'Up to 12 non-terminating Pods, with at least 8 available.',
+            label: 'Up to 12 non-terminating Pods; it may give up 2 of the ten.',
             correct: false,
             explanation:
-              'Rounding both values down keeps unavailability right but shrinks the surge. The controller rounds surge up, so 2.5 extra Pods becomes 3, a target of 13.',
+              'Rounding both values down keeps the availability budget right but shrinks the surge. The controller rounds surge up, so 2.5 extra Pods becomes 3, a target of 13.',
           },
         ],
       },

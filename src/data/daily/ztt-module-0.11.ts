@@ -231,25 +231,25 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-11-r2-loopback-listener-q1',
         prompt:
-          'On a new VM, nginx’s only listening socket for port 80 is 127.0.0.1:80. A teammate plans to permit TCP 80 in the provider firewall so your laptop can load the page through the VM’s public IP. What will the request from your laptop still lack after that change?',
+          'On a new VM, nginx’s only listening socket for port 80 is 127.0.0.1:80, and a request from your laptop to the VM’s public IP fails. A teammate then permits TCP 80 in the provider firewall. What happens when you retry from your laptop?',
         options: [
           {
             id: 'a',
-            label: 'Nothing: permitting port 80 is all that test needs.',
+            label: 'It loads, because the rule now permits port 80.',
             correct: false,
             explanation:
-              'A rule alone does not change the listener. A public test needs an authorized public endpoint, a listener and access rules that permit your traffic, and the listener is the part still missing here.',
+              'A rule alone does not change the listener. A public test needs an authorized public endpoint, a listener and access rules that permit your traffic, and the listener is still missing.',
           },
           {
             id: 'b',
-            label: 'A public address, as 127.0.0.1 is the VM’s public IP.',
+            label: 'It loads, because the rule moves nginx to the public IP.',
             correct: false,
             explanation:
-              '127.0.0.1 is the loopback address, which is on the VM itself; your laptop reaches the VM through its public IP. The question is which connections that socket accepts.',
+              'A firewall rule does not change where nginx listens. Its socket still accepts only loopback connections, which come from the VM itself.',
           },
           {
             id: 'c',
-            label: 'A listener it can reach: that socket takes loopback only.',
+            label: 'It still fails, because nginx accepts loopback only.',
             correct: true,
             explanation:
               '127.0.0.1:80 means the socket accepts only IPv4 loopback connections, so a request from outside has no listener it can reach, whatever the firewall rule permits.',

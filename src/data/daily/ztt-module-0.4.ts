@@ -71,28 +71,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-4-r2-path-for-a-script-q1',
         prompt:
-          'A script reads `../data/prices.csv`. It works when you start it from `/home/user/shop/bin`, but it fails when a teammate starts it from `/home/user`. What explains the failure?',
+          'A script reads `../data/prices.csv`. It works when you start it from `/home/user/shop/bin`, but it fails when a teammate starts it from `/home/user`. Which file does the script try to open when started from `/home/user`?',
         options: [
           {
             id: 'a',
-            label: '`..` means the folder above the script file itself.',
+            label: '`/home/user/shop/data/prices.csv`',
             correct: false,
             explanation:
-              'A relative path starts from the working directory, not from the script’s own folder. That is why the same script reaches different places when started from different folders.',
+              'That would be right if `..` counted from the script’s own folder. A relative path starts from the working directory, here `/home/user`, not from where the script file lives.',
           },
           {
             id: 'b',
-            label: 'The teammate cannot read the file, an access problem.',
-            correct: false,
+            label: '`/home/data/prices.csv`',
+            correct: true,
             explanation:
-              'Nothing here points to access: the script did not reach the same file at all. `../data/prices.csv` is relative, so it starts from wherever the script is started and names a different file from `/home/user`.',
+              'A relative path starts from the working directory, and `..` goes up one level: from `/home/user` that is `/home`, so the script looks for `/home/data/prices.csv`, a different file from the one it reads when started in `bin`.',
           },
           {
             id: 'c',
-            label: 'From `/home/user`, `..` leads to `/home`, a different place.',
-            correct: true,
+            label: '`/home/user/data/prices.csv`',
+            correct: false,
             explanation:
-              'A relative path starts from the working directory, and `..` goes up one level. From `/home/user` the script looks for `/home/data/prices.csv`; an absolute path starting at `/` would name the same file from anywhere.',
+              'This skips the `..`. Starting from `/home/user`, `..` first moves up to `/home`, and only then does `data/prices.csv` follow.',
           },
         ],
       },

@@ -126,7 +126,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You are deciding whether to take on a system that someone describes as running on a retired project. Before that word changes your decision, read the record behind it. Apache Mesos was a two-level resource scheduler, and Marathon ran on it to orchestrate containers. When someone says Mesos is retired, they are pointing at a recorded fact with a date: the Apache Attic record shows that the Apache Mesos project was retired in August 2025, and that its move to the Attic was completed in October 2025. That record dates the end of the Apache project. It is not a complete support assessment of any one team’s Mesos installation: the distribution a team runs, the frameworks it uses and its maintenance arrangements are separate questions, answered by separate evidence.',
+      'You are deciding whether to take on a system that someone describes as running on a retired project. Before that word changes your decision, read the record behind it. Apache Mesos was a two-level resource scheduler, and Marathon ran on it to orchestrate containers. When someone says Mesos is retired, they are pointing at a recorded fact with a date: the Apache Attic record shows that the Apache Mesos project was retired in August 2025, and that its move to the Attic was completed in October 2025. That record dates the end of the Apache project. It is not a complete support assessment of any one team’s Mesos installation: whether a given setup still has support is a separate question that the record does not answer.',
     workedExample: {
       title: 'A headline and the record behind it',
       language: 'text',
@@ -154,10 +154,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Which distribution it runs and who maintains it now.',
+            label: 'Whether the company’s own setup still has support.',
             correct: true,
             explanation:
-              'The distribution a team runs, the frameworks it uses and its maintenance arrangements are separate questions, answered by separate evidence. The Attic record answers none of them.',
+              'The Attic record dates the end of the Apache project. It is not a complete support assessment of one company’s installation, so whether this setup still has support is still open.',
           },
           {
             id: 'c',
