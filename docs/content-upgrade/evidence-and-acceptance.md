@@ -195,8 +195,9 @@ when a report exists. The next run looks for a complete snapshot in two
 bounded lists of this repository's completed runs of this workflow on `main`,
 one for `schedule` and one for `workflow_dispatch`. It ignores a run whose
 commit is not in `main`'s first-parent history, because a dispatch from a tag
-named `main` also shows the branch name `main`. If a list is too long to read
-back to the landing, the run fails rather than reuse an older snapshot.
+named `main` also shows the branch name `main`. If either list is cut off
+before it reaches a run created before the landing, the run fails without
+reusing any snapshot.
 The report job checks that the dispatched ref is `refs/heads/main`. GitHub
 runs the workflow file from the dispatched ref, so that check is a convenience
 and proves nothing about a run. A failed or overdue record gives the lead and

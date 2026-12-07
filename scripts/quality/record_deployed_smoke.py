@@ -324,7 +324,7 @@ def previous_reports(root: Path, revision: str, repository: str, reporter_id: in
     """Fetch at most one snapshot from bounded pages of this workflow's trusted main runs."""
     # One server-filtered page per trusted trigger, so runs of any other event
     # (a fork pull request, a tag push) never reach the checks below.
-    cutoff, truncated, eligible = merged_at, False, []
+    eligible = []
     for event in REPORT_EVENTS:
         history = gh_json(
             "api", f"repos/{repository}/actions/workflows/rebind-smoke-report.yml/runs"
@@ -332,15 +332,16 @@ def previous_reports(root: Path, revision: str, repository: str, reporter_id: in
         )
         runs = history["workflow_runs"]
         require(isinstance(runs, list) and len(runs) <= 100, "pending_deployment_report_run_list_invalid")
-        stamped = [(utc_timestamp(run["updated_at"]), run) for run in runs]
-        oldest = min((stamp for stamp, _ in stamped), default=None)
-        if history["total_count"] > len(runs) and (oldest is None or oldest >= merged_at):
-            # Unlisted runs of this trigger are older than its oldest listed run
-            # and may hold a newer report than any run older than that one.
-            truncated = True
-            cutoff = max(cutoff, oldest or cutoff)
-        eligible.extend(stamped)
-    eligible = [(stamp, run) for stamp, run in eligible if stamp >= cutoff and run["id"] != reporter_id]
+        # GitHub lists runs newest-created first. When the list is cut off and every
+        # listed run was created after the landing, an unlisted run may also have
+        # been, and may hold a newer report than any listed run.
+        created = [utc_timestamp(run["created_at"]) for run in runs]
+        require(
+            history["total_count"] <= len(runs) or bool(created and min(created) < merged_at),
+            "pending_deployment_previous_report_history_incomplete",
+        )
+        eligible.extend((utc_timestamp(run["updated_at"]), run) for run in runs)
+    eligible = [(stamp, run) for stamp, run in eligible if stamp >= merged_at and run["id"] != reporter_id]
     main_history = main_first_parents(root, revision)
     for _, run in sorted(eligible, key=lambda pair: (pair[0], pair[1]["id"]), reverse=True):
         run_id = run["id"]
@@ -374,7 +375,6 @@ def previous_reports(root: Path, revision: str, repository: str, reporter_id: in
             "pending_deployment_report_records_invalid",
         )
         return value["records"]
-    require(not truncated, "pending_deployment_previous_report_history_incomplete")
     return []
 
 

@@ -960,11 +960,11 @@ def mock_schedule(monkeypatch, landed):
             prior = [{
                 "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": state["previous_event"],
                 "head_branch": "main", "head_repository": {"full_name": repo}, "head_sha": landed,
-                "status": "completed", "conclusion": "failure", "updated_at": updated,
+                "status": "completed", "conclusion": "failure", "created_at": updated, "updated_at": updated,
             } for prior_id, updated in ((3014, "2026-12-07T12:17:00Z"), (3013, "2026-12-07T12:01:00Z"))] if state["previous"] else []
             if prior:
-                prior.insert(0, {**prior[0], "id": 3015, "event": "workflow_dispatch",
-                                 "head_sha": "a" * 40, "updated_at": "2026-12-07T12:18:00Z"})
+                prior.insert(0, {**prior[0], "id": 3015, "event": "workflow_dispatch", "head_sha": "a" * 40,
+                                 "created_at": "2026-12-07T12:18:00Z", "updated_at": "2026-12-07T12:18:00Z"})
             prior = [item for item in prior if item["event"] == event]
             return {"workflow_runs": prior, "total_count": len(prior)}
         if endpoint == f"repos/{repo}/actions/runs/3015/artifacts?name=rebind-smoke-report":
