@@ -270,7 +270,7 @@ The API allows image updates on an existing Pod. It restricts most other spec ch
 <details>
 <summary>4. Scenario: A container restarts repeatedly with no useful application logs. The last state shows <code>Reason: OOMKilled</code> and <code>Exit Code: 137</code>. What happened, and how do requests and limits influence the fix?</summary>
 
-**Answer.** The reported reason identifies an out-of-memory kill. The exit code is consistent with that termination. The memory request affects placement. The limit constrains memory allocation. **Lesson advice.** Inspect the limit and memory usage before changing the request or limit. A growing memory footprint and a stable workload sized below its baseline consumption call for different fixes.
+**Answer.** The reported reason identifies an out-of-memory kill. The exit code is consistent with that termination. The memory request affects placement. The limit constrains memory allocation. **Lesson advice.** Inspect the limit and observed memory usage. Check the application for a memory leak. If it is using memory as expected, use observed usage to decide whether it needs a higher limit or request.
 </details>
 
 <details>
@@ -376,7 +376,7 @@ Read the client and server versions before continuing. Setup records the Docker 
 <details>
 <summary>If the cluster cannot start</summary>
 
-**Lesson advice.** Read the first error. Check the Docker connection if the server could not answer. Check registry access if kind could not fetch the node image. If kind created a cluster before setup could record its node ID, keep the cluster name and workspace and identify the node before any manual cleanup.
+**Lesson advice.** Read the first error. Check the Docker connection if the server could not answer. Check registry access if kind could not fetch the node image. If setup failed after kind created the cluster, keep the workspace and use the cluster name to identify the node before any manual cleanup.
 
 </details>
 
@@ -387,7 +387,7 @@ Create a namespace and a service account, then apply a Pod with nginx and a Busy
 <details>
 <summary>Hint for the shared file</summary>
 
-**Lesson advice.** Use one `emptyDir` name in both mounts. The nginx mount points to the document root. The writer uses `/data` and needs write permission there even though its root filesystem is read-only.
+**Lesson advice.** Mount the same `emptyDir` at the nginx document root and at `/data` in the writer. Give the writer permission to write to its mount so its root filesystem can stay read-only.
 
 </details>
 
@@ -487,7 +487,7 @@ PODS_RESPONSE=$(podctl -n "$PODS_NS" exec web-logger -c content-writer -- \
 
 </details>
 
-The request starts in the writer, reaches nginx over the shared loopback interface and returns the file nginx reads from the shared mount. Look for `Pod loopback response:` followed by your cluster name.
+The request starts in the writer and reaches nginx over the shared loopback interface. Nginx reads the file from the shared mount. Compare the returned value with your cluster name.
 
 <details>
 <summary>Forward a local port and test from your terminal</summary>
@@ -529,12 +529,12 @@ pods_tunnel
 
 </details>
 
-Read the local port on the `Forwarding from 127.0.0.1:` line. Compare the `Forwarded response:` value with your cluster name and check for `Port-forward stopped.` The tunnel checks this Pod from your terminal. It does not go through a Service.
+Read the local port in the forwarding status. Compare the response with your cluster name and confirm that the forwarding process has stopped. The tunnel connects your terminal to this Pod.
 
 <details>
 <summary>If the page is still unavailable</summary>
 
-**Lesson advice.** Check the Pod's readiness and Events. If the file exists but the loopback request fails, check whether nginx is listening and mounting the intended directory. If loopback succeeded but forwarding failed, check the forward log for a bind or connection error before retrying. The block uses a Bash exit trap to stop the process it started.
+The forwarding block sends the port-forwarder's output to `forward.log` and uses a Bash exit trap to stop the process if the block exits early. **Lesson advice.** Check the Pod's readiness and Events. If the file exists but the loopback request fails, check whether nginx is listening and mounting the intended directory. If loopback succeeded but forwarding failed, look for a bind or connection error in the port-forwarder's output before retrying.
 
 </details>
 
@@ -579,7 +579,7 @@ podctl -n "$PODS_NS" get pod memory-check -o jsonpath='{.status.qosClass}{"\n"}'
 
 </details>
 
-Inside the `memory-check` container section, look for `Last State` with `Reason: OOMKilled` and `Exit Code: 137`. The requested memory affects placement, and the test's allocation attempts exceed the container's limit. The final command should print `Burstable`. This container requests less memory than its limit and does not specify CPU resources.
+Inside the `memory-check` container section, compare the reason and exit code under `Last State` with the quiz's `OOMKilled` and `137` example. The requested memory affects placement, and the test's allocation attempts exceed the container's limit. This container qualifies as `Burstable` because it requests less memory than its limit and does not specify CPU resources. Compare that classification with the final command's output.
 
 <details>
 <summary>If the wait times out</summary>
@@ -619,7 +619,7 @@ podctl -n "$PODS_NS" describe pod queue-worker
 podctl -n "$PODS_NS" logs queue-worker --previous
 ```
 
-**Lesson advice.** Read the last termination reason and exit code. Check the previous log for `/config/worker-queue`, then trace how the container should get that file. If the image pull failed, inspect the Events first.
+**Lesson advice.** Read the last termination reason and exit code. Use the previous log to identify which file the worker tried to read, then trace how the container should get it. If the image pull failed, inspect the Events first.
 
 </details>
 
@@ -666,8 +666,6 @@ pods_cleanup() {
 }
 pods_cleanup
 ```
-
-Check for `Practice namespace absent.`, `Lab cluster absent.` and `Private workspace removed.` before you close the dedicated terminal.
 
 ### Transfer check. Explain a blank page after replacement
 
