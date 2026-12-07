@@ -294,7 +294,7 @@ cfg_setup
 
 Expect the client and server versions and creation of namespace `config-lab`.
 
-**Lesson advice.** If the Docker check fails, inspect the selected context. If Setup fails before recording the node ID, keep the printed names and ask the Docker endpoint owner to identify any remaining cluster before deletion.
+**Lesson advice.** If the Docker check fails, inspect the selected context. After a later Setup failure, use Cleanup to check whether the cluster exists. If its name is present and Setup did not record the node ID, keep the printed names and ask the Docker endpoint owner to identify the cluster.
 
 ### Task 1. Create and inspect the inputs
 
@@ -340,14 +340,16 @@ cfg_lab wait --for=condition=Ready pod/config-test --timeout=90s
 cfg_lab get configmap app-config -o yaml
 CFG_ENCODED=$(cfg_lab get secret app-secret -o jsonpath='{.data.DB_PASS}')
 printf '%s\n' "$CFG_ENCODED"
-(set -o pipefail; printf '%s' "$CFG_ENCODED" | base64 -d | cmp -s - <(printf '%s' demo))
-(set -o pipefail; cfg_lab exec config-test -- printenv DB_PASSWORD | cmp -s - <(printf '%s\n' demo))
+(set -o pipefail; printf '%s' "$CFG_ENCODED" | base64 -d | cmp -s - <(printf '%s' demo)) &&
+  printf 'Decoded placeholder matches\n'
+(set -o pipefail; cfg_lab exec config-test -- printenv DB_PASSWORD | cmp -s - <(printf '%s\n' demo)) &&
+  printf 'Container placeholder matches\n'
 cfg_lab logs config-test
 ```
 
 </details>
 
-Expect `ZGVtbw==` from the Secret query and `LOG_LEVEL=debug` from the startup log. The base64 decode should equal the placeholder. A successful comparison establishes that the container sees the four plaintext bytes. Storage encryption is a separate check.
+Expect `ZGVtbw==` from the Secret query, both placeholder match messages, and `LOG_LEVEL=debug` from the startup log. The container match establishes that the container sees the four plaintext bytes. Storage encryption is a separate check.
 
 **Lesson advice.** If either comparison fails, check the referenced key and whether the input has an extra newline.
 
@@ -379,7 +381,7 @@ spec:
 YAML
 
 CFG_DIAG_UID=$(cfg_lab get pod config-diagnosis -o jsonpath='{.metadata.uid}')
-[[ -n $CFG_DIAG_UID ]]
+[[ -n $CFG_DIAG_UID ]] && printf 'Waiting Pod UID recorded\n'
 cfg_lab wait --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=CreateContainerConfigError \
   pod/config-diagnosis --timeout=90s
 cfg_lab get pod config-diagnosis -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}{"\n"}'
@@ -398,13 +400,14 @@ cfg_lab get configmap app-config -o yaml
 ```bash
 cfg_lab patch configmap app-config --type=merge -p '{"data":{"MODE":"practice"}}'
 cfg_lab wait --for=condition=Ready pod/config-diagnosis --timeout=120s
-[[ $(cfg_lab get pod config-diagnosis -o jsonpath='{.metadata.uid}') == "$CFG_DIAG_UID" ]]
+[[ $(cfg_lab get pod config-diagnosis -o jsonpath='{.metadata.uid}') == "$CFG_DIAG_UID" ]] &&
+  printf 'Same Pod UID after repair\n'
 cfg_lab exec config-diagnosis -- printenv MODE
 ```
 
 </details>
 
-Expect `practice` and the same Pod UID. The original Pod starts once the kubelet can resolve the key. If the UID differs, these observations cannot establish recovery of the original Pod.
+Expect `Same Pod UID after repair` and `practice`. The original Pod starts once the kubelet can resolve the key. A missing match message leaves recovery of the original Pod unverified.
 
 ### Task 3. Compare API state with the container environment
 
@@ -415,19 +418,21 @@ Switch the ConfigMap's log level to `info`. Predict the API value and the value 
 
 ```bash
 CFG_ENV_UID=$(cfg_lab get pod config-test -o jsonpath='{.metadata.uid}')
-[[ -n $CFG_ENV_UID ]]
+[[ -n $CFG_ENV_UID ]] && printf 'Pod UID recorded\n'
 CFG_CONTAINER=$(cfg_lab get pod config-test -o jsonpath='{.status.containerStatuses[0].containerID}')
-[[ -n $CFG_CONTAINER ]]
+[[ -n $CFG_CONTAINER ]] && printf 'Container ID recorded\n'
 cfg_lab patch configmap app-config --type=merge -p '{"data":{"LOG_LEVEL":"info"}}'
 cfg_lab get configmap app-config -o jsonpath='{.data.LOG_LEVEL}{"\n"}'
 cfg_lab exec config-test -- printenv LOG_LEVEL
-[[ $(cfg_lab get pod config-test -o jsonpath='{.metadata.uid}') == "$CFG_ENV_UID" ]]
-[[ $(cfg_lab get pod config-test -o jsonpath='{.status.containerStatuses[0].containerID}') == "$CFG_CONTAINER" ]]
+[[ $(cfg_lab get pod config-test -o jsonpath='{.metadata.uid}') == "$CFG_ENV_UID" ]] &&
+  printf 'Pod UID unchanged\n'
+[[ $(cfg_lab get pod config-test -o jsonpath='{.status.containerStatuses[0].containerID}') == "$CFG_CONTAINER" ]] &&
+  printf 'Container ID unchanged\n'
 ```
 
 </details>
 
-Expect `info` from the object and `debug` from the existing container. The Pod UID and container ID checks show that the reading still describes the same container. Startup logs only show what was logged at that earlier time.
+Expect `info` from the object and `debug` from the container. `Pod UID unchanged` and `Container ID unchanged` confirm that the reading describes the same container. Startup logs only show what was logged at that earlier time.
 
 ### Task 4. Read a mounted update
 
@@ -468,14 +473,14 @@ YAML
 
 cfg_lab wait --for=condition=Ready pod/config-test --timeout=90s
 CFG_FILE_UID=$(cfg_lab get pod config-test -o jsonpath='{.metadata.uid}')
-[[ -n $CFG_FILE_UID && $CFG_FILE_UID != "$CFG_ENV_UID" ]]
+[[ -n $CFG_FILE_UID && $CFG_FILE_UID != "$CFG_ENV_UID" ]] && printf 'Replacement Pod UID confirmed\n'
 cfg_lab exec config-test -- cat /etc/app-config/LOG_LEVEL
 cfg_lab exec config-test -- readlink /etc/app-config/LOG_LEVEL
 ```
 
 </details>
 
-Expect a new UID, the initial file value `info`, and a link target of `..data/LOG_LEVEL`. Patch the object to `trace` and compare the API with the file while the new Pod keeps its UID. The bounded loop reports if it could not observe the file update within the allotted reads.
+Expect `Replacement Pod UID confirmed`, the initial file value `info`, and a link target of `..data/LOG_LEVEL`. Patch the object to `trace` and compare the API with the file while the new Pod keeps its UID. The bounded loop reports if it could not observe the file update within the allotted reads.
 
 <details>
 <summary>Check propagation in the same Pod</summary>
@@ -553,23 +558,25 @@ YAML
 cfg_lab wait --for=condition=Ready pod/projection-demo --timeout=90s
 cfg_lab exec projection-demo -- cat /etc/demo-settings/log-level
 cfg_lab exec projection-demo -- cat /etc/demo-settings/pod-name
-(set -o pipefail; cfg_lab exec projection-demo -- cat /etc/demo-settings/password | cmp -s - <(printf '%s' demo))
+(set -o pipefail; cfg_lab exec projection-demo -- cat /etc/demo-settings/password | cmp -s - <(printf '%s' demo)) &&
+  printf 'Projected placeholder matches\n'
 ```
 
 </details>
 
-Expect the log level `trace`, the name `projection-demo`, and a successful comparison of the synthetic credential without printing it. The comparison shows the container can read the Secret file even though the sources remain separate API objects.
+Expect the log level `trace`, the name `projection-demo`, and `Projected placeholder matches`. The comparison shows the container can read the Secret file even though the sources remain separate API objects.
 
 ### Cleanup
 
-Cleanup checks the current Docker daemon and the live node ID against Setup before deleting the cluster and its namespace. It removes the private kubeconfig and the empty workspace.
+Cleanup checks the current Docker daemon and compares the node ID before deleting a cluster. If the cluster is absent on the recorded daemon, cleanup only removes the private kubeconfig and empty workspace.
 
 **Lesson advice.** Run cleanup from the same terminal. If identity cannot be verified, stop and retain the cluster and workspace names for investigation.
 
 ```bash
 cfg_cleanup() {
   local clusters node
-  [[ -n ${CFG_NODE:-} && -n ${CFG_DIR:-} ]] || { echo 'No verified lab node recorded.' >&2; return 1; }
+  [[ -n ${CFG_DIR:-} && -n ${CFG_CLUSTER:-} && -n ${CFG_DOCKER_ID:-} ]] ||
+    { echo 'No lab workspace recorded.' >&2; return 1; }
   cfg_docker_endpoint || return 1
   if [[ $(docker info --format '{{.ID}}') != "$CFG_DOCKER_ID" ]]; then
     echo 'Docker daemon changed or could not be read.' >&2
@@ -577,6 +584,7 @@ cfg_cleanup() {
   fi
   clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
   if grep -Fxq -- "$CFG_CLUSTER" <<<"$clusters"; then
+    [[ -n ${CFG_NODE:-} ]] || { echo 'Lab cluster exists without a recorded node ID.' >&2; return 1; }
     node=$(docker inspect --type container --format '{{.Id}}' "$CFG_CLUSTER-control-plane") || return 1
     [[ $node == "$CFG_NODE" ]] || { echo 'Lab node changed.' >&2; return 1; }
     KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CFG_CLUSTER" --kubeconfig "$CFG_CONFIG" || return 1
@@ -590,12 +598,14 @@ cfg_cleanup() {
     rm -- "$CFG_CONFIG" || return 1
   fi
   rmdir -- "$CFG_DIR" || return 1
-  printf 'Removed lab cluster and workspace: %s\n' "$CFG_CLUSTER"
+  printf 'Lab cluster and workspace absent: %s\n' "$CFG_CLUSTER"
   unset CFG_CLUSTER CFG_DIR CFG_CONFIG CFG_NODE CFG_DOCKER_ID CFG_IMAGE CFG_DIAG_UID CFG_ENV_UID CFG_CONTAINER CFG_FILE_UID CFG_ENCODED
 }
 
 cfg_cleanup
 ```
+
+Expect `Lab cluster and workspace absent` before closing the terminal.
 
 ### Transfer check
 

@@ -54,4 +54,11 @@ Neon reviewed that head as `turn-kd-33-kb16-ed2`, nonce `f407e06d2a774a948db8a3f
 | F09. Operational advice and mixed spans. | Separate the factual answers and version/namespace expectations from the labelled advice. Label checks for tool pins, synthetic input mismatches, propagation timeouts and cleanup. The guidance bindings now identify those four points separately. |
 | F11. Missing premise sources or incomplete premises. | Bind applicable Secret environment, volume refresh, application reload and `subPath` sources to the individual guidance claims. Distinguish Kubernetes object replacement from issuer-managed validity, and a Deployment template rollback from recreation of a referenced ConfigMap. Separate the Docker setup guard from the successful namespace observation. The transfer case assumes a new file is present in a regular Secret mount. |
 
-These are wording and evidence changes. The executable statements and the five outcomes carry forward. The revised author census accounts for 633 lines and 110 proposed claims, including 25 guidance claims.
+The guidance revisions preserve the five outcomes. Formal review found two practical problems with the exercise on the preceding head.
+
+| Formal finding | Disposition |
+|---|---|
+| KB16-R1-F1. Interactive comparisons can look the same when they pass or fail. | Print an explicit success message after each learner-facing byte and identity comparison. The shell still returns a failure status when a comparison fails. The proof checks the messages and the underlying state. |
+| KB16-R1-F2. A failed cluster creation can leave a workspace that Setup and Cleanup both refuse. | On the recorded Docker daemon, Cleanup can remove the workspace if the named cluster is absent. If the name is present without a verified node ID, Cleanup refuses deletion. The recovery probe exercises both states. |
+
+The revised author census accounts for the complete 643-line lesson and 111 proposed claims, including 25 guidance claims.
