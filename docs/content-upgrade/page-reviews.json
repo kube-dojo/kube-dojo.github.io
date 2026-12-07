@@ -11088,14 +11088,15 @@
         "docs/content-upgrade/reviews/2026-12-07-cn101-hubfix-editorial-review.json",
         "docs/content-upgrade/reviews/2026-12-07-cn101-hubfix-round-record.md",
         "docs/content-upgrade/reviews/2026-12-07-cn101-hubfix-source-verdicts.json",
-        "docs/content-upgrade/reviews/2026-12-07-cn101-hubfix-source-acceptance.json"
+        "docs/content-upgrade/reviews/2026-12-07-cn101-hubfix-source-acceptance.json",
+        "docs/content-upgrade/reviews/cn101-pilot-deployed-smoke.json#sha256:747979b86e66e82282345921e8a336c2d01bc80ae7f88da5f586e0e4c806648c"
       ],
       "independent_statuses": {
         "page_presence": "pass",
         "structural_checks": "pass",
         "technical_source": "pass",
         "editorial_review": "pass",
-        "deployed_smoke": "pending",
+        "deployed_smoke": "pass",
         "lab_execution": "not_applicable"
       },
       "acceptance_refs": [
