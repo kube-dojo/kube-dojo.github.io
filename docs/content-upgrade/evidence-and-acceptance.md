@@ -197,7 +197,9 @@ one for `schedule` and one for `workflow_dispatch`. It ignores a run whose
 commit is not in `main`'s first-parent history, because a dispatch from a tag
 named `main` also shows the branch name `main`. If either list is cut off
 before it reaches a run created before the landing, the run fails without
-reusing any snapshot.
+reusing any snapshot. A rerun keeps its original place in those lists, so a
+rerun of a reporter run fails with `pending_deployment_report_rerun_refused`
+and uploads no complete report. To recover, dispatch a new run on `main`.
 The report job checks that the dispatched ref is `refs/heads/main`. GitHub
 runs the workflow file from the dispatched ref, so that check is a convenience
 and proves nothing about a run. A failed or overdue record gives the lead and

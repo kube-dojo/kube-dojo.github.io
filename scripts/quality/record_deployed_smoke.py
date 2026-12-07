@@ -694,6 +694,10 @@ def report_command(argv: list[str]) -> int:
             reporter_id = os.environ.get("GITHUB_RUN_ID")
             if args.scheduled:
                 require(reporter_id and re.fullmatch(r"[1-9][0-9]*", reporter_id), "pending_deployment_reporter_run_id_missing")
+                # A rerun keeps its original place in the creation-ordered run list,
+                # which a later run may not read back to, so it never publishes a
+                # complete report. Recovery dispatches a new run on main instead.
+                require(os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "pending_deployment_report_rerun_refused")
             report = report_pending(root, revision, PILOT_REPOSITORY, args.deployment_run,
                                     int(reporter_id) if reporter_id else None, scheduled=args.scheduled)
     except REPORT_ERRORS as exc:

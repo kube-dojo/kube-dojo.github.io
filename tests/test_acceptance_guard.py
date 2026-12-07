@@ -881,6 +881,7 @@ def mock_reporter(site, monkeypatch, landed, *, merge_time="2026-12-07T11:30:00Z
     monkeypatch.setattr(record_deployed_smoke, "artifact_html", artifact)
     monkeypatch.setattr(record_deployed_smoke, "live_html", live)
     monkeypatch.setenv("GITHUB_RUN_ID", "3013")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
     return calls
 
 
@@ -1068,6 +1069,14 @@ def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
         assert 81 not in queried and 82 not in queried
     assert state["foreign_artifact_queries"] == 0
 
+    # A rerun keeps its original place in the run list and never publishes a complete report.
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    rerun = tmp_path / "rerun"
+    rerun.mkdir()
+    code, records = run_reporter(site, rerun, "--scheduled")
+    assert code == 1 and records == [{"status": "failure", "reason": "pending_deployment_report_rerun_refused"}]
+    assert "reconciled" not in json.loads((rerun / "reporter.json").read_text())
+
 
 def test_previous_reports_refuses_cut_off_history_after_landing(monkeypatch):
     """Defect class: reusing a stale rebind report snapshot when a trusted-trigger run
@@ -1120,6 +1129,11 @@ def test_previous_reports_refuses_cut_off_history_after_landing(monkeypatch):
     pages["schedule"] = {"workflow_runs": [], "total_count": 5}
     with pytest.raises(record_deployed_smoke.REPORT_ERRORS, match="previous_report_history_incomplete"):
         previous()
+    # The list is ordered by creation: a cut-off list that reaches a run created before the
+    # landing is complete for this purpose, even when that run was updated after the landing.
+    earliest = {**listed(101, 100), "created_at": stamp(-60)}
+    pages["schedule"] = {"workflow_runs": [listed(200 - i, 100 - i) for i in range(99)] + [earliest], "total_count": 300}
+    assert previous() == [{"path": "reused"}]
 
 
 def test_adoption_refuses_modified_smoke_receipt(tmp_path, monkeypatch):
