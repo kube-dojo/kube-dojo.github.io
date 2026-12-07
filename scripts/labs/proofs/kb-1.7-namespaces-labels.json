@@ -1,0 +1,130 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md",
+  "page_sha256": "f20028b00be3b0d91100bc47831196f8145529908dc2d870c0ae7edfe6a15439",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Task 1: Create the Isolation Zone",
+      "line": 590,
+      "lang": "bash",
+      "sha256": "2cd4e22a3571ea906891a384c88df44c7b793189df5f6c1d0b021e130a0ed4a3",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "test \"$NS_READY\" = yes",
+        "test -n \"$NS_UID\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Create the Isolation Zone",
+      "line": 615,
+      "lang": "bash",
+      "sha256": "f87a5643ce993898acedbeef5d08928dbad15ec1b6d661c6138c86a225c96d98",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Establish the Guardrails",
+      "line": 630,
+      "lang": "yaml",
+      "sha256": "4cd09b6b777d9d433b10d35e37b855fbe03043b953e927bffc63961cafa7a95d",
+      "run": "skip",
+      "reason": "Manifest shown in the lesson and copied by the learner. The baseline run diagnoses setup before applying any manifest."
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Establish the Guardrails",
+      "line": 657,
+      "lang": "bash",
+      "sha256": "95f723585e9f9847ebe201500f23327e3e707101d314dc9c61445f7e766ef666",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Deploy the Stable Release",
+      "line": 676,
+      "lang": "yaml",
+      "sha256": "38e836a4aa5c2a229876f2826850bb1c2fe3847a58a3f43f6fbae8369821dcef",
+      "run": "skip",
+      "reason": "Manifest shown in the lesson and copied by the learner. The baseline run diagnoses setup before applying any manifest."
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Deploy the Stable Release",
+      "line": 699,
+      "lang": "bash",
+      "sha256": "0494e9b0fd3a1a803b6a30018b24255088bc555f8b116b9c71e54f26d8abbf50",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Task 4: Expose the App",
+      "line": 719,
+      "lang": "yaml",
+      "sha256": "99776bdb97c0350d463bbedab623548a9a0ad0775f0b3ea6c5b9c36dd069a33d",
+      "run": "skip",
+      "reason": "Manifest shown in the lesson and copied by the learner. The baseline run diagnoses setup before applying any manifest."
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Expose the App",
+      "line": 733,
+      "lang": "bash",
+      "sha256": "3471d9b76cc9076bb6fa36ba6496ea8777d4934b29ffa75eadcbb40c0f89e35e",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Task 5: The Canary Release",
+      "line": 754,
+      "lang": "yaml",
+      "sha256": "41260c247845cbcc42239e93b1a14c59eb0ebfd1c6dd4ea85028d578a77ddc92",
+      "run": "skip",
+      "reason": "Manifest shown in the lesson and copied by the learner. The baseline run diagnoses setup before applying any manifest."
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: The Canary Release",
+      "line": 769,
+      "lang": "bash",
+      "sha256": "27969753f8a0e84e1cdca16b544959b631d318e22680da64d70a2be9efd0c113",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Optional Stretch: Change the Service Selector",
+      "line": 791,
+      "lang": "bash",
+      "sha256": "163e2750b0d0ae2f332f60705e93d4f463c079dd13c0f97ab2672292e2b918ea",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 12,
+      "heading": "Optional Stretch: Change the Service Selector",
+      "line": 812,
+      "lang": "bash",
+      "sha256": "96ae8a4b5a7eddf289c6d0ffd518f5758580af5b5606d4dbf3a78c81f3c9d091",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 13,
+      "heading": "Task 6: Cleanup",
+      "line": 835,
+      "lang": "bash",
+      "sha256": "c0fc54f262c4f8148dabcd86787bef9b48ef77d01ff6954601d94a77994b5a71",
+      "statements": 2,
+      "run": "required"
+    }
+  ]
+}
