@@ -24,7 +24,6 @@ const RFC1918 = { title: 'RFC 1918: Address Allocation for Private Internets', u
 const RFC3022 = { title: 'RFC 3022: Traditional IP Network Address Translator', url: 'https://www.rfc-editor.org/rfc/rfc3022' };
 const RFC6335 = { title: 'RFC 6335: Service Name and Port Number Procedures', url: 'https://www.rfc-editor.org/rfc/rfc6335' };
 const RFC3986 = { title: 'RFC 3986: URI Generic Syntax', url: 'https://www.rfc-editor.org/rfc/rfc3986.txt' };
-const RFC9293 = { title: 'RFC 9293: Transmission Control Protocol', url: 'https://www.rfc-editor.org/rfc/rfc9293' };
 const RFC792 = { title: 'RFC 792: Internet Control Message Protocol', url: 'https://www.rfc-editor.org/rfc/rfc792.html' };
 const RFC9110 = { title: 'RFC 9110: HTTP Semantics', url: 'https://www.rfc-editor.org/rfc/rfc9110.txt' };
 const RFC1034 = { title: 'RFC 1034: Domain Names, Concepts and Facilities', url: 'https://www.rfc-editor.org/rfc/rfc1034' };
@@ -62,25 +61,25 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-7-r2-nat-public-address-q1',
         prompt:
-          'Your laptop’s address is 192.168.1.42, and your home router translates outgoing IPv4 traffic. Which address does a website see for your IPv4 request?',
+          'Your laptop (192.168.1.42) and your phone (192.168.1.43) use the same home router, which translates outgoing IPv4 traffic. Which address does a website see for each device’s IPv4 request?',
         options: [
           {
             id: 'a',
-            label: '192.168.1.42, since that is the address set on your laptop.',
-            correct: false,
+            label: 'The router’s public address, for both devices.',
+            correct: true,
             explanation:
-              'Private addresses are not routed on the public internet. The router rewrote the source address, so the site sees the router’s external address instead.',
+              'The router rewrites the source address of outgoing traffic, so both devices share its external address, and the site reports the address it observes for each request.',
           },
           {
             id: 'b',
-            label: 'The router’s public address, which replaced 192.168.1.42 on the way out.',
-            correct: true,
+            label: '192.168.1.42 for one and 192.168.1.43 for the other.',
+            correct: false,
             explanation:
-              'With NAT the router rewrites the source address of outbound traffic, so the external service sees the translated address for that IPv4 request.',
+              'Both addresses are in a private range, which is not routed on the public internet. The router replaces them with its external address on the way out.',
           },
           {
             id: 'c',
-            label: 'No address, since a private address cannot reach public websites.',
+            label: 'No address, since private addresses cannot reach websites.',
             correct: false,
             explanation:
               'A private address is not routed publicly by itself, but NAT lets devices with private addresses share the router’s external address and reach websites.',
@@ -101,7 +100,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'An IP address gets traffic to a computer, but a computer runs many programs at once, so the connection also needs a port: a number that tells the receiver which service should get it. That is why you name both together, as address:port. "The database is at 10.0.5.50" is incomplete when the database listens on 5432; "10.0.5.50:5432" is something a teammate can test. A TCP connection can be accepted, refused or time out, and a refusal can mean that no program is listening on that port. A machine can answer on one port and refuse on another, so a refusal on the wrong port says little about the service you meant to reach.',
+      'Your app cannot reach its database, and the log names an address and a port. Read both before you change anything. An IP address gets traffic to a computer, but a computer runs many programs at once, so the connection also needs a port: a number that tells the receiver which service should get it. That is why you name both together, as address:port: "10.0.5.50:5432" is something a teammate can test, while "10.0.5.50" alone is incomplete. A TCP connection can be accepted, refused or time out. A refusal can mean that no program is listening on that port, or that a device actively rejected the attempt, so it does not tell you which device answered. When the port in the attempt differs from the port the service uses, check the port first.',
     workedExample: {
       title: 'Read the log line',
       language: 'text',
@@ -109,34 +108,34 @@ const units: readonly DailyUnit[] = [
         'Configured:  10.0.5.50:5432   (the database)\n' +
         'Log:         Connection refused to 10.0.5.50 on port 80',
       takeaway:
-        'The address matches the database, but the attempt went to port 80, the usual HTTP port, so the configured port is the first thing to check.',
+        'The address matches the configuration, but the attempt used port 80, the usual HTTP port, instead of 5432, so the configured port is the first thing to check.',
     },
     checks: [
       {
         id: 'ztt-0-7-r2-wrong-port-q1',
         prompt:
-          'An app should connect to a database at 10.0.5.50:5432, but its log says "Connection refused to 10.0.5.50 on port 80". What is the most likely problem?',
+          'A dashboard was moved to a new port on the same machine. Since then, users’ connections to it are refused, and the links they use were not changed. What do you check first?',
         options: [
           {
             id: 'a',
-            label: 'The database machine at 10.0.5.50 has been switched off.',
+            label: 'Whether the machine was switched off during the move.',
             correct: false,
             explanation:
-              'A refusal means something answered that port, often because nothing listens there. The address is right; the attempt used port 80 instead of 5432.',
+              'A refusal can mean no program listens on that port or a device actively rejected the attempt; it does not show the machine is off. The links still name the old port, so compare ports first.',
           },
           {
             id: 'b',
-            label: 'A firewall blocks 10.0.5.50, so that address cannot be reached.',
-            correct: false,
+            label: 'Whether the port in the links matches the dashboard’s new port.',
+            correct: true,
             explanation:
-              'The log shows the attempt reaching 10.0.5.50 on port 80. An address and a port are separate parts of the destination, and the port is the one that is wrong.',
+              'The links were not updated, so they still name the old port, where the dashboard no longer listens. Compare the port in the links with the listening port before changing anything else.',
           },
           {
             id: 'c',
-            label: 'The app is set to the wrong port for the database.',
-            correct: true,
+            label: 'Whether the machine’s IP address changed in the move.',
+            correct: false,
             explanation:
-              'The logged attempt uses the expected address but port 80, the usual HTTP port, while the database is on 5432. Check the connection setting first.',
+              'The dashboard moved to a new port on the same machine, so the address part of the destination did not move. An address and a port are separate parts; check the one that changed.',
           },
         ],
       },
@@ -145,7 +144,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_PORTS.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [RFC791, RFC6335, RFC3986, CONNECT_MAN, RFC792, RFC9293, RFC9110],
+    sources: [RFC791, RFC6335, RFC3986, CONNECT_MAN, RFC9110],
   },
   {
     id: 'ztt-0-7-r2-name-failure',
@@ -154,42 +153,43 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Before your computer can connect to app.example, it needs an address, and the Domain Name System, DNS, answers "which IP address should I use for this name?" That gives two different kinds of failure. A name failure means the lookup did not produce an address: curl reports "Could not resolve host", or a resolver answers NXDOMAIN, meaning the name does not exist. Then no connection was made at all, so you have tested the name, not the server. An address failure comes later, when you have an address and cannot reach the service there. Telling the two apart decides whether you check DNS records or the server.',
+      'Your browser says it cannot find api.example.com, and a teammate suggests restarting the server. First ask whether your computer ever got an address. Before it can connect to a name, it needs an address, and the Domain Name System, DNS, answers "which IP address should I use for this name?" That gives two different kinds of failure. A name failure means the lookup did not produce an address: curl reports "Could not resolve host", or a resolver answers NXDOMAIN, meaning the name does not exist. Then no connection was made at all, so you have tested the name, not the server. An address failure comes later, when you have an address and cannot reach the service there. Telling the two apart decides whether you check DNS records or the server.',
     workedExample: {
       title: 'The request that never left',
       language: 'text',
       code:
         'curl -I https://api.example.com/   ->  Could not resolve host\n' +
-        'nslookup api.example.com           ->  NXDOMAIN (the name does not exist)\n' +
-        'Connection to the server           ->  never attempted',
+        'Connection to the server           ->  never attempted\n' +
+        'Server up or down?                 ->  not tested',
       takeaway:
-        'Both tools stopped at the name: there was no address to connect to, so nothing here says whether the server is up or down.',
+        'curl stopped at the name: there was no address to connect to, so this result says nothing about whether the server is up or down.',
     },
     checks: [
       {
         id: 'ztt-0-7-r2-name-failure-q1',
-        prompt: 'curl reports "Could not resolve host" for api.example.com. What has failed?',
+        prompt:
+          'A DNS lookup for shop.example returns NXDOMAIN, and a teammate wants to restart the shop’s web server. What does the lookup result show?',
         options: [
           {
             id: 'a',
-            label: 'The server behind api.example.com is down and needs a restart.',
+            label: 'The shop’s web server is down, so the restart fits.',
             correct: false,
             explanation:
-              'A name error does not show the server is down. No address came back, so no connection to any server was made; check the name and its DNS records.',
+              'A name error does not show that the server is down. Without an address nothing was contacted, so a restart does not address the failure; check the name and its DNS records.',
           },
           {
             id: 'b',
-            label: 'The server answered with an error page for that name.',
+            label: 'The web server answered that the page was not found.',
             correct: false,
             explanation:
-              'An error page is an HTTP response, which needs a connection. Here curl could not turn the name into an address, so nothing answered.',
+              'A page-not-found answer is an HTTP response, which needs a connection. Here the lookup produced no address, so no server answered anything.',
           },
           {
             id: 'c',
-            label: 'Turning the name into an address; no server was reached.',
+            label: 'The name does not exist, so no server was contacted.',
             correct: true,
             explanation:
-              'curl reports this when it fails to resolve the host. The failure is in the name lookup, before any connection to the server.',
+              'NXDOMAIN means the name does not exist, so the lookup produced no address and no connection to any server was made. Check the name and its DNS records.',
           },
         ],
       },
@@ -207,7 +207,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Each terminal check answers a different question. nslookup asks a DNS server for a name’s address. ping sends ICMP echo requests and reports the echo replies, which tests only that echo path. curl makes a real HTTP or HTTPS request, and curl -I shows the status code and headers of the response. So a ping reply proves that one kind of probe was answered; it does not prove that a web server is listening or that the application works. A machine can reply to ping and still have no web server on port 80. For a website, the evidence you need is an HTTP response.',
+      'Users say the website is broken, but ping to its machine gets replies. Before you close the ticket, ask what each check actually tested. nslookup asks a DNS server for a name’s address. ping sends ICMP echo requests and reports the echo replies, which tests only that echo path. curl makes a real HTTP or HTTPS request, and curl -I shows the status code and headers of the response. So a ping reply proves that one kind of probe was answered; it does not prove that a web server is listening or that the application works. A machine can reply to ping and still have no web server on port 80. For a website, the evidence you need is an HTTP response.',
     workedExample: {
       title: 'Two checks, two answers',
       language: 'text',
@@ -222,28 +222,29 @@ const units: readonly DailyUnit[] = [
     checks: [
       {
         id: 'ztt-0-7-r2-ping-is-not-http-q1',
-        prompt: 'ping to the web server gets four replies, but users say the site is broken. What does the ping result show?',
+        prompt:
+          'A shop’s name resolves to the expected address and ping gets replies, but customers see errors. Which check shows what the website itself returns?',
         options: [
           {
             id: 'a',
-            label: 'That ICMP echo replies came back, not that the website works.',
-            correct: true,
+            label: 'ping again with more probes, to be sure it is up.',
+            correct: false,
             explanation:
-              'An echo reply tests the echo path. To learn whether the website works, make an HTTP request with curl -I and read the status.',
+              'More echo replies only repeat what you know: the echo path works. A ping reply does not show that a web server answers or that the application works.',
           },
           {
             id: 'b',
-            label: 'That the website is healthy, so the problem is on the users’ side.',
-            correct: false,
+            label: 'curl -I on the shop’s URL, to read the HTTP status.',
+            correct: true,
             explanation:
-              'Treating a ping reply as proof that the application is healthy is the classic mistake. Ping does not test HTTP at all.',
+              'curl makes a real HTTP request, and -I shows the status code and headers, which is the evidence about the website itself.',
           },
           {
             id: 'c',
-            label: 'That the web server is listening on port 443 for HTTPS.',
+            label: 'nslookup from another resolver, to recheck the address.',
             correct: false,
             explanation:
-              'A machine can reply to network probes while no web server listens on its web port. Only a request to that port tests the service.',
+              'The name already resolves to the expected address. Another DNS lookup tests the name again, not the website; the HTTP response is the next evidence.',
           },
         ],
       },

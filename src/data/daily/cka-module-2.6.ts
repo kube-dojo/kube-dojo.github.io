@@ -200,7 +200,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Keeping web replicas on different hosts is a common placement goal. Pod anti-affinity expresses it by comparing the new Pod with other Pods selected by a label query. The `topologyKey` decides what counts as the same place: nodes with the same value of that label form one topology domain. `kubernetes.io/hostname` gives one domain per host when each node has a distinct value, and `topology.kubernetes.io/zone` groups nodes by zone. A required anti-affinity term is strict: the new `app=web` Pod cannot share a hostname domain with another `app=web` Pod in its namespace. That strictness has a cost. With three replicas and two eligible workers, the third stays unbound once each worker runs one. If balance is enough, a topology spread constraint can allow two on one worker and one on the other.',
+      'You want your web replicas on different hosts, and you are deciding how strict that rule should be. Pod anti-affinity expresses it by comparing the new Pod with other Pods selected by a label query. The `topologyKey` decides what counts as the same place: nodes with the same value of that label form one topology domain. `kubernetes.io/hostname` gives one domain per host when each node has a distinct value, and `topology.kubernetes.io/zone` groups nodes by zone. A required anti-affinity term is strict: the new `app=web` Pod cannot share a hostname domain with another `app=web` Pod in its namespace. That strictness has a cost. With three replicas and two eligible workers, the third stays unbound once each worker runs one. If balance is enough, a topology spread constraint can allow two on one worker and one on the other.',
     workedExample: {
       title: 'The third replica has nowhere to go',
       language: 'text',
@@ -216,28 +216,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-6-r2-anti-affinity-cost-q1',
         prompt:
-          'Your web Pods use required hostname anti-affinity on `app=web`. Two eligible workers each run one replica, and you scale to three. What happens to the third replica?',
+          'Your api Pods use required anti-affinity on `app=api` with `topologyKey: topology.kubernetes.io/zone`. Six eligible workers sit in two zones, each zone runs one replica, and you scale to three. What happens to the third replica?',
         options: [
           {
             id: 'a',
-            label: 'It stays unbound, as each eligible host runs an `app=web` Pod.',
+            label: 'It stays unbound, as each zone already runs an `app=api` Pod.',
             correct: true,
             explanation:
-              'A required anti-affinity term keeps the new Pod out of any hostname domain that already has a matching Pod. Both eligible workers do, so the third replica cannot be placed.',
+              'With the zone key, each zone is one domain. A required anti-affinity term keeps the new Pod out of any domain that already has a matching Pod, and both zones do, so the third replica cannot be placed.',
           },
           {
             id: 'b',
-            label: 'It goes to the less busy worker, since the rule lowers a score.',
+            label: 'It goes to the less busy zone, since the rule just lowers a score.',
             correct: false,
             explanation:
-              'That describes a preferred term, which influences scores. A required term is a hard condition, so it does not give way when every host already has a matching Pod.',
+              'That describes a preferred term, which influences scores. A required term is a hard condition, so it does not give way when every zone already has a matching Pod.',
           },
           {
             id: 'c',
-            label: 'It shares a worker, as both workers form one domain here.',
+            label: 'It goes to one of the four workers that run no replica.',
             correct: false,
             explanation:
-              'With `kubernetes.io/hostname` as the topology key, each node with a distinct hostname is its own domain, so the two workers are two domains that both hold a replica.',
+              'That reasoning fits a hostname key, where each node is its own domain. With the zone key, all workers in a zone form one domain, so an idle worker in an occupied zone is still excluded.',
           },
         ],
       },
@@ -255,7 +255,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Reserving nodes for one kind of workload takes two pieces, and the second is easy to forget. A taint on a node repels Pods that lack a matching toleration. A toleration lets a Pod pass that taint check and leaves every other placement check in force; it does not pull the Pod onto the tainted node, so a Pod that tolerates the taint can still land on an untainted node. To reserve a pool, taint its nodes, label them, and give the intended Pods both the toleration and a required selection rule for the label. Choose the taint effect by what should happen to Pods already there: `NoSchedule` keeps new Pods off and leaves existing Pods bound, `PreferNoSchedule` only makes the scheduler prefer to avoid the node, and `NoExecute` also evicts existing Pods that do not tolerate it.',
+      'You want a pool of nodes reserved for one kind of workload. That takes two pieces, and the second is easy to forget. A taint on a node repels Pods that lack a matching toleration. A toleration lets a Pod pass that taint check and leaves every other placement check in force, so a toleration alone still allows the Pod onto untainted nodes. To reserve a pool, taint its nodes, label them, and give the intended Pods both the toleration and a required selection rule for the label. Choose the taint effect by what should happen to Pods already there: `NoSchedule` keeps new Pods off and leaves existing Pods bound, `PreferNoSchedule` only makes the scheduler prefer to avoid the node, and `NoExecute` also evicts existing Pods that do not tolerate it.',
     workedExample: {
       title: 'Permission plus a requirement',
       language: 'yaml',
@@ -281,7 +281,7 @@ const units: readonly DailyUnit[] = [
             label: 'The `NoExecute` effect, which would push the Pod to storage-1.',
             correct: false,
             explanation:
-              '`NoExecute` also evicts existing Pods that do not tolerate the taint; it does not draw any Pod toward the node. A taint repels, it never attracts.',
+              '`NoExecute` also evicts existing Pods that do not tolerate the taint; it does not draw any Pod toward the node. A toleration alone still allows untainted nodes.',
           },
           {
             id: 'b',
@@ -367,7 +367,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A Pending Pod is not automatically a scheduling problem, and treating it as one leads to the wrong fix. Start by checking whether `.spec.nodeName` is set. If it is, the Pod is already bound and can be Pending while the kubelet prepares its containers, so investigate that node, for example image pulls or volume mounts. If it is not set, read the Pod’s events with `kubectl describe pod` and compare its requirements with the candidate nodes. The scheduler filters nodes before it scores them, so a node that a preference ranks high must still pass every filter. For a CPU or memory complaint, compare the Pod’s requests with each node’s allocatable resources and existing requests: usage alone cannot show that the requests fit. If the Pod has `.spec.schedulingGates`, find the controller or operator that must clear the gate.',
+      'A Pod sits in Pending, and a teammate wants to change its placement rules right away. A Pending Pod is not automatically a scheduling problem, and treating it as one leads to the wrong fix. Start by checking whether `.spec.nodeName` is set. If it is, the Pod is already bound and can be Pending while the kubelet prepares its containers, so investigate that node, for example image pulls or volume mounts. If it is not set, read the Pod’s events with `kubectl describe pod` and compare its requirements with the candidate nodes. The scheduler filters nodes before it scores them, so a node that a preference ranks high must still pass every filter. For a CPU or memory complaint, compare the Pod’s requests with each node’s allocatable resources and existing requests: usage alone cannot show that the requests fit. If the Pod has `.spec.schedulingGates`, find the controller or operator that must clear the gate.',
     workedExample: {
       title: 'Pending, but already bound',
       language: 'text',

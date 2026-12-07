@@ -86,28 +86,29 @@ const units: readonly DailyUnit[] = [
     checks: [
       {
         id: 'gitdd-1-r2-find-the-layer-q1',
-        prompt: 'A teammate says `main` now points at the wrong commit and wants it fixed quickly. What should you do first?',
+        prompt:
+          'A teammate says the staged version of `app.yaml` differs from what their editor shows, and wants to run `git reset --hard` to make them match. What do you do first?',
         options: [
           {
             id: 'a',
-            label: 'Edit the branch’s file under `.git/refs` to hold the right ID.',
+            label: 'Run `git reset --hard` so the two versions match.',
             correct: false,
             explanation:
-              'Overwriting a ref file by hand can bypass reflog entries and surprise collaborators. Read the state first, and make the change later with a Git command such as `git branch` or `git update-ref`.',
+              '`git reset --hard` rewrites the index and working tree to match a commit. Used before you know the layer, it can erase the staged version you are trying to understand.',
           },
           {
             id: 'b',
-            label: 'Read the ref with `git rev-parse main` and compare the ID.',
+            label: 'Read the index entry with `git ls-files --stage`.',
             correct: true,
             explanation:
-              'A wrong branch tip is a refs problem. `git rev-parse main` reads where the branch points without changing anything, so you know the layer before you repair it.',
+              'The index is the layer in question, and `git ls-files --stage` reads it without changing anything, so you see what is staged before any repair.',
           },
           {
             id: 'c',
-            label: 'Run `git reset --hard` to the commit you think is right.',
+            label: 'Reopen the file in the editor and compare again.',
             correct: false,
             explanation:
-              '`git reset --hard` moves the branch tip and rewrites the index and working tree to match. Used before you have diagnosed a moved ref, it can erase useful evidence.',
+              'The editor shows the working tree, not the index. The staged and working versions can look alike in an editor, which is why the index needs its own read.',
           },
         ],
       },
@@ -184,40 +185,38 @@ const units: readonly DailyUnit[] = [
       title: 'Staged, then edited again',
       language: 'text',
       code:
-        'git add deployment.yaml     (stage the first edit)\n' +
-        '(edit deployment.yaml again)\n' +
-        'git diff --staged           -> shows the first edit\n' +
-        'git diff                    -> shows the second edit\n' +
-        'git status --short          -> the file is staged and modified',
+        'git add deployment.yaml       index entry -> blob with the first edit\n' +
+        '(edit deployment.yaml again)  working tree has both edits; index unchanged\n' +
+        'git commit                    records the first edit only',
       takeaway:
-        'Each command answers a different comparison, so together they show that the next commit holds the first edit and that the second edit is only in the working tree.',
+        'The commit is built from the index, so the second edit stays in the working tree until you add the file again.',
     },
     checks: [
       {
         id: 'gitdd-1-r2-staged-then-edited-q1',
         prompt:
-          'You ran `git add deployment.yaml`, then edited the file again. Before committing, how do you see exactly what the commit would record?',
+          'You staged a fix in `service.yaml` and then kept editing the same file. Before committing, how do you see exactly what a commit made now would record?',
         options: [
           {
             id: 'a',
             label: 'Run `git diff` and read its output.',
             correct: false,
             explanation:
-              '`git diff` compares the working tree with the index, so here it shows only your second edit. It says nothing about the index versus `HEAD`, which is what the commit records.',
+              '`git diff` compares the working tree with the index, so here it shows only your later edits. It says nothing about the index versus `HEAD`, which is what the commit records.',
           },
           {
             id: 'b',
             label: 'Open the file in your editor and read it.',
             correct: false,
             explanation:
-              'The editor shows the working tree, which now has both edits. The commit is built from the index, which still holds the version from your `git add`.',
+              'The editor shows the working tree, which now has the fix and the later edits. The commit is built from the index, which still holds the version from your `git add`.',
           },
           {
             id: 'c',
             label: 'Run `git diff --staged` and read its output.',
             correct: true,
             explanation:
-              '`git diff --staged` compares the index with `HEAD`, which is what `git commit` would record. Here it shows the first edit and not the second.',
+              '`git diff --staged` compares the index with `HEAD`, which is what `git commit` would record. Here it shows the staged fix and not the later edits.',
           },
         ],
       },
@@ -307,28 +306,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gitdd-1-r2-name-detached-work-q1',
         prompt:
-          'You checked out a tag to test it, made a small fix and committed it. `git status --porcelain=v2 --branch` reports a detached `HEAD`. What do you do before switching back to `main`?',
+          'A CI job checks out a raw commit, which leaves `HEAD` detached, and then creates a commit with a generated fix. What keeps that fix easy to find after the job switches to another branch?',
         options: [
           {
             id: 'a',
-            label: 'Switch to `main`; your commit moved `main` forward.',
+            label: 'Nothing more; the commit already moved a branch forward.',
             correct: false,
             explanation:
-              'In detached `HEAD`, no branch name moves with your commit, so `main` did not change. After you switch away, nothing would name the fix.',
+              'With a detached `HEAD`, no branch name moves with new commits, so no branch points at the fix once the job switches away.',
           },
           {
             id: 'b',
-            label: 'Re-clone the repository, since detached `HEAD` means damage.',
-            correct: false,
+            label: 'A branch or tag created at that commit before switching.',
+            correct: true,
             explanation:
-              'Detached `HEAD` is a normal state you enter when you check out a tag or an older commit. It is not corruption; your commit is a real commit that only needs a name.',
+              'A branch or tag is a name for the commit, and names keep commits reachable, so the fix can still be found after the switch.',
           },
           {
             id: 'c',
-            label: 'Create a branch at the current commit, then switch.',
-            correct: true,
+            label: 'Nothing; a detached `HEAD` does not create real commits.',
+            correct: false,
             explanation:
-              'A branch is a lightweight name for a commit. Creating one at `HEAD` keeps the fix reachable after you switch, and gives you a name to merge or review later.',
+              'Detached `HEAD` is a normal state, and Git still creates real commits there. The commit exists; what it lacks is a name.',
           },
         ],
       },

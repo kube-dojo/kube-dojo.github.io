@@ -87,28 +87,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-2-r2-scale-the-owner-q1',
         prompt:
-          'A task says the Deployment nginx must run five replicas. Its ReplicaSet nginx-<hash> currently wants three. What do you change?',
+          'A task says the Deployment api must run two replicas. Its ReplicaSet api-<hash> currently wants four. What do you change?',
         options: [
           {
             id: 'a',
-            label: 'Scale the ReplicaSet to five, since it creates the Pods.',
+            label: 'Delete two of the Pods by hand to reach two replicas.',
             correct: false,
             explanation:
-              'The ReplicaSet does create the Pods, but the Deployment owns the desired count. Scaling a Deployment-owned ReplicaSet fights the parent controller, and reconciliation can overwrite the change.',
+              'Editing the lowest layer fixes a symptom at most. The Deployment keeps reconciling the count it declares, so its ReplicaSet creates Pods to get back to four.',
           },
           {
             id: 'b',
-            label: 'Scale the Deployment to five; its ReplicaSet follows.',
-            correct: true,
+            label: 'Scale the ReplicaSet to two, since it manages the Pods.',
+            correct: false,
             explanation:
-              'kubectl scale deployment nginx --replicas=5 changes the parent spec. The Deployment reconciles its current ReplicaSet, which creates two more Pods to match.',
+              'The ReplicaSet does manage the Pods, but the Deployment owns the desired count. Scaling a Deployment-owned ReplicaSet fights the parent controller, and reconciliation can overwrite the change.',
           },
           {
             id: 'c',
-            label: 'Start two more Pods by hand with the same labels.',
-            correct: false,
+            label: 'Scale the Deployment to two; its ReplicaSet follows.',
+            correct: true,
             explanation:
-              'Editing the lowest layer fixes a symptom at most. The Deployment keeps reconciling the count it declares, so the lasting change belongs in the Deployment.',
+              'kubectl scale deployment api --replicas=2 changes the parent spec. The Deployment reconciles its current ReplicaSet, which deletes two Pods to match.',
           },
         ],
       },
@@ -142,28 +142,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-2-r2-rolling-update-budget-q1',
         prompt:
-          'A Deployment runs three replicas with the default strategy. You set a new image, and the first new Pod never becomes Ready. What happens to the application?',
+          'A Deployment runs ten replicas with the default RollingUpdate settings, and you set a new image. What does the rollout allow?',
         options: [
           {
             id: 'a',
-            label: 'The three old Pods are removed first, so the app goes down.',
-            correct: false,
+            label: 'Up to 13 Pods in total, with at most 2 unavailable.',
+            correct: true,
             explanation:
-              'Stopping old Pods before new ones start is what Recreate does. The default RollingUpdate at three replicas may give up zero availability, so the old Pods stay.',
+              'Both defaults are 25%, which is 2.5 at ten replicas. The controller rounds surge up to 3 extra Pods and unavailability down to 2.',
           },
           {
             id: 'b',
-            label: 'Kubernetes rolls the Deployment back to the old image itself.',
+            label: 'Up to 12 Pods in total, with at most 3 unavailable.',
             correct: false,
             explanation:
-              'Kubernetes keeps reconciling and leaves the decision to repair or undo to you. A stalled rollout stays stalled until you fix the template or undo it.',
+              'This rounds the wrong way. The controller rounds surge up and unavailability down, so 2.5 becomes 3 extra Pods and 2 unavailable.',
           },
           {
             id: 'c',
-            label: 'One extra Pod is tried while the three old Pods keep serving.',
-            correct: true,
+            label: 'The 10 old Pods stop first, then the new ones start.',
+            correct: false,
             explanation:
-              'The 25% defaults round to one surge Pod and zero unavailable at three replicas. The old Pods still count as available while the new one fails to become Ready.',
+              'Stopping old Pods before new ones start is what Recreate does. RollingUpdate replaces Pods gradually within the surge and unavailability budget.',
           },
         ],
       },
@@ -253,28 +253,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-2-r2-batch-with-pause-q1',
         prompt:
-          'One release needs a new image, a new environment variable and new resource limits. You want a single rollout and a single revision. Which sequence gives you that?',
+          'You paused a Deployment and saved three template edits. Ten minutes later no new ReplicaSet has appeared, and the old Pods still run the old template. What is missing?',
         options: [
           {
             id: 'a',
-            label: 'Run the three set commands back to back; they become one revision.',
-            correct: false,
+            label: 'A resume, since paused edits wait until you resume the rollout.',
+            correct: true,
             explanation:
-              'Each command changes the Pod template, and any template change can start its own rollout. Speed does not group them; pausing does.',
+              'Pausing saves template edits while deferring their rollout. Resuming starts one rollout for the combined template; check rollout status afterwards.',
           },
           {
             id: 'b',
-            label: 'Scale to zero, make the three edits, then scale back up.',
+            label: 'A scale step, since pausing also froze the replica count.',
             correct: false,
             explanation:
-              'Scaling changes only the replica count. Each edit still changes the Pod template and can start its own rollout, and at zero replicas no Pod is serving meanwhile.',
+              'Pause only batches template rollouts. A paused Deployment can still scale, and its existing ReplicaSets can still replace Pods.',
           },
           {
             id: 'c',
-            label: 'Pause, make the three edits, resume, then check rollout status.',
-            correct: true,
+            label: 'A repeat of the edits, since pausing discarded them.',
+            correct: false,
             explanation:
-              'While paused, the Deployment saves template edits without rolling them out. Resuming starts one rollout for the combined template, and the status check confirms that rollout finished.',
+              'Pausing keeps the template edits you save; it only defers their rollout. Repeating them changes nothing until you resume.',
           },
         ],
       },
@@ -283,7 +283,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_PAUSE_STRATEGY.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [DEPLOYMENTS, ROLLOUT_PAUSE, DEPLOYMENT_API],
+    sources: [DEPLOYMENTS, ROLLOUT_PAUSE],
   },
   {
     id: 'cka-2-2-r2-when-versions-cannot-overlap',
@@ -297,11 +297,11 @@ const units: readonly DailyUnit[] = [
       title: 'Two releases, two strategies',
       language: 'text',
       code:
-        'Stateless API, backward-compatible change\n' +
-        '  -> RollingUpdate: old and new Pods overlap, availability kept\n' +
-        '\n' +
         'Release whose data format the old version cannot read\n' +
-        '  -> Recreate: old Pods stop, then new Pods start, planned outage',
+        'strategy.type: Recreate\n' +
+        '  1. old ReplicaSet scaled down; wait until old Pods stop\n' +
+        '  2. new ReplicaSet scaled up; new Pods start\n' +
+        '  between 1 and 2: no Pods serve, a planned outage',
       takeaway:
         'The deciding fact is whether the versions may overlap; Recreate buys no overlap at the price of downtime, and RollingUpdate keeps availability only when overlap is safe.',
     },
@@ -309,28 +309,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-2-r2-when-versions-cannot-overlap-q1',
         prompt:
-          'A new release changes the data format so that the old version cannot read data the new one writes. Old and new Pods must not run together. Which update plan fits?',
+          'A stateless API with readiness probes gets a backward-compatible change, and the team wants to keep serving during the update. Which plan fits?',
         options: [
           {
             id: 'a',
-            label: 'RollingUpdate with maxUnavailable: 0, so no request is lost.',
+            label: 'Recreate, so old and new versions do not run together.',
             correct: false,
             explanation:
-              'Choosing RollingUpdate for availability before checking compatibility is a common mistake. Under RollingUpdate, old and new Pods are expected to overlap, which this release cannot allow.',
+              'Avoiding overlap only matters when the versions cannot run together. Here they can, and Recreate would stop every old Pod first, causing an outage nobody needs.',
           },
           {
             id: 'b',
-            label: 'Recreate, with a planned outage while the old Pods stop first.',
+            label: 'RollingUpdate, since running both versions together is safe here.',
             correct: true,
             explanation:
-              'Recreate waits for the old Pods to stop before scaling up the new ReplicaSet, so the versions do not overlap during the update. The cost is downtime you plan for.',
+              'Under RollingUpdate old and new Pods are expected to overlap. With a backward-compatible change that overlap is safe, and the API keeps serving during the update.',
           },
           {
             id: 'c',
-            label: 'Recreate, which starts the new Pods before the old ones stop.',
+            label: 'Recreate, which keeps old Pods until new ones are ready.',
             correct: false,
             explanation:
-              'Recreate works the other way round: it scales the old ReplicaSets down and waits for their Pods to stop, then starts the new ones. It allows no surge.',
+              'Recreate works the other way round: it scales the old ReplicaSets down and waits for their Pods to stop before it starts the new ones.',
           },
         ],
       },
@@ -348,44 +348,44 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'kubectl rollout status waits for the latest rollout and exits nonzero when the wait fails. There are two different reasons it can fail. With --timeout, your terminal stops waiting when its own time runs out, even while the controller is still working. Separately, the Deployment has a progress deadline, 600 seconds by default; when the controller reports Progressing=False with reason ProgressDeadlineExceeded, rollout status detects it and exits nonzero. Neither one deletes the Deployment or undoes it: Kubernetes keeps reconciling and leaves the repair or undo to you. The Available condition does not settle it either, because a Deployment can meet its minimum availability with old Pods while the update is stuck. Read the conditions, then the ReplicaSets, then the Pods.',
+      'During an image update, your kubectl rollout status command exits nonzero, and you have to decide whether the release has failed. The command waits for the latest rollout and exits nonzero when the wait fails, for two different reasons. With --timeout, your terminal stops waiting when its own time runs out, even while the controller is still working. Separately, the Deployment has a progress deadline, 600 seconds by default; when the controller reports Progressing=False with reason ProgressDeadlineExceeded, rollout status detects it and exits nonzero. Neither one deletes the Deployment or undoes it: Kubernetes keeps reconciling and leaves the repair or undo to you. The Available condition does not settle it either, because a Deployment can meet its minimum availability with old Pods while the update is stuck. Read the conditions, then the ReplicaSets, then the Pods.',
     workedExample: {
-      title: 'A short wait on a slow rollout',
+      title: 'The controller reports a stall',
       language: 'text',
       code:
-        '$ kubectl rollout status deployment/nginx --timeout=10s\n' +
-        '(exits nonzero after ten seconds)\n' +
-        'Deployment conditions:  Available=True  Progressing=True\n' +
-        'Old Pods:               still serving',
+        '$ kubectl rollout status deployment/nginx\n' +
+        '(exits nonzero)\n' +
+        'Deployment conditions:  Available=True  Progressing=False (ProgressDeadlineExceeded)\n' +
+        'Old Pods:               still serving; the Deployment is not undone',
       takeaway:
-        'The terminal gave up, not the controller: Progressing is still True, and Available=True comes from the old Pods, so the next step is to inspect the new ReplicaSet and its Pods.',
+        'Here the controller itself reported the stall, yet nothing was undone: Available=True comes from the old Pods, and repairing or undoing the update is your decision.',
     },
     checks: [
       {
         id: 'cka-2-2-r2-timeout-is-not-a-verdict-q1',
         prompt:
-          'kubectl rollout status --timeout=10s exits nonzero during an image update, but several old Pods are still serving traffic. What does the exit tell you?',
+          'During an image update, kubectl rollout status --timeout=10s times out in your terminal after ten seconds. Progressing is still True, and several old Pods are serving. What does the timeout tell you?',
         options: [
           {
             id: 'a',
-            label: 'Your terminal stopped waiting; the controller may still be working.',
-            correct: true,
-            explanation:
-              'The timeout ends the client’s wait, not the rollout. The controller may still be reconciling, so read the Deployment conditions, ReplicaSets and Pods to find the stalled step.',
-          },
-          {
-            id: 'b',
             label: 'Kubernetes gave up on the release and rolled it back for you.',
             correct: false,
             explanation:
               'Kubernetes does not undo a rollout on its own. Even after the progress deadline it keeps reconciling and leaves the decision to repair or undo to you.',
           },
           {
-            id: 'c',
+            id: 'b',
             label: 'The release worked, since the old Pods still count as available.',
             correct: false,
             explanation:
               'A Deployment can meet its Available condition with old Pods while the update is stuck. Check the new template’s replica counts before calling a release complete.',
+          },
+          {
+            id: 'c',
+            label: 'Your terminal stopped waiting; the controller is still working.',
+            correct: true,
+            explanation:
+              'The timeout ends the client’s wait, not the rollout, and Progressing=True means the controller has not reported a stall. Read the ReplicaSets and Pods to see how far the update got.',
           },
         ],
       },

@@ -189,7 +189,7 @@ const units: readonly DailyUnit[] = [
   {
     id: 'cn101-1-1-r2-namespace-per-resource',
     number: 3,
-    title: 'Two Services on Port 8080 Without a Clash',
+    title: 'Each Namespace Separates One Resource',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
@@ -208,28 +208,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-1-r2-namespace-per-resource-q1',
         prompt:
-          'Two copies of a service run in containers on the same Linux machine, and both listen on port 8080 without a conflict. Which boundary explains this?',
+          'Inside a container, your service is the first process and has process ID 1. Seen from the machine running the container, the same process has a different ID. Which boundary explains the two numbers?',
         options: [
           {
             id: 'a',
-            label: 'Each container has its own network namespace.',
+            label: 'The container has its own PID namespace.',
             correct: true,
             explanation:
-              'A network namespace gives its processes their own view of port numbers, so each copy can listen on 8080 inside its own namespace.',
+              'The first process in a new PID namespace has PID 1 there, and the same process has another PID in the enclosing namespace, so both numbers are correct views of one process.',
           },
           {
             id: 'b',
-            label: 'Each container has its own memory limit.',
+            label: 'The container has its own network namespace.',
             correct: false,
             explanation:
-              'A memory limit controls memory use. It does not give a container its own port numbers; separate network namespaces do.',
+              'A network namespace gives processes a separate view of network interfaces and port numbers. Process IDs come from the PID namespace.',
           },
           {
             id: 'c',
-            label: 'Each container has its own PID namespace.',
+            label: 'The container has its own control group.',
             correct: false,
             explanation:
-              'A PID namespace gives processes their own process IDs, so each service can be PID 1 there, but process IDs are not port numbers.',
+              'Control groups let the kernel account for and limit resources such as CPU time and memory. They do not give a process its own process ID.',
           },
         ],
       },
@@ -238,7 +238,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_NAMESPACES.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [NETWORK_NAMESPACES, PID_NAMESPACES],
+    sources: [NETWORK_NAMESPACES, PID_NAMESPACES, CGROUP_V2],
   },
   {
     id: 'cn101-1-1-r2-cpu-throttling',
@@ -247,42 +247,42 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A service in a container keeps running but gets slower as requests rise. Before you guess, name the boundary that can cause that. Linux control groups, also called cgroups, organize processes so the kernel can account for and limit resources such as CPU time and memory. The two limits show up differently. When a container hits its CPU limit, the kernel can throttle it, which means limiting when it gets CPU time: the service stays up but slows down. When a container hits its memory limit, the kernel can kill a process: memory use climbs and the service then stops. So a slowdown with the service still up sends you to the CPU limit first.',
+      'A service in a container keeps running but gets slower as requests rise. Before you guess, name the boundary that can cause that. Linux control groups, also called cgroups, organize processes so the kernel can account for and limit resources such as CPU time and memory. The two limits show up differently. When a container hits its CPU limit, the kernel can throttle it, which means limiting when it gets CPU time: the service stays up but slows down. When a container hits its memory limit, the kernel can kill a process: memory use climbs and the service then stops. So when the service stays up and slows down while its memory use stays steady, the CPU limit is the first thing to check.',
     workedExample: {
       title: 'Two symptoms, two limits',
       language: 'text',
       code:
-        'stays up, slows down under load       -> check the CPU limit (throttling)\n' +
-        'memory climbs, then the service stops -> check the memory limit (process killed)',
+        'stays up, slows under load, memory steady -> check the CPU limit first (throttling)\n' +
+        'memory climbs, then the service stops     -> check the memory limit (process killed)',
       takeaway:
-        'Throttling slows a process without stopping it, while hitting the memory limit can end a process, so the symptom tells you which limit to check.',
+        'Throttling slows a process without stopping it, while hitting the memory limit can end a process, so the symptom tells you which limit to check first.',
     },
     checks: [
       {
         id: 'cn101-1-1-r2-cpu-throttling-q1',
         prompt:
-          'A worker in a container keeps running but gets slower as requests rise. Its CPU and memory limits are both configured. What do you check first?',
+          'A worker in a container keeps running but gets slower as requests rise. Its memory use stays steady, and its CPU and memory limits are both configured. What do you check first?',
         options: [
           {
             id: 'a',
-            label: 'Whether it is near its memory limit, which slows it down.',
+            label: 'Whether it is reaching its memory limit.',
             correct: false,
             explanation:
-              'At the memory limit the kernel can kill a process, so memory use climbs and the service stops. A worker that keeps running and slows down points to CPU throttling.',
+              'Memory use stays steady here, so the memory limit is not the first suspect. The lesson’s memory symptom is different: memory use climbs, and the kernel can kill a process at the limit.',
           },
           {
             id: 'b',
             label: 'Whether its image is missing a library that it loads.',
             correct: false,
             explanation:
-              'A missing library stops the program from loading it, which is the drift problem a better image fixes. A worker that runs and slows under load points to a resource limit.',
+              'A missing library stops the program from loading it, which is the drift problem a better image fixes. A worker that keeps running and slows under load points to a resource limit.',
           },
           {
             id: 'c',
             label: 'Whether it is hitting its CPU limit and being throttled.',
             correct: true,
             explanation:
-              'At its CPU limit the kernel can throttle the worker, limiting when it gets CPU time, so it keeps running but slows as requests rise.',
+              'With memory steady and the worker still running, the CPU limit is the first check: at that limit the kernel can throttle the worker, limiting when it gets CPU time, so it slows as requests rise.',
           },
         ],
       },
@@ -316,28 +316,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-1-r2-tag-or-digest-q1',
         prompt:
-          'A rollback pulls a version tag and gets a different image from the one you tested. How do you make the next rollback repeatable?',
+          'You tested an image and want every later deployment, including a future rollback, to get exactly that content. What should the deployment reference?',
         options: [
           {
             id: 'a',
-            label: 'Pull by the digest of the image you tested.',
+            label: 'The digest of the image you tested.',
             correct: true,
             explanation:
-              'A digest identifies content, so pulling by the tested image’s digest returns that content even if the version tag has moved.',
+              'A digest identifies content, so pulling by the tested image’s digest returns that content even if a tag is later moved.',
           },
           {
             id: 'b',
-            label: 'Pull by a new tag that you point at that image.',
+            label: 'A new tag that you point at that image.',
             correct: false,
             explanation:
               'A tag is a label, and it can be moved to different content unless the registry enforces immutability, so a new tag has the same weakness.',
           },
           {
             id: 'c',
-            label: 'Pull the same tag from the registry again.',
+            label: 'The version tag of the image you tested.',
             correct: false,
             explanation:
-              'Pulling the tag again returns whatever content the tag labels now. Tags can be moved, which is how the rollback got a different image.',
+              'A tag returns whatever content it labels when you pull. Tags can be moved, so a later pull of the same tag can get a different image.',
           },
         ],
       },
@@ -357,41 +357,41 @@ const units: readonly DailyUnit[] = [
     idea:
       'You replace a container with a new one from the same image, and files it wrote are gone. Each container gets its own writable layer above the read-only image layers; a file created there leaves the image unchanged, and removing the container discards that layer. The replacement gets a new writable layer. That is fine for a rebuildable cache, which the service can regenerate. Files that must survive replacement, such as customer uploads, belong in a Docker volume: storage managed by Docker outside the writable layer. Mount the named volume at the path where the application actually writes those files, and mount it at the same path in each replacement container.',
     workedExample: {
-      title: 'Replace a photo service',
+      title: 'Replace a booking service',
       language: 'text',
       code:
-        'originals   written under /uploads  -> named volume mounted at /uploads\n' +
-        'thumbnails  rebuilt from originals  -> writable layer\n' +
-        'replace the container: thumbnails are rebuilt, originals are read from the volume',
+        'rebuildable cache  -> writable layer\n' +
+        'customer uploads   -> named volume mounted at the upload path\n' +
+        'replace the container: the cache is rebuilt, the uploads are read from the volume',
       takeaway:
-        'The originals survive because the replacement mounts the same volume at the path the service writes to, while the thumbnails go with the old writable layer and are regenerated.',
+        'The uploads survive because the replacement mounts the same volume at the path the service writes to, while the cache goes with the old writable layer and is regenerated.',
     },
     checks: [
       {
         id: 'cn101-1-1-r2-storage-plan-q1',
         prompt:
-          'A photo service writes original photos under /uploads and builds thumbnails from them. Where should each kind of file go so a replacement container still has the originals?',
+          'A photo service saves the original photos people upload and builds thumbnails from them. Where should each kind of file go so a replacement container still has the originals?',
         options: [
           {
             id: 'a',
-            label: 'Both in the writable layer, which the replacement takes over.',
+            label: 'Both in the writable layer, which the replacement container takes over from the old one.',
             correct: false,
             explanation:
               'Removing a container discards its writable layer, and the replacement gets a new one, so the originals would be lost with the old container.',
           },
           {
             id: 'b',
-            label: 'Originals in a named volume at /uploads; thumbnails in the writable layer.',
+            label: 'Originals in a named volume mounted where the service writes them; thumbnails in the writable layer.',
             correct: true,
             explanation:
               'The volume is outside the writable layer and is mounted where the service writes, so the replacement reads the same originals, and the thumbnails can be rebuilt.',
           },
           {
             id: 'c',
-            label: 'Originals in a named volume at /data; thumbnails in the writable layer.',
+            label: 'Originals in a named volume mounted at a separate data directory; thumbnails in the writable layer.',
             correct: false,
             explanation:
-              'If the volume is mounted at a path the service does not write to, the uploads land in the writable layer and are discarded with the container. Mount it at the upload path.',
+              'If the volume is mounted at a path the service does not write to, the uploads still land in the writable layer and are discarded with the container. The mount belongs at the upload path.',
           },
         ],
       },

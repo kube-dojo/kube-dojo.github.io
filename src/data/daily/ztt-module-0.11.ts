@@ -53,7 +53,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A web server is a program that accepts requests and sends responses; here it is nginx, listening on a port. Follow one request to http://127.0.0.1:8080/index.html. The browser connects to 127.0.0.1, the same machine, on port 8080. Docker forwards that host port to port 80 inside the container, where nginx listens. nginx adds the path /index.html to its document root, the base directory for served files, and sends back an HTTP status and the HTML. The port in the URL selects the host side of the mapping, so a URL with the wrong host port does not reach this nginx.',
+      'You start nginx in a container, open the URL from your notes, and the browser cannot connect. A web server is a program that accepts requests and sends responses; here it is nginx, listening on a port. Follow one request to http://127.0.0.1:8080/index.html. The browser connects to 127.0.0.1, the same machine, on port 8080. Docker forwards that host port to port 80 inside the container, where nginx listens. nginx adds the path /index.html to its document root, the base directory for served files, and sends back an HTTP status and the HTML. The port in the URL selects the host side of the mapping, so a URL with the wrong host port does not reach this nginx.',
     workedExample: {
       title: 'Read the mapping before the URL',
       language: 'text',
@@ -68,28 +68,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-11-r2-follow-the-request-q1',
         prompt:
-          'A working local container maps 127.0.0.1:9090 to port 80, but the browser still uses port 8080. What should you change first?',
+          'Your container publishes 127.0.0.1:8081 to port 80, and nginx listens on port 80 inside it. Which URL opens your page from a browser on the same machine?',
         options: [
           {
             id: 'a',
-            label: 'Use port 80 in the URL, the port nginx listens on.',
+            label: 'http://127.0.0.1:80/index.html',
             correct: false,
             explanation:
-              'Port 80 is the port inside the container. The browser reaches it only through the host side of the mapping, here 9090.',
+              'Port 80 is the port inside the container. The browser reaches it only through the host side of the mapping, here 8081.',
           },
           {
             id: 'b',
-            label: 'Use port 9090 in the URL, the host side of the mapping.',
+            label: 'http://127.0.0.1:8081/index.html',
             correct: true,
             explanation:
-              'The port in the URL selects the host-side mapping, and Docker forwards 9090 to port 80 in the container. Test that URL before changing anything else.',
+              'The port in the URL selects the host side of the mapping, and Docker forwards 8081 to port 80 in the container, where nginx listens.',
           },
           {
             id: 'c',
-            label: 'Edit the HTML file, since the page itself may be broken.',
+            label: 'http://127.0.0.1:8080/index.html',
             correct: false,
             explanation:
-              'The request is not reaching nginx at all, so the file is not the problem yet. Fix the URL and test it before editing the file.',
+              'Port 8080 is not the host side of this mapping, so that URL does not reach this nginx. The URL must name the published host port.',
           },
         ],
       },
@@ -107,7 +107,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'nginx serves files from its document root, and it reads that directory from its configuration. The two paths in this lesson use different defaults. The official nginx container image serves its default site from /usr/share/nginx/html/. The Ubuntu package site serves from /var/www/html/. Copy your page into the wrong one and nginx keeps serving the old page, so a request can succeed and still show the wrong content. Compare the response body with the file you edited before you count the request as a success.',
+      'You copy your new page onto the server, request it, and the old default page is still there. nginx serves files from its document root, and it reads that directory from its configuration. The two paths in this lesson use different defaults. The official nginx container image serves its default site from /usr/share/nginx/html/. The Ubuntu package site serves from /var/www/html/. Copy your page into the wrong one and nginx keeps serving the old page, so a request can succeed and still show the wrong content. Compare the response body with the file you edited before you count the request as a success.',
     workedExample: {
       title: 'The right file in the wrong place',
       language: 'text',
@@ -123,28 +123,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-11-r2-document-root-q1',
         prompt:
-          'You copied index.html into /var/www/html inside the official nginx container. The request succeeds, but the old default page still appears. What should you check?',
+          'On an Ubuntu server running the nginx package’s default site, you copied index.html into /usr/share/nginx/html. The request succeeds, but the old default page appears. What should you do?',
         options: [
           {
             id: 'a',
-            label: 'The firewall rules, because the new page is not getting through.',
-            correct: false,
+            label: 'Copy it to /var/www/html/, the package site’s document root.',
+            correct: true,
             explanation:
-              'A page did come back, so the connection works. Old content means nginx served a different file from the one you edited.',
+              'The Ubuntu package site serves from /var/www/html/ by default; /usr/share/nginx/html/ is the official container image’s default. Copy there, then compare the served body with your file.',
           },
           {
             id: 'b',
-            label: 'Nothing on the server; refreshing the browser will show the copy.',
+            label: 'Check the firewall, because the new page is not getting through.',
             correct: false,
             explanation:
-              'A refresh asks nginx again, and nginx still serves its own document root. The copy went to a directory this image does not serve.',
+              'A page did come back, so the request got an answer. Old content means the server sent a different file from the one you edited.',
           },
           {
             id: 'c',
-            label: 'The image’s document root, /usr/share/nginx/html/, and copy there.',
-            correct: true,
+            label: 'Refresh the browser until it shows the copy you made.',
+            correct: false,
             explanation:
-              'The official image serves its default site from /usr/share/nginx/html/; /var/www/html/ is the Ubuntu package default. Copy there, then compare the served body again.',
+              'A refresh asks the server again, and it still serves its own document root. The copy went to a directory this site does not serve.',
           },
         ],
       },
@@ -162,7 +162,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Read the symptom before you change anything, because different failures point to different places. If curl reports a connection error such as curl: (7), no HTTP status came back, so start with the URL, the published port and whether the intended process is listening. An HTTP status means a responder answered. An HTTP 404 therefore sends you to the URL path and the document root, not to the firewall. An HTTP 200 is not automatically success either: compare the body with the file you edited.',
+      'Your page does not appear, and you are tempted to change the firewall, the server and the files all at once. Read the symptom first, because different failures point to different places. If curl reports a connection error such as curl: (7), no HTTP status came back; the error does not say which device rejected or missed the connection, so start with the URL, the published port and whether the intended process is listening. An HTTP status means a responder answered. A 404 therefore sends you to the URL path and the document root, not to the firewall. An HTTP 200 is not automatically success either: compare the body with the file you edited.',
     workedExample: {
       title: 'Three results, three places to look',
       language: 'text',
@@ -176,28 +176,29 @@ const units: readonly DailyUnit[] = [
     checks: [
       {
         id: 'ztt-0-11-r2-read-the-404-q1',
-        prompt: 'A curl request to your page returns HTTP 404. Where should you look first?',
+        prompt:
+          'A teammate requests your page with curl, gets HTTP 404, and wants to change the firewall. What does the 404, on its own, tell you?',
         options: [
           {
             id: 'a',
-            label: 'The URL path and nginx’s document root.',
-            correct: true,
+            label: 'The connection was blocked somewhere, so a firewall rule is the fix.',
+            correct: false,
             explanation:
-              'A 404 is an HTTP status, so a responder answered. Check the requested path and the document root before touching firewall rules.',
+              'A client that cannot connect to any responder has no HTTP status to read. A 404 is a status, so the request got an answer; check the path before editing firewall rules.',
           },
           {
             id: 'b',
-            label: 'The firewall rules for the server’s port.',
+            label: 'nginx has stopped, so it must be started again first.',
             correct: false,
             explanation:
-              'A blocked connection gives no HTTP status at all. Getting a 404 means the request reached a server that answered.',
+              'A client that reaches no responder gets a connection error such as curl: (7), not a status. A 404 shows that some responder answered; check the path and document root first.',
           },
           {
             id: 'c',
-            label: 'Whether nginx has stopped running.',
-            correct: false,
+            label: 'A responder answered, so the path and document root come next.',
+            correct: true,
             explanation:
-              'A stopped server cannot answer, and curl then reports a connection error such as curl: (7). A 404 is an answer, so a server is running.',
+              'A 404 is an HTTP status, so a responder answered. Check the requested path and the document root before touching firewall rules or the server.',
           },
         ],
       },
@@ -215,7 +216,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'On a cloud VM, a request made inside the server and one made from your computer travel different paths, even when they ask for the same file. Suppose the inside request to 127.0.0.1 returns your page while the external request times out. In the VM’s socket list, 127.0.0.1:80 means that socket accepts only IPv4 loopback connections, so a request from outside has no listener it can reach. A public test needs an authorized public endpoint, a listener and access rules that permit your traffic. Permitting port 80 in the provider’s firewall does not change the listener.',
+      'Your page loads when you test it inside the cloud VM, but a request from your own computer times out. The two requests travel different paths, even when they ask for the same file. In the VM’s socket list, 127.0.0.1:80 means that socket accepts only IPv4 loopback connections, so a request from outside has no listener it can reach. A public test needs an authorized public endpoint, a listener and access rules that permit your traffic. Permitting port 80 in the provider’s firewall does not change the listener.',
     workedExample: {
       title: 'Two requests, two paths',
       language: 'text',
@@ -241,7 +242,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'No; the listener accepts loopback connections, so the rule cannot help yet.',
+            label: 'No; the listener takes only loopback connections, so not yet.',
             correct: true,
             explanation:
               'A rule alone does not change the listener. Decide with the owner whether nginx should serve an approved external address, then check the access rules.',

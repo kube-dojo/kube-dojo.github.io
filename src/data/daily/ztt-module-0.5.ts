@@ -63,7 +63,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'To change a file from the terminal you need a terminal editor, and nano and vim both run there. In nano, what you type goes into the buffer, the copy of the file nano holds open, and the help lines at the bottom of the screen show the important commands. vim works with modes: the same key may insert text in one mode and give a command in another, so typing before you know its modes can do something you did not intend. cat is a different kind of tool: it prints a file to the terminal and changes nothing. So use cat to read a file and nano to change a few lines.',
+      'You need to fix a setting in a text file, and all you have open is a terminal. To change a file from the terminal you need a terminal editor, and nano and vim both run there. In nano, what you type goes into the buffer, the copy of the file nano holds open, and the help lines at the bottom of the screen show the important commands. vim works with modes: the same key may insert text in one mode and give a command in another, so typing before you know its modes can do something you did not intend. cat is a different kind of tool: it prints a file to the terminal and changes nothing. So use cat to read a file and nano to change a few lines.',
     workedExample: {
       title: 'What nano shows you',
       language: 'text',
@@ -118,7 +118,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'When you type in nano, the text goes into the buffer, not into the file. The file on disk changes only when you use Write Out, shown as ^O, which means hold Ctrl and press O; it asks for the filename to write, so read the name before you press Enter. Saving and leaving are separate commands: Exit, ^X, leaves nano, and if there are unsaved changes nano normally asks whether to save them. Commands such as cat read the file on disk and know nothing about nano’s unsaved buffer, so after you leave nano, cat shows you what actually landed in the file.',
+      'You type a change in nano and want to be sure it is really in the file before you close the terminal. When you type in nano, the text goes into the buffer, not into the file. The file on disk changes only when you use Write Out, shown as ^O, which means hold Ctrl and press O; it asks for the filename to write, so read the name before you press Enter. Saving and leaving are separate commands: Exit, ^X, leaves nano, and if there are unsaved changes nano normally asks whether to save them. Commands such as cat read the file on disk and know nothing about nano’s unsaved buffer, so after you leave nano, cat shows you what actually landed in the file.',
     workedExample: {
       title: 'Leaving without saving',
       language: 'text',
@@ -134,25 +134,25 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-5-r2-write-out-before-exit-q1',
         prompt:
-          'Your teammate typed new lines into hello.txt in nano and left with Ctrl+X. In the same directory, cat hello.txt still shows the old text. What is the most likely reason?',
+          'You fixed a typo in menu.txt in nano and left with Ctrl+X. When you print the file with cat menu.txt, the typo is still there. What is the most likely reason?',
         options: [
           {
             id: 'a',
             label: 'cat reads nano’s buffer, and the buffer still held the old text.',
             correct: false,
             explanation:
-              'cat reads the file on disk and knows nothing about nano’s buffer. The new lines were in the buffer; the file is what cat shows.',
+              'cat reads the file on disk and knows nothing about nano’s buffer. The fix was in the buffer; the file is what cat shows.',
           },
           {
             id: 'b',
-            label: 'Ctrl+X saved the lines, so the shell is showing an older copy.',
+            label: 'Ctrl+X saved the fix, so the shell is showing an older copy.',
             correct: false,
             explanation:
               'Exit does not save. Saving and leaving are separate commands, and nano asks about unsaved changes before it exits; answering no keeps the file as it was.',
           },
           {
             id: 'c',
-            label: 'They left without writing the buffer out, so the file never changed.',
+            label: 'You left without writing the buffer out, so the file never changed.',
             correct: true,
             explanation:
               'Typed text stays in nano’s buffer until Write Out writes it to the file. Leaving without saving discards the buffer and leaves the file on disk unchanged.',
@@ -173,7 +173,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A script is a text file of commands that run in sequence: you write them once and run them whenever you need them. When you start a script directly with ./name, two separate things matter. The first line, #!/bin/bash, called the shebang, tells Linux to use Bash to interpret the file. Execute permission decides whether the file may be run directly at all. Running it as bash name chooses Bash yourself, and then Bash only needs to read the file. The .sh at the end of a name does neither job: it is part of the name, nothing more.',
+      'You type the same few commands every morning and want to run them all with one command instead. A script is a text file of commands that run in sequence: you write them once and run them whenever you need them. When you start a script directly with ./name, two separate things matter. The first line, #!/bin/bash, called the shebang, tells Linux to use Bash to interpret the file. Execute permission decides whether the file may be run directly at all. Running it as bash name chooses Bash yourself, and then Bash only needs to read the file. The .sh at the end of a name does neither job: it is part of the name, nothing more.',
     workedExample: {
       title: 'A short script, line by line',
       language: 'bash',
@@ -243,7 +243,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-5-r2-execute-bit-q1',
         prompt:
-          'Your practice script backup.sh fails with Permission denied when you run ./backup.sh, and ls -l shows -rw-r--r--. What is the focused fix?',
+          'Your practice script greet.sh fails with Permission denied when you run ./greet.sh, and ls -l shows -rw-rw-r--. What is the focused fix?',
         options: [
           {
             id: 'a',
@@ -254,14 +254,14 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Rewrite the echo lines, since the commands inside are failing.',
+            label: 'Rewrite the commands inside, since they must be failing.',
             correct: false,
             explanation:
               'The commands never ran: the access error stopped the script before it started. Checking the commands comes after the file can be executed.',
           },
           {
             id: 'c',
-            label: 'Run chmod u+x backup.sh, then try ./backup.sh again.',
+            label: 'Run chmod u+x greet.sh, then try ./greet.sh again.',
             correct: true,
             explanation:
               'The owner’s triplet rw- has no x, so direct execution is refused. chmod u+x adds execute permission for the owner, and the script can then start.',

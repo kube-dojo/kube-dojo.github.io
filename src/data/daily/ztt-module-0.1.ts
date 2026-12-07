@@ -98,7 +98,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-1-r2-ram-runs-short-q1',
         prompt:
-          'Your laptop freezes for a few seconds every time you switch between a browser with many tabs, a video call and a document. What should you check first?',
+          'Your computer stalls for a few seconds whenever you switch from a photo editor to a spreadsheet, while a music app and a chat app are also open. What should you check first?',
         options: [
           {
             id: 'a',
@@ -116,10 +116,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'How many tabs and programs you have open right now.',
+            label: 'How many programs you have open at the moment.',
             correct: false,
             explanation:
-              'Counting is not measuring. The same number of tabs can need very different amounts of memory; what matters is how much memory the programs actually need, and memory pressure shows that.',
+              'Counting is not measuring. The same number of programs can need very different amounts of memory; what matters is how much memory the programs actually need, and memory pressure shows that.',
           },
         ],
       },
@@ -145,7 +145,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'RAM needs power to keep its contents. Storage, the disk, keeps files when the power is off. Saving is the step that copies your work from RAM onto storage. So when the power goes out, the version you saved before the cut should normally still be there after the restart, but changes that existed only in RAM are at risk. Saving often, and autosave, shrink the amount of work that lives only in RAM. Saved does not mean safe forever: an interrupted save or a failing drive can still damage a file, which is why backups matter too.',
+      'You are halfway through a document when the power goes out, and you wonder what will be left after the restart. The answer depends on where each part of your work was. RAM needs power to keep its contents. Storage, the disk, keeps files when the power is off. Saving is the step that copies your work from RAM onto storage. So when the power goes out, the version you saved before the cut should normally still be there after the restart, but changes that existed only in RAM are at risk. Saving often, and autosave, shrink the amount of work that lives only in RAM. Saved does not mean safe forever: an interrupted save or a failing drive can still damage a file, which is why backups matter too.',
     workedExample: {
       title: 'Follow one document through a power cut',
       language: 'text',
@@ -160,7 +160,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-1-r2-what-survives-power-loss-q1',
         prompt:
-          'You edit a photo on a desktop computer for an hour without saving, and the app has no autosave. Then the power goes out. After the restart, what should you normally expect to find?',
+          'You open a photo that is saved on your desktop computer’s disk and edit it for an hour without saving; the app has no autosave. Then the power goes out. After the restart, what should you normally expect to find?',
         options: [
           {
             id: 'a',
@@ -199,7 +199,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Programs need free space on the disk whenever they write something new. When the disk fills up, you may be unable to save files, install updates or download anything. The computer can still have a fast CPU and enough RAM for what you are doing, and yet these tasks fail, because there is no room left to write the data. That is why a full disk can break programs that seem to have nothing to do with storage. So when saving fails, the first thing to look at is whether there is room for the files that need to be written, before you suspect the processor or the memory.',
+      'You click Save and get an error, and a moment later a download fails too, although nothing else seems wrong. Programs need free space on the disk whenever they write something new. When the disk fills up, you may be unable to save files, install updates or download anything. The computer can still have a fast CPU and enough RAM for what you are doing, and yet these tasks fail, because there is no room left to write the data. That is why a full disk can break programs that seem to have nothing to do with storage. So when saving fails, the first thing to look at is whether there is room for the files that need to be written, before you suspect the processor or the memory.',
     workedExample: {
       title: 'Two failures with one cause',
       language: 'text',
@@ -253,7 +253,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A size on your screen only means something together with its unit, because tools count in different ways. In decimal units, one gigabyte (GB) is one billion bytes. A gibibyte (GiB) is 1,073,741,824 bytes, so it is a little larger than a GB. On Linux, `df -h` and `free -h` count in powers of 1024, the GiB way, while `df -H` counts in powers of 1000, the GB way. The same amount of space therefore shows up as a smaller number when it is counted in GiB. A different number on the screen does not mean that storage has gone missing.',
+      'You check your disk in two tools and they report two different sizes, and it looks as if space has disappeared. A size on your screen only means something together with its unit, because tools count in different ways. In decimal units, one gigabyte (GB) is one billion bytes. A gibibyte (GiB) is 1,073,741,824 bytes, so it is a little larger than a GB. On Linux, `df -h` and `free -h` count in powers of 1024, the GiB way, while `df -H` counts in powers of 1000, the GB way. The same amount of space therefore shows up as a smaller number when it is counted in GiB. A different number on the screen does not mean that storage has gone missing.',
     workedExample: {
       title: 'Count one disk both ways',
       language: 'text',
@@ -268,7 +268,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-1-r2-gb-and-gib-q1',
         prompt:
-          'On a Linux computer, `df -H` shows a disk as 1.0T, but `df -h` shows the same disk as about 931G. What explains the difference?',
+          'On a Linux computer, `df -H` shows a disk as 500G, but `df -h` shows the same disk as about 466G. What explains the difference?',
         options: [
           {
             id: 'a',
@@ -279,7 +279,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Part of the disk, about 69 GB, has gone missing.',
+            label: 'Part of the disk, about 34 GB, has gone missing.',
             correct: false,
             explanation:
               'Both commands describe the same disk with different units. A different displayed number does not mean storage disappeared; nothing was lost between the two commands.',

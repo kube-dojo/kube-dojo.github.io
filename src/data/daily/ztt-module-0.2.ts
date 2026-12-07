@@ -103,21 +103,21 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'Drawing a diagram where the layout carries the meaning.',
+            label: 'Arranging shapes and spacing in a network diagram.',
             correct: false,
             explanation:
-              'When shape, spacing and layout are the actual work, a graphical tool fits better. The terminal is strong at precise, repeatable commands, not at drawing.',
+              'When shape, spacing and layout are the actual work, as in a diagram, a graphical tool fits better. The terminal is strong at precise, repeatable commands, not at drawing.',
           },
           {
             id: 'b',
-            label: 'Renaming 300 files with one and the same naming rule.',
+            label: 'Repeating the same file operation on 200 files.',
             correct: true,
             explanation:
-              'A shell loop can apply one naming rule to each file, so a command avoids hundreds of repetitive clicks. Check the new names and existing files before renaming.',
+              'Repeating one file operation many times is where a command or script avoids repetitive clicking. A loop applies the same step to each file; check the targets before you run it.',
           },
           {
             id: 'c',
-            label: 'Spotting when traffic rose on a chart over one day.',
+            label: 'Seeing on a chart when traffic rose and fell today.',
             correct: false,
             explanation:
               'A time-series chart in a graphical dashboard shows when traffic rises and falls. Here the picture carries the meaning, so the graphical view is the better start.',
@@ -153,28 +153,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-2-r2-prompt-cue-q1',
         prompt:
-          'You pasted `$ echo "Hello"` from a guide into your terminal, exactly as shown, and the shell printed an error. What should you change?',
+          'A guide shows `$ whoami`. You pasted that line into your terminal exactly as shown, and the shell printed an error. What should you change?',
         options: [
           {
             id: 'a',
-            label: 'Add a second closing quote after the word `Hello`.',
+            label: 'Wrap the whole line in quotes, as `"$ whoami"`.',
             correct: false,
             explanation:
-              'The quotes in this command already match. The extra piece is the `$` at the start, which the guide used to show the prompt.',
+              'Quotes group text into one argument, so the shell would look for one command named `$ whoami`, prompt symbol included. The `$` has to go, not be wrapped.',
           },
           {
             id: 'b',
-            label: 'Type the command name in capitals, as `Echo`.',
+            label: 'Type the command name in capitals, as `Whoami`.',
             correct: false,
             explanation:
-              'Bash looks up a command name exactly as typed, so `Echo` is not the `echo` command. Keep the name as shown and remove the leading `$`.',
+              'Bash looks up a command name exactly as typed, so `Whoami` is not the `whoami` command. Keep the name as shown and remove the leading `$`.',
           },
           {
             id: 'c',
             label: 'Delete the leading `$` and the space after it.',
             correct: true,
             explanation:
-              'The `$` is a prompt cue, not part of the command. Copying it in can make the shell report an error, so type only `echo "Hello"`.',
+              'The `$` is a prompt cue, not part of the command. Copying it in can make the shell report an error, so type only `whoami`.',
           },
         ],
       },
@@ -208,28 +208,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-2-r2-which-machine-q1',
         prompt:
-          'Two terminal windows are open. You need to run a command on the training machine only. How do you make sure you are in the right window?',
+          'Your prompt shows `alex@lab-02`, and you are about to run a cleanup command meant only for that practice machine. What do you do first?',
         options: [
           {
             id: 'a',
-            label: 'Run `whoami` and `hostname` there and read what they print.',
+            label: 'Run `whoami` and `hostname` and read what they print.',
             correct: true,
             explanation:
               'They report the account and the machine name directly. A prompt label is a useful clue, but prompts can be customised, so confirm before you act.',
           },
           {
             id: 'b',
-            label: 'Trust the `training-vm` label, since the prompt names the machine.',
+            label: 'Go ahead, since the prompt already names `lab-02`.',
             correct: false,
             explanation:
               'Prompts can be customised, so a label is a clue rather than proof. Confirm the session with `whoami` and `hostname` before changing anything.',
           },
           {
             id: 'c',
-            label: 'Use either window, since both are on the same computer.',
+            label: 'Go ahead, since this window runs on your own laptop.',
             correct: false,
             explanation:
-              'Different terminal windows or tabs can be connected to different local or remote machines. Check which session each one uses.',
+              'Different terminal windows or tabs can be connected to different local or remote machines. Check which session this one uses before you act.',
           },
         ],
       },
@@ -265,7 +265,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-2-r2-unfinished-quote-q1',
         prompt:
-          'In Bash you type `echo "Meeting at three` and press Enter. The terminal shows `>` instead of your normal prompt. What is going on?',
+          'In Bash you type `echo "Lunch is at noon` and press Enter. The terminal shows `>` instead of your normal prompt. What is going on?',
         options: [
           {
             id: 'a',

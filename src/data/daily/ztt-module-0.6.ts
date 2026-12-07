@@ -67,7 +67,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-6-r2-stage-only-the-fix-q1',
         prompt:
-          'You fixed a bug in db.py, and while searching you also added debug lines to auth.py. How do you commit only the fix and keep the debug lines on disk?',
+          'You fixed a bug in parser.py, and while searching you also added debug lines to main.py. How do you commit only the fix and keep the debug lines on disk?',
         options: [
           {
             id: 'a',
@@ -78,10 +78,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Stage only db.py with git add db.py, then commit it.',
+            label: 'Stage only parser.py with git add parser.py, then commit it.',
             correct: true,
             explanation:
-              'The staging area holds what the next commit records. With only db.py staged, the commit holds the fix and auth.py keeps its edits on disk.',
+              'The staging area holds what the next commit records. With only parser.py staged, the commit holds the fix and main.py keeps its edits on disk.',
           },
           {
             id: 'c',
@@ -106,7 +106,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'git status reports, for each changed file, which state it is in, and its wording is exact. "Untracked" means the file is not in the index and not ignored. "Changes not staged" means the working file differs from its staged copy. "Changes to be committed" means the staged copy differs from the last commit. git add stages the file’s content as it is at that moment. If you edit the file again afterwards, that later edit stays in the working directory until you stage it too, so one file can appear in two sections at once.',
+      'You stage a file, keep editing it, and then wonder which version your next commit will hold. git status reports, for each changed file, which state it is in, and its wording is exact. "Untracked" means the file is not in the index and not ignored. "Changes not staged" means the working file differs from its staged copy. "Changes to be committed" means the staged copy differs from the last commit. git add stages the file’s content as it is at that moment. If you edit the file again afterwards, that later edit stays in the working directory until you stage it too, so one file can appear in two sections at once.',
     workedExample: {
       title: 'Edit after staging',
       language: 'text',
@@ -123,7 +123,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-6-r2-read-git-status-q1',
         prompt:
-          'You run git add config.yaml, then edit config.yaml once more. If you commit now without staging again, what goes into the commit?',
+          'You run git add deploy.yaml, then edit deploy.yaml once more. If you commit now without staging again, what goes into the commit?',
         options: [
           {
             id: 'a',
@@ -214,17 +214,17 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A remote is another repository you push to and fetch from. origin/main is a local record of the remote branch as of your last fetch, not a live view of the server. When a teammate has pushed commits you do not have, a normal push refuses to replace the shared branch, so it is rejected. Forcing the push could remove your teammate’s commit from that branch. The safe order is: fetch, which updates origin/main without changing your branch, compare both histories, and only then choose how to combine them and push again.',
+      'A teammate tells you they pushed to main while you were working on your own commit. A remote is another repository you push to and fetch from. origin/main is a local record of the remote branch as of your last fetch, not a live view of the server. When a teammate has pushed commits you do not have, a normal push refuses to replace the shared branch, so it is rejected. Forcing the push could remove your teammate’s commit from that branch. The safe order is: fetch, which updates origin/main without changing your branch, compare both histories, and only then choose how to combine them and push again.',
     workedExample: {
-      title: 'Compare before you combine',
+      title: 'Refresh origin/main before you compare',
       language: 'bash',
       code:
-        'git push origin main                 # rejected: the remote has commits you lack\n' +
+        '# a teammate pushed to main after your last fetch\n' +
+        'git log --oneline HEAD..origin/main  # the new commits are missing: origin/main is old\n' +
         'git fetch origin                     # update origin/main\n' +
-        'git log --oneline HEAD..origin/main  # commits only on the remote\n' +
-        'git log --oneline origin/main..HEAD  # commits only on your side',
+        'git log --oneline HEAD..origin/main  # now lists the teammate’s commits',
       takeaway:
-        'After the fetch you can see both sides: your teammate’s commits and yours, which is what you need before deciding how to integrate them.',
+        'Before the fetch, origin/main still showed the remote as it was at your last fetch; after it, you can see the commits your branch lacks before you decide how to integrate them.',
     },
     checks: [
       {
@@ -268,18 +268,18 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'Projects produce files that do not belong in history, such as logs, build output and local secret files. A .gitignore file at the repository root lists patterns for files Git should ignore, but only while they are untracked: a file that is already tracked stays tracked even if a pattern matches it. To stop tracking a file and keep your local copy, you run git rm --cached on it and commit that removal, and earlier commits still contain the file. If one of those commits held a real credential and was pushed, the fix is to revoke or rotate the credential with its provider, not just to ignore the file.',
+      'You add a file to .gitignore, yet git status keeps reporting your edits to it. Projects produce files that do not belong in history, such as logs, build output and local secret files. A .gitignore file at the repository root lists patterns for files Git should ignore, but only while they are untracked: a file that is already tracked stays tracked even if a pattern matches it. To stop tracking a file and keep your local copy, you run git rm --cached on it and commit that removal, and earlier commits still contain the file. If one of those commits held a real credential and was pushed, the fix is to revoke or rotate the credential with its provider, not just to ignore the file.',
     workedExample: {
       title: 'An ignore rule added too late',
       language: 'bash',
       code:
-        '# .env was committed last week\n' +
-        '# today you add the line .env to .gitignore\n' +
-        'git status              # .env edits still show: it is tracked\n' +
-        'git rm --cached .env    # stop tracking, keep the local file\n' +
-        'git commit -m "chore: stop tracking .env"',
+        '# debug.log was committed last week\n' +
+        '# today you add the line debug.log to .gitignore\n' +
+        'git status                 # debug.log edits still show: it is tracked\n' +
+        'git rm --cached debug.log  # stop tracking, keep the local file\n' +
+        'git commit -m "chore: stop tracking debug.log"',
       takeaway:
-        'The ignore rule did nothing for the tracked file; git rm --cached stopped tracking it from now on, and last week’s commit still holds the old .env.',
+        'The ignore rule did nothing for the tracked file; git rm --cached stopped tracking it from now on, and last week’s commit still holds the old debug.log.',
     },
     checks: [
       {

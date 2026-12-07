@@ -69,19 +69,19 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Teams often hear "that tool is dead, do not use it." Getting that call wrong is expensive either way: a team may rewrite a system that works, or keep one that has no future. So before you believe "dead", find out exactly which product is meant. Docker Swarm is container orchestration from Docker, the same kind of job Kubernetes does, and its name covers two products. Classic Swarm was an earlier standalone product, and it is no longer actively developed. Swarm mode is built into Docker Engine, and Docker documents it as a production runtime in current Engine versions. So "Swarm is dead" is true for one product and false for the other.',
+      'Teams often hear "that tool is dead, do not use it." Getting that call wrong is expensive either way: a team may rewrite a system that works, or keep one that has no future. So before you believe "dead", find out exactly which product is meant. Docker Swarm is container orchestration from Docker, the same kind of job Kubernetes does, and its name covers two products: Classic Swarm, an earlier standalone product, and Swarm mode, the orchestration built into Docker Engine. Docker’s documentation tells the two apart and gives them different statuses, so a claim about "Swarm" can hold for one product and not the other. Find out which product and version your team runs, then check that product’s dated status record before anyone plans a migration.',
     workedExample: {
       title: 'A colleague says "Swarm is dead"',
       language: 'text',
       code:
-        'Your team runs:  Swarm mode, built into Docker Engine\n' +
-        'Colleague:       "Swarm is dead, we must migrate."\n' +
-        'First question:  which Swarm?\n' +
-        'Classic Swarm:   no longer actively developed\n' +
-        'Swarm mode:      documented production runtime\n' +
-        'For your setup:  the claim is false, so it is no reason to migrate',
+        'Colleague:      "Swarm is dead, we must migrate."\n' +
+        'The name covers two products:\n' +
+        '  Classic Swarm  an earlier standalone product\n' +
+        '  Swarm mode     orchestration built into Docker Engine\n' +
+        'Your team runs:  Swarm mode\n' +
+        'Next step:       read the dated status record for Swarm mode, not for "Swarm"',
       takeaway:
-        'Asking which Swarm turns an alarming claim into one you can check; for Swarm mode it does not hold, so it gives no reason to migrate.',
+        'Naming the product turns an alarming claim into one you can check against that product’s own status record, before any migration is planned.',
     },
     checks: [
       {
@@ -94,21 +94,21 @@ const units: readonly DailyUnit[] = [
             label: 'Nothing; the name Swarm already tells you it is no longer developed.',
             correct: false,
             explanation:
-              'This lets the product name decide. The name covers two products: Classic Swarm is no longer actively developed, but Swarm mode is a documented production runtime in current Docker Engine.',
+              'This lets the product name decide. The name covers two products, Classic Swarm and Swarm mode in Docker Engine, and Docker’s documentation gives them different statuses.',
           },
           {
             id: 'b',
             label: 'Whether they run Classic Swarm or Swarm mode in Docker Engine.',
             correct: true,
             explanation:
-              'The claim is true for Classic Swarm, which is no longer actively developed, and false for Swarm mode, which Docker documents as a production runtime. Knowing the product tells you which status applies.',
+              'The claim can hold for one product and not the other. Knowing which product they run tells you which status record to check before anyone plans a replacement.',
           },
           {
             id: 'c',
             label: 'How quickly they can move their services over to Kubernetes.',
             correct: false,
             explanation:
-              'This starts the migration before the claim is checked. If they run Swarm mode, Docker still documents it as a production runtime, so the claim may not apply at all.',
+              'This starts the migration before the claim is checked. If the claim describes the other product, the cluster they run may need no replacement at all.',
           },
         ],
       },
@@ -126,7 +126,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Apache Mesos was a two-level resource scheduler, and Marathon ran on it to orchestrate containers. When someone says Mesos is retired, they are pointing at a recorded fact with a date: the Apache Attic record shows that the Apache Mesos project was retired in August 2025, and that its move to the Attic was completed in October 2025. That record dates the end of the Apache project. It is not a complete support assessment of any one team’s Mesos installation: the distribution a team runs, the frameworks it uses and its maintenance arrangements are separate questions, answered by separate evidence.',
+      'You are deciding whether to take on a system that someone describes as running on a retired project. Before that word changes your decision, read the record behind it. Apache Mesos was a two-level resource scheduler, and Marathon ran on it to orchestrate containers. When someone says Mesos is retired, they are pointing at a recorded fact with a date: the Apache Attic record shows that the Apache Mesos project was retired in August 2025, and that its move to the Attic was completed in October 2025. That record dates the end of the Apache project. It is not a complete support assessment of any one team’s Mesos installation: the distribution a team runs, the frameworks it uses and its maintenance arrangements are separate questions, answered by separate evidence.',
     workedExample: {
       title: 'Read the record for what it says',
       language: 'text',
@@ -236,7 +236,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'Docker Compose defines and runs multi-container applications from one YAML file. Docker documents using Compose in production, including deployment on a single server, with production settings such as ports, environment variables, restart policy and logging. So the name Compose is not a reason to reject a setup. It is not proof of fit either. What decides is how the service’s own requirements compare with that documented model: what must happen when the server fails, where durable data lives and how it is restored, and how updates are rolled out. Those are questions you answer with the service’s requirements and with tests, not with the tool’s name.',
+      'Your team runs its services with Compose on one server, and someone asks whether that can stay in production. Docker Compose defines and runs multi-container applications from one YAML file, and Docker documents using Compose in production, including deployment on a single server, with production settings such as ports, environment variables, restart policy and logging. So the name Compose is not a reason to reject a setup. It is not proof of fit either. What decides is how the service’s own requirements compare with that documented model: what must happen when the server fails, where durable data lives and how it is restored, and how updates are rolled out. Those are questions you answer with the service’s requirements and with tests, not with the tool’s name.',
     workedExample: {
       title: 'Where does the data live?',
       language: 'yaml',

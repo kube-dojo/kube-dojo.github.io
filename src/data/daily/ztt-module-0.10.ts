@@ -73,7 +73,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'With a public cloud, you rent infrastructure from a provider instead of buying and operating every physical layer yourself, and you still decide what capacity you need, where data belongs and which security boundaries matter. Cloud is broader than renting from a public provider, though. NIST names four deployment models. A public cloud is open to the general public and runs on the provider’s premises. A private cloud is for one organization, and a community cloud for a group of organizations with shared concerns; either may sit on or off premises. A hybrid cloud binds two or more of those infrastructures together, for example to move load between them.',
+      'Your team says it is moving to the cloud, yet the company keeps its own data center too. Naming the setup starts with who the infrastructure is for. With a public cloud, you rent infrastructure from a provider instead of buying and operating every physical layer yourself, and you still decide what capacity you need, where data belongs and which security boundaries matter. NIST names four deployment models. A public cloud is open to the general public and runs on the provider’s premises. A private cloud is for one organization, and a community cloud for a group of organizations with shared concerns; either may sit on or off premises. A hybrid cloud binds two or more of those infrastructures together, for example to move load between them.',
     workedExample: {
       title: 'Name three setups',
       language: 'text',
@@ -88,28 +88,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-10-r2-what-you-rent-q1',
         prompt:
-          'A company runs a private cloud in its own data center and sends extra load to a public cloud during busy weeks. Which deployment model describes the whole setup?',
+          'Several hospitals share a cloud built for their common data rules, and nobody outside the group can use it. Which deployment model is this?',
         options: [
           {
             id: 'a',
-            label: 'A public cloud, because part of the capacity is rented.',
+            label: 'A private cloud, because outsiders cannot use it.',
             correct: false,
             explanation:
-              'Cloud is broader than renting from a public provider. Part of this setup is private, so the whole cannot be a public cloud.',
+              'A private cloud is for one organization. Here several hospitals share it, which is what a community cloud is for.',
           },
           {
             id: 'b',
-            label: 'A community cloud, because two clouds share the work.',
-            correct: false,
+            label: 'A community cloud, built for a group of organizations.',
+            correct: true,
             explanation:
-              'A community cloud serves a group of organizations with shared concerns. Here one company joins two kinds of infrastructure.',
+              'A community cloud is for a group of organizations with shared concerns, such as these hospitals and their data rules, and it may sit on or off premises.',
           },
           {
             id: 'c',
-            label: 'A hybrid cloud, because two infrastructures are bound together.',
-            correct: true,
+            label: 'A public cloud, because a provider may operate it.',
+            correct: false,
             explanation:
-              'A hybrid cloud binds two or more distinct infrastructures, such as a private and a public cloud, for example to move load between them.',
+              'A public cloud is open to the general public, and this one is closed to outsiders. A community cloud may sit on or off a provider’s premises.',
           },
         ],
       },
@@ -127,7 +127,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Buying servers means spending money and guessing capacity before you know how they will be used: guess high and you pay for idle machines, guess low and you run short. With cloud computing you can use as much or as little capacity as you need and scale up and down with only a few minutes’ notice. Renting does not make the operating work vanish. The provider takes the racking, power and hardware; This split is called the shared responsibility model. Your team still owns the application design, identity configuration, access policies, data protection, backups and cost controls.',
+      'Your team expects a holiday sale to bring far more traffic, but nobody knows how much. Buying servers means spending money and guessing capacity before you know how they will be used: guess high and you pay for idle machines, guess low and you run short. With cloud computing you can use as much or as little capacity as you need and scale up and down with only a few minutes’ notice, and you can create a small environment to test an idea and delete it before committing to a bigger design. Renting does not make the operating work vanish. The provider takes the racking, power and hardware; this split is called the shared responsibility model. Your team still owns the application design, identity configuration, access policies, data protection, backups and cost controls.',
     workedExample: {
       title: 'A holiday sale',
       language: 'text',
@@ -144,28 +144,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-10-r2-build-or-rent-q1',
         prompt:
-          'A retail site needs far more capacity during a holiday sale than in ordinary weeks. Which plan fits, and what stays with the team?',
+          'A team wants to try a new app idea for two weeks and may drop it afterwards. Which plan fits, and what stays with the team?',
         options: [
           {
             id: 'a',
-            label: 'Rent capacity for the sale; access, backups and costs stay with the team.',
-            correct: true,
+            label: 'Buy a server sized for the biggest guess, then decide.',
+            correct: false,
             explanation:
-              'Rented capacity can grow for the sale and shrink afterwards. Under shared responsibility, access, backups and cost controls remain the team’s job.',
+              'Buying first is the capacity guess cloud computing avoids: you spend before you know how the idea will be used, or whether it will last.',
           },
           {
             id: 'b',
-            label: 'Rent capacity for the sale; the provider then runs and secures the whole site.',
+            label: 'Rent a small environment; the provider then owns its access and backups.',
             correct: false,
             explanation:
-              'This forgets shared responsibility. The provider protects its infrastructure; what the customer must do depends on the services it selects.',
+              'Renting does not hand over the team’s duties. Under shared responsibility the provider protects its infrastructure, while access, backups and cost controls stay with the team.',
           },
           {
             id: 'c',
-            label: 'Buy servers sized for the yearly peak and keep them running.',
-            correct: false,
+            label: 'Rent a small environment, delete it after; access and costs stay theirs.',
+            correct: true,
             explanation:
-              'Buying for the peak is itself a capacity guess made in advance, and the extra servers sit idle for the rest of the year.',
+              'Renting lets a team create a small environment, test an idea and delete it before committing, and access, backups and cost controls remain its job.',
           },
         ],
       },
@@ -183,14 +183,14 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Cloud product names are easier once you map each one to a job you already know from a single computer. Compute runs code on rented processing capacity: a virtual machine is still a computer, with CPU, memory, storage, a network interface and an operating system. Storage keeps data after a process stops. Object storage suits images, backups and large files because it is durable, reached through API requests and separated from any one server. A database stores and queries structured records, and a managed database can take part of that operating work off your team.',
+      'A startup’s list says: run the app, keep the uploaded files, keep the customer records, and the cloud console offers a long list of products. Map each product to a job you already know from a single computer. Compute runs code on rented processing capacity: a virtual machine is still a computer, with CPU, memory, storage, a network interface and an operating system. Storage keeps data after a process stops. Object storage suits images, backups and large files because it is durable, reached through API requests and separated from any one server. A database stores and queries structured records, and a managed database can take part of that operating work off your team.',
     workedExample: {
-      title: 'Sort a startup’s needs',
+      title: 'Sort a shop’s needs',
       language: 'text',
       code:
-        'Run the application code     -> compute (virtual machines)\n' +
-        'Keep uploaded videos         -> storage (object storage)\n' +
-        'Keep customer account records -> database (managed database)',
+        'Run nightly reports      -> compute (virtual machines)\n' +
+        'Keep backup archives     -> storage (object storage)\n' +
+        'Keep inventory records   -> database (managed database)',
       takeaway:
         'Each need lands in one category by the job it does, before any provider’s product name comes into it.',
     },
@@ -254,28 +254,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-10-r2-replacement-needs-room-q1',
         prompt:
-          'An app runs three copies on three servers. One server fails at 3 AM, and the two remaining servers are already full. What happens to the missing copy?',
+          'An app should run four copies. One of its servers fails, and another server still has room for one more copy. What happens to the lost copy?',
         options: [
           {
             id: 'a',
-            label: 'It stays missing until an engineer moves it by hand.',
-            correct: false,
+            label: 'A replacement is created on the server with room.',
+            correct: true,
             explanation:
-              'Moving work by hand is the situation Kubernetes replaces. Its controllers create a replacement on their own when actual state drifts from desired state.',
+              'Controllers create a replacement when actual state drifts from desired state, and the scheduler places it on a machine with room, here the server with space for it.',
           },
           {
             id: 'b',
-            label: 'It is squeezed onto a full server, because three are required.',
+            label: 'It stays lost until an engineer moves it by hand.',
             correct: false,
             explanation:
-              'Desired state does not create capacity. The scheduler places a replacement only on a machine with room for it.',
+              'Moving work by hand is the situation Kubernetes replaces. It watches actual state and creates a replacement on its own.',
           },
           {
             id: 'c',
-            label: 'A replacement is created and waits until a server has room.',
-            correct: true,
+            label: 'It waits until the failed server comes back.',
+            correct: false,
             explanation:
-              'Kubernetes creates the replacement, but the scheduler can place it only where it fits, so it waits for room, for example after the failed server returns.',
+              'A replacement waits only when no machine has room. Here another server has room, so the scheduler can place it there.',
           },
         ],
       },

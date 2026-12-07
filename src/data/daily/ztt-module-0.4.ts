@@ -71,25 +71,25 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-4-r2-path-for-a-script-q1',
         prompt:
-          'On your shared machine, teammates start a script from different folders, and it must read `README.md` in the folder `/home/user/projects/app`. Which path should the script use?',
+          'On your shared machine, teammates start a script from different folders, and it must read `config.yaml` in the folder `/home/user/tools`. Which path should the script use?',
         options: [
           {
             id: 'a',
-            label: '`projects/app/README.md`',
+            label: '`../tools/config.yaml`',
             correct: false,
             explanation:
-              'A relative path starts from the working directory. `projects/app/README.md` reaches the file only when the script is started in `/home/user`.',
+              'A relative path starts from the working directory. `../tools/config.yaml` reaches the file only when the script starts in a folder directly inside `/home/user`.',
           },
           {
             id: 'b',
-            label: '`~/projects/app/README.md`',
+            label: '`~/tools/config.yaml`',
             correct: false,
             explanation:
               'Each shell expands `~` to its own user’s home directory, so a teammate running the script would look in their home, not in `/home/user`.',
           },
           {
             id: 'c',
-            label: '`/home/user/projects/app/README.md`',
+            label: '`/home/user/tools/config.yaml`',
             correct: true,
             explanation:
               'An absolute path starts at `/` and identifies the same file regardless of where the script is started or which user runs it.',
@@ -125,28 +125,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-4-r2-read-the-right-end-q1',
         prompt:
-          'A log file has 10,000 lines, and new entries are added at the bottom. You need the most recent entries. Which command fits?',
+          'A web server adds one line to `access.log` for each request, always at the end, and the file is now very long. You want the most recent requests. Which command fits?',
         options: [
           {
             id: 'a',
-            label: '`cat app.log`',
+            label: '`cat access.log`',
             correct: false,
             explanation:
-              '`cat` prints all 10,000 lines, which buries the recent entries and makes the terminal hard to use. It suits small files.',
+              '`cat` prints the whole long file, which buries the recent requests and makes the terminal hard to use. It suits small files.',
           },
           {
             id: 'b',
-            label: '`head app.log`',
-            correct: false,
+            label: '`tail access.log`',
+            correct: true,
             explanation:
-              '`head` shows the beginning of the file, the first ten lines by default, which in this log holds the oldest entries, not the newest.',
+              '`tail` shows the end of the file, the last ten lines by default, and in a log that grows at the bottom, the end is where the newest requests are.',
           },
           {
             id: 'c',
-            label: '`tail app.log`',
-            correct: true,
+            label: '`head access.log`',
+            correct: false,
             explanation:
-              '`tail` shows the end of the file, the last ten lines by default, and in a log that grows at the bottom, the end is where the newest events are.',
+              '`head` shows the beginning of the file, the first ten lines by default, which in this log holds the oldest requests, not the newest.',
           },
         ],
       },
@@ -164,7 +164,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A name that starts with a dot, such as `.env` or `.kube`, does not appear in a plain `ls` listing; `ls -a` shows it. Many tools keep configuration under such names. The dot only changes what the default listing shows. It does not protect the file: anyone with enough filesystem permission can still read it, and you can still open it directly by its name whether or not `ls` displayed it. What protects a file is its permissions, careful sharing, and not printing sensitive content where others can see it. To check who can read a file without showing its contents, look at its entry with `ls -l`.',
+      'You run `ls` in your home folder and cannot see a configuration folder that a tool says is there. A name that starts with a dot, such as `.env` or `.kube`, does not appear in a plain `ls` listing; `ls -a` shows it. Many tools keep configuration under such names. The dot only changes what the default listing shows. It does not protect the file: anyone with enough filesystem permission can still read it, and you can still open it directly by its name whether or not `ls` displayed it. What protects a file is its permissions, careful sharing, and not printing sensitive content where others can see it. To check who can read a file without showing its contents, look at its entry with `ls -l`.',
     workedExample: {
       title: 'The same folder, listed twice',
       language: 'text',
@@ -234,28 +234,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-4-r2-directory-r-and-x-q1',
         prompt:
-          'Another account owns a directory, and you belong to its group. `ls -ld` shows `drwxr-----`. What can you do with it?',
+          'You do not own the directory `shared` and are not in its group. `ls -ld shared` shows `drwx-----x`, its parent directories let you through, and `shared/menu.txt` is readable by everyone. What can you do?',
         options: [
           {
             id: 'a',
-            label: 'List the names inside and open the files inside it.',
+            label: 'List the names inside, but not open `menu.txt`.',
             correct: false,
             explanation:
-              'Listing needs `r`, but opening a file inside also needs `x` on the directory. Your group set is `r--`, so the lookup fails.',
+              'Listing needs `r`, and the others set `--x` that applies to you has none. `x`, search permission, is what lets you look up a name you already know.',
           },
           {
             id: 'b',
-            label: 'List the names inside, but not open a file inside it.',
+            label: 'Open `menu.txt` by its name, but not list the names.',
             correct: true,
             explanation:
-              'The group set `r--` applies to you. `r` lets you list the names; without `x`, called search permission, you cannot look up a file in it.',
+              'The others set `--x` applies to you. `x` lets you look up `menu.txt`, and the file is readable, so you can open it; without `r` you cannot list the names.',
           },
           {
             id: 'c',
-            label: 'Neither list the names inside nor open a file inside it.',
+            label: 'Neither list the names nor open `menu.txt` inside it.',
             correct: false,
             explanation:
-              'On a directory, `x` means enter or traverse, not list. Your group set has `r`, so you can still list the names.',
+              'On a directory, `x` means you may enter it or look up a name in it, so a name you already know still works even without `r`.',
           },
         ],
       },

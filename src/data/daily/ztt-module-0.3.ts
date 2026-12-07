@@ -35,6 +35,7 @@ const PATH_RESOLUTION = {
   url: 'https://man7.org/linux/man-pages/man7/path_resolution.7.html',
 };
 const MKDIR_SPEC = { title: 'POSIX: mkdir', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mkdir.html' };
+const TOUCH_SPEC = { title: 'POSIX: touch', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/touch.html' };
 const CP_SPEC = { title: 'POSIX: cp', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/cp.html' };
 const MV_SPEC = { title: 'POSIX: mv', url: 'https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html' };
 const MV_GNU = {
@@ -62,7 +63,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You run `mkdir projects`, it succeeds, and later the folder is not where you expected. Nothing went wrong with `mkdir`: the shell always has a current working directory, and a relative name such as `projects` or `notes.txt` is resolved from there. `cd` changes that location silently when it succeeds, and `mkdir` creates a folder without moving you into it. So the habit is a short loop before you create, copy, move or delete anything: `pwd` to print where you are, `ls` to see what is there, and `cd` to move on purpose, then `pwd` again to confirm.',
+      'You run `mkdir projects`, it succeeds, and later the folder is not where you expected. Nothing went wrong with `mkdir`: the shell always has a current working directory, and a relative name such as `projects` or `notes.txt` is resolved from there. `cd` changes that location silently when it succeeds, while `mkdir` creates a folder and `touch` creates an empty file, and neither moves you anywhere. So the habit is a short loop before you create, copy, move or delete anything: `pwd` to print where you are, `ls` to see what is there, and `cd` to move on purpose, then `pwd` again to confirm.',
     workedExample: {
       title: 'The folder that landed in the wrong place',
       language: 'text',
@@ -81,14 +82,14 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-3-r2-where-am-i-q1',
         prompt:
-          'You ran `mkdir projects`, it reported no error, and the folder turned up somewhere you did not expect. What explains it?',
+          'You ran `touch notes.txt`, it reported no error, and later `notes.txt` was not in the folder you expected. What explains it?',
         options: [
           {
             id: 'a',
-            label: '`mkdir` puts new folders in your home directory by default.',
+            label: '`touch` puts new files in your home directory by default.',
             correct: false,
             explanation:
-              'A relative name is resolved from the current working directory, not from your home directory. Run `pwd` first to see where the folder will go.',
+              'A relative name is resolved from the current working directory, not from your home directory. Run `pwd` first to see where the file will go.',
           },
           {
             id: 'b',
@@ -99,10 +100,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: '`mkdir` created it relative to where the shell was standing.',
+            label: '`touch` created it relative to where the shell was standing.',
             correct: true,
             explanation:
-              '`projects` is a relative name, so `mkdir` created it inside the current working directory. `pwd` shows that location before you create anything.',
+              '`notes.txt` is a relative name, so `touch` created the empty file inside the current working directory. `pwd` shows that location before you create anything.',
           },
         ],
       },
@@ -111,7 +112,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_NAVIGATE.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [PWD_SPEC, CD_SPEC, PATH_RESOLUTION, MKDIR_SPEC],
+    sources: [PWD_SPEC, CD_SPEC, PATH_RESOLUTION, MKDIR_SPEC, TOUCH_SPEC],
   },
   {
     id: 'ztt-0-3-r2-copy-or-move',
@@ -120,7 +121,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      '`cp` and `mv` look alike: both take a source and then a destination. The difference is what is left behind. `cp` creates a duplicate and leaves the original in place, so afterwards there are two files. `mv` changes a file’s name or location, so afterwards there is one file, somewhere else or under a new name; renaming is a move too, because a file’s name is part of its path. Pick by the result you want: two files, use `cp`; one file in a new place, use `mv`. With either command, check the destination first, because an existing file there can be overwritten.',
+      'You are tidying a project: one file has to appear in a second folder, and another has to move somewhere else. `cp` and `mv` look alike: both take a source and then a destination. The difference is what is left behind. `cp` creates a duplicate and leaves the original in place, so afterwards there are two files. `mv` changes a file’s name or location, so afterwards there is one file, somewhere else or under a new name; renaming is a move too, because a file’s name is part of its path. Pick by the result you want: two files, use `cp`; one file in a new place, use `mv`. With either command, check the destination first, because an existing file there can be overwritten.',
     workedExample: {
       title: 'Two requirements, two commands',
       language: 'text',
@@ -134,28 +135,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-3-r2-copy-or-move-q1',
         prompt:
-          'The folders `assets/` and `public/` both exist. `logo.png` must stay in `assets/` and also appear in `public/`. Which command does that?',
+          'The folder `archive/` exists. `notes.txt` must end up in `archive/`, with no copy left in the current folder. Which command does that?',
         options: [
           {
             id: 'a',
-            label: '`mv assets/logo.png public/`',
+            label: '`cp notes.txt archive/`',
             correct: false,
             explanation:
-              '`mv` moves the file, so the original does not stay in `assets/`. Use it when there should be one final location.',
+              '`cp` creates a duplicate and leaves the original in place, so there would be two files. The task asks for one file in one final location.',
           },
           {
             id: 'b',
-            label: '`cp assets/logo.png public/`',
+            label: '`mv notes.txt archive/`',
             correct: true,
             explanation:
-              '`cp` creates a duplicate in `public/` and leaves the original in `assets/`, which is the two-file result the task asks for.',
+              '`mv` changes the file’s location and leaves nothing behind, and the source comes before the destination, so `notes.txt` ends up only in `archive/`.',
           },
           {
             id: 'c',
-            label: '`mv assets/logo.png public/logo-copy.png`',
+            label: '`mv archive/ notes.txt`',
             correct: false,
             explanation:
-              'A new name does not make a copy. `mv` both moves and renames, so `assets/` would no longer hold the logo.',
+              'Both commands take the source first and the destination second. This line names `archive/` as the thing to move, the reverse of what the task needs.',
           },
         ],
       },
@@ -229,7 +230,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A pipe, written `|`, sends the output of the command on its left into the command on its right. In `cat daily-specials.txt | grep "pasta"`, `cat` prints the file and `grep` keeps only the lines that contain `pasta`. Filters answer exactly the question you ask, so sometimes the answer is nothing: if no line matches, `grep` prints nothing, and that is not an error. When a filter comes back empty, look at the unfiltered input, for example by running `cat daily-specials.txt` on its own, or try a broader search word before deciding that something is broken.',
+      'You filter a file for one word, get no output at all, and wonder whether the command broke. A pipe, written `|`, sends the output of the command on its left into the command on its right. In `cat daily-specials.txt | grep "pasta"`, `cat` prints the file and `grep` keeps only the lines that contain `pasta`. Filters answer exactly the question you ask, so sometimes the answer is nothing: if no line matches, `grep` prints nothing, and that is not an error. When a filter comes back empty, look at the unfiltered input, for example by running `cat daily-specials.txt` on its own, or try a broader search word before deciding that something is broken.',
     workedExample: {
       title: 'A search that finds nothing',
       language: 'text',

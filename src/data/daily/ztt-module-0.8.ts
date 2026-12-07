@@ -62,9 +62,10 @@ const units: readonly DailyUnit[] = [
         '$ ssh admin@10.0.0.5\n' +
         '$ hostname\n' +
         'web-01\n' +
-        '$ touch practice.txt    # creates the file on 10.0.0.5',
+        '$ whoami\n' +
+        'admin',
       takeaway:
-        'hostname changed after the login, which shows that the shell, and every command typed into it, now runs on 10.0.0.5.',
+        'hostname changed after the login, which shows that the shell, and every command typed into it, now runs on 10.0.0.5; whoami confirms the account you use there.',
     },
     checks: [
       {
@@ -160,43 +161,43 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 1,
     idea:
-      'With a password, ssh asks a person to type the account password, and OpenSSH’s BatchMode setting, meant for scripts, turns those prompts off. A key pair can work without a prompt, once the server accepts the public key and asks for no further step, and if the private key needs no passphrase at login. You keep the private key on your computer; the server lists the matching public key as allowed for your account, by default in ~/.ssh/authorized_keys, one key per line. At login the client sends a signature made with the private key, and the server checks it with the public key. The private key never travels. That is why the public key file can be shared, while the private key file must be readable only by you.',
+      'A script on a deployment server must log in to a database server at night, when nobody is there to type a password. A password prompt needs a person at the keyboard, and OpenSSH’s BatchMode setting, meant for scripts, turns password prompts off. A key pair can work without a prompt, once the server accepts the public key and asks for no further step, and if the private key needs no passphrase at login. You keep the private key on the computer that logs in; the server lists the matching public key as allowed for the account, by default in ~/.ssh/authorized_keys, one key per line. At login the client sends a signature made with the private key, and the server checks it with the public key. The private key never travels, which is why the public key file can be shared while the private key file must be readable only by you.',
     workedExample: {
-      title: 'A deployment server logs in to a database server',
+      title: 'Your laptop logs in to a web server',
       language: 'text',
       code:
-        'Deployment server:  keeps ~/.ssh/deploy_ed25519 (private key)\n' +
-        'Database server:    lists deploy_ed25519.pub in ~/.ssh/authorized_keys\n' +
-        'At login:           public key + signature travel; the private key stays put',
+        'Your laptop:   keeps ~/.ssh/id_ed25519 (private key)\n' +
+        'Web server:    lists id_ed25519.pub in ~/.ssh/authorized_keys\n' +
+        'At login:      public key + signature travel; the private key stays put',
       takeaway:
-        'Only the public half sits on the database server; the deployment server proves itself with a signature from the private key it keeps.',
+        'Only the public half sits on the web server; your laptop proves itself with a signature from the private key it keeps.',
     },
     checks: [
       {
         id: 'ztt-0-8-r2-which-key-goes-where-q1',
         prompt:
-          'A deployment server must log in to a database server without anyone typing a password. Which part of the key pair goes on the database server?',
+          'The deployment server’s script must log in to the database server with nobody at a prompt. Which setup meets that requirement?',
         options: [
           {
             id: 'a',
-            label: 'The private key, so the database server can recognise the caller.',
+            label: 'Store the account password so the script can type it at the prompt.',
             correct: false,
             explanation:
-              'The private key stays with its owner and must be readable only by them. The database server checks signatures with the public key instead.',
+              'A password prompt needs a person, and BatchMode, the setting for scripts, turns password prompts off. A key pair lets the script log in without a prompt.',
           },
           {
             id: 'b',
-            label: 'The account password, saved so the script can answer the prompt.',
+            label: 'Copy the deployment server’s private key to the database server.',
             correct: false,
             explanation:
-              'Password prompts need a person; BatchMode, the setting for scripts, turns them off. A key pair lets the script log in without a prompt.',
+              'The private key stays with the computer that logs in and must be readable only by its owner. The server checks the login signature with the public key instead.',
           },
           {
             id: 'c',
-            label: 'The public key, listed in the account’s authorized_keys file.',
+            label: 'List the deployment server’s public key in the account’s authorized_keys.',
             correct: true,
             explanation:
-              'The server lists allowed public keys in ~/.ssh/authorized_keys and checks the login signature with them. The private key stays on the deployment server.',
+              'The server lists allowed public keys in ~/.ssh/authorized_keys and checks the login signature with them, while the private key stays on the deployment server.',
           },
         ],
       },
@@ -214,44 +215,43 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'Each SSH server has a host key that identifies it, and your client checks the server too. OpenSSH records the host keys you have accepted in ~/.ssh/known_hosts and checks them on every later connection. If a server’s key has changed, ssh warns you and, with its default setting, refuses to connect. A changed key can mean the key was expected to change, or that a device in the middle of the connection is pretending to be the server and offering its own key. Removing the old line from known_hosts does not verify the new key. So you stop, get the expected fingerprint from the administrator by a channel that does not depend on this connection, such as a phone call, and compare it with the one in the warning.',
+      'You connect to a production server you use every day, and ssh suddenly warns that the server’s host key has changed and refuses to connect. Each SSH server has a host key that identifies it, and this is your client checking the server. OpenSSH records the host keys you have accepted in ~/.ssh/known_hosts and checks them on every later connection; when a key has changed, its default setting refuses to connect. A changed key can mean the key was expected to change, or that a device in the middle of the connection is pretending to be the server and offering its own key. Removing the old line from known_hosts does not verify the new key. So you stop, get the expected fingerprint from the administrator by a channel that does not depend on this connection, such as a phone call, and compare it with the one in the warning.',
     workedExample: {
-      title: 'A warning on a production server',
+      title: 'What the client remembers',
       language: 'text',
       code:
-        'ssh admin@db.example.com -> warning: host key has changed, connection refused\n' +
-        'You:            stop; do not connect, do not remove the old line\n' +
-        'Phone call:     the administrator reads out the expected SHA256 fingerprint\n' +
-        'Different:      report it to the administrator, do not connect\n' +
-        'Same:           install the verified key the way the administrator says',
+        'First connection:   you accept the key; it is recorded in ~/.ssh/known_hosts\n' +
+        'Later connections:  the key matches the record; ssh connects\n' +
+        'Key has changed:    ssh warns and, by default, refuses to connect',
       takeaway:
-        'The warning alone cannot tell you which case you are in; a fingerprint from a separate channel can, and the administrator decides what happens next.',
+        'The client compares every later connection with the key it recorded, so a changed key stops the connection until the new key is verified with the administrator.',
     },
     checks: [
       {
         id: 'ztt-0-8-r2-host-key-changed-q1',
-        prompt: 'While you connect to a production server, ssh warns that the server’s host key has changed. What is the careful response?',
+        prompt:
+          'While you connect to a production server, ssh warns that the server’s host key has changed. What is the careful response?',
         options: [
           {
             id: 'a',
+            label: 'Stop, and compare fingerprints with the administrator by phone.',
+            correct: true,
+            explanation:
+              'A fingerprint obtained by a channel that does not depend on this connection shows whether the new key is genuine. Until the administrator confirms it, you do not connect.',
+          },
+          {
+            id: 'b',
             label: 'Remove the old line from known_hosts, then connect again.',
             correct: false,
             explanation:
               'Removing the line silences the check without verifying the new key, which could belong to a device pretending to be the server.',
           },
           {
-            id: 'b',
-            label: 'Connect anyway, since the host name and address are unchanged.',
+            id: 'c',
+            label: 'Connect anyway, since the host name and the address are both unchanged.',
             correct: false,
             explanation:
               'A device in the middle of the connection can offer its own key while you use the usual name. With its default setting, ssh refuses to connect for that reason.',
-          },
-          {
-            id: 'c',
-            label: 'Stop, and compare fingerprints with the administrator by phone.',
-            correct: true,
-            explanation:
-              'A fingerprint obtained by a channel that does not depend on this connection shows whether the new key is genuine. Until the administrator confirms it, you do not connect.',
           },
         ],
       },
