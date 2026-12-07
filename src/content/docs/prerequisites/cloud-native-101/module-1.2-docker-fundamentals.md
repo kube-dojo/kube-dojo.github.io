@@ -69,7 +69,7 @@ The second Dockerfile can reuse the installation step. Its inputs up to that ste
 
 **Lesson advice.** Choose a base that supplies what the app needs. For a Python app, compare the finished image when you use a base with Python already installed and when you install Python yourself. Test the app and its dependencies on each candidate before you compare sizes. A tag can move to another image. A digest lets you pull the same image version again. Update the digest deliberately when you want a newer base.
 
-The lab app reads a greeting and listens on port 8000. Its Dockerfile uses a non-root `USER` to run the process with fewer privileges. If an app needs to write files, check that its user can write to the required directory.
+The lab app reads a greeting and listens on port 8000. Its Dockerfile uses a non-root `USER` to run the process with fewer privileges. When an app creates a new file, Linux checks whether the process has write access to the parent directory.
 
 ## Did You Know?
 
@@ -79,7 +79,7 @@ A file added in one image layer can still take up space after a later layer dele
 
 | Mistake | What to change |
 | --- | --- |
-| Copying the whole project when the image needs one file | Copy that file by name. Use `.dockerignore` to exclude unrelated files from the build context. |
+| Copying the whole project when the image needs one file | **Lesson advice.** Copy that file by name. Use `.dockerignore` to exclude unrelated files from the build context. |
 | Assuming a tag always retrieves the same image | Record a digest for the version you tested. Update it when you choose a new base. |
 | Giving the app a root user to fix a directory error | **Lesson advice.** Check the directory ownership and permissions. Give the app's user access to the directory it needs. |
 
@@ -109,13 +109,13 @@ Use `docker port` to see which host port was published for 8000/tcp. In this cas
 | `docker exec` | Can a command in the running container read the expected file? |
 | `docker port` | Which host address and port did Docker publish? |
 
-Read state and logs before changing the container. An exited container can still appear in `docker ps -a`. You can inspect it and read its logs, but `docker exec` needs a running container.
+An exited container can still appear in `docker ps -a`. You can inspect it and read its logs, but `docker exec` needs a running container.
 
 A file written to the container's writable layer disappears when you remove that container. A Docker volume has a separate lifecycle. Mount the same volume into a replacement container to read the files it holds. The mount path is where the volume appears inside the container. A bind mount instead connects a path from the Docker host.
 
 ## Choosing between Docker, Compose, and Kubernetes
 
-Use the Docker CLI when you're investigating one container. When a local app has cooperating services, use Compose to declare their images, commands, and connections in a YAML file. In the default Compose network, one service can call another by service name. From inside the client container, `localhost` points back to the client itself.
+With `docker inspect`, you can read one container's configuration and state. Compose declares the images, commands, and connections for cooperating services in a YAML file. In the default Compose network, one service can call another by service name. The host can reach a service through its published port.
 
 | What you need to learn | Tool to use |
 | --- | --- |
