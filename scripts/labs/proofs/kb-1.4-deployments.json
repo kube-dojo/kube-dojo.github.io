@@ -1,0 +1,155 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.4-deployments.md",
+  "page_sha256": "15ee5799f222ebf4d1a4ba3f65f82e4c1fc31177fcda6433f5f12e21004068d2",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 186,
+      "lang": "bash",
+      "sha256": "2ac23ae86252ab8bafff346963aae4d6821b658c3c6c2c0736224678ea01663e",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "v0.33.0",
+        "Server Version: v1.37.0",
+        "namespace/deploy-lab created",
+        "Client Version: v1.37."
+      ],
+      "verify": [
+        "[[ -s $DLAB_CONFIG && $DLAB_NODE =~ ^[0-9a-f]{64}$ ]]",
+        "[[ $(dlab get namespace deploy-lab -o jsonpath='{.metadata.name}') == deploy-lab ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Create a baseline",
+      "line": 245,
+      "lang": "bash",
+      "sha256": "4803a9994ad73a7c8f285e4c857e209620d4836e42d8dc3f5d36ccaea637df6c",
+      "statements": 9,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 6,
+          "output": [
+            "does not match template",
+            "spec.template.metadata.labels"
+          ]
+        }
+      ],
+      "expect_output": [
+        "0/0",
+        "deployment.apps/web created"
+      ],
+      "verify": [
+        "[[ $(dlab get deployment web -o jsonpath='{.spec.replicas}|{.status.availableReplicas}|{.spec.selector.matchLabels.app}|{.spec.template.metadata.labels.app}') == \"1|1|web|web\" ]]",
+        "trial=$(dlab get deployment trial --ignore-not-found -o name) && [[ -z $trial ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2. Scale and replace one Pod",
+      "line": 309,
+      "lang": "bash",
+      "sha256": "00985c249af55833faaa65a38e905962f27e9774c3d4b4ea7a966c51be3bcd0e",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "condition met"
+      ],
+      "verify": [
+        "[[ -n $DLAB_DELETED && -n $DLAB_REPLACEMENT && $DLAB_DELETED != \"$DLAB_REPLACEMENT\" ]]",
+        "deleted=$(dlab get pod \"$DLAB_DELETED\" --ignore-not-found -o name) && [[ -z $deleted ]]",
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.metadata.ownerReferences[0].name}|{.spec.replicas}|{.status.readyReplicas}') == \"web|3|3\" ]]",
+        "[[ $(dlab get pod \"$DLAB_REPLACEMENT\" -o jsonpath='{.metadata.ownerReferences[0].name}') == \"$DLAB_RS\" ]]",
+        "[[ $(dlab get deployment web -o jsonpath='{.spec.replicas}|{.status.readyReplicas}') == \"3|3\" ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2. Scale and replace one Pod",
+      "line": 348,
+      "lang": "bash",
+      "sha256": "4cf4d89e53705c266ae0e4ed9280cd33149385d962c80f80a826646c13a556c0",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "scaled",
+        "condition met"
+      ],
+      "verify": [
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.metadata.ownerReferences[0].name}|{.spec.replicas}|{.status.readyReplicas}') == \"web|3|3\" ]]",
+        "[[ $(dlab get deployment web -o jsonpath='{.spec.replicas}|{.status.readyReplicas}') == \"3|3\" ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3. Diagnose a failed revision",
+      "line": 372,
+      "lang": "bash",
+      "sha256": "206f095cc83d81f18326d0372e34465796f08798dacc2bba8ca20388177b6210",
+      "statements": 8,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "deployment \"web\" exceeded its progress deadline"
+          ]
+        }
+      ],
+      "expect_output": [
+        "ProgressDeadlineExceeded",
+        "Failed to pull image \"registry.invalid/nginx:broken\""
+      ],
+      "verify": [
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.spec.replicas}|{.status.readyReplicas}') == \"3|3\" ]]",
+        "[[ $(dlab get pod \"$DLAB_BAD_POD\" -o jsonpath='{.spec.containers[0].image}') == \"$DLAB_BAD_IMAGE\" ]]",
+        "[[ $(dlab get pod \"$DLAB_BAD_POD\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == False ]]",
+        "[[ $(dlab get deployment web -o jsonpath='{.status.updatedReplicas}|{.status.conditions[?(@.type==\"Progressing\")].reason}') == \"1|ProgressDeadlineExceeded\" ]]",
+        "[[ -n $DLAB_BAD_RS && $DLAB_BAD_RS != \"$DLAB_RS\" ]]",
+        "[[ $(dlab get rs \"$DLAB_BAD_RS\" -o jsonpath='{.spec.replicas}|{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == \"1|2\" ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 4. Undo and check recovery",
+      "line": 402,
+      "lang": "bash",
+      "sha256": "901b6140848a5ec1d3538bd3fab8822c3f93a3c4ed4a70e519ddf0a3da90db11",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "rolled back",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "[[ $(dlab get deployment web -o jsonpath='{.spec.template.spec.containers[0].image}|{.spec.replicas}|{.status.readyReplicas}|{.status.availableReplicas}') == \"$DLAB_IMAGE|3|3|3\" ]]",
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.status.readyReplicas}') == 3 ]]",
+        "[[ $(dlab get rs \"$DLAB_BAD_RS\" -o jsonpath='{.spec.replicas}') == 0 ]]",
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 3 ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Cleanup",
+      "line": 422,
+      "lang": "bash",
+      "sha256": "8e9bab1d4bfe20c079a0950074acbed27e1b59bffced40cb63de0de6a7a3a98c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed lab cluster and workspace: kb-deploy-"
+      ],
+      "verify": [
+        "[[ ! ${DLAB_DIR+x} && ! ${DLAB_CONFIG+x} && ! ${DLAB_CLUSTER+x} ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^kb-deploy-\" <<<\"$clusters\"",
+        "! compgen -G \"${TMPDIR:-/tmp}/kb-deploy.*\" >/dev/null"
+      ]
+    }
+  ]
+}
