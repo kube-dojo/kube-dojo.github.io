@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md",
   "module_key": "prerequisites/kubernetes-basics/module-1.7-namespaces-labels",
   "page_sha256": "b5fa672197e6d92d21e77d995c5f4cd30c75911871a81b60cd4efd8d79374b96",
-  "page_commit": "dc06d386ceb4974dbe2afcad524f22f101c906c5",
+  "page_commit": "d87f2c3eb96f49c6f4e7a104129810389bc80f12",
   "page_blob": "293a6992bda70b3a9e2140f224c3fcbcdf894f10",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -1468,13 +1468,17 @@
     },
     {
       "claim_id": "KB17-C096",
-      "claim_text": "The API can return multiple EndpointSlices for one Service.",
+      "claim_text": "The API can return multiple EndpointSlices for one Service. Compare the ready endpoint names across the slices with the three stable Pod names from Task 2.",
       "line_start": 482,
       "line_end": 482,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
-        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/endpointslice/endpointslice_controller.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/endpointslice/utils.go",
+        "git-object://293a6992bda70b3a9e2140f224c3fcbcdf894f10"
       ]
     },
     {
@@ -1565,7 +1569,7 @@
     },
     {
       "claim_id": "KB17-C102",
-      "claim_text": "Four single-container Pods with the defaults account for `400m` in requests and `800m` in limits.",
+      "claim_text": "The selector still asks only for `app=web`. Check for the three stable Pods and `web-v2-canary` in the ready endpoint list. Four single-container Pods with the defaults account for `400m` in requests and `800m` in limits. Compare those totals with the quota's used values.",
       "line_start": 529,
       "line_end": 529,
       "kind": "mixed",
@@ -1574,7 +1578,10 @@
         "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
         "https://kubernetes.io/docs/concepts/policy/limit-range/",
         "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/limit-range-v1/",
-        "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/resource-quota-v1/"
+        "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/resource-quota-v1/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/endpointslice/endpointslice_controller.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/endpointslice/utils.go"
       ]
     },
     {
@@ -1689,14 +1696,18 @@
     },
     {
       "claim_id": "KB17-C111",
-      "claim_text": "The JSONPath read addresses the annotation on the named Pod.",
+      "claim_text": "The JSONPath read addresses the annotation on the named Pod. Check its value against `checkout-canary`. Confirm that the label query for the annotation value found no Pods and that the release query shows `web-v2-canary` with `canary` in the release column.",
       "line_start": 562,
       "line_end": 562,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/",
-        "https://kubernetes.io/docs/reference/kubectl/jsonpath/"
+        "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_annotate/",
+        "git-object://293a6992bda70b3a9e2140f224c3fcbcdf894f10"
       ]
     },
     {
@@ -1773,14 +1784,19 @@
     },
     {
       "claim_id": "KB17-C117",
-      "claim_text": "The JSON merge patch removes the `version` key when its value is `null` and leaves `app=web` in place.",
+      "claim_text": "The JSON merge patch removes the `version` key when its value is `null` and leaves `app=web` in place. Compare the ready endpoint names before and after the restore. Check for the canary in the restored set and confirm that the Service UID is unchanged.",
       "line_start": 585,
       "line_end": 585,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc7396.txt",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/",
-        "https://kubernetes.io/docs/concepts/services-networking/service/"
+        "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/endpointslice/endpointslice_controller.go",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/endpointslice/utils.go",
+        "git-object://293a6992bda70b3a9e2140f224c3fcbcdf894f10"
       ]
     },
     {
@@ -1906,6 +1922,21 @@
         "https://man7.org/linux/man-pages/man1/rm.1.html",
         "https://man7.org/linux/man-pages/man1/rmdir.1.html",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go"
+      ]
+    },
+    {
+      "claim_id": "KB17-C124",
+      "claim_text": "Before closing the terminal, confirm that the exercise cluster and workspace are both absent.",
+      "line_start": 630,
+      "line_end": 630,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://293a6992bda70b3a9e2140f224c3fcbcdf894f10",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
+        "https://man7.org/linux/man-pages/man1/rm.1.html",
+        "https://man7.org/linux/man-pages/man1/rmdir.1.html",
+        "https://man7.org/linux/man-pages/man1/bash.1.html"
       ]
     },
     {
