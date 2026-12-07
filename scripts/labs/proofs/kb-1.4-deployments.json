@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.4-deployments.md",
-  "page_sha256": "15ee5799f222ebf4d1a4ba3f65f82e4c1fc31177fcda6433f5f12e21004068d2",
+  "page_sha256": "6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
