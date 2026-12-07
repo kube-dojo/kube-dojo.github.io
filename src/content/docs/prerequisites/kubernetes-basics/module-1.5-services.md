@@ -11,674 +11,577 @@ lab:
   difficulty: "beginner"
   environment: "kubernetes"
 ---
-> **Complexity**: `[MEDIUM]` - Essential networking concept for every application that runs behind a controller
+> **Complexity**: `[MEDIUM]` - Design and diagnose a Service.
 >
-> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
+> **Time to Complete**: 70–100 minutes (planning estimate for reading, quiz and local practice).
 >
-> **Prerequisites**: [Module 1.4: Deployments](../module-1.4-deployments/), especially labels, replicas, rollout behavior, and why pods are replaceable
-
----
-
-The examples target Kubernetes 1.35 and focus on the built-in Service API rather than higher-level routing systems such as Ingress or Gateway API. The hands-on exercise defines `service_lab`, which adds context and namespace flags to `kubectl`. Run its setup before the task blocks, and keep the same Bash terminal through cleanup; those blocks depend on the helper and recorded namespace identity.
+> **Prerequisites**: Complete [Module 1.4: Deployments](../module-1.4-deployments/), especially Pod template labels and rollouts. For local practice, have Bash, kind, kubectl, and a local Docker Engine with access to pull the lab images.
 
 ## What You'll Be Able to Do
 
-After this module, you will be able to perform the work below in a real cluster rather than only define the vocabulary. Each outcome is reflected again in the troubleshooting narrative, quiz scenarios, and lab checks, because Services are best learned by following traffic from a stable name to the selected pods behind it.
+- **Design** Services that hide Pod IP churn behind stable cluster DNS names and virtual IPs.
+- **Compare** ClusterIP, NodePort and LoadBalancer Services for access scope, security, cost and operational fit.
+- **Implement** Service manifests with selectors, `port`, numeric and named `targetPort` values, and protocols.
+- **Diagnose** Service failures by inspecting Pod labels, Service selectors, EndpointSlices, DNS and the Service-to-Pod port mapping. Interpret an Endpoints listing when an older runbook uses it.
 
-- **Design** Services that hide pod IP churn behind stable cluster DNS names and virtual IPs.
-- **Compare** ClusterIP, NodePort, and LoadBalancer Services for access scope, security posture, cost, and operational fit.
-- **Implement** Service manifests with selectors, `port`, `targetPort`, protocols, and named backends that match real pod labels.
-- **Diagnose** Service failures by inspecting labels, selectors, Endpoints, EndpointSlices, DNS names, and the Service-to-pod port mapping.
+This lesson focuses on the built-in Service API. Ingress and Gateway API handle higher-level routing.
 
 ## Why This Module Matters
 
-Hypothetical scenario: during a peak sales weekend, an online retailer watches its payment success rate collapse even though Kubernetes keeps recreating the payment pods exactly as designed. The frontend has been configured with individual pod IP addresses because that looks simple during a rushed migration, and pod replacement can silently invalidate part of the routing table the application believes is true. A container restart within the same Pod does not itself replace the Pod or change its IP. Engineers can see healthy replacement pods, but customers see failed checkouts, abandoned carts, and a revenue graph falling while the team chases symptoms in the wrong layer.
-
-That story is painful because nothing exotic had failed. Kubernetes treated pods as replaceable units, which is the whole point of controllers such as Deployments, but the application had treated those pods as durable network destinations. A pod IP is closer to a hotel room number than a home address: it is useful while the guest is there, but you should not print it on contracts or bake it into another service's configuration. Services exist to give applications a stable name and address while Kubernetes continues replacing, scaling, and moving pods underneath.
-
-The lesson in this module is that stable networking is not just a convenience feature. It is the boundary that lets application code depend on an intent, such as "talk to the payment API," instead of depending on an accident, such as "talk to whichever pod currently owns 10.1.0.5." You will design that boundary, choose the right Service type, verify DNS discovery, and debug the common cases where a Service exists but still sends traffic nowhere useful.
+**Hypothetical scenario.** A checkout app calls the IP address of one payment Pod. During a rollout the Deployment replaces that Pod. The new payment Pod is ready, but checkout is still calling the old address. With a Service name for payments, checkout can keep the same destination while Kubernetes updates the backends.
 
 ## The Problem Services Solve
 
-Kubernetes makes pods disposable on purpose. A Deployment can replace pods during a rollout, the scheduler can place new pods on different nodes, and a node failure can force controllers to create replacements with fresh IP addresses. That behavior is good for resilience, but it breaks the mental model many people bring from virtual machines, where a server address might stay stable for months. If one application stores another pod's IP directly, it is betting against the control plane.
-
-```mermaid
-flowchart TB
-    subgraph Without_Services [WITHOUT SERVICES]
-        direction TB
-        A[Time 0: Pod 10.1.0.5] -->|Crashes| B[Time 1: Recreated]
-        B --> C[Time 2: Pod 10.1.0.9<br/>Different IP!]
-        D[Problem: How do other apps find your Pod?]
-        style D fill:#f9f,stroke:#333,stroke-width:2px,color:#000
-    end
-
-    subgraph With_Services [WITH SERVICES]
-        direction TB
-        Svc[Service: my-app.default.svc.cluster.local<br/>ClusterIP: 10.96.0.100 stable!]
-        Pod1[Pod: 10.1.0.5]
-        Pod2[Pod: 10.1.0.9]
-        Svc -->|Routes to healthy| Pod1
-        Svc -->|Routes to healthy| Pod2
-        N[Service routes to healthy pods, IPs don't matter]
-        style N fill:#bbf,stroke:#333,stroke-width:2px,color:#000
-    end
-```
-
-A Service is a small API object with a large consequence: it creates a stable virtual destination and points that destination at a changing set of pods. Clients use the Service name or Service IP, while Kubernetes keeps the backend membership current through label selectors and endpoint objects. That means the client does not need to know whether there are two pods, ten pods, or a freshly recreated pod that arrived moments ago.
-
-**Pause and predict:** if a Deployment scales from three pods to ten pods, how many Service IP addresses should clients need to learn?
-
-<details>
-<summary>Check your prediction</summary>
-
-The answer is still one, because the Service is the contract and the pods are the implementation detail. Publishing a list of pod IPs to another application is a design smell. Ask what stable Service name should represent the group instead.
-
-</details>
-
-Write how many addresses you expect clients to learn before you continue. The next paragraph is about the data plane. It does not give the count.
-
-The stable address is not a physical network interface sitting on a node. In most clusters, `kube-proxy` watches Services and endpoint changes, then programs packet handling rules so traffic for the Service virtual IP reaches one of the selected pod IPs. The exact data plane can be iptables, IPVS, or an implementation supplied by the cluster networking stack, but the developer-facing promise stays the same: use the Service, not the pod IP.
-
-This indirection is also where load distribution begins. A Service can spread connections across multiple ready pods that match its selector, which gives a simple Deployment a stable front door inside the cluster. It is not a full application load balancer with path rules, TLS policy, retries, or request-aware routing, but it is the primitive that makes those higher-level systems possible.
-
-Readiness is the quiet partner in this design. A pod can exist, have labels, and still not be ready to receive traffic because the application is starting, warming caches, or failing a readiness probe. Kubernetes uses readiness information when building the backend set for normal Services, which prevents many rollout problems where a pod is technically running but not yet able to serve requests. That behavior is why a Service is more than a static list of matching labels.
-
-This also explains why Services belong in the same mental category as Deployments rather than in the same category as firewall rules. A Deployment states how Kubernetes should keep pods present, and a Service states how other workloads should find the ready pods that satisfy a label contract. Neither object is interesting by itself during an incident; what matters is whether the controller, labels, readiness, endpoint data, and packet handling all agree about the application you intended to expose.
-
-Think of the Service as the sign above a checkout counter and the pods as the individual cashiers. Customers do not need to know which cashier is working right now, and the store manager can add, remove, or rotate staff without changing the sign. If the sign points to an empty counter, customers still know where to walk, but no transaction completes. That is exactly the difference between a Service that resolves and a Service that has usable endpoints.
-
-## Creating Services
-
-Before creating a Service, create something worth exposing. A Deployment gives Kubernetes a controller that owns replica management, labels pods consistently, and replaces failed replicas without needing you to recreate the Service. This matters because a Service selector does not point at a Deployment object directly; it points at labels on pods, and the Deployment is usually what keeps those labels consistent across old and new replicas.
-
-```bash
-# Create a deployment first
-kubectl create deployment nginx --image=nginx
-
-# Expose the deployment (defaults to ClusterIP)
-kubectl expose deployment nginx --port=80
-
-# Expose with specific type (using a different name to avoid conflict)
-kubectl expose deployment nginx --port=80 --type=NodePort --name=nginx-np
-
-# Check the service
-kubectl get services
-kubectl get svc              # Short form
-```
-
-The imperative `kubectl expose deployment` command is useful when you are learning or when you need a quick Service during troubleshooting. It reads the Deployment's labels, creates a selector, and writes a Service object for you. The tradeoff is that the command hides the contract until you inspect the generated object, so production teams normally commit declarative YAML where code review can catch an accidental selector, external exposure, or port mismatch.
-
-```bash
-cat <<EOF > service.yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: nginx-declarative
-spec:
-  selector:
-    app: nginx               # Match pod labels
-  ports:
-  - port: 80                 # Service port
-    targetPort: 80           # Container port
-  type: ClusterIP            # Default type
-EOF
-
-kubectl apply -f service.yaml
-```
-
-The declarative version makes the important fields visible. `spec.selector` tells Kubernetes which pods are eligible backends, `spec.ports[].port` tells clients which Service port to call, and `spec.ports[].targetPort` tells the data plane where the selected pods actually listen. If your application listens on port 8080 but you publish `targetPort: 80`, the Service may look valid while every connection fails at the pod boundary.
-
-**Pause and predict:** before running `kubectl get endpoints nginx-declarative`, what output would prove that the Service has found real pods rather than just existing as an empty virtual IP?
-
-<details>
-<summary>Check your prediction</summary>
-
-You should expect one or more pod IP and port pairs. An empty endpoint list is not a DNS problem, a load balancer problem, or an application problem yet. It first says the Service selector did not currently match ready pod backends.
-
-</details>
-
-Write the output you expect before you continue. The next paragraph is about selector precision. It does not describe that endpoints listing.
-
-A useful worked example is a frontend Deployment with labels `app=frontend` and `tier=web`. A Service with `selector: app: frontend` will include all pods with that app label, even if later you add canary pods that should not receive normal traffic. A Service with both `app: frontend` and `tier: web` is more restrictive, because every selector label must be present on the pod. That precision is powerful, but it also makes label drift one of the most common causes of silent Service outages.
-
-When you write Service YAML, resist the urge to treat labels as decoration. Labels are part of the routing contract, so they deserve the same care you would give a function signature or database schema. A Deployment template can change labels only on newly created pods, which means a careless rollout may leave old and new pods with different labels for a while. During that window, a Service can select fewer pods than you expected, and the failure may look like intermittent capacity loss instead of a clean outage.
-
-Declarative Services also make review possible across teams. The application team can confirm the container port, the platform team can confirm the exposure type, and the security team can confirm that internal APIs are not published outside the cluster. Imperative commands are excellent for experiments because they teach object behavior quickly, but the YAML is the durable artifact that records the decision. In production, the difference between a remembered command and a reviewed manifest often shows up during the next incident.
-
-Another useful habit is to inspect the Service immediately after creating it, even if the command appeared to succeed. A Service can be accepted by the API server while still representing the wrong workload because selectors are just labels, not references to a specific controller. If `kubectl get svc` and `kubectl describe svc` do not match the application story in your head, stop and correct that mismatch before adding more routing layers on top.
-
-## Service Types Trade-off Comparison
-
-Service type is an architectural decision, not a formatting choice. ClusterIP answers the question "how do workloads inside this cluster reach this application?" NodePort answers "how can something outside the cluster reach a port opened on every node?" LoadBalancer answers "how can the cloud or infrastructure provider create an external load balancer that forwards into this Service?" Each option widens the network boundary, so each option should also make you think about security, cost, and ownership.
-
-| Type | Accessibility | Best For | Trade-off |
-|------|---------------|----------|-----------|
-| **ClusterIP** | Internal only | Backend databases, internal APIs | Cannot be reached from outside the cluster. |
-| **NodePort** | External high port | Quick debugging, bare-metal clusters | Exposes high ports in the 30000-32767 range, hard for external clients to use. |
-| **LoadBalancer** | External standard port | Public-facing web apps in the cloud | Costs money per Service, relies on an external cloud provider or load balancer integration. |
-
-ClusterIP is the default because most Service traffic is internal. A backend API, Redis cache, metrics collector, or database proxy usually should not have a public address just because another pod needs to call it. Keeping those Services internal reduces accidental exposure and keeps the networking shape easier to reason about: clients inside the cluster use DNS, and external entry points are handled by a smaller number of deliberately exposed components.
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: internal-api
-spec:
-  type: ClusterIP            # Default, can omit
-  selector:
-    app: api
-  ports:
-  - port: 80
-    targetPort: 8080
-```
-
-```bash
-# Access from within cluster only
-curl http://internal-api:80
-```
-
-NodePort opens a port from the configured Service range on every node and forwards traffic to the Service backends. It is helpful for quick experiments, lab environments, and some bare-metal designs where you pair it with your own external load balancer, but it is rarely the cleanest public interface for end users. Clients must know a node address and a high port, firewall rules become more visible, and production routing concerns such as TLS and host-based routing are usually better handled above the Service layer.
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-nodeport
-spec:
-  type: NodePort
-  selector:
-    app: web
-  ports:
-  - port: 80
-    targetPort: 80
-    nodePort: 30080          # Optional: 30000-32767 range
-```
-
-```bash
-# Access from outside cluster
-curl http://<node-ip>:30080
-```
-
-LoadBalancer builds on the lower layers by asking the environment to provision an external load balancer and connect it to the Service. In a managed cloud cluster, that can produce a reachable external IP or hostname without manually configuring node addresses. The convenience is real, but so is the cost and operational footprint, because each LoadBalancer Service may create billable infrastructure and security rules outside the Kubernetes API object you are editing.
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-lb
-spec:
-  type: LoadBalancer
-  selector:
-    app: web
-  ports:
-  - port: 80
-    targetPort: 80
-```
-
-```bash
-# Get external IP (cloud only)
-kubectl get svc web-lb
-# EXTERNAL-IP column shows the load balancer IP
-```
-
-**Pause and predict:** if you create a `LoadBalancer` Service, does it also consume a NodePort and a ClusterIP under the hood?
-
-<details>
-<summary>Check your prediction</summary>
-
-In the common implementation, yes. These Service types build on each other: the external load balancer forwards to node-level plumbing, and the Service virtual IP still represents the cluster-internal destination. Kubernetes has options that can change pieces of this behavior, but the beginner mental model should be layered rather than isolated.
-
-</details>
-
-Write yes or no, and what else you think is allocated, before you continue. The next figure is the type diagram. It does not answer this prompt.
-
-```mermaid
-flowchart TD
-    subgraph ClusterIP_Type [ClusterIP - Internal Only]
-        direction LR
-        C1[ClusterIP:80] --> C1_P1[Pod:8080]
-        C1 --> C1_P2[Pod:8080]
-    end
-
-    subgraph NodePort_Type [NodePort - External via Node]
-        direction LR
-        N1["<NodeIP>:30080"] --> N2[ClusterIP:80]
-        N2 --> N3[Pods]
-    end
-
-    subgraph LoadBalancer_Type [LoadBalancer - Cloud External]
-        direction LR
-        L1["<ExternalIP>:80"] --> L2[NodePort]
-        L2 --> L3[ClusterIP]
-        L3 --> L4[Pods]
-    end
-```
-
-The practical decision is to start with the narrowest access scope that satisfies the caller. If only pods call the application, use ClusterIP and let DNS do the work. If you need quick external access in a lab, NodePort is acceptable as long as you recognize its limits. If real users or systems outside the cluster need stable standard-port access, LoadBalancer or a higher-level routing layer becomes the more operationally honest choice.
-
-ClusterIP also keeps ownership boundaries cleaner. An internal backend Service can be owned by the application team without asking cloud administrators to approve a public load balancer, assign certificates, or manage internet-facing firewall rules. That narrower scope reduces the amount of infrastructure that must be correct for the application to function. When the caller is already inside the cluster, making traffic leave and reenter through public networking usually adds cost and failure modes without adding value.
-
-NodePort deserves respect because it is simple, visible, and useful when you are close to the infrastructure. Many bare-metal clusters use NodePort behind an external load balancer that the organization already owns, and many local clusters expose lab workloads through NodePort because there is no cloud provider to provision anything else. The mistake is not using NodePort; the mistake is forgetting that clients now depend on node reachability and high ports instead of a polished application entry point.
-
-LoadBalancer is strongest when Kubernetes and the infrastructure provider are meant to cooperate. In a managed cloud, the Service object becomes a request for cloud networking, and the provider controller reconciles that request into an external resource. That is convenient, but it makes deletion, cost allocation, firewall policy, annotations, and health checks part of your operational model. Treat each LoadBalancer as real infrastructure, because the cloud does.
-
-Service type decisions can also change over an application's lifetime. A new API might begin as ClusterIP while another internal service integrates with it, then later sit behind an ingress controller when browser clients arrive. That evolution is healthy when the team changes the boundary deliberately. It becomes unhealthy when every temporary test exposure stays in production because nobody can remember whether a high NodePort is still needed.
-
-## Service Discovery and DNS
-
-Kubernetes Service discovery gives every normal Service a DNS name, which is usually more important to applications than the numeric ClusterIP. Names are stable, readable, and namespace-aware, so configuration can say `http://payments.finance` instead of carrying a brittle IP. This also lets different namespaces reuse simple names, because `api.default` and `api.staging` are distinct DNS targets even though the short name `api` might appear in both environments.
-
-```text
-<service-name>.<namespace>.svc.cluster.local
-```
-
-```bash
-# From any pod, you can reach:
-curl nginx                           # Same namespace
-curl nginx.default                   # Explicit namespace
-curl nginx.default.svc               # More explicit
-curl nginx.default.svc.cluster.local # Full FQDN
-```
-
-The short form works only when the client pod is in the same namespace as the Service. That default is convenient during simple demos, but it can hide bugs when teams move applications into separate namespaces for staging, finance, platform, or tenant isolation. When debugging cross-namespace traffic, use at least `<service>.<namespace>` so you are not accidentally testing a different Service with the same short name.
-
-```bash
-# Create a new deployment and service for DNS testing
-kubectl create deployment nginx-dns --image=nginx
-kubectl expose deployment nginx-dns --port=80
-kubectl rollout status deployment nginx-dns
-kubectl get svc nginx-dns
-
-# Test DNS from another pod (using -i and --restart=Never for non-interactive compatibility)
-kubectl run test --image=busybox --rm -i --restart=Never -- wget -qO- nginx-dns
-# Returns nginx HTML!
-
-# Test with full DNS name
-kubectl run test --image=busybox --rm -i --restart=Never -- nslookup nginx-dns.default.svc.cluster.local
-```
-
-DNS proves name resolution, but it does not prove the application is healthy. A Service name can resolve even when the selector matches no pods, and a Service can have endpoints even when the container port is wrong. Good troubleshooting separates these layers: first prove the name resolves, then prove the Service has endpoints, then prove the endpoint port accepts traffic from a test pod in the same network context.
-
-Before running this, what output do you expect from the `wget` command when the Service is wired correctly? You should expect the Nginx welcome HTML, not merely a successful DNS lookup. If DNS succeeds but the HTTP request times out or gets connection refused, keep moving down the chain toward endpoint readiness, labels, and port mapping instead of repeatedly editing the client.
-
-Hypothetical scenario: a platform team loses hours on a supposed DNS outage because a temporary debug pod in `default` curls `orders` while the real Service lives in `commerce`. The short name resolves to an unrelated stub Service in `default`, so every test is technically successful and operationally useless. The fix is not a CoreDNS change; it is the habit of writing namespace-qualified names during incident response.
-
-DNS search paths are convenient until they hide the namespace you meant. Inside a pod, the resolver is normally configured so a short Service name is expanded through namespace and cluster suffixes. That saves typing for common same-namespace calls, but it means humans must be explicit when a test crosses a namespace boundary. During troubleshooting, prefer the name that communicates intent to the next engineer reading your shell history.
-
-Another practical point is that DNS answers can outlive your patience during rapid tests. Clients, language runtimes, and intermediary libraries may cache lookups differently, so a fast sequence of create, delete, and recreate operations can produce confusing results. The Service abstraction is stable, but your debugging client may not ask the DNS server every time. When a name seems stale, test from a fresh temporary pod and inspect the Service and endpoint objects directly.
-
-DNS also does not replace configuration discipline. Applications still need the correct service name, namespace, scheme, and port in their settings. A common beginner mistake is proving `nslookup` works and then forgetting that the application is using `https` against a plain HTTP backend or calling the wrong port. Name resolution answers "where is the Service name," while application connectivity answers "can this client speak the expected protocol to that backend."
-
-## Selectors, Endpoints, and Port Mapping
-
-Services find pods through label selectors, and selectors are exact enough to deserve careful review. If a Service selector says `app: nginx` and `tier: frontend`, a pod must have both labels to be selected. Extra labels on the pod are fine, but missing one required label removes that pod from the backend set immediately, which is why a harmless-looking label rename can create a complete outage.
-
-```yaml
-# Service
-spec:
-  selector:
-    app: nginx
-    tier: frontend
-
-# Pod (must match ALL labels)
-metadata:
-  labels:
-    app: nginx
-    tier: frontend
-```
-
-The selected pods are represented through endpoint data, historically by Endpoints objects and at scale by EndpointSlices. For a beginner, the key idea is simple: endpoint data is the live list of backend pod IPs and ports the Service can route to. When that list is empty, traffic has nowhere useful to go, even if the Service object, DNS record, and ClusterIP all exist.
-
-```bash
-# Check what pods a service targets
-kubectl get endpoints nginx
-# Shows IP:Port of matched pods
-```
-
-**Pause and predict:** what happens to your Service if you manually edit a running pod and remove the `tier: frontend` label?
-
-<details>
-<summary>Check your prediction</summary>
-
-The Service drops that pod from its endpoint set because it no longer matches the selector. If that was the only matching pod, clients still resolve the Service name, but there are no ready backends behind it.
-
-</details>
-
-Write what you expect clients to see before you continue. The next paragraph is about port mapping. It does not resolve this label edit.
-
-Port mapping adds another layer where the object can look right while traffic fails. The Service `port` is what clients call, while `targetPort` is where the application listens inside each selected pod. That translation lets you expose a clean internal contract like `http://node-backend:80` even when the container process listens on port 3000, but it also means you must know the real application port rather than copying random examples.
+A Deployment manages replaceable Pods. A replacement has its own network identity. A container restart within the same Pod leaves the Pod's identity in place. A Service with a cluster IP gives clients a virtual IP and a DNS name while its selected Pods can change.
 
 ```mermaid
 flowchart LR
-    Client -->|"port"| Svc[Service:80]
-    Svc -->|"targetPort"| Pod[Pod:8080]
+    Client[Checkout client] -->|lookup| DNS[payments.finance]
+    DNS -->|A or AAAA answer| VIP[Service cluster IP]
+    Client -->|connect to Service port| VIP
+    VIP -->|forward to backend port| P1[Ready payment Pod]
+    VIP -->|another connection| P2[Another ready payment Pod]
 ```
+
+Read the two arrows from the client separately. DNS returns the Service address. When the client connects to that address and port, the Service data plane picks a backend for the connection. In a cluster using kube-proxy, the proxy watches Services and EndpointSlices and programs the nodes, for example with iptables or nftables. A networking implementation can supply equivalent Service handling.
+
+A Service selector matches Pod labels. Kubernetes records the matching backends and their readiness in EndpointSlices. Ordinary Service routing uses ready endpoints. An endpoint can be present in a slice with readiness set to false. An HTTP readiness probe can keep a Pod out of normal traffic while it starts.
+
+**Pause and predict.** A single-stack Service selects a Deployment that grows from three Pods to ten. How many Service IP addresses does the client configuration need after the scale-out? Explain what actually changes.
+
+<details>
+<summary>Check the scale-out prediction</summary>
+
+The client still needs one Service address, normally obtained by resolving its name. The backend set can grow to ten ready Pods. The Service's cluster IP stays in place during the scale-out.
+
+</details>
+
+## Creating Services
+
+A Service selects Pods by label. The Deployment's Pod template is where the workload assigns those labels to new Pods. `kubectl expose deployment` can derive the selector from a Deployment and create a Service. A manifest makes the selector and port mapping visible during review. A Deployment keeps its own selector fixed. Extra Pod template labels can change across revisions and affect a separate Service selector.
+
+This excerpt from the lab Pod template shows the label and named port the Service needs.
 
 ```yaml
+metadata:
+  labels:
+    app: web
 spec:
+  containers:
+  - name: nginx
+    image: nginx
+    ports:
+    - name: http
+      containerPort: 80
+```
+
+Here is the Service for the lab. Its selector matches the workload's `app: web` label. A client calls TCP port 8080. The value `targetPort: http` refers to the port named `http` in a selected Pod. In the lab that name resolves to port 80. A numeric `targetPort: 80` would also work for those Pods.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: ClusterIP
+  selector:
+    app: web
   ports:
-  - port: 80           # Service port (what clients use)
-    targetPort: 8080   # Container port (where app listens)
-    protocol: TCP      # TCP (default) or UDP
+  - port: 8080
+    targetPort: http
+    protocol: TCP
 ```
 
-Named ports are a useful refinement when teams maintain larger manifests. A container can name its port `http`, and the Service can use `targetPort: http`, which survives a future port-number change as long as the name remains accurate. The tradeoff is that spelling now matters as much as the number did; a mismatched port name can produce a Service that selects pods but forwards to no valid application listener.
+Check each field against the workload before applying the manifest.
 
-For diagnosis, think in a chain rather than a single command. `kubectl get svc` tells you the Service exists and shows its type, cluster IP, and published ports. `kubectl describe svc` shows selectors and events. `kubectl get endpoints` or `kubectl get endpointslices` shows whether Kubernetes found ready backends. A test pod using `wget`, `curl`, or `nslookup` then proves what a real in-cluster client experiences.
+| Field | What to compare |
+| --- | --- |
+| `selector` | Every selector key and value must occur on the Pod. Extra Pod labels are allowed. |
+| `port` | Clients use this port on the Service. |
+| `targetPort` | The backend needs a listener on this number, or a container port with the specified name and a listener on that port. If omitted, it defaults to the Service port. |
+| `protocol` | TCP is the default. The Service API also supports UDP and SCTP. A UDP listener needs UDP traffic and a UDP-capable client. |
 
-Hypothetical scenario: a catalog API shows healthy pods and an active Service, yet a slice of traffic times out after operational work bypasses Kubernetes and leaves stale dataplane state on one node. The engineer who checks endpoint and proxy state finds that requests are still being steered toward a dead address from one node's rules, and refreshing the affected data-plane component clears the stale path. The lesson is not to restart components randomly; it is to prove where the Service contract and the data plane disagree.
+**Pause and predict.** Stable and preview Pods both carry `app: web`. Only stable Pods also carry `track: stable`. Which labels should a Service select if preview traffic must stay separate?
 
-EndpointSlice is worth knowing even in a beginner module because modern clusters use it heavily. The old Endpoints object is easy to read for small examples, but a very large Service can have enough backends that a single object becomes inefficient to update and watch. EndpointSlices divide backend information into smaller pieces, which helps the control plane and networking components scale. In day-to-day debugging, the idea stays familiar: you are still asking which pod IPs and ports the Service currently believes are valid backends.
+<details>
+<summary>Check which Pods match</summary>
 
-Port mapping should be tested from the same side that clients use. Testing inside the container proves the process listens on a port, but it does not prove the Service sends traffic to that port. Testing the pod IP directly can prove the pod network path, but it bypasses the Service. Testing the Service name from a temporary pod exercises DNS, Service virtual IP handling, selector membership, and target port translation together, which is usually the test that matches user-facing symptoms.
+Use both `app: web` and `track: stable` for that Service. Each required pair must match. A selector with only the first pair would also select the preview Pods.
 
-Readiness can make endpoint behavior look mysterious if you are not expecting it. A pod that matches labels but fails readiness should not receive normal Service traffic, and that is usually what you want during startup or partial failure. If endpoints are missing for pods that look alive, check readiness conditions before changing selectors. The Service may be protecting clients from a pod that is running but not actually ready to serve.
+</details>
 
-Selectors and target ports also interact with rollouts. Imagine version one of an application listens on port 8080 and version two listens on port 9090, but both versions share the same Service selector during a rolling update. If the Service has one numeric `targetPort`, one version may fail until the rollout completes. A named port can reduce that risk when each pod version maps the same name to its correct container port, but only if the names are kept consistent.
+## Service Types Trade-off Comparison
 
-## Patterns & Anti-Patterns
+Each exposure type gives callers a different way to reach the workload. The table describes Services with a cluster IP. Headless Services and ExternalName are separate discovery cases.
 
-Good Service design starts by naming the contract the client actually needs. A Service called `payments-api` should represent the stable backend for payment calls, not a particular rollout, pod hash, or node. That contract lets Deployments, rollouts, readiness probes, and scaling change the implementation while clients keep using the same name. The pattern works best when labels are intentional, reviewed, and shared between Deployment templates and Service selectors.
+| Type | Client entry point | Operational trade-off |
+| --- | --- | --- |
+| **ClusterIP** | Service DNS name or cluster IP from inside the cluster | The default type. It adds no node-port or provider load-balancer entry point. Any caller already able to reach it can attempt a connection. |
+| **NodePort** | Reachable node address and allocated port | Kubernetes exposes the port on nodes as well as a cluster IP. Reachability depends on node addresses, routing and firewall rules. The default NodePort range is 30000–32767 and can be configured. |
+| **LoadBalancer** | Address or hostname provisioned by a load-balancer integration | The integration controls the external path and may create billable infrastructure. A Service can wait for an address if no suitable controller provisions it. Source restrictions and billing depend on the provider. |
 
-| Pattern | When to Use It | Why It Works | Scaling Consideration |
-|---------|----------------|--------------|-----------------------|
-| Stable ClusterIP per internal app | Workloads call each other only inside the cluster | Keeps public exposure narrow while giving clients a durable DNS name | Use namespace-qualified names when teams share clusters. |
-| Selector labels owned by the workload contract | A Deployment and Service represent one application role | Prevents accidental selection of canaries, jobs, or unrelated pods | Keep selector labels boring and stable across rollouts. |
-| Service port as client contract | Containers listen on implementation-specific ports | Lets clients call simple ports while pods use their natural application ports | Use named `targetPort` when port numbers change across versions. |
-| Endpoint-first troubleshooting | A Service exists but traffic fails | Separates name resolution, selector matching, and backend reachability | Check EndpointSlices in larger clusters where endpoint scale matters. |
+**Lesson advice.** For checkout Pods calling payments, choose ClusterIP and configure Kubernetes NetworkPolicy and application authorization when access must be restricted. For a separately managed load balancer that forwards to worker addresses, consider NodePort and restrict which sources can reach the nodes. For a client that needs a provider-managed address, compare LoadBalancer with a shared HTTP entry point.
 
-The strongest anti-pattern is publishing pod IPs to other applications. Teams usually do it because it works during the first manual test, and a direct IP feels concrete when Service concepts are still new. It fails because the IP belongs to a temporary pod, not to the application contract. The better alternative is to create a Service early, even in a small lab, so every consuming application learns the stable name from the beginning.
+A LoadBalancer Service allocates node ports by default. Some integrations send traffic directly to Pods and support setting `spec.allocateLoadBalancerNodePorts` to false. Kubernetes publishes the allocated ingress address or hostname in the Service status. A kind cluster needs a load-balancer integration, such as Cloud Provider KIND, to provision that path.
 
-Another anti-pattern is exposing every workload as a LoadBalancer because it feels production-ready. In cloud clusters, that can create unnecessary external infrastructure, broaden the attack surface, and make cost harder to control. A better design normally keeps most workloads as ClusterIP Services and uses a limited set of external entry points, such as a LoadBalancer for an ingress controller, Gateway, or a truly public service that needs its own load balancer.
+**Pause and predict.** A load-balancer implementation routes directly to Pods and supports disabling node-port allocation. What should the Service spec request to avoid allocating node ports?
 
-NodePort misuse is subtler. It is perfectly valid for labs, break-glass debugging, or integration with a separately managed load balancer, but using high node ports as the primary customer-facing API couples clients to node addresses and cluster firewall details. If the caller is a browser user, partner system, or production mobile app, choose a cleaner external entry point and keep NodePort as plumbing rather than product surface.
+<details>
+<summary>Check the allocation setting</summary>
 
-Selectors that are too broad create the opposite problem from selectors that match nothing. A selector like `app: web` might accidentally include old replicas, preview pods, or a one-off diagnostic pod if those resources reuse the same label. Use labels that describe the Service contract, and avoid changing selector labels casually because a Service selector is usually immutable in spirit even when Kubernetes lets you edit it.
+Set `spec.allocateLoadBalancerNodePorts` to false when creating that LoadBalancer Service. The load-balancer integration supplies the external path, while the Service keeps its cluster IP.
 
-The most reliable pattern is to keep routing labels boring and separate from labels used for organization, billing, dashboards, or ownership. Labels such as `team`, `track`, or `release` may change for reasons unrelated to traffic, so they are risky as Service selectors unless they truly define the backend set. Labels such as `app.kubernetes.io/name` and a stable role label can be a better foundation because they describe what the pod is rather than which report should include it.
+</details>
 
-Another pattern is to create Services early in a feature branch or preview environment, not at the end of a release. Early Services force you to name the application contract, decide the expected port, and discover label mismatches before other teams integrate. They also make local smoke tests resemble production traffic paths. Waiting until the release window to add a Service turns networking into a final assembly problem, where mistakes are harder to isolate.
+## Service Discovery and DNS
 
-Avoid using a Service to paper over an unhealthy application. If readiness probes are failing, pods are crash-looping, or the application listens on the wrong interface, changing Service types will not make the backend healthy. Services are routing contracts, not healing mechanisms for application bugs. The right move is to fix the backend health signal, then let the Service route only to backends that can honor the contract.
+For a normal Service, the cluster DNS name has the form `service.namespace.svc.cluster-domain` and resolves to its cluster IP. The cluster domain is configurable. The lab uses kind's default `cluster.local` domain.
 
-## Decision Framework
+| Caller | Name to use for the Service named `payments` in `finance` |
+| --- | --- |
+| Pod in `finance` with the normal cluster search list | `payments` |
+| Pod in another namespace with the normal cluster search list | `payments.finance` |
+| Client querying cluster DNS without relying on search suffixes | `payments.finance.svc.cluster.local`, for the lab domain |
 
-Choose a Service by starting with the caller, not with the application. If the caller is another pod in the same cluster, the narrow answer is ClusterIP. If the caller is outside the cluster and you are doing a quick lab or bare-metal integration, NodePort may be acceptable. If the caller is outside the cluster and expects normal ports, stable external addressing, and cloud-managed availability, LoadBalancer is the stronger fit.
+A short lookup for `payments` can select a Service in the caller's namespace. A normal Service can continue to resolve while all of its ready backends are gone. A lookup checks the name. An application request tests the client path beyond the lookup.
 
-```mermaid
-flowchart TD
-    A[Who needs to call this app?] --> B{Only pods inside cluster?}
-    B -->|Yes| C[Use ClusterIP]
-    B -->|No| D{Temporary lab or bare-metal plumbing?}
-    D -->|Yes| E[Use NodePort with firewall awareness]
-    D -->|No| F{Cloud or provider load balancer available?}
-    F -->|Yes| G[Use LoadBalancer or an ingress/gateway entry point]
-    F -->|No| H[Design external routing before exposing nodes]
-```
+## Selectors, Endpoints, and Port Mapping
 
-The framework is intentionally conservative because exposure is easier to add than to unwind after clients depend on it. A database that starts as a public LoadBalancer may force emergency firewall work later, while a ClusterIP database can still be reached by internal APIs and maintenance jobs. In the same way, a web app can begin as ClusterIP behind an ingress controller and later receive a dedicated LoadBalancer only when a real requirement justifies it.
+An EndpointSlice for a Service carries the `kubernetes.io/service-name` label. A Service can have more than one slice. Slice port lists give the backend port and protocol, and per-endpoint conditions describe readiness. The older Endpoints API stores ready addresses under `addresses` and unready addresses under `notReadyAddresses` in each subset. If an old runbook shows `kubectl get endpoints web`, the `ENDPOINTS` column summarizes the ready address and port pairs. That API is deprecated. The exercise uses EndpointSlices.
 
-When two Service types seem plausible, write down the caller path in one sentence. "Pods in namespace `shop` call `payments.finance`" points to ClusterIP and namespace-qualified DNS. "A hardware load balancer forwards to every worker node on a fixed high port" points to NodePort as infrastructure plumbing. "Internet clients need a provider-managed external address for this one Service" points to LoadBalancer. The sentence often exposes assumptions that a table cannot.
+Consider this illustrative checkout trace. A request to `payments.finance:80` should reach a payment Pod listening on port 8080. The Service selects `app: payments` and uses `targetPort: 8080`.
 
-Security review should happen before the first public address appears. A ClusterIP Service can still be risky if untrusted workloads share the cluster network, but it is not automatically reachable from the internet. A NodePort or LoadBalancer changes the conversation because traffic can arrive from outside the workload namespace and possibly outside the organization. That wider path should trigger questions about allowed sources, TLS termination, authentication, rate limits, and logging.
-
-Cost review matters for the same reason. ClusterIP is a Kubernetes object using cluster networking, while LoadBalancer often maps to external cloud resources with billing and quotas. In a small environment, one accidental LoadBalancer may be only annoying; across dozens of teams, the pattern becomes expensive and hard to audit. A good platform gives teams an approved external routing path so they do not create one-off load balancers for every internal dependency.
-
-Use `kubectl get svc` as a quick audit tool after applying any Service, but do not stop there. For a ClusterIP, confirm the type is internal and test from a pod. For a NodePort, confirm the allocated port and check whether every node should really accept that traffic. For a LoadBalancer, confirm the external address, cloud resource, firewall behavior, and whether the cost matches the intended architecture.
-
-Which approach would you choose here and why: a metrics scraper inside the cluster needs to pull `/metrics` from twenty application pods, but no user should ever reach that endpoint from the internet? The right answer is usually a ClusterIP Service, because the scraper is an internal client and the endpoint should not become public. If the team later needs external dashboards, expose the dashboard deliberately rather than exposing every scraped workload.
+| Check | Illustrative result | What it establishes |
+| --- | --- | --- |
+| Look up `payments.finance` from a client Pod. | The answer is `10.96.40.10`. | The client found the intended Service address if it matches the Service listing. |
+| `kubectl get service payments -n finance` and `kubectl describe service payments -n finance` | The table shows `ClusterIP`, `10.96.40.10` and `80/TCP`. The description shows selector `app=payments` and target port `8080/TCP`. | The client port, selector and backend port agree with the intended contract. |
+| `kubectl get endpointslices -n finance -l kubernetes.io/service-name=payments -o yaml` | A slice lists address `10.244.0.12`, `ready: true` and TCP port 8080. | The API records a ready backend candidate at that address and port. |
+| Request `http://payments.finance:80/health` from the client Pod. | The illustrative application replies with HTTP 200. | The client path through the Service and the application listener worked for that request. |
 
 ## Did You Know?
 
-- **Services date back to Kubernetes v1.0 in 2015.** Stable Service discovery was part of the original API surface because pod churn was never meant to be hidden from operators by pretending pods were permanent servers.
-- **ClusterIP addresses are virtual.** In many clusters, no network interface owns the Service IP; packet rules or the cluster networking implementation translate that destination to selected pod endpoints.
-- **NodePort normally uses the 30000-32767 range.** That range keeps Service ports away from common low ports, but it also explains why NodePort is awkward as a human-facing production URL.
-- **EndpointSlice became stable in Kubernetes v1.21.** EndpointSlices split backend endpoint data into smaller resources so large Services can scale better than a single giant Endpoints object.
+A Service backend can appear in more than one EndpointSlice while Kubernetes updates the slices. **Lesson advice.** For a general inventory, combine the slices and account for duplicate endpoint entries.
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Selector does not match pod labels | The Service exists, DNS resolves, and the ClusterIP looks valid, so teams assume routing is configured. | Compare `kubectl describe svc <name>` with `kubectl get pods --show-labels`, then make the Deployment template labels and Service selector match. |
-| Wrong `targetPort` | The manifest copies a sample port while the container process listens somewhere else. | Inspect the container port or application config, then set `targetPort` to the real listener or a correctly named container port. |
-| Using pod IP instead of Service DNS | Direct IP tests work briefly, so the temporary address gets copied into application configuration. | Configure clients with the Service DNS name, preferably namespace-qualified when crossing namespaces. |
-| Forgetting `protocol: UDP` | Service ports default to TCP, and UDP workloads are less common in beginner examples. | Set `protocol: UDP` explicitly for DNS-like or custom UDP services and test with a UDP-capable client. |
-| Exposing every microservice as a `LoadBalancer` | External access feels simpler than designing internal routing and shared entry points. | Keep internal workloads on ClusterIP and expose only deliberate public entry points through LoadBalancer, Ingress, or Gateway API. |
-| Misconfiguring named ports | The Service uses a string `targetPort`, but the pod port name has different spelling or case. | Keep port names consistent between pod specs and Service specs, and verify endpoint ports after each change. |
-| Using `NodePort` as the main public API | It works in a lab, so teams keep high ports and node addresses in production client paths. | Use LoadBalancer or a higher-level HTTP routing layer for production external traffic, and reserve NodePort for specific infrastructure needs. |
+**Lesson advice.** Inspect the Service and Pod labels when a DNS answer looks right but the backend set is empty. If matching Pods appear in the slices with false readiness, inspect their probe and container state. If there are ready backends, compare the slice port with the real listener and test the protocol from the caller's network context.
+
+A rollout can briefly include Pods that listen on different numbers. When both revisions declare the same port name, a Service with a named target can route to each revision's number. Kubernetes can put the different numeric ports in different slices. A numeric target stays fixed throughout the rollout.
 
 ## Quiz
 
 <details>
-<summary>Scenario: A frontend was configured with the IP of a database pod, and it breaks after a node maintenance window even though the database Deployment is healthy. What do you change?</summary>
+<summary>A client stores a Pod IP and breaks after the Deployment replaces that Pod. What would you change?</summary>
 
-Create or repair a Service for the database and configure the frontend to use the Service DNS name rather than the pod IP. The database pod received a new IP when Kubernetes recreated it, which is normal behavior for an ephemeral pod. A Service gives the database role a stable virtual IP and DNS name while selectors keep the backend pod list current. This answer maps directly to the design outcome: hide pod IP churn behind a stable Service contract.
+**Lesson advice.** Configure the client with the Service DNS name. A normal Service keeps its own address when the Deployment replaces a Pod. The replacement can have a different Pod IP.
+
 </details>
 
 <details>
-<summary>Scenario: A Redis cache must be reachable only from backend pods in the same cluster. Which Service type fits, and what risk does it avoid?</summary>
+<summary>A payment cache should be reachable by the checkout Pods only. Does choosing ClusterIP enforce that caller policy?</summary>
 
-Use a ClusterIP Service because the caller is internal and the cache should not have an external entry point. ClusterIP gives backend pods a stable DNS name while keeping access inside the cluster network. Choosing NodePort or LoadBalancer would widen the reachable surface and create firewall or cloud-resource concerns that the requirement does not justify. The secure default is the narrowest Service type that satisfies the caller.
+ClusterIP gives the Service a cluster-internal entry point. **Lesson advice.** Use a supported NetworkPolicy and application authorization when access must be limited to particular callers. The Service type controls the entry point, while those controls restrict access through it.
+
 </details>
 
 <details>
-<summary>Scenario: A web Service selects <code>app=frontend,tier=web</code>, but the pods show <code>app=frontend,env=prod</code>; DNS resolves but requests time out. What is the first diagnosis?</summary>
+<summary>A Service selector requires <code>app: frontend</code> and <code>tier: web</code>. Pods have <code>app: frontend</code> and <code>env: prod</code>. What does a successful DNS lookup tell you?</summary>
 
-The Service selector does not match the pods, so the Service likely has no usable endpoints. Services require every selector label to be present on a pod before that pod becomes a backend. Run `kubectl get endpoints <service>` or inspect EndpointSlices to confirm the empty backend set, then update either the Deployment template labels or the Service selector so they represent the same workload contract. Do not start by changing DNS because DNS can resolve an empty Service.
+DNS can resolve the Service's cluster IP without any ready backends. Here the Pods lack the required `tier` label. The Service selects Pods that match both pairs.
+
 </details>
 
 <details>
-<summary>Scenario: A test pod in <code>default</code> needs to call <code>payment-api</code> in the <code>finance</code> namespace. Which DNS name should it use, and why?</summary>
+<summary>Both <code>default</code> and <code>finance</code> have a Service named <code>payments</code>. A client in <code>default</code> needs the finance one. Which name identifies it?</summary>
 
-Use `payment-api.finance` or the fully qualified `payment-api.finance.svc.cluster.local`. A bare Service name resolves relative to the caller's namespace, so `payment-api` from `default` searches for a Service in `default` first. Namespace qualification prevents accidental success against the wrong Service and makes incident commands easier to review. The full name is verbose, but it removes ambiguity during cross-namespace debugging.
+Use `payments.finance` with the normal cluster search path, or `payments.finance.svc.cluster.local` in a cluster with that domain. A bare `payments` lookup can select the local Service.
+
 </details>
 
 <details>
-<summary>Scenario: A Node.js container listens on port 3000, but other pods should call <code>http://node-backend:80</code>. How should the Service ports be implemented?</summary>
+<summary>A backend listens on TCP port 3000, but its clients call port 80. Which numbers belong in the Service manifest?</summary>
 
-Set the Service `port` to 80 and `targetPort` to 3000. The Service port is the stable client-facing contract, while the target port is the implementation detail inside the selected pods. This mapping lets clients use a conventional HTTP port even though the Node.js process listens on its natural application port. If the container port is named, using the name as `targetPort` can make later number changes safer.
+Use `port: 80` and `targetPort: 3000` with TCP. The first is the port clients use at the Service address. The second directs that traffic to the listener.
+
 </details>
 
 <details>
-<summary>Scenario: Your team wants customer traffic on standard port 80 in a managed cloud cluster, and security rejects public high node ports. Which Service approach should you compare against NodePort?</summary>
+<summary>A team needs a provider-managed external address on a standard port. What would you confirm before choosing LoadBalancer?</summary>
 
-Compare NodePort with LoadBalancer, and choose LoadBalancer when the application truly needs its own cloud-managed external entry point. A LoadBalancer Service can provision a provider load balancer with a normal external address and standard ports, while NodePort exposes high ports on nodes. You should still consider whether an ingress or gateway layer is a better shared entry point, but the direct replacement for high-port node exposure is not another ClusterIP. The key tradeoff is cleaner external access versus provider cost and infrastructure ownership.
+**Lesson advice.** Confirm which integration provisions the address and check the intended network exposure and cost. A LoadBalancer Service requests infrastructure from that integration. It can allocate node ports by default, so check the provider's actual forwarding path.
+
 </details>
 
 <details>
-<summary>Scenario: A Service exists, but users report intermittent failures after a rollout. Which checks prove whether the problem is selectors, endpoints, DNS, or port mapping?</summary>
+<summary>A UDP client can resolve its Service, but the Service port omitted <code>protocol</code>. Where is the mismatch?</summary>
 
-Start with `kubectl get svc` and `kubectl describe svc` to confirm the Service type, ports, and selector. Then check `kubectl get endpoints` or EndpointSlices to verify that ready pod IPs and ports are present. From a temporary pod, test DNS resolution and an actual HTTP request so you distinguish name lookup from application reachability. If endpoints exist but requests fail, inspect `targetPort`, pod readiness, and the container's real listening port before blaming the Service object itself.
+The Service defaults to TCP. A backend listening only for UDP needs a Service port with `protocol: UDP` and the correct target port. The DNS record can be right while the transport setting is wrong.
+
 </details>
 
 ## Hands-On Exercise
 
-In this synthetic exercise, you will create a small Nginx Deployment, expose it with a ClusterIP Service, test DNS and endpoints from inside the cluster, and inspect a client-generated NodePort manifest without creating it. The sequence is close to day-to-day troubleshooting: create the contract, inspect it, test from a client pod, and clean up the resources you created.
+**Hypothetical scenario.** Checkout needs a stable address for a web workload. Implement a cluster-internal Service, confirm the client can reach it, and diagnose a selector mistake without replacing the Service. Compare another Service type before exposing anything outside the cluster.
+
+The optional 25-minute browser scenario linked above covers ClusterIP, an in-cluster request and live NodePort creation. The local exercise below includes EndpointSlice diagnosis and recovery.
 
 ### Setup
 
-Use a Kubernetes 1.35 or newer context you have independently confirmed is a dedicated disposable lab. Set `KUBEDOJO_LAB_CONTEXT` to that context name before setup; the literal name `default` is refused. Use one fresh Bash terminal for setup, all tasks, and cleanup. The guard cannot prove ownership or disposability; do not share the exercise namespace with another writer. The helper pins requests to the recorded context and namespace without changing kubeconfig preferences.
+Use one dedicated Bash terminal. Run the blocks in order and keep the terminal open for cleanup. If a command fails unexpectedly, stop and read its error. Use a Docker context with a local Unix socket and leave `DOCKER_HOST` unset.
+
+**Tool and image snapshot, December 2026.** This exercise uses kind v0.33.0, a v1.37 kubectl client and the pinned Kubernetes v1.37.0 kind image. Verify the tool and image pins before reusing this setup. The node, nginx and BusyBox images are specified by tag and digest below.
+
+Setup creates a private kubeconfig and records the Docker daemon and node IDs for cleanup. The `slab` helper passes that kubeconfig, the cluster context and a default lab namespace to its kubectl requests.
+
+<details>
+<summary>Create a disposable cluster</summary>
 
 ```bash
-SERVICE_READY=no SERVICE_NEW=no
-readonly SERVICE_CONTEXT="${KUBEDOJO_LAB_CONTEXT:-}" SERVICE_NS="service-lab-$(date +%s)-$$" && { SERVICE_NEW=yes; SERVICE_UID=; }
-service_lab() {
-  [ "$SERVICE_READY" = yes ] || { echo 'Setup incomplete; stop' >&2; return 1; }
-  command kubectl --context "$SERVICE_CONTEXT" --namespace "$SERVICE_NS" "$@"
+slab_check_docker() {
+  local endpoint
+  [[ ! ${DOCKER_HOST+x} ]] || { echo 'Unset DOCKER_HOST before using this lab.' >&2; return 1; }
+  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || return 1
+  [[ $endpoint == unix://* ]] || { echo 'Select a local Unix-socket Docker context.' >&2; return 1; }
 }
-if [ "$SERVICE_NEW" = yes ] && [ -n "$SERVICE_CONTEXT" ] && [ "$SERVICE_CONTEXT" != default ] && SERVICE_CURRENT="$(command kubectl config current-context)" && [ "$SERVICE_CURRENT" = "$SERVICE_CONTEXT" ] && command kubectl --context "$SERVICE_CONTEXT" version; then
-  printf 'Exercise context/namespace: %s / %s\n' "$SERVICE_CONTEXT" "$SERVICE_NS"
-  if SERVICE_CREATED_UID="$(command kubectl --context "$SERVICE_CONTEXT" create namespace "$SERVICE_NS" -o jsonpath='{.metadata.uid}')" && [ -n "$SERVICE_CREATED_UID" ]; then
-    SERVICE_UID="$SERVICE_CREATED_UID"; SERVICE_READY=yes
+
+slab_setup() {
+  [[ -z ${SLAB_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }
+  slab_check_docker || return 1
+  SLAB_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $SLAB_DOCKER_ID ]] || return 1
+  SLAB_DIR=$(mktemp -d "${TMPDIR:-/tmp}/kb-service.XXXXXXXX") || return 1
+  local suffix=${SLAB_DIR##*.} clusters
+  SLAB_CLUSTER=kb-service-${suffix,,}
+  SLAB_CONFIG=$SLAB_DIR/kubeconfig
+  SLAB_NGINX=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
+  SLAB_BUSYBOX=busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+  printf 'Lab cluster: %s\nLab workspace: %s\n' "$SLAB_CLUSTER" "$SLAB_DIR"
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
+  if grep -Fxq -- "$SLAB_CLUSTER" <<<"$clusters"; then
+    echo 'Cluster name in use. Stop here.' >&2
+    return 1
   fi
-fi
-[ "$SERVICE_READY" = yes ] || echo 'Setup failed; stop and inspect the error before continuing' >&2
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SLAB_CLUSTER" \
+    --kubeconfig "$SLAB_CONFIG" --wait 180s \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+  SLAB_NODE=$(docker inspect --type container --format '{{.Id}}' "$SLAB_CLUSTER-control-plane") || return 1
+  [[ $SLAB_NODE =~ ^[0-9a-f]{64}$ ]]
+}
+
+slab() {
+  [[ -n ${SLAB_NODE:-} && -s $SLAB_CONFIG ]] || { echo 'Complete Setup first.' >&2; return 1; }
+  command kubectl --kubeconfig "$SLAB_CONFIG" --context "kind-$SLAB_CLUSTER" --namespace service-lab "$@"
+}
+
+kind version
+SLAB_CLIENT=$(kubectl version --client)
+grep '^Client Version: v1\.37\.' <<<"$SLAB_CLIENT"
+slab_setup
+SLAB_VERSION=$(slab version)
+grep '^Server Version: v1\.37\.' <<<"$SLAB_VERSION"
+slab create namespace service-lab
+slab --namespace kube-system rollout status deployment/coredns --timeout=120s
 ```
 
-Continue only after setup succeeds. The server version check contacts the selected API server; the helper refuses commands until creation returns a nonempty UID. Stop on any failed task command and use cleanup before retrying in a fresh terminal. If creation fails or returns no UID, inspect the printed namespace manually: cleanup has no ownership evidence to delete it.
-
-### Task 1: Create the workload
-
-Create a three-replica Deployment so the Service has multiple pod backends to discover. Waiting for rollout completion matters because a Service can select pods before the application is actually ready, and you want the first endpoint check to reflect healthy backends rather than a rollout in progress.
-
-```bash
-service_lab create deployment web --image=nginx:1.26 --replicas=3
-service_lab rollout status deployment web --timeout=90s
-service_lab get pods -l app=web --show-labels
-```
-
-<details>
-<summary>Solution notes</summary>
-
-You should see three pods with an `app=web` label because `kubectl create deployment` generates that label for this Deployment. If the pods are still pending or creating, wait before exposing and testing the Service. The Service selector in the next task depends on these labels, so this is the first place to catch a mismatch.
 </details>
 
-### Task 2: Expose the Deployment as ClusterIP
+Check the client and server version lines and the namespace creation result. **Lesson advice.** If the Docker check fails, inspect the selected context's endpoint. If setup aborts before it records the node ID, keep the printed names and ask the Docker endpoint owner to identify any remaining resources before deletion.
 
-Expose the Deployment and inspect both the Service and the endpoint list. This validates the core implementation outcome: the Service exists as a stable client destination, and Kubernetes has discovered the actual pod IP and port backends behind it.
+### Task 1. Create a workload with a named listener
 
-```bash
-service_lab expose deployment web --port=80
-service_lab get svc web
-service_lab get endpoints web
-```
+Create three replicas of `web`. Find the Pod label a Service could select and the name and number of the listener. Before the rollout check completes, predict what the HTTP readiness probe needs to observe before a container is ready.
 
 <details>
-<summary>Solution notes</summary>
+<summary>Hint for the workload</summary>
 
-The `web` Service should show `TYPE` as `ClusterIP`, and the endpoint list should contain three pod IP and port entries for port 80. Endpoint updates are asynchronous: repeat `service_lab get endpoints web` until the expected entries appear before testing DNS. If they do not converge, compare the Service selector with `service_lab get pods --show-labels` and inspect readiness. Expect a deprecation warning: [Endpoints is deprecated in v1.33](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/service/#endpoints-deprecated). That warning does not mean the Service or DNS request failed; EndpointSlice is the replacement API for new integrations.
+The Deployment's selector and Pod template label form one relationship. The Service will use the Pod label in a second relationship. Find the named port and follow the probe to that listener.
+
 </details>
-
-### Task 3: Test DNS and HTTP from inside the cluster
-
-Launch a temporary BusyBox pod and request the Service by name. This step proves more than object creation: it proves that an in-cluster client can resolve the Service name and receive an HTTP response from one of the selected pods.
-
-```bash
-service_lab run test --image=busybox:1.36.1 --rm -i --restart=Never -- wget -qO- web
-service_lab run test --image=busybox:1.36.1 --rm -i --restart=Never -- nslookup "web.${SERVICE_NS}.svc.cluster.local"
-```
 
 <details>
-<summary>Solution notes</summary>
-
-The `wget` command should print the Nginx welcome page, while `nslookup` should resolve the Service name. The fully qualified name assumes the cluster domain is `cluster.local`; use your lab's domain if different. If DNS resolves but `wget` fails, look at endpoints and `targetPort`. If DNS does not resolve, confirm the Service name and namespace before changing the application.
-</details>
-
-### Task 4: Compare a NodePort manifest
-
-Generate a reference manifest on the client and compare its type and selector with the live ClusterIP Service. This does not create a Service, allocate a node port, or verify outside reachability.
+<summary>Apply the workload and inspect the Pod labels</summary>
 
 ```bash
-service_lab create service nodeport web-external --tcp=80:80 --dry-run=client -o yaml
-service_lab get svc web -o yaml
+slab apply -f - <<YAML
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx
+        image: $SLAB_NGINX
+        ports:
+        - name: http
+          containerPort: 80
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+YAML
+slab rollout status deployment/web --timeout=120s
+slab get pods -l app=web --show-labels
 ```
+
+</details>
+
+Check for three ready Pods labelled `app=web`. The HTTP probe uses the named port and marks the container ready after a successful probe. **Lesson advice.** If rollout status fails, inspect the Pods and their Events. Look at container state for a waiting image pull, and read probe failures in the Events.
+
+### Task 2. Create the cluster-internal Service and inspect its backend ports
+
+Write a ClusterIP manifest for callers on port 8080. Have it select the three `web` Pods and use their named target. Predict the number of ready addresses and the port you expect in the EndpointSlices.
 
 <details>
-<summary>Solution notes</summary>
+<summary>Hint for the two port numbers</summary>
 
-The generated manifest has type `NodePort` and selector `app: web-external`, which does not match this Deployment's `app: web` Pods. A usable Service would need a matching selector; do not apply this reference manifest. Compare it with the live ClusterIP selector, and explain why a matching selector is needed before any backend can receive traffic.
+Read the client port from the requirement. Resolve the target from the container port name in the Deployment. Look up the slices by the Service name label.
+
 </details>
-
-### Task 5: Break and repair the selector
-
-Patch the Service selector to an intentionally wrong value, observe the endpoint list, then restore the selector. This is the fastest way to make the most common Service failure visible in a safe lab environment.
-
-```bash
-service_lab patch svc web -p '{"spec":{"selector":{"app":"missing-web"}}}'
-service_lab get endpoints web
-```
-
-Repeat the endpoint check until it is empty, then restore the selector and repeat the check until three addresses return. Stop and investigate if either change does not converge.
-
-```bash
-service_lab patch svc web -p '{"spec":{"selector":{"app":"web"}}}'
-service_lab get endpoints web
-```
 
 <details>
-<summary>Solution notes</summary>
+<summary>Apply the Service, wait for membership and inspect it</summary>
 
-After the broken selector, the endpoint list should become empty because no pod has `app=missing-web`. After restoring `app=web`, the endpoint list should repopulate with the three backend pod IPs. This is the diagnosis loop you will use in real incidents: Service exists, selector changes, endpoints reveal whether traffic has somewhere to go.
+```bash
+slab_ready_addresses() {
+  slab get endpointslices --request-timeout=5s -l kubernetes.io/service-name=web \
+    -o jsonpath='{range .items[*]}{range .endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{" "}{end}{end}'
+}
+
+slab_wait_ready() {
+  local expected=$1 deadline=$((SECONDS + 60)) result=
+  local -a addresses
+  while (( SECONDS < deadline )); do
+    result=$(slab_ready_addresses) || return 1
+    read -r -a addresses <<<"$result"
+    if (( ${#addresses[@]} == expected )); then
+      printf 'Ready backend addresses: %s\n' "$expected"
+      return 0
+    fi
+    sleep 1
+  done
+  printf 'Expected %s ready addresses. Last result: %s\n' "$expected" "$result" >&2
+  return 1
+}
+
+slab apply -f - <<'YAML'
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: ClusterIP
+  selector:
+    app: web
+  ports:
+  - port: 8080
+    targetPort: http
+    protocol: TCP
+YAML
+SLAB_IP=$(slab get service web -o jsonpath='{.spec.clusterIP}')
+[[ -n $SLAB_IP && $SLAB_IP != None ]]
+slab_wait_ready 3
+slab get service web
+slab get endpointslices -l kubernetes.io/service-name=web -o yaml
+```
+
 </details>
+
+Check that the Service table shows ClusterIP and port 8080/TCP. The ready addresses belong to the three Pods, and the slice port is 80. The wait checks the API until it sees the expected count or reaches its deadline. **Lesson advice.** On timeout, compare the Service selector, Pod labels and ready conditions before editing the manifest.
+
+### Task 3. Verify name resolution and an HTTP reply
+
+Use a client Pod to resolve the namespace-qualified name and make an HTTP request. Record the address and a clue from the response body. Which of those observations tests the application listener?
+
+<details>
+<summary>Hint for the client request</summary>
+
+Use the cluster IP for the DNS comparison. Send the HTTP request to the Service port from Task 2. The target port belongs to the backend path.
+
+</details>
+
+<details>
+<summary>Look up the Service and retrieve the page</summary>
+
+```bash
+SLAB_DNS=web.service-lab.svc.cluster.local
+SLAB_HTTP="http://$SLAB_DNS:8080/"
+slab run client --image="$SLAB_BUSYBOX" --restart=Never --command -- sleep 86400
+slab wait --for=condition=Ready pod/client --timeout=120s
+slab exec client -- nslookup "$SLAB_DNS"
+slab_wait_http() {
+  local expected=$1 deadline=$((SECONDS + 30)) result
+  while (( SECONDS < deadline )); do
+    result=$(slab exec client -- sh -c '
+      if wget -T 5 -qO- "$1"; then
+        printf "\nHTTP check: reachable\n"
+      else
+        printf "\nHTTP check: request failed\n"
+      fi
+    ' sh "$SLAB_HTTP") || return 1
+    if [[ ${result##*$'\n'} == "HTTP check: $expected" ]]; then
+      printf '%s\n' "$result"
+      return 0
+    fi
+    sleep 1
+  done
+  printf 'HTTP check did not reach the expected state: %s\n' "$expected" >&2
+  return 1
+}
+slab_wait_http reachable
+```
+
+</details>
+
+Check that the lookup returns the Service IP and that the request retrieves the nginx welcome page. **Lesson advice.** If the lookup fails, check the queried name, namespace and cluster domain. If the lookup works but the request fails, check the backend conditions and port mapping.
+
+### Task 4. Compare a NodePort without allocating one
+
+A teammate suggests exposing the lab web server on a node. Generate a client-side NodePort example and inspect which fields would need to change before using it. Explain why the live ClusterIP is sufficient for the lab client.
+
+<details>
+<summary>Inspect the proposed and live Service definitions</summary>
+
+```bash
+slab create service nodeport web-external --tcp=8080:80 --dry-run=client -o yaml
+slab get service web -o yaml
+```
+
+</details>
+
+The generated Service has type NodePort and selector `app: web-external`. The live Service uses `app: web` and the named target `http`. The preview does not send the create request. **Lesson advice.** Compare both the selected Pods and the added network entry point before using a generated manifest.
+
+### Task 5. Diagnose a selector change and verify recovery
+
+Introduce a selector typo by changing the required label value. Predict whether the Service IP or DNS answer changes. Gather evidence to distinguish the backend problem from a name lookup problem before restoring the selector.
+
+<details>
+<summary>Hint for separating DNS and membership</summary>
+
+Check the same name from the same client. Compare the selected labels and EndpointSlices independently of the DNS answer.
+
+</details>
+
+<details>
+<summary>Introduce the mismatch and read its effects</summary>
+
+```bash
+slab patch service web -p '{"spec":{"selector":{"app":"missing-web"}}}'
+slab_wait_ready 0
+slab get pods -l app=web --show-labels
+slab get endpointslices -l kubernetes.io/service-name=web -o yaml
+slab exec client -- nslookup "$SLAB_DNS"
+slab_wait_http "request failed"
+```
+
+</details>
+
+Check that the lookup still returns the Service IP, the slice read finds zero ready backend addresses, and the HTTP check reports a failed request. The Service now asks for `app: missing-web` and the Pods still have `app: web`.
+
+<details>
+<summary>Restore the match and retest HTTP</summary>
+
+```bash
+slab patch service web -p '{"spec":{"selector":{"app":"web"}}}'
+slab_wait_ready 3
+slab_wait_http reachable
+```
+
+</details>
+
+Check that three ready addresses return and the client retrieves the welcome page again. The recovery check gives Service forwarding time to catch up with the API. Explain why changing DNS would leave the mismatched selector in place.
 
 ### Cleanup
 
-Run cleanup in the same Bash terminal, including after an interruption. It checks the live namespace UID against the successful creation response before deleting the namespace and its resources. Failed cleanup retains the receipt for a same-shell retry. The check assumes no concurrent namespace replacement between the UID check and deletion.
+Use the same terminal after the lab or an interruption once Setup has recorded the node ID. Cleanup checks the Docker daemon, the live cluster name and node ID before deleting the cluster. It removes the private kubeconfig and empty workspace after confirming cluster absence.
+
+<details>
+<summary>Remove the lab cluster and private workspace</summary>
 
 ```bash
-cleanup_service_lab() {
-  [ -n "${SERVICE_UID:-}" ] && [ -n "${SERVICE_CONTEXT:-}" ] && [ "$SERVICE_CONTEXT" != default ] && [ -n "${SERVICE_NS:-}" ] || { echo 'No recorded exercise namespace; stop' >&2; return 1; }
-  local live_uid
-  live_uid="$(command kubectl --context "$SERVICE_CONTEXT" get namespace "$SERVICE_NS" --ignore-not-found=true -o jsonpath='{.metadata.uid}')" || return 1
-  if [ -n "$live_uid" ]; then
-    [ "$live_uid" = "$SERVICE_UID" ] || { echo 'Namespace UID changed; refusing deletion' >&2; return 1; }
-    command kubectl --context "$SERVICE_CONTEXT" delete namespace "$SERVICE_NS" --ignore-not-found=true --wait=true --timeout=120s || return 1
+slab_cleanup() {
+  local clusters node
+  [[ -n ${SLAB_NODE:-} ]] || { echo 'No recorded lab node ID. Stop here.' >&2; return 1; }
+  slab_check_docker || return 1
+  if [[ $(docker info --format '{{.ID}}') != "$SLAB_DOCKER_ID" ]]; then
+    echo 'Docker daemon changed or could not be read.' >&2
+    return 1
   fi
-  SERVICE_READY=no
-  echo 'Exercise namespace is gone; kubeconfig preferences were unchanged'
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
+  if grep -Fxq -- "$SLAB_CLUSTER" <<<"$clusters"; then
+    node=$(docker inspect --type container --format '{{.Id}}' "$SLAB_CLUSTER-control-plane") || return 1
+    [[ $node == "$SLAB_NODE" ]] || { echo 'Lab node ID changed. Stop here.' >&2; return 1; }
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SLAB_CLUSTER" --kubeconfig "$SLAB_CONFIG" || return 1
+  fi
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
+  if grep -Fxq -- "$SLAB_CLUSTER" <<<"$clusters"; then
+    echo 'Lab cluster is still present.' >&2
+    return 1
+  fi
+  if [[ -e $SLAB_CONFIG ]]; then
+    rm -- "$SLAB_CONFIG" || return 1
+  fi
+  rmdir -- "$SLAB_DIR" || return 1
+  printf 'Removed lab cluster and workspace: %s\n' "$SLAB_CLUSTER"
+  unset SLAB_NODE SLAB_DIR SLAB_DOCKER_ID
 }
-cleanup_service_lab
+
+slab_cleanup
 ```
 
-**Card A: Ten pod addresses after a scale-out.** A Deployment grows from three pods to ten. A teammate pastes ten pod IPs into the client config and says the Service must have grown with them.
+</details>
+
+**Lesson advice.** If the daemon or node check fails, keep the identifiers and inspect the original endpoint. If the cluster is absent and the workspace contains another file, inspect that file before removing it.
+
+### Transfer. Diagnose two Service failures
+
+Practise the comparison and diagnosis outcomes with two cases that build on Tasks 4 and 5. For each case, write your decision before opening the feedback.
+
+**A failure during rollout.** DNS works and the EndpointSlices contain ready addresses. A catalog API rollout keeps the selector and Service port, but the new Pods listen on 9090. Old Pods still listen on 8080. Both pass their own readiness probes. The Service has numeric `targetPort: 8080`. Predict which requests can fail, what you would compare with the slice ports, and how you would keep both versions reachable in the next rollout.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Check the rollout diagnosis</summary>
 
-Failure layer: the client learned pod identity instead of the Service contract. Next action: point the client at the Service name and delete the pod-IP list.
+Requests forwarded to new Pods on port 8080 can fail because the new process listens on 9090. Compare each revision's listener with the endpoint port. **Lesson advice.** In a planned rollout, make both Pod templates declare the same port name and update the Service to use that name before introducing the revision with the new number. Check both versions' slice ports and make a client request during the rollout.
 
 </details>
 
-**Card B: The Service exists and the endpoint list is empty.** `kubectl get svc` shows a ClusterIP. `kubectl get endpoints` shows no addresses. DNS for the Service name still resolves.
+**An external address is pending.** A LoadBalancer Service on a local kind cluster shows `<pending>` under `EXTERNAL-IP`. Its DNS and in-cluster HTTP checks pass. The cluster has no load-balancer integration. Explain the missing address and choose a Service type for a client that runs inside the cluster.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Check the external-address diagnosis</summary>
 
-Failure layer: the selector does not match ready pods, not DNS. Next action: compare Service selector labels with ready pod labels before you change CoreDNS.
+The Service is working on its cluster-internal path. A separate integration provisions an external address. In this cluster there is none to populate the Service's ingress status. **Lesson advice.** Choose ClusterIP for the internal caller. If an external caller becomes a requirement, check which integration and network path the cluster can provide.
 
 </details>
 
-**Card C: The load balancer address never appears.** `kubectl get svc` shows `EXTERNAL-IP` as pending on a laptop kind cluster. The Service type is LoadBalancer.
+### Success criteria
 
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: no controller allocated an external address on this cluster. Next action: use ClusterIP or NodePort for the lab. Do not wait for an address this cluster will not assign.
-
-</details>
-
-**Card D: One label edit empties the backends.** The only matching pod loses `tier: frontend`. Clients still resolve the Service name. Requests fail.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: selector match, not the Service IP. Next action: read endpoints, then restore the label or fix the selector before you recreate the Service.
-
-</details>
-
-**Success criteria**: use this checklist to confirm that you designed a stable Service contract, implemented the selector and port mapping correctly, compared Service types, and diagnosed the most common empty-endpoints failure mode.
-
-- [ ] Design check: the internal `web` Service is created as a stable ClusterIP destination for the `app=web` pods.
-- [ ] Implementation check: `service_lab get endpoints web` shows three distinct pod IP addresses before you break the selector.
-- [ ] Discovery check: the temporary pod resolves the namespace-qualified Service name and `wget` returns the Nginx welcome HTML.
-- [ ] Comparison check: the generated NodePort manifest and live ClusterIP selector are compared without external exposure.
-- [ ] Diagnosis check: changing the selector empties the endpoints list, and restoring the selector repopulates it.
+- [ ] Record the stable DNS name and Service port you would put in a client configuration.
+- [ ] Explain the extra reachability assumptions and selector change in the NodePort preview.
+- [ ] Record the three usable backend addresses and the difference between the Service port and the slice port.
+- [ ] Explain the working DNS answer with zero ready backends, and record both the failed HTTP request and the successful response after recovery.
+- [ ] Confirm the disposable cluster and private workspace were removed.
 
 ## Sources
 
-- **Exercise references (v1.35):** [kubectl version and server access](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_version/), [client-generated NodePort manifest](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service_nodeport/), [namespace-qualified DNS](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/), and [container restarts versus Pod replacement](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/).
-- [Kubernetes Services, Load Balancing, and Networking](https://kubernetes.io/docs/concepts/services-networking/service/)
+- [Kubernetes Services](https://kubernetes.io/docs/concepts/services-networking/service/)
 - [Kubernetes DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
-- [Kubernetes Service API reference](https://kubernetes.io/docs/reference/kubernetes-api/core/service-v1/)
-- [Kubernetes EndpointSlice concept](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
-- [Kubernetes EndpointSlice API reference](https://kubernetes.io/docs/reference/kubernetes-api/discovery/endpoint-slice-v1/)
-- [Kubernetes Connecting Applications with Services](https://kubernetes.io/docs/tutorials/services/connect-applications-service/)
-- [Kubernetes Using Source IP](https://kubernetes.io/docs/tutorials/services/source-ip/)
+- [Kubernetes EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
+- [Kubernetes virtual IPs and Service proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
 - [Kubernetes Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/)
-- [Kubernetes Ports and Protocols](https://kubernetes.io/docs/reference/networking/ports-and-protocols/)
-- [Kubernetes Service Internal Traffic Policy](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/)
+- [Service API types at the exercise tag](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/core/v1/types.go)
+- [EndpointSlice API types at the exercise tag](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go)
+- [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/)
+- [kind release and node image pins](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
 
 ## Next Module
 
-[Module 1.6: ConfigMaps and Secrets](../module-1.6-configmaps-secrets/) - Next you will separate application configuration from container images and learn how Kubernetes injects settings safely into workloads.
+[Module 1.6: ConfigMaps and Secrets](../module-1.6-configmaps-secrets/) shows how workloads receive configuration separately from their images.
