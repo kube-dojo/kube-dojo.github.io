@@ -1,0 +1,156 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.5-services.md",
+  "page_sha256": "50c436ab3fb1cd95bcf48d25deed25869b50bb067f17d8f4f6394c8f67f642f5",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 240,
+      "lang": "bash",
+      "sha256": "bcd0254c0ee5f9d24db270cbcdc98ac00b2f6185fd9e84293638f06bd1387fc3",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "kind v0.33.0",
+        "Client Version: v1.37.",
+        "Server Version: v1.37.",
+        "namespace/service-lab created",
+        "deployment \"coredns\" successfully rolled out"
+      ],
+      "verify": [
+        "[[ -n $SLAB_DOCKER_ID && -s $SLAB_CONFIG && $SLAB_NODE =~ ^[0-9a-f]{64}$ ]]",
+        "[[ $(docker info --format '{{.ID}}') == \"$SLAB_DOCKER_ID\" ]]",
+        "[[ $(docker inspect --type container --format '{{.Id}}' \"$SLAB_CLUSTER-control-plane\") == \"$SLAB_NODE\" ]]",
+        "[[ $(kubectl --kubeconfig \"$SLAB_CONFIG\" config current-context) == \"kind-$SLAB_CLUSTER\" ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Create a workload with a named listener",
+      "line": 304,
+      "lang": "bash",
+      "sha256": "ff39f2abd514a18cba1e2df2c9fcf75ee76b19937505dc86a75f22ec097eb137",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "deployment \"web\" successfully rolled out",
+        "app=web"
+      ],
+      "verify": [
+        "slab get pods -l app=web -o json | jq -e '.items | length == 3 and all(any(.status.conditions[]; .type == \"Ready\" and .status == \"True\"))'"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2. Create the cluster-internal Service and inspect its backend ports",
+      "line": 353,
+      "lang": "bash",
+      "sha256": "eef0fcc34b8f8afff20a0e3e94c681e6bb33c262d6c793d3f9fc9a2516ec7ce6",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "service/web created",
+        "Ready backend addresses: 3",
+        "TYPE",
+        "8080/TCP"
+      ],
+      "verify": [
+        "slab get service web -o json | jq -e --arg ip \"$SLAB_IP\" '   .spec.type == \"ClusterIP\" and .spec.clusterIP == $ip and .spec.ports[0].port == 8080   and .spec.ports[0].protocol == \"TCP\" and .spec.ports[0].targetPort == \"http\" '",
+        "slab get endpointslices -l kubernetes.io/service-name=web -o json | jq -e --argjson pods \"$(slab get pods -l app=web -o json)\" '   [.items[] | select((.ports // []) | any(.port == 80 and .protocol == \"TCP\"))    | .endpoints[]? | select(.conditions.ready == true) | .addresses[]] | sort   | length == 3 and . == ([$pods.items[].status.podIP] | sort) '"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3. Verify name resolution and an HTTP reply",
+      "line": 414,
+      "lang": "bash",
+      "sha256": "1d0b8648944d3fee2d34c0c31a502319d94cbd0b48353c421a5a7036a4f7b8fc",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "pod/client condition met",
+        "Welcome to nginx!",
+        "HTTP check: reachable"
+      ],
+      "verify": [
+        "slab exec client -- nslookup \"$SLAB_DNS\" | grep -Fq -- \"$SLAB_IP\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4. Compare a NodePort without allocating one",
+      "line": 453,
+      "lang": "bash",
+      "sha256": "5bded414c4ee38f19433851c8b0e537bf2645051b17d1c3bfaf949ba65d2b039",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "type: NodePort",
+        "app: web-external",
+        "type: ClusterIP",
+        "targetPort: http"
+      ],
+      "verify": [
+        "[[ -z $(slab get service web-external --ignore-not-found -o name) ]] && slab get service web --no-headers"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 5. Diagnose a selector change and verify recovery",
+      "line": 476,
+      "lang": "bash",
+      "sha256": "712ea5c44e9745d66849a2dbb6df2071067e043f0e49a734723b11a871b43565",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "Ready backend addresses: 0",
+        "app=web",
+        "HTTP check: request failed"
+      ],
+      "verify": [
+        "slab get service web -o json | jq -e --arg ip \"$SLAB_IP\" '   .spec.type == \"ClusterIP\" and .spec.clusterIP == $ip and .spec.ports[0].port == 8080   and .spec.ports[0].protocol == \"TCP\" and .spec.ports[0].targetPort == \"http\" '",
+        "addresses=$(slab_ready_addresses) && [[ -z $addresses ]]",
+        "slab exec client -- nslookup \"$SLAB_DNS\" | grep -Fq -- \"$SLAB_IP\"",
+        "slab get service web -o json | jq -e '.spec.selector.app == \"missing-web\"'"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 5. Diagnose a selector change and verify recovery",
+      "line": 492,
+      "lang": "bash",
+      "sha256": "3db9a5227038523d1fa7ede9e6031c7d9c0d46d2fbe7f2c2aaf084678b1025d2",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Ready backend addresses: 3",
+        "Welcome to nginx!",
+        "HTTP check: reachable"
+      ],
+      "verify": [
+        "slab get service web -o json | jq -e --arg ip \"$SLAB_IP\" '   .spec.type == \"ClusterIP\" and .spec.clusterIP == $ip and .spec.ports[0].port == 8080   and .spec.ports[0].protocol == \"TCP\" and .spec.ports[0].targetPort == \"http\" '",
+        "slab get endpointslices -l kubernetes.io/service-name=web -o json | jq -e --argjson pods \"$(slab get pods -l app=web -o json)\" '   [.items[] | select((.ports // []) | any(.port == 80 and .protocol == \"TCP\"))    | .endpoints[]? | select(.conditions.ready == true) | .addresses[]] | sort   | length == 3 and . == ([$pods.items[].status.podIP] | sort) '",
+        "slab get service web -o json | jq -e '.spec.selector.app == \"web\"'"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Cleanup",
+      "line": 509,
+      "lang": "bash",
+      "sha256": "af988b2f9b12590c78915dcaaba10e2816fb0484e257f2d93e0c3295c85ccb95",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed lab cluster and workspace:"
+      ],
+      "verify": [
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq -- \"$SLAB_CLUSTER\" <<<\"$clusters\"",
+        "[[ ! -e $SLAB_CONFIG && ! -d ${SLAB_CONFIG%/*} ]]"
+      ]
+    }
+  ]
+}
