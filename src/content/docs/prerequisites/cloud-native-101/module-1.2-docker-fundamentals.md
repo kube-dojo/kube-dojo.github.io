@@ -109,13 +109,13 @@ Use `docker port` to see which host port was published for 8000/tcp. In this cas
 | `docker exec` | Can a command in the running container read the expected file? |
 | `docker port` | Which host address and port did Docker publish? |
 
-Your container has exited. Which evidence can you still collect? An exited container can still appear in `docker ps -a`. You can inspect it and read its logs, but `docker exec` needs a running container.
+An exited container can still appear in `docker ps -a`. You can inspect it and read its logs, but `docker exec` needs a running container.
 
 A file written to the container's writable layer disappears when you remove that container. A Docker volume has a separate lifecycle. Mount the same volume into a replacement container to read the files it holds. The mount path is where the volume appears inside the container. A bind mount instead connects a path from the Docker host.
 
 ## Choosing between Docker, Compose, and Kubernetes
 
-Which command shows one container's startup settings? Compose declares the images, commands, and connections for cooperating services in a YAML file. In the default Compose network, one service can call another by service name. The host can reach a service through its published port.
+With `docker inspect`, you can read one container's configuration and state. Compose declares the images, commands, and connections for cooperating services in a YAML file. In the default Compose network, one service can call another by service name. The host can reach a service through its published port.
 
 | What you need to learn | Tool to use |
 | --- | --- |
