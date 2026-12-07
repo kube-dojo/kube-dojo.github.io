@@ -1,0 +1,108 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.4-deployments.md",
+  "page_sha256": "16a41bb8a92840d4cfc30c8a26c24635a5ca5eacd63f1e42f33a5efbd486bf00",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 511,
+      "lang": "bash",
+      "sha256": "e7ea7f12d1560a24da1bf58bcfc86ece0184678a9cbcf0f81691df53a7ebce61",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Step 0: Prepare a known-good Deployment",
+      "line": 522,
+      "lang": "bash",
+      "sha256": "a4c1c3d136b0b1782e9a8a9aab62fb9037da6547f8e79991bb548c230eeccd67",
+      "statements": 7,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Step 1: Scale and observe self-healing",
+      "line": 573,
+      "lang": "bash",
+      "sha256": "1fa5482cd0472ee32dc092f56f1eca60b429902f01b1f4f2fffa921e5fb0c38b",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Step 1: Scale and observe self-healing",
+      "line": 581,
+      "lang": "bash",
+      "sha256": "fe3d1cb0023e76531f91e41d15226f8603409c9ad053775b66b3d7e20a58906e",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Step 1: Scale and observe self-healing",
+      "line": 587,
+      "lang": "bash",
+      "sha256": "9d4c85479c082b9745f8ab95ba6c645cea29f29b7af134a1a7a9b4b02dff1469",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Step 1: Scale and observe self-healing",
+      "line": 593,
+      "lang": "bash",
+      "sha256": "f438b6ad9b5a9eaeb68f579905a2513f9259bad73d5291e8eac36c99609da93c",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Step 2: Introduce the failed revision",
+      "line": 601,
+      "lang": "bash",
+      "sha256": "aa242af86c98cefcd64c7ed438457a9ba2b6dda10ca87c9b5c469ea7c4ac5002",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Step 3: Diagnose before repair",
+      "line": 609,
+      "lang": "bash",
+      "sha256": "db980c68df4b149fef837a112d9c0288982f3d02a45ac4423ab07fdb031c33ce",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Step 3: Diagnose before repair",
+      "line": 615,
+      "lang": "bash",
+      "sha256": "b84a9afda45de4171b1ee5b04a05819ff4783dc6538099949b627036f6b0ace6",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Step 4: Repair and prove recovery",
+      "line": 624,
+      "lang": "bash",
+      "sha256": "87d47a39cd94db2c9ec19f25da57df207ff528a8172ffafa0fcb511d2e077c84",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Cleanup: runnable after an interruption",
+      "line": 636,
+      "lang": "bash",
+      "sha256": "a89ef467811d830f27768941ff810121fa9405b04c7bce922cdbce080da6d951",
+      "statements": 2,
+      "run": "required"
+    }
+  ]
+}
