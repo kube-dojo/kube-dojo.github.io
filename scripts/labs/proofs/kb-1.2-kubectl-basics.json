@@ -1,0 +1,90 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
+  "page_sha256": "386b35f35608ee982ff46394fe8bc8e9a9264d34495eea6051486cb3de83cb1f",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 652,
+      "lang": "bash",
+      "sha256": "d036670b0a8b9175eb957219fc048e70202ee0dfe78525d93e4eb75cf4eb8a27",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Step 1: Create and record a practice namespace",
+      "line": 664,
+      "lang": "bash",
+      "sha256": "681dc6514cc2ae59b8329b4ca8fad9e8649883ec0c90e87f56b613e4b16241fe",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Step 2: Deploy two workloads, one imperatively and one declaratively",
+      "line": 683,
+      "lang": "bash",
+      "sha256": "6c6cb61b17e8f2f2a51cfbcee9e016279e2604903736ddbce313f8c0491bbd78",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Step 3: Break something on purpose, then debug it",
+      "line": 709,
+      "lang": "bash",
+      "sha256": "6019997336737e55d8a19851d4fcdb60664d448e7bdc7532cdaadad2f58fb918",
+      "statements": 6,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Step 4: Practice information extraction",
+      "line": 734,
+      "lang": "bash",
+      "sha256": "63ffd5933010b4d9363d309d64a9920bfad1fcc32735c90b192f699c10d314b7",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Step 5: Exec into a pod and confirm internal state",
+      "line": 753,
+      "lang": "bash",
+      "sha256": "cd842393ca83c1ca5a9c8b78900eb2485f2c17e446e2341bb68efd3dfb82d1bb",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Step 6: Port-forward and verify connectivity on the same host",
+      "line": 771,
+      "lang": "bash",
+      "sha256": "121fc86e0cfc1e8eb9322ec493a928f44d5b2ce8768b2ec1b5c8ec6d9cfcbcf8",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Step 6: Port-forward and verify connectivity on the same host",
+      "line": 782,
+      "lang": "bash",
+      "sha256": "a44a69f915710c8dd133379b1eed7d1eb405ebe85623af0c1691cf97126b666a",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Step 7: Clean up",
+      "line": 801,
+      "lang": "bash",
+      "sha256": "8aa038adad72b890733620460e62a340bb584b119c03a1d8a5ccb71fc61d40c0",
+      "statements": 2,
+      "run": "required"
+    }
+  ]
+}
