@@ -23,22 +23,30 @@ Once large models entered products, the cost story moved from training to servin
 
 </details>
 
-<details>
-<summary><strong>Timeline (May 2022 – 2024)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 63 — Inference Economics
-    May 2022 : FlashAttention reframes attention speed around HBM/SRAM IO, not just FLOPs
-    Jul 2022 : Orca (OSDI) proposes iteration-level scheduling and selective batching for generative Transformer serving
-    Nov 2022 : SmoothQuant shows a post-training W8A8 path for LLM inference
-    Nov 2022 / Feb 2023 : Speculative decoding and speculative sampling papers target the serial decoding loop
-    Mar 2023 : FlexGen demonstrates GPU/CPU/disk offload for throughput-oriented generation on a single T4
-    Sep / Oct 2023 : vLLM / PagedAttention makes KV-cache management a first-class serving primitive
-    2024 : DistServe (OSDI) separates serving phases to improve SLO-compliant capacity
+```timeline
+events:
+  - date: 2022-05
+    label: FlashAttention focuses on memory traffic
+    detail: It speeds attention by reducing transfers between high-bandwidth memory and on-chip memory.
+  - date: 2022-07
+    label: Orca schedules work one iteration at a time
+    detail: The serving system uses selective batching for generative Transformers.
+  - date: 2022-11
+    label: SmoothQuant quantizes models after training
+    detail: The method uses eight-bit weights and activations for language-model inference.
+  - date: 2022-11/2023-02
+    label: Speculative decoding and sampling
+    detail: The papers address the cost of the serial generation loop.
+  - date: 2023-03
+    label: FlexGen spreads inference across storage and memory
+    detail: The system moves data between GPU memory, CPU memory and disk to increase throughput on a single T4.
+  - date: 2023-09/2023-10
+    label: vLLM introduces PagedAttention
+    detail: The system improves how a serving stack manages its key–value cache.
+  - date: 2024
+    label: DistServe separates the serving phases
+    detail: The design aims to serve more work while meeting latency targets.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

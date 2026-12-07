@@ -24,22 +24,30 @@ The calculus behind backpropagation was older than the 1986 neural-network reviv
 
 </details>
 
-<details>
-<summary><strong>Timeline (1969–1989)</strong></summary>
-
-```mermaid
-timeline
-    title The Math That Waited for the Machine, 1969–1989
-    1969 : Minsky and Papert's Perceptrons crystallizes limits of single-layer networks and makes hidden-unit training the central unresolved problem
-    1974 : Paul Werbos submits a Harvard thesis later central to the backpropagation priority debate
-    1976 : Linnainmaa publishes reverse accumulation of rounding-error derivatives in BIT Numerical Mathematics
-    1985 : Rumelhart, Hinton, and Williams circulate Learning internal representations by error propagation through the UCSD/PDP research context
-    1986 : PDP chapter on internal representations by error propagation published with generalized delta rule and symmetry/encoder demonstrations
-    1986 : Nature publishes Learning representations by back-propagating errors, putting the result before a broad scientific audience
-    1989 : Francis Crick publishes a contemporary Nature critique cautioning against over-reading artificial neural networks as brain models
+```timeline
+events:
+  - date: 1969
+    label: Minsky and Papert publish Perceptrons
+    detail: The book sets out limits of single-layer networks and leaves training hidden units unresolved.
+  - date: 1974
+    label: Werbos submits his Harvard thesis
+    detail: It later becomes central to debates over priority for backpropagation.
+  - date: 1976
+    label: Linnainmaa publishes on reverse accumulation
+    detail: His paper in BIT Numerical Mathematics treats derivatives of rounding error.
+  - date: 1985
+    label: A report on learning internal representations
+    detail: Rumelhart, Hinton and Williams circulate their work on error propagation.
+  - date: 1986
+    label: The PDP chapter explains error propagation
+    detail: It presents the generalized delta rule and demonstrations.
+  - date: 1986
+    label: The backpropagation paper appears in Nature
+    detail: It introduces the result to a broad scientific audience.
+  - date: 1989
+    label: Crick cautions against reading too much into networks
+    detail: His Nature critique discusses their limits as models of the brain.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

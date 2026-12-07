@@ -23,22 +23,32 @@ In 1998, Stanford PhD candidates Sergey Brin and Lawrence Page reframed web sear
 
 </details>
 
-<details>
-<summary><strong>Timeline (1994–2003)</strong></summary>
-
-```mermaid
-timeline
-    title From the Web Worm to the Warehouse Cluster
-    1994 : World Wide Web Worm indexes 110,000 pages : averaging ~1,500 queries/day
-    1995 : Brin receives MS from Stanford : Page receives BSE from University of Michigan
-    1997 : AltaVista claims ~20 million queries/day : Anatomy paper notes "only one of the top four search engines finds itself"
-    1998 : PageRank paper dated January 29 on cover : Anatomy paper presented at WWW7, Brisbane, April : Google prototype indexes 24 million pages on Solaris/Linux at google.stanford.edu
-    1999 : PageRank formally published as Stanford InfoLab Tech Report 1999-66
-    2002 : RackSaver.com rack of 88 dual-CPU Xeon servers priced around 278,000 dollars vs. 758,000 dollars for comparable single high-end server
-    2003 : Barroso, Dean, Hölzle publish Web Search for a Planet in IEEE Micro vol. 23 no. 2 : GFS paper corroborates design-for-failure thesis at SOSP
+```timeline
+events:
+  - date: 1994
+    label: The World Wide Web Worm
+    detail: It indexes 110,000 pages and averages roughly 1,500 queries per day.
+  - date: 1995
+    label: Brin and Page receive their degrees
+    detail: Brin earns a master's at Stanford and Page an engineering degree at the University of Michigan.
+  - date: 1997
+    label: AltaVista reports its query volume
+    detail: It claims roughly 20 million queries per day.
+  - date: 1998-01-29
+    label: Date on the PageRank paper
+  - date: 1998-04
+    label: Google's architecture presented in Brisbane
+    detail: The “Anatomy” paper describes a prototype with an index of 24 million pages.
+  - date: 1999
+    label: PageRank is published as a technical report
+    detail: The Stanford InfoLab report is numbered 1999-66.
+  - date: 2002
+    label: A rack of commodity machines
+    detail: RackSaver prices an 88-server rack at around $278,000 against $758,000 for a comparable high-end machine.
+  - date: 2003
+    label: Web Search for a Planet
+    detail: Barroso, Dean and Hölzle describe Google's approach to building search infrastructure.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

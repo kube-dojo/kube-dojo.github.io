@@ -23,25 +23,38 @@ In May 1997, Feng-hsiung Hsu's chess-specific hardware lineage culminated in Dee
 
 </details>
 
-<details>
-<summary><strong>Timeline (1985–1997)</strong></summary>
-
-```mermaid
-timeline
-    title Deep Blue: From ChipTest to the 1997 Rematch
-    1985 : Feng-hsiung Hsu begins VLSI chess-move-generator doctoral work at CMU
-    1986-1987 : ChipTest — wins 1987 North American Computer Chess Championship
-    1988 : Deep Thought team wins second Fredkin Intermediate Prize (2650+ rating over 25 games)
-    1989 : Hsu and Campbell join IBM Research; project renamed Deep Blue
-    1992-1995 : Deep Thought II prototype — 24 chess engines; bridge to the final system
-    February 1996 : First Kasparov-Deep Blue match, Philadelphia — Game 1 first computer win in regulation; Kasparov wins match 4-2
-    1996-1997 : New chess chip designed; Joel Benjamin hired as grandmaster consultant
-    April 1997 : 1997 system operational (Apr 1); code frozen (Apr 15); trucked to Manhattan (Apr 26-28)
-    May 3-11 1997 : Rematch at Equitable Center, NYC — Kasparov wins Game 1; Deep Blue wins Games 2 and 6; Games 3-5 drawn
-    September 1997 : IBM retires Deep Blue from chess competition
+```timeline
+events:
+  - date: 1985
+    label: Hsu starts on a chess move generator
+    detail: He begins the chip design in his doctoral work at Carnegie Mellon.
+  - date: 1986/1987
+    label: ChipTest wins a computer chess championship
+    detail: It wins the 1987 North American Computer Chess Championship.
+  - date: 1988
+    label: Deep Thought wins a Fredkin prize
+    detail: The team wins the second Intermediate Prize with a rating above 2650 over 25 games.
+  - date: 1989
+    label: The project moves to IBM
+    detail: Hsu and Campbell join IBM Research and the project takes the name Deep Blue.
+  - date: 1992/1995
+    label: The Deep Thought II prototype
+    detail: It uses 24 chess engines.
+  - date: 1996/1997
+    label: IBM redesigns the chess chip
+    detail: The team prepares new hardware for the rematch.
+  - date: 1996-02
+    label: Kasparov wins the first Deep Blue match
+    detail: Deep Blue wins the first game, but Kasparov takes the Philadelphia match 4–2.
+  - date: 1997-04-01
+    label: The 1997 Deep Blue system is operational
+    detail: The team freezes the code on 15 April.
+  - date: 1997-05-03/1997-05-11
+    label: Deep Blue wins the rematch
+    detail: Kasparov wins the first game, Deep Blue wins games two and six, and three games are drawn.
+  - date: 1997-09
+    label: IBM retires Deep Blue from competition
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

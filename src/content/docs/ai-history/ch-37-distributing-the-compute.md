@@ -23,24 +23,48 @@ Between 2003 and 2004, Google engineers published two papers — the Google File
 
 </details>
 
-<details>
-<summary><strong>Timeline (1997–2009)</strong></summary>
-
-```mermaid
-timeline
-    title From Lucene to Hadoop — Web Search Builds the AI Substrate
-    1997 : Doug Cutting begins writing Lucene, a personal text-search library
-    2001 : Lucene moves to the Apache Software Foundation : Cutting and Cafarella begin Apache Nutch
-    2003 : October — GFS paper published at SOSP (Bolton Landing, NY) : February — Google's first internal MapReduce library written
-    2004 : August — Google runs 29,423 MapReduce jobs reading 3,288 TB : December — MapReduce paper published at OSDI (San Francisco) : Cutting and Cafarella reimplement GFS in Java as NDFS
-    2005 : MapReduce integrated into Nutch on top of NDFS
-    2006 : 28 January — Apache JIRA INFRA-700 splits Hadoop from Nutch : Cutting joins Yahoo; Hadoop becomes critical infrastructure within six months
-    2007 : Hadoop 0.10.1 released (11 January)
-    2008 : Cloudera founded by ex-Google and ex-Yahoo engineers
-    2009 : Hadoop determines what 300 million people/month see on Yahoo's homepage
+```timeline
+events:
+  - date: 1997
+    label: Cutting starts Lucene
+    detail: It begins as a personal text-search library.
+  - date: 2001
+    label: Lucene moves to Apache
+    detail: The library joins the Apache Software Foundation.
+  - date: 2001
+    label: Cutting and Cafarella start Nutch
+  - date: 2003-02
+    label: Google writes its first MapReduce library
+    detail: Google starts using the library internally.
+  - date: 2003-10
+    label: The Google File System paper
+    detail: The paper appears at the Symposium on Operating Systems Principles in Bolton Landing, New York.
+  - date: 2004
+    label: Cutting and Cafarella write NDFS
+    detail: The Java implementation adapts the design of the Google File System.
+  - date: 2004-08
+    label: Google measures MapReduce at scale
+    detail: Across 29,423 jobs, the system reads 3,288 terabytes.
+  - date: 2004-12
+    label: Google publishes the MapReduce paper
+    detail: The paper appears at OSDI in San Francisco.
+  - date: 2005
+    label: Nutch uses MapReduce over NDFS
+  - date: 2006
+    label: Cutting joins Yahoo
+    detail: Hadoop becomes critical Yahoo infrastructure within six months.
+  - date: 2006-01-28
+    label: Hadoop splits from Nutch
+    detail: Apache records the split in issue INFRA-700.
+  - date: 2007-01-11
+    label: Hadoop 0.10.1 is released
+  - date: 2008
+    label: Cloudera is founded
+    detail: Its founders include former Google and Yahoo engineers.
+  - date: 2009
+    label: Hadoop helps drive Yahoo's home page
+    detail: Its results shape what 300 million visitors see each month.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

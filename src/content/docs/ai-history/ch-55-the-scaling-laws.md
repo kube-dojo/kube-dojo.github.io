@@ -23,19 +23,20 @@ In January 2020, Kaplan, McCandlish, and OpenAI colleagues published "Scaling La
 
 </details>
 
-<details>
-<summary><strong>Timeline (2019–2022)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 55 — The Scaling Laws
-    2019 : Sutton publishes "The Bitter Lesson"
-    Jan 2020 : Kaplan et al. publish "Scaling Laws for Neural Language Models" (arXiv:2001.08361) — power-law fits across 7+ orders of magnitude
-    May 2020 : GPT-3 paper (Ch53) cites scaling-law frame as part of the rationale for testing 175B parameters
-    Mar 2022 : Hoffmann et al. publish "Training Compute-Optimal Large Language Models" — Chinchilla revises compute-optimal allocation
+```timeline
+events:
+  - date: 2019
+    label: Sutton publishes “The Bitter Lesson”
+  - date: 2020-01
+    label: Scaling laws for language models
+    detail: Kaplan and colleagues report power-law fits spanning more than seven orders of magnitude.
+  - date: 2020-05
+    label: GPT-3 tests a much larger model
+    detail: The paper cites scaling laws as part of the rationale for testing 175 billion parameters.
+  - date: 2022-03
+    label: Chinchilla revises the training allocation
+    detail: Hoffmann and colleagues argue that training compute is better spent by scaling both parameters and tokens.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

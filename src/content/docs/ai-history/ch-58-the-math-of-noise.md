@@ -23,21 +23,26 @@ Image generation crossed a different threshold than text. In 2015, Sohl-Dickstei
 
 </details>
 
-<details>
-<summary><strong>Timeline (2015–August 2022)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 58 — The Math of Noise
-    2015 : Sohl-Dickstein et al. publish "Deep Unsupervised Learning using Nonequilibrium Thermodynamics" — generation as forward diffusion + learned reverse
-    2020 : Ho, Jain, Abbeel publish DDPM — diffusion becomes a practical high-quality image model
-    2021 : Dhariwal and Nichol publish "Diffusion Models Beat GANs on Image Synthesis" — classifier guidance + improved architecture
-    2021/22 : Rombach et al. publish latent diffusion
-    Aug 10 2022 : Stability AI announces researcher release of Stable Diffusion
-    Aug 22 2022 : Stability AI publicly releases Stable Diffusion v1.4 — weights + code + model card + safety classifier under OpenRAIL-M license
+```timeline
+events:
+  - date: 2015
+    label: Generation by reversing diffusion
+    detail: Sohl-Dickstein and colleagues propose adding noise and learning to reverse the process.
+  - date: 2020
+    label: Denoising diffusion probabilistic models
+    detail: Ho, Jain and Abbeel show how diffusion can generate high-quality images.
+  - date: 2021
+    label: Diffusion models beat GANs on image benchmarks
+    detail: Dhariwal and Nichol use classifier guidance and architectural improvements.
+  - date: 2021/2022
+    label: Latent diffusion
+    detail: Rombach and colleagues move diffusion into a smaller latent representation.
+  - date: 2022-08-10
+    label: Stable Diffusion is announced for researchers
+  - date: 2022-08-22
+    label: Stable Diffusion v1.4 is released publicly
+    detail: The release includes model weights, code and documentation under OpenRAIL-M.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

@@ -23,27 +23,39 @@ In 1854, the self-taught Lincoln mathematician George Boole published *An Invest
 
 </details>
 
-<details>
-<summary><strong>Timeline (1815–1864)</strong></summary>
-
-```mermaid
-timeline
-    title Boole's Life and the Road to Laws of Thought
-    1815 : Born November 2 in Lincoln, England
-    1830 : Ode to the Spring appears in the Lincoln Herald bibliography
-    1834 : Opens his own school in Lincoln at age 19
-    1844 : Memoir on a general method in analysis : Royal Society records Royal Medal
-    1845 : Queen's Colleges legislation and Cork charter
-    1847 : The Mathematical Analysis of Logic published
-    1849 : Queen's College Cork opens; Boole appointed
-    1853 : Preface dated Nov 30 at 5 Grenville-place, Cork
-    1854 : An Investigation of the Laws of Thought published (Walton & Maberly, London)
-    1855 : Marries Mary Everest
-    1857 : Elected Fellow of the Royal Society
-    1864 : Late November — walks through heavy rain, lectures in wet clothes : December 8 — dies of pneumonia at Ballintemple, Co. Cork, age 49
+```timeline
+events:
+  - date: 1815-11-02
+    label: George Boole is born in Lincoln
+  - date: 1834
+    label: Boole opens a school
+    detail: He opens his own school in Lincoln to support his parents.
+    when: Mid-1830s
+  - date: 1844
+    label: Royal Medal for Boole
+    detail: The Royal Society records the award for his memoir on a general method in analysis.
+  - date: 1845
+    label: Queen's Colleges Act
+    detail: The act provides for the college that opens in Cork in 1849.
+  - date: 1847
+    label: The Mathematical Analysis of Logic
+  - date: 1849
+    label: Boole is appointed at Cork
+    detail: Queen's College Cork opens that year.
+  - date: 1853-11-30
+    label: Boole dates his preface
+    detail: He gives his address as 5 Grenville-place, Cork.
+  - date: 1854
+    label: The Laws of Thought
+    detail: Walton & Maberly publishes the book in London.
+  - date: 1855
+    label: Boole marries Mary Everest
+  - date: 1857
+    label: Boole elected to the Royal Society
+  - date: 1864-12-08
+    label: Boole dies in Ballintemple
+    detail: He dies of pneumonia at the age of forty-nine.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

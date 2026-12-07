@@ -23,20 +23,24 @@ Benchmarks began as scientific instruments and became market signals. In 2020 MM
 
 </details>
 
-<details>
-<summary><strong>Timeline (2020–October 2023)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 66 — Benchmark Wars
-    2020 : MMLU introduced as a broad academic/professional knowledge benchmark
-    2022 : BIG-bench and HELM broaden benchmark culture beyond single-task accuracy
-    March 2023 : GPT-4 Technical Report turns professional exams, MMLU, HumanEval, contamination checks, and OpenAI Evals into release evidence
-    June 2023 : MT-Bench and Chatbot Arena formalize LLM-as-judge and pairwise-preference public arenas (Zheng et al.)
-    October 2023 : SWE-bench introduces real GitHub issue/PR benchmark — Claude 2 solves 1.96% in initial setup (Jimenez et al.)
+```timeline
+events:
+  - date: 2020
+    label: MMLU tests knowledge across subjects
+    detail: The benchmark spans academic and professional topics.
+  - date: 2022
+    label: Benchmark suites broaden evaluation
+    detail: BIG-bench and HELM take evaluation beyond accuracy on a single task.
+  - date: 2023-03
+    label: The GPT-4 report uses exams and benchmarks
+    detail: It pairs measures such as MMLU and HumanEval with contamination checks.
+  - date: 2023-06
+    label: MT-Bench and Chatbot Arena
+    detail: The benchmarks formalize model-based judging and public pairwise preference comparisons.
+  - date: 2023-10
+    label: SWE-bench tests GitHub issue resolution
+    detail: Claude 2 solves 1.96% of the problems in the initial setup.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

@@ -23,31 +23,58 @@ In August 1937, Claude Shannon signed his MIT thesis on switching circuits: eigh
 
 </details>
 
-<details>
-<summary><strong>Timeline (1931–1953)</strong></summary>
-
-```mermaid
-timeline
-    title From the Differential Analyzer to a Deductive Discipline
-    1931 : Bush's Differential Analyzer completed at MIT
-    1934 : Nov — Nakashima's Nichiden Geppo serial begins (NEC, Tokyo)
-    1935 : Early — Nakashima delivers a three-hour invited talk on switching theory at the Telegraph and Telephone Society of Japan
-    1936 : March — Rockefeller Foundation grants MIT $85,000 over three years for the relay-controlled analyzer
-         : May — English summary of Nakashima's switching-algebra papers in Nippon Electrical Communication Engineering
-         : Shannon arrives at MIT as research assistant in EE
-    1937 : August 10 — Shannon signs his master's thesis at MIT
-         : August — Nakashima publishes Algebraic expressions relative to simple partial paths
-    1938 : March 1 — Shannon submits the manuscript to AIEE
-         : June 20-24 — Shannon presents at the AIEE summer convention, Washington, D.C.
-         : August — Nakashima recognises his switching algebra equals Boole's
-         : December — Shannon's paper published in Trans. AIEE 57 pp. 713-723
-    1939 : Piesch publishes Begriff der allgemeinen Schaltungstechnik (Berlin)
-    1940 : Nakashima and Hanzawa explicitly cite Boole and Schröder for the first time
-    1949 : Shannon's BSTJ synthesis paper cites Nakashima's work
-    1953 : Alonzo Church reviews Nakashima and Hanzawa in the Journal of Symbolic Logic
+```timeline
+events:
+  - date: 1931
+    label: MIT completes the Differential Analyzer
+    detail: Vannevar Bush leads the work at MIT.
+  - date: 1934-11
+    label: Nakashima begins his switching series
+    detail: The articles appear in Nichiden Geppo.
+  - date: 1935
+    label: Nakashima lectures on switching theory
+    detail: He delivers a three-hour invited talk to the Telegraph and Telephone Society of Japan.
+    when: Early 1935
+  - date: 1936
+    label: Shannon joins MIT
+    detail: He arrives as a research assistant in electrical engineering.
+  - date: 1936-03
+    label: Rockefeller grant for MIT's analyzer
+    detail: The foundation grants $85,000 over three years for the relay-controlled machine.
+  - date: 1936-05
+    label: Nakashima's work appears in English
+    detail: Nippon Electrical Communication Engineering publishes a summary of his switching-algebra papers.
+  - date: 1937-08
+    label: Nakashima publishes on partial paths
+    detail: The paper gives algebraic expressions for simple partial paths.
+  - date: 1937-08-10
+    label: Shannon signs his master's thesis
+    detail: He signs it at MIT.
+  - date: 1938-03-01
+    label: Shannon submits his switching paper
+    detail: He sends the manuscript to the American Institute of Electrical Engineers.
+  - date: 1938-06-20/1938-06-24
+    label: Shannon presents at the summer convention
+    detail: The American Institute of Electrical Engineers meets in Washington, DC.
+  - date: 1938-08
+    label: Nakashima recognises the link to Boole
+    detail: He recognises that his switching algebra is equivalent to Boole's.
+  - date: 1938-12
+    label: Shannon's switching paper appears
+    detail: The institute publishes it in volume 57 of its Transactions.
+  - date: 1939
+    label: Piesch publishes on circuit theory
+    detail: Begriff der allgemeinen Schaltungstechnik appears in Berlin.
+  - date: 1940
+    label: Nakashima and Hanzawa cite Boole
+    detail: They explicitly cite both Boole and Schröder for the first time.
+  - date: 1949
+    label: Shannon cites Nakashima
+    detail: The citation appears in his synthesis paper in the Bell System Technical Journal.
+  - date: 1953
+    label: Church reviews Nakashima and Hanzawa
+    detail: The review appears in the Journal of Symbolic Logic.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

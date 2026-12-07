@@ -23,23 +23,32 @@ Before 2006, harnessing GPU arithmetic for non-graphics work required disguising
 
 </details>
 
-<details>
-<summary><strong>Timeline (1999–2008)</strong></summary>
-
-```mermaid
-timeline
-    title CUDA — Key Events
-    1999 : NVIDIA introduces GeForce; GPU branding established
-    2003 : Buck and Hanrahan publish Stanford tech report arguing that a correct abstraction over graphics hardware is necessary; Brook named as implementation
-    2004 : Buck et al. publish "Brook for GPUs" at SIGGRAPH
-    2004/2005 : Buck moves from Stanford to NVIDIA; CUDA project begins (date conflict in sources)
-    2006 : Summer 2002–2006 G80 hardware design arc culminates; GeForce 8800 GTX launches with 128 unified stream processors
-    2006 : CUDA announced during GeForce 8800 launch week (trade coverage: November 8, 13, 16)
-    2007 : CUDA released to developers; CUDA Programming Guide 1.1 cited in later technical writing
-    2008 : Nickolls, Buck, Garland, Skadron publish "Scalable Parallel Programming with CUDA" in ACM Queue
+```timeline
+events:
+  - date: 1999
+    label: NVIDIA introduces GeForce
+    detail: The launch establishes NVIDIA's GPU branding.
+  - date: 2003
+    label: Buck and Hanrahan propose an abstraction for GPUs
+    detail: Their Stanford report uses Brook to show what a programming model over graphics hardware could look like.
+  - date: 2004
+    label: “Brook for GPUs” at SIGGRAPH
+    detail: Buck and colleagues publish their stream programming work.
+  - date: 2004/2005
+    label: Buck moves to NVIDIA and CUDA begins
+    detail: The accounts differ on which of these years the move took place.
+  - date: 2006
+    label: NVIDIA launches the GeForce 8800 GTX
+    detail: The G80 chip has 128 unified stream processors.
+  - date: 2006-11
+    label: NVIDIA announces CUDA
+    detail: The announcement comes in the same week as the GeForce 8800 launch.
+  - date: 2007
+    label: CUDA reaches developers
+  - date: 2008
+    label: “Scalable Parallel Programming with CUDA”
+    detail: The CUDA team explains the programming model in ACM Queue.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

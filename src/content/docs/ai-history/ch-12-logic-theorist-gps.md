@@ -22,21 +22,31 @@ Allen Newell, Herbert Simon, and J. C. Shaw built two different symbol machines.
 
 </details>
 
-<details>
-<summary><strong>Timeline (1954–1961)</strong></summary>
-
-```mermaid
-timeline
-    title From Logic Theorist to GPS, 1954–1961
-    November 1954 : Oliver Selfridge's RAND talk; Newell's turn toward symbolic processing (per Newell's 1991 oral history)
-    Late 1955 – early 1956 : Newell and Simon hand-simulate Logic Theorist before computer realization
-    June – September 1956 : RAND P-868 dated 15 June; "The Logic Theory Machine" presented at the IRE Information Theory Symposium 10 September, then published in IRE Transactions on Information Theory IT-2(3)
-    February 1957 : "Empirical Explorations of the Logic Theory Machine" and "Programming the Logic Theory Machine" at the Western Joint Computer Conference
-    1959 : RAND P-1584 "Report on a General Problem-Solving Program"; presented at the International Conference on Information Processing, Paris (June)
-    1961 : "GPS, A Program that Simulates Human Thought" in Lernende Automaten — the simulation framing of GPS
+```timeline
+events:
+  - date: 1954-11
+    label: Oliver Selfridge speaks at RAND
+    detail: Newell later recalls the talk as a turning point in his interest in symbolic processing.
+  - date: 1955/1956
+    label: Newell and Simon try Logic Theorist by hand
+    detail: They simulate the program before running it on a computer.
+    when: Late 1955 to early 1956
+  - date: 1956-06-15
+    label: RAND dates the Logic Theorist report
+    detail: It records the work as RAND paper P-868.
+  - date: 1956-09-10
+    label: Logic Theorist at the IRE symposium
+    detail: The paper then appears in the IRE Transactions on Information Theory.
+  - date: 1957-02
+    label: Two more Logic Theorist papers
+    detail: The Western Joint Computer Conference hears papers on experiments and implementation.
+  - date: 1959-06
+    label: GPS presented in Paris
+    detail: The RAND report describes the General Problem-Solving Program.
+  - date: 1961
+    label: GPS as a model of human thought
+    detail: The paper in Lernende Automaten casts GPS as a simulation of human thinking.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

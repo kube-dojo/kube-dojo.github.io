@@ -210,38 +210,49 @@ class CdpClient {
   }
 }
 
-async function evaluate(cdp, sessionId, expression) {
+async function evaluate(cdp, sessionId, expression, context = 'Page') {
   const res = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
   if (res.exceptionDetails) {
-    throw new Error(`Page evaluation failed: ${res.exceptionDetails.exception?.description ?? res.exceptionDetails.text}`);
+    throw new Error(`${context} evaluation failed: ${res.exceptionDetails.exception?.description ?? res.exceptionDetails.text}`);
   }
   return res.result?.value;
 }
 
-// Resolves once every diagram host on the page has finished rendering (bounded).
-const SETTLE = `new Promise((resolve, reject) => {
-  const settled = () => [...document.querySelectorAll('.kd-mermaid-host')]
+// Wait for the diagram hosts and current finite animations before measuring.
+const settle = (themeFrames = 0) => `new Promise((resolve, reject) => {
+  const diagramsSettled = () => [...document.querySelectorAll('.kd-mermaid-host')]
     .every((host) => host.dataset.mermaidState === 'ready' || host.dataset.mermaidState === 'error');
-  const finish = () => {
-    if (!settled()) return false;
-    observer.disconnect();
+  const hasActiveAnimation = () => document.getAnimations().some((animation) =>
+    (animation.pending || (animation.playState !== 'finished' && animation.playState !== 'idle'))
+    && animation.effect?.getTiming().iterations !== Infinity);
+
+  let frame;
+  let framesRemaining = ${themeFrames};
+  const timer = setTimeout(() => {
+    cancelAnimationFrame(frame);
+    if (framesRemaining > 0) reject(new Error('theme frames did not finish'));
+    else reject(new Error(diagramsSettled() ? 'animations did not finish' : 'diagrams did not finish rendering'));
+  }, 20000);
+
+  // A transition can report finished while its captured completion promise stalls.
+  const checkFrame = () => {
+    if (framesRemaining > 0 || !diagramsSettled() || hasActiveAnimation()) {
+      frame = requestAnimationFrame(() => {
+        framesRemaining = Math.max(0, framesRemaining - 1);
+        checkFrame();
+      });
+      return;
+    }
     clearTimeout(timer);
-    const animations = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
-    // A cancelled transition rejects its finished promise; it has still stopped.
-    Promise.allSettled(animations.map((a) => a.finished)).then(() => resolve(true));
-    return true;
+    resolve(true);
   };
-  const observer = new MutationObserver(finish);
-  const timer = setTimeout(() => { observer.disconnect(); reject(new Error('diagrams did not finish rendering')); }, 20000);
-  observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-mermaid-state'] });
-  finish();
+  checkFrame();
 })`;
 
 // Switch the Starlight theme, let the renderer observe it, then wait for the re-render.
-const setTheme = (theme) => `(async () => {
+const setTheme = (theme) => `(() => {
   document.documentElement.dataset.theme = ${JSON.stringify(theme)};
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  return ${SETTLE};
+  return ${settle(2)};
 })()`;
 
 // Colour, contrast and text-measurement helpers shared by both page measurements.
@@ -432,7 +443,7 @@ async function loadPage(cdp, sessionId, baseUrl, route) {
   const loaded = cdp.once('Page.loadEventFired', sessionId, 30000, `${route} load`);
   await cdp.send('Page.navigate', { url: `${baseUrl}${route}` }, sessionId);
   await loaded;
-  await evaluate(cdp, sessionId, SETTLE);
+  await evaluate(cdp, sessionId, settle(), `${route} initial render`);
 }
 
 async function checkPage(cdp, sessionId, baseUrl, page) {
@@ -448,9 +459,9 @@ async function checkPage(cdp, sessionId, baseUrl, page) {
   for (const viewport of VIEWPORTS) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1 }, sessionId);
     for (const theme of THEMES) {
-      await evaluate(cdp, sessionId, setTheme(theme));
-      const report = await evaluate(cdp, sessionId, MEASURE);
       const where = `${page.route} at ${viewport.width}px ${theme}`;
+      await evaluate(cdp, sessionId, setTheme(theme), where);
+      const report = await evaluate(cdp, sessionId, MEASURE);
       if (report.length !== page.timelines) {
         failures.push(`${where}: found ${report.length} timeline hosts, expected ${page.timelines}`);
       }

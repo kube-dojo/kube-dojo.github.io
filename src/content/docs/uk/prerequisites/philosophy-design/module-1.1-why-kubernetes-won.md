@@ -204,25 +204,41 @@ Custom Resource Definitions є найяскравішим прикладом. CR
 
 Війни оркестраторів відбулися швидко, оскільки впровадження контейнерів стиснуло роки інфраструктурних дебатів у кілька насичених циклів релізів. Docker з'явився як зручний для розробників рівень пакування, Swarm намагався поширити цю зручність на кластеризацію, Mesos приніс перевірені ідеї управління ресурсами з великих дата-центрів, Nomad запропонував легкий планувальник для змішаних робочих навантажень, а Kubernetes поєднав абстракції, орієнтовані на контейнери, з нейтральним управлінням та розширюваністю. До кінця десятиліття питання в багатьох компаніях змінилося з «який оркестратор нам обрати?» на «як нам відповідально експлуатувати Kubernetes?».
 
-```mermaid
-timeline
-    title The Orchestration Wars Timeline
-    2013 : Docker launches, containers go mainstream
-    2014 : Google announces Kubernetes (June)
-         : Docker Swarm announced
-         : Mesos/Marathon gaining traction
-    2015 : Kubernetes 1.0 released (July)
-         : CNCF formed, Kubernetes donated
-    2016 : Pokemon Go runs on Kubernetes (massive validation)
-    2017 : Docker Inc. adds Kubernetes support (confirming market demand)
-         : AWS announces EKS (preview, re:Invent)
-         : Kubernetes becomes de facto standard
-    2018 : Kubernetes first CNCF project to graduate (March)
-         : EKS and AKS become generally available (June)
-    2019 : Docker Swarm momentum slows as Mirantis acquires Docker Enterprise
-         : Twitter begins deprecating Mesos
-    2020+ : Focus shifts from "should we use K8s?" to "how do we use K8s better?"
-    2025 : Apache Mesos formally retired
+```timeline
+events:
+  - date: 2013
+    label: Docker представляють публічно
+    detail: Docker спрощує пакування й запуск контейнерів.
+  - date: 2014
+    label: Початок проєкту Docker Swarm
+  - date: 2014-06
+    label: Google оголошує про Kubernetes
+  - date: 2014-09
+    label: Mesos 0.20 додає підтримку Docker
+  - date: 2015-07
+    label: Виходить Kubernetes 1.0
+    detail: Проєкт переходить під опіку новоствореної Cloud Native Computing Foundation.
+  - date: 2016
+    label: У Docker Engine 1.12 з’являється режим Swarm
+  - date: 2016
+    label: Pokémon GO запускають на Kubernetes
+    detail: Гра працює на Google Kubernetes Engine.
+  - date: 2017
+    label: Docker оголошує про підтримку Kubernetes
+  - date: 2017
+    label: AWS представляє EKS
+    detail: Попередню версію керованого сервісу Kubernetes оголошують на re:Invent.
+  - date: 2018-03
+    label: CNCF визнає Kubernetes зрілим проєктом
+    detail: Kubernetes першим серед проєктів фонду дістає цей статус.
+  - date: 2018-06
+    label: EKS стає загальнодоступним
+  - date: 2018-06
+    label: AKS стає загальнодоступним
+  - date: 2019
+    label: Mirantis купує Docker Enterprise
+  - date: 2025
+    label: Apache Mesos офіційно припиняють розвивати
 ```
 
 Хронології можуть робити перемогу неминучою на вигляд, але інженери, які переживали ті роки, не мали такої розкоші. Docker мав прихильність розробників, Mesos мав авторитет у масштабуванні, Nomad мав операційну елегантність, а Kubernetes мав круту криву навчання. Вирішальним фактором стала не одна окрема функція; це було те, як кілька сил об'єдналися. Декларативні контролери зробили операції більш стійкими, досвід Google зробив дизайн надійним, управління CNCF заспокоїло постачальників, підтримка хмарних провайдерів зробила впровадження практичним, а розширюваність зробила екосистему такою, що самопідсилюється.

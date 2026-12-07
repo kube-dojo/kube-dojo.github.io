@@ -669,13 +669,26 @@ The hard decision is how much to over-provision. Buying too early ties cash to i
 
 ### Staggered Refresh Strategy
 
-```mermaid
-timeline
-    title Staggered Refresh (33 nodes/year rolling)
-    Year 1 : Buy 33 new nodes (Gen N+3) : Decommission 33 oldest
-    Year 2 : Buy 33 new nodes (Gen N+4) : Decommission 33 oldest
-    Year 3 : Buy 34 new nodes (Gen N+5) : Decommission 34 oldest
-    Year 4 : Buy 33 new nodes (Gen N+6) : Decommission 33 oldest
+```timeline
+axis: number
+title: Staggered node replacement
+events:
+  - at: 1
+    label: Replace 33 nodes
+    detail: Buy 33 generation N+3 nodes and retire the 33 oldest nodes.
+    when: Year 1
+  - at: 2
+    label: Replace 33 nodes
+    detail: Buy 33 generation N+4 nodes and retire the 33 oldest nodes.
+    when: Year 2
+  - at: 3
+    label: Replace 34 nodes
+    detail: Buy 34 generation N+5 nodes and retire the 34 oldest nodes.
+    when: Year 3
+  - at: 4
+    label: Replace 33 nodes
+    detail: Buy 33 generation N+6 nodes and retire the 33 oldest nodes.
+    when: Year 4
 ```
 
 **Benefits:**

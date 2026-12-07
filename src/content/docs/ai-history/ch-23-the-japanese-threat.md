@@ -24,26 +24,43 @@ In 1982, Japan's MITI launched the Fifth Generation Computer Systems project and
 
 </details>
 
-<details>
-<summary><strong>Timeline (1979–1995)</strong></summary>
-
-```mermaid
-timeline
-    title Japan's Fifth Generation Computer Systems Project, 1979–1995
-    1979 : Fifth Generation Computer Research Committee and subcommittee established : Preliminary study stage begins
-    October 1981 : FGCS'81 conference announces committee results to international researchers
-    1982 : MITI launches the FGCS national project : ICOT created as the core research institute
-    1982–1984 : Initial stage — R&D on basic fifth-generation technologies using existing machines
-    1984 : FGCS'84 conference — Fuchi restates original philosophy; Kinoshita frames software-crisis rationale
-    1985–1988 : Intermediate stage — small and medium subsystems and a workstation environment
-    1988 : Parallel inference work demonstrated at FGCS'88
-    1989–1992 : Final stage — prototype system work and evaluation; stage extended to four years
-    1992 : FGCS'92 marks project end; free disclosure of ICOT software announced : Evaluation workshop collects international assessments
-    April 1993 : Two-year FGCS Follow-on Project begins : KLIC ports KL1 to Unix-based sequential and parallel machines
-    1994–1995 : ICOT Free Software distributed; ICOT closes March 1995
+```timeline
+events:
+  - date: 1979
+    label: Japan sets up an FGCS research committee
+    detail: The committee and a subcommittee begin the preliminary study.
+  - date: 1981-10
+    label: FGCS'81 presents the committee's results
+    detail: The conference brings them to an international research audience.
+  - date: 1982
+    label: Japan launches the national FGCS project
+    detail: The Ministry of International Trade and Industry creates ICOT as its core research institute.
+  - date: 1982/1984
+    label: FGCS begins research on existing machines
+    detail: The initial stage develops the project's basic technologies.
+  - date: 1984
+    label: FGCS'84 revisits the project's rationale
+    detail: Fuchi restates the project's philosophy and Kinoshita explains its focus on the software crisis.
+  - date: 1985/1988
+    label: FGCS builds subsystems
+    detail: The intermediate stage produces small and medium subsystems and a workstation environment.
+  - date: 1988
+    label: FGCS demonstrates parallel inference
+    detail: The work is shown at FGCS'88.
+  - date: 1989/1992
+    label: FGCS builds and evaluates prototypes
+    detail: The final stage is extended to four years.
+  - date: 1992
+    label: FGCS marks the end of the project
+    detail: The conference announces free disclosure of ICOT software.
+  - date: 1993-04
+    label: The follow-on project begins
+    detail: The two-year effort ports KL1 to Unix-based sequential and parallel machines.
+  - date: 1994/1995
+    label: ICOT distributes its free software
+  - date: 1995-03
+    label: ICOT closes
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

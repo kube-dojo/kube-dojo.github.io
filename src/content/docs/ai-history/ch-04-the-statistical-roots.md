@@ -23,27 +23,45 @@ In 1906, Andrei Markov refuted Pavel Nekrasov's free-will-by-statistics argument
 
 </details>
 
-<details>
-<summary><strong>Timeline (1902–2006)</strong></summary>
-
-```mermaid
-timeline
-    title From Nekrasov's free will to Shannon's English approximations
-    1902 : Nekrasov publishes the free-will-by-statistics argument (Moscow)
-    1906 : Markov publishes the 2-state chain proof in the Kazan Bulletin (counterexample to Nekrasov)
-    1907 : Markov's six-year, eight-paper purely theoretical chain-dependence series begins
-    1912 : Heinrich Liebmann's German translation of Markov's Calculus of Probabilities published
-    1913 : Jan 23 (o.s.) — Markov delivers the Onegin lecture at the Imperial Academy of Sciences (Bernoulli Ars Conjectandi bicentenary)
-    1922 : Markov dies in Petrograd
-    1924 : Posthumous 4th edition with Aksakov 100,000-letter analysis (appendix); Nekrasov dies
-    1933 : Kolmogorov's Grundbegriffe recasts probability theory in measure-theoretic language
-    1938 : Fréchet publishes Méthode des fonctions arbitraires (Paris)
-    1948 : Shannon's A Mathematical Theory of Communication adopts the Markoff process via Fréchet
-    1955 : Morris Halle (MIT) circulates an unpublished English translation of the Onegin paper
-    2006 : David Link et al. publish the first widely available English translation in Science in Context
+```timeline
+events:
+  - date: 1902
+    label: Nekrasov's argument for free will
+    detail: He publishes his statistical argument in Moscow.
+  - date: 1906
+    label: Markov's two-state chain
+    detail: In the Kazan Bulletin he gives a counterexample to Nekrasov's reasoning.
+  - date: 1907
+    label: Markov begins his theoretical series
+    detail: Over six years he publishes eight papers on dependence in chains.
+  - date: 1912
+    label: Markov's probability text in German
+    detail: Heinrich Liebmann translates Calculus of Probabilities.
+  - date: 1913-01-23
+    label: Markov lectures on Onegin
+    detail: He speaks at the Imperial Academy of Sciences on the bicentenary of Bernoulli's Ars Conjectandi.
+    when: 23 January 1913 (Old Style)
+  - date: 1922
+    label: Markov dies in Petrograd
+  - date: 1924
+    label: Markov's fourth edition
+    detail: The posthumous edition includes an analysis of 100,000 letters from Aksakov.
+  - date: 1933
+    label: Kolmogorov's foundations of probability
+    detail: Grundbegriffe recasts probability in the language of measure theory.
+  - date: 1938
+    label: Fréchet's Méthode des fonctions arbitraires
+    detail: The book appears in Paris.
+  - date: 1948
+    label: Shannon uses Markov processes
+    detail: A Mathematical Theory of Communication takes up the process through Fréchet.
+  - date: 1955
+    label: Halle translates the Onegin paper
+    detail: The English translation circulates without being published.
+  - date: 2006
+    label: The Onegin paper reaches a wider audience
+    detail: David Link and colleagues publish an English translation in Science in Context.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

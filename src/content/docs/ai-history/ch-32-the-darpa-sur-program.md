@@ -23,24 +23,39 @@ In May 1971, an ARPA-IPTO study group chaired by Allen Newell gave connected spe
 
 </details>
 
-<details>
-<summary><strong>Timeline (1966–1988)</strong></summary>
-
-```mermaid
-timeline
-    title The DARPA SUR Program and Its Methodological Heir
-    1966 : ALPAC report (Pierce, chair) ends US machine-translation funding
-    1969 : Pierce publishes "Whither Speech Recognition?" in JASA
-    1971 : Newell et al. study-group report (May, CMU technical report) : ARPA-IPTO awards SUR contracts to CMU, BBN, SDC
-    1971-1976 : SUR program runs as five-year multi-contractor effort
-    1976 : HARPY becomes operational before the September four-system demonstration and meets Final Specs
-    1977 : Klatt publishes "Review of the ARPA Speech Understanding Project" in JASA
-    1983 : Bahl, Jelinek, Mercer "Maximum Likelihood Approach" in PAMI
-    1985 : Mercer at Arden House — "There is no data like more data"
-    1988 : Jelinek's December Wayne PA talk — "Whenever I fire a linguist..."
+```timeline
+events:
+  - date: 1966
+    label: ALPAC reports on machine translation
+    detail: The report chaired by Pierce leads to a funding cutoff for United States machine-translation research.
+  - date: 1969
+    label: Pierce asks “Whither Speech Recognition?”
+    detail: The article appears in the Journal of the Acoustical Society of America.
+  - date: 1971
+    label: ARPA awards speech understanding contracts
+    detail: The contractors include Carnegie Mellon, BBN and System Development Corporation.
+  - date: 1971/1976
+    label: Speech Understanding Research program
+    detail: The multi-contractor program runs for five years.
+  - date: 1971-05
+    label: Newell's study group issues its report
+    detail: Carnegie Mellon publishes it as a technical report.
+  - date: 1976
+    label: HARPY meets the final specifications
+    detail: The system operates before the September demonstration of four systems.
+  - date: 1977
+    label: Klatt reviews the ARPA speech project
+    detail: His review appears in the Journal of the Acoustical Society of America.
+  - date: 1983
+    label: A maximum-likelihood approach to speech
+    detail: Bahl, Jelinek and Mercer publish their paper on continuous speech recognition.
+  - date: 1985
+    label: Mercer speaks at Arden House
+    detail: He says, “There is no data like more data”.
+  - date: 1988-12
+    label: Jelinek speaks in Wayne, Pennsylvania
+    detail: The talk is associated with his quip about firing linguists.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

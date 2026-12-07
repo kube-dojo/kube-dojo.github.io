@@ -23,24 +23,33 @@ Amazon Mechanical Turk turned small human judgments into callable infrastructure
 
 </details>
 
-<details>
-<summary><strong>Timeline (2001–2018)</strong></summary>
-
-```mermaid
-timeline
-    title Amazon Mechanical Turk and the Human Annotation Infrastructure
-    2001 : Amazon patent work begins on routing difficult subtasks to human workers
-         : October 12 — filing date; inventors Harinarayan, Rajaraman, Ranganathan; assignee Amazon Technologies
-    2004 : Von Ahn and Dabbish publish the ESP Game paper at CHI — pre-MTurk human-computation boundary
-    2005 : AWS publicly launches Amazon Mechanical Turk as a web-services API
-    2006 : September 27 — Bezos MIT keynote groups MTurk with S3 and EC2 as "hidden Amazon" developer services
-    2007 : March 27 — US7197459B1 granted and published
-    2008 : October — Snow et al. publish "Cheap and Fast - But is it Good?" at EMNLP
-    2009 : June — Deng et al. publish ImageNet at CVPR with an AMT cleaning pipeline
-    2018 : Hara et al. CHI wage analysis documents low effective worker pay
+```timeline
+events:
+  - date: 2001-10-12
+    label: Amazon files the Mechanical Turk patent
+    detail: The filing describes sending difficult subtasks to human workers.
+  - date: 2004
+    label: The ESP Game paper
+    detail: Von Ahn and Dabbish publish their paper on human computation at CHI.
+  - date: 2005
+    label: Mechanical Turk launches
+    detail: Amazon opens the service through a web API.
+  - date: 2006-09-27
+    label: Bezos presents Amazon's developer services
+    detail: At MIT he groups Mechanical Turk with S3 and EC2.
+  - date: 2007-03-27
+    label: The patent is granted
+    detail: It is published as US7197459B1.
+  - date: 2008-10
+    label: Snow and colleagues evaluate crowd annotations
+    detail: Their EMNLP paper asks whether cheap, fast annotations can be good.
+  - date: 2009-06
+    label: ImageNet's crowd verification pipeline
+    detail: The CVPR paper describes using Mechanical Turk to clean the image data.
+  - date: 2018
+    label: Hara's team studies Mechanical Turk wages
+    detail: Their CHI paper finds that workers' effective hourly pay is low.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

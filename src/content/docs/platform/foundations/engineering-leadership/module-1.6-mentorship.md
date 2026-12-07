@@ -217,15 +217,11 @@ Not all failure is equally valuable for learning. The key is creating environmen
 
 The mentor's role is not to prevent all failure but to ensure that failures are recoverable, to guide through questions rather than rescue with answers, to facilitate blameless debriefs that focus on system improvements and personal learning, to normalize the experience by sharing their own past mistakes, and to increase trust gradually as capability is demonstrated.
 
-```mermaid
-timeline
-    title The Failure Learning Curve
-    First failure : Awareness : "Things can go wrong"
-    Second failure : Prevention : "I should have tested that"
-    Third failure : Foresight : "I should think about edge cases"
-    Fifth failure : Engineering Judgment : "Let me consider what could go wrong before I write code"
-    Tenth failure : Expertise : "This design has three failure modes. Here's how I'll handle each one."
-```
+1. **First failure.** Recognise that things can go wrong.
+2. **Second failure.** Think about what a test could have caught.
+3. **Third failure.** Anticipate edge cases before they occur.
+4. **Fifth failure.** Consider what could go wrong before writing the code.
+5. **Tenth failure.** Name the ways your design could fail and decide how to handle each one.
 
 ```mermaid
 flowchart TD

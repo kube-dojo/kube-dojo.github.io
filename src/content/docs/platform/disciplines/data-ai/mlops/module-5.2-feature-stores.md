@@ -297,14 +297,27 @@ The mechanism is a temporal join: for each training row, the store finds feature
 
 > **Pause and predict**: If you inadvertently use future data to train your model (e.g., calculating a user's total spend up to today for a purchase that happened last month), what will happen to your model's evaluation metrics during offline testing versus live production?
 
-```mermaid
-timeline
-    title Point-in-Time Join (Correct)
-    Jan 1 : Purchase $50
-    Jan 5 : Purchase $30
-    Jan 10 : Purchase $100
-    Jan 15 : PREDICT : Known: 3 purchases, $180 total, $60 avg
-    Jan 20 : Purchase $80 : FUTURE - Do not include!
+```timeline
+axis: number
+title: Purchase history at prediction time
+events:
+  - at: 1
+    label: $50 purchase
+    when: 1 Jan
+  - at: 5
+    label: $30 purchase
+    when: 5 Jan
+  - at: 10
+    label: $100 purchase
+    when: 10 Jan
+  - at: 15
+    label: Make the prediction
+    detail: Use the three known purchases, totaling $180 and averaging $60.
+    when: 15 Jan
+  - at: 20
+    label: $80 purchase
+    detail: Exclude this purchase because it happens after the prediction.
+    when: 20 Jan
 ```
 
 If you compute features using ALL data without enforcing a point-in-time boundary:

@@ -216,7 +216,8 @@
     display: grid;
     grid-template-columns: repeat(100, minmax(0, 1fr));
     row-gap: 0.4rem;
-    padding: 0 1rem;
+    /* A centered year label can sit at either end of the axis. */
+    padding: 0 1.5rem;
     margin-bottom: 1.25rem;
   }
 

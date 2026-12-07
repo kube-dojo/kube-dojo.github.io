@@ -23,28 +23,48 @@ Frontier AI needed people and rights-cleared material, not just compute. RLHF co
 
 </details>
 
-<details>
-<summary><strong>Timeline (2008–2026)</strong></summary>
-
-```mermaid
-timeline
-    title Data labor and the copyright reckoning
-    2008 : Common Crawl begins petabyte-scale web collection
-    2020 : GPT-3 reports filtered Common Crawl, WebText2, Books1, Books2, Wikipedia mixture
-    2020-2021 : The Pile formalizes 825 GiB / 22 subsets, including Books3
-    Nov 2021-Mar 2022 : TIME reports Sama/Kenya safety-labeling work for OpenAI
-    Mar 2022 : Ouyang et al. publish InstructGPT/RLHF
-    2022 : LAION-5B and Stable Diffusion publish open image-caption work
-    Jan-Mar 2023 : Getty commences UK proceedings; files/amends US complaint
-    Dec 27 2023 : New York Times sues Microsoft and OpenAI
-    Jan 8 2024 : OpenAI publishes "OpenAI and journalism" response
-    Dec 2023-May 2024 : OpenAI announces Axel Springer, FT, Reddit, News Corp deals
-    Apr 4 2025 : NYT/OpenAI motion-to-dismiss opinion narrows some claims
-    Jun 23 2025 : Bartz v. Anthropic fair-use order separates key copying and acquisition questions
-    May 14 2026 : Bartz settlement fairness hearing held, final approval deferred
+```timeline
+events:
+  - date: 2008
+    label: Common Crawl begins collecting web pages
+    detail: The web archive reaches petabyte scale.
+  - date: 2020
+    label: GPT-3 documents its training mixture
+    detail: The data combines filtered Common Crawl with WebText2, two book collections and Wikipedia.
+  - date: 2020/2021
+    label: The Pile gathers 22 subsets
+    detail: The 825 GiB dataset includes Books3.
+  - date: 2021-11/2022-03
+    label: Sama workers label safety data in Kenya
+    detail: TIME later reports on the annotation work for OpenAI.
+  - date: 2022
+    label: Open image–caption data feeds Stable Diffusion
+    detail: LAION-5B and Stable Diffusion make large-scale image–text data and models available.
+  - date: 2022-03
+    label: The InstructGPT paper
+    detail: Ouyang and colleagues describe using human feedback to train a language model.
+  - date: 2023-01/2023-03
+    label: Getty begins litigation
+    detail: It starts proceedings in the United Kingdom and files and amends a complaint in the United States.
+  - date: 2023-12/2024-05
+    label: OpenAI announces content agreements
+    detail: The deals include Axel Springer, the Financial Times, Reddit and News Corp.
+  - date: 2023-12-27
+    label: The New York Times sues
+    detail: The defendants include Microsoft and OpenAI.
+  - date: 2024-01-08
+    label: OpenAI responds to the Times lawsuit
+    detail: It publishes “OpenAI and journalism”.
+  - date: 2025-04-04
+    label: The court narrows claims in the Times case
+    detail: The opinion rules on a motion to dismiss.
+  - date: 2025-06-23
+    label: The Bartz court issues a fair-use order
+    detail: The court treats copying and acquisition as separate questions.
+  - date: 2026-05-14
+    label: The Bartz settlement hearing takes place
+    detail: The court defers final approval.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

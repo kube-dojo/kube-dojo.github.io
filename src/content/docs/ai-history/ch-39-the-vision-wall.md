@@ -23,22 +23,36 @@ From 2004 to 2011, computer vision matured into an empirical science. Hand-desig
 
 </details>
 
-<details>
-<summary><strong>Timeline (2004–2012)</strong></summary>
-
-```mermaid
-timeline
-    title PASCAL VOC and the Vision Wall
-    2004 : Lowe's SIFT paper in IJCV 60, pp. 91-110
-    2005 : Dalal & Triggs HOG at CVPR 2005, pp. 886-893 : PASCAL VOC begins — 4 classes, 1,578 images
-    2007 : VOC fixes 20-class regime — 9,963 images, 24,640 annotated objects
-    2008 : VOC moves to hidden test labels and evaluation server
-    2010 : VOC trainval reaches 10,103 images : ImageNet-associated large-scale challenge introduced
-    2011 : Torralba & Efros "Unbiased Look at Dataset Bias" CVPR 2011, pp. 1521-1528 : VOC requires 500-char method abstract per submission
-    2012 : VOC2011/2012 trainval — 11,530 images, 27,450 ROI objects : VOC workshop at ECCV 2012 dedicated to Mark Everingham
+```timeline
+events:
+  - date: 2004
+    label: Lowe publishes SIFT
+    detail: His paper on distinctive image features appears in the International Journal of Computer Vision.
+  - date: 2005
+    label: Dalal and Triggs present HOG
+    detail: They present their work on histograms of oriented gradients at CVPR.
+  - date: 2005
+    label: PASCAL VOC begins
+    detail: The first challenge has four classes and 1,578 images.
+  - date: 2007
+    label: PASCAL VOC expands to 20 classes
+    detail: The dataset has 9,963 images and 24,640 annotated objects.
+  - date: 2008
+    label: VOC moves to a test server
+    detail: The challenge keeps the test labels hidden.
+  - date: 2010
+    label: The ImageNet challenge starts
+    detail: The large-scale challenge arrives as VOC's training and validation set exceeds 10,000 images.
+  - date: 2011
+    label: Torralba and Efros report dataset bias
+    detail: Their study appears at CVPR.
+  - date: 2011
+    label: VOC asks for brief method descriptions
+    detail: A submission must include an abstract of up to 500 characters.
+  - date: 2012
+    label: The last VOC training and validation set
+    detail: The combined VOC2011 and VOC2012 set has 11,530 images.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

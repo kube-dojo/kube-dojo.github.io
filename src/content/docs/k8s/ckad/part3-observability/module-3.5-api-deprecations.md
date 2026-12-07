@@ -185,13 +185,26 @@ The warning example is the best case because it gives you time. The server still
 
 The timeline above is a simplified Ingress-style example, and the exact releases differ by API. What matters is the lifecycle shape: deprecation precedes removal, and warnings exist so users can migrate before the failure is unavoidable. When you troubleshoot a failed manifest, ask whether you are before or after the removal point. Before removal, you can apply and migrate calmly; after removal, the manifest must change before it can be accepted.
 
-```mermaid
-timeline
-    title API Deprecation Lifecycle (v1beta1 Example)
-    1.19 : API Deprecated : Warning Printed
-    1.20 : Grace Period : Still Works
-    1.21 : Grace Period : Warning Continues
-    1.22 : API Removed : Manifests Fail
+```timeline
+axis: number
+title: A v1beta1 deprecation example
+events:
+  - at: 19
+    label: The API is deprecated
+    detail: Kubernetes prints a warning when you use it.
+    when: v1.19
+  - at: 20
+    label: The API still works
+    detail: You can use the grace period to update your manifests.
+    when: v1.20
+  - at: 21
+    label: Warnings continue
+    detail: The deprecated API still accepts manifests.
+    when: v1.21
+  - at: 22
+    label: The API is removed
+    detail: Manifests that use it fail.
+    when: v1.22
 ```
 
 Deprecation policy gives Kubernetes users a predictable runway, but it does not remove the need to read release notes and warning output. The policy is strongest for stable APIs and less comforting for beta or alpha versions. In everyday terms, a stable API is like a public road the city is expected to maintain carefully, while an alpha API is closer to a temporary construction path. You can use it, but you should not be surprised when its shape changes.

@@ -23,23 +23,33 @@ The post-GPT era scaled because engineers learned to split one training run acro
 
 </details>
 
-<details>
-<summary><strong>Timeline (2019–2022)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 61 — The Physics of Scale
-    2019-03 : NVIDIA Megatron-LM repository created — ongoing research training Transformer models at scale
-    2019-07 : GPipe (arXiv v5) — micro-batch pipeline parallelism, rematerialization, large AmoebaNet/Transformer demos
-    2019-10 / 2020-03 : Megatron-LM paper — intra-layer tensor model parallelism, 8.3B Transformer on 512 GPUs
-    2019-10 / 2020-05 : ZeRO paper — optimizer-state, gradient, and parameter partitioning for memory-efficient training
-    2020-01 : DeepSpeed repository created — open-source ZeRO implementation context
-    2021-04 : Megatron-LM GPU-cluster paper — composed pipeline, tensor, and data parallelism
-    2022-03 : Chinchilla paper — compute-optimal training scales parameters and tokens together
-    2022-04 / 2022-10 : PaLM paper — Pathways-era TPU training at frontier scale
+```timeline
+events:
+  - date: 2019-03
+    label: The Megatron-LM repository is created
+    detail: It supports research into training Transformers at scale.
+  - date: 2019-07
+    label: GPipe trains large models in stages
+    detail: Its pipeline splits training batches into smaller batches and recomputes intermediate values as needed.
+  - date: 2019-10
+    label: Megatron-LM splits work within layers
+    detail: The paper reports training an 8.3-billion-parameter Transformer on 512 GPUs.
+  - date: 2019-10
+    label: ZeRO partitions the training state
+    detail: The method reduces memory use by distributing optimizer state, gradients and model parameters.
+  - date: 2020-01
+    label: The DeepSpeed repository is created
+    detail: It provides an open-source home for the ZeRO implementation.
+  - date: 2021-04
+    label: Megatron-LM combines three kinds of parallelism
+    detail: The GPU-cluster paper combines pipeline, tensor and data parallelism.
+  - date: 2022-03
+    label: Chinchilla sets out a compute-optimal allocation
+    detail: It changes how model parameters and training tokens scale together.
+  - date: 2022-04
+    label: The PaLM paper describes TPU training
+    detail: It reports large-scale training using Google's Pathways system.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

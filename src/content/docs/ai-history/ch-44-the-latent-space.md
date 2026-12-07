@@ -23,22 +23,30 @@ In 1954, Zellig Harris argued that a word's meaning could be read from the compa
 
 </details>
 
-<details>
-<summary><strong>Timeline (1954–2013)</strong></summary>
-
-```mermaid
-timeline
-    title Word2Vec lineage
-    1954 : Harris publishes "Distributional Structure" — language described through occurrence without meaning or history
-    1990 : Deerwester et al. publish LSA — SVD on a term-document matrix produces a latent semantic factor space
-    2003 : Bengio et al. propose learned distributed word feature vectors inside a neural language model
-    2003 : Bengio et al. AP News training — five epochs on 40 CPUs takes approximately three weeks
-    January 2013 : Mikolov, Chen, Corrado, Dean circulate arXiv:1301.3781 — CBOW and Skip-gram architectures
-    June 2013 : Mikolov, Yih, Zweig present "Linguistic Regularities" at NAACL-HLT — vector-offset analogy evaluation
-    2013 : Mikolov, Sutskever et al. publish NIPS paper — negative sampling, subsampling, phrase vectors
+```timeline
+events:
+  - date: 1954
+    label: Harris publishes “Distributional Structure”
+    detail: He describes language through patterns of occurrence.
+  - date: 1990
+    label: Latent semantic analysis
+    detail: Deerwester and colleagues factor a term-document matrix to find a semantic space.
+  - date: 2003
+    label: Bengio's team learns word vectors
+    detail: The neural language model learns distributed vectors for words.
+  - date: 2003
+    label: Bengio's team trains on AP News
+    detail: Five passes through the data take about three weeks on 40 CPUs.
+  - date: 2013
+    label: Word2Vec paper at NIPS
+    detail: Mikolov, Sutskever and colleagues describe negative sampling and phrase vectors.
+  - date: 2013-01
+    label: The first Word2Vec paper
+    detail: Mikolov and colleagues describe continuous bag-of-words and skip-gram.
+  - date: 2013-06
+    label: Word-vector analogies at NAACL-HLT
+    detail: Mikolov, Yih and Zweig use offsets between vectors to test linguistic analogies.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

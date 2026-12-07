@@ -23,27 +23,38 @@ After ChatGPT, the architectural problem shifted from making models talk to lett
 
 </details>
 
-<details>
-<summary><strong>Timeline</strong></summary>
-
-```mermaid
-timeline
-    title The Agent Turn (2020–2023)
-    2020-05 : Lewis et al. release RAG
-    2021-12 : OpenAI publishes WebGPT
-    2022-01 : Wei et al. release Chain-of-Thought Prompting
-    2022-10 : ReAct on arXiv
-            : LangChain repo created
-    2022-11 : LlamaIndex repo created
-    2023-02 : Toolformer on arXiv
-    2023-03 : AutoGPT repo created
-            : OpenAI announces ChatGPT plugins
-    2023-04 : AutoGPT v0.1.0 README published
-    2023-06 : OpenAI announces function calling
-    2023-07 : LangChain v0.0.1 tag (chains/data-augmented/agents taxonomy)
+```timeline
+events:
+  - date: 2020-05
+    label: Retrieval-augmented generation
+    detail: Lewis and colleagues combine neural generation with document retrieval.
+  - date: 2021-12
+    label: OpenAI publishes WebGPT
+  - date: 2022-01
+    label: Chain-of-thought prompting
+    detail: Wei and colleagues release their paper on prompting models to give intermediate reasoning steps.
+  - date: 2022-10
+    label: The ReAct preprint
+    detail: It describes combining reasoning and actions.
+  - date: 2022-10
+    label: The LangChain repository is created
+  - date: 2022-11
+    label: The LlamaIndex repository is created
+  - date: 2023-02
+    label: The Toolformer preprint
+    detail: The paper describes teaching a language model to use external tools.
+  - date: 2023-03
+    label: The AutoGPT repository is created
+  - date: 2023-03
+    label: OpenAI announces ChatGPT plugins
+  - date: 2023-04
+    label: AutoGPT publishes its v0.1.0 README
+  - date: 2023-06
+    label: OpenAI announces function calling
+  - date: 2023-07
+    label: LangChain tags version 0.0.1
+    detail: It distinguishes chains, applications augmented with data, and agents.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

@@ -24,24 +24,37 @@ The second AI winter arrived not because AI ideas were proven wrong, but because
 
 </details>
 
-<details>
-<summary><strong>Timeline (1982–1993)</strong></summary>
-
-```mermaid
-timeline
-    title The Second AI Winter, 1982–1993
-    1982 : Japan's Fifth Generation Computer Systems project begins, targeting knowledge-processing computers for the 1990s
-    1983 : DARPA launches Strategic Computing partly in response to FGCS competitive pressure
-    Mid-1980s : Expert systems spread through industry and defense; knowledge acquisition remains the limiting step
-    1986–1988 : DARPA expert-system funding rises from 3.6 million dollars to 5.2 million dollars under Amarel
-    1987 : DARPA review turns skeptical of AI scaling; AI and robotics budgets begin to fall
-    May 1988 : Symbolics layoffs signal a hardware market correction
-    1989–1990 : DARPA expert-system funding cut to 3 million dollars; AI and robotics budgets fall below 31 million dollars
-    1992 : FGCS'92 presents final ten-year results as research prototypes, not commercial products
-    1993 : Strategic Computing vanishes as a DARPA budget line amid a broader reallocation
+```timeline
+events:
+  - date: 1982
+    label: Japan launches Fifth Generation computing
+    detail: The project aims to develop knowledge-processing computers for the 1990s.
+  - date: 1983
+    label: DARPA launches Strategic Computing
+    detail: Competition from Japan's Fifth Generation project is one reason for the program.
+  - date: 1984
+    label: Expert systems spread
+    detail: Industry and defense adopt them, but acquiring the rules remains difficult.
+    when: Mid-1980s
+  - date: 1986/1988
+    label: DARPA increases expert-system funding
+    detail: Under Amarel, funding grows from $3.6 million to $5.2 million.
+  - date: 1987
+    label: DARPA questions whether AI can scale
+    detail: The review takes a more skeptical view as AI and robotics budgets begin to fall.
+  - date: 1988-05
+    label: Symbolics lays off staff
+    detail: The layoffs mark a downturn in the Lisp hardware market.
+  - date: 1989/1990
+    label: DARPA cuts expert-system funding
+    detail: The program's funding falls to $3 million.
+  - date: 1992
+    label: The Fifth Generation project presents its results
+    detail: FGCS'92 shows research prototypes from the ten-year effort.
+  - date: 1993
+    label: Strategic Computing leaves the DARPA budget
+    detail: It disappears as a separate line item during a wider reallocation.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

@@ -23,25 +23,39 @@ AI data centers stopped looking like background internet infrastructure and beca
 
 </details>
 
-<details>
-<summary><strong>Timeline (2019–2025)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 70 — The Energy Grid Collision
-    2019 : Three Mile Island Unit 1 closes for economic reasons
-    2023 : DOE/LBNL — U.S. data centers about 4.4% of U.S. electricity
-    Sep 2024 : Constellation/Microsoft announce 20-year PPA to restart TMI Unit 1 as Crane Clean Energy Center
-    Oct 2024 : Google/Kairos Power announce SMR agreement, first deployment by 2030, up to 500 MW by 2035
-    Nov 1 2024 : FERC rejects PJM's amended Susquehanna ISA (300 MW to 480 MW), Phillips dissenting, Christie concurring
-    Nov 3 2024 : Talen says existing ISA still allows 300 MW for first AWS campus phases
-    Dec 2024 : DOE/LBNL publishes U.S. Data Center Energy Usage Report with 2028 share scenarios
-    Jun 2025 : Meta/Constellation announce 20-year Clinton Clean Energy Center agreement starting 2027
-    Aug 2025 : EPRI publishes Scaling Intelligence on frontier-training power growth
-    2025 : IEA Energy and AI report projects global data-center electricity doubling by 2030
+```timeline
+events:
+  - date: 2019
+    label: Three Mile Island Unit 1 closes
+    detail: The plant closes for economic reasons.
+  - date: 2023
+    label: United States data-centre electricity use
+    detail: A later national report estimates that data centres used about 4.4% of United States electricity in 2023.
+  - date: 2024-09
+    label: Microsoft signs a power agreement with Constellation
+    detail: The twenty-year agreement supports a plan to restart Three Mile Island Unit 1 as the Crane Clean Energy Center.
+  - date: 2024-10
+    label: Google and Kairos Power announce a reactor agreement
+    detail: The plan targets a first deployment by 2030 and up to 500 MW by 2035.
+  - date: 2024-11-01
+    label: FERC rejects a proposed Susquehanna amendment
+    detail: The amendment would have raised the interconnection limit from 300 MW to 480 MW.
+  - date: 2024-11-03
+    label: Talen comments on the existing agreement
+    detail: It says the existing agreement still allows 300 MW for the first phases of the AWS campus.
+  - date: 2024-12
+    label: The United States data-centre energy report
+    detail: It presents scenarios for data centres' share of national electricity use in 2028.
+  - date: 2025
+    label: The IEA publishes Energy and AI
+    detail: It projects that global data-centre electricity use will more than double by 2030.
+  - date: 2025-06
+    label: Meta signs a power agreement with Constellation
+    detail: The twenty-year Clinton Clean Energy Center agreement is scheduled to start in 2027.
+  - date: 2025-08
+    label: EPRI publishes Scaling Intelligence
+    detail: The report examines growth in the power needed for frontier training.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

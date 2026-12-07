@@ -23,24 +23,35 @@ Modern AI did not spread through papers alone. By the late 2010s a distribution 
 
 </details>
 
-<details>
-<summary><strong>Timeline (1991–2021)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 51 — The Open Source Distribution Layer
-    1991 : arXiv is founded by Paul Ginsparg — moderated, no-fee, not peer-reviewed
-    2012 : arXiv monthly-submissions CSV totals 84,603 submissions for the year
-    Nov 2015 : tensorflow/tensorflow GitHub repository created (Nov 7); Google announces TensorFlow as open source (Nov 9)
-    Aug 2016 : pytorch/pytorch GitHub repository created
-    2017 : arXiv monthly-submissions CSV totals 123,523 submissions — Transformer paper appears on arXiv this year
-    May 2018 : Meta/Facebook announces PyTorch 1.0 as an open-source AI framework
-    Oct 2018 : huggingface/transformers GitHub repository created (Chapter 54 treats the model hub in detail)
-    2020 : arXiv monthly-submissions CSV totals 178,329 submissions for the year
-    2021 : arXiv Annual Report describes expanded Papers with Code integration and added dataset links
+```timeline
+events:
+  - date: 1991
+    label: Paul Ginsparg founds arXiv
+    detail: Researchers can share work without a submission fee or prior peer review.
+  - date: 2012
+    label: arXiv receives 84,603 submissions
+    detail: The total comes from the monthly submission counts.
+  - date: 2015-11-07
+    label: The TensorFlow repository is created
+  - date: 2015-11-09
+    label: Google opens TensorFlow's source code
+  - date: 2016-08
+    label: The PyTorch repository is created
+  - date: 2017
+    label: arXiv receives 123,523 submissions
+    detail: The Transformer paper appears there the same year.
+  - date: 2018-05
+    label: Facebook announces PyTorch 1.0
+    detail: It presents PyTorch as an open-source AI framework.
+  - date: 2018-10
+    label: The Transformers repository is created
+    detail: Hugging Face starts the repository on GitHub.
+  - date: 2020
+    label: arXiv receives 178,329 submissions
+  - date: 2021
+    label: arXiv adds links to datasets
+    detail: The annual report also describes expanded integration with Papers with Code.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

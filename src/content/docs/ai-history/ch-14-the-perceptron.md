@@ -23,21 +23,41 @@ Frank Rosenblatt's Perceptron program at the Cornell Aeronautical Laboratory (19
 
 </details>
 
-<details>
-<summary><strong>Timeline (1957–1962)</strong></summary>
-
-```mermaid
-timeline
-    title The Cornell Perceptron Program, 1957–1962
-    July 1957 : Buffalo perceptron program enters ONR support under Contract Nonr-2381(00) (per Principles of Neurodynamics, p. ix)
-    1958 : Rosenblatt publishes "The Perceptron" in Psychological Review : Mark I built at Cornell Aeronautical Laboratory, Buffalo
-    July 8 1958 : New York Times prints "New Navy Device Learns by Doing" — public hype outruns the bounded laboratory claims
-    24–27 November 1958 : HMSO Mechanisation of Thought Processes symposium at NPL Teddington : Rosenblatt's "Two Theorems of Statistical Separability," Selfridge's "Pandemonium," and McCarthy's "Programs with Common Sense" share one proceedings volume
-    1960 : Hay & Murray Mark I Operators' Manual (February) : Rosenblatt's "Perceptron Simulation Experiments" in Proceedings of the IRE (March) : Navy photo release describing Mark I letter-recognition (June 24)
-    1961–1962 : Principles of Neurodynamics CAL report (March 1961) : Block 1962 Reviews of Modern Physics exposition : Novikoff 1962 tightened convergence proof
+```timeline
+events:
+  - date: 1957-07
+    label: Navy funding for the perceptron
+    detail: The Office of Naval Research begins supporting the Buffalo program.
+  - date: 1958
+    label: Rosenblatt's perceptron paper
+    detail: It appears in Psychological Review.
+  - date: 1958
+    label: Cornell builds the Mark I
+    detail: The electromechanical machine is built at Cornell Aeronautical Laboratory in Buffalo.
+  - date: 1958-07-08
+    label: The New York Times covers the perceptron
+    detail: Its headline is “New Navy Device Learns by Doing”.
+  - date: 1958-11-24/1958-11-27
+    label: The Teddington symposium
+    detail: Work by Rosenblatt, Selfridge and McCarthy appears in the same proceedings.
+  - date: 1960-02
+    label: The Mark I operator's manual
+    detail: John Hay and Albert Murray write the manual for the machine.
+  - date: 1960-03
+    label: Rosenblatt reports simulation experiments
+    detail: The paper appears in the Proceedings of the IRE.
+  - date: 1960-06-24
+    label: The Navy publicises the Mark I
+    detail: The release describes how the machine recognises letters.
+  - date: 1961-03
+    label: Principles of Neurodynamics
+    detail: The Cornell Aeronautical Laboratory report consolidates Rosenblatt's program.
+  - date: 1962
+    label: Block explains the perceptron
+    detail: His exposition appears in Reviews of Modern Physics.
+  - date: 1962
+    label: Novikoff tightens the convergence proof
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

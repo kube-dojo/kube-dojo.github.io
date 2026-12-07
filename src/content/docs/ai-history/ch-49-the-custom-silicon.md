@@ -23,24 +23,37 @@ In 2013 a voice-search projection forced Google's hardware decision: neural-netw
 
 </details>
 
-<details>
-<summary><strong>Timeline (2006–2019)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 49 — The Custom Silicon
-    2006 : Google discusses GPU / FPGA / ASIC options for datacenter acceleration — idea not yet compelling
-    2013 : Voice-search projection reveals neural-network inference capacity problem — high-priority custom ASIC project begins
-    2015 : TPU v1 deployed in Google datacenters for neural-network inference
-    March 2016 : TPU provides inference for AlphaGo during Lee Sedol matches
-    May 2016 : Google publicly announces the Tensor Processing Unit — already running more than a year
-    April 2017 : TPU performance paper submitted to arXiv (arXiv:1704.04760)
-    May 2017 : Sato and Young publish in-depth TPU v1 explainer — Dean and Hoelzle announce Cloud TPUs
-    June 2017 : TPU v1 paper presented at ISCA 2017 in Toronto
-    2019 : Hennessy and Patterson cite TPU v1 as the canonical example of domain-specific architecture
+```timeline
+events:
+  - date: 2006
+    label: Google considers accelerator options
+    detail: Its discussions cover GPUs, FPGAs and custom chips.
+  - date: 2013
+    label: Google starts work on a custom chip
+    detail: Projected voice-search use shows that neural-network inference will need more capacity.
+  - date: 2015
+    label: Google deploys its first TPU
+    detail: The chip handles neural-network inference in Google's data centres.
+  - date: 2016-03
+    label: AlphaGo uses TPUs for inference
+    detail: The chips are used in the Lee Sedol match.
+  - date: 2016-05
+    label: Google announces the TPU
+    detail: By the announcement, it has been running for more than a year.
+  - date: 2017-04
+    label: The TPU performance preprint
+    detail: The authors submit the paper to arXiv.
+  - date: 2017-05
+    label: Google announces Cloud TPUs
+  - date: 2017-05
+    label: Sato and Young explain TPU v1
+  - date: 2017-06
+    label: Google presents the TPU paper at ISCA
+    detail: The conference takes place in Toronto.
+  - date: 2019
+    label: Hennessy and Patterson cite the TPU
+    detail: They use it as an example of a domain-specific architecture.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

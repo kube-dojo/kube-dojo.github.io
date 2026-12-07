@@ -24,23 +24,34 @@ At IBM in the 1970s and 1980s, Frederick Jelinek, Lalit Bahl, Robert Mercer, and
 
 </details>
 
-<details>
-<summary><strong>Timeline (1960s–1993)</strong></summary>
-
-```mermaid
-timeline
-    title The Statistical Underground, 1960s–1993
-    1960s–early 1970s : Mathematical HMM theory developed by Baum and colleagues before the speech-recognition boom
-    1976 : Jelinek publishes "Continuous Speech Recognition by Statistical Methods" in Proceedings of the IEEE
-    1983 : Bahl, Jelinek, and Mercer publish maximum-likelihood approach to continuous speech recognition in IEEE TPAMI
-    1989 : Rabiner publishes canonical HMM tutorial in Proceedings of the IEEE
-    1989 : CMU researchers apply semi-continuous HMMs to Sphinx for large-vocabulary speaker-independent recognition
-    1990 : IBM publishes a statistical approach to machine translation in Computational Linguistics
-    1992 : SPHINX-II achieves lowest error rate in the November DARPA evaluations
-    1993 : IBM publishes mathematical parameter-estimation models for statistical machine translation
+```timeline
+events:
+  - date: 1960/1970
+    label: Baum's group develops hidden Markov model theory
+    detail: The mathematical work precedes the speech recognition boom.
+    when: 1960s to early 1970s
+  - date: 1976
+    label: Jelinek's statistical speech recognition paper
+    detail: It appears in the Proceedings of the IEEE.
+  - date: 1983
+    label: Maximum likelihood for continuous speech
+    detail: Bahl, Jelinek and Mercer publish the approach.
+  - date: 1989
+    label: Rabiner's hidden Markov model tutorial
+    detail: It appears in the Proceedings of the IEEE.
+  - date: 1989
+    label: Sphinx uses semi-continuous models
+    detail: The CMU system targets large-vocabulary recognition across speakers.
+  - date: 1990
+    label: IBM publishes on statistical translation
+    detail: The paper appears in Computational Linguistics.
+  - date: 1992-11
+    label: SPHINX-II leads a DARPA evaluation
+    detail: It records the lowest error rate in the evaluation.
+  - date: 1993
+    label: IBM models how to fit translation parameters
+    detail: It publishes mathematical models for statistical machine translation.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>
