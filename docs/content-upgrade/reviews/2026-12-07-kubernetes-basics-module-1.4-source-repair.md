@@ -56,4 +56,13 @@ The formal review on head `841efe5b0b382390a7987e50ed5a5a3277f5f732` found two s
 
 The repairs change the claim ledger and this record. The lesson, lab proof, and all 24 advice claims keep the same bytes. The current source plan has 87 claims in seven batches of 12 and a final batch of three. Batch 1 independently repeats the whole-page omission census.
 
+The final Neon editorial carries to this seed-only revision. The page SHA-256 is still `15ee5799f222ebf4d1a4ba3f65f82e4c1fc31177fcda6433f5f12e21004068d2` and the proof SHA-256 is still `ad8e00dd23544b9cbc00598f6077a53dfff412237db0892283107ef4aff5cf32`. The guidance comparison includes each claim ID, quote, premises and all referenced snapshots. It exited 0 with an empty diff.
+
+```bash
+seed=docs/citation-seeds/prerequisites-kubernetes-basics-module-1.4-deployments.json
+reviewed=841efe5b0b382390a7987e50ed5a5a3277f5f732
+guidance='. as $seed | [.claims[] | select(.claim_class == "author_guidance")] as $claims | {claims: $claims, sources: ([$claims[].candidate_source_refs[]] | unique | map({key: ., value: $seed.sources[.]}) | from_entries)}'
+diff -u <(git show "$reviewed:$seed" | jq -S "$guidance") <(jq -S "$guidance" "$seed")
+```
+
 The handoff carries the line-by-line census, proposal and retained snapshots. The PR records the final head, check results and editorial guidance judgment. The first independent source round and later page acceptance still require their own evidence.
