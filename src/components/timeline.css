@@ -9,6 +9,8 @@
   margin: 1.5rem 0;
   color: var(--sl-color-text);
   font-size: 0.9375rem;
+  /* A long unbroken word wraps inside its flag or row instead of overflowing. */
+  overflow-wrap: anywhere;
 }
 
 .kd-tl__caption {
@@ -118,6 +120,8 @@
   margin-top: 1rem;
 }
 
+/* Each flag sits at the end of its row where its pole starts: the top of the row above the
+ * line, the bottom of the row below it. Its pole then runs unbroken from the flag to the dot. */
 .kd-tl__flag {
   position: relative;
   z-index: 1;
@@ -129,6 +133,10 @@
   border-left: 2px solid var(--sl-color-accent);
   background: var(--sl-color-bg);
   line-height: 1.3;
+}
+
+.kd-tl__flag--above {
+  align-self: start;
 }
 
 .kd-tl__flag--end {

@@ -113,7 +113,8 @@ export function parseTimeline(source: string, where: string, locale: Locale): Ti
   const top = data as Record<string, unknown>;
   for (const key of Object.keys(top)) if (!TOP_KEYS.has(key)) failAt('')(`unknown key "${key}"`);
 
-  const axisValue = top.axis ?? 'calendar';
+  // Only an omitted key takes the default; an explicit null or blank value is refused.
+  const axisValue = top.axis === undefined ? 'calendar' : top.axis;
   if (axisValue !== 'calendar' && axisValue !== 'number') failAt('field "axis"')('must be "calendar" or "number"');
   const axis = axisValue as Axis;
   const title = top.title === undefined ? null : plainText(top.title, LIMITS.title, failAt('field "title"'));
@@ -466,7 +467,7 @@ interface MdastNode {
 }
 
 export function localeOf(filePath: string): Locale {
-  return /[\\/]src[\\/]content[\\/]docs[\\/]uk[\\/]/.test(filePath) ? 'uk' : 'en';
+  return /(?:^|[\\/])src[\\/]content[\\/]docs[\\/]uk[\\/]/.test(filePath) ? 'uk' : 'en';
 }
 
 /** Replace every ```timeline fence with the rendered timeline figure. */
