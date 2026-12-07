@@ -1,130 +1,175 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md",
-  "page_sha256": "f20028b00be3b0d91100bc47831196f8145529908dc2d870c0ae7edfe6a15439",
+  "page_sha256": "361c7f8dcce68044fb66e1ff55cccc218ba517cdb593edb85fe3af127b7e6a20",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
-      "heading": "Task 1: Create the Isolation Zone",
-      "line": 590,
+      "heading": "Setup",
+      "line": 242,
       "lang": "bash",
-      "sha256": "2cd4e22a3571ea906891a384c88df44c7b793189df5f6c1d0b021e130a0ed4a3",
-      "statements": 5,
+      "sha256": "c206a69b4390c5eb1bc6dc518b6c1caceb2400037707871559403c697aa38f91",
+      "statements": 4,
       "run": "required",
+      "expect_output": [
+        "kind v0.33.0",
+        "Client Version: v1.37.",
+        "Server Version: v1.37.0",
+        "namespace/namespace-lab created"
+      ],
       "verify": [
-        "test \"$NS_READY\" = yes",
-        "test -n \"$NS_UID\""
+        "[[ -s $NS_CONFIG && $NS_NODE =~ ^[0-9a-f]{64}$ ]]",
+        "[[ $(kubectl --kubeconfig \"$NS_CONFIG\" config current-context) == \"kind-$NS_CLUSTER\" ]]",
+        "[[ $(ns_lab get namespace namespace-lab -o jsonpath='{.metadata.name}') == namespace-lab ]]"
       ]
     },
     {
       "n": 2,
-      "heading": "Task 1: Create the Isolation Zone",
-      "line": 615,
+      "heading": "Task 1. Set the namespace budget",
+      "line": 307,
       "lang": "bash",
-      "sha256": "f87a5643ce993898acedbeef5d08928dbad15ec1b6d661c6138c86a225c96d98",
-      "statements": 1,
-      "run": "required"
+      "sha256": "5990634627d7cc1be7251ae806a89b0f20005daa2d1e850bebb4a7f6e99a3cae",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "limitrange/cpu-guardrails created",
+        "resourcequota/alpha-budget created",
+        "condition met"
+      ],
+      "verify": [
+        "[[ $(ns_lab get limitrange cpu-guardrails -o jsonpath='{.spec.limits[0].type}/{.spec.limits[0].defaultRequest.cpu}/{.spec.limits[0].default.cpu}/{.spec.limits[0].max.cpu}') == Container/100m/200m/500m ]]",
+        "[[ $(ns_lab get resourcequota alpha-budget -o jsonpath='{.status.used.requests\\.cpu}/{.status.hard.requests\\.cpu}/{.status.used.limits\\.cpu}/{.status.hard.limits\\.cpu}') == 0/400m/0/800m ]]"
+      ]
     },
     {
       "n": 3,
-      "heading": "Task 2: Establish the Guardrails",
-      "line": 630,
-      "lang": "yaml",
-      "sha256": "4cd09b6b777d9d433b10d35e37b855fbe03043b953e927bffc63961cafa7a95d",
-      "run": "skip",
-      "reason": "Manifest shown in the lesson and copied by the learner. The baseline run diagnoses setup before applying any manifest."
+      "heading": "Task 2. Deploy and inspect the stable release",
+      "line": 355,
+      "lang": "bash",
+      "sha256": "d0f1cc417a9a93e23cd489195b3bb2f1e63831e4478036d82ced849dbda51bb6",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/web-v1 created",
+        "deployment \"web-v1\" successfully rolled out",
+        "300m",
+        "600m"
+      ],
+      "verify": [
+        "[[ $(ns_lab get deployment web-v1 -o jsonpath='{.status.readyReplicas}') == 3 ]]",
+        "[[ $(ns_lab get pods -l app=web,version=v1 -o jsonpath='{range .items[*]}{.spec.containers[0].resources.requests.cpu}{\"/\"}{.spec.containers[0].resources.limits.cpu}{\"\\n\"}{end}') == $'100m/200m\\n100m/200m\\n100m/200m' ]]",
+        "[[ $(ns_lab get resourcequota alpha-budget -o jsonpath='{.status.used.requests\\.cpu}/{.status.used.limits\\.cpu}') == 300m/600m ]]"
+      ]
     },
     {
       "n": 4,
-      "heading": "Task 2: Establish the Guardrails",
-      "line": 657,
+      "heading": "Task 3. Expose both releases with one Service selector",
+      "line": 405,
       "lang": "bash",
-      "sha256": "95f723585e9f9847ebe201500f23327e3e707101d314dc9c61445f7e766ef666",
-      "statements": 3,
-      "run": "required"
+      "sha256": "075587af9885dab4c2274b799a957ad831adaed83f36736d93c133a8d34b1552",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "service/web-svc created",
+        "Ready endpoints match:"
+      ],
+      "verify": [
+        "[[ $(ns_lab get service web-svc -o jsonpath='{.spec.selector.app}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}') == web/80/80 ]]",
+        "rows=$(ns_ready_endpoints) && [[ $(cut -f 1 <<<\"$rows\" | sort -u | wc -l) -eq 3 ]] && ! grep -q '^web-v2-canary' <<<\"$rows\""
+      ]
     },
     {
       "n": 5,
-      "heading": "Task 3: Deploy the Stable Release",
-      "line": 676,
-      "lang": "yaml",
-      "sha256": "38e836a4aa5c2a229876f2826850bb1c2fe3847a58a3f43f6fbae8369821dcef",
-      "run": "skip",
-      "reason": "Manifest shown in the lesson and copied by the learner. The baseline run diagnoses setup before applying any manifest."
+      "heading": "Task 4. Add the canary and try one Pod too many",
+      "line": 463,
+      "lang": "bash",
+      "sha256": "5d5b3b0a68f9d5784ac5adfbb1c55677ea0ce2c762d7006626db08b512ad4b28",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "pod/web-v2-canary created",
+        "pod/web-v2-canary condition met",
+        "Ready endpoints match:",
+        "400m",
+        "800m"
+      ],
+      "verify": [
+        "[[ $(ns_lab get pod web-v2-canary -o jsonpath='{.metadata.labels.app}/{.metadata.labels.version}') == web/v2 ]]",
+        "rows=$(ns_ready_endpoints) && [[ $(cut -f 1 <<<\"$rows\" | sort -u | wc -l) -eq 4 ]] && grep -q $'^web-v2-canary\\t' <<<\"$rows\"",
+        "[[ $(ns_lab get resourcequota alpha-budget -o jsonpath='{.status.used.requests\\.cpu}/{.status.used.limits\\.cpu}') == 400m/800m ]]"
+      ]
     },
     {
       "n": 6,
-      "heading": "Task 3: Deploy the Stable Release",
-      "line": 699,
+      "heading": "Task 4. Add the canary and try one Pod too many",
+      "line": 492,
       "lang": "bash",
-      "sha256": "0494e9b0fd3a1a803b6a30018b24255088bc555f8b116b9c71e54f26d8abbf50",
-      "statements": 4,
-      "run": "required"
+      "sha256": "3d0553254ca838b44bf6db2dd11e11a11d04365fd8f4b2d054d8460f0210b2fe",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Forbidden",
+            "exceeded quota: alpha-budget",
+            "over-budget"
+          ]
+        }
+      ]
     },
     {
       "n": 7,
-      "heading": "Task 4: Expose the App",
-      "line": 719,
-      "lang": "yaml",
-      "sha256": "99776bdb97c0350d463bbedab623548a9a0ad0775f0b3ea6c5b9c36dd069a33d",
-      "run": "skip",
-      "reason": "Manifest shown in the lesson and copied by the learner. The baseline run diagnoses setup before applying any manifest."
+      "heading": "Task 4. Add the canary and try one Pod too many",
+      "line": 498,
+      "lang": "bash",
+      "sha256": "b3041980ffb5a99fedc7a663ca2659ca28f0c73299d32e7abc34a0a88954d660",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "No over-budget Pod was created"
+      ],
+      "verify": [
+        "absent=$(ns_lab get pod over-budget --ignore-not-found -o name) && [[ -z $absent ]]"
+      ]
     },
     {
       "n": 8,
-      "heading": "Task 4: Expose the App",
-      "line": 733,
+      "heading": "Optional stretch. Narrow and restore the Service selector",
+      "line": 512,
       "lang": "bash",
-      "sha256": "3471d9b76cc9076bb6fa36ba6496ea8777d4934b29ffa75eadcbb40c0f89e35e",
-      "statements": 3,
-      "run": "required"
+      "sha256": "485aa7a6b1d381ff86408ca923654f38d5ab1fd148a0e20b81b2259a376a6f86",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "Service UID recorded:",
+        "Ready endpoints match:",
+        "Service UID unchanged"
+      ],
+      "verify": [
+        "[[ $(ns_lab get service web-svc -o jsonpath='{.spec.selector.app}/{.spec.selector.version}') == web/ ]]",
+        "[[ -n $NS_SERVICE_UID && $(ns_lab get service web-svc -o jsonpath='{.metadata.uid}') == \"$NS_SERVICE_UID\" ]]",
+        "rows=$(ns_ready_endpoints) && [[ $(cut -f 1 <<<\"$rows\" | sort -u | wc -l) -eq 4 ]] && grep -q $'^web-v2-canary\\t' <<<\"$rows\""
+      ]
     },
     {
       "n": 9,
-      "heading": "Task 5: The Canary Release",
-      "line": 754,
-      "lang": "yaml",
-      "sha256": "41260c247845cbcc42239e93b1a14c59eb0ebfd1c6dd4ea85028d578a77ddc92",
-      "run": "skip",
-      "reason": "Manifest shown in the lesson and copied by the learner. The baseline run diagnoses setup before applying any manifest."
-    },
-    {
-      "n": 10,
-      "heading": "Task 5: The Canary Release",
-      "line": 769,
+      "heading": "Cleanup",
+      "line": 534,
       "lang": "bash",
-      "sha256": "27969753f8a0e84e1cdca16b544959b631d318e22680da64d70a2be9efd0c113",
-      "statements": 4,
-      "run": "required"
-    },
-    {
-      "n": 11,
-      "heading": "Optional Stretch: Change the Service Selector",
-      "line": 791,
-      "lang": "bash",
-      "sha256": "163e2750b0d0ae2f332f60705e93d4f463c079dd13c0f97ab2672292e2b918ea",
-      "statements": 3,
-      "run": "required"
-    },
-    {
-      "n": 12,
-      "heading": "Optional Stretch: Change the Service Selector",
-      "line": 812,
-      "lang": "bash",
-      "sha256": "96ae8a4b5a7eddf289c6d0ffd518f5758580af5b5606d4dbf3a78c81f3c9d091",
+      "sha256": "3779c43e06b2216eacd51171e02583b21ea860da2922e12debe95896fcefd83a",
       "statements": 2,
-      "run": "required"
-    },
-    {
-      "n": 13,
-      "heading": "Task 6: Cleanup",
-      "line": 835,
-      "lang": "bash",
-      "sha256": "c0fc54f262c4f8148dabcd86787bef9b48ef77d01ff6954601d94a77994b5a71",
-      "statements": 2,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "Lab cluster and workspace absent: kb-ns-"
+      ],
+      "verify": [
+        "[[ ! ${NS_CLUSTER+x} && ! ${NS_CONFIG+x} && ! ${NS_DIR+x} ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^kb-ns-' <<<\"$clusters\"",
+        "! compgen -G \"${TMPDIR:-/tmp}/kb-ns.*\" >/dev/null"
+      ]
     }
   ]
 }
