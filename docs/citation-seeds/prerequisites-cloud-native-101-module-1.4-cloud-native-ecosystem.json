@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md",
   "module_key": "prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem",
-  "page_sha256": "fd9b81934f93849d40f5d9ed86ef87a1e1e6d9c9f95180efc2dcf0cf25b2a6a0",
-  "page_commit": "f9c64a56c55679d5045de5f4493deb531de43b5a",
-  "page_blob": "a670469b1308adf920ed7f23dbe9e3c5a05bf61c",
+  "page_sha256": "37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+  "page_commit": "a3da5cc91d25e6d46374faca000871523b9f503e",
+  "page_blob": "eeefb9bf9f649a8019f1d4e45834ee370d33b46b",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a670469b1308adf920ed7f23dbe9e3c5a05bf61c",
+        "git-object://eeefb9bf9f649a8019f1d4e45834ee370d33b46b",
         "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16"
       ]
     },
@@ -401,8 +401,8 @@
     {
       "claim_id": "CN14-038",
       "claim_text": "Use a request-duration metric to see when durations rose across requests. The trace shows the path and timing of one request.",
-      "line_start": 118,
-      "line_end": 118,
+      "line_start": 119,
+      "line_end": 119,
       "kind": "external",
       "candidate_source_refs": [
         "https://opentelemetry.io/docs/concepts/signals/metrics/",
@@ -412,8 +412,8 @@
     {
       "claim_id": "CN14-039",
       "claim_text": "Check whether self-healing is enabled and whether an automatic sync followed the live edit. Compare the sync history, the CI run history and the desired configuration in Git before naming the writer. By default, an edit made only in the cluster does not trigger an automatic sync.",
-      "line_start": 125,
-      "line_end": 125,
+      "line_start": 126,
+      "line_end": 126,
       "kind": "external",
       "candidate_source_refs": [
         "https://argo-cd.readthedocs.io/en/stable/",
@@ -423,8 +423,8 @@
     {
       "claim_id": "CN14-040",
       "claim_text": "Use admission control. Admission can reject the API request before Kubernetes stores the change. Image scanning checks the built image, and runtime detection looks for suspicious behavior while the workload runs.",
-      "line_start": 132,
-      "line_end": 132,
+      "line_start": 133,
+      "line_end": 133,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
@@ -435,8 +435,8 @@
     {
       "claim_id": "CN14-041",
       "claim_text": "Find the candidates in the CNCF Landscape.",
-      "line_start": 145,
-      "line_end": 145,
+      "line_start": 146,
+      "line_end": 146,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/cncf/landscape",
@@ -447,8 +447,8 @@
     {
       "claim_id": "CN14-042",
       "claim_text": "- **Networking.** Keep the provided runtime and network plugin. If the plugin enforces NetworkPolicy, test one allowed Pod and one denied Pod against the API. Revisit a service mesh if the team needs service-to-service encryption that the current setup cannot provide.",
-      "line_start": 169,
-      "line_end": 169,
+      "line_start": 170,
+      "line_end": 170,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/",
@@ -461,8 +461,8 @@
     {
       "claim_id": "CN14-062",
       "claim_text": "- **Delivery.** Use a Kustomize base with test and production overlays. Let CI build the image. Pilot Argo CD in test. Have the release owner revert the deployment configuration in Git and check that Argo CD syncs the test workload back. Record any provider-specific integration the team would have to replace.",
-      "line_start": 170,
-      "line_end": 170,
+      "line_start": 171,
+      "line_end": 171,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -475,8 +475,8 @@
     {
       "claim_id": "CN14-063",
       "claim_text": "- **Observability.** Use request metrics to find the interval with errors and logs to read the error messages. Record the CNCF maturity of Argo and Prometheus on their project pages.",
-      "line_start": 171,
-      "line_end": 171,
+      "line_start": 172,
+      "line_end": 172,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cncf.io/projects/argo/",
@@ -488,8 +488,8 @@
     {
       "claim_id": "CN14-066",
       "claim_text": "- **Security.** Scan the built image in CI. Ask the release owner to show that a failed scan stops promotion.",
-      "line_start": 172,
-      "line_end": 172,
+      "line_start": 173,
+      "line_end": 173,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
@@ -499,8 +499,8 @@
     {
       "claim_id": "CN14-065",
       "claim_text": "Confirm that the new network plugin enforces NetworkPolicy. In the new test cluster, try one connection that should succeed and one that should be denied. Record the observed results before relying on the rules there.",
-      "line_start": 162,
-      "line_end": 162,
+      "line_start": 163,
+      "line_end": 163,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
@@ -509,8 +509,8 @@
     {
       "claim_id": "CN14-043",
       "claim_text": "Use a machine you control with local Docker, kind and kubectl installed. Use [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and a kubectl client compatible with the Kubernetes 1.37 lab image. Confirm Docker is connected to your local practice machine. Run the entire block in Bash.",
-      "line_start": 186,
-      "line_end": 186,
+      "line_start": 187,
+      "line_end": 187,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -521,8 +521,8 @@
     {
       "claim_id": "CN14-044",
       "claim_text": "The block creates a disposable kind cluster with its own kubeconfig, lists Pods in all namespaces and deletes the practice cluster when the block exits. If the generated name is already in use, the block stops before changing that cluster. Cleanup checks that Docker is still connected to the same daemon, the service that runs the kind nodes. If cleanup reports an error, keep the printed cluster name and kubeconfig path and check your Docker connection.",
-      "line_start": 188,
-      "line_end": 188,
+      "line_start": 189,
+      "line_end": 189,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -537,8 +537,8 @@
     {
       "claim_id": "CN14-045",
       "claim_text": "(\n  set -e\n  export KIND_EXPERIMENTAL_PROVIDER=docker\n  lab_daemon=$(docker info --format '{{.ID}}')\n  [[ -n $lab_daemon ]] || exit 1\n  lab_dir=$(mktemp -d \"${TMPDIR:-/tmp}/cn101-ecosystem.XXXXXXXX\")\n  lab_config=\"$lab_dir/kubeconfig\"\n  lab_started=no\n  cleanup() {\n    if [[ $lab_started == yes ]]; then\n      if ! current_daemon=$(docker info --format '{{.ID}}') || [[ $current_daemon != \"$lab_daemon\" ]]; then\n        printf 'Use the same Docker daemon as setup. Cluster kept: %s\\n' \"$lab_name\" >&2\n        exit 1\n      fi\n      kind delete cluster --name \"$lab_name\" --kubeconfig \"$lab_config\" || exit 1\n    fi\n    if [[ -f $lab_config ]]; then\n      rm -- \"$lab_config\" || exit 1\n    fi\n    rmdir -- \"$lab_dir\"\n  }\n  trap cleanup EXIT",
-      "line_start": 191,
-      "line_end": 212,
+      "line_start": 192,
+      "line_end": 213,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
@@ -554,8 +554,8 @@
     {
       "claim_id": "CN14-046",
       "claim_text": "  lab_suffix=$(printf '%s' \"${lab_dir##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\n  lab_name=\"cn101-ecosystem-$lab_suffix\"\n  existing_clusters=$(kind get clusters)\n  if grep -Fxq \"$lab_name\" <<<\"$existing_clusters\"; then\n    printf 'A cluster named %s already exists. Stop here.\\n' \"$lab_name\" >&2\n    exit 1\n  fi\n  printf 'Practice cluster: %s\\n' \"$lab_name\"\n  printf 'Practice kubeconfig: %s\\n' \"$lab_config\"\n  lab_started=yes",
-      "line_start": 213,
-      "line_end": 222,
+      "line_start": 214,
+      "line_end": 223,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
@@ -568,8 +568,8 @@
     {
       "claim_id": "CN14-047",
       "claim_text": "  kind create cluster --name \"$lab_name\" --kubeconfig \"$lab_config\" --wait 120s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
-      "line_start": 223,
-      "line_end": 224,
+      "line_start": 224,
+      "line_end": 225,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -581,8 +581,8 @@
     {
       "claim_id": "CN14-048",
       "claim_text": "  kubectl --kubeconfig \"$lab_config\" get pods --all-namespaces",
-      "line_start": 225,
-      "line_end": 225,
+      "line_start": 226,
+      "line_end": 226,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -593,8 +593,8 @@
     {
       "claim_id": "CN14-049",
       "claim_text": "Look for the `NAMESPACE` and `NAME` columns and a `kube-apiserver-` row in `kube-system`. The API server is a Kubernetes control plane component. In this cluster it is visible as a Pod. Record one namespace and Pod name, then say which role you can identify from that row. In another cluster, treat unfamiliar names as clues and verify their role before classifying them.",
-      "line_start": 229,
-      "line_end": 229,
+      "line_start": 230,
+      "line_end": 230,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -611,8 +611,8 @@
     {
       "claim_id": "CN14-050",
       "claim_text": "- [CNCF project lifecycle and process](https://contribute.cncf.io/projects/lifecycle/)",
-      "line_start": 233,
-      "line_end": 233,
+      "line_start": 234,
+      "line_end": 234,
       "kind": "external",
       "candidate_source_refs": [
         "https://contribute.cncf.io/projects/lifecycle/"
@@ -621,8 +621,8 @@
     {
       "claim_id": "CN14-051",
       "claim_text": "- [CNCF FAQ on project governance](https://www.cncf.io/about/faq/)",
-      "line_start": 234,
-      "line_end": 234,
+      "line_start": 235,
+      "line_end": 235,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cncf.io/about/faq/"
@@ -631,8 +631,8 @@
     {
       "claim_id": "CN14-052",
       "claim_text": "- [Kubernetes components](https://kubernetes.io/docs/concepts/overview/components/)",
-      "line_start": 235,
-      "line_end": 235,
+      "line_start": 236,
+      "line_end": 236,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/components/"
@@ -641,8 +641,8 @@
     {
       "claim_id": "CN14-053",
       "claim_text": "- [Kubernetes networking](https://kubernetes.io/docs/concepts/services-networking/), [network plugins](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/) and [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/)",
-      "line_start": 236,
-      "line_end": 236,
+      "line_start": 237,
+      "line_end": 237,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/",
@@ -653,8 +653,8 @@
     {
       "claim_id": "CN14-054",
       "claim_text": "- [Istio service mesh](https://istio.io/latest/about/service-mesh/)",
-      "line_start": 237,
-      "line_end": 237,
+      "line_start": 238,
+      "line_end": 238,
       "kind": "external",
       "candidate_source_refs": [
         "https://istio.io/latest/docs/concepts/what-is-istio/"
@@ -663,8 +663,8 @@
     {
       "claim_id": "CN14-055",
       "claim_text": "- [Helm charts](https://helm.sh/docs/topics/charts/) and [Kustomize bases and overlays](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)",
-      "line_start": 238,
-      "line_end": 238,
+      "line_start": 239,
+      "line_end": 239,
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/topics/charts/",
@@ -674,8 +674,8 @@
     {
       "claim_id": "CN14-056",
       "claim_text": "- [Argo CD overview](https://argo-cd.readthedocs.io/en/stable/) and [automatic sync policy](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)",
-      "line_start": 239,
-      "line_end": 239,
+      "line_start": 240,
+      "line_end": 240,
       "kind": "external",
       "candidate_source_refs": [
         "https://argo-cd.readthedocs.io/en/stable/",
@@ -685,8 +685,8 @@
     {
       "claim_id": "CN14-057",
       "claim_text": "- [Prometheus overview](https://prometheus.io/docs/introduction/overview/) and [OpenTelemetry signals](https://opentelemetry.io/docs/concepts/signals/)",
-      "line_start": 240,
-      "line_end": 240,
+      "line_start": 241,
+      "line_end": 241,
       "kind": "external",
       "candidate_source_refs": [
         "https://prometheus.io/docs/introduction/overview/",
@@ -696,8 +696,8 @@
     {
       "claim_id": "CN14-058",
       "claim_text": "- [Trivy image scanning](https://github.com/aquasecurity/trivy) and [Kubernetes admission control](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/)",
-      "line_start": 241,
-      "line_end": 241,
+      "line_start": 242,
+      "line_end": 242,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/aquasecurity/trivy",
@@ -707,8 +707,8 @@
     {
       "claim_id": "CN14-059",
       "claim_text": "- [Kubernetes PersistentVolumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/) and [Velero](https://github.com/velero-io/velero)",
-      "line_start": 242,
-      "line_end": 242,
+      "line_start": 243,
+      "line_end": 243,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
@@ -718,8 +718,8 @@
     {
       "claim_id": "CN14-060",
       "claim_text": "- [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/) and [kubectl get reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/)",
-      "line_start": 243,
-      "line_end": 243,
+      "line_start": 244,
+      "line_end": 244,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -729,8 +729,8 @@
     {
       "claim_id": "CN14-061",
       "claim_text": "[Module 1.5: From Monolith to Microservices](../module-1.5-monolith-to-microservices/)",
-      "line_start": 247,
-      "line_end": 247,
+      "line_start": 248,
+      "line_end": 248,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592"
@@ -738,9 +738,9 @@
     }
   ],
   "sources": {
-    "git-object://a670469b1308adf920ed7f23dbe9e3c5a05bf61c": {
-      "retrieval_uri": "git-object://a670469b1308adf920ed7f23dbe9e3c5a05bf61c",
-      "snapshot_digest": "sha256:fd9b81934f93849d40f5d9ed86ef87a1e1e6d9c9f95180efc2dcf0cf25b2a6a0",
+    "git-object://eeefb9bf9f649a8019f1d4e45834ee370d33b46b": {
+      "retrieval_uri": "git-object://eeefb9bf9f649a8019f1d4e45834ee370d33b46b",
+      "snapshot_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md"
     },
     "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16": {
