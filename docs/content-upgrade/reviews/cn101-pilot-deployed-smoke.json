@@ -1,0 +1,55 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/index.md",
+  "page_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T07:24:28.086515+00:00",
+      "html_sha256": "0edead45d2823e41d772a58d77ccb80fac3a873eb6ef2ebca67e352c63df0e54",
+      "checks": {
+        "35–50 min": true,
+        "90–120 min": true,
+        "60–80 min": true,
+        "45–60 min": true,
+        "How containers address environment drift": true,
+        "How cluster components handle a Deployment": true,
+        "Finding a project in the CNCF Landscape by the capability you need": true,
+        "designing one service extraction with a reason, a data owner and a rollback decision.": true,
+        "creates and deletes its own kind cluster.": true,
+        "for Docker and kind, and use the kubectl version in": true,
+        "tool snapshot</a>.": true,
+        "275–370 minutes (about 4 hours 35 minutes–6 hours 10 minutes)": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "22fba022e14727bf39e1b9adaeecbe3e06d62276",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47770647934"
+      },
+      "links": {
+        "prerequisites/cloud-native-101/module-1.1-what-are-containers/": true,
+        "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/": true,
+        "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes/": true,
+        "prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem/": true,
+        "prerequisites/cloud-native-101/module-1.5-monolith-to-microservices/": true,
+        "prerequisites/kubernetes-basics/module-1.1-first-cluster/#set-up-the-tools-for-your-platform": true,
+        "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes/#where-kubernetes-runs": true,
+        "prerequisites/kubernetes-basics/": true
+      },
+      "deployment_id": 8341270231,
+      "environment_url": "https://kube-dojo.github.io/"
+    }
+  },
+  "schema": "kubedojo.pending_deployment_smoke.v1",
+  "transition": {
+    "page": "866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+    "seed": "36121a46d7476cc6e8d369250b6e0a26703ce3f5d18255a8df54acce3a7997ce",
+    "ledger_row": "08ba6df95f7f732d26ea99485be6cf516f87542c9c14467c05f25c03b9d273df"
+  },
+  "landed": {
+    "pull_request": 4315,
+    "merge_sha": "22fba022e14727bf39e1b9adaeecbe3e06d62276",
+    "merged_at": "2026-12-07T07:17:30+00:00"
+  }
+}
