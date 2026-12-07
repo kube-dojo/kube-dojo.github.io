@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md",
-  "page_sha256": "361c7f8dcce68044fb66e1ff55cccc218ba517cdb593edb85fe3af127b7e6a20",
+  "page_sha256": "e399f27aaa7864ffb2d7c5de1ec51a7451951d20dc1976edf62999af706b4d35",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 242,
+      "line": 269,
       "lang": "bash",
       "sha256": "c206a69b4390c5eb1bc6dc518b6c1caceb2400037707871559403c697aa38f91",
       "statements": 4,
@@ -27,11 +27,28 @@
     },
     {
       "n": 2,
-      "heading": "Task 1. Set the namespace budget",
-      "line": 307,
+      "heading": "Task 1. Confirm the namespace scope and set its budget",
+      "line": 324,
       "lang": "bash",
-      "sha256": "5990634627d7cc1be7251ae806a89b0f20005daa2d1e850bebb4a7f6e99a3cae",
-      "statements": 4,
+      "sha256": "b1ba10c9f69939e5ef00cd53a188c34ac321097cf69b55505b3b52a961172fdb",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "namespaces",
+        "kubernetes.io/metadata.name=namespace-lab"
+      ],
+      "verify": [
+        "resources=$(ns_lab api-resources --namespaced=false -o name) && grep -Fxq 'namespaces' <<<\"$resources\" && grep -Fxq 'nodes' <<<\"$resources\" && ! grep -Fxq 'pods' <<<\"$resources\"",
+        "[[ $(ns_lab get namespace namespace-lab -o jsonpath='{.metadata.labels.kubernetes\\.io/metadata\\.name}') == namespace-lab ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1. Confirm the namespace scope and set its budget",
+      "line": 343,
+      "lang": "bash",
+      "sha256": "a78b12c2ea874049afd951d1186e137044682efdb8bb82430b3ead64309d1f9d",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "limitrange/cpu-guardrails created",
@@ -44,12 +61,12 @@
       ]
     },
     {
-      "n": 3,
+      "n": 4,
       "heading": "Task 2. Deploy and inspect the stable release",
-      "line": 355,
+      "line": 391,
       "lang": "bash",
-      "sha256": "d0f1cc417a9a93e23cd489195b3bb2f1e63831e4478036d82ced849dbda51bb6",
-      "statements": 5,
+      "sha256": "9019cda9514c59d04c57427e9fc99120924a0a9655574590017c57a28f2532ba",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "deployment.apps/web-v1 created",
@@ -64,16 +81,18 @@
       ]
     },
     {
-      "n": 4,
+      "n": 5,
       "heading": "Task 3. Expose both releases with one Service selector",
-      "line": 405,
+      "line": 443,
       "lang": "bash",
-      "sha256": "075587af9885dab4c2274b799a957ad831adaed83f36736d93c133a8d34b1552",
-      "statements": 5,
+      "sha256": "201b7f9372ae1b242878a6b71b9f5b862eee035067abbdf773715cc437c75ea9",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "service/web-svc created",
-        "Ready endpoints match:"
+        "Ready endpoints match:",
+        "ADDRESSTYPE",
+        "ENDPOINTS"
       ],
       "verify": [
         "[[ $(ns_lab get service web-svc -o jsonpath='{.spec.selector.app}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}') == web/80/80 ]]",
@@ -81,12 +100,12 @@
       ]
     },
     {
-      "n": 5,
+      "n": 6,
       "heading": "Task 4. Add the canary and try one Pod too many",
-      "line": 463,
+      "line": 503,
       "lang": "bash",
-      "sha256": "5d5b3b0a68f9d5784ac5adfbb1c55677ea0ce2c762d7006626db08b512ad4b28",
-      "statements": 6,
+      "sha256": "cd0c09cff7b7c8df57e765cee077a597a2486f563fe3c5d8a48f48545c4549cc",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "pod/web-v2-canary created",
@@ -102,9 +121,9 @@
       ]
     },
     {
-      "n": 6,
+      "n": 7,
       "heading": "Task 4. Add the canary and try one Pod too many",
-      "line": 492,
+      "line": 532,
       "lang": "bash",
       "sha256": "3d0553254ca838b44bf6db2dd11e11a11d04365fd8f4b2d054d8460f0210b2fe",
       "statements": 1,
@@ -121,9 +140,9 @@
       ]
     },
     {
-      "n": 7,
+      "n": 8,
       "heading": "Task 4. Add the canary and try one Pod too many",
-      "line": 498,
+      "line": 538,
       "lang": "bash",
       "sha256": "b3041980ffb5a99fedc7a663ca2659ca28f0c73299d32e7abc34a0a88954d660",
       "statements": 1,
@@ -136,12 +155,34 @@
       ]
     },
     {
-      "n": 8,
-      "heading": "Optional stretch. Narrow and restore the Service selector",
-      "line": 512,
+      "n": 9,
+      "heading": "Task 5. Inspect a label and an annotation",
+      "line": 552,
       "lang": "bash",
-      "sha256": "485aa7a6b1d381ff86408ca923654f38d5ab1fd148a0e20b81b2259a376a6f86",
-      "statements": 6,
+      "sha256": "65145305bb775ddae6df990f43b8be302bdc07121b92bce63907ac3195bf44d0",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/web-v2-canary labeled",
+        "pod/web-v2-canary annotated",
+        "Build annotation: checkout-canary",
+        "The annotation did not match the label query",
+        "RELEASE",
+        "web-v2-canary"
+      ],
+      "verify": [
+        "[[ $(ns_lab get pods -l app=web,release=canary -o name) == pod/web-v2-canary ]]",
+        "[[ $(ns_lab get pod web-v2-canary -o jsonpath='{.metadata.annotations.build\\.example\\.com/notes}') == checkout-canary ]]",
+        "matches=$(ns_lab get pods -l build.example.com/notes=checkout-canary -o name) && [[ -z $matches ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Optional stretch. Narrow and restore the Service selector",
+      "line": 574,
+      "lang": "bash",
+      "sha256": "64b5fcc6def5445e746fdb0ddecec7a86fa1dc4301fbc8ab43f1a161797d0be4",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Service UID recorded:",
@@ -155,11 +196,11 @@
       ]
     },
     {
-      "n": 9,
+      "n": 11,
       "heading": "Cleanup",
-      "line": 534,
+      "line": 598,
       "lang": "bash",
-      "sha256": "3779c43e06b2216eacd51171e02583b21ea860da2922e12debe95896fcefd83a",
+      "sha256": "3c61892e18bce612e282ffa807421ac35cf686e0745040e979da14aa4308a587",
       "statements": 2,
       "run": "required",
       "expect_output": [
