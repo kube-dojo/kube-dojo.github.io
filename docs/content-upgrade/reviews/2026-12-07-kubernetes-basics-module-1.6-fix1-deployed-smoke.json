@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.6-configmaps-secrets.md",
+  "page_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.6-configmaps-secrets/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T20:30:25.767508+00:00",
+      "html_sha256": "3bf090cf5d96a21dd1f0656fe49ca6a7114f87301a1d6ad6425eb2870d779881",
+      "checks": {
+        "id=\"object-anatomy-and-api-boundaries\"": true,
+        "id=\"task-4-read-a-mounted-update\"": true,
+        "Timing depends on its sync period and cache propagation.": true,
+        "Authorization to create workloads in the same namespace can also grant indirect Secret access.": true,
+        "Replacing the data under the same name requires deleting and recreating the object.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "a6ec3635bba3c9be0a45b352d4fce970995438fa",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47909654413"
+      }
+    }
+  }
+}
