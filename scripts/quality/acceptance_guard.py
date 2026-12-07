@@ -10,8 +10,8 @@ base and fails when a base acceptance is lost or silently re-stamped:
 * LOSS: an English path accepted at base is not accepted in the candidate.
 * RE-STAMP: an English path accepted at base whose page bytes, citation seed
   bytes or ledger row changed, and which the builder still reports accepted.
-  Every re-stamp fails: no CI-readable, independently reviewed rebind proof
-  exists yet (#4099 residual), so a changed accepted page cannot keep acceptance.
+  An exact, independently reviewed record in the base tree makes it REBOUND.
+  Otherwise the re-stamp fails.
 * BUILDER CHANGE: when ``scripts/quality`` changed, the base data is also
   evaluated by the candidate builder, and every base acceptance that builder
   drops fails as a reclassification.
@@ -36,11 +36,13 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 DOCS = "src/content/docs"
 SEEDS = "docs/citation-seeds"
 LEDGER = "docs/content-upgrade/page-reviews.json"
+REBINDS = "docs/content-upgrade/rebinds"
+REBIND_SCHEMA = "kubedojo.acceptance_rebind.v1"
 BUILDER_DIR = "scripts/quality"
 DATA_PATHS = (DOCS, SEEDS, LEDGER)
 INPUT_PATHS = (*DATA_PATHS, BUILDER_DIR)
@@ -49,7 +51,7 @@ WIRING_FILES = (".github/workflows/python-tests.yml", GUARD_FILE)
 REGULAR_MODES = frozenset({"100644", "100755"})
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 NO_REBIND_PROOF = (
-    "no CI-readable, independently reviewed rebind proof exists for this path "
+    "rebind_record_missing: no independently reviewed rebind record at base for this path "
     "(see docs/content-upgrade/evidence-and-acceptance.md, acceptance guard)"
 )
 
@@ -273,12 +275,23 @@ def run_builder(
     return report
 
 
-def ledger_rows(path: Path) -> dict[str, str] | None:
-    """Canonical digest of each ledger row by path; None when the ledger is unusable."""
+class LedgerRow(NamedTuple):
+    digest: str
+    source_acceptance: Any
+
+
+def canonical_json(value: Any) -> bytes:
+    return json.dumps(
+        value, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+
+
+def ledger_rows(path: Path) -> dict[str, LedgerRow]:
+    """Canonical row digests and nested source receipts, keyed by page path."""
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except OSError, UnicodeError, ValueError:
-        return None
+        return {}
     pages = payload.get("pages") if isinstance(payload, dict) else None
     if isinstance(pages, dict):
         pages = [
@@ -286,17 +299,17 @@ def ledger_rows(path: Path) -> dict[str, str] | None:
             for key, value in pages.items()
         ]
     if not isinstance(pages, list):
-        return None
-    rows: dict[str, str] = {}
+        return {}
+    rows: dict[str, LedgerRow] = {}
     for row in pages:
         if isinstance(row, dict) and isinstance(row.get("path"), str):
-            blob = json.dumps(
-                row, sort_keys=True, ensure_ascii=False, separators=(",", ":")
-            ).encode()
+            previous = rows.get(row["path"])
             # A duplicate row is part of the operative evidence too.
-            rows[row["path"]] = hashlib.sha256(
-                rows.get(row["path"], "").encode() + blob
-            ).hexdigest()
+            prefix = previous.digest.encode("ascii") if previous else b""
+            rows[row["path"]] = LedgerRow(
+                hashlib.sha256(prefix + canonical_json(row)).hexdigest(),
+                row.get("source_acceptance") if previous is None else None,
+            )
     return rows
 
 
@@ -307,15 +320,82 @@ def _file_digest(path: Path) -> str | None:
         return None
 
 
-def fingerprint(
-    root: Path, rows: dict[str, str] | None, rel: str
-) -> dict[str, str | None]:
+def fingerprint(root: Path, row: LedgerRow | None, rel: str) -> dict[str, str | None]:
     seed = Path(rel).with_suffix("").as_posix().replace("/", "-") + ".json"
     return {
         "page": _file_digest(root / DOCS / rel),
         "seed": _file_digest(root / SEEDS / seed),
-        "ledger_row": (rows or {}).get(rel),
+        "ledger_row": row.digest if row else None,
     }
+
+
+def unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate key in rebind record")
+    return obj
+
+
+def rebind_error(
+    repo: Path,
+    base_sha: str,
+    path: str,
+    before: dict[str, str | None],
+    after: dict[str, str | None],
+    receipt: Any,
+) -> str | None:
+    """Return the reason a still-accepted path could not use a base record."""
+    record_path = f"{REBINDS}/{path}.json"
+    listing = git(
+        repo, "ls-tree", "-z", "--full-tree", base_sha, "--", f":(literal){record_path}"
+    )
+    if not listing:
+        return NO_REBIND_PROOF
+    mode, kind, oid = listing.partition(b"\t")[0].decode("ascii").split()
+    if kind != "blob" or mode not in REGULAR_MODES:
+        return "rebind_record_not_regular_file"
+    blob = git(repo, "cat-file", "blob", oid)
+    try:
+        record = json.loads(blob.decode("utf-8"), object_pairs_hook=unique_json_object)
+    except ValueError, RecursionError:
+        return "rebind_record_invalid_json"
+    if not isinstance(record, dict) or record.get("schema") != REBIND_SCHEMA:
+        return "rebind_record_schema_invalid"
+    if record.get("path") != path:
+        return "rebind_record_path_mismatch"
+    for side, expected in (("old", before), ("new", after)):
+        recorded = record.get(side)
+        if not isinstance(recorded, dict) or recorded.keys() != expected.keys():
+            return f"rebind_{side}_fingerprint_invalid"
+        for field, digest in expected.items():
+            if digest is None or recorded[field] != digest:
+                return f"rebind_{side}_{field}_digest_mismatch"
+
+    review = record.get("review")
+    if (
+        not isinstance(review, dict)
+        or review.get("verdict") != "APPROVE"
+        or any(
+            not isinstance(review.get(field), str) or not review[field].strip()
+            for field in ("identity", "family", "reference")
+        )
+    ):
+        return "rebind_review_missing_or_invalid"
+    if not isinstance(receipt, dict):
+        return "rebind_candidate_source_receipt_missing"
+    receipt_digest = hashlib.sha256(canonical_json(receipt)).hexdigest()
+    if review.get("receipt_sha256") != receipt_digest:
+        return "rebind_review_receipt_digest_mismatch"
+    author = receipt.get("author")
+    author_family = author.get("family") if isinstance(author, dict) else None
+    reviewer_family = review["family"].strip().lower()
+    if (
+        not isinstance(author_family, str)
+        or author_family.strip().lower() in ("", "unknown", reviewer_family)
+        or reviewer_family == "unknown"
+    ):
+        return "rebind_reviewer_not_independent"
+    return None
 
 
 def _accepted(report: dict[str, Any]) -> set[str]:
@@ -327,18 +407,24 @@ def _accepted(report: dict[str, Any]) -> set[str]:
 
 
 def decide(
-    base: dict[str, Any], head: dict[str, Any], base_root: Path, head_root: Path
+    repo: Path,
+    base_sha: str,
+    base: dict[str, Any],
+    head: dict[str, Any],
+    base_root: Path,
+    head_root: Path,
 ) -> dict[str, Any]:
     base_rows, head_rows = (
         ledger_rows(base_root / LEDGER),
         ledger_rows(head_root / LEDGER),
     )
     base_acc, head_acc = _accepted(base), _accepted(head)
-    losses, restamps, preserved = [], [], []
+    losses, restamps, rebound, preserved = [], [], [], []
     for path in sorted(base_acc):
+        head_row = head_rows.get(path)
         before, after = (
-            fingerprint(base_root, base_rows, path),
-            fingerprint(head_root, head_rows, path),
+            fingerprint(base_root, base_rows.get(path), path),
+            fingerprint(head_root, head_row, path),
         )
         changed = sorted(key for key in before if before[key] != after[key])
         row = head["pages"].get(path)
@@ -346,10 +432,18 @@ def decide(
             reasons = row["reasons"] if row else ["page removed from the candidate"]
             losses.append({"path": path, "changed": changed, "reasons": reasons})
         elif changed:
-            # No CI-readable independent rebind proof exists yet: fail closed.
-            restamps.append(
-                {"path": path, "changed": changed, "detail": NO_REBIND_PROOF}
+            detail = rebind_error(
+                repo,
+                base_sha,
+                path,
+                before,
+                after,
+                head_row.source_acceptance if head_row else None,
             )
+            if detail is None:
+                rebound.append({"path": path, "changed": changed})
+            else:
+                restamps.append({"path": path, "changed": changed, "detail": detail})
         else:
             preserved.append(path)
     stale = sorted(
@@ -366,6 +460,7 @@ def decide(
         "gains": sorted(head_acc - base_acc),
         "losses": losses,
         "restamps": restamps,
+        "rebound": rebound,
         "preserved": preserved,
         "newly_stale": stale,
         "stale_total": sum(
@@ -447,7 +542,9 @@ def check(
     )
     runs = {"base_data_base_builder": base_eval, "head_data_base_builder": head_eval}
     # Decide from the trusted runs before any candidate code executes.
-    result = decide(base_eval, head_eval, roots["base"], roots["head"])
+    result = decide(
+        repo, pair["base"], base_eval, head_eval, roots["base"], roots["head"]
+    )
     if builder_changed:
         if ids["head"][BUILDER_DIR] is None:
             raise Refusal(
@@ -532,7 +629,8 @@ def render(report: dict[str, Any]) -> str:
         (
             f"- English accepted: base {res['base_accepted']}, candidate {res['head_accepted']}"
             f" (gains {len(res['gains'])}, losses {len(res['losses'])}, re-stamps"
-            f" {len(res['restamps'])}, unchanged {len(res['preserved'])})"
+            f" {len(res['restamps'])}, rebound {len(res['rebound'])},"
+            f" unchanged {len(res['preserved'])})"
         ),
         (
             f"- receipts newly stale: {len(res['newly_stale'])} (stale total {res['stale_total']});"
@@ -554,6 +652,11 @@ def render(report: dict[str, Any]) -> str:
         "FAIL re-stamped (changed inputs, still reported accepted)",
         res["restamps"],
         lambda r: f"`{r['path']}` changed {r['changed']}: {r['detail']}",
+    )
+    out += _lines(
+        "REBOUND",
+        res["rebound"],
+        lambda r: f"`{r['path']}` changed {r['changed']}",
     )
     out += _lines(
         "FAIL base acceptances dropped by the candidate builder",

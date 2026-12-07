@@ -58,14 +58,9 @@ whole English accepted set, not only the touched pages, and fails when:
   such as #3797 fails on every removed path. No reset exception exists, and
   a decision link in the candidate authorizes nothing.
 - a base-accepted path still reports accepted, but its page bytes, citation-seed
-  bytes or ledger row changed (a **re-stamp**). A refreshed digest with copied
-  review references is a re-stamp. Today nothing CI can read proves an
-  independent, revision-bound rebind, so every re-stamp fails and an accepted
-  page cannot be edited yet. The approved route has not been built. A reviewed
-  rebind record lands on the base first, and the content pull request then
-  passes only when the record matches its exact path, bytes and ledger rows.
-  Until that route exists, a legitimate rebind or reset needs a guard change
-  with designated approval.
+  bytes or ledger row changed (a **re-stamp**). The guard reports **REBOUND**
+  when the base has an independently reviewed rebind record for that exact
+  transition. A missing or mismatched record fails the re-stamp.
 - a change under `scripts/quality` makes the candidate builder drop an
   acceptance on the unchanged base data (a **builder reclassification**).
 
@@ -78,10 +73,62 @@ is a refusal (exit 2), never a pass. The first run without a guard at the base
 uses the candidate copy and says so.
 
 The step summary is the report. It shows the base and candidate SHAs, the
-accepted counts and one line per gain, loss, re-stamp, builder reclassification
-and newly stale receipt, with the changed inputs (`page`, `seed`,
+accepted counts and one line per gain, loss, re-stamp, rebound,
+builder reclassification and newly stale receipt, with the changed inputs (`page`, `seed`,
 `ledger_row`) and the builder's reasons. Run it locally with
 `.venv/bin/python -I -B scripts/quality/acceptance_guard.py --base <sha> --head <sha>`.
+
+### Rebind a page acceptance
+
+1. The content PR author prepares the final page bytes, citation seed and ledger
+   row for the prospective merge candidate. The builder must accept this row
+   with its current embedded `source_acceptance` receipt. The receipt's author
+   family identifies the page author family for the rebind check.
+2. The author drafts a record for the exact transition and links the old and new
+   inputs in its record PR. An independent reviewer outside the page author
+   family checks the surviving claims, evidence scope and receipt against those
+   inputs, then records an `APPROVE` verdict for the digest of that receipt. The
+   author records the review's identity, family and durable reference in the
+   record. The record PR follows normal review and landing gates.
+3. Merge the record PR first. The content PR then lands with the page, seed if
+   changed, and the reviewed ledger row. CI reads the record from the content
+   PR's actual base commit. If either side's inputs drift, review and land an
+   updated record before retrying. Any loss of builder acceptance still fails.
+
+Store one UTF-8 JSON record per page at
+`docs/content-upgrade/rebinds/<page-relative-path>.json`, where the path is
+relative to `src/content/docs` and retains its `.md` or `.mdx` extension.
+Use the full page-relative path in `path`. The `<sha256>` placeholders below
+stand for 64 lowercase hexadecimal characters without a `sha256:` prefix.
+
+```json
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/cloud-native-101/index.md",
+  "old": { "page": "<sha256>", "seed": "<sha256>", "ledger_row": "<sha256>" },
+  "new": { "page": "<sha256>", "seed": "<sha256>", "ledger_row": "<sha256>" },
+  "review": {
+    "identity": "<reviewer identity>",
+    "family": "<reviewer family>",
+    "reference": "<durable review reference>",
+    "verdict": "APPROVE",
+    "receipt_sha256": "<sha256>"
+  }
+}
+```
+
+Hash the exact committed page and seed bytes. For `ledger_row`, hash the single
+page object from `page-reviews.json`. When `pages` is an object keyed by path,
+set the row's `path` to that key before hashing. For `receipt_sha256`, hash the
+row's embedded `source_acceptance` object. Serialize both objects as UTF-8 JSON
+with sorted keys, unescaped non-ASCII characters, comma and colon separators
+without spaces, and no trailing newline. In Python this is
+`json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")`.
+
+For PR #4315, review the CN101 hub's updated table against the linked modules,
+renew the hub's acceptance evidence for the final hub and seed bytes, then get
+the independent review and merge the record PR. Update #4315 with that exact
+ledger row and rerun its required checks.
 
 ## Word-floor harmonization
 

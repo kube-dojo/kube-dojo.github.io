@@ -347,6 +347,169 @@ def test_presentation_change_on_accepted_pages_needs_a_real_rebind(tmp_path):
     assert [r["path"] for r in report["result"]["restamps"]] == ["restamped/index.md"]
 
 
+def json_sha(value):
+    canonical = json.dumps(
+        value, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def rebind_fixture(tmp_path):
+    site = Site(tmp_path / "repo")
+    path = "hub/index.md"
+    guard = "scripts/quality/acceptance_guard.py"
+    shutil.copyfile(REPO / guard, site.root / guard)
+
+    def digests():
+        return {
+            "page": hashlib.sha256(site.page_path(path).read_bytes()).hexdigest(),
+            "seed": hashlib.sha256(site.seed_path(path).read_bytes()).hexdigest(),
+            "ledger_row": json_sha(site.rows[path]),
+        }
+
+    site.add(path)
+    site.write_ledger()
+    initial = site.commit("accepted hub")
+    old = digests()
+    presentation_edit(site.page_path(path))
+    new_row = site.receipt(path, refs=["independent-review-for-new-page"])
+    site.write_ledger()
+    record = {
+        "schema": "kubedojo.acceptance_rebind.v1",
+        "path": path,
+        "old": old,
+        "new": digests(),
+        "review": {
+            "identity": "review-2",
+            "family": "anthropic",
+            "reference": "review:approved-new-lineage",
+            "verdict": "APPROVE",
+            "receipt_sha256": json_sha(new_row["source_acceptance"]),
+        },
+    }
+    return site, initial, record
+
+
+def stage_rebind(site, record, *, path=None):
+    file = site.root / f"docs/content-upgrade/rebinds/{path or record['path']}.json"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(record), encoding="utf-8")
+    git(site.root, "add", "--", str(file))
+
+
+def commit_rebind(site, record, *, path=None):
+    stage_rebind(site, record, path=path)
+    git(site.root, "commit", "-qm", "reviewed rebind record only")
+    return git(site.root, "rev-parse", "HEAD")
+
+
+def test_restamp_passes_only_with_matching_base_rebind_record(tmp_path, capsys):
+    """Defect class: the guard rejects an exact, reviewed rebind committed ahead of the edit."""
+    site, initial, record = rebind_fixture(tmp_path)
+    base = commit_rebind(site, record)
+    code, report = run_guard(site, tmp_path, *pair(initial, base))
+    assert code == 0 and report["fast_path"] is True
+
+    head = site.commit("content and current receipt")
+    code, report = run_guard(site, tmp_path, *pair(base, head))
+    assert code == 0 and report["guard_source"] == "base"
+    assert report["result"]["restamps"] == []
+    assert report["result"]["rebound"] == [
+        {"path": "hub/index.md", "changed": ["ledger_row", "page"]}
+    ]
+    assert "**REBOUND (1)**" in capsys.readouterr().out
+
+
+def test_rebind_record_added_by_candidate_is_ignored(tmp_path):
+    """Defect class: a content PR grants itself a rebind with a candidate-side record."""
+    site, base, record = rebind_fixture(tmp_path)
+    stage_rebind(site, record)
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit()))
+    assert code == 1 and report["result"]["rebound"] == []
+    assert report["result"]["restamps"][0]["detail"].startswith(
+        "rebind_record_missing:"
+    )
+
+
+@pytest.mark.parametrize("side", ["old", "new"])
+@pytest.mark.parametrize("field", ["page", "seed", "ledger_row"])
+def test_rebind_record_with_mismatched_page_seed_or_ledger_digest_fails(
+    tmp_path, side, field
+):
+    """Defect class: a record for different page, seed or ledger lineage is accepted."""
+    site, _, record = rebind_fixture(tmp_path)
+    record[side][field] = "0" * 64
+    base = commit_rebind(site, record)
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit()))
+    assert code == 1 and report["result"]["rebound"] == []
+    assert (
+        report["result"]["restamps"][0]["detail"]
+        == f"rebind_{side}_{field}_digest_mismatch"
+    )
+
+
+@pytest.mark.parametrize("location", ["hub/index.md", "other/index.md"])
+def test_rebind_record_for_another_path_does_not_cover(tmp_path, location):
+    """Defect class: an unrelated record covers a page via its filename or matching digests alone."""
+    site, _, record = rebind_fixture(tmp_path)
+    record["path"] = "other/index.md"
+    base = commit_rebind(site, record, path=location)
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit()))
+    reason = report["result"]["restamps"][0]["detail"]
+    assert code == 1 and report["result"]["rebound"] == []
+    if location == "hub/index.md":
+        assert reason == "rebind_record_path_mismatch"
+    else:
+        assert reason.startswith("rebind_record_missing:")
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        ("review", None, "rebind_review_missing_or_invalid"),
+        ("identity", " ", "rebind_review_missing_or_invalid"),
+        ("reference", "", "rebind_review_missing_or_invalid"),
+        ("verdict", "BLOCKED", "rebind_review_missing_or_invalid"),
+        ("family", " OpEnAi ", "rebind_reviewer_not_independent"),
+        ("family", "unknown", "rebind_reviewer_not_independent"),
+        ("receipt_sha256", "0" * 64, "rebind_review_receipt_digest_mismatch"),
+    ],
+)
+def test_rebind_record_without_independent_review_is_refused(
+    tmp_path, field, value, reason
+):
+    """Defect class: missing, same-family or wrong-receipt review authorizes a rebind."""
+    site, _, record = rebind_fixture(tmp_path)
+    if field == "review":
+        del record[field]
+    else:
+        record["review"][field] = value
+    base = commit_rebind(site, record)
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit()))
+    assert code == 1 and report["result"]["rebound"] == []
+    assert report["result"]["restamps"][0]["detail"] == reason
+
+
+def test_loss_is_never_covered_by_rebind_record(tmp_path):
+    """Defect class: a matching base record accepts a candidate with no current builder acceptance."""
+    site, _, record = rebind_fixture(tmp_path)
+    row = site.rows["hub/index.md"]
+    del row["acceptance_refs"]
+    record["new"]["ledger_row"] = json_sha(row)
+    site.write_ledger()
+    base = commit_rebind(site, record)
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit()))
+    assert code == 1 and report["result"]["rebound"] == []
+    assert report["result"]["restamps"] == []
+    assert report["result"]["losses"] == [
+        {
+            "path": "hub/index.md",
+            "changed": ["ledger_row", "page"],
+            "reasons": ["no valid lead acceptance references"],
+        }
+    ]
+
+
 def test_new_base_acceptance_after_branch_point_is_protected(tmp_path):
     """Defect class: comparing against the branch point misses an acceptance landed on base later."""
     site = Site(tmp_path / "repo")
