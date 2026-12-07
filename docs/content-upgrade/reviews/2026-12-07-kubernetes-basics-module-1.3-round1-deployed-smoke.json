@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.3-pods.md",
+  "page_digest": "sha256:f5bd1cf3c43074474cd4e6f6b54507e2dafcb46e541895447205704bc06fd0c0",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.3-pods/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T10:55:50.935494+00:00",
+      "html_sha256": "b036257ab383264128c7e59f0cb0c5e4422003132d9f9ab1144a423ec54ef50f",
+      "checks": {
+        "Module 1.3: Pods - The Atomic Unit": true,
+        "Create a Pod with a shared directory": true,
+        "Make the page available and prove both paths": true,
+        "Diagnose a memory-limit restart": true,
+        "Explain a blank page after replacement": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "86063558eb39b2460a0905354787985296bf1c2f",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47802885564"
+      }
+    }
+  }
+}
