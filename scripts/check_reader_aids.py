@@ -6,7 +6,9 @@ Validates the canonical layout from `docs/research/ai-history/READER_AIDS.md`:
   Tier 1 — REQUIRED on every chapter:
     1. TL;DR        :::tip[In one paragraph] aside, ≤80 words
     2. Cast         <details><summary><strong>Cast of characters</strong></summary> with ≤6 data rows
-    3. Timeline     <details><summary><strong>Timeline …</strong></summary> with mermaid timeline directive
+    3. Timeline     a ```timeline component block (docs/timeline-component.md), or on
+                    chapters not yet converted <details><summary><strong>Timeline …</strong></summary>
+                    with a mermaid timeline directive
     4. Glossary     <details><summary><strong>Plain-words glossary</strong></summary> with 5–7 terms
     5. Why-still    :::note[Why this still matters today] aside, ≤120 words
 
@@ -40,6 +42,8 @@ GLOSSARY_SUMMARY = re.compile(r"<summary>\s*(?:<strong>\s*)?Plain-words glossary
 DETAILS_OPEN = re.compile(r"<details>")
 DETAILS_CLOSE = re.compile(r"</details>")
 MERMAID_TIMELINE = re.compile(r"```mermaid\s*\ntimeline\b", re.IGNORECASE)
+TIMELINE_FENCE = re.compile(r"^```timeline\s*$")
+FENCE_EVENT = re.compile(r"^\s*-\s+(?:\{\s*)?(?:date|at|label|detail|when)\s*:")
 TABLE_DATA_ROW = re.compile(r"^\|(?!\s*[-:])\s*\S")  # | word… (not a separator | --- | row)
 
 
@@ -141,6 +145,22 @@ def count_timeline_events(block: list[str]) -> int:
     return n
 
 
+def find_timeline_fence(lines: list[str]) -> tuple[int, int] | None:
+    """Body line range (start inclusive, end exclusive) of the first ```timeline fence, or None."""
+    for i, ln in enumerate(lines):
+        if TIMELINE_FENCE.match(ln):
+            for k in range(i + 1, len(lines)):
+                if lines[k].strip() == "```":
+                    return i + 1, k
+            return None
+    return None
+
+
+def count_fence_events(block: list[str]) -> int:
+    """Events in a ```timeline fence are the items of its `events:` list (`- date: …`)."""
+    return sum(1 for ln in block if FENCE_EVENT.match(ln))
+
+
 def lint_chapter(path: Path) -> ChapterReport:
     rep = ChapterReport(slug=path.stem, path=path)
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -166,9 +186,17 @@ def lint_chapter(path: Path) -> ChapterReport:
         elif rep.cast_rows > 6:
             rep.failures.append(f"Cast of characters has {rep.cast_rows} rows (cap ≤6)")
 
-    # 3. Timeline
+    # 3. Timeline: the timeline component fence (docs/timeline-component.md), visible by
+    # default, or the Mermaid timeline inside <details> on chapters not yet converted.
+    fence = find_timeline_fence(lines)
     timeline = find_details_block(lines, TIMELINE_SUMMARY)
-    if timeline is None:
+    if fence is not None:
+        if MERMAID_TIMELINE.search("\n".join(lines)):
+            rep.failures.append("chapter has both a ```timeline block and a Mermaid timeline")
+        rep.timeline_events = count_fence_events(lines[fence[0]:fence[1]])
+        if rep.timeline_events == 0:
+            rep.warnings.append("```timeline block has 0 events")
+    elif timeline is None:
         rep.failures.append("missing Timeline <details> block")
     else:
         block_text = "\n".join(lines[timeline[0]:timeline[1]+1])
