@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/ai-history/ch-10-the-imitation-game.md",
   "module_key": "ai-history/ch-10-the-imitation-game",
-  "page_sha256": "77341780f72fa676bf767f80f8ff662fbf8cb0e7354cfaad171c0d43295f835d",
-  "page_commit": "e5b50dcf32db1cb9ba4c0b5c38572fdb2ce50ed0",
-  "page_blob": "9a12c84f2084a4f81446d794f07a8b1f8c121ca0",
+  "page_sha256": "407ddf4e1f6cb9bd968704ff9e12c703ed599130ee93a36837114771b9297378",
+  "page_commit": "a9b0e0fb3b393b457fd130766a7312c33e5361ef",
+  "page_blob": "a14d7913945d1344fdb7702d6e7aeb416eb76520",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -141,7 +141,7 @@
     },
     {
       "claim_id": "CH10-T48-C",
-      "claim_text": "that could be educated by rewards and punishments",
+      "claim_text": "that could be trained with rewards and punishments",
       "line_start": 32,
       "line_end": 32,
       "kind": "external",
@@ -162,7 +162,7 @@
     },
     {
       "claim_id": "CH10-T50-B",
-      "claim_text": "The paper defines the imitation game, played through a teleprinter",
+      "claim_text": "The paper defines the imitation game, ideally played through a teleprinter",
       "line_start": 35,
       "line_end": 35,
       "kind": "external",

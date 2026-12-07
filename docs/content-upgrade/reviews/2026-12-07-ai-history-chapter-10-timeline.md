@@ -8,11 +8,11 @@ The `<details>` wrapper, the Mermaid fence and its title are replaced by one ` `
 block of four dated events. Every other line of the chapter is byte-identical to main
 `b7c12d1acbf18d498c7ebb18dd740314599c74f0` (the source repair from #4348).
 
-| | Before (main `b7c12d1ac`) | After (commit `e5b50dcf3`) |
+| | Before (main `b7c12d1ac`) | After (commit `a9b0e0fb3`) |
 |---|---|---|
 | Chapter lines | 112 | 114 |
-| Chapter SHA-256 | `30a2f854e45cdcfaa5dc424f6ab80948f9cf29984c085e0c79173760c1e75333` | `77341780f72fa676bf767f80f8ff662fbf8cb0e7354cfaad171c0d43295f835d` |
-| Seed SHA-256 | `768c0a23ff75074c8c13f419ab56f14edf7cdcfd3ca83ae5c27ff516eee425b3` | `a540172193da284f19c7c7749e67a1ac95aa677ca795558daedbd476e2f9f33f` |
+| Chapter SHA-256 | `30a2f854e45cdcfaa5dc424f6ab80948f9cf29984c085e0c79173760c1e75333` | `407ddf4e1f6cb9bd968704ff9e12c703ed599130ee93a36837114771b9297378` |
+| Seed SHA-256 | `768c0a23ff75074c8c13f419ab56f14edf7cdcfd3ca83ae5c27ff516eee425b3` | `b2571228805bb08db9f417915a3d3c3ceb539535b45490c57dbe15937cd00417` |
 | Claims | 53 | 50 |
 
 ## Timeline events
@@ -25,7 +25,13 @@ a few words; each detail is one sentence built from the claimed wording.
 | 20 February 1947 | London Mathematical Society lecture on the ACE | CH10-T47-A, CH10-T47-B, CH10-T47-D |
 | 1948 | NPL report "Intelligent Machinery" | CH10-T48-A, CH10-T48-B, CH10-T48-C |
 | October 1950 | "Computing Machinery and Intelligence" in *Mind* | CH10-T50-A, CH10-T50-B, CH10-T50-E |
-| 10 January 1952 | BBC discussion recorded (broadcast 14 January) | CH10-T52-A, CH10-T52-B |
+| 10 January 1952 | BBC discussion recorded | CH10-T52-A, CH10-T52-B (detail: broadcast on 14 January) |
+
+After the review of record (round 1, finding F3), two details follow their captured sources
+more closely: the 1948 entry says the machines "could be trained with rewards and
+punishments" (the source speaks of training P-type unorganised machines through "reward" and
+"punishment" inputs), and the 1950 entry says the game is "ideally played through a
+teleprinter" (Turing: "The ideal arrangement is to have a teleprinter").
 
 Three checked facts leave the timeline because an entry now holds one event and at most one
 detail sentence: CH10-T48-D (the two-room chess experiment), CH10-T50-C (the nine objections)
@@ -53,7 +59,7 @@ new capture. The raw captures are retained with the task's artifacts for the sou
 Main's builder (blob `12b396707ad4093f3030d8ea684670253619699c`) exited 0 for `seed` and
 `packet`. It used the pinned secret scanner, TruffleHog 3.99.0, checked against the Fleet
 checksum. The scratch packet has SHA-256
-`f0284336d63856d2586fdaf43e05b0f219425ece23ee1f7d2451b9d5eaa856e8`, and its candidate literal
+`2b9e4fbb786dabe2d87f356243a9548537afbbbe081123e91871a3e4df67e762`, and its candidate literal
 and link checks passed without waivers. The author census covers every line of the
 timeline block: each event's date, label and detail lines fall inside a claim span.
 
