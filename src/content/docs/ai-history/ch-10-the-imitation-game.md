@@ -43,7 +43,7 @@ events:
 
 - **Imitation game.** Turing's paper begins with a judge trying to tell a man from a woman by their answers. Turing then asks what happens when a machine replaces the man. His paper also describes a version that compares a machine with a man.
 - **Teleprinter.** Turing's suggested way to send written replies between the two rooms.
-- **Paper machine.** In Turing's chess example, a procedure that a person operates to play one side of the game.
+- **Paper machine.** In Turing's chess example, the machine a person operates to play one side of the game.
 - **Discrete-state machine.** A machine that jumps from one distinct state to another, like a switch clicking from off to on.
 - **Unorganised machine.** Turing's term for a network of simple parts that can be organised through training.
 - **Child machine.** Turing's proposal to program a machine with the capacity to learn, then teach it and see what it learns.
@@ -58,7 +58,7 @@ On 20 February 1947, Turing described the design of the Automatic Computing Engi
 
 In his 1948 report for the National Physical Laboratory, *Intelligent Machinery*, Turing explored how a network of simple components might acquire useful behaviour through training. He called such networks unorganised machines and suggested the infant cortex as an analogy. The report first appeared in print in 1968.
 
-The report also describes a way to compare a person and a machine procedure. A chess player in one room receives moves from the other room. The opponent is either another chess player or a paper machine worked by an operator. Turing described the setup as an idealised account of an experiment he had done. He suggested the player might have trouble telling which opponent they faced.
+The report also describes a chess experiment comparing a human player with a paper machine. A chess player in one room receives moves from the other room. The opponent is either another chess player or a paper machine worked by an operator. Turing described the setup as an idealised account of an experiment he had done. He suggested the player might have trouble telling which opponent they faced.
 
 In the chess example, the player sees moves and tries to work out who produced them. In the 1950 paper, a judge can ask questions on any topic. The evidence the judge receives is still limited to what the other players communicate.
 
