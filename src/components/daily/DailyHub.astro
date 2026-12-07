@@ -252,7 +252,7 @@ function subgroupOf(sectionLabel: string): string {
                               <a class="dd-hub-pack-link" href={dailyPackRoute(pack.id)}>
                                 <span class="dd-hub-pack-title">{pack.title}</span>
                                 <span class="dd-hub-pack-meta">
-                                  {dailyModuleLabel(pack)} · {pack.units.length} units · up to {minutes} min
+                                  {section.label} · {dailyModuleLabel(pack)} · {pack.units.length} units · up to {minutes} min
                                 </span>
                               </a>
                               <span class="dd-hub-pack-status" data-pack-status={pack.id}></span>

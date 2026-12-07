@@ -8,7 +8,7 @@
 
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
-import { DAILY_PACKS, dailyPackRoute, findDailyPackByModulePath } from '../data/daily/packs';
+import { DAILY_PACKS, findDailyPackByModulePath } from '../data/daily/packs';
 import { DAILY_FEATURE_NAME, DAILY_ROUTE, type DailyPack } from '../data/daily/types';
 
 function escapeRegExp(value: string): string {
@@ -129,7 +129,8 @@ export function resolveDailyBanner(options: ResolveDailyBannerOptions): DailyBan
 
   return {
     packId: pack.id,
-    href: dailyPackRoute(pack.id),
+    // Lessons link a pack through the hub fragment, which always loads (pack-spec G3).
+    href: `${DAILY_ROUTE}#${pack.id}`,
     unitCount: pack.units.length,
     featureName: DAILY_FEATURE_NAME,
   };

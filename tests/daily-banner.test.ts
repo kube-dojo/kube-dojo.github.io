@@ -8,7 +8,6 @@ import { hasLegacyInlineDailyBanner, resolveDailyBanner } from '../src/component
 import { CKA_MODULE_2_1_PACK } from '../src/data/daily/cka-module-2.1';
 import {
   DAILY_PACKS,
-  dailyPackRoute,
   findDailyPackByModulePath,
   normalizeDailyParentPath,
 } from '../src/data/daily/packs';
@@ -77,7 +76,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
           `${pack.id} must render the registry banner when legacy line is absent`,
         ).toEqual({
           packId: pack.id,
-          href: dailyPackRoute(pack.id),
+          href: `/daily/#${pack.id}`,
           unitCount: pack.units.length,
           featureName: DAILY_FEATURE_NAME,
         });
@@ -132,11 +131,12 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
 
       expect(banner).toEqual({
         packId: CKA_MODULE_2_1_PACK.id,
-        href: dailyPackRoute(CKA_MODULE_2_1_PACK.id),
+        href: `/daily/#${CKA_MODULE_2_1_PACK.id}`,
         unitCount: CKA_MODULE_2_1_PACK.units.length,
         featureName: DAILY_FEATURE_NAME,
       });
-      expect(banner?.href).toBe('/daily/cka-module-2.1/');
+      // Lessons link a pack through the hub fragment (pack-spec G3).
+      expect(banner?.href).toBe('/daily/#cka-module-2.1');
 
       // Fail closed when a registered module's source filePath is missing or unreadable,
       // preventing silent duplicate banners if the build loader cannot supply filePath.
@@ -282,7 +282,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
 
       expect(rendered).toEqual({
         packId: 'ztt-module-0.1',
-        href: '/daily/ztt-module-0.1/',
+        href: '/daily/#ztt-module-0.1',
         unitCount: 3,
         featureName: DAILY_FEATURE_NAME,
       });

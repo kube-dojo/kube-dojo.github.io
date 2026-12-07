@@ -1021,6 +1021,13 @@ describe('Daily Dojo hub (/daily/)', () => {
     expect(notice?.textContent).toBe('Practice for this lesson is not available yet. Open the full lesson.');
     expect(notice?.querySelector('a')?.getAttribute('href')).toBe('/k8s/cka/part9-retired/module-9.9-retired/');
     expect(hub.querySelector<HTMLElement>('[data-hub-notice]')?.hidden).toBe(false);
+
+    // A browser that blocks storage still gets Start here on the first pack (pack-spec H2).
+    const blocked = document.createElement('main');
+    blocked.innerHTML = `<script type="application/json" data-daily-index>${serializeForScript(index)}</script><section data-hub-today><h2>Today</h2></section><div data-hub-notice hidden></div>`;
+    mountDailyHub(blocked, { hash: '', storage: memoryStorage(null, { failRead: true }).storage });
+    expect(blocked.querySelector<HTMLElement>('[data-hub-today]')?.hidden).toBe(false);
+    expect(blocked.querySelector('[data-hub-today] .dd-hub-cta')?.getAttribute('href')).toBe(`/daily/${index[0].id}/`);
   });
 
   it('loads saved progress written before the hub and per-pack pages, without changing it (defect class: saved progress from before the change not loading)', () => {

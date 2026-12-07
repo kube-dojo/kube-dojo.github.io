@@ -10,6 +10,7 @@
 import { DAILY_FEATURE_NAME, DAILY_ROUTE, type DailyWithdrawnPack } from '../data/daily/types';
 import {
   SESSION_BUDGET_MINUTES,
+  createEmptyState,
   daysBetween,
   formatLocalDate,
   readDailyState,
@@ -419,8 +420,10 @@ export function mountDailyHub(root: HTMLElement, options: MountDailyHubOptions =
   function renderToday(state: DailyProgressState | null, progress: HubProgress | null, today: string): void {
     if (!todayEl) return;
     if (!state || !progress) {
-      todayEl.hidden = true;
-      return;
+      // Saved progress is unreadable or storage is blocked (the notice above says which). The
+      // newcomer path needs no saved progress, so Today still offers Start here (pack-spec H2).
+      state = createEmptyState();
+      progress = computeHubProgress(index, state, today);
     }
     const started = startedPacks(progress);
     const streak = displayStreak(state, today);

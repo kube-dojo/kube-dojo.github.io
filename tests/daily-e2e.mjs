@@ -7,8 +7,8 @@
  *   linking its lesson (G2);
  * - every /daily/ link anywhere on the built site reaches the hub, a built pack page, or a hub fragment
  *   naming a registered or withdrawn id, so no inbound lesson link lands on a 404 (G3);
- * - lessons with a registered pack show its banner, the header links Daily Dojo, and the home page does
- *   not (its entry is #4076).
+ * - lessons with a registered pack link it through /daily/#<id>, the header links Daily Dojo, and the home
+ *   page does not (its entry is #4076).
  */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -83,6 +83,11 @@ assert.deepEqual(
   expected.map((pack) => pack.id),
   'hub directory order',
 );
+assert.deepEqual(
+  [...hub.matchAll(/<span class="dd-hub-pack-meta"[^>]*>\s*([^<·]+?) · (Module [\d.]+) · /g)].map(([, track, module]) => `${track.trim()} · ${module}`),
+  expected.map((pack) => `${place(pack.lesson).label.replace('&', '&amp;')} · Module ${pack.lesson.match(/module-(\d+(?:\.\d+)*)/)[1]}`),
+  'each catalogue card names its track and lesson number (H3)',
+);
 assert.equal(hub.match(/href="([^"]+)" data-hub-start/)?.[1], `/daily/${expected[0].id}/`, 'Start here');
 assert.equal(expected[0].id, 'ztt-module-0.1', 'the first Fundamentals pack starts the newcomer path');
 assert.deepEqual(
@@ -136,10 +141,9 @@ for (const file of htmlFiles(dist)) {
 for (const pack of packs) {
   const html = readBuiltPage(pack.lesson.slice(1));
   const links = dailyLinks(html);
-  assert(
-    links.includes(`/daily/${pack.id}/`) || links.includes(`/daily/#${pack.id}`),
-    `${pack.lesson} links its pack (${links.join(', ')})`,
-  );
+  // Lessons link a pack only through the hub fragment, which always loads (G3).
+  assert(links.includes(`/daily/#${pack.id}`), `${pack.lesson} links /daily/#${pack.id} (${links.join(', ')})`);
+  assert(!links.includes(`/daily/${pack.id}/`), `${pack.lesson} links the pack page directly`);
 }
 const withdrawnLesson = readBuiltPage('k8s/cka/part1-cluster-architecture/module-1.1-control-plane');
 assert.doesNotMatch(withdrawnLesson, /class="[^"]*\bkd-daily-banner\b/);
