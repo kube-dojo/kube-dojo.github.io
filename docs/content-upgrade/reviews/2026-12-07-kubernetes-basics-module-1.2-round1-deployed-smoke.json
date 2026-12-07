@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
+  "page_digest": "sha256:b114abb8d22f84d12b610fa024e4383b8aa8c089ffbd3d7a622364a0909d80c3",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.2-kubectl-basics/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T07:31:31.017714+00:00",
+      "html_sha256": "8a2faf5779e7d5a658649f0747c2b3ce93ceb9c3b7dd332f15d4326078a8eab5",
+      "checks": {
+        "Module 1.2: kubectl Basics": true,
+        "Module 1.1: Your First Cluster": true,
+        "Create a namespace and preview a manifest": true,
+        "Diagnose and repair a failed rollout": true,
+        "Port-forward stopped.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "aa3d378ec75855c8c761f8402c97b32b679f139e",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47770855921"
+      }
+    }
+  }
+}
