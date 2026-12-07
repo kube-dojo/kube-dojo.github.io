@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md",
+  "page_digest": "sha256:e399f27aaa7864ffb2d7c5de1ec51a7451951d20dc1976edf62999af706b4d35",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.7-namespaces-labels/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T15:59:58.270563+00:00",
+      "html_sha256": "93e67e349c19e9dfa4739f3a8cad2e9a3aae0d55a4f0e33d634066872a21cc10",
+      "checks": {
+        "Module 1.7: Namespaces and Labels": true,
+        "Namespaces set the scope of API operations": true,
+        "LimitRanges set defaults and ResourceQuotas count totals": true,
+        "Add the canary and try one Pod too many": true,
+        "Narrow and restore the Service selector": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "36badf268886280e6e26a606c9ce3ab42f303864",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47859001065"
+      }
+    }
+  }
+}
