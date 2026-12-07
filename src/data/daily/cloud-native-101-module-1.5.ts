@@ -112,11 +112,11 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-5-r1-ships-alone-q1',
         prompt:
-          'You are asked whether billing, which runs in its own process next to checkout, is independently deployable. Which evidence answers that?',
+          'Your team calls billing a separate service from checkout. You are asked whether billing is independently deployable. Which evidence answers that?',
         options: [
           {
             id: 'a',
-            label: 'Billing runs as a separate process from checkout.',
+            label: 'A process list showing billing runs as its own process.',
             correct: false,
             explanation:
               'Counting processes or services does not judge independence. Separate processes can still have tightly coupled releases, for example when both change the same tables.',
@@ -130,7 +130,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'The two teams agree on each shared release date.',
+            label: 'A release plan in which both teams agree on each date.',
             correct: false,
             explanation:
               'Coordinated releases are a sign of coupling, not independence: shared tables can force checkout and billing to change and ship together.',
@@ -276,7 +276,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-5-r1-wait-now-or-later-q1',
         prompt:
-          'An appointment page must tell a patient whether a slot is booked before they leave the page. The confirmation service is slow today. How should the page handle confirmation?',
+          'An appointment page must tell a patient whether a slot is booked before they leave the page. The service that confirms bookings is slow today. How should the page deal with the slow service?',
         options: [
           {
             id: 'a',
@@ -306,7 +306,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_WAIT.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [INTERSERVICE, TRANSIENT_FAULTS, QUEUE_LOAD_LEVELING, IDEMPOTENT_RETRIES],
+    sources: [INTERSERVICE, TRANSIENT_FAULTS, QUEUE_LOAD_LEVELING, IDEMPOTENT_RETRIES, ASYNC_REQUEST_REPLY],
   },
   {
     id: 'cn101-1-5-r1-started-not-ready',
@@ -389,17 +389,17 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
+            label: 'As a sidecar container, one beside each replica.',
+            correct: true,
+            explanation:
+              'A sidecar runs beside the application in the same Pod and can share the log volume. Plan for one collector alongside each preview replica.',
+          },
+          {
+            id: 'b',
             label: 'At the API gateway, which sees client requests.',
             correct: false,
             explanation:
               'A gateway acts at the entry point for client requests. The file is written inside each preview Pod, so its helper belongs beside the application.',
-          },
-          {
-            id: 'b',
-            label: 'As a sidecar in each preview Pod, one per replica.',
-            correct: true,
-            explanation:
-              'A sidecar runs beside the application in the same Pod and can share the log volume. Plan for one collector alongside each preview replica.',
           },
           {
             id: 'c',

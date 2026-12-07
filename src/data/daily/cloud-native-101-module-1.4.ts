@@ -131,7 +131,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'In the project directory; if absent, it has no status.',
+            label: 'In the CNCF project directory; if absent, it has no status.',
             correct: false,
             explanation:
               'The directory lists graduated and incubating projects. Sandbox and archived projects are on separate lists, so absence from the directory is not yet an answer.',
@@ -172,17 +172,17 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'It applies the Git configuration back at once.',
-            correct: false,
-            explanation:
-              'That needs self-healing, which the default settings leave off. By default, a change made only in the cluster does not trigger an automatic sync.',
-          },
-          {
-            id: 'b',
             label: 'It reports the difference from Git, without a sync.',
             correct: true,
             explanation:
               'Argo CD compares Git with the live cluster and reports differences. A live-only change does not trigger an automatic sync by default, so nothing applies Git over it on its own.',
+          },
+          {
+            id: 'b',
+            label: 'It syncs the Git configuration back at once.',
+            correct: false,
+            explanation:
+              'That needs self-healing, which the default settings leave off. By default, a change made only in the cluster does not trigger an automatic sync.',
           },
           {
             id: 'c',
@@ -304,28 +304,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-4-r1-security-stage-q2',
         prompt:
-          'CI has just built a new image, and one package in it has a known vulnerability. Which control do you start with?',
+          'A package your team ships in its workloads turns out to have a known vulnerability. Which control do you start with to catch it?',
         options: [
           {
             id: 'a',
-            label: 'Admission, when the workload is submitted.',
+            label: 'An image scanner checking the built image.',
+            correct: true,
+            explanation:
+              'An image scanner checks the built image for known vulnerabilities, so it is where you start for a known vulnerable package.',
+          },
+          {
+            id: 'b',
+            label: 'Admission checking each workload request.',
             correct: false,
             explanation:
               'Admission inspects API requests, for example for prohibited workload settings. Known vulnerable packages in a built image are what the image scanner checks.',
           },
           {
-            id: 'b',
-            label: 'Runtime detection, once the workload runs.',
+            id: 'c',
+            label: 'Runtime detection watching running workloads.',
             correct: false,
             explanation:
               'Runtime detection looks for suspicious behavior in a running workload. For a known vulnerable package in a built image, start with the image scanner.',
-          },
-          {
-            id: 'c',
-            label: 'The image scanner, on the image built in CI.',
-            correct: true,
-            explanation:
-              'An image scanner checks the built image for known vulnerabilities, so it is where you start for a vulnerable package.',
           },
         ],
       },
