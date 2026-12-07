@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
+  "page_digest": "sha256:3642eb6a156a58184c1e18423c0a3344fd9dc05c2cc474a22cba7266e959aac0",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/module-1.2-docker-fundamentals/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T04:09:41.164132+00:00",
+      "html_sha256": "35c38fc614a1686f2a1d19127f80362c99608b3dfd20eea3ca57f0a01aeb776b",
+      "checks": {
+        "Docker Fundamentals": true,
+        "Check the engine version and base image against the settings below.": true,
+        "From Dockerfile to running process": true,
+        "Check a Compose service from a second container": true,
+        "module-1.3-what-is-kubernetes/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "4f6dff47b4324abe7c83f71d7f8ba227e96c7709",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47746243156"
+      }
+    }
+  }
+}
