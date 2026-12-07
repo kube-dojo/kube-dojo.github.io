@@ -55,10 +55,6 @@ const KUBECTL_LOGS = {
   title: 'kubectl reference: kubectl logs',
   url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/',
 };
-const KUBECTL_EXPLAIN = {
-  title: 'kubectl reference: kubectl explain',
-  url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/',
-};
 const KUBECTL_APPLY = {
   title: 'kubectl reference: kubectl apply',
   url: 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/',
@@ -466,7 +462,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You can see what a change would do before Kubernetes stores it, at two layers. --dry-run=client -o yaml shows the object kubectl generates. --dry-run=server on apply sends the request to the API server for validation, defaulting and applicable admission checks, without persisting the result; if that preview fails, start with the reason the API server returned. kubectl diff shows the difference between the live objects and their form after your file is applied. Its exit codes carry meaning: 0 means no difference, 1 means differences, and greater than 1 means an error. A nonzero diff exit is not a failed validation.',
+      'You can see what a change would do before Kubernetes stores it, at two layers. --dry-run=client -o yaml shows the object kubectl generates. --dry-run=server on apply sends the request to the API server for validation and applicable admission checks, without persisting the result; if that preview fails, start with the reason the API server returned. kubectl diff shows the difference between the live objects and their form after your file is applied. Its exit codes carry meaning: 0 means no difference, 1 means differences, and greater than 1 means an error. A nonzero diff exit is not a failed validation.',
     workedExample: {
       title: 'Reading a diff exit code',
       language: 'text',
@@ -507,40 +503,12 @@ const units: readonly DailyUnit[] = [
           },
         ],
       },
-      {
-        id: 'k8s-basics-1-2-r1-preview-before-write-q2',
-        prompt:
-          'You want Kubernetes to run its validation and admission checks on your Deployment file in web.yaml without storing anything. Which command fits?',
-        options: [
-          {
-            id: 'a',
-            label: 'kubectl apply --dry-run=client -f web.yaml',
-            correct: false,
-            explanation:
-              'A client dry run shows the object kubectl would send. Asking the API server to evaluate it takes --dry-run=server on apply.',
-          },
-          {
-            id: 'b',
-            label: 'kubectl explain deployment.spec.template',
-            correct: false,
-            explanation:
-              "kubectl explain reads field descriptions from the cluster's OpenAPI schema. To have the API server evaluate your file without persisting it, use --dry-run=server on apply.",
-          },
-          {
-            id: 'c',
-            label: 'kubectl apply --dry-run=server -f web.yaml',
-            correct: true,
-            explanation:
-              'A server dry run sends the request to the API server for validation, defaulting and applicable admission checks, and the result is not persisted.',
-          },
-        ],
-      },
     ],
     parentAnchor: SECTION_PATTERNS.anchor,
     parentSectionTitle: SECTION_PATTERNS.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [KUBECTL_APPLY, KUBECTL_DIFF, API_CONCEPTS, KUBECTL_CREATE_DEPLOYMENT, KUBECTL_EXPLAIN],
+    sources: [KUBECTL_APPLY, KUBECTL_DIFF, API_CONCEPTS, KUBECTL_CREATE_DEPLOYMENT],
   },
   {
     id: 'k8s-basics-1-2-r1-who-owns-the-field',
