@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md",
-  "page_sha256": "b5fa672197e6d92d21e77d995c5f4cd30c75911871a81b60cd4efd8d79374b96",
+  "page_sha256": "b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
