@@ -352,7 +352,7 @@ Read the client port from the requirement. Resolve the target from the container
 ```bash
 slab_ready_addresses() {
   slab get endpointslices --request-timeout=5s -l kubernetes.io/service-name=web \
-    -o jsonpath='{range .items[*]}{range .endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{" "}{end}{end}'
+    -o go-template='{{range .items}}{{range .endpoints}}{{if .conditions.ready}}{{index .addresses 0}}{{" "}}{{end}}{{end}}{{end}}'
 }
 
 slab_wait_ready() {
@@ -394,7 +394,7 @@ slab get endpointslices -l kubernetes.io/service-name=web -o yaml
 
 </details>
 
-Check that the Service table shows ClusterIP and port 8080/TCP. The ready addresses belong to the three Pods, and the slice port is 80. The wait checks the API until it sees the expected count or reaches its deadline. **Lesson advice.** On timeout, compare the Service selector, Pod labels and ready conditions before editing the manifest.
+Check that the Service table shows ClusterIP and port 8080/TCP. The ready addresses belong to the three Pods, and the slice port is 80. The wait reads all slices until it sees the expected count or reaches its deadline. A slice without endpoints adds zero addresses. **Lesson advice.** On timeout, compare the Service selector, Pod labels and ready conditions before editing the manifest.
 
 ### Task 3. Verify name resolution and an HTTP reply
 

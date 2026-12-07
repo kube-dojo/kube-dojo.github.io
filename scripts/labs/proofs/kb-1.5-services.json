@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.5-services.md",
-  "page_sha256": "3e4513047a38b0e88beb7b1e34b4dd54cd8987d521e75ab472cfedcc65b92b3c",
+  "page_sha256": "50c436ab3fb1cd95bcf48d25deed25869b50bb067f17d8f4f6394c8f67f642f5",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -48,7 +48,7 @@
       "heading": "Task 2. Create the cluster-internal Service and inspect its backend ports",
       "line": 353,
       "lang": "bash",
-      "sha256": "84752069ca98d7e3702270002f9fa111fb02d8fd389d37042c2d2280abd36b76",
+      "sha256": "eef0fcc34b8f8afff20a0e3e94c681e6bb33c262d6c793d3f9fc9a2516ec7ce6",
       "statements": 8,
       "run": "required",
       "expect_output": [
@@ -59,7 +59,7 @@
       ],
       "verify": [
         "slab get service web -o json | jq -e --arg ip \"$SLAB_IP\" '   .spec.type == \"ClusterIP\" and .spec.clusterIP == $ip and .spec.ports[0].port == 8080   and .spec.ports[0].protocol == \"TCP\" and .spec.ports[0].targetPort == \"http\" '",
-        "slab get endpointslices -l kubernetes.io/service-name=web -o json | jq -e --argjson pods \"$(slab get pods -l app=web -o json)\" '   [.items[] | select(.ports | any(.port == 80 and .protocol == \"TCP\"))    | .endpoints[] | select(.conditions.ready == true) | .addresses[]] | sort   | length == 3 and . == ([$pods.items[].status.podIP] | sort) '"
+        "slab get endpointslices -l kubernetes.io/service-name=web -o json | jq -e --argjson pods \"$(slab get pods -l app=web -o json)\" '   [.items[] | select((.ports // []) | any(.port == 80 and .protocol == \"TCP\"))    | .endpoints[]? | select(.conditions.ready == true) | .addresses[]] | sort   | length == 3 and . == ([$pods.items[].status.podIP] | sort) '"
       ]
     },
     {
@@ -132,7 +132,7 @@
       ],
       "verify": [
         "slab get service web -o json | jq -e --arg ip \"$SLAB_IP\" '   .spec.type == \"ClusterIP\" and .spec.clusterIP == $ip and .spec.ports[0].port == 8080   and .spec.ports[0].protocol == \"TCP\" and .spec.ports[0].targetPort == \"http\" '",
-        "slab get endpointslices -l kubernetes.io/service-name=web -o json | jq -e --argjson pods \"$(slab get pods -l app=web -o json)\" '   [.items[] | select(.ports | any(.port == 80 and .protocol == \"TCP\"))    | .endpoints[] | select(.conditions.ready == true) | .addresses[]] | sort   | length == 3 and . == ([$pods.items[].status.podIP] | sort) '",
+        "slab get endpointslices -l kubernetes.io/service-name=web -o json | jq -e --argjson pods \"$(slab get pods -l app=web -o json)\" '   [.items[] | select((.ports // []) | any(.port == 80 and .protocol == \"TCP\"))    | .endpoints[]? | select(.conditions.ready == true) | .addresses[]] | sort   | length == 3 and . == ([$pods.items[].status.podIP] | sort) '",
         "slab get service web -o json | jq -e '.spec.selector.app == \"web\"'"
       ]
     },
