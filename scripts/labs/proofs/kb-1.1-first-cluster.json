@@ -58,7 +58,7 @@
         "Client Version: v1.37.",
         "Server Version: v1.37.0",
         "Server Version: v1.36.4",
-        "REDACTED"
+        "client-key-data: DATA+OMITTED"
       ],
       "verify": [
         "[[ $compare_id =~ ^[0-9a-f]{64}$ && $(cat \"$lab_dir/compare.id\") == \"$compare_id\" && $primary_id != \"$compare_id\" ]]",
