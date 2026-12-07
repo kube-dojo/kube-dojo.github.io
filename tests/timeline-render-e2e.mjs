@@ -17,6 +17,11 @@
  *    timeline must render as the HTML list, not as an SVG, show only text from
  *    its own source, and its title must not appear in another diagram (Mermaid
  *    keeps one shared diagram title).
+ * 3. Timeline component (docs/timeline-component.md): every page whose source
+ *    holds ```timeline blocks renders exactly that many figure.kd-tl, outside
+ *    any details block. At both widths and themes every visible text renders at
+ *    14 px or more with 4.5:1 contrast inside its figure, every label and detail
+ *    comes from that figure's own block, and axe-core finds no violation in it.
  */
 
 import assert from 'node:assert/strict';
@@ -31,6 +36,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const distDir = path.join(repoRoot, 'dist');
 const docsDir = path.join(repoRoot, 'src', 'content', 'docs');
 const ganttPageRoute = '/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/';
+const axeSource = readFileSync(path.join(repoRoot, 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
 
 const MIN_FONT_PX = 14;
 const MIN_CONTRAST = 4.5;
@@ -72,14 +78,16 @@ function sourceRoute(file, text) {
   return id ? `/${id}/` : '/';
 }
 
-// Every docs page whose source holds a Mermaid timeline, with its timeline count.
+// Every docs page whose source holds a Mermaid timeline or a ```timeline component block,
+// with the count of each and the component blocks' source text.
 function sourceTimelinePages() {
   const pages = [];
   for (const file of walkFiles(docsDir, (name) => /\.mdx?$/.test(name))) {
     const text = readFileSync(file, 'utf8');
     const timelines = [...text.matchAll(/^```mermaid[^\n]*\n([\s\S]*?)^```/gm)]
       .filter(([, body]) => TIMELINE_SOURCE.test(body)).length;
-    if (timelines) pages.push({ route: sourceRoute(file, text), timelines });
+    const components = [...text.matchAll(/^```timeline[ \t]*\n([\s\S]*?)^```/gm)].map(([, body]) => body);
+    if (timelines || components.length) pages.push({ route: sourceRoute(file, text), timelines, components });
   }
   return pages.sort((a, b) => a.route.localeCompare(b.route));
 }
@@ -236,8 +244,8 @@ const setTheme = (theme) => `(async () => {
   return ${SETTLE};
 })()`;
 
-// Measures every text node of every timeline on the page; returns readable failures.
-const MEASURE = `(() => {
+// Colour, contrast and text-measurement helpers shared by both page measurements.
+const TEXT_HELPERS = `
   const MIN_FONT_PX = ${MIN_FONT_PX};
   const MIN_CONTRAST = ${MIN_CONTRAST};
   const parseColor = (value) => {
@@ -270,6 +278,39 @@ const MEASURE = `(() => {
     }
     return null;
   };
+  // Font size on screen and contrast of one text element; pushes readable failures.
+  const measureText = (element, failures, totals) => {
+    const label = JSON.stringify(element.textContent.trim().slice(0, 40));
+    const style = getComputedStyle(element);
+    const box = element.getBoundingClientRect();
+    let size = parseFloat(style.fontSize);
+    if (element instanceof SVGGraphicsElement) {
+      const matrix = element.getScreenCTM();
+      size *= matrix ? Math.hypot(matrix.a, matrix.b) : 0;
+    } else if (element.offsetWidth && Math.abs(box.width - element.offsetWidth) >= 1) {
+      // offsetWidth is rounded to a whole pixel, so only a larger difference is a scaling transform.
+      size *= box.width / element.offsetWidth;
+    }
+    totals.minFont = Math.min(totals.minFont, size);
+    if (!(size >= MIN_FONT_PX)) failures.push(label + ' renders at ' + size.toFixed(1) + ' px');
+    if (element instanceof SVGElement) return;
+    const fg = parseColor(style.color);
+    const bg = background(element);
+    if (!fg || !bg) {
+      failures.push(label + ' has no determinable colours (' + style.color + ')');
+      return;
+    }
+    const L1 = luminance(over(fg, bg));
+    const L2 = luminance(bg);
+    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    totals.minContrast = Math.min(totals.minContrast, ratio);
+    if (!(ratio >= MIN_CONTRAST)) failures.push(label + ' contrast ' + ratio.toFixed(2) + ':1');
+  };
+`;
+
+// Measures every text node of every Mermaid timeline on the page; returns readable failures.
+const MEASURE = `(() => {
+  ${TEXT_HELPERS}
   const report = [];
   const allHosts = [...document.querySelectorAll('.kd-mermaid-host')];
   const isTimeline = (host) => /^\\s*timeline\\b/i.test(host.dataset.mermaidSource || '');
@@ -306,34 +347,9 @@ const MEASURE = `(() => {
         }
       }
     }
-    let minFont = Infinity;
-    let minContrast = Infinity;
-    for (const element of elements) {
-      const label = JSON.stringify(element.textContent.trim().slice(0, 40));
-      const style = getComputedStyle(element);
-      const box = element.getBoundingClientRect();
-      let size = parseFloat(style.fontSize);
-      if (element instanceof SVGGraphicsElement) {
-        const matrix = element.getScreenCTM();
-        size *= matrix ? Math.hypot(matrix.a, matrix.b) : 0;
-      } else if (element.offsetWidth) {
-        size *= box.width / element.offsetWidth;
-      }
-      minFont = Math.min(minFont, size);
-      if (!(size >= MIN_FONT_PX)) failures.push(label + ' renders at ' + size.toFixed(1) + ' px');
-      if (element instanceof SVGElement) continue;
-      const fg = parseColor(style.color);
-      const bg = background(element);
-      if (!fg || !bg) {
-        failures.push(label + ' has no determinable colours (' + style.color + ')');
-        continue;
-      }
-      const L1 = luminance(over(fg, bg));
-      const L2 = luminance(bg);
-      const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
-      minContrast = Math.min(minContrast, ratio);
-      if (!(ratio >= MIN_CONTRAST)) failures.push(label + ' contrast ' + ratio.toFixed(2) + ':1');
-    }
+    const totals = { minFont: Infinity, minContrast: Infinity };
+    for (const element of elements) measureText(element, failures, totals);
+    const { minFont, minContrast } = totals;
     if (!elements.size) failures.push('timeline has no text');
     if (mount.querySelector('svg') || !mount.querySelector('.kd-timeline')) failures.push('timeline is not rendered as the HTML list');
     // Each figure must show its own source, not another timeline's data.
@@ -361,6 +377,55 @@ const MEASURE = `(() => {
   return report;
 })()`;
 
+// Measures every visible text of every timeline component figure (docs/timeline-component.md)
+// against its ```timeline source, then runs axe-core on the figure.
+const measureComponents = (sources) => `(async () => {
+  ${TEXT_HELPERS}
+  const sources = ${JSON.stringify(sources)}.map((text) => text.replace(/\\s+/g, ' '));
+  const report = [];
+  for (const [index, figure] of [...document.querySelectorAll('figure.kd-tl')].entries()) {
+    const failures = [];
+    const box = figure.getBoundingClientRect();
+    if (figure.scrollWidth > figure.clientWidth + 1) failures.push('figure scrolls horizontally (' + figure.scrollWidth + ' > ' + figure.clientWidth + ' px)');
+    if (box.left < -0.5 || box.right > innerWidth + 0.5) failures.push('figure overflows the viewport');
+    if (figure.closest('details')) failures.push('figure is inside a collapsed-by-default details block');
+    const walker = document.createTreeWalker(figure, NodeFilter.SHOW_TEXT);
+    const elements = new Set();
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const element = node.parentElement;
+      if (!node.textContent.trim() || !element || !element.getClientRects().length) continue;
+      elements.add(element);
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const label = JSON.stringify(node.textContent.trim().slice(0, 40));
+      for (const line of [...range.getClientRects()].filter((r) => r.width && r.height)) {
+        if (line.left < box.left - 0.5 || line.right > box.right + 0.5) failures.push(label + ' is clipped');
+      }
+    }
+    const totals = { minFont: Infinity, minContrast: Infinity };
+    for (const element of elements) measureText(element, failures, totals);
+    const items = [...figure.querySelectorAll('ol.kd-tl__list > li')];
+    if (!items.length) failures.push('figure has no event list');
+    // Each figure shows its own source: every label and detail appears in its fence.
+    const source = sources[index] ?? '';
+    for (const item of figure.querySelectorAll('.kd-tl__label, .kd-tl__detail')) {
+      const text = item.textContent.replace(/\\s+/g, ' ').trim();
+      if (!source.includes(text)) failures.push(JSON.stringify(text.slice(0, 40)) + ' is not in the source of this figure');
+    }
+    const axeResult = await axe.run(figure, { resultTypes: ['violations'] });
+    for (const violation of axeResult.violations) failures.push('axe ' + violation.id + ' (' + violation.nodes.length + ' nodes)');
+    report.push({
+      index,
+      texts: elements.size,
+      minFont: Number.isFinite(totals.minFont) ? Number(totals.minFont.toFixed(2)) : null,
+      minContrast: Number.isFinite(totals.minContrast) ? Number(totals.minContrast.toFixed(2)) : null,
+      failures: failures.slice(0, 5),
+    });
+  }
+  return report;
+})()`;
+
 async function loadPage(cdp, sessionId, baseUrl, route) {
   const loaded = cdp.once('Page.loadEventFired', sessionId, 30000, `${route} load`);
   await cdp.send('Page.navigate', { url: `${baseUrl}${route}` }, sessionId);
@@ -374,6 +439,7 @@ async function checkPage(cdp, sessionId, baseUrl, page) {
   await evaluate(cdp, sessionId, `document.querySelectorAll('details').forEach((d) => {
     if (d.querySelector('.kd-mermaid-host')) d.open = true;
   })`);
+  if (page.components.length) await evaluate(cdp, sessionId, `${axeSource}; true`);
 
   const failures = [];
   const results = [];
@@ -390,6 +456,14 @@ async function checkPage(cdp, sessionId, baseUrl, page) {
         results.push(figure);
         for (const failure of figure.failures) failures.push(`${where}, timeline ${figure.index + 1}: ${failure}`);
       }
+      const components = await evaluate(cdp, sessionId, measureComponents(page.components));
+      if (components.length !== page.components.length) {
+        failures.push(`${where}: found ${components.length} timeline component figures, expected ${page.components.length}`);
+      }
+      for (const figure of components) {
+        results.push(figure);
+        for (const failure of figure.failures) failures.push(`${where}, timeline component ${figure.index + 1}: ${failure}`);
+      }
     }
   }
   return { failures, results };
@@ -398,6 +472,7 @@ async function checkPage(cdp, sessionId, baseUrl, page) {
 async function run() {
   const pages = sourceTimelinePages();
   const figures = pages.reduce((sum, page) => sum + page.timelines, 0);
+  const componentFigures = pages.reduce((sum, page) => sum + page.components.length, 0);
   assert(figures > 0, 'No Mermaid timelines found in src/content/docs');
 
   const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'kubedojo-timeline-e2e-'));
@@ -451,7 +526,7 @@ async function run() {
   }
 
   assert.deepEqual(failures.slice(0, 40), [], `${failures.length} timeline rendering failures`);
-  console.log(`Verified ${figures} timelines on ${pages.length} pages at ${VIEWPORTS.map((v) => `${v.width}px`).join(' and ')}, `
+  console.log(`Verified ${figures} Mermaid timelines and ${componentFigures} timeline components on ${pages.length} pages at ${VIEWPORTS.map((v) => `${v.width}px`).join(' and ')}, `
     + `${THEMES.join(' and ')}: smallest text ${minFont} px, lowest contrast ${minContrast}:1; module 1.1 has no Gantt chart.`);
 }
 
