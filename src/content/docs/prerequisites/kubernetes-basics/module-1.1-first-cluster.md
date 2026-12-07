@@ -109,6 +109,27 @@ On Windows, open Bash in [WSL 2](https://kind.sigs.k8s.io/docs/user/using-wsl2/)
 
 Each node image supplies the Kubernetes version for its cluster. The client and server are separate programs. Kubernetes supports kubectl within one minor version, older or newer, of the API server. A v1.37 client is within the supported skew for both lab servers. **Lesson guidance.** Check which kubectl executable your shell runs before creating the cluster, especially if you have more than one installed.
 
+### Walk through one cluster check
+
+Read this command shape before starting the lab. Its placeholders stand for the cluster name, image and private file you will use there.
+
+```text
+kind create cluster --name NAME --image IMAGE@sha256:DIGEST --kubeconfig FILE --wait 120s
+```
+
+`--name` identifies the cluster. `--image` selects the node image, including a digest that pins its contents. `--kubeconfig` tells kind where to write access for the new cluster. `--wait` sets how long kind waits for the control plane to become ready.
+
+Suppose your new node publishes `127.0.0.1:49153`. Use the checks together so you can explain exactly what the setup proved.
+
+| Check | What the example would show |
+|---|---|
+| `docker port` | The host port published by Docker for the node's API server. |
+| `kubectl cluster-info` | An API response for the selected context at `https://127.0.0.1:49153`. Its port agrees with Docker's mapping. |
+| `kubectl get nodes` | The cluster's node list and each node's readiness, including the one Ready node in this example. |
+| `kubectl get pods --namespace kube-system` | The system Pod list. Look for the API server Pod to connect the API response to the component Kubernetes reports. |
+
+With two clusters in the file, `kubectl config use-context` changes the default destination for later commands. **Lesson guidance.** Pass `--context` when you want to direct one request without changing that default. Read `kubectl version` for the selected server version and the client version separately. When cleaning up, pass the same private file to `kind delete cluster --name NAME --kubeconfig FILE` so kind updates the lab file.
+
 ## Section 5: Identify the failing layer
 
 Kind creates a Docker container for each node. A `Ready` node is evidence that Kubernetes sees it as healthy and ready to accept Pods. A successful API request shows that your selected destination is reachable with the credentials you used for that request. Inspect the two signals separately.
@@ -155,7 +176,7 @@ Use k3d for the first test because it runs K3s. Use a multi-node kind configurat
 <details>
 <summary>Two requests using the same v1.37 kubectl client report different server versions. What evidence would tell you whether the result was intended?</summary>
 
-Read the current context and its server address, then compare the reported server version with the image pin for that context. The same executable can query both servers.
+Identify the context used for each request and its server address. Use the context that was current at the time or the explicit `--context` value. Compare each reported server version with the image pin for that context. The same executable can query both servers.
 
 </details>
 
@@ -172,7 +193,7 @@ Check the selected Docker context and whether its local engine is running. Kuber
 
 ### Setup
 
-Open a dedicated terminal and start Bash. Print the selected Docker context and confirm it is the local engine you want. The checks reject a Docker host override and require a Unix socket. The lesson writes its own kubeconfig in a private temporary directory and generates fresh cluster names from that directory's name. Save the Docker context, daemon ID, both names and the workspace path in your notes. Close the dedicated shell at the end to discard its environment variables.
+Open a dedicated terminal and run `bash` to start a nested shell. Print the selected Docker context and confirm it is the local engine you want. The checks reject a Docker host override and require a Unix socket. The lesson writes its own kubeconfig in a private temporary directory and generates fresh cluster names from that directory's name. Save the Docker context, daemon ID, both names and the workspace path in your notes. Close the nested shell at the end to discard its environment variables.
 
 ```bash
 [[ -z ${DOCKER_HOST:-} ]] || { echo 'Select a local Docker context without a DOCKER_HOST override.' >&2; exit 1; }
@@ -189,16 +210,18 @@ lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/kb11.XXXXXX") || exit 1
 lab_suffix=$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')
 primary="kb11-$lab_suffix"
 compare="$primary-compare"
+primary_image=kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+compare_image=kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
 export KUBECONFIG="$lab_dir/config"
 printf 'Docker context: %s\nDocker daemon ID: %s\nWorkspace: %s\nClusters: %s %s\n' "$DOCKER_CONTEXT" "$daemon_id" "$lab_dir" "$primary" "$compare"
 ```
 
 ### Tasks
 
-1. Create the primary cluster. Record the Docker-published API endpoint, the one node's readiness, and evidence that the API server Pod is visible.
-2. Add the comparison cluster to the private kubeconfig. Select each context, record its client and server version, and explain which line changes and why.
-3. Predict the result of reaching each API after the primary node stops. Stop only the recorded primary node. First make an unqualified read as if you had forgotten to switch back. Identify which cluster answered. Then record the Docker state and the result of a request to each explicit context.
-4. Remove both clusters from this run and verify that they are absent. Write down what you would check first if you saw the same client error while the node was still running.
+1. Create the single-node cluster named by `$primary` using `$primary_image`. Save its control-plane container ID in `$lab_dir/primary.id`. Record the Docker-published API endpoint, the one node's readiness, and evidence that the API server Pod is visible.
+2. Create the single-node cluster named by `$compare` using `$compare_image` and the same private kubeconfig. Save its control-plane container ID in `$lab_dir/compare.id`. Select `kind-$primary` first, then `kind-$compare`. Record both client and server versions for each selection and explain which line changes. Leave `kind-$compare` selected for Task 3.
+3. Predict the result of reaching each API after the primary node stops. Stop only the recorded primary node and record its Docker state. Make an unqualified read as if you had forgotten to switch back. Identify which cluster answered. Then record the result of a request to each explicit context.
+4. Remove both clusters from this run and verify that their names are absent from the cluster inventory.
 
 ### Hints
 
@@ -237,12 +260,12 @@ If the daemon check fails, compare the selected Docker context with your notes b
 
 ### Transfer to a new failure
 
-Use your observations from Task 3. Tomorrow a local API query fails and Docker shows the node is still running. You have the original loopback endpoint and the current kubeconfig. Name your first check and what you would conclude if it reveals a different port.
+Use your observations from Task 3. Tomorrow a local API query fails and a teammate says the node is still running. You have the original loopback endpoint and the current kubeconfig. Name your first check and what you would conclude if it reveals a different port. What would you ask your teammate to check if they have access to Docker and you only have the kubeconfig?
 
 <details>
 <summary>Check your first diagnostic step</summary>
 
-Compare the current context's server address with the recorded endpoint and current Docker port mapping. A different port is evidence to investigate which cluster the context selects and whether the node was recreated. A running Docker container by itself gives you no proof that an API server is responding.
+Compare the current context's server address with the recorded endpoint. A different port is evidence to investigate which cluster the context selects and whether the node was recreated. Ask your teammate to check the published API port and the node's Docker ID. That gives you an independent address and identity to compare with your notes. A running Docker container by itself gives you no proof that an API server is responding.
 
 </details>
 
@@ -263,7 +286,7 @@ Check for a collision, create the pinned single-node cluster, and save the node 
 ```bash
 clusters=$(kind get clusters) || exit 1
 if grep -Fxq "$primary" <<< "$clusters"; then echo 'Cluster name exists. Start a fresh lesson.' >&2; exit 1; fi
-kind create cluster --name "$primary" --kubeconfig "$KUBECONFIG" --wait 120s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || exit 1
+kind create cluster --name "$primary" --kubeconfig "$KUBECONFIG" --wait 120s --image "$primary_image" || exit 1
 primary_id=$(docker inspect --type container --format '{{.Id}}' "$primary-control-plane") && [[ -n $primary_id ]] || exit 1
 printf '%s\n' "$primary_id" > "$lab_dir/primary.id"
 kubectl cluster-info --context "kind-$primary"
@@ -284,7 +307,7 @@ Create a second cluster with the older image. View the kubeconfig with the defau
 ```bash
 clusters=$(kind get clusters) || exit 1
 if grep -Fxq "$compare" <<< "$clusters"; then echo 'Comparison name exists. Stop and clean up the primary.' >&2; exit 1; fi
-kind create cluster --name "$compare" --kubeconfig "$KUBECONFIG" --wait 120s --image kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed || exit 1
+kind create cluster --name "$compare" --kubeconfig "$KUBECONFIG" --wait 120s --image "$compare_image" || exit 1
 compare_id=$(docker inspect --type container --format '{{.Id}}' "$compare-control-plane") && [[ -n $compare_id ]] || exit 1
 printf '%s\n' "$compare_id" > "$lab_dir/compare.id"
 kubectl config view
@@ -302,7 +325,7 @@ Expect the first selection to report server `v1.37.0` and the second to report `
 <details>
 <summary>Task 3. Observe one API failure</summary>
 
-Check the daemon ID again and use the recorded primary container ID. Stopping that node stops the only control plane for the primary cluster. The first read below uses your current context. Record which cluster answered before making the explicit requests.
+Check the daemon ID again and use the recorded primary container ID. Stopping that node stops the only control plane for the primary cluster. After checking Docker's state, the first API read uses your current context. Record which cluster answered before making the explicit requests.
 
 ```bash
 if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed. Stop.' >&2; exit 1; fi
@@ -331,7 +354,7 @@ kubectl get nodes --context "kind-$compare" --request-timeout=5s
 <details>
 <summary>Task 4. Delete the two lesson clusters</summary>
 
-**Lesson guidance.** Check the daemon and each saved node ID before using its cluster name for deletion. Kind can return success for a missing cluster, so check the inventory. If the shell closes during cleanup, keep the workspace and your notes. In a fresh dedicated Bash shell, restore `lab_dir`, `primary`, `compare` and `daemon_id` from your notes. Export the recorded `DOCKER_CONTEXT`, set `KIND_EXPERIMENTAL_PROVIDER` to `docker` and set `KUBECONFIG` to `config` inside the same workspace. Use the original daemon ID and node ID files for the checks. The loop skips a cluster only when a successful inventory confirms that its name is absent.
+**Lesson guidance.** Check the daemon and each saved node ID before using its cluster name for deletion. Kind can return success for a missing cluster, so check the inventory. If the shell closes during cleanup, keep the workspace and your notes. In a nested Bash shell, restore `lab_dir`, `primary`, `compare` and `daemon_id` from your notes. Verify `DOCKER_HOST` is unset. Export the recorded `DOCKER_CONTEXT`, `KIND_EXPERIMENTAL_PROVIDER=docker`, and `KUBECONFIG="$lab_dir/config"` before retrying. Use the original daemon ID and node ID files for the checks. The loop skips a cluster only when a successful inventory confirms that its name is absent.
 
 ```bash
 if [[ -z ${daemon_id:-} || $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed. Stop.' >&2; exit 1; fi
