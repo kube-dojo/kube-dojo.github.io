@@ -43,7 +43,7 @@ events:
 
 - **Imitation game.** Turing's paper begins with a judge trying to tell a man from a woman by their answers. Turing then asks what happens when a machine replaces the man. His paper also describes a version that compares a machine with a man.
 - **Teleprinter.** Turing's suggested way to send written replies between the two rooms.
-- **Paper machine.** In Turing's chess example, the machine a person operates to play one side of the game.
+- **Paper machine.** A person following written instructions to do the work of a computer by hand.
 - **Discrete-state machine.** A machine that jumps from one distinct state to another, like a switch clicking from off to on.
 - **Unorganised machine.** Turing's term for a network of simple parts that can be organised through training.
 - **Child machine.** Turing's proposal to program a machine with the capacity to learn, then teach it and see what it learns.
@@ -58,7 +58,7 @@ On 20 February 1947, Turing described the design of the Automatic Computing Engi
 
 In his 1948 report for the National Physical Laboratory, *Intelligent Machinery*, Turing explored how a network of simple components might acquire useful behaviour through training. He called such networks unorganised machines and suggested the infant cortex as an analogy. The report first appeared in print in 1968.
 
-The report also describes a chess experiment comparing a human player with a paper machine. A chess player in one room receives moves from the other room. The opponent is either another chess player or a paper machine worked by an operator. Turing described the setup as an idealised account of an experiment he had done. He suggested the player might have trouble telling which opponent they faced.
+The report also describes a chess experiment played across two rooms. The player in one room receives moves from the other. Those moves come either from a chess player making their own choices or from a person following written instructions to work out each move by hand. Turing called that combination of operator and instructions a paper machine. He described the setup as an idealised account of an experiment he had done and suggested the player might have trouble telling which opponent they faced.
 
 In the chess example, the player sees moves and tries to work out who produced them. In the 1950 paper, a judge can ask questions on any topic. The evidence the judge receives is still limited to what the other players communicate.
 
@@ -107,7 +107,7 @@ The chapter's takeaway for evaluating a conversational system is to specify who 
 ## Sources
 
 - Alan Turing, [“Lecture to the London Mathematical Society,” 20 February 1947](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1). The typescript catalogue records the date and subject. The passages on fallibility and learning appear in Andrew Hodges's [“Alan Turing,” §6](https://plato.stanford.edu/entries/turing/#BuiBra) and Jack Copeland's [“The Modern History of Computing,” on the universal machine](https://plato.stanford.edu/archives/fall2020/entries/computing-history/#UTM).
-- Alan Turing, [*Intelligent Machinery*](https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11). The archive holds the draft. Jack Copeland and Diane Proudfoot discuss [Turing's networks and teaching signals](https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html). A [preprint by Sharon Temtsin and Christoph Bartneck](https://arxiv.org/html/2608.05558v1) quotes the report's chess experiment in its opening discussion.
+- Alan Turing, [*Intelligent Machinery*](https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11). The archive holds the draft. Jack Copeland and Diane Proudfoot discuss [Turing's networks and teaching signals](https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html). A [preprint by Sharon Temtsin and Christoph Bartneck](https://arxiv.org/html/2608.05558v1) quotes the report's chess experiment in its opening discussion. The Stanford Encyclopedia of Philosophy explains [how the paper machine generates chess moves](https://plato.stanford.edu/entries/chinese-room/#TuriPapeMach).
 - Alan Turing, [“Computing Machinery and Intelligence,” *Mind*, October 1950](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19). Read the original offprint in the archive or [the Tufts reading edition](https://www.cs.tufts.edu/comp/50cog/readings/turing.html). The game's rules are in §§1–2 and 5, objections and forecasts in §6, and the learning proposal in §7.
 - Geoffrey Jefferson, [“The Mind of Mechanical Man”](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-44). The archive catalogues the offprint of Jefferson's 1949 Lister Oration, which Turing quotes in §6(4).
 - [*Can Automatic Calculating Machines Be Said To Think?*](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6). The Turing Digital Archive lists the broadcast dates and participants and holds the typescript. Diane Proudfoot quotes the discussion in [*IEEE Spectrum*](https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game).
