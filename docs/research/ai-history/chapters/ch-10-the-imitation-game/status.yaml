@@ -1,6 +1,6 @@
 status: prose_review
 prose_word_cap: null
-review_state: baseline_editorial_needs_changes;source_round_pending
+review_state: source_round_pending
 verdicts:
   gemini:
     model: null

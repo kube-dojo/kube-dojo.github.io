@@ -28,7 +28,7 @@ In 1950, Alan Turing turned “Can machines think?” into a question about how 
 ```mermaid
 timeline
     title Turing's Imitation-Game Pivot, 1947–1952
-    20 February 1947 : Lecture to the London Mathematical Society on the ACE : "Fair play for the machine"; brain-memory estimate of 10¹⁰ binary digits; intelligence as learning from experience
+    20 February 1947 : Lecture to the London Mathematical Society on the ACE : "fair play must be given to the machine"; intelligence as learning from experience
     1948 : NPL report Intelligent Machinery (unpublished until 1968) : Unorganized A-type machines; cortex-as-unorganized-machine analogy; education by rewards and punishments; two-room chess proto-imitation experiment
     October 1950 : "Computing Machinery and Intelligence" published in Mind 59 (236), pp. 433–460 : Imitation Game definition; teleprinter as ideal interface; nine objections including Lady Lovelace; 10⁹-bit / 70% / five-minute / end-of-century prediction; child-machine programme
     10 January 1952 : BBC Third Programme records "Can Automatic Calculating Machines Be Said To Think?" : Four-way conversation: Turing, Newman, Jefferson, Braithwaite. Broadcast 14 January.

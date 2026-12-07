@@ -23,7 +23,7 @@ Gemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline page 
 | CH10-ED-03 | Remove the draft's commentary about its evidence. Give the 1952 broadcast a date, cast and sourced jury formulation. Keep Jefferson's 1949 objection distinct from his participation in 1952. |
 | CH10-ED-04 | Attribute the 1843 notes to Lovelace, remove the 1953 professorial title from the 1952 cast entry, and describe the game Turing actually specified. |
 | CH10-ED-05 | Replace the universal ancestry claim with the chapter's labelled takeaway about choosing the question, evidence, and judgment for an evaluation. |
-| CH10-ED-06 | Reconcile the recording, broadcast, publication year and journal citation in the prose. The existing timeline markup remains in the exact baseline form under the approved scope. Its colon split and mobile density belong to the separate timeline component delivery. |
+| CH10-ED-06 | Reconcile the recording, broadcast, publication year and journal citation in the prose. The existing timeline layout stays in place. Correct the 1947 quotation and remove the one detail awaiting PDF capture. The colon split and mobile density belong to the separate timeline component delivery. |
 | CH10-ED-07 | Explain the 70 percent forecast in terms of identification errors, distinguish it from the two-human comparison and show how the choice of questions affects the judgment. Compare Sections 1 and 5, and include the broadcast's jury formulation. |
 | CH10-ED-08 | Place the forecast before the objections, define discrete states with a switch, and connect the staffing estimate to the scale of the proposed store. Drop the low-level Manchester and ACE counts. |
 | CH10-ED-09 | Remove the 1956 aside and three-move promise. Include the learning proposal in the summary. |
@@ -35,7 +35,9 @@ The chapter also drops the Gauss anecdote, the peripheral Helen Keller example, 
 
 | Date | Event | Claim IDs |
 |---|---|---|
-| 20 February 1947 | London Mathematical Society lecture | CH10-T47-A through CH10-T47-D |
+| 20 February 1947 | London Mathematical Society lecture | CH10-T47-A, CH10-T47-B and CH10-T47-D |
 | 1948 | National Physical Laboratory report | CH10-T48-A through CH10-T48-D |
 | October 1950 | *Mind* paper | CH10-T50-A through CH10-T50-E |
 | 10 and 14 January 1952 | BBC recording and first broadcast | CH10-T52-A and CH10-T52-B |
+
+CH10-T47-C, Turing's 1947 estimate of ten thousand million binary digits for the brain, is absent from the source-ready revision. The date, lecture topic, plea for fair treatment and proposal to learn from experience still carry the 1947 argument. The estimate is in the [lecture transcription, p. 13](https://www.vordenker.de/downloads/turing-vorlesung.pdf#page=13) and *The Essential Turing*, p. 393. The PDF capture work owns that evidence dependency. CH10-T47-B quotes the full clause reproduced by Hodges in Section 6, including the words “must be given to.”
