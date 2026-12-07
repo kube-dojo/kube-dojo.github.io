@@ -1,0 +1,1802 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:eff1c38deb9e76c044733a3fa643d31604de0e038fcd49b40142a3597289bbbc",
+  "seed_digest": "sha256:92f2e5aff497c4c27a8e676cec5de01c6bd731b44d62d3cf8350fca5726f04c6",
+  "packet_digest": "sha256:04e8ca1721a2fb4c522f5793965938a9db18f7a594a05b92819502ce8448f791",
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "coverage_complete": true,
+  "omissions": [],
+  "run": {
+    "identity": "turn-kd-34-aih10land",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-34-aih10land-b1a1",
+        "run_nonce": "4a662ad04b04466dbd6ea94010a3a471",
+        "timing": {
+          "started_at": "2026-12-07T17:52:08.310208+00:00",
+          "finished_at": "2026-12-07T17:59:36.619730+00:00",
+          "duration_s": 439.741
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CH10-001",
+          "CH10-002",
+          "CH10-003",
+          "CH10-004",
+          "CH10-005",
+          "CH10-006",
+          "CH10-007",
+          "CH10-T47-A",
+          "CH10-T47-B",
+          "CH10-T47-D",
+          "CH10-T48-A",
+          "CH10-T48-B"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-34-aih10land-b2a1",
+        "run_nonce": "2bf1f8da9ba540a0bb5d03c133880385",
+        "timing": {
+          "started_at": "2026-12-07T18:00:58.873972+00:00",
+          "finished_at": "2026-12-07T18:06:45.897181+00:00",
+          "duration_s": 335.444
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CH10-T48-C",
+          "CH10-T50-A",
+          "CH10-T50-B",
+          "CH10-T50-E",
+          "CH10-T52-A",
+          "CH10-T52-B",
+          "CH10-008",
+          "CH10-009",
+          "CH10-010",
+          "CH10-011",
+          "CH10-012",
+          "CH10-013"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-34-aih10land-b3a1",
+        "run_nonce": "d0fe59ee7a3847df9a78c79131ce93cf",
+        "timing": {
+          "started_at": "2026-12-07T18:08:01.842546+00:00",
+          "finished_at": "2026-12-07T18:22:22.293405+00:00",
+          "duration_s": 851.009
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CH10-014",
+          "CH10-015",
+          "CH10-016",
+          "CH10-017",
+          "CH10-018",
+          "CH10-019",
+          "CH10-020",
+          "CH10-021",
+          "CH10-022",
+          "CH10-023",
+          "CH10-024",
+          "CH10-025"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-34-aih10land-b4a1",
+        "run_nonce": "d12062532be74494b7fb1353ba0c3924",
+        "timing": {
+          "started_at": "2026-12-07T18:23:32.771243+00:00",
+          "finished_at": "2026-12-07T18:34:22.798466+00:00",
+          "duration_s": 641.328
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CH10-025-A",
+          "CH10-025-B",
+          "CH10-026",
+          "CH10-027",
+          "CH10-028",
+          "CH10-029",
+          "CH10-030",
+          "CH10-031",
+          "CH10-032",
+          "CH10-033",
+          "CH10-034",
+          "CH10-035"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-34-aih10land-b5a1",
+        "run_nonce": "f2cd286806dd401d8f685dc5e502393f",
+        "timing": {
+          "started_at": "2026-12-07T18:35:37.535501+00:00",
+          "finished_at": "2026-12-07T18:39:12.040538+00:00",
+          "duration_s": 205.238
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CH10-036",
+          "CH10-040",
+          "CH10-037",
+          "CH10-038",
+          "CH10-039"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "additional_sources": [
+        {
+          "locator": "§5. Universality of Digital Computers",
+          "quote": "C\n can be made to play satisfactorily the part of A in the imitation game,\n the part of B being taken by a man?",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§2. Critique of the New Problem",
+          "quote": "The form in which we have set the problem\n reflects this fact in the condition which prevents the interrogator from\n seeing or touching the other competitors, or hearing -their voices.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "Introduction",
+          "quote": "question whether a digital\ncomputer can do well in a certain kind of game that Turing describes\n(“The Imitation Game”), then—at least in\nTuring’s eyes—we do have a question that admits of precise\ndiscussion.",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+          "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+        }
+      ],
+      "claim_id": "CH10-001",
+      "rationale": "Turing's 1950 paper specifies typewritten/teleprinter answers (§1) with explicit room-separation conditions excluding sight, touch, and voice (§2) and compares a digital computer C against a man (§5); SEP 'The Turing Test' confirms the game gave the comparison explicit conditions.",
+      "source": {
+        "locator": "§1. The Imitation Game",
+        "quote": "In order that tones of voice may not help the interrogator the answers\n should be written, or better still, typewritten. The ideal arrangement\n is to have a teleprinter communicating between the two rooms.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Catalogue entry AMT/B/19",
+          "quote": "Off-print, 'Computing machinery and intelligence' from MIND : A Quarterly Review of Psychology and Philosophy, (Vol. LIX, N.S. No.236, Oct. 1950).",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
+          "snapshot_digest": "sha256:c7ea6d8429143b2fbd5a16d2230f8f408afd7186e854c44877eba89dddcfa0bb"
+        },
+        {
+          "locator": "§1. The Imitation Game",
+          "quote": "We now ask the question, \"What will happen when a machine takes\n the part of A in this game?\" Will the interrogator decide wrongly\n as often when the game is played like this as he does when the game is\n played between a man and a woman? These questions replace our original,\n \"Can machines think?\"",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§3. The Machines Concerned in the Game",
+          "quote": "Following this suggestion we only permit digital computers\n to take part in our game.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§1. The Imitation Game",
+          "quote": "In order that tones of voice may not help the interrogator the answers\n should be written, or better still, typewritten.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§2. Critique of the New Problem",
+          "quote": "the condition which prevents the interrogator from\n seeing or touching the other competitors, or hearing -their voices.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§7. Learning Machines",
+          "quote": "(b) The education to which it has been subjected, \n\n \n \n(c) Other experience, not to be described as education, to which it\n has been subjected.\n\n \n \nInstead of trying to produce a programme to simulate the adult mind,\n why not rather try to produce one which simulates the child's?",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§7. Learning Machines",
+          "quote": "One must\n experiment with teaching one such machine and see how well it learns.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-002",
+      "rationale": "AMT/B/19 confirms the October 1950 publication. Turing replaces 'Can machines think?' with the three-person imitation game where a machine (digital computer, §3) takes A's place (§1), uses typewritten answers excluding voice and appearance (§§1–2), and proposes a child machine taught through education and experience (§7).",
+      "source": {
+        "locator": "§1. The Imitation Game",
+        "quote": "The new form of the problem can be described in terms of a game which\n we call the 'imitation game.\" It is played with three people, a man\n (A), a woman (B), and an interrogator (C) who may be of either sex.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Document header",
+          "quote": "A. M. Turing (1950) Computing Machinery and Intelligence. Mind",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§1. The Imitation Game",
+          "quote": "The new form of the problem can be described in terms of a game which\n we call the 'imitation game.\"",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "Catalogue entry AMT/B/6",
+          "quote": "'Can automatic calculating machines be said to think?' The file comprises two copies of an undated typescript of a broadcast discussion transmitted on BBC Third Programme, 14 and 23 Jan. 1952, between M. H. A. Newman, AMT, Sir Geoffrey Jefferson and R. B. Braithwaite.",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
+          "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada"
+        }
+      ],
+      "claim_id": "CH10-003",
+      "rationale": "SEP 'Alan Turing' gives Turing's lifespan (1912–1954); Tufts confirms he proposed the imitation game in Mind; AMT/B/6 confirms he discussed whether machines can think on the BBC.",
+      "source": {
+        "locator": "Opening paragraph",
+        "quote": "Alan Turing (1912–1954) never described himself as a philosopher, but\nhis 1950 paper “Computing Machinery and Intelligence”",
+        "retrieval_uri": "https://plato.stanford.edu/entries/turing/",
+        "snapshot_digest": "sha256:719d835ba50d22e29ebe32a481e4e423e71663e3ade31e49cce11af0d67196d2"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Related Tags, AMT/B/6",
+          "quote": "Newman, Maxwell Herman Alexander",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
+          "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada"
+        }
+      ],
+      "claim_id": "CH10-004",
+      "rationale": "AMT/B/6 lists M. H. A. Newman (tagged 'Newman, Maxwell Herman Alexander', standardly shortened to Max) as taking part in the BBC discussion with AMT (Alan Turing).",
+      "source": {
+        "locator": "Catalogue entry AMT/B/6",
+        "quote": "'Can automatic calculating machines be said to think?' The file comprises two copies of an undated typescript of a broadcast discussion transmitted on BBC Third Programme, 14 and 23 Jan. 1952, between M. H. A. Newman, AMT, Sir Geoffrey Jefferson and R. B. Braithwaite.",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
+        "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Document header",
+          "quote": "A. M. Turing (1950) Computing Machinery and Intelligence. Mind",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "Catalogue entry AMT/B/6",
+          "quote": "broadcast discussion transmitted on BBC Third Programme, 14 and 23 Jan. 1952, between M. H. A. Newman, AMT, Sir Geoffrey Jefferson and R. B. Braithwaite.",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
+          "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada"
+        }
+      ],
+      "claim_id": "CH10-005",
+      "rationale": "In Mind (§6(4)), Turing quotes and addresses Professor Jefferson's objection that a machine cannot feel emotions or thoughts; AMT/B/6 lists Sir Geoffrey Jefferson in the BBC discussion.",
+      "source": {
+        "locator": "§6(4) The Argument from Consciousness",
+        "quote": "This argument is very, well expressed in Professor Jefferson's Lister\n Oration for 1949, from which I quote. \"Not until a machine can write\n a sonnet or compose a concerto because of thoughts and emotions felt",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "CH10-006",
+      "rationale": "AMT/B/6 explicitly lists R. B. Braithwaite alongside AMT (Alan Turing) in the BBC broadcast discussion.",
+      "source": {
+        "locator": "Catalogue entry AMT/B/6",
+        "quote": "broadcast discussion transmitted on BBC Third Programme, 14 and 23 Jan. 1952, between M. H. A. Newman, AMT, Sir Geoffrey Jefferson and R. B. Braithwaite.",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
+        "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Ada Lovelace biography, paragraph 2",
+          "quote": "In 1843 she published a translation from the French of an article on the Analytical Engine by an Italian engineer, Luigi Menabrea, to which Ada added extensive notes of her own.",
+          "retrieval_uri": "https://www.computerhistory.org/babbage/adalovelace",
+          "snapshot_digest": "sha256:159a050398e51ef62924b2935ee24a763a7a962becabe5e6177c92e9fc3db557"
+        },
+        {
+          "locator": "§6(6) Lady Lovelace's Objection",
+          "quote": "(6) Lady Lovelace's Objection\n\n \n \nOur most detailed information of Babbage's Analytical Engine comes from\n a memoir by Lady Lovelace ( 1842). In it she states, \"The Analytical\n Engine has no pretensions to originate anything. It can do whatever\n we know how to order it to perform\" (her italics).",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-007",
+      "rationale": "The Computer History Museum gives Ada Lovelace's lifespan (1815–1852) and notes she added extensive notes to a description of the Analytical Engine; Turing's 1950 paper (§6(6)) takes up her observation about what the engine can do.",
+      "source": {
+        "locator": "Ada Lovelace biography, paragraph 1",
+        "quote": "Ada Lovelace (1815-1852) was born Augusta Ada Byron",
+        "retrieval_uri": "https://www.computerhistory.org/babbage/adalovelace",
+        "snapshot_digest": "sha256:159a050398e51ef62924b2935ee24a763a7a962becabe5e6177c92e9fc3db557"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Related Tags, AMT/B/1",
+          "quote": "ACE Automatic Computing Engine",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1",
+          "snapshot_digest": "sha256:7c2d9ae62b39d6bc8f879a72b1cb1a7ea2dee058735a5ae976670ba648d45e94"
+        }
+      ],
+      "claim_id": "CH10-T47-A",
+      "rationale": "AMT/B/1 catalogues Turing's typescript of 'Lecture to L.M.S. Feb. 20 1947' on ACE (London Mathematical Society, 20 February 1947, tagged Automatic Computing Engine).",
+      "source": {
+        "locator": "Catalogue entry AMT/B/1",
+        "quote": "Xerox of 'Lecture to L.M.S. Feb. 20 1947' on ACE. Comprises AMT's TS with AMS additions.",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1",
+        "snapshot_digest": "sha256:7c2d9ae62b39d6bc8f879a72b1cb1a7ea2dee058735a5ae976670ba648d45e94"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Bibliography, Turing 1947",
+          "quote": "1947, ‘Lecture to the London Mathematical Society on 20\nFebruary 1947’",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing/",
+          "snapshot_digest": "sha256:719d835ba50d22e29ebe32a481e4e423e71663e3ade31e49cce11af0d67196d2"
+        }
+      ],
+      "claim_id": "CH10-T47-B",
+      "rationale": "SEP 'Alan Turing' quotes Turing verbatim saying 'fair play must be given to the machine' in Turing 1947, listed in its bibliography as 'Lecture to the London Mathematical Society on 20 February 1947'.",
+      "source": {
+        "locator": "6. Building a Brain",
+        "quote": "a\ntalk Turing gave a year later (Turing 1947), in which the issue of\nmistakes is linked to the issue of the significance of seeing the truth\nof formally unprovable statements.\n\n…I would say that fair play must be given to the\nmachine.",
+        "retrieval_uri": "https://plato.stanford.edu/entries/turing/",
+        "snapshot_digest": "sha256:719d835ba50d22e29ebe32a481e4e423e71663e3ade31e49cce11af0d67196d2"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Bibliography, Turing 1947",
+          "quote": "Turing, A.M., 1947, ‘Lecture on the Automatic Computing\nEngine’",
+          "retrieval_uri": "https://plato.stanford.edu/archives/fall2020/entries/computing-history/",
+          "snapshot_digest": "sha256:14522e9e68f1483a8c04f123b48c222c35413426d3072ae9a41551241b2f89bb"
+        }
+      ],
+      "claim_id": "CH10-T47-D",
+      "rationale": "SEP 'The Modern History of Computing' quotes Turing in his 1947 London ACE lecture ('Lecture on the Automatic Computing Engine', Turing [1947]) saying 'What we want is a machine that can learn from experience'.",
+      "source": {
+        "locator": "The Universal Turing Machine",
+        "quote": "In London in 1947, in the course of what\nwas, so far as is known, the earliest public lecture to mention\ncomputer intelligence, Turing said, ‘What we want is a machine\nthat can learn from experience’, adding that the\n‘possibility of letting the machine alter its own instructions\nprovides the mechanism for this’ (Turing [1947] p. 393).",
+        "retrieval_uri": "https://plato.stanford.edu/archives/fall2020/entries/computing-history/",
+        "snapshot_digest": "sha256:14522e9e68f1483a8c04f123b48c222c35413426d3072ae9a41551241b2f89bb"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Introduction, paragraph 2",
+          "quote": "Unfortunately, the report was unpublished during Turing’s lifetime (only in 1968 [7]).",
+          "retrieval_uri": "https://arxiv.org/html/2608.05558v1",
+          "snapshot_digest": "sha256:fbe19dd948af755eed282da42a492792871c32cbeb6688b328f49fda8ac1b2d4"
+        },
+        {
+          "locator": "Catalogue entry AMT/C/11",
+          "quote": "TS, 'Intelligent machinery', with AMS corrections and additions.",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11",
+          "snapshot_digest": "sha256:8597160afb4ee67fd05c99c89f9238dabe7aaa0e72b107dfc0ca8ad52684ac41"
+        }
+      ],
+      "claim_id": "CH10-T48-A",
+      "rationale": "Temtsin & Bartneck (arXiv:2608.05558v1) confirm Turing's 1948 National Physical Laboratory report 'Intelligent Machinery' was unpublished during his lifetime until 1968; AMT/C/11 catalogues the typed draft.",
+      "source": {
+        "locator": "Introduction, paragraph 2",
+        "quote": "In his 1948 report “Intelligent Machinery”, written for the National Physical Laboratory",
+        "retrieval_uri": "https://arxiv.org/html/2608.05558v1",
+        "snapshot_digest": "sha256:fbe19dd948af755eed282da42a492792871c32cbeb6688b328f49fda8ac1b2d4"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "CH10-T48-B",
+      "rationale": "Copeland & Proudfoot in the Rutherford Journal state that the major part of Turing's 1948 paper 'Intelligent Machinery' discusses what Turing called 'unorganised machines'.",
+      "source": {
+        "locator": "Turing's anticipation of connectionism",
+        "quote": "The major part of his 1948 paper 'Intelligent Machinery' is a discussion, anticipating the modern field of connectionism, of what Turing called 'unorganised machines'.",
+        "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
+        "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Notes, Note 118",
+          "quote": "118 Turing, A. M. 'Intelligent Machinery', in Copeland, B. J. The Essential Turing (Oxford and New York: Oxford\n University Press, 2004); the quotation is from p. 425.",
+          "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
+          "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3"
+        }
+      ],
+      "claim_id": "CH10-T48-C",
+      "rationale": "Copeland and Proudfoot explain that in his 1948 paper \"Intelligent Machinery\" (cited in Note 118), Turing described P-type unorganised machines with interfering inputs for pleasure/reward and pain/punishment and studied them to discover training procedures.",
+      "source": {
+        "locator": "Section \"Turing's anticipation of connectionism\"",
+        "quote": "Turing's P-type unorganised machines are not neuron-like but are modified Turing machines: they have, Turing said, 'two interfering inputs, one for \"pleasure\" or \"reward\" ... and the other for \"pain\" or \"punishment\"'.118 Turing studied P-types in the hope of discovering procedures for 'training' a machine to carry out a task.",
+        "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
+        "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "CH10-T50-A",
+      "rationale": "The Turing Digital Archive catalogue entry AMT/B/19 confirms \"Computing Machinery and Intelligence\" appeared in Mind in October 1950.",
+      "source": {
+        "locator": "AMT/B/19 catalogue description",
+        "quote": "Off-print, 'Computing machinery and intelligence' from MIND : A Quarterly Review of Psychology and Philosophy, (Vol. LIX, N.S. No.236, Oct. 1950).",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
+        "snapshot_digest": "sha256:c7ea6d8429143b2fbd5a16d2230f8f408afd7186e854c44877eba89dddcfa0bb"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section 1, \"1. The Imitation Game\"",
+          "quote": "The ideal arrangement\n is to have a teleprinter communicating between the two rooms.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-T50-B",
+      "rationale": "In Section 1 of the 1950 Mind paper, Turing defines the imitation game for three participants and states that the ideal arrangement is a teleprinter communicating between the two rooms.",
+      "source": {
+        "locator": "Section 1, \"1. The Imitation Game\"",
+        "quote": "The new form of the problem can be described in terms of a game which\n we call the 'imitation game.\" It is played with three people, a man\n (A), a woman (B), and an interrogator (C) who may be of either sex.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section 7, \"7. Learning Machines\"",
+          "quote": "We\n cannot expect to find a good child machine at the first attempt. One must\n experiment with teaching one such machine and see how well it learns.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-T50-E",
+      "rationale": "In Section 7 of the 1950 paper, Turing proposes simulating a child's mind and educating it, explicitly referring to experimenting with teaching a child machine.",
+      "source": {
+        "locator": "Section 7, \"7. Learning Machines\"",
+        "quote": "Instead of trying to produce a programme to simulate the adult mind,\n why not rather try to produce one which simulates the child's? If this\n were then subjected to an appropriate course of education one would obtain\n the adult brain.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "AMT/B/6 catalogue description",
+          "quote": "'Can automatic calculating machines be said to think?' The file comprises two copies of an undated typescript of a broadcast discussion transmitted on BBC Third Programme, 14 and 23 Jan. 1952, between M. H. A. Newman, AMT, Sir Geoffrey Jefferson and R. B. Braithwaite.",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
+          "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada"
+        }
+      ],
+      "claim_id": "CH10-T52-A",
+      "rationale": "Proudfoot in IEEE Spectrum establishes the 10 January 1952 recording date, BBC symposium title \"Can Automatic Calculating Machines Be Said to Think?\", and the four participants (Turing, Newman, Braithwaite, Jefferson). The Turing Digital Archive AMT/B/6 corroborates the BBC broadcast discussion, title, and all four participants.",
+      "source": {
+        "locator": "Article body, 1952 BBC symposium narrative",
+        "quote": "The BBC then asked him to make a second broadcast, this time as a participant in a symposium titled “Can Automatic Calculating Machines Be Said to Think?” There were three other participants: Newman, philosopher Richard Braithwaite, and neurosurgeon Geoffrey Jefferson, whose views Turing had attacked in his Mind article.\nThe BBC recorded this symposium in London on 10 January 1952.",
+        "retrieval_uri": "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game",
+        "snapshot_digest": "sha256:ef9317d6864ff6c071ec3eddb45e39af3602ae367d75d132a5130c74578c0aba"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Article body, 1952 BBC symposium narrative",
+          "quote": "The symposium first aired at 9:35 p.m. on Monday, 14 January, a prime evening slot.",
+          "retrieval_uri": "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game",
+          "snapshot_digest": "sha256:ef9317d6864ff6c071ec3eddb45e39af3602ae367d75d132a5130c74578c0aba"
+        }
+      ],
+      "claim_id": "CH10-T52-B",
+      "rationale": "Both the Turing Digital Archive AMT/B/6 and IEEE Spectrum confirm that the BBC discussion was broadcast on 14 January 1952 (with AMT/B/6 also noting the 23 January repeat).",
+      "source": {
+        "locator": "AMT/B/6 catalogue description",
+        "quote": "a broadcast discussion transmitted on BBC Third Programme, 14 and 23 Jan. 1952",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
+        "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section 1, \"1. The Imitation Game\"",
+          "quote": "We now ask the question, \"What will happen when a machine takes\n the part of A in this game?\" Will the interrogator decide wrongly\n as often when the game is played like this as he does when the game is\n played between a man and a woman?",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "Section 5, \"5. Universality of Digital Computers\"",
+          "quote": "C\n can be made to play satisfactorily the part of A in the imitation game,\n the part of B being taken by a man?",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-008",
+      "rationale": "In Section 1 of Turing's 1950 paper, the imitation game begins with an interrogator in a separate room trying to determine which of a man (A) and a woman (B) is which by questioning them, and Turing then asks what happens when a machine takes the part of A (the man). In Section 5, he reformulates the game with a digital computer playing A and a man taking the part of B.",
+      "source": {
+        "locator": "Section 1, \"1. The Imitation Game\"",
+        "quote": "The new form of the problem can be described in terms of a game which\n we call the 'imitation game.\" It is played with three people, a man\n (A), a woman (B), and an interrogator (C) who may be of either sex. The\n interrogator stays in a room apart front the other two. The object of the\n game for the interrogator is to determine which of the other two is the\n man and which is the woman.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "CH10-009",
+      "rationale": "In Section 1, Turing states that answers should be written or typewritten and suggests a teleprinter communicating between the two rooms as the ideal arrangement.",
+      "source": {
+        "locator": "Section 1, \"1. The Imitation Game\"",
+        "quote": "In order that tones of voice may not help the interrogator the answers\n should be written, or better still, typewritten. The ideal arrangement\n is to have a teleprinter communicating between the two rooms.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "CH10-010",
+      "rationale": "The Stanford Encyclopedia of Philosophy entry on the Chinese Room defines Turing's paper machine as a computer implemented by a human following simple written instructions in natural language.",
+      "source": {
+        "locator": "Section 2.2, \"Turing’s Paper Machine\"",
+        "quote": "A second antecedent to the Chinese Room argument is the idea of a\npaper machine, a computer implemented by a human. This idea is found\nin the work of Alan Turing, for example in “Intelligent\nMachinery” (1948). Turing writes there that he wrote a program\nfor a “paper machine” to play chess. A paper machine is a\nkind of program, a series of simple steps like a computer program, but\nwritten in natural language (e.g., English), and implemented by a\nhuman. The human operator of the paper chess-playing machine need not\n(otherwise) know how to play chess. All the operator does is follow\nthe instructions for generating moves on the chess board.",
+        "retrieval_uri": "https://plato.stanford.edu/entries/chinese-room/",
+        "snapshot_digest": "sha256:80f33258e50d2d46591bdfb73020e0f4c31089308e6624226355f8a4cfa95894"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "CH10-011",
+      "rationale": "In Section 5 of the 1950 paper, Turing defines discrete-state machines as machines moving by sudden jumps or clicks from one definite state to another and uses lighting switches that are definitely on or off as an illustration.",
+      "source": {
+        "locator": "Section 5, \"5. Universality of Digital Computers\"",
+        "quote": "The digital computers considered in the last section may be classified\n amongst the \"discrete-state machines.\" These are the machines\n which move by sudden jumps or clicks from one quite definite state to another.\n These states are sufficiently different for the possibility of confusion\n between them to be ignored. Strictly speaking there, are no such machines.\n Everything really moves continuously. But there are many kinds of machine\n which can profitably be thought of as being discrete-state machines. For\n instance in considering the switches for a lighting system it is a convenient\n fiction that each switch must be definitely on or definitely off.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section \"Turing's anticipation of connectionism\"",
+          "quote": "The major part of his 1948 paper 'Intelligent Machinery' is a discussion, anticipating the modern field of connectionism, of what Turing called 'unorganised machines'.114",
+          "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
+          "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3"
+        },
+        {
+          "locator": "Section \"Turing's anticipation of connectionism\"",
+          "quote": "B-types too can be taught, and the most significant aspect of Turing's discussion of B-types is undoubtedly his idea that an initially random network can learn to perform a specified task by means of what he described as 'interfering training'120:\n Many unorganised machines have configurations such that if once that configuration is reached, and if the interference thereafter is appropriately restricted, the machine behaves as one organised for some definite purpose.121",
+          "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
+          "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3"
+        }
+      ],
+      "claim_id": "CH10-012",
+      "rationale": "The Stanford Encyclopedia of Philosophy entry on Alan Turing describes unorganised machines as nets of logical components that can be trained into a desired function, and Copeland and Proudfoot confirm this was Turing's term for initially random networks that can be organised for a definite purpose through interfering training.",
+      "source": {
+        "locator": "Section 6, \"Building a Brain\"",
+        "quote": "These ideas included nets of logical\ncomponents (‘unorganised machines’) whose properties could\nbe ‘trained’ into a desired function.",
+        "retrieval_uri": "https://plato.stanford.edu/entries/turing/",
+        "snapshot_digest": "sha256:719d835ba50d22e29ebe32a481e4e423e71663e3ade31e49cce11af0d67196d2"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section 7, \"7. Learning Machines\"",
+          "quote": "We have thus divided our problem into two parts. The child programme\n and the education process. These two remain very closely connected. We\n cannot expect to find a good child machine at the first attempt. One must\n experiment with teaching one such machine and see how well it learns.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-013",
+      "rationale": "In Section 7 (\"Learning Machines\"), Turing proposes producing a programme simulating a child's mind, subjecting it to education, and experimenting with teaching one such child machine to see how well it learns.",
+      "source": {
+        "locator": "Section 7, \"7. Learning Machines\"",
+        "quote": "Instead of trying to produce a programme to simulate the adult mind,\n why not rather try to produce one which simulates the child's? If this\n were then subjected to an appropriate course of education one would obtain\n the adult brain.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§1",
+          "quote": "In order that tones of voice may not help the interrogator the answers\n should be written, or better still, typewritten.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§5",
+          "quote": "modifying this computer to have an adequate storage, suitably increasing\n its speed of action, and providing it with an appropriate programme, C\n can be made to play satisfactorily the part of A in the imitation game,\n the part of B being taken by a man?\"",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-014",
+      "rationale": "Turing (1950) §2 gives specimen Q&As on a poem (sonnet), arithmetic, and chess; §1 prescribes written/typewritten answers so voice cannot help; §5 asks what storage, speed, and program a digital computer needs to play satisfactorily against a human.",
+      "source": {
+        "locator": "§2, specimen Q&A",
+        "quote": "Q: Please write me a sonnet on the subject of the Forth Bridge.\n\n \n \nA : Count me out on this one. I never could write poetry.\n\n \n \nQ: Add 34957 to 70764.\n\n \n \nA: (Pause about 30 seconds and then give as answer) 105621.\n\n \n \nQ: Do you play chess?",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§6, quoting Turing (1947)",
+          "quote": "fair play must be given to the\nmachine. Instead of it giving no answer we could arrange that it gives\noccasional wrong answers. But the human mathematician would likewise\nmake blunders when trying out new techniques…",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing/",
+          "snapshot_digest": "sha256:719d835ba50d22e29ebe32a481e4e423e71663e3ade31e49cce11af0d67196d2"
+        },
+        {
+          "locator": "Bibliography",
+          "quote": "1947, ‘Lecture to the London Mathematical Society on 20\nFebruary 1947’",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing/",
+          "snapshot_digest": "sha256:719d835ba50d22e29ebe32a481e4e423e71663e3ade31e49cce11af0d67196d2"
+        },
+        {
+          "locator": "The Universal Turing Machine",
+          "quote": "Turing said, ‘What we want is a machine\nthat can learn from experience’, adding that the\n‘possibility of letting the machine alter its own instructions\nprovides the mechanism for this’ (Turing [1947] p. 393).",
+          "retrieval_uri": "https://plato.stanford.edu/archives/fall2020/entries/computing-history/",
+          "snapshot_digest": "sha256:14522e9e68f1483a8c04f123b48c222c35413426d3072ae9a41551241b2f89bb"
+        },
+        {
+          "locator": "High-Speed Memory",
+          "quote": "delay\nlines were \"already a going concern\" (Turing [1947], p. 380).",
+          "retrieval_uri": "https://plato.stanford.edu/archives/fall2020/entries/computing-history/",
+          "snapshot_digest": "sha256:14522e9e68f1483a8c04f123b48c222c35413426d3072ae9a41551241b2f89bb"
+        }
+      ],
+      "claim_id": "CH10-015",
+      "rationale": "AMT/B/1 records Turing's 20 Feb 1947 L.M.S. lecture on ACE; SEP Turing expands L.M.S. to the 20 February 1947 London Mathematical Society lecture and quotes Turing asking for fair play for machines since human mathematicians blunder trying new techniques; SEP Computing History identifies ACE as Turing's proposed computer design (citing Turing [1947] on its delay-line memory) and quotes the 1947 lecture proposing a machine that learns from experience by altering its own instructions.",
+      "source": {
+        "locator": "AMT/B/1 catalogue",
+        "quote": "Xerox of 'Lecture to L.M.S. Feb. 20 1947' on ACE.",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1",
+        "snapshot_digest": "sha256:7c2d9ae62b39d6bc8f879a72b1cb1a7ea2dee058735a5ae976670ba648d45e94"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Introduction",
+          "quote": "unpublished during Turing’s lifetime (only in 1968 [7]).",
+          "retrieval_uri": "https://arxiv.org/html/2608.05558v1",
+          "snapshot_digest": "sha256:fbe19dd948af755eed282da42a492792871c32cbeb6688b328f49fda8ac1b2d4"
+        },
+        {
+          "locator": "Turing's anticipation of connectionism",
+          "quote": "A-type and B-type unorganised machines consist of randomly connected two-state 'neurons'",
+          "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
+          "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3"
+        },
+        {
+          "locator": "Turing's anticipation of connectionism (nn. 121-122)",
+          "quote": "Many unorganised machines have configurations such that if once that configuration is reached, and if the interference thereafter is appropriately restricted, the machine behaves as one organised for some definite purpose.121 \n \n In a B-type, the training process renders certain neural pathways effective and others ineffective—training hones the network for a specific task by selectively disabling and enabling connections.\n \n Turing theorized that 'the cortex of the infant is an unorganised machine, which can be organised by suitable interfering training'",
+          "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
+          "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3"
+        }
+      ],
+      "claim_id": "CH10-016",
+      "rationale": "Temtsin & Bartneck establish Turing's 1948 NPL report 'Intelligent Machinery' was unpublished until 1968. Copeland & Proudfoot document that in 'Intelligent Machinery' Turing called randomly connected two-state neuron networks unorganised machines, studied training them via interfering training to behave as organised for a definite purpose, and theorized that the infant cortex is an unorganised machine.",
+      "source": {
+        "locator": "Introduction",
+        "quote": "In his 1948 report “Intelligent Machinery”, written for the National Physical Laboratory",
+        "retrieval_uri": "https://arxiv.org/html/2608.05558v1",
+        "snapshot_digest": "sha256:fbe19dd948af755eed282da42a492792871c32cbeb6688b328f49fda8ac1b2d4"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§2.2, Turing's Paper Machine",
+          "quote": "paper machine, a computer implemented by a human. This idea is found\nin the work of Alan Turing, for example in “Intelligent\nMachinery” (1948). Turing writes there that he wrote a program\nfor a “paper machine” to play chess. A paper machine is a\nkind of program, a series of simple steps like a computer program, but\nwritten in natural language (e.g., English), and implemented by a\nhuman. The human operator of the paper chess-playing machine need not\n(otherwise) know how to play chess. All the operator does is follow\nthe instructions for generating moves on the chess board.",
+          "retrieval_uri": "https://plato.stanford.edu/entries/chinese-room/",
+          "snapshot_digest": "sha256:80f33258e50d2d46591bdfb73020e0f4c31089308e6624226355f8a4cfa95894"
+        }
+      ],
+      "claim_id": "CH10-017",
+      "rationale": "Temtsin & Bartneck quote Turing's 1948 report describing a two-room chess experiment in which player C receives moves from either human A or operator B working a paper machine, noting C may struggle to tell which he plays and calling it an idealized form of an experiment Turing had done. SEP Chinese Room confirms that Turing's paper machine in 'Intelligent Machinery' (1948) is a computer/natural-language program implemented by a human operator following instructions to generate chess moves.",
+      "source": {
+        "locator": "Introduction (quoting Turing 1948)",
+        "quote": "Now get three men as subjects for the experiment A, B, C. A and C are to be rather poor chess players, B is the operator who works the paper machine. (In order that he should be able to work it fairly fast it is advisable that he be both mathematician and chess player.) Two rooms are used with some arrangement for communicating moves, and a game is played between C and either A or the paper machine. C may find it quite difficult to tell which he is playing.\n(This is a rather idealized form of an experiment I have actually done.)”",
+        "retrieval_uri": "https://arxiv.org/html/2608.05558v1",
+        "snapshot_digest": "sha256:fbe19dd948af755eed282da42a492792871c32cbeb6688b328f49fda8ac1b2d4"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§2",
+          "quote": "The question and answer method seems to be suitable for introducing\n almost any one of the fields of human endeavour that we wish to include.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§2",
+          "quote": "prevents the interrogator from\n seeing or touching the other competitors, or hearing -their voices.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-018",
+      "rationale": "Temtsin & Bartneck explain that in the 1948 chess example the judge evaluates each contestant through communicated chess moves. Turing (1950) §2 states the Q&A method introduces almost any field of human endeavour while preventing sight, touch, hearing voices, or practical demonstrations, limiting evidence to communicated answers.",
+      "source": {
+        "locator": "Discussion of 1948 chess game",
+        "quote": "places the judge in the position of an opponent, allowing them to observe and evaluate each contestant through the chess moves they produce.",
+        "retrieval_uri": "https://arxiv.org/html/2608.05558v1",
+        "snapshot_digest": "sha256:fbe19dd948af755eed282da42a492792871c32cbeb6688b328f49fda8ac1b2d4"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Endnote 88",
+          "quote": "Turing, A. M. 'Computing Machinery and Intelligence', Mind,\n vol. 59 (1950), pp. 433-460;",
+          "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
+          "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3"
+        },
+        {
+          "locator": "§1",
+          "quote": "I propose to consider the question, \"Can machines think?\"",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§1",
+          "quote": "I shall replace the question by another, which is closely related\n to it and is expressed in relatively unambiguous words.\n\n \n \nThe new form of the problem can be described in terms of a game which\n we call the 'imitation game.\"",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-019",
+      "rationale": "AMT/B/19 confirms Mind Vol. LIX (59), No. 236, Oct. 1950; Copeland & Proudfoot (n. 88) confirm Mind vol. 59 (1950), pp. 433-460; Turing (1950) §1 opens with 'Can machines think?' and replaces it with a closely related, relatively unambiguous question via the imitation game.",
+      "source": {
+        "locator": "AMT/B/19 catalogue",
+        "quote": "Off-print, 'Computing machinery and intelligence' from MIND : A Quarterly Review of Psychology and Philosophy, (Vol. LIX, N.S. No.236, Oct. 1950).",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
+        "snapshot_digest": "sha256:c7ea6d8429143b2fbd5a16d2230f8f408afd7186e854c44877eba89dddcfa0bb"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§1",
+          "quote": "It is A's object in\n the game to try and cause C to make the wrong identification.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§1",
+          "quote": "The object\n of the game for the third player (B) is to help the interrogator.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-020",
+      "rationale": "Turing (1950) §1 defines a three-person game with a man (A), a woman (B), and an interrogator (C) in a separate room questioning them under labels X and Y, where A tries to cause the wrong identification and B tries to help the interrogator.",
+      "source": {
+        "locator": "§1",
+        "quote": "It is played with three people, a man\n (A), a woman (B), and an interrogator (C) who may be of either sex. The\n interrogator stays in a room apart front the other two. The object of the\n game for the interrogator is to determine which of the other two is the\n man and which is the woman. He knows them by labels X and Y",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§2",
+          "quote": "prevents the interrogator from\n seeing or touching the other competitors, or hearing -their voices.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-021",
+      "rationale": "Turing (1950) §1 uses the hair-length question as his example and suggests written/typewritten answers via teleprinter so voice cannot help; §2 confirms the setup prevents the interrogator from seeing, touching, or hearing the competitors.",
+      "source": {
+        "locator": "§1",
+        "quote": "C: Will X please tell me the length of his or her hair?\n\n \n \nNow suppose X is actually A, then A must answer. It is A's object in\n the game to try and cause C to make the wrong identification. His answer\n might therefore be:\n\n \n \n\"My hair is shingled, and the longest strands are about nine inches\n long.\"\n\n \n \nIn order that tones of voice may not help the interrogator the answers\n should be written, or better still, typewritten. The ideal arrangement\n is to have a teleprinter communicating between the two rooms.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§5",
+          "quote": "C\n can be made to play satisfactorily the part of A in the imitation game,\n the part of B being taken by a man?\"",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§3.1",
+          "quote": "determining which of the other two is a man and which is a\nwoman.",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+          "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+        },
+        {
+          "locator": "§1",
+          "quote": "determine which of the other two\nis the person, and which is the machine.",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+          "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+        }
+      ],
+      "claim_id": "CH10-022",
+      "rationale": "Turing (1950) §1 asks what happens when a machine takes part A (the man) and whether the judge errs as often as in the man-woman game; §5 instead names a computer C and a man as respondents. SEP's Turing Test entry (§1, §3.1) contrasts distinguishing man vs. woman with distinguishing person vs. machine and notes scholarly debate over this variation.",
+      "source": {
+        "locator": "§1",
+        "quote": "\"What will happen when a machine takes\n the part of A in this game?\" Will the interrogator decide wrongly\n as often when the game is played like this as he does when the game is\n played between a man and a woman?",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§5",
+          "quote": "Provided it could be\n carried out sufficiently quickly the digital computer could mimic the behavior\n of any discrete-state machine.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§5",
+          "quote": "modifying this computer to have an adequate storage, suitably increasing\n its speed of action, and providing it with an appropriate programme, C\n can be made to play satisfactorily the part of A in the imitation game,\n the part of B being taken by a man?\"",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-023",
+      "rationale": "Turing (1950) §5 classifies digital computers as discrete-state machines moving in sudden jumps between definite states, uses an on/off lighting switch (forgetting intermediate positions) as an analogy, explains a computer with adequate storage, speed, and programming can mimic any discrete-state machine, and reframes the game question around whether a suitably programmed computer can play part A satisfactorily.",
+      "source": {
+        "locator": "§5",
+        "quote": "These are the machines\n which move by sudden jumps or clicks from one quite definite state to another.\n These states are sufficiently different for the possibility of confusion\n between them to be ignored. Strictly speaking there, are no such machines.\n Everything really moves continuously. But there are many kinds of machine\n which can profitably be thought of as being discrete-state machines. For\n instance in considering the switches for a lighting system it is a convenient\n fiction that each switch must be definitely on or definitely off. There\n must be intermediate positions, but for most purposes we can forget about\n them.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§5",
+          "quote": "The logarithm to the base two of the number of states\n is usually called the \"storage capacity\" of the machine.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§7",
+          "quote": "storage capacity\n of the brain vary from 1010 to 1015 binary digits.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§1",
+          "quote": "says either \"X is A and Y is B\" or \"X\n is B and Y is A.\"",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-024",
+      "rationale": "At the start of §6, Turing predicts that in ~50 years computers with storage capacity ~10^9 (rendered '109'; §5 defines storage capacity as log2 of states and §7 uses binary digits, i.e., ~1 billion bits) will keep an average interrogator to <=70% right identifications after 5 minutes (>=30% error, vs 50% for random guessing between §1's two outcomes), and expects educated opinion by century's end to speak of machines thinking without contradiction; Turing (1950) gives no error rate for the opening man-woman game.",
+      "source": {
+        "locator": "§6",
+        "quote": "in about fifty years' time it will be possible, to programme\n computers, with a storage capacity of about 109, to make them play the\n imitation game so well that an average interrogator will not have more\n than 70 per cent chance of making the right identification after five minutes\n of questioning. The original question, \"Can machines think?\"\n I believe to be too meaningless to deserve discussion. Nevertheless I believe\n that at the end of the century the use of words and general educated opinion\n will have altered so much that one will be able to speak of machines thinking\n without expecting to be contradicted.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "AMT/B/44 catalogue",
+          "quote": "Jefferson, Geoffrey\n\nOff-print, 'The mind of mechanical man', The Lister Oration delivered at the Royal College of Surgeons of England on 9 June 1949",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-44",
+          "snapshot_digest": "sha256:4ac9a9f1c9744f870362549751cc70e921aaa7f37008f6f462cace29d2149823"
+        }
+      ],
+      "claim_id": "CH10-025",
+      "rationale": "Turing (1950) §6(4), 'The Argument from Consciousness', quotes Professor Jefferson's 1949 Lister Oration, and archive record AMT/B/44 identifies the author of the 1949 Lister Oration ('The mind of mechanical man') as Geoffrey Jefferson.",
+      "source": {
+        "locator": "§6(4)",
+        "quote": "(4) The Argument from Consciousness\n\n \n \nThis argument is very, well expressed in Professor Jefferson's Lister\n Oration for 1949, from which I quote.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "CH10-025-A",
+      "rationale": "Turing §6(4) quotes Jefferson's 1949 Lister Oration demanding artistic work (sonnet or concerto) produced from felt thoughts and emotions before agreeing machine equals brain.",
+      "source": {
+        "locator": "§6(4) Consciousness",
+        "quote": "\"Not until a machine can write\n a sonnet or compose a concerto because of thoughts and emotions felt, and\n not by the chance fall of symbols, could we agree that machine equals brain-that\n is, not only write it but know that it had written it.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§6(4) Consciousness (sonnet viva voce)",
+          "quote": "What would Professor Jefferson say if the sonnet-writing\n machine was able to answer like this in the viva voce?",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-025-B",
+      "rationale": "In §6(4), Turing replies that requiring direct experience leads to solipsism, cites the polite convention that everyone thinks, and asks how Jefferson would respond if a sonnet-writing machine answered a viva voce on its word choices.",
+      "source": {
+        "locator": "§6(4) Consciousness (solipsism & convention)",
+        "quote": "Likewise according to this view\n the only way to know that a man thinks is to be that particular man. It\n is in fact the solipsist point of view. It may be the most logical view\n to hold but it makes communication of ideas difficult. A is liable to believe\n \"A thinks but B does not\" whilst B believes \"B thinks but\n A does not.\" instead of arguing continually over this point it is\n usual to have the polite convention that everyone thinks.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Ada Lovelace biography",
+          "quote": "In 1843 she published a translation from the French of an article on the Analytical Engine by an Italian engineer, Luigi Menabrea, to which Ada added extensive notes of her own.",
+          "retrieval_uri": "https://www.computerhistory.org/babbage/adalovelace",
+          "snapshot_digest": "sha256:159a050398e51ef62924b2935ee24a763a7a962becabe5e6177c92e9fc3db557"
+        },
+        {
+          "locator": "§6(6) surprise variant",
+          "quote": "A better variant of the objection says that a machine\n can never \"take us by surprise.\" This statement is a more direct\n challenge and can be met directly. Machines take me by surprise with great\n frequency.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§6(6) consequences fallacy",
+          "quote": "assumption that as soon as a fact is presented to\n a mind all consequences of that fact spring into the mind simultaneously\n with it. It is a very useful assumption under many circumstances, but one\n too easily forgets that it is false.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-026",
+      "rationale": "Turing §6(6) quotes Lady Lovelace that the Analytical Engine 'has no pretensions to originate anything', answers the surprise variant by stating machines frequently surprise him, and notes consequences of known facts are not immediately foreseen; CHM confirms her 1843 translation and notes.",
+      "source": {
+        "locator": "§6(6) Lady Lovelace's Objection",
+        "quote": "In it she states, \"The Analytical\n Engine has no pretensions to originate anything. It can do whatever\n we know how to order it to perform\" (her italics).",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§6(5) arithmetic errors",
+          "quote": "The machine (programmed for playing the game) would\n not attempt to give the right answers to the arithmetic problems. It would\n deliberately introduce mistakes in a manner calculated to confuse the interrogator.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§1 five-minute deception",
+          "quote": "over a short period of\ntime—such as the five minutes that Turing mentions in his\nprediction about how things will be in the year 2000—it might\nwell be the case that almost all human observers could be taken in by\ncunningly designed but quite unintelligent programs.",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+          "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+        },
+        {
+          "locator": "§5.4 missed questions",
+          "quote": "the question can always arise that the judges did\nnot look hard enough (and did not raise the right kinds of questions).",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+          "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+        }
+      ],
+      "claim_id": "CH10-027",
+      "rationale": "Turing §2 restricts the judge to written answers and includes a 30-second pause before the wrong sum 105621 for 34957+70764; §6(5) notes a machine would deliberately introduce arithmetic mistakes to confuse the judge. Oppy & Dowe note in §1 and §5.4 that five-minute exchanges can fool observers and judges may miss the right questions.",
+      "source": {
+        "locator": "§2 Critique (sample addition)",
+        "quote": "Q: Add 34957 to 70764.\n\n \n \nA: (Pause about 30 seconds and then give as answer) 105621.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§7 Learning Machines (10^9 binary digits)",
+          "quote": "vary from 1010 to 1015 binary digits.\n I incline to the lower values and believe that only a very small fraction\n is used for the higher types of thinking. Most of it is probably used for\n the retention of visual impressions, I should be surprised if more than\n 109 was required for satisfactory playing of the imitation game,",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-028",
+      "rationale": "In §7, Turing estimates at most 10^9 binary digits (rendered '109') of storage is required, then uses his rate of about a thousand digits a day to estimate sixty workers working for fifty years if nothing were discarded.",
+      "source": {
+        "locator": "§7 Learning Machines (labour estimate)",
+        "quote": "At my present rate of working I produce\n about a thousand digits of progratiirne a day, so that about sixty workers,\n working steadily through the fifty years might accomplish the job, if nothing\n went into the wastepaper basket.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§7 Learning Machines (child programme)",
+          "quote": "We have thus divided our problem into two parts. The child programme\n and the education process.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§7 Learning Machines (reward/punishment)",
+          "quote": "events which shortly\n preceded the occurrence of a punishment signal are unlikely to be repeated,\n whereas a reward signal increased the probability of repetition of the\n events which led up to it.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§7 Learning Machines (other channels)",
+          "quote": "It is necessary\n therefore to have some other \"unemotional\" channels of communication.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-029",
+      "rationale": "In §7, Turing separates initial state, education, and other experience, proposes programming and teaching a simpler child machine, uses reward/punishment signals to change repetition likelihood, and notes other 'unemotional' channels are needed.",
+      "source": {
+        "locator": "§7 Learning Machines (components)",
+        "quote": "We may notice three components.\n\n \n \n(a) The initial state of the mind, say at birth, \n\n \n \n(b) The education to which it has been subjected, \n\n \n \n(c) Other experience, not to be described as education, to which it\n has been subjected.",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§7 Learning Machines (closing directions)",
+          "quote": "Many people think that a very abstract activity,\n like the playing of chess, would be best. It can also be maintained that\n it is best to provide the machine with the best sense organs that money\n can buy, and then teach it to understand and speak English. This process\n could follow the normal teaching of a child. Things would be pointed out\n and named, etc. Again I do not know what the right answer is, but I think\n both approaches should be tried.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-030",
+      "rationale": "In §7, Turing compares iterating on child machines to evolution (changes = mutation; experimenter's judgment = natural selection) and ends by proposing two research paths—abstract chess or sense organs plus learning English—saying both should be tried.",
+      "source": {
+        "locator": "§7 Learning Machines (evolution analogy)",
+        "quote": "There is an obvious\n connection between this process and evolution, by the identifications \n\n \n \nStructure of the child machine = hereditary material \n\n \n \nChanges of the child machine = mutation,\n\n \n \nNatural selection = judgment of the experimenter",
+        "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+        "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "AMT/B/6 catalogue entry",
+          "quote": "transmitted on BBC Third Programme, 14 and 23 Jan. 1952, between M. H. A. Newman, AMT, Sir Geoffrey Jefferson and R. B. Braithwaite.",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
+          "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada"
+        },
+        {
+          "locator": "Introduction, para 1 (citing [3] 1952 BBC)",
+          "quote": "In 1952, Turing also described a single-contestant version in which either a human or a machine is judged by a jury [3].",
+          "retrieval_uri": "https://arxiv.org/html/2608.05558v1",
+          "snapshot_digest": "sha256:fbe19dd948af755eed282da42a492792871c32cbeb6688b328f49fda8ac1b2d4"
+        }
+      ],
+      "claim_id": "CH10-031",
+      "rationale": "IEEE Spectrum confirms the 10 Jan 1952 BBC recording of 'Can Automatic Calculating Machines Be Said to Think?' with Turing, Newman, Braithwaite, and Jefferson; AMT/B/6 records the 14 and 23 Jan 1952 Third Programme broadcasts and participants; Temtsin & Bartneck confirm Turing described a jury-judged single-contestant version in that 1952 broadcast [3].",
+      "source": {
+        "locator": "Proudfoot, IEEE Spectrum (recording)",
+        "quote": "symposium titled “Can Automatic Calculating Machines Be Said to Think?” There were three other participants: Newman, philosopher Richard Braithwaite, and neurosurgeon Geoffrey Jefferson, whose views Turing had attacked in his Mind article.\nThe BBC recorded this symposium in London on 10 January 1952.",
+        "retrieval_uri": "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game",
+        "snapshot_digest": "sha256:ef9317d6864ff6c071ec3eddb45e39af3602ae367d75d132a5130c74578c0aba"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§1 standard version",
+          "quote": "The object of\nthe game is for the interrogator to determine which of the other two\nis the person, and which is the machine.",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+          "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+        },
+        {
+          "locator": "Copyright / authors",
+          "quote": "Graham Oppy\n<Graham.Oppy@monash.edu>\n\nDavid Dowe",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+          "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+        },
+        {
+          "locator": "§5 Universality (B taken by a man)",
+          "quote": "play satisfactorily the part of A in the imitation game,\n the part of B being taken by a man?",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-032",
+      "rationale": "Oppy & Dowe's SEP entry 'The Turing Test' notes varied uses of the phrase, describes the person-vs-machine interrogation game in §1, and defends that reading of Turing's intention in §3.1 while discussing man-and-woman alternatives. Turing §1 starts with a man (A) and woman (B) while §5 puts a man in role B.",
+      "source": {
+        "locator": "§3.1 Interpreting the Imitation Game",
+        "quote": "very\nstrongly support the claim that Turing actually intended the standard\ninterpretation that we gave above, viz. that the computer is to\npretend to be a human being, and the other participant in the game is\na human being of unspecified gender.",
+        "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+        "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 103,
+        "text": "Why this still matters today"
+      },
+      "claim_id": "CH10-033",
+      "premises": [
+        {
+          "additional_sources": [
+            {
+              "locator": "§2 sensory exclusion",
+              "quote": "the condition which prevents the interrogator from\n seeing or touching the other competitors, or hearing -their voices.",
+              "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+              "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+            }
+          ],
+          "premise_id": "CH10-033-P1",
+          "premise_text": "Turing's game constrains channels to written replies that conceal voices and appearance and asks the judge to identify the two respondents.",
+          "rationale": "Turing §1 specifies written/typewritten replies to conceal tone of voice while the interrogator identifies X and Y, and §2 confirms seeing, touching, and hearing are excluded.",
+          "source": {
+            "locator": "§1 written answers",
+            "quote": "In order that tones of voice may not help the interrogator the answers\n should be written, or better still, typewritten.",
+            "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+            "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "CH10-033-P2",
+          "premise_text": "Turing's forecast specifies five minutes of questioning and measures the chance of a correct identification.",
+          "rationale": "Turing §6 forecasts an average interrogator's chance of making the right identification after five minutes of questioning.",
+          "source": {
+            "locator": "§6 forecast",
+            "quote": "an average interrogator will not have more\n than 70 per cent chance of making the right identification after five minutes\n of questioning.",
+            "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+            "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "§2 sample addition",
+              "quote": "Q: Add 34957 to 70764.\n\n \n \nA: (Pause about 30 seconds and then give as answer) 105621.",
+              "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+              "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+            }
+          ],
+          "premise_id": "CH10-033-P3",
+          "premise_text": "The original protocol measures the judge's identification, even if a respondent offers a wrong arithmetic answer.",
+          "rationale": "Turing §2 gives the wrong sum 105621 in the sample dialogue and §6(5) states the machine would deliberately introduce arithmetic mistakes to confuse the interrogator's identification.",
+          "source": {
+            "locator": "§6(5) deliberate mistakes",
+            "quote": "The machine (programmed for playing the game) would\n not attempt to give the right answers to the arithmetic problems. It would\n deliberately introduce mistakes in a manner calculated to confuse the interrogator.",
+            "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+            "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 103 explicitly labels line 104 as the chapter's takeaway ('Why this still matters today'). All three declared factual premises are supported by Turing (1950), with no unstated material factual premise omitted.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Hodges, SEP 'Alan Turing' §6",
+          "quote": "if a machine is expected to be infallible, it cannot also be\nintelligent.",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing/",
+          "snapshot_digest": "sha256:719d835ba50d22e29ebe32a481e4e423e71663e3ade31e49cce11af0d67196d2"
+        },
+        {
+          "locator": "Copeland, SEP 'The Modern History of Computing' (UTM)",
+          "quote": "Turing said, ‘What we want is a machine\nthat can learn from experience’, adding that the\n‘possibility of letting the machine alter its own instructions\nprovides the mechanism for this’ (Turing [1947] p. 393).",
+          "retrieval_uri": "https://plato.stanford.edu/archives/fall2020/entries/computing-history/",
+          "snapshot_digest": "sha256:14522e9e68f1483a8c04f123b48c222c35413426d3072ae9a41551241b2f89bb"
+        }
+      ],
+      "claim_id": "CH10-034",
+      "rationale": "AMT/B/1 catalogues Turing's 20 Feb 1947 L.M.S. lecture typescript on ACE; Hodges's SEP 'Alan Turing' §6 quotes its fallibility passage; Copeland's SEP 'The Modern History of Computing' (UTM section) quotes its learning passage.",
+      "source": {
+        "locator": "AMT/B/1 catalogue",
+        "quote": "Xerox of 'Lecture to L.M.S. Feb. 20 1947' on ACE. Comprises AMT's TS with AMS additions.",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1",
+        "snapshot_digest": "sha256:7c2d9ae62b39d6bc8f879a72b1cb1a7ea2dee058735a5ae976670ba648d45e94"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Copeland & Proudfoot, Rutherford Journal",
+          "quote": "Turing's P-type unorganised machines are not neuron-like but are modified Turing machines: they have, Turing said, 'two interfering inputs, one for \"pleasure\" or \"reward\" ... and the other for \"pain\" or \"punishment\"'.118",
+          "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
+          "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3"
+        },
+        {
+          "locator": "Temtsin & Bartneck preprint, opening",
+          "quote": "At the end of the report, he described the chess-based imitation game: “It is possible to do a little experiment on these lines, even at the present stage of knowledge. It is not difficult to devise a paper machine which will play a not very bad game of chess.",
+          "retrieval_uri": "https://arxiv.org/html/2608.05558v1",
+          "snapshot_digest": "sha256:fbe19dd948af755eed282da42a492792871c32cbeb6688b328f49fda8ac1b2d4"
+        },
+        {
+          "locator": "SEP 'Chinese Room' §2.2",
+          "quote": "All the operator does is follow\nthe instructions for generating moves on the chess board.",
+          "retrieval_uri": "https://plato.stanford.edu/entries/chinese-room/",
+          "snapshot_digest": "sha256:80f33258e50d2d46591bdfb73020e0f4c31089308e6624226355f8a4cfa95894"
+        }
+      ],
+      "claim_id": "CH10-035",
+      "rationale": "AMT/C/11 confirms the archive holds Turing's typed draft of 'Intelligent machinery'; Copeland & Proudfoot discuss his unorganised networks and reward/punishment signals; Temtsin & Bartneck's preprint quotes the report's chess experiment in its opening discussion; SEP 'Chinese Room' §2.2 explains how the paper machine operator generates chess moves.",
+      "source": {
+        "locator": "AMT/C/11 catalogue",
+        "quote": "TS, 'Intelligent machinery', with AMS corrections and additions. Pages numbered 1-37, with 2 un-numbered pages of references and notes. Page 1 has MS note by R.O. Gandy, 'Turing's typed draft'.",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11",
+        "snapshot_digest": "sha256:8597160afb4ee67fd05c99c89f9238dabe7aaa0e72b107dfc0ca8ad52684ac41"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "AMT/B/19 header",
+          "quote": "Alan Turing (1912-1954)",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
+          "snapshot_digest": "sha256:c7ea6d8429143b2fbd5a16d2230f8f408afd7186e854c44877eba89dddcfa0bb"
+        },
+        {
+          "locator": "AMT/B/19 PDF download notice",
+          "quote": "Please read the terms of use if you wish to download the PDF file below",
+          "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
+          "snapshot_digest": "sha256:c7ea6d8429143b2fbd5a16d2230f8f408afd7186e854c44877eba89dddcfa0bb"
+        },
+        {
+          "locator": "§1, paragraph 2",
+          "quote": "The new form of the problem can be described in terms of a game which\n we call the 'imitation game.\" It is played with three people, a man\n (A), a woman (B), and an interrogator (C) who may be of either sex.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§2, paragraph 2",
+          "quote": "The form in which we have set the problem\n reflects this fact in the condition which prevents the interrogator from\n seeing or touching the other competitors, or hearing -their voices.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§5, final paragraph",
+          "quote": "C\n can be made to play satisfactorily the part of A in the imitation game,\n the part of B being taken by a man?\"",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§6, paragraph 2 (forecasts)",
+          "quote": "I\n believe that in about fifty years' time it will be possible, to programme\n computers, with a storage capacity of about 109, to make them play the\n imitation game so well that an average interrogator will not have more\n than 70 per cent chance of making the right identification after five minutes\n of questioning. The original question, \"Can machines think?\"\n I believe to be too meaningless to deserve discussion. Nevertheless I believe\n that at the end of the century the use of words and general educated opinion\n will have altered so much that one will be able to speak of machines thinking\n without expecting to be contradicted.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§6, start of objections",
+          "quote": "I now proceed to consider opinions opposed to my own.\n\n \n \n(1) The Theological Objection",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§7 heading",
+          "quote": "7. Learning Machines",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        },
+        {
+          "locator": "§7, child-machine proposal",
+          "quote": "Instead of trying to produce a programme to simulate the adult mind,\n why not rather try to produce one which simulates the child's? If this\n were then subjected to an appropriate course of education one would obtain\n the adult brain.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-036",
+      "rationale": "The Turing Digital Archive record AMT/B/19 confirms Alan Turing's 'Computing machinery and intelligence' appeared in Mind (Vol. LIX, No. 236, Oct. 1950) and catalogues the offprint with a PDF download notice. The captured Tufts reading edition at cs.tufts.edu contains the imitation game's rules and conditions in §§1–2 and the computer-vs-man restatement in §5, the 50-year/70% and end-of-century forecasts plus nine objections in §6, and the child-machine learning proposal in §7.",
+      "source": {
+        "locator": "AMT/B/19 catalogue description",
+        "quote": "Off-print, 'Computing machinery and intelligence' from MIND : A Quarterly Review of Psychology and Philosophy, (Vol. LIX, N.S. No.236, Oct. 1950).",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
+        "snapshot_digest": "sha256:c7ea6d8429143b2fbd5a16d2230f8f408afd7186e854c44877eba89dddcfa0bb"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§6(4), opening sentence",
+          "quote": "(4) The Argument from Consciousness\n\n \n \nThis argument is very, well expressed in Professor Jefferson's Lister\n Oration for 1949, from which I quote.",
+          "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
+          "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34"
+        }
+      ],
+      "claim_id": "CH10-040",
+      "rationale": "Turing Digital Archive record AMT/B/44 catalogues the off-print of Geoffrey Jefferson's 'The mind of mechanical man', the Lister Oration delivered on 9 June 1949. The captured Tufts text of Turing's 1950 paper confirms that Turing quotes Professor Jefferson's 1949 Lister Oration in §6(4), '(4) The Argument from Consciousness'.",
+      "source": {
+        "locator": "AMT/B/44 catalogue description",
+        "quote": "Jefferson, Geoffrey\n\nOff-print, 'The mind of mechanical man', The Lister Oration delivered at the Royal College of Surgeons of England on 9 June 1949 from the British Medical Journal, (Vol. 1, 25 June, 1949);",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-44",
+        "snapshot_digest": "sha256:4ac9a9f1c9744f870362549751cc70e921aaa7f37008f6f462cace29d2149823"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "page title",
+          "quote": "What Turing Himself Said About the Imitation Game - IEEE Spectrum",
+          "retrieval_uri": "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game",
+          "snapshot_digest": "sha256:ef9317d6864ff6c071ec3eddb45e39af3602ae367d75d132a5130c74578c0aba"
+        },
+        {
+          "locator": "byline",
+          "quote": "Diane Proudfoot\n30 Jun 2015",
+          "retrieval_uri": "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game",
+          "snapshot_digest": "sha256:ef9317d6864ff6c071ec3eddb45e39af3602ae367d75d132a5130c74578c0aba"
+        },
+        {
+          "locator": "symposium introduction paragraph",
+          "quote": "The BBC then asked him to make a second broadcast, this time as a participant in a symposium titled “Can Automatic Calculating Machines Be Said to Think?”",
+          "retrieval_uri": "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game",
+          "snapshot_digest": "sha256:ef9317d6864ff6c071ec3eddb45e39af3602ae367d75d132a5130c74578c0aba"
+        },
+        {
+          "locator": "broadcast discussion quotation paragraph",
+          "quote": "During the broadcast, Braithwaite, Jefferson, and Newman obligingly drew Turing out on key points of his proposed test of a machine’s ability to think, including such questions as Is the computer allowed to lie? Turing said: The computer is “permitted all sorts of tricks so as to appear more man-like.”",
+          "retrieval_uri": "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game",
+          "snapshot_digest": "sha256:ef9317d6864ff6c071ec3eddb45e39af3602ae367d75d132a5130c74578c0aba"
+        }
+      ],
+      "claim_id": "CH10-037",
+      "rationale": "Turing Digital Archive record AMT/B/6 lists the title 'Can automatic calculating machines be said to think?', the broadcast dates (14 and 23 Jan. 1952), and the participants (M. H. A. Newman, AMT, Sir Geoffrey Jefferson, and R. B. Braithwaite), and states the file holds two copies of the typescript. Diane Proudfoot's captured IEEE Spectrum article identifies the same symposium and directly quotes remarks from the broadcast.",
+      "source": {
+        "locator": "AMT/B/6 catalogue description",
+        "quote": "'Can automatic calculating machines be said to think?' The file comprises two copies of an undated typescript of a broadcast discussion transmitted on BBC Third Programme, 14 and 23 Jan. 1952, between M. H. A. Newman, AMT, Sir Geoffrey Jefferson and R. B. Braithwaite.",
+        "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
+        "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "biography paragraph 2",
+          "quote": "In 1843 she published a translation from the French of an article on the Analytical Engine by an Italian engineer, Luigi Menabrea, to which Ada added extensive notes of her own.",
+          "retrieval_uri": "https://www.computerhistory.org/babbage/adalovelace",
+          "snapshot_digest": "sha256:159a050398e51ef62924b2935ee24a763a7a962becabe5e6177c92e9fc3db557"
+        }
+      ],
+      "claim_id": "CH10-038",
+      "rationale": "The captured Computer History Museum 'Ada Lovelace' page at computerhistory.org records her lifespan (1815-1852) and states that in 1843 she published her translation of Luigi Menabrea's article on the Analytical Engine with extensive notes of her own.",
+      "source": {
+        "locator": "biography paragraph 1",
+        "quote": "Ada Lovelace (1815-1852) was born Augusta Ada Byron, the only legitimate child of Annabella Milbanke and the poet Lord Byron.",
+        "retrieval_uri": "https://www.computerhistory.org/babbage/adalovelace",
+        "snapshot_digest": "sha256:159a050398e51ef62924b2935ee24a763a7a962becabe5e6177c92e9fc3db557"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "§3.1, paragraph 2",
+          "quote": "Now, of course, it is possible to interpret Turing as here\nintending to say what he seems literally to say, namely, that the new\ngame is one in which the computer must pretend to be a woman, and the\nother participant in the game is a woman. (For discussion, see, for\nexample, Genova (1994) and Traiger (2000).) And it is also\npossible to interpret Turing as intending to say that the new\ngame is one in which the computer must pretend to be a woman, and the\nother participant in the game is a man who must also pretend to be a\nwoman. However, as Copeland (2000), Piccinini (2000), and Moor (2001)\nconvincingly argue, the rest of Turing’s article, and material\nin other articles that Turing wrote at around the same time, very\nstrongly support the claim that Turing actually intended the standard\ninterpretation that we gave above, viz. that the computer is to\npretend to be a human being, and the other participant in the game is\na human being of unspecified gender.",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+          "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+        },
+        {
+          "locator": "author copyright block",
+          "quote": "Copyright © 2021 by\n\nGraham Oppy\n<Graham.Oppy@monash.edu>\n\nDavid Dowe\n<David.Dowe@monash.edu>",
+          "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+          "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+        }
+      ],
+      "claim_id": "CH10-039",
+      "rationale": "The captured Stanford Encyclopedia of Philosophy entry 'The Turing Test' is authored by Graham Oppy and David Dowe, and its §3.1 ('Interpreting the Imitation Game') explicitly compares competing readings of the imitation game's rules (computer pretending to be a woman against a woman, computer against a man pretending to be a woman, and the standard human-vs-computer reading).",
+      "source": {
+        "locator": "§3.1 heading",
+        "quote": "3.1 Interpreting the Imitation Game",
+        "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
+        "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    }
+  ],
+  "guidance_policy": "author-guidance-v1",
+  "lineage": {
+    "parent_seed_digest": "sha256:b2571228805bb08db9f417915a3d3c3ceb539535b45490c57dbe15937cd00417",
+    "parent_page_digest": "sha256:407ddf4e1f6cb9bd968704ff9e12c703ed599130ee93a36837114771b9297378",
+    "prior_verdicts_digest": "sha256:ca09f73cbe57fe7f17750cfbf84fbb0cd0140acd11f92952f4af7eaa627f1720",
+    "census_scope": "changed",
+    "changed_ranges": [
+      {
+        "line_start": 1,
+        "line_end": 115
+      }
+    ],
+    "removed_claim_ids": [],
+    "requested": [],
+    "reverified": [
+      {
+        "claim_id": "CH10-001",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-002",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-003",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-004",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-005",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-006",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-007",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-T47-A",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-T47-B",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CH10-T47-D",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CH10-T48-A",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-T48-B",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-T48-C",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-T50-A",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-T50-B",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-T50-E",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-T52-A",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-T52-B",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-008",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-009",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CH10-010",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CH10-011",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CH10-012",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-013",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-014",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-015",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-016",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-017",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CH10-018",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-019",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-020",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-021",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-022",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-023",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-024",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-025",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CH10-025-A",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CH10-025-B",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CH10-026",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-027",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-028",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-029",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-030",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-031",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-032",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-033",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-034",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-035",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CH10-036",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-040",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CH10-037",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-038",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CH10-039",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      }
+    ],
+    "carried": [],
+    "guidance_policy_transition": {
+      "previous": "author-guidance-v1",
+      "current": "author-guidance-v1"
+    },
+    "adjudications": []
+  }
+}

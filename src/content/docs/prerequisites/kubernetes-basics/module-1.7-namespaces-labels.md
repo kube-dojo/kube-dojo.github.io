@@ -93,7 +93,7 @@ metadata:
 | Set exclusion | `tier notin (cache)` | A value outside the list, or an absent key. |
 | Presence or absence | `release` or `!release` | The key exists or is absent, respectively. |
 
-The operators `=` and `==` both test equality. Requirements separated by commas are combined with AND. Set lists for `in` and `notin` must be nonempty. The selector language has no general OR operator across keys. The first example needs both labels to match. The second includes workloads with a release label and excludes the cache tier.
+The operators `=` and `==` both test equality. Requirements separated by commas are combined with AND. The selector language has no general OR operator across keys. The first example needs both labels to match. The second includes workloads with a release label and excludes the cache tier.
 
 ```bash
 kubectl get pods -n team-backend -l app.kubernetes.io/name=payment-processor,environment=production
@@ -196,10 +196,10 @@ A Deployment create request can succeed even if there is insufficient quota for 
 
 **Lesson advice.** When a rollout has fewer Pods than requested, check whether the ReplicaSet reports a create failure before investigating scheduling. For a quota refusal, compare the quota's used and hard values with the proposed Pod's requests and limits. For an existing Pending Pod, read the Pod's Events for scheduling evidence.
 
-The following read-only example shows the Events in the description of matching ReplicaSets.
+Use `--show-events=true` to include Events even when the selector matches several ReplicaSets.
 
 ```bash
-kubectl describe replicaset -n team-backend -l app.kubernetes.io/name=payment-processor
+kubectl describe replicaset -n team-backend -l app.kubernetes.io/name=payment-processor --show-events=true
 ```
 
 ## Did You Know?
@@ -314,7 +314,7 @@ ns_setup
 
 Expect the client and server versions and `namespace/namespace-lab created`.
 
-**Lesson advice.** If Setup fails after it prints the cluster and workspace, run Cleanup. If the cluster exists without a recorded node ID, retain the two printed names and ask the Docker endpoint owner to identify the cluster.
+**Lesson advice.** If Setup fails after it prints the cluster and workspace names, save both names and try Cleanup. If you cannot verify the cluster's identity, ask the Docker endpoint owner to identify it.
 
 ### Task 1. Confirm the namespace scope and set its budget
 
@@ -479,7 +479,7 @@ YAML
   ns_lab get endpointslices -l kubernetes.io/service-name=web-svc
 ```
 
-The API can return multiple slices for one Service. The helper lists the ready endpoint names and addresses from all matching slices. It waits for the distinct names to match the recorded Pod names. Expect `Ready endpoints match` and three stable Pod names, followed by the table of slices.
+The API can return multiple EndpointSlices for one Service. Compare the ready endpoint names across the slices with the three stable Pod names from Task 2.
 
 **Lesson advice.** For a timeout, compare the last rows with the Pod labels and readiness before continuing.
 
@@ -526,7 +526,7 @@ YAML
   ns_lab describe quota alpha-budget
 ```
 
-Expect `Ready endpoints match` with the stable Pods and `web-v2-canary`. The selector still asks only for `app=web`. The quota now shows `400m` in requests and `800m` in limits used.
+The selector still asks only for `app=web`. Check for the three stable Pods and `web-v2-canary` in the ready endpoint list. Four single-container Pods with the defaults account for `400m` in requests and `800m` in limits. Compare those totals with the quota's used values.
 
 ```bash
 ns_lab run over-budget --image="$NS_IMAGE" --restart=Never
@@ -559,7 +559,7 @@ ns_lab label pod web-v2-canary release=canary &&
   ns_lab get pods -l app=web,release=canary -L release
 ```
 
-Expect `Build annotation: checkout-canary` and the annotation check confirmation. The final table has one row for `web-v2-canary` and shows `canary` in the release column.
+The JSONPath read addresses the annotation on the named Pod. Check its value against `checkout-canary`. Confirm that the label query for the annotation value found no Pods and that the release query shows `web-v2-canary` with `canary` in the release column.
 
 </details>
 
@@ -582,7 +582,7 @@ NS_SERVICE_UID=$(ns_lab get service web-svc -o jsonpath='{.metadata.uid}') &&
   echo 'Service UID unchanged'
 ```
 
-The JSON merge patch removes the `version` key when its value is `null` and leaves `app=web` in place. The ready set goes from three stable Pods back to four Pods including the canary. Expect `Service UID unchanged` after the restore.
+The JSON merge patch removes the `version` key when its value is `null` and leaves `app=web` in place. Compare the ready endpoint names before and after the restore. Check for the canary in the restored set and confirm that the Service UID is unchanged.
 
 **Lesson advice.** If the initial UID query fails, retry that read before changing the selector. If the check fails after narrowing the selector, inspect the current selector and endpoints before retrying or cleaning up.
 
@@ -627,7 +627,7 @@ ns_cleanup() {
 ns_cleanup
 ```
 
-Expect `Lab cluster and workspace absent` before closing the terminal.
+Before closing the terminal, confirm that the exercise cluster and workspace are both absent.
 
 ### Transfer check
 
