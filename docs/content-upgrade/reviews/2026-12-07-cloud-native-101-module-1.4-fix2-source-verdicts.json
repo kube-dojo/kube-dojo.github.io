@@ -1,0 +1,2463 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+  "seed_digest": "sha256:7208dcf74b3882b92bb2c38aabdc261d4540dc0315d0e9621509884f5b2e5a44",
+  "packet_digest": "sha256:ba01494ec790bbbbac8d999100dd3249f39704168fb7fbb1da8805187a26ecf9",
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "coverage_complete": true,
+  "omissions": [],
+  "run": {
+    "identity": "turn-kd-31-rounds8th",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-31-r4f2-b1",
+        "run_nonce": "1325a66dd57b4a2f9b3177a732c148eb",
+        "timing": {
+          "started_at": "2026-12-07T02:17:15.777650+00:00",
+          "finished_at": "2026-12-07T02:24:48.971294+00:00",
+          "duration_s": 445.214
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN14-001",
+          "CN14-013",
+          "CN14-014",
+          "CN14-015",
+          "CN14-016",
+          "CN14-017",
+          "CN14-018",
+          "CN14-019",
+          "CN14-035",
+          "CN14-036",
+          "CN14-061"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "additional_sources": [
+        {
+          "locator": "astro.config.mjs line 908",
+          "quote": "'/prerequisites/cloud-native-101/module-4-cloud-native-ecosystem/': '/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem/',",
+          "retrieval_uri": "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16",
+          "snapshot_digest": "sha256:236b4db33c7b3b167a2fd6412c7d5c60829c19acc655d658bb448aa97a692fa3"
+        },
+        {
+          "locator": "astro.config.mjs line 1947",
+          "quote": "{ label: 'Cloud Native 101', collapsed: true, items: [{ autogenerate: { directory: 'prerequisites/cloud-native-101', collapsed: true } }] },",
+          "retrieval_uri": "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16",
+          "snapshot_digest": "sha256:236b4db33c7b3b167a2fd6412c7d5c60829c19acc655d658bb448aa97a692fa3"
+        }
+      ],
+      "claim_id": "CN14-001",
+      "rationale": "The recorded Git snapshot of module-1.4-cloud-native-ecosystem.md has this exact title, slug and sidebar order, and astro.config.mjs autogenerates the prerequisites/cloud-native-101 sidebar and redirects to this slug.",
+      "source": {
+        "locator": "frontmatter lines 3-6",
+        "quote": "title: \"Module 1.4: The Cloud Native Ecosystem\"\nslug: prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem\nsidebar:\n  order: 5",
+        "retrieval_uri": "git-object://eeefb9bf9f649a8019f1d4e45834ee370d33b46b",
+        "snapshot_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN14-002",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://4b4740e16dfa3deadf7a85f68ed60a71ded84cf0",
+        "snapshot_digest": "sha256:00def12af9d634d95a1317b130a75b1f75c69e849aaab215fcafa01a8c9346d9",
+        "quote": "The lesson estimates 45–60 minutes after the cuts, down from 100–130. The estimate covers reading and design practice and has no learner timing measurement.",
+        "locator": "docs/content-upgrade/reviews/2026-12-06-cloud-native-101-module-1.4-source-repair.md, line 23"
+      },
+      "rationale": "The committed internal source-repair record explicitly documents the lesson's 45–60 minute planning-time estimate covering reading and design practice."
+    },
+    {
+      "claim_id": "CN14-003",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f0987e51d0d80cc8fc1dc04883e67c2460be67b6",
+        "snapshot_digest": "sha256:ec2b27759e5ceb42f9a62e400fee5e4bcb689876f6239cefac3b8f49c031fa19",
+        "quote": "title: \"Module 1.3: What Is Kubernetes?\"\nslug: prerequisites/cloud-native-101/module-1.3-what-is-kubernetes\nsidebar:\n  order: 4",
+        "locator": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md, lines 3-6"
+      },
+      "rationale": "The committed prerequisite page has the exact title \"Module 1.3: What Is Kubernetes?\" and slug prerequisites/cloud-native-101/module-1.3-what-is-kubernetes (sidebar order 4, immediately preceding Module 1.4), matching the relative link ../module-1.3-what-is-kubernetes/."
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Release v0.33.0 summary",
+          "quote": "This release contains critical dependency updates, bug fixes, and defaults to Kubernetes 1.37.0.",
+          "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+          "snapshot_digest": "sha256:1e6b064aa7b38056dda8fe0a4c766fd60d53659665c094eb4262e458ef762062"
+        }
+      ],
+      "claim_id": "CN14-004",
+      "rationale": "`docs/pins/kubernetes.yaml` pins `kubernetes_minor: \"1.37\"` and the `1.37` kind node image used in the optional inspection (lines 186 and 224), and the `kind v0.33.0` release notes confirm v0.33.0 defaults to Kubernetes 1.37.0 and publishes that exact `v1.37.0` node image.",
+      "source": {
+        "locator": "docs/pins/kubernetes.yaml (kind_node_images)",
+        "quote": "\"1.37\": \"kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5\"",
+        "retrieval_uri": "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
+        "snapshot_digest": "sha256:3faee52aba4a0b7c3ba1a546d29a8417a7ca1d24baa04471925b5c8a36139a50"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN14-006",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56",
+        "quote": "kube-schedulerLooks for Pods not yet bound to a node, and assigns each Pod to a suitable node.",
+        "locator": "Control Plane Components, line 14"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/controller/",
+          "snapshot_digest": "sha256:8d1a402125c2e2e0af979680ff834edb06faba303030fb99a6221de329cf43ef",
+          "quote": "In Kubernetes, controllers are control loops that watch the state of your\ncluster, then make or request\nchanges where needed.\nEach controller tries to move the current cluster state closer to the desired\nstate.",
+          "locator": "Controllers, lines 13-17"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/containers/cri/",
+          "snapshot_digest": "sha256:2805f2d7ee803009bb1fbd1d5d0e7812de2a29bf176d08a66b266048b9d33c35",
+          "quote": "You need a working\ncontainer runtime on\neach Node in your cluster, so that the\nkubelet can launch\nPods and their containers.\n\nThe Container Runtime Interface (CRI) is the main protocol for the communication between the kubelet and Container Runtime.",
+          "locator": "Container Runtime Interface (CRI), lines 9-15"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56",
+          "quote": "Node Components\nRun on every node, maintaining running pods and providing the Kubernetes runtime environment:kubeletEnsures that Pods are running, including their containers.kube-proxy (optional)Maintains network rules on nodes to implement Services.Container runtimeSoftware responsible for running containers.",
+          "locator": "Node Components, lines 15-16"
+        },
+        {
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511",
+          "quote": "Argo CD is a declarative, GitOps continuous delivery tool for Kubernetes.",
+          "locator": "Overview / What Is Argo CD?"
+        },
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/",
+          "snapshot_digest": "sha256:af25b2510df7a2c0f5dd615d496d7e4ce2dcdd0f571db9518f30e85075bf7703",
+          "quote": "Learn about the categories of telemetry supported by OpenTelemetry\nThe purpose of OpenTelemetry is to collect, process, and export signals.",
+          "locator": "Signals overview, lines 6-7"
+        },
+        {
+          "retrieval_uri": "https://github.com/vmware-tanzu/velero",
+          "snapshot_digest": "sha256:9345efc4dc2465c1aa9c5485b5c1af60f4d87d132d99bb70908e699267dfaa6f",
+          "quote": "Velero (formerly Heptio Ark) gives you tools to back up and restore your Kubernetes cluster resources and persistent volumes.",
+          "locator": "README / Overview"
+        }
+      ],
+      "rationale": "Kubernetes docs confirm kube-scheduler assigns Pods to nodes, controllers move current cluster state toward desired state, kubelet runs on every node and communicates with a container runtime via CRI, and the container runtime runs containers. Core Kubernetes components do not bundle continuous delivery, full telemetry pipelines, or cluster backup, which separate ecosystem tools such as Argo CD, OpenTelemetry, and Velero provide."
+    },
+    {
+      "claim_id": "CN14-007",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://github.com/cncf/landscape",
+        "snapshot_digest": "sha256:476e89acd459f821bac698de422359a972604fc0e76f4a5fe4cd0ee29d8c0306",
+        "quote": "The CNCF Cloud Native Landscape is intended as a map through the previously uncharted terrain of cloud native technologies. This attempts to categorize most of the projects and product offerings in the cloud native space.",
+        "locator": "README / Cloud Native Landscape"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://github.com/cncf/landscape",
+          "snapshot_digest": "sha256:476e89acd459f821bac698de422359a972604fc0e76f4a5fe4cd0ee29d8c0306",
+          "quote": "The Cloud Native Interactive Landscape filters and sorts hundreds of projects and products",
+          "locator": "Repository About description"
+        },
+        {
+          "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+          "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6",
+          "quote": "This document outlines the CNCF project lifecycle - a multi-stage evaluation which helps ensure cloud native projects meet defined standards of maturity, security, and production readiness for adopters.",
+          "locator": "Introduction, line 24"
+        },
+        {
+          "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+          "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6",
+          "quote": "CNCF Graduated projects represent the pinnacle of project maturity within the Cloud Native Computing Foundation's ecosystem.",
+          "locator": "Project stages / Graduation, line 45"
+        }
+      ],
+      "rationale": "The CNCF Landscape repository describes the interactive map categorizing cloud native projects and products by purpose/category (including observability), while the CNCF lifecycle document confirms the full name Cloud Native Computing Foundation (CNCF) and its multi-stage lifecycle evaluation for hosted CNCF projects."
+    },
+    {
+      "claim_id": "CN14-008",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6",
+        "quote": "Sandbox - Experimental or innovative projects early in their development.",
+        "locator": "Introduction / Project lifecycle stages, line 28"
+      },
+      "rationale": "The CNCF project lifecycle page defines Sandbox as experimental or innovative projects early in their development, matching the table row in context."
+    },
+    {
+      "claim_id": "CN14-009",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6",
+        "quote": "Incubation - Projects gaining adoption, focusing on improving stability and maturity.",
+        "locator": "Introduction / Project lifecycle stages, line 30"
+      },
+      "rationale": "The CNCF project lifecycle page defines Incubation/Incubating projects as projects gaining adoption and focusing on improving stability and maturity."
+    },
+    {
+      "claim_id": "CN14-010",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6",
+        "quote": "Graduated - Highly mature, robust projects whose adopters have demonstrated their production-readiness by their deployment to production environments.",
+        "locator": "Introduction / Project lifecycle stages, line 32"
+      },
+      "rationale": "The CNCF project lifecycle page defines Graduated as highly mature, robust projects whose adopters have demonstrated production readiness through deployment to production environments."
+    },
+    {
+      "claim_id": "CN14-011",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6",
+        "quote": "Archived - Inactive or low activity projects that are no longer supported by the TOC or are not recommended for use due to a variety of factors (project specific)",
+        "locator": "Introduction / Project lifecycle stages, line 34"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+          "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6",
+          "quote": "CNCF's Technical Oversight Committee (TOC)",
+          "locator": "Project stages / Incubation, line 42"
+        }
+      ],
+      "rationale": "The CNCF project lifecycle page defines Archived as inactive or low-activity projects no longer supported by CNCF's Technical Oversight Committee (TOC) or not recommended for use."
+    },
+    {
+      "claim_id": "CN14-012",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.cncf.io/projects/",
+        "snapshot_digest": "sha256:a19e1da059fbcab4e796774451d64e5c2068cbfe24341fe075dc198916ee222b",
+        "quote": "Graduated and incubating projects are considered stable and are used successfully in production environments.",
+        "locator": "CNCF Projects directory intro, line 1"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.cncf.io/projects/",
+          "snapshot_digest": "sha256:a19e1da059fbcab4e796774451d64e5c2068cbfe24341fe075dc198916ee222b",
+          "quote": "Our Graduated Projects",
+          "locator": "CNCF Projects directory, line 9"
+        },
+        {
+          "retrieval_uri": "https://www.cncf.io/projects/",
+          "snapshot_digest": "sha256:a19e1da059fbcab4e796774451d64e5c2068cbfe24341fe075dc198916ee222b",
+          "quote": "Our Incubating Projects",
+          "locator": "CNCF Projects directory, line 385"
+        },
+        {
+          "retrieval_uri": "https://www.cncf.io/sandbox-projects/",
+          "snapshot_digest": "sha256:acaec314d3b3220508babd4d73476bbd0c8c8e3af94b7029643dd932a795903d",
+          "quote": "The CNCF Sandbox is the entry point for early stage projects.\n\nOur Sandbox Projects",
+          "locator": "CNCF Sandbox Projects page, lines 1-3"
+        },
+        {
+          "retrieval_uri": "https://www.cncf.io/archived-projects/",
+          "snapshot_digest": "sha256:59f881238ca654f3206fae3ba2ea2d8ab2f412152f283d7906ada5ada66960fe",
+          "quote": "Archived Projects",
+          "locator": "CNCF Archived Projects page, line 15"
+        }
+      ],
+      "rationale": "The CNCF projects directory (/projects/) lists only Graduated and Incubating projects (with no Sandbox or Archived sections), while Sandbox and Archived projects are published on separate /sandbox-projects/ and /archived-projects/ listings."
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "line 5 (retrieved_at 2026-12-06T15:44:35.453521+00:00)",
+          "quote": "Prometheus was accepted to CNCF on May 9, 2016 at the Incubating maturity level and then moved to the Graduated maturity level on August 9, 2018.",
+          "retrieval_uri": "https://www.cncf.io/projects/prometheus/",
+          "snapshot_digest": "sha256:83fbc2c49288019ccc972c757f4e582c67507d7103ec61ce71038a6fe394fb7d"
+        },
+        {
+          "locator": "line 5 (retrieved_at 2026-12-06T15:44:34.976758+00:00)",
+          "quote": "Argo was accepted to CNCF on March 26, 2020 at the Incubating maturity level and then moved to the Graduated maturity level on December 6, 2022.",
+          "retrieval_uri": "https://www.cncf.io/projects/argo/",
+          "snapshot_digest": "sha256:c233bbfe88e5bf12408d1dd5025978865f6264eda603b2fa1aad3e2ac6e95af9"
+        },
+        {
+          "locator": "line 5 (retrieved_at 2026-12-06T15:44:35.682543+00:00)",
+          "quote": "Falco was accepted to CNCF on October 10, 2018, moved to the Incubating maturity level on January 8, 2020, and then moved to the Graduated maturity level on February 29, 2024.",
+          "retrieval_uri": "https://www.cncf.io/projects/falco/",
+          "snapshot_digest": "sha256:d3a57f0f799ee04a82eb225370d8ec5786de2be0713badd323db9586e78192e8"
+        },
+        {
+          "locator": "line 5 (retrieved_at 2026-12-06T15:44:35.914075+00:00)",
+          "quote": "Longhorn was accepted to CNCF on October 11, 2019 and moved to the Incubating maturity level on November 4, 2021.",
+          "retrieval_uri": "https://www.cncf.io/projects/longhorn/",
+          "snapshot_digest": "sha256:fb36e94b1fb53e0522faba8f7ea9c2a8da8a4192c431b1250cd3eb496ec5ffff"
+        }
+      ],
+      "claim_id": "CN14-013",
+      "rationale": "All five CNCF project page snapshots for the table rows (Cilium, Prometheus, Argo, Falco, Longhorn) carry retrieved_at metadata on 2026-12-06 and state each project's CNCF maturity level in their captured text.",
+      "source": {
+        "locator": "line 5 (retrieved_at 2026-12-06T15:44:35.205819+00:00)",
+        "quote": "Cilium was accepted to CNCF on October 13, 2021 at the Incubating maturity level and then moved to the Graduated maturity level on October 11, 2023.",
+        "retrieval_uri": "https://www.cncf.io/projects/cilium/",
+        "snapshot_digest": "sha256:a2873ee6dc8cfab5899d8efdfbabce41be2d66a8bc9f6fc99837f05a4f6aadc6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "line 1",
+          "quote": "eBPF-based Networking, Observability, and Security",
+          "retrieval_uri": "https://www.cncf.io/projects/cilium/",
+          "snapshot_digest": "sha256:a2873ee6dc8cfab5899d8efdfbabce41be2d66a8bc9f6fc99837f05a4f6aadc6"
+        }
+      ],
+      "claim_id": "CN14-014",
+      "rationale": "The CNCF Cilium project page describes Cilium as eBPF-based networking, observability, and security and states it moved to the Graduated maturity level on October 11, 2023.",
+      "source": {
+        "locator": "line 5",
+        "quote": "Cilium was accepted to CNCF on October 13, 2021 at the Incubating maturity level and then moved to the Graduated maturity level on October 11, 2023.",
+        "retrieval_uri": "https://www.cncf.io/projects/cilium/",
+        "snapshot_digest": "sha256:a2873ee6dc8cfab5899d8efdfbabce41be2d66a8bc9f6fc99837f05a4f6aadc6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "line 1",
+          "quote": "The Prometheus monitoring system and time series database",
+          "retrieval_uri": "https://www.cncf.io/projects/prometheus/",
+          "snapshot_digest": "sha256:83fbc2c49288019ccc972c757f4e582c67507d7103ec61ce71038a6fe394fb7d"
+        },
+        {
+          "locator": "Overview / What is Prometheus?, line 143",
+          "quote": "Prometheus collects and stores its metrics as time series data, i.e. metrics information is stored with the timestamp at which it was recorded, alongside optional key-value pairs called labels.",
+          "retrieval_uri": "https://prometheus.io/docs/introduction/overview/",
+          "snapshot_digest": "sha256:7d50254810ea2b23f0865a4cacd3341370be4fe6fd2e1e09b6b68c6fb95e4373"
+        }
+      ],
+      "claim_id": "CN14-015",
+      "rationale": "The CNCF Prometheus page states it is a monitoring system and time series database at Graduated maturity (since August 9, 2018), and the Prometheus overview confirms it collects and stores metrics as time series data.",
+      "source": {
+        "locator": "line 5",
+        "quote": "Prometheus was accepted to CNCF on May 9, 2016 at the Incubating maturity level and then moved to the Graduated maturity level on August 9, 2018.",
+        "retrieval_uri": "https://www.cncf.io/projects/prometheus/",
+        "snapshot_digest": "sha256:83fbc2c49288019ccc972c757f4e582c67507d7103ec61ce71038a6fe394fb7d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "line 1",
+          "quote": "Kubernetes-native tools to run workflows, manage clusters, and do GitOps right.",
+          "retrieval_uri": "https://www.cncf.io/projects/argo/",
+          "snapshot_digest": "sha256:c233bbfe88e5bf12408d1dd5025978865f6264eda603b2fa1aad3e2ac6e95af9"
+        },
+        {
+          "locator": "Overview / What Is Argo CD?, line 3767",
+          "quote": "Argo CD is a declarative, GitOps continuous delivery tool for Kubernetes.",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        }
+      ],
+      "claim_id": "CN14-016",
+      "rationale": "The CNCF Argo page describes Argo as Kubernetes-native tools including GitOps and states it moved to Graduated on December 6, 2022, while the Argo CD documentation defines Argo CD as a declarative GitOps continuous delivery tool for Kubernetes.",
+      "source": {
+        "locator": "line 5",
+        "quote": "Argo was accepted to CNCF on March 26, 2020 at the Incubating maturity level and then moved to the Graduated maturity level on December 6, 2022.",
+        "retrieval_uri": "https://www.cncf.io/projects/argo/",
+        "snapshot_digest": "sha256:c233bbfe88e5bf12408d1dd5025978865f6264eda603b2fa1aad3e2ac6e95af9"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "line 1",
+          "quote": "Falco, the cloud-native runtime security project, is the de facto Kubernetes threat detection engine",
+          "retrieval_uri": "https://www.cncf.io/projects/falco/",
+          "snapshot_digest": "sha256:d3a57f0f799ee04a82eb225370d8ec5786de2be0713badd323db9586e78192e8"
+        }
+      ],
+      "claim_id": "CN14-017",
+      "rationale": "The CNCF Falco project page describes Falco as the cloud-native runtime security project and Kubernetes threat detection engine, and states it moved to the Graduated maturity level on February 29, 2024.",
+      "source": {
+        "locator": "line 5",
+        "quote": "Falco was accepted to CNCF on October 10, 2018, moved to the Incubating maturity level on January 8, 2020, and then moved to the Graduated maturity level on February 29, 2024.",
+        "retrieval_uri": "https://www.cncf.io/projects/falco/",
+        "snapshot_digest": "sha256:d3a57f0f799ee04a82eb225370d8ec5786de2be0713badd323db9586e78192e8"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "line 1",
+          "quote": "Cloud-native distributed storage for Kubernetes",
+          "retrieval_uri": "https://www.cncf.io/projects/longhorn/",
+          "snapshot_digest": "sha256:fb36e94b1fb53e0522faba8f7ea9c2a8da8a4192c431b1250cd3eb496ec5ffff"
+        }
+      ],
+      "claim_id": "CN14-018",
+      "rationale": "The CNCF Longhorn project page describes Longhorn as cloud-native distributed storage for Kubernetes and states it moved to the Incubating maturity level on November 4, 2021.",
+      "source": {
+        "locator": "line 5",
+        "quote": "Longhorn was accepted to CNCF on October 11, 2019 and moved to the Incubating maturity level on November 4, 2021.",
+        "retrieval_uri": "https://www.cncf.io/projects/longhorn/",
+        "snapshot_digest": "sha256:fb36e94b1fb53e0522faba8f7ea9c2a8da8a4192c431b1250cd3eb496ec5ffff"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Project stages / Sandbox, line 39",
+          "quote": "Sandbox projects are expected to undergo significant changes, including breaking changes to their functionality.",
+          "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+          "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+        },
+        {
+          "locator": "Admission control phases, lines 49-50",
+          "quote": "If any of the controllers in either phase reject the request, the entire\nrequest is rejected immediately and an error is returned to the end-user.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        }
+      ],
+      "claim_id": "CN14-019",
+      "rationale": "In context (lines 54-61), this is the scenario answer for a hypothetical graduated-vs-sandbox production rule choice. Its underlying factual claims are supported: CNCF lifecycle states Graduated adopters have demonstrated production-readiness in production whereas Sandbox is experimental with expected breaking changes, and Kubernetes admission control docs confirm a rejecting controller immediately rejects the entire API request.",
+      "source": {
+        "locator": "Introduction, line 32",
+        "quote": "Graduated - Highly mature, robust projects whose adopters have demonstrated their production-readiness by their deployment to production environments.",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Charts",
+          "quote": "Helm uses a packaging format called charts. A chart is a collection of files",
+          "retrieval_uri": "https://helm.sh/docs/topics/charts/",
+          "snapshot_digest": "sha256:6bd8fab06f7c663d7330edc70c1a38eed19a5ee537461e07f2cb1bcb51e3632b"
+        },
+        {
+          "locator": "How it works",
+          "quote": "the desired application state. Kubernetes manifests can be specified in several ways:",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        }
+      ],
+      "claim_id": "CN14-020",
+      "rationale": "Helm docs confirm charts package related Kubernetes resources, render templates using values, and can be pulled for inspection; Kustomize docs confirm bases, overlays (including dev/prod overlays and replica patches), and resource manifests; Argo CD docs confirm manifests define desired state.",
+      "source": {
+        "locator": "Bases and Overlays",
+        "quote": "Kustomize has the concepts of bases and overlays. A base is a directory with a kustomization.yaml, which contains a",
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "snapshot_digest": "sha256:ad216494ed6fca54bc82c26c7c7fde6d7db6f0349209198f08663aa15a15eafa"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "How it works",
+          "quote": "Argo CD follows the GitOps pattern of using Git repositories as the source of truth for defining",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        },
+        {
+          "locator": "About continuous integration",
+          "quote": "When you commit code to your repository, you can continuously build and test the code to make sure that the commit doesn't introduce errors.",
+          "retrieval_uri": "https://docs.github.com/en/actions/get-started/continuous-integration",
+          "snapshot_digest": "sha256:753224ed042e2541f67aa8b96ad05169592e96ab71cb01cafcd029f5bf360514"
+        },
+        {
+          "locator": "jobs.build.steps",
+          "quote": "run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)",
+          "retrieval_uri": "https://raw.githubusercontent.com/actions/starter-workflows/main/ci/docker-image.yml",
+          "snapshot_digest": "sha256:da69ffcd94f837486dc5953deb8d60d4363e98d29aad8d6b46c0a9f610e09c3f"
+        }
+      ],
+      "claim_id": "CN14-021",
+      "rationale": "GitHub CI docs and the Docker Image CI workflow confirm CI builds container images and runs checks; Argo CD docs confirm GitOps desired state in Git, live comparison and diff reporting, sync, automatic sync on Git changes, default non-sync for live-only edits, and self-healing sync.",
+      "source": {
+        "locator": "Automatic Self-Healing",
+        "quote": "By default, changes that are made to the live cluster will not trigger automated sync.",
+        "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+        "snapshot_digest": "sha256:5bc7b5ee262b5c027ca575d56923d39dd6b283e31def5d11cef9008bf5981119"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Network Plugins",
+          "quote": "A CNI plugin is required to implement the",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+          "snapshot_digest": "sha256:14191025f9d078dd6c3ae0ad21c92ad075432ac5f5044ee9a20730bf68f5ab49"
+        },
+        {
+          "locator": "Network Policies",
+          "quote": "Your cluster must use a network plugin that supports NetworkPolicy enforcement.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+          "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d"
+        },
+        {
+          "locator": "What is Istio?",
+          "quote": "It enables security and governance controls including mTLS encryption, policy management and access control",
+          "retrieval_uri": "https://istio.io/latest/docs/concepts/what-is-istio/",
+          "snapshot_digest": "sha256:f70bbe3140608447f056158e9ab8817ef2a911a8da0f64884b8a0a22d6c9cad4"
+        }
+      ],
+      "claim_id": "CN14-022",
+      "rationale": "Kubernetes networking, CNI plugin, and NetworkPolicy docs confirm Service stability, CNI pod networking, and plugin-enforced NetworkPolicies; Istio docs confirm service meshes add traffic routing/policies and mTLS encryption on top of base Pod connectivity.",
+      "source": {
+        "locator": "The Kubernetes network model",
+        "quote": "lets you provide a stable (long lived) IP address or hostname for a service implemented",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/",
+        "snapshot_digest": "sha256:cc12a1262f12633701696a3f2bcd2fe3a890f58bb0d1b49db4508dbb288e6230"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Metrics",
+          "quote": "A metric is a measurement of a service captured at runtime.",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+          "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d"
+        }
+      ],
+      "claim_id": "CN14-023",
+      "rationale": "Prometheus overview confirms metrics are numerical measurements over time (citing web request times and slow apps) and Prometheus collects and stores them as time series; OpenTelemetry metrics docs confirm request metrics indicate performance over time.",
+      "source": {
+        "locator": "What are metrics?",
+        "quote": "Metrics are numerical measurements in layperson terms. The term time series refers to the recording of changes over time.",
+        "retrieval_uri": "https://prometheus.io/docs/introduction/overview/",
+        "snapshot_digest": "sha256:7d50254810ea2b23f0865a4cacd3341370be4fe6fd2e1e09b6b68c6fb95e4373"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-024",
+      "rationale": "OpenTelemetry logs docs define a log as a timestamped text record representing the recording of an event and illustrate logs with ERROR messages.",
+      "source": {
+        "locator": "Log Record",
+        "quote": "A log record represents the recording of an event.",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/logs/",
+        "snapshot_digest": "sha256:0b5b0e310ba2a23fb5659ed4aaca6b4746fb4a1f0ec8152596e6fd99ff00191e"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-025",
+      "rationale": "The OpenTelemetry Traces doc defines traces as 'The path of a request through your application' across services (via Context Propagation enabling Distributed Tracing) and shows spans record each operation's Start and End Timestamps (duration), supporting using a distributed trace to see which service spent the most time on one request.",
+      "source": {
+        "locator": "Spans",
+        "quote": "A span represents a unit of work or operation. Spans are the building blocks\nof Traces. In OpenTelemetry, they include the following information:\nName\nParent span ID (empty for root spans)\nStart and End Timestamps",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+        "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Admission Control in Kubernetes",
+          "quote": "An admission controller is a piece of code that intercepts requests to the\nKubernetes API server prior to persistence of the resource, but after the request\nis authenticated and authorized.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        },
+        {
+          "locator": "Overview",
+          "quote": "Falco, the cloud-native runtime security project, is the de facto Kubernetes threat detection engine",
+          "retrieval_uri": "https://www.cncf.io/projects/falco/",
+          "snapshot_digest": "sha256:d3a57f0f799ee04a82eb225370d8ec5786de2be0713badd323db9586e78192e8"
+        }
+      ],
+      "claim_id": "CN14-026",
+      "rationale": "Trivy scans files/installed packages inside container images for known vulnerabilities; Kubernetes admission controllers inspect and can reject API requests prior to persistence (including workload settings via PodSecurity or ValidatingAdmissionPolicy); and Falco is the CNCF runtime security threat detection engine for running Kubernetes workloads.",
+      "source": {
+        "locator": "Files inside container images > Vulnerabilities",
+        "quote": "It detects known vulnerabilities in your container image.",
+        "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+        "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "README > Overview",
+          "quote": "Velero (formerly Heptio Ark) gives you tools to back up and restore your Kubernetes cluster resources and persistent volumes.",
+          "retrieval_uri": "https://github.com/vmware-tanzu/velero",
+          "snapshot_digest": "sha256:9345efc4dc2465c1aa9c5485b5c1af60f4d87d132d99bb70908e699267dfaa6f"
+        }
+      ],
+      "claim_id": "CN14-027",
+      "rationale": "The Kubernetes Persistent Volumes doc confirms PersistentVolumes provide storage to Pods through PersistentVolumeClaims, and the Velero README confirms Velero backs up and restores Kubernetes cluster resources and persistent volumes. The closing sentences are imperative learner recovery-check advice rather than unverified external product claims.",
+      "source": {
+        "locator": "Lifecycle of a volume and claim > Using",
+        "quote": "Pods use claims as volumes. The cluster inspects the claim to find the bound\nvolume and mounts that volume for a Pod.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
+        "snapshot_digest": "sha256:da8d7d07309d2d63e1f698fa5b10d8199d13ec6a99dab0490a0841d1a29c0819"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN14-028",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+        "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d",
+        "quote": "Network policies are implemented by the network plugin.\nTo use network policies, you must be using a networking solution which supports NetworkPolicy.\nCreating a NetworkPolicy resource without a controller that implements it will have no effect.",
+        "locator": "Prerequisites (L27-L29)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+          "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d",
+          "quote": "When a pod is isolated for ingress, the only allowed connections into the pod are those from\nthe pod's node and those allowed by the ingress list of some NetworkPolicy that applies to\nthe pod for ingress.",
+          "locator": "The two sorts of pod isolation (L46-L48)"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/",
+          "snapshot_digest": "sha256:cc12a1262f12633701696a3f2bcd2fe3a890f58bb0d1b49db4508dbb288e6230",
+          "quote": "Pod network namespace setup is handled by system-level software implementing the\nContainer Runtime Interface.\n\nThe pod network itself is managed by a\npod network implementation.\nOn Linux, most container runtimes use the\nContainer Networking Interface (CNI)\nto interact with the pod network implementation, so these\nimplementations are often called CNI plugins.",
+          "locator": "The Kubernetes network model (L67-L75)"
+        }
+      ],
+      "rationale": "Kubernetes networking docs confirm clusters rely on a CRI container runtime and CNI network plugin, and NetworkPolicy docs confirm enforcement requires a supporting plugin and restricts ingress to allowed Pods while blocking Pods outside the allowed group."
+    },
+    {
+      "claim_id": "CN14-029",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+        "snapshot_digest": "sha256:ad216494ed6fca54bc82c26c7c7fde6d7db6f0349209198f08663aa15a15eafa",
+        "quote": "Kustomize has the concepts of bases and overlays. A base is a directory with a kustomization.yaml, which contains a\nset of resources and associated customization. A base could be either a local directory or a directory from a remote repo,\nas long as a kustomization.yaml is present inside. An overlay is a directory with a kustomization.yaml that refers to other\nkustomization directories as its bases. A base has no knowledge of an overlay and can be used in multiple overlays.",
+        "locator": "Bases and Overlays (L746-L749)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/actions/starter-workflows/main/ci/docker-image.yml",
+          "snapshot_digest": "sha256:da69ffcd94f837486dc5953deb8d60d4363e98d29aad8d6b46c0a9f610e09c3f",
+          "quote": "    - name: Build the Docker image\n      run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)",
+          "locator": "build job steps (L17-L18)"
+        },
+        {
+          "retrieval_uri": "https://docs.github.com/en/actions/get-started/continuous-integration",
+          "snapshot_digest": "sha256:753224ed042e2541f67aa8b96ad05169592e96ab71cb01cafcd029f5bf360514",
+          "quote": "When you commit code to your repository, you can continuously build and test the code to make sure that the commit doesn't introduce errors. Your tests can include code linters (which check style formatting), security checks, code coverage, functional tests, and other custom checks.",
+          "locator": "About continuous integration (L21)"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+          "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b",
+          "quote": "It detects known vulnerabilities in your container image.",
+          "locator": "Files inside container images - Vulnerabilities (L25)"
+        },
+        {
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511",
+          "quote": "Rollback/Roll-anywhere to any application configuration committed in Git repository",
+          "locator": "Features (L3834)"
+        }
+      ],
+      "rationale": "The candidates support every tool capability in this worked-example row: Kustomize bases reused across environment overlays, CI workflows building container images and running security checks, Trivy scanning container images for vulnerabilities, and Argo CD deploying and rolling back Git-committed configurations."
+    },
+    {
+      "claim_id": "CN14-030",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+        "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d",
+        "quote": "Histogram: A client-side aggregation of values, such as request latencies.\nA histogram is a good choice if you are interested in value statistics. For\nexample: How many requests take fewer than 1s?",
+        "locator": "Metric Instruments (L62-L64)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+          "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d",
+          "quote": "An aggregation is a technique whereby a large\nnumber of measurements are combined into either exact or estimated statistics\nabout metric events that took place during a time window.",
+          "locator": "Aggregation (L70-L72)"
+        },
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/logs/",
+          "snapshot_digest": "sha256:0b5b0e310ba2a23fb5659ed4aaca6b4746fb4a1f0ec8152596e6fd99ff00191e",
+          "quote": "A log is a timestamped text record, either structured (recommended) or\nunstructured, with optional metadata.",
+          "locator": "Logs (L8-L9)"
+        },
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+          "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891",
+          "quote": "Traces give us the big picture of what happens when a request is made to an\napplication. Whether your application is a monolith with a single database or a\nsophisticated mesh of services, traces are essential to understanding the full\n“path” a request takes in your application.",
+          "locator": "Traces (L8-L11)"
+        }
+      ],
+      "rationale": "OpenTelemetry docs confirm metrics record timestamped measurements like request latencies aggregated over time windows, logs record timestamped event and error records, and traces follow a request's path across services, supporting the worked-example observability choices."
+    },
+    {
+      "claim_id": "CN14-031",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+        "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83",
+        "quote": "Admission controllers are code within the Kubernetes\nAPI server that check the\ndata arriving in a request to modify a resource.\nAdmission controllers apply to requests that create, delete, or modify objects.",
+        "locator": "What are they? (L16-L19)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83",
+          "quote": "If any of the controllers in either phase reject the request, the entire\nrequest is rejected immediately and an error is returned to the end-user.",
+          "locator": "Admission control phases (L49-L50)"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+          "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b",
+          "quote": "It detects known vulnerabilities in your container image.",
+          "locator": "Files inside container images - Vulnerabilities (L25)"
+        },
+        {
+          "retrieval_uri": "https://docs.github.com/en/actions/get-started/continuous-integration",
+          "snapshot_digest": "sha256:753224ed042e2541f67aa8b96ad05169592e96ab71cb01cafcd029f5bf360514",
+          "quote": "When all CI tests in a workflow pass, the changes you pushed are ready to be reviewed by a team member or merged. When a test fails, one of your changes may have caused the failure.",
+          "locator": "About continuous integration using GitHub Actions (L31)"
+        }
+      ],
+      "rationale": "Trivy and GitHub Actions CI docs support scanning built images in CI where failing checks block readiness to merge, and Kubernetes admission controller docs support using admission separately to inspect resource requests and reject prohibited workload settings."
+    },
+    {
+      "claim_id": "CN14-033",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://www.cncf.io/about/faq/",
+        "snapshot_digest": "sha256:d48927c8da8e92228ef21deb84782861500a0ef6a36ceb1c8770ee264a86ac62",
+        "quote": "CNCF hosts many projects in the cloud native ecosystem. New projects are added as approved by the TOC (read the project lifecycle and process).\n\nCNCF provides many resources to the projects to support their adoption and assist with project velocity. But each project continues to operate independently under its pre-existing governance structure and with its existing maintainers.",
+        "locator": "CNCF and each of its projects have their own website (L76-L78)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://www.cncf.io/projects/argo/",
+          "snapshot_digest": "sha256:c233bbfe88e5bf12408d1dd5025978865f6264eda603b2fa1aad3e2ac6e95af9",
+          "quote": "Argo was accepted to CNCF on March 26, 2020 at the Incubating maturity level and then moved to the Graduated maturity level on December 6, 2022.",
+          "locator": "Project overview (L5)"
+        },
+        {
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511",
+          "quote": "If you are looking to upgrade Argo CD, see the upgrade guide.",
+          "locator": "Getting Started - Quick Start (L3784)"
+        },
+        {
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511",
+          "quote": "Rollback/Roll-anywhere to any application configuration committed in Git repository",
+          "locator": "Features (L3834)"
+        }
+      ],
+      "rationale": "The CNCF FAQ confirms hosted projects keep their independent governance structures (and cites cloud portability), the CNCF Argo page provides Argo's CNCF status, and Argo CD docs provide an upgrade guide and Git-based rollback, substantiating the factual basis of the pre-adoption checks."
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview",
+          "quote": "Graduated and incubating projects are considered stable and are used successfully in production environments.",
+          "retrieval_uri": "https://www.cncf.io/projects/",
+          "snapshot_digest": "sha256:a19e1da059fbcab4e796774451d64e5c2068cbfe24341fe075dc198916ee222b"
+        }
+      ],
+      "claim_id": "CN14-034",
+      "rationale": "The CNCF Project Lifecycle doc explicitly confirms projects may enter CNCF by applying directly for incubation (as well as Sandbox) and tracks projects across four maturity stages, while the CNCF projects directory lists Graduated and Incubating projects by maturity level.",
+      "source": {
+        "locator": "Project Lifecycle Process",
+        "quote": "Projects may enter the CNCF either by applying as a sandbox project or applying directly for incubation.",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "README / New entries, line 170",
+          "quote": "Cloud native projects with at least 300 GitHub stars that clearly fit in an existing category are generally included. Put the project in the single category where it best fits.",
+          "retrieval_uri": "https://github.com/cncf/landscape",
+          "snapshot_digest": "sha256:476e89acd459f821bac698de422359a972604fc0e76f4a5fe4cd0ee29d8c0306"
+        },
+        {
+          "locator": "Introduction, line 24",
+          "quote": "This document outlines the CNCF project lifecycle - a multi-stage evaluation which helps ensure cloud native projects meet defined standards of maturity, security, and production readiness for adopters.",
+          "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+          "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+        },
+        {
+          "locator": "KubeCon+CloudNativeCon Freeze, line 245",
+          "quote": "Even if a project has passed a vote, if they have not announced and officially moved levels, they will not be included as an incubating or graduated project.",
+          "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+          "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+        }
+      ],
+      "claim_id": "CN14-035",
+      "rationale": "The CNCF Landscape README confirms the map categorizes cloud-native projects and product offerings (including non-CNCF projects with 300+ GitHub stars and closed-source products) by category rather than assigning maturity, while the CNCF lifecycle doc establishes that CNCF separately evaluates and announces official project maturity levels.",
+      "source": {
+        "locator": "README / Cloud Native Landscape, line 160",
+        "quote": "The CNCF Cloud Native Landscape is intended as a map through the previously uncharted terrain of cloud native technologies. This attempts to categorize most of the projects and product offerings in the cloud native space. There are many routes to deploying a cloud native application, with CNCF Projects representing a particularly well-traveled path.",
+        "retrieval_uri": "https://github.com/cncf/landscape",
+        "snapshot_digest": "sha256:476e89acd459f821bac698de422359a972604fc0e76f4a5fe4cd0ee29d8c0306"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Overview, lines 8-10",
+          "quote": "An admission controller is a piece of code that intercepts requests to the\nKubernetes API server prior to persistence of the resource, but after the request\nis authenticated and authorized.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        },
+        {
+          "locator": "PodSecurity, lines 547-549",
+          "quote": "The PodSecurity admission controller checks new Pods before they are\nadmitted, determines if it should be admitted based on the requested security context and the restrictions on permitted\nPod Security Standards",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        }
+      ],
+      "claim_id": "CN14-036",
+      "rationale": "Trivy container image docs confirm Trivy scans files inside container images (such as installed packages) for known vulnerabilities, while Kubernetes admission control docs confirm admission controllers intercept API requests before persistence and reject workloads violating rules such as PodSecurity restrictions.",
+      "source": {
+        "locator": "Files inside container images, lines 9-14",
+        "quote": "Container images consist of files.\nFor instance, new files will be installed if you install a package.\n\nTrivy scans the files inside container images for\n\n- Vulnerabilities",
+        "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+        "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Traces",
+          "quote": "The path of a request through your application.",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+          "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891"
+        }
+      ],
+      "claim_id": "CN14-038",
+      "rationale": "OpenTelemetry Metrics documents timestamped runtime measurements, request-latency histograms, and time-window aggregations across requests (contrasted with tracing), while OpenTelemetry Traces documents traces as showing a request path through spans with Start and End Timestamps.",
+      "source": {
+        "locator": "Metric Instruments",
+        "quote": "Histogram: A client-side aggregation of values, such as request latencies.",
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+        "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Architecture",
+          "quote": "compares the current, live state against the desired target state (as specified in the Git repo).",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+        }
+      ],
+      "claim_id": "CN14-039",
+      "rationale": "Argo CD auto-sync docs explicitly state that live-cluster changes do not trigger automated sync by default, selfHeal enables automatic sync on live drift, and sync history tracks prior syncs; Argo CD overview confirms comparison against desired Git state. Checking CI run history applies these facts to the quiz premise that CI can also update the workload.",
+      "source": {
+        "locator": "Automatic Self-Healing",
+        "quote": "By default, changes that are made to the live cluster will not trigger automated sync.",
+        "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+        "snapshot_digest": "sha256:5bc7b5ee262b5c027ca575d56923d39dd6b283e31def5d11cef9008bf5981119"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Files inside container images > Vulnerabilities",
+          "quote": "It detects known vulnerabilities in your container image.",
+          "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+          "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b"
+        },
+        {
+          "locator": "Project overview",
+          "quote": "Falco, the cloud-native runtime security project, is the de facto Kubernetes threat detection engine",
+          "retrieval_uri": "https://www.cncf.io/projects/falco/",
+          "snapshot_digest": "sha256:d3a57f0f799ee04a82eb225370d8ec5786de2be0713badd323db9586e78192e8"
+        }
+      ],
+      "claim_id": "CN14-040",
+      "rationale": "Kubernetes Admission Control intercepts API requests before persistence and immediately rejects requests rejected by any controller; Trivy scans container images for vulnerabilities and other issues; Falco is documented as a runtime security and Kubernetes threat detection engine.",
+      "source": {
+        "locator": "Admission Control in Kubernetes",
+        "quote": "Kubernetes API server prior to persistence of the resource",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+        "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN14-041",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://github.com/cncf/landscape",
+        "snapshot_digest": "sha256:476e89acd459f821bac698de422359a972604fc0e76f4a5fe4cd0ee29d8c0306",
+        "quote": "The CNCF Cloud Native Landscape is intended as a map through the previously uncharted terrain of cloud native technologies. This attempts to categorize most of the projects and product offerings in the cloud native space.",
+        "locator": "README, Cloud Native Landscape"
+      },
+      "rationale": "The CNCF Landscape repository README states that the Cloud Native Landscape maps and categorizes most projects and product offerings in the cloud native space, supporting using it to locate candidate tools in the exercise."
+    },
+    {
+      "claim_id": "CN14-042",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+        "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d",
+        "quote": "Network policies are implemented by the network plugin.\nTo use network policies, you must be using a networking solution which supports NetworkPolicy.\nCreating a NetworkPolicy resource without a controller that implements it will have no effect.",
+        "locator": "Prerequisites"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/",
+          "snapshot_digest": "sha256:cc12a1262f12633701696a3f2bcd2fe3a890f58bb0d1b49db4508dbb288e6230",
+          "quote": "The pod network itself is managed by a\npod network implementation.\nOn Linux, most container runtimes use the\nContainer Networking Interface (CNI)\nto interact with the pod network implementation, so these\nimplementations are often called CNI plugins.",
+          "locator": "The Kubernetes network model"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56",
+          "quote": "Container runtimeSoftware responsible for running containers.",
+          "locator": "Node Components"
+        },
+        {
+          "retrieval_uri": "https://istio.io/latest/docs/concepts/what-is-istio/",
+          "snapshot_digest": "sha256:f70bbe3140608447f056158e9ab8817ef2a911a8da0f64884b8a0a22d6c9cad4",
+          "quote": "It enables security and governance controls including mTLS encryption, policy management and access control",
+          "locator": "What is Istio?"
+        }
+      ],
+      "rationale": "Kubernetes clusters rely on a container runtime and a CNI network plugin, NetworkPolicy enforcement depends on the network plugin supporting it (requiring verification of allowed vs. denied Pod traffic), and a service mesh such as Istio provides mTLS service-to-service encryption when needed."
+    },
+    {
+      "claim_id": "CN14-062",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+        "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511",
+        "quote": "Argo CD follows the GitOps pattern of using Git repositories as the source of truth for defining\nthe desired application state.",
+        "locator": "Overview, How it works"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+          "snapshot_digest": "sha256:ad216494ed6fca54bc82c26c7c7fde6d7db6f0349209198f08663aa15a15eafa",
+          "quote": "Kustomize has the concepts of bases and overlays. A base is a directory with a kustomization.yaml, which contains a\nset of resources and associated customization.",
+          "locator": "Bases and Overlays"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/actions/starter-workflows/main/ci/docker-image.yml",
+          "snapshot_digest": "sha256:da69ffcd94f837486dc5953deb8d60d4363e98d29aad8d6b46c0a9f610e09c3f",
+          "quote": "- name: Build the Docker image\n      run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)",
+          "locator": "jobs.build.steps"
+        },
+        {
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+          "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511",
+          "quote": "Rollback/Roll-anywhere to any application configuration committed in Git repository",
+          "locator": "Overview, Features"
+        }
+      ],
+      "rationale": "Kustomize supports a shared base with environment overlays, CI workflows build container images, and Argo CD uses Git as the source of truth to sync and roll back application configurations in Kubernetes; recording provider-specific integrations fits the exercise's portability review."
+    },
+    {
+      "claim_id": "CN14-063",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/metrics/",
+        "snapshot_digest": "sha256:ef8f42d53d50caec77ad618693fec61b65787a015f2d3c2323bf89ab50bb929d",
+        "quote": "Application and request metrics are important indicators of availability and\nperformance.",
+        "locator": "Metrics"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/logs/",
+          "snapshot_digest": "sha256:0b5b0e310ba2a23fb5659ed4aaca6b4746fb4a1f0ec8152596e6fd99ff00191e",
+          "quote": "A log is a timestamped text record, either structured (recommended) or\nunstructured, with optional metadata.",
+          "locator": "Logs"
+        },
+        {
+          "retrieval_uri": "https://www.cncf.io/projects/argo/",
+          "snapshot_digest": "sha256:c233bbfe88e5bf12408d1dd5025978865f6264eda603b2fa1aad3e2ac6e95af9",
+          "quote": "Argo was accepted to CNCF on March 26, 2020 at the Incubating maturity level and then moved to the Graduated maturity level on December 6, 2022.",
+          "locator": "Project summary"
+        },
+        {
+          "retrieval_uri": "https://www.cncf.io/projects/prometheus/",
+          "snapshot_digest": "sha256:83fbc2c49288019ccc972c757f4e582c67507d7103ec61ce71038a6fe394fb7d",
+          "quote": "Prometheus was accepted to CNCF on May 9, 2016 at the Incubating maturity level and then moved to the Graduated maturity level on August 9, 2018.",
+          "locator": "Project summary"
+        }
+      ],
+      "rationale": "OpenTelemetry documents request metrics as timestamped availability/performance measurements and logs as timestamped text records (including error messages), and both CNCF project pages list the maturity status of Argo and Prometheus."
+    },
+    {
+      "claim_id": "CN14-066",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.github.com/en/actions/get-started/continuous-integration",
+        "snapshot_digest": "sha256:753224ed042e2541f67aa8b96ad05169592e96ab71cb01cafcd029f5bf360514",
+        "quote": "When you commit code to your repository, you can continuously build and test the code to make sure that the commit doesn't introduce errors. Your tests can include code linters (which check style formatting), security checks, code coverage, functional tests, and other custom checks.",
+        "locator": "About continuous integration"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.github.com/en/actions/get-started/continuous-integration",
+          "snapshot_digest": "sha256:753224ed042e2541f67aa8b96ad05169592e96ab71cb01cafcd029f5bf360514",
+          "quote": "When all CI tests in a workflow pass, the changes you pushed are ready to be reviewed by a team member or merged. When a test fails, one of your changes may have caused the failure.",
+          "locator": "About continuous integration using GitHub Actions"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
+          "snapshot_digest": "sha256:f939148d93fbe8638b2af9bb9ebeb741a74b3e7d5caaf10046e94c8a3ffea16b",
+          "quote": "It detects known vulnerabilities in your container image.",
+          "locator": "Files inside container images, Vulnerabilities"
+        }
+      ],
+      "rationale": "Container image scanners such as Trivy detect known vulnerabilities in built images, and CI workflows run security checks whose pass/fail results gate whether changes are ready to proceed, supporting verifying that a failed scan stops promotion."
+    },
+    {
+      "claim_id": "CN14-065",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+        "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d",
+        "quote": "Network policies are implemented by the network plugin.\nTo use network policies, you must be using a networking solution which supports NetworkPolicy.\nCreating a NetworkPolicy resource without a controller that implements it will have no effect.",
+        "locator": "Prerequisites"
+      },
+      "rationale": "Because NetworkPolicy objects have no effect unless the cluster's network plugin implements them, confirming enforcement on a new provider by testing both an allowed connection and a denied connection before relying on the rules is directly grounded in Kubernetes NetworkPolicy prerequisites."
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Building Images",
+          "quote": "kind runs a local Kubernetes cluster by using Docker containers as “nodes”.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "kubectl",
+          "quote": "kubectl is supported within one minor version (older or newer) of kube-apiserver.",
+          "retrieval_uri": "https://kubernetes.io/releases/version-skew-policy/",
+          "snapshot_digest": "sha256:647a6e2bb8871c695c65ebc873e5c974969374dfc143b44e9db76baab5e7040d"
+        }
+      ],
+      "claim_id": "CN14-043",
+      "rationale": "kind Quick Start confirms kind runs local Kubernetes clusters using Docker containers as nodes and uses kubectl to interact with clusters; kind v0.33.0 release notes confirm v0.33.0 defaults to Kubernetes 1.37.0 (matching the lab image); Version Skew Policy confirms kubectl compatibility requirements for 1.37.",
+      "source": {
+        "locator": "Release v0.33.0",
+        "quote": "This release contains critical dependency updates, bug fixes, and defaults to Kubernetes 1.37.0.",
+        "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+        "snapshot_digest": "sha256:1e6b064aa7b38056dda8fe0a4c766fd60d53659665c094eb4262e458ef762062"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "NewCommand",
+          "quote": "Creates a local Kubernetes cluster using Docker container 'nodes'",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+          "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+        },
+        {
+          "locator": "NewCommand",
+          "quote": "Deletes a Kind cluster from the system.",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+          "snapshot_digest": "sha256:f4fc4a61f80cda72eecde7afca32ebc30fd50fa9788788fd74734b9c894e91d2"
+        },
+        {
+          "locator": "Options (-A, --all-namespaces)",
+          "quote": "If present, list the requested object(s) across all namespaces.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+        },
+        {
+          "locator": "SHELL BUILTIN COMMANDS (trap)",
+          "quote": "command arg is executed on exit from the shell.",
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03"
+        },
+        {
+          "locator": "Examples / Show output",
+          "quote": "ID: c20f7230-59a2-4824-a2f4-fda71c982ee6",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+          "snapshot_digest": "sha256:b3cae10af5745f317b29aefa255ee332b26a41f62c51cb45b5d66a5db04c291f"
+        },
+        {
+          "locator": "Introduction",
+          "quote": "This guide shows how you can use contexts to manage Docker daemons from a single client.",
+          "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+          "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+        }
+      ],
+      "claim_id": "CN14-044",
+      "rationale": "In page context (lines 190-227), the candidate sources support creating a kind cluster with Docker container nodes and an isolated --kubeconfig, checking existing cluster names via kind get clusters, listing Pods across all namespaces with kubectl get --all-namespaces, cleaning up on subshell EXIT via Bash trap and kind delete cluster, and identifying the active Docker daemon via docker info ID across Docker contexts.",
+      "source": {
+        "locator": "Interacting With Your Cluster",
+        "quote": "You can use the --kubeconfig flag when creating the cluster, then only that file is loaded.",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN14-045",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+        "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+        "quote": "If a sigspec is EXIT (0) the\n command arg is executed on exit from the shell.",
+        "locator": "SHELL BUILTIN COMMANDS, trap"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0",
+          "quote": "If you want to turn off the auto-detect, use the environment variable KIND_EXPERIMENTAL_PROVIDER=docker",
+          "locator": "Creating a Cluster"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+          "snapshot_digest": "sha256:b3cae10af5745f317b29aefa255ee332b26a41f62c51cb45b5d66a5db04c291f",
+          "quote": "'TEMPLATE': Print output using the given Go template.",
+          "locator": "Options, --format"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+          "snapshot_digest": "sha256:b3cae10af5745f317b29aefa255ee332b26a41f62c51cb45b5d66a5db04c291f",
+          "quote": "ID: c20f7230-59a2-4824-a2f4-fda71c982ee6",
+          "locator": "Examples, Show output"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/mktemp.1.html",
+          "snapshot_digest": "sha256:617d42fc0e1a166683f5c712b35f0e1de8bf24b03461948d41523562588ff242",
+          "quote": "TEMPLATE must contain at least 3 consecutive 'X's in last component.",
+          "locator": "DESCRIPTION"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+          "snapshot_digest": "sha256:f4fc4a61f80cda72eecde7afca32ebc30fd50fa9788788fd74734b9c894e91d2",
+          "quote": "cmd.Flags().StringVar(\n\t\t&flags.Kubeconfig,\n\t\t\"kubeconfig\",\n\t\t\"\",\n\t\t\"sets kubeconfig path instead of $KUBECONFIG or $HOME/.kube/config\",\n\t)",
+          "locator": "NewCommand"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/rm.1.html",
+          "snapshot_digest": "sha256:fc0f22eb32b0921e8c9535d38e98835a9cceeff37112b144e5cb7f9879b864d4",
+          "quote": "rm -- -foo",
+          "locator": "OPTIONS"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/rmdir.1.html",
+          "snapshot_digest": "sha256:783dcb8d2ecf13e1f33dccd3bb2c96eef79f82d3b749e5f7cc49e396ce7d1114",
+          "quote": "Remove the DIRECTORY(ies), if they are empty.",
+          "locator": "DESCRIPTION"
+        }
+      ],
+      "rationale": "Each construct in the setup and EXIT cleanup trap is valid per the candidate docs: Bash subshell, set -e, [[ ... ]], default parameter expansion, and EXIT trap; KIND_EXPERIMENTAL_PROVIDER=docker; docker info --format '{{.ID}}'; mktemp -d with 8 X's; kind delete cluster --name --kubeconfig; rm --; and rmdir."
+    },
+    {
+      "claim_id": "CN14-046",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
+        "snapshot_digest": "sha256:a27bc98b1425bf5a200fad4a082ebbee61801953a9e5ad1bc68a22c63c01e8c2",
+        "quote": "for _, cluster := range clusters {\n\t\tfmt.Fprintln(streams.Out, cluster)\n\t}",
+        "locator": "runE"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "${parameter##word}\n Remove matching prefix pattern.",
+          "locator": "EXPANSION, Parameter Expansion"
+        },
+        {
+          "retrieval_uri": "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
+          "snapshot_digest": "sha256:f4b959a94ee56f204df280261be1ea04716007582c9a65d3b46e74dbe5357f03",
+          "quote": "A variant of here documents, the format is:\n\n[n]<<<word",
+          "locator": "REDIRECTION, Here Strings"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/tr.1.html",
+          "snapshot_digest": "sha256:26bcc681aeda7f48c0d2f94f646ad8eb7eece5312a8b0dbfc3c1789ac2708933",
+          "quote": "The C locale is safe in GNU systems, so you can avoid this issue\n in the shell by running LC_ALL=C tr instead of plain tr.",
+          "locator": "BUGS"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/grep.1.html",
+          "snapshot_digest": "sha256:d6f07a7f75c6275f6986df2501d355ebd22fa1475ce50dc6039f1fb028d6a3c2",
+          "quote": "-F, --fixed-strings\n Interpret PATTERNS as fixed strings, not regular\n expressions.",
+          "locator": "Matcher Selection"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/grep.1.html",
+          "snapshot_digest": "sha256:d6f07a7f75c6275f6986df2501d355ebd22fa1475ce50dc6039f1fb028d6a3c2",
+          "quote": "-x, --line-regexp\n Select only those matches that exactly match the whole\n line.",
+          "locator": "Matching Control"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/grep.1.html",
+          "snapshot_digest": "sha256:d6f07a7f75c6275f6986df2501d355ebd22fa1475ce50dc6039f1fb028d6a3c2",
+          "quote": "-q, --quiet, --silent\n Quiet; do not write anything to standard output. Exit\n immediately with zero status if any match is found",
+          "locator": "General Output Control"
+        }
+      ],
+      "rationale": "Bash prefix removal (${lab_dir##*.}) and LC_ALL=C tr '[:upper:]' '[:lower:]' safely derive a lowercase suffix; kind get clusters prints one cluster name per line to stdout; and grep -Fxq with a Bash here-string checks for an exact whole-line match quietly."
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Images pre-built for this release",
+          "quote": "v1.37.0: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+          "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+          "snapshot_digest": "sha256:1e6b064aa7b38056dda8fe0a4c766fd60d53659665c094eb4262e458ef762062"
+        },
+        {
+          "locator": "docs/pins/kubernetes.yaml (kind_node_images)",
+          "quote": "\"1.37\": \"kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5\"",
+          "retrieval_uri": "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
+          "snapshot_digest": "sha256:3faee52aba4a0b7c3ba1a546d29a8417a7ca1d24baa04471925b5c8a36139a50"
+        }
+      ],
+      "claim_id": "CN14-047",
+      "rationale": "createcluster.go defines kind create cluster with --name, --kubeconfig, --wait (with duration units such as 120s), and --image; both the kind v0.33.0 release notes and docs/pins/kubernetes.yaml pin the exact v1.37.0 node image tag and @sha256 digest.",
+      "source": {
+        "locator": "NewCommand (--wait flag)",
+        "quote": "The length of time to wait for control plane node to be ready (default 0s). Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h).",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+        "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Merging kubeconfig files",
+          "quote": "If the --kubeconfig flag is set, use only the specified file. Do not merge.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+          "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+        }
+      ],
+      "claim_id": "CN14-048",
+      "rationale": "kubectl_get documents kubectl get pods --all-namespaces to list pods across all namespaces and inherits the --kubeconfig flag for specifying the kubeconfig file path; the kubeconfig concept doc confirms --kubeconfig uses only that file without merging.",
+      "source": {
+        "locator": "Examples",
+        "quote": "kubectl get pods --all-namespaces",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN14-049",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/",
+        "snapshot_digest": "sha256:e33c66bd6838aa12d99e099cbf52c274da3adb6832ebc27b459d6a6c5865dfe6",
+        "quote": "For example, kubeadm uses static Pods to run\nkube-apiserver, kube-controller-manager, kube-scheduler, and etcd on control plane nodes.",
+        "locator": "Static Pods"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/",
+          "snapshot_digest": "sha256:e33c66bd6838aa12d99e099cbf52c274da3adb6832ebc27b459d6a6c5865dfe6",
+          "quote": "The kubelet automatically tries to create a\nmirror Pod\non the Kubernetes API server for each static Pod.\nThis means that the Pods running on a node are visible on the API server,\nbut cannot be controlled from there.\nThe Pod names will be suffixed with the node hostname with a leading hyphen.",
+          "locator": "Mirror Pods"
+        },
+        {
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7",
+          "quote": "KIND uses kubeadm\nto configure cluster nodes.",
+          "locator": "Kubeadm Config Patches"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/",
+          "snapshot_digest": "sha256:df1430ddfc5fac5ca9a1881e99cceaf3133fabdc8d4233d6823787f5d8a8db98",
+          "quote": "All static Pods are deployed on kube-system namespace",
+          "locator": "Generate static Pod manifests for control plane"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56",
+          "quote": "Control Plane Components\nManage the overall state of the cluster:kube-apiserverThe core component server that exposes the Kubernetes HTTP API.",
+          "locator": "Control Plane Components"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/printers/tableprinter_test.go",
+          "snapshot_digest": "sha256:d1fe88069272bb3e750e6bcce57a12a4974a979331c245ea42f590f90cd3dc9c",
+          "quote": "options: PrintOptions{WithNamespace: true},\n\t\t\texpected: `NAMESPACE        NAME    READY   STATUS     RETRIES   AGE",
+          "locator": "TestTablePrinter"
+        }
+      ],
+      "rationale": "kubectl get pods --all-namespaces prints NAMESPACE and NAME columns; kind configures nodes with kubeadm, which runs kube-apiserver as a static Pod in kube-system whose mirror Pod is visible on the API server with a hyphenated node-name suffix (kube-apiserver-<node>); and kube-apiserver is documented as a control plane component whose deployment topology can vary across clusters."
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-050",
+      "rationale": "The linked URL matches the candidate source, titled \"Project Lifecycle and Process\" / \"CNCF Project Lifecycle & Process\", which documents the CNCF project lifecycle stages and transition process.",
+      "source": {
+        "locator": "Introduction",
+        "quote": "This document outlines the CNCF project lifecycle - a multi-stage evaluation which helps ensure cloud native projects meet defined standards of maturity, security, and production readiness for adopters.",
+        "retrieval_uri": "https://contribute.cncf.io/projects/lifecycle/",
+        "snapshot_digest": "sha256:221ff0c0789e86bd31ecedd1ef5a1c5b06a05cb9784ef56f2b409666e056cbe6"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-051",
+      "rationale": "The linked CNCF FAQ page matches the candidate source and explicitly addresses hosted project governance, stating that each project continues to operate independently under its pre-existing governance structure.",
+      "source": {
+        "locator": "CNCF and each of its projects have their own website. What is the relationship and why multiple sites?",
+        "quote": "But each project continues to operate independently under its pre-existing governance structure and with its existing maintainers.",
+        "retrieval_uri": "https://www.cncf.io/about/faq/",
+        "snapshot_digest": "sha256:d48927c8da8e92228ef21deb84782861500a0ef6a36ceb1c8770ee264a86ac62"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-052",
+      "rationale": "The linked URL matches the candidate source, titled \"Kubernetes Components\", which provides an overview of Kubernetes control plane and node components.",
+      "source": {
+        "locator": "Kubernetes Components",
+        "quote": "An overview of the key components that make up a Kubernetes cluster.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Network Plugins",
+          "quote": "(CNI) plugins for cluster networking.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+          "snapshot_digest": "sha256:14191025f9d078dd6c3ae0ad21c92ad075432ac5f5044ee9a20730bf68f5ab49"
+        },
+        {
+          "locator": "Network Policies",
+          "quote": "NetworkPolicies allow you to specify rules for traffic flow within your cluster, and also between Pods and the outside world.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+          "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d"
+        }
+      ],
+      "claim_id": "CN14-053",
+      "rationale": "All three linked URLs and labels match their respective Kubernetes documentation pages: Services, Load Balancing, and Networking; Network Plugins (CNI); and Network Policies (NetworkPolicy).",
+      "source": {
+        "locator": "Services, Load Balancing, and Networking",
+        "quote": "Concepts and resources behind networking in Kubernetes.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/",
+        "snapshot_digest": "sha256:cc12a1262f12633701696a3f2bcd2fe3a890f58bb0d1b49db4508dbb288e6230"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [],
+      "claim_id": "CN14-054",
+      "rationale": "The candidate source retrieval_uri resolves to final_url https://istio.io/latest/about/service-mesh/ (matching the link on the page) and describes Istio as a service mesh.",
+      "source": {
+        "locator": "What is Istio?",
+        "quote": "A service mesh is an infrastructure layer that gives applications capabilities like zero-trust security, observability, and advanced traffic management, without code changes.",
+        "retrieval_uri": "https://istio.io/latest/docs/concepts/what-is-istio/",
+        "snapshot_digest": "sha256:f70bbe3140608447f056158e9ab8817ef2a911a8da0f64884b8a0a22d6c9cad4"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Bases and Overlays",
+          "quote": "Kustomize has the concepts of bases and overlays.",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+          "snapshot_digest": "sha256:ad216494ed6fca54bc82c26c7c7fde6d7db6f0349209198f08663aa15a15eafa"
+        }
+      ],
+      "claim_id": "CN14-055",
+      "rationale": "Both linked URLs and labels match their respective sources: the Helm Charts documentation explains Helm charts, and the Kubernetes Kustomize task page includes a \"Bases and Overlays\" section.",
+      "source": {
+        "locator": "Charts",
+        "quote": "Helm uses a packaging format called charts.",
+        "retrieval_uri": "https://helm.sh/docs/topics/charts/",
+        "snapshot_digest": "sha256:6bd8fab06f7c663d7330edc70c1a38eed19a5ee537461e07f2cb1bcb51e3632b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Automated Sync Policy",
+          "quote": "Argo CD has the ability to automatically sync an application",
+          "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/",
+          "snapshot_digest": "sha256:5bc7b5ee262b5c027ca575d56923d39dd6b283e31def5d11cef9008bf5981119"
+        }
+      ],
+      "claim_id": "CN14-056",
+      "rationale": "Both source links resolve to the cited Argo CD documentation pages: the first is the Argo CD Overview describing Argo CD as a declarative GitOps continuous delivery tool for Kubernetes, and the second is the Automated Sync Policy guide covering automatic sync.",
+      "source": {
+        "locator": "Overview > What Is Argo CD?",
+        "quote": "Argo CD is a declarative, GitOps continuous delivery tool for Kubernetes.",
+        "retrieval_uri": "https://argo-cd.readthedocs.io/en/stable/",
+        "snapshot_digest": "sha256:51f5d499b9c79ae6c94bdfe66a0f6b307a4ec37c70b101f34b6fea125c5b0511"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Signals",
+          "quote": "Learn about the categories of telemetry supported by OpenTelemetry",
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/",
+          "snapshot_digest": "sha256:af25b2510df7a2c0f5dd615d496d7e4ce2dcdd0f571db9518f30e85075bf7703"
+        }
+      ],
+      "claim_id": "CN14-057",
+      "rationale": "Both source links resolve to the cited documentation pages: the first is the Prometheus Overview describing Prometheus and its time-series metrics model, and the second is the OpenTelemetry Signals concepts page introducing telemetry signal categories.",
+      "source": {
+        "locator": "Overview > What is Prometheus?",
+        "quote": "Prometheus collects and stores its metrics as time series data",
+        "retrieval_uri": "https://prometheus.io/docs/introduction/overview/",
+        "snapshot_digest": "sha256:7d50254810ea2b23f0865a4cacd3341370be4fe6fd2e1e09b6b68c6fb95e4373"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Admission Control in Kubernetes",
+          "quote": "This page provides an overview of admission controllers.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
+          "snapshot_digest": "sha256:c8aac75980e349501f0b58d713329ff2a9ddfb1046ff55b2f78e482237c32e83"
+        }
+      ],
+      "claim_id": "CN14-058",
+      "rationale": "Both source links resolve to the cited pages: the aquasecurity/trivy repository documents Trivy as a security scanner targeting container images for known vulnerabilities, and the Kubernetes reference page provides an overview of admission control.",
+      "source": {
+        "locator": "About",
+        "quote": "Find vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more",
+        "retrieval_uri": "https://github.com/aquasecurity/trivy",
+        "snapshot_digest": "sha256:dc3f66d3b176800e4b9a0011a83c09dd1b3d40fba7f7d0ef592efd87f6489396"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "README > Overview",
+          "quote": "Velero (formerly Heptio Ark) gives you tools to back up and restore your Kubernetes cluster resources and persistent volumes.",
+          "retrieval_uri": "https://github.com/vmware-tanzu/velero",
+          "snapshot_digest": "sha256:9345efc4dc2465c1aa9c5485b5c1af60f4d87d132d99bb70908e699267dfaa6f"
+        }
+      ],
+      "claim_id": "CN14-059",
+      "rationale": "Both source links resolve to the cited pages: the Kubernetes Persistent Volumes concept page describes PersistentVolumes, and the Velero repository (final URL https://github.com/velero-io/velero, redirected from the vmware-tanzu retrieval URI) documents Velero for backing up and restoring Kubernetes cluster resources and persistent volumes.",
+      "source": {
+        "locator": "Persistent Volumes",
+        "quote": "This document describes persistent volumes in Kubernetes.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
+        "snapshot_digest": "sha256:da8d7d07309d2d63e1f698fa5b10d8199d13ec6a99dab0490a0841d1a29c0819"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "kubectl reference > kubectl get",
+          "quote": "Display one or many resources.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+        }
+      ],
+      "claim_id": "CN14-060",
+      "rationale": "Both source links resolve to the cited documentation pages: the kind Quick Start guide covers getting started with kind, and the kubectl get reference documents the kubectl get command.",
+      "source": {
+        "locator": "Quick Start",
+        "quote": "This guide covers getting started with the kind command.",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN14-061",
+      "rationale": "The recorded Git snapshot of module-1.5-monolith-to-microservices.md has the exact title \"Module 1.5: From Monolith to Microservices\" and slug prerequisites/cloud-native-101/module-1.5-monolith-to-microservices, matching the relative link ../module-1.5-monolith-to-microservices/.",
+      "source": {
+        "locator": "frontmatter lines 3-6",
+        "quote": "title: \"Module 1.5: From Monolith to Microservices\"\nslug: prerequisites/cloud-native-101/module-1.5-monolith-to-microservices\nsidebar:\n  order: 6",
+        "retrieval_uri": "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592",
+        "snapshot_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673"
+      },
+      "verdict": "SUPPORTED"
+    }
+  ],
+  "lineage": {
+    "parent_seed_digest": "sha256:45e7a95b8e8430a0790c38123687b9270fb01437972417de9d79d7d3b5a20518",
+    "parent_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+    "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+    "census_scope": "page",
+    "changed_ranges": [
+      {
+        "line_start": 42,
+        "line_end": 62
+      },
+      {
+        "line_start": 105,
+        "line_end": 113
+      }
+    ],
+    "removed_claim_ids": [],
+    "requested": [],
+    "reverified": [
+      {
+        "claim_id": "CN14-001",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN14-013",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN14-014",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN14-015",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN14-016",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN14-017",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN14-018",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN14-019",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN14-035",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN14-036",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN14-061",
+        "reason": "source_changed"
+      }
+    ],
+    "carried": [
+      {
+        "claim_id": "CN14-002",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:fb2f0ae9a0f89bf5a4ccd490f7fc2c160e9f84d3efa96256edd50b1e9c2b2c40",
+        "claim_digest": "sha256:fb2f0ae9a0f89bf5a4ccd490f7fc2c160e9f84d3efa96256edd50b1e9c2b2c40",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b1",
+          "run_nonce": "b6e55310bfe947e5ae63edfb0a692442"
+        }
+      },
+      {
+        "claim_id": "CN14-003",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:69a0aac102300df2f3274a77f1b7bd8f77854e5fd1c21b0c6b11fdaf9d99ca83",
+        "claim_digest": "sha256:69a0aac102300df2f3274a77f1b7bd8f77854e5fd1c21b0c6b11fdaf9d99ca83",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b1",
+          "run_nonce": "b6e55310bfe947e5ae63edfb0a692442"
+        }
+      },
+      {
+        "claim_id": "CN14-004",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:7d682998a0399738395189cc79b78494d85ab6e6da51bac3c24dd74c8e432b46",
+        "claim_digest": "sha256:7d682998a0399738395189cc79b78494d85ab6e6da51bac3c24dd74c8e432b46",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b1",
+          "run_nonce": "33fe0e9860e143afb308f86250fabdd0"
+        }
+      },
+      {
+        "claim_id": "CN14-006",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:211159c618299ac8be4b909721ea1c5351ad004711b9b997778340138fccd7d3",
+        "claim_digest": "sha256:211159c618299ac8be4b909721ea1c5351ad004711b9b997778340138fccd7d3",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b1",
+          "run_nonce": "b6e55310bfe947e5ae63edfb0a692442"
+        }
+      },
+      {
+        "claim_id": "CN14-007",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:e8d17fe4f00a4200980e7ab8f4c4392a49d8cdab34fee9a57e7cb432f702867b",
+        "claim_digest": "sha256:e8d17fe4f00a4200980e7ab8f4c4392a49d8cdab34fee9a57e7cb432f702867b",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b1",
+          "run_nonce": "b6e55310bfe947e5ae63edfb0a692442"
+        }
+      },
+      {
+        "claim_id": "CN14-008",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:9341783e3799ac2cc8e179b34c4043b427e9cd0d84b907c007d449a88f857827",
+        "claim_digest": "sha256:9341783e3799ac2cc8e179b34c4043b427e9cd0d84b907c007d449a88f857827",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b1",
+          "run_nonce": "b6e55310bfe947e5ae63edfb0a692442"
+        }
+      },
+      {
+        "claim_id": "CN14-009",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:84b977bc008f0c94b6f628aae9498e75b4760fd7dcaa0013cf7ff7296f58c66d",
+        "claim_digest": "sha256:84b977bc008f0c94b6f628aae9498e75b4760fd7dcaa0013cf7ff7296f58c66d",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b1",
+          "run_nonce": "b6e55310bfe947e5ae63edfb0a692442"
+        }
+      },
+      {
+        "claim_id": "CN14-010",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:ecc55b7c89b7106d2ba7c08d5fa0388e938e500f8ea7fa16f3b841e174d31325",
+        "claim_digest": "sha256:ecc55b7c89b7106d2ba7c08d5fa0388e938e500f8ea7fa16f3b841e174d31325",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b1",
+          "run_nonce": "b6e55310bfe947e5ae63edfb0a692442"
+        }
+      },
+      {
+        "claim_id": "CN14-011",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:27f9c7064452e93314f16021ce3ede6f89a83e37bd2ed0ea76fb1682b827d2b7",
+        "claim_digest": "sha256:27f9c7064452e93314f16021ce3ede6f89a83e37bd2ed0ea76fb1682b827d2b7",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b1",
+          "run_nonce": "b6e55310bfe947e5ae63edfb0a692442"
+        }
+      },
+      {
+        "claim_id": "CN14-012",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:3eb2d4dfa6e40623160afc09db804266076b4f459d282ea3aac48774f075a0d6",
+        "claim_digest": "sha256:3eb2d4dfa6e40623160afc09db804266076b4f459d282ea3aac48774f075a0d6",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b1",
+          "run_nonce": "b6e55310bfe947e5ae63edfb0a692442"
+        }
+      },
+      {
+        "claim_id": "CN14-020",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:9c4088d070e1fb7a357da61855adefe67244527c0b5c2310e9a2f69624d32d7c",
+        "claim_digest": "sha256:9c4088d070e1fb7a357da61855adefe67244527c0b5c2310e9a2f69624d32d7c",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b2",
+          "run_nonce": "ef64737aa4094452a291ce1105b506c2"
+        }
+      },
+      {
+        "claim_id": "CN14-021",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:6e4500009dc40afd30e1481b087d22cda93507114b7a4e3cc76bbae52089783a",
+        "claim_digest": "sha256:6e4500009dc40afd30e1481b087d22cda93507114b7a4e3cc76bbae52089783a",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b2",
+          "run_nonce": "ef64737aa4094452a291ce1105b506c2"
+        }
+      },
+      {
+        "claim_id": "CN14-022",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:ddd585e081bbb368b85f3f5430cecd9b89674fcc078af9340c67b09fdeb86800",
+        "claim_digest": "sha256:ddd585e081bbb368b85f3f5430cecd9b89674fcc078af9340c67b09fdeb86800",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b2",
+          "run_nonce": "ef64737aa4094452a291ce1105b506c2"
+        }
+      },
+      {
+        "claim_id": "CN14-023",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:093d5b9a145bf59db10e979a3b2abbaf49108a803dfba6503351d6bd7441c1dd",
+        "claim_digest": "sha256:093d5b9a145bf59db10e979a3b2abbaf49108a803dfba6503351d6bd7441c1dd",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b2",
+          "run_nonce": "ef64737aa4094452a291ce1105b506c2"
+        }
+      },
+      {
+        "claim_id": "CN14-024",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:7f93bd1f6e07f47b83e7b93d26d3c8824dde245400a06ed425b1977d13baf2b9",
+        "claim_digest": "sha256:7f93bd1f6e07f47b83e7b93d26d3c8824dde245400a06ed425b1977d13baf2b9",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b2",
+          "run_nonce": "ef64737aa4094452a291ce1105b506c2"
+        }
+      },
+      {
+        "claim_id": "CN14-025",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:d7f7dae5ee920f1e53bc558f49a0cfa4751dc9c12e5ea3ae5ded9d425161328c",
+        "claim_digest": "sha256:d7f7dae5ee920f1e53bc558f49a0cfa4751dc9c12e5ea3ae5ded9d425161328c",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b3",
+          "run_nonce": "5c4e677e31674fdc922e11f0c9b10c1f"
+        }
+      },
+      {
+        "claim_id": "CN14-026",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:843b0a784b352c74cb7347b9bdb1ade587138c7c10d86a0913cddc3ab3fd253a",
+        "claim_digest": "sha256:843b0a784b352c74cb7347b9bdb1ade587138c7c10d86a0913cddc3ab3fd253a",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b3",
+          "run_nonce": "5c4e677e31674fdc922e11f0c9b10c1f"
+        }
+      },
+      {
+        "claim_id": "CN14-027",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:a5ac46a885ad5037a34bc70d2b3260a1eff98d2fa75277845c1f18330041ef01",
+        "claim_digest": "sha256:a5ac46a885ad5037a34bc70d2b3260a1eff98d2fa75277845c1f18330041ef01",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b3",
+          "run_nonce": "5c4e677e31674fdc922e11f0c9b10c1f"
+        }
+      },
+      {
+        "claim_id": "CN14-028",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:d26107eae8248d9131bf446b939c6af5fa53c39f63507d04a4fe8c39f358185c",
+        "claim_digest": "sha256:d26107eae8248d9131bf446b939c6af5fa53c39f63507d04a4fe8c39f358185c",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b2",
+          "run_nonce": "7e1b4595aa83492dbf1a4789f1a9e021"
+        }
+      },
+      {
+        "claim_id": "CN14-029",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:604c985af08f0c26fde9cd586282ca47e1588eb345bf0e15bc6707921947d024",
+        "claim_digest": "sha256:604c985af08f0c26fde9cd586282ca47e1588eb345bf0e15bc6707921947d024",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b2",
+          "run_nonce": "7e1b4595aa83492dbf1a4789f1a9e021"
+        }
+      },
+      {
+        "claim_id": "CN14-030",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:7f376efcb7207079dfe51c7d1e1712a1ef2bdc529ad095d596c097b8dbbcd53a",
+        "claim_digest": "sha256:7f376efcb7207079dfe51c7d1e1712a1ef2bdc529ad095d596c097b8dbbcd53a",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b2",
+          "run_nonce": "7e1b4595aa83492dbf1a4789f1a9e021"
+        }
+      },
+      {
+        "claim_id": "CN14-031",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:e87957e6a197a5b1236190aea67b39450cdd743172c49364412959f386ab884a",
+        "claim_digest": "sha256:e87957e6a197a5b1236190aea67b39450cdd743172c49364412959f386ab884a",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b2",
+          "run_nonce": "7e1b4595aa83492dbf1a4789f1a9e021"
+        }
+      },
+      {
+        "claim_id": "CN14-033",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:2e98dd25ce4dc1089d4e780317d70430afcc5461fce8c7a16af1c90a83ae5565",
+        "claim_digest": "sha256:2e98dd25ce4dc1089d4e780317d70430afcc5461fce8c7a16af1c90a83ae5565",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b2",
+          "run_nonce": "7e1b4595aa83492dbf1a4789f1a9e021"
+        }
+      },
+      {
+        "claim_id": "CN14-034",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:374514804cb910b13b663545782a8ed54961b5eae9cafc0260f9ec384d78f477",
+        "claim_digest": "sha256:374514804cb910b13b663545782a8ed54961b5eae9cafc0260f9ec384d78f477",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b3",
+          "run_nonce": "5c4e677e31674fdc922e11f0c9b10c1f"
+        }
+      },
+      {
+        "claim_id": "CN14-038",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:8481c9473e24dd9f4c10900311acc0f7486239877ef0d918deac2d1f8fa767da",
+        "claim_digest": "sha256:8481c9473e24dd9f4c10900311acc0f7486239877ef0d918deac2d1f8fa767da",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b4",
+          "run_nonce": "e2d5f49128c4499face281fd54ee863f"
+        }
+      },
+      {
+        "claim_id": "CN14-039",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:c4d37f3f21e6338cd0d3043f3b063dd5c91ec10037a97748070c4ff6cf173fa4",
+        "claim_digest": "sha256:c4d37f3f21e6338cd0d3043f3b063dd5c91ec10037a97748070c4ff6cf173fa4",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b4",
+          "run_nonce": "e2d5f49128c4499face281fd54ee863f"
+        }
+      },
+      {
+        "claim_id": "CN14-040",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:317c627a8e1129b634b9ea7a63983e71d915e4d378cb705baa40a3b7a15d5e3a",
+        "claim_digest": "sha256:317c627a8e1129b634b9ea7a63983e71d915e4d378cb705baa40a3b7a15d5e3a",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b4",
+          "run_nonce": "e2d5f49128c4499face281fd54ee863f"
+        }
+      },
+      {
+        "claim_id": "CN14-041",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:5e22711f5caa7674f04dc60e46c0e96c984ed6d96642e781132c35c46150bac1",
+        "claim_digest": "sha256:5e22711f5caa7674f04dc60e46c0e96c984ed6d96642e781132c35c46150bac1",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b3",
+          "run_nonce": "1a4b25a806894eb380753e8212475899"
+        }
+      },
+      {
+        "claim_id": "CN14-042",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:6cb38a0a94aceea5d8977e55182f16c16c6ddaffb906b88c2bc4b0d1718c9278",
+        "claim_digest": "sha256:6cb38a0a94aceea5d8977e55182f16c16c6ddaffb906b88c2bc4b0d1718c9278",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b3",
+          "run_nonce": "1a4b25a806894eb380753e8212475899"
+        }
+      },
+      {
+        "claim_id": "CN14-062",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:ec9f7af50677cfe6e3bbfc4ce921bc00a4814c6a1496fd99e1da0b577d47c5b3",
+        "claim_digest": "sha256:ec9f7af50677cfe6e3bbfc4ce921bc00a4814c6a1496fd99e1da0b577d47c5b3",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b3",
+          "run_nonce": "1a4b25a806894eb380753e8212475899"
+        }
+      },
+      {
+        "claim_id": "CN14-063",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:332552f8ff8ea0ee657ef824cba9431c2dcb1f8c0c7b2d65c3fed7cfcca1c658",
+        "claim_digest": "sha256:332552f8ff8ea0ee657ef824cba9431c2dcb1f8c0c7b2d65c3fed7cfcca1c658",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b3",
+          "run_nonce": "1a4b25a806894eb380753e8212475899"
+        }
+      },
+      {
+        "claim_id": "CN14-066",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:365408722a5adcfcc662b291213c74f1dea7a108957ff4fd6a02a97cc9fb645a",
+        "claim_digest": "sha256:365408722a5adcfcc662b291213c74f1dea7a108957ff4fd6a02a97cc9fb645a",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b3",
+          "run_nonce": "1a4b25a806894eb380753e8212475899"
+        }
+      },
+      {
+        "claim_id": "CN14-065",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:fe1283d5816f6cc93d7c98cfbbbf5dbb1b2dc35bb10d5ab1c6bf30b600660910",
+        "claim_digest": "sha256:fe1283d5816f6cc93d7c98cfbbbf5dbb1b2dc35bb10d5ab1c6bf30b600660910",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b3",
+          "run_nonce": "1a4b25a806894eb380753e8212475899"
+        }
+      },
+      {
+        "claim_id": "CN14-043",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:a4451497062272d11e57c418e8eb216d86d1cca6b6b492dc76a87b1ffa7d1968",
+        "claim_digest": "sha256:a4451497062272d11e57c418e8eb216d86d1cca6b6b492dc76a87b1ffa7d1968",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b4",
+          "run_nonce": "e2d5f49128c4499face281fd54ee863f"
+        }
+      },
+      {
+        "claim_id": "CN14-044",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:313f77ec25ab13691912efab98e407ceea5202ceb2475afbd255259c76cbc94a",
+        "claim_digest": "sha256:313f77ec25ab13691912efab98e407ceea5202ceb2475afbd255259c76cbc94a",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b5",
+          "run_nonce": "570adb36103144428b880a5efe099972"
+        }
+      },
+      {
+        "claim_id": "CN14-045",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:33e58ae104ecd6e9ec31245379fffd4b7fcec164c58903b8d4b909d115fa74c0",
+        "claim_digest": "sha256:33e58ae104ecd6e9ec31245379fffd4b7fcec164c58903b8d4b909d115fa74c0",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b3",
+          "run_nonce": "1a4b25a806894eb380753e8212475899"
+        }
+      },
+      {
+        "claim_id": "CN14-046",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:06001d01ea7c27aedd7308fa5a10246cff3eb9b02dbf4102925e64506f533bda",
+        "claim_digest": "sha256:06001d01ea7c27aedd7308fa5a10246cff3eb9b02dbf4102925e64506f533bda",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b3",
+          "run_nonce": "1a4b25a806894eb380753e8212475899"
+        }
+      },
+      {
+        "claim_id": "CN14-047",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:e5cd4af4eb79d180f672795327bdd13c965c8f6ea6e17d800bf1c40ac1862d3f",
+        "claim_digest": "sha256:e5cd4af4eb79d180f672795327bdd13c965c8f6ea6e17d800bf1c40ac1862d3f",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b5",
+          "run_nonce": "570adb36103144428b880a5efe099972"
+        }
+      },
+      {
+        "claim_id": "CN14-048",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:541b512a065521d1baa5ad47ab7e4a9c842749ede3f8c2d86a4cd24bd0ad311e",
+        "claim_digest": "sha256:541b512a065521d1baa5ad47ab7e4a9c842749ede3f8c2d86a4cd24bd0ad311e",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b5",
+          "run_nonce": "570adb36103144428b880a5efe099972"
+        }
+      },
+      {
+        "claim_id": "CN14-049",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:326249b0cdf6f3d43ef0661c98a117d8d2d5915bf82e3f28de18a708b5798b10",
+        "claim_digest": "sha256:326249b0cdf6f3d43ef0661c98a117d8d2d5915bf82e3f28de18a708b5798b10",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds6th",
+          "task": "turn-kd-31-r4f1-b3",
+          "run_nonce": "1a4b25a806894eb380753e8212475899"
+        }
+      },
+      {
+        "claim_id": "CN14-050",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:975e8a1e276cfca36da6cdfb16d103e15c59a1f5b7fc299d316db7fe6398c9a1",
+        "claim_digest": "sha256:975e8a1e276cfca36da6cdfb16d103e15c59a1f5b7fc299d316db7fe6398c9a1",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b5",
+          "run_nonce": "570adb36103144428b880a5efe099972"
+        }
+      },
+      {
+        "claim_id": "CN14-051",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:a8f55a631a6521f2fce02760094574595a9340229ed814ee61559089ae188952",
+        "claim_digest": "sha256:a8f55a631a6521f2fce02760094574595a9340229ed814ee61559089ae188952",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b5",
+          "run_nonce": "570adb36103144428b880a5efe099972"
+        }
+      },
+      {
+        "claim_id": "CN14-052",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:0937f8cccf46ead07de89fbe69c4603cff6cba057857295d953415a9d2d88d2d",
+        "claim_digest": "sha256:0937f8cccf46ead07de89fbe69c4603cff6cba057857295d953415a9d2d88d2d",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b5",
+          "run_nonce": "570adb36103144428b880a5efe099972"
+        }
+      },
+      {
+        "claim_id": "CN14-053",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:883884ffa38844bef0b0c7c37f5fae9ee3867abc3478d623478f2d6573e3e59d",
+        "claim_digest": "sha256:883884ffa38844bef0b0c7c37f5fae9ee3867abc3478d623478f2d6573e3e59d",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b5",
+          "run_nonce": "570adb36103144428b880a5efe099972"
+        }
+      },
+      {
+        "claim_id": "CN14-054",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:ea7ce33c7d32f1c242983a32d75e5761ef2c590274398e6641a77cf3f6a8aa45",
+        "claim_digest": "sha256:ea7ce33c7d32f1c242983a32d75e5761ef2c590274398e6641a77cf3f6a8aa45",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b5",
+          "run_nonce": "570adb36103144428b880a5efe099972"
+        }
+      },
+      {
+        "claim_id": "CN14-055",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:b0be439dc302063a610dca21fbf171e3109ab9b2b5c7bad223a7ca8ee577a747",
+        "claim_digest": "sha256:b0be439dc302063a610dca21fbf171e3109ab9b2b5c7bad223a7ca8ee577a747",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b5",
+          "run_nonce": "570adb36103144428b880a5efe099972"
+        }
+      },
+      {
+        "claim_id": "CN14-056",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:4faea625ef64a3e4eaa98d4130e3333dd189605734152ba74fe29ec443493f86",
+        "claim_digest": "sha256:4faea625ef64a3e4eaa98d4130e3333dd189605734152ba74fe29ec443493f86",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b6",
+          "run_nonce": "0996b0d4b7204d13b0ac9b07321224e9"
+        }
+      },
+      {
+        "claim_id": "CN14-057",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:a3d2041971ea1741bde4bd5e6126ab804b57664628016f01f81b9ea199a7227e",
+        "claim_digest": "sha256:a3d2041971ea1741bde4bd5e6126ab804b57664628016f01f81b9ea199a7227e",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b6",
+          "run_nonce": "0996b0d4b7204d13b0ac9b07321224e9"
+        }
+      },
+      {
+        "claim_id": "CN14-058",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:e4c6e3a06989ba6f4141444401d57d9a6e70d23b7d6eb8d26e2f367734170e32",
+        "claim_digest": "sha256:e4c6e3a06989ba6f4141444401d57d9a6e70d23b7d6eb8d26e2f367734170e32",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b6",
+          "run_nonce": "0996b0d4b7204d13b0ac9b07321224e9"
+        }
+      },
+      {
+        "claim_id": "CN14-059",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:e5494a368ae85380d730367ab6ce3f86ae1b7c9704b93cf4f2060fc7f02f6a75",
+        "claim_digest": "sha256:e5494a368ae85380d730367ab6ce3f86ae1b7c9704b93cf4f2060fc7f02f6a75",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b6",
+          "run_nonce": "0996b0d4b7204d13b0ac9b07321224e9"
+        }
+      },
+      {
+        "claim_id": "CN14-060",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:d3ad430cd88216328e8153398c086d9132c79f18af81638e836e1928f30d9fa1",
+        "prior_run": "turn-kd-31-rounds6th",
+        "prior_claim_digest": "sha256:2060881dc8d78b6271ff1ee178d0d0f2c66e076d62ceb50fa0f5e0f4373d7d71",
+        "claim_digest": "sha256:2060881dc8d78b6271ff1ee178d0d0f2c66e076d62ceb50fa0f5e0f4373d7d71",
+        "prior_page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+        "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-30-rounds2nd",
+          "task": "turn-kd-30-rounds2nd-r4b6",
+          "run_nonce": "0996b0d4b7204d13b0ac9b07321224e9"
+        }
+      }
+    ],
+    "adjudications": []
+  }
+}
