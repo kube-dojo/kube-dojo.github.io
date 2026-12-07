@@ -68,8 +68,8 @@ events:
     label: Wiener's Cybernetics is published
     detail: The book considers control and communication in animals and machines.
   - date: 1948-12
-    label: Ashby describes the homeostat
-    detail: It appears in Electronic Engineering.
+    label: Ashby's “Design for a Brain” article
+    detail: The article appears in Electronic Engineering.
   - date: 1949
     label: Sixth Macy conference
     detail: The meeting is the first in the series to have a stenographic record.

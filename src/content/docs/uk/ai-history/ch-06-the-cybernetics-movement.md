@@ -74,7 +74,7 @@ events:
     label: Виходить книжка Вінера Cybernetics
     detail: Він розглядає керування й зв’язок у тварин і машин.
   - date: 1948-12
-    label: Ешбі описує гомеостат
+    label: Стаття Ешбі «Design for a Brain»
     detail: Статтю публікує Electronic Engineering.
   - date: 1949
     label: Шоста конференція Мейсі

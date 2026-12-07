@@ -18,11 +18,12 @@ The PR's class census names every page. Main at `21c56270711f09d60e18df77a70bbdf
 
 - The conversion uses facts already in each page or its chapter research timeline. An entry names one event and can add one sentence. Separate dated events from a single Mermaid row get their own entries where the page gives the dates. Approximate date labels retain their wording at an anchor for the start of the period.
 - Boole's school appears as a mid-1830s event in both languages because the page accounts differ on its year. The English prose contains the more specific account and the Lincoln Herald bibliography citation.
-- Philosophy 1.1 uses the shared sequence of dated milestones in both languages. The two ordered lists keep the teaching sequence without assigning arbitrary values to the gaps between stages.
+- Philosophy 1.1 carries the cited Mesos and Docker Engine milestones from the English course page into both languages. The two ordered lists keep the teaching sequence without assigning arbitrary values to the gaps between stages.
+- The December 1948 Ashby entry in both languages states the publication and venue. The chapter's research timeline attests the publication metadata.
 
 ## Verification
 
-The local component parser accepted all 786 events in the new fences. The comparison against the starting revision found one replaced block per scoped page and byte equality outside that block. The changed chapter reader-aid check passed for all 71 English chapters.
+The local component parser checks all 790 events in the new fences. The comparison against the starting revision found one replaced block per scoped page and byte equality outside that block. The changed chapter reader-aid check passed for all 71 English chapters.
 
 This shell comparison produces an empty diff for the 12 converted Ukrainian mirrors, including the English pilot as the reference for Ukrainian Chapter 10.
 
@@ -41,6 +42,10 @@ done
 ```
 
 The Ukrainian author checked the inflected forms with VESUM, queried Russian-shadow signals, and searched both the structured index and the full text of Antonenko-Davydovych. The conversion PR carries the exact-revision review and browser evidence.
+
+## Wide-chart gutter
+
+The browser census exposed a calendar year label that extended past the figure edge. On Chapter 62, the 2021 tick sits at 0.041% of the axis. Its centered label began half a pixel outside the figure at 1366 px, in both themes. The wide chart now gives the labels more room at both ends. The tick positions remain proportional to the dates. The existing browser test checks every component, including the English Chapter 10 pilot.
 
 ## Reseed at next preparation
 

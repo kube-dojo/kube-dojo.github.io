@@ -38,8 +38,8 @@ events:
     label: Bengio's team trains on AP News
     detail: Five passes through the data take about three weeks on 40 CPUs.
   - date: 2013
-    label: Word2Vec adds negative sampling and phrase vectors
-    detail: The method appears in a paper by Mikolov, Sutskever and colleagues.
+    label: Word2Vec paper at NIPS
+    detail: Mikolov, Sutskever and colleagues describe negative sampling and phrase vectors.
   - date: 2013-01
     label: The first Word2Vec paper
     detail: Mikolov and colleagues describe continuous bag-of-words and skip-gram.

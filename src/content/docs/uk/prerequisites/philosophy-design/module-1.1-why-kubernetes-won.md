@@ -213,9 +213,13 @@ events:
     label: Початок проєкту Docker Swarm
   - date: 2014-06
     label: Google оголошує про Kubernetes
+  - date: 2014-09
+    label: Mesos 0.20 додає підтримку Docker
   - date: 2015-07
     label: Виходить Kubernetes 1.0
     detail: Проєкт переходить під опіку новоствореної Cloud Native Computing Foundation.
+  - date: 2016
+    label: У Docker Engine 1.12 з’являється режим Swarm
   - date: 2016
     label: Pokémon GO запускають на Kubernetes
     detail: Гра працює на Google Kubernetes Engine.
