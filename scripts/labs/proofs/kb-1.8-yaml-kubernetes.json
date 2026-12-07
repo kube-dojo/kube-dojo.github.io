@@ -1,0 +1,93 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md",
+  "page_sha256": "af0d30ebfcf48d22355c96f4a0594e8676491e95a1815c1fa7d4750f285f7b68",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 579,
+      "lang": "bash",
+      "sha256": "ecf629e13556741a81a4a15b25660aa2f7af5c1d996056163a8cca15884f20c9",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "test \"$YAML_READY\" = yes"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: The Broken Foundation",
+      "line": 599,
+      "lang": "yaml",
+      "sha256": "ef8054addd152e485839e59956ce64860a2c5261090b4f276ce36bec6c4b39b4",
+      "run": "skip",
+      "reason": "Illustrative payload, fragment, or expected output. The original exercise requires learners to edit the file outside the executable blocks."
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: The Type and Structure Failures",
+      "line": 632,
+      "lang": "yaml",
+      "sha256": "fba33382bd39eb85df52f1e1ba7845cd2602bbbd8cdf89ad7f3b66d8852f64d3",
+      "run": "skip",
+      "reason": "Illustrative payload, fragment, or expected output. The original exercise requires learners to edit the file outside the executable blocks."
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: The Type and Structure Failures",
+      "line": 639,
+      "lang": "yaml",
+      "sha256": "264432c937503ae6e26f3baa349ff739d5a6b03a7c26537b9ea7b6b2dd512f4c",
+      "run": "skip",
+      "reason": "Illustrative payload, fragment, or expected output. The original exercise requires learners to edit the file outside the executable blocks."
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Adding a Service Safely",
+      "line": 656,
+      "lang": "text",
+      "sha256": "c6cf4b0133e50f5dbcbd150429d8042a6af5cf6495079fa3d64a774a424f4e29",
+      "run": "skip",
+      "reason": "Illustrative payload, fragment, or expected output. The original exercise requires learners to edit the file outside the executable blocks."
+    },
+    {
+      "n": 6,
+      "heading": "Task 4: Adding a ConfigMap Dependency",
+      "line": 679,
+      "lang": "text",
+      "sha256": "8d48dd8d7aa1338d07b78fd7a142d536d25ff0d656c6a399d9e99aa7b3d5a8eb",
+      "run": "skip",
+      "reason": "Illustrative payload, fragment, or expected output. The original exercise requires learners to edit the file outside the executable blocks."
+    },
+    {
+      "n": 7,
+      "heading": "Task 5: Connecting the Pieces",
+      "line": 694,
+      "lang": "bash",
+      "sha256": "feeee997fbffcc6c9ef1de019d8548f80882a2f9dbb3667b5813d36b9782634d",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Task 5: Connecting the Pieces",
+      "line": 702,
+      "lang": "text",
+      "sha256": "45f0d14302680d3db64ab245ed0e148ca0df24039e4cb91b3ecec41af1ec11f0",
+      "run": "skip",
+      "reason": "Illustrative payload, fragment, or expected output. The original exercise requires learners to edit the file outside the executable blocks."
+    },
+    {
+      "n": 9,
+      "heading": "Task 5: Connecting the Pieces",
+      "line": 748,
+      "lang": "text",
+      "sha256": "af105381b62288bea42d350afb9efc919cb1f314fbfe3d6526525be82eb86d23",
+      "run": "skip",
+      "reason": "Illustrative payload, fragment, or expected output. The original exercise requires learners to edit the file outside the executable blocks."
+    }
+  ]
+}
