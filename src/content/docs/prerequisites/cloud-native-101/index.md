@@ -14,12 +14,12 @@ We begin with containers and how they isolate processes. We then examine buildin
 
 | Module | Title | Time | Description |
 |--------|-------|------|-------------|
-| 1.1 | [What Are Containers?](module-1.1-what-are-containers/) | 80–110 min | Containers explained and how they differ from virtual machines. |
+| 1.1 | [What Are Containers?](module-1.1-what-are-containers/) | 35–50 min | How containers address environment drift, how they differ from virtual machines, and how isolation, image references and storage work. |
 | 1.2 | [Docker Fundamentals](module-1.2-docker-fundamentals/) | 90–120 min | Building, running, and managing containers with Docker. |
-| 1.3 | [What Is Kubernetes?](module-1.3-what-is-kubernetes/) | 90–120 min | The need for container orchestration and what Kubernetes provides. |
-| 1.4 | [The Cloud Native Ecosystem](module-1.4-cloud-native-ecosystem/) | 100–130 min | Navigating CNCF landscape maturity categories and key ecosystem projects. |
-| 1.5 | [From Monolith to Microservices](module-1.5-monolith-to-microservices/) | 90–120 min | Understanding the architectural evolution, benefits, and inherent trade-offs of microservices. |
+| 1.3 | [What Is Kubernetes?](module-1.3-what-is-kubernetes/) | 60–80 min | How cluster components handle a Deployment, what happens after a crash, Pod deletion or node loss, and when a workload needs orchestration. |
+| 1.4 | [The Cloud Native Ecosystem](module-1.4-cloud-native-ecosystem/) | 45–60 min | Finding a project in the CNCF Landscape by the capability you need, checking its maturity and fit before adoption, and proposing a first Kubernetes stack. |
+| 1.5 | [From Monolith to Microservices](module-1.5-monolith-to-microservices/) | 45–60 min | Comparing a modular monolith with independently deployable services and designing one service extraction with a reason, a data owner and a rollback decision. |
 
-Start with a working terminal and a machine where you can install Docker for module 1.2. For module 1.3's hands-on exercise, complete [Your First Cluster](../kubernetes-basics/module-1.1-first-cluster/) if needed and confirm the selected cluster is dedicated and disposable; then continue to [Kubernetes Basics](../kubernetes-basics/) after Cloud Native 101.
+Start with a working terminal. Module 1.1's hands-on exercise uses a disposable Linux machine with Docker already set up, and module 1.2 needs a machine where you can install Docker. Module 1.3's hands-on exercise creates and deletes its own kind cluster. Use the [platform setup instructions](../kubernetes-basics/module-1.1-first-cluster/#set-up-the-tools-for-your-platform) for Docker and kind, and use the kubectl version in [Module 1.3's tool snapshot](module-1.3-what-is-kubernetes/#where-kubernetes-runs). Then continue to [Kubernetes Basics](../kubernetes-basics/) after Cloud Native 101.
 
-These ranges are the Time to Complete values from the five module headers. Their arithmetic gives an aggregate range of **450–600 minutes (about 7 hours 30 minutes–10 hours)**.
+These ranges are the Time to Complete values from the five module headers. Their arithmetic gives an aggregate range of **275–370 minutes (about 4 hours 35 minutes–6 hours 10 minutes)**.
