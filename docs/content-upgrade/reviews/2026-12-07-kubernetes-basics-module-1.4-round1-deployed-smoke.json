@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.4-deployments.md",
+  "page_digest": "sha256:15ee5799f222ebf4d1a4ba3f65f82e4c1fc31177fcda6433f5f12e21004068d2",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.4-deployments/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T11:41:19.171963+00:00",
+      "html_sha256": "b7a4b3432f66c10d77171a257b6f41885cd5d4b63d5c0cace22ca76f34c60af4",
+      "checks": {
+        "Deployments - Managing Applications": true,
+        "Rolling Updates and Rollbacks": true,
+        "Diagnose a failed revision": true,
+        "Undo and check recovery": true,
+        "module-1.5-services/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "b7c12d1acbf18d498c7ebb18dd740314599c74f0",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47809064026"
+      }
+    }
+  }
+}
