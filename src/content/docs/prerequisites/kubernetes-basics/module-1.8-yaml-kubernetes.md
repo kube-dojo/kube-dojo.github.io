@@ -230,7 +230,7 @@ EndpointSlices list backend addresses and readiness conditions. `kubectl get end
 
 A YAML stream can hold several documents. A line containing `---` starts the next document. A ConfigMap, a Deployment and a Service can share one file, with each document keeping its own kind, name and body.
 
-Kubectl reads the documents in order and applies their objects separately. Controllers reconcile accepted objects asynchronously. A Deployment can be accepted before its ConfigMap exists, and a Pod that needs a required ConfigMap cannot start until the input becomes available.
+Kubectl reads the documents in order and applies their objects separately. Controllers reconcile accepted objects asynchronously. A Pod that references a required ConfigMap cannot start while that ConfigMap is missing.
 
 **Lesson advice.** Put required inputs before workloads in small bundles. After a partial failure, check which objects were accepted.
 
@@ -287,7 +287,7 @@ Client dry run does not send the object through admission. Server dry run reache
 <details>
 <summary>A bundle starts with the Deployment and ends with the ConfigMap it needs. Does a successful Deployment request prove its Pods can start?</summary>
 
-The Deployment can be accepted before the ConfigMap exists. A Pod using a required ConfigMap needs that input to start.
+A Pod using a required ConfigMap needs that input to start. A successful Deployment request tells you that the API accepted the Deployment object.
 
 **Lesson advice.** Put the ConfigMap first to give the input a chance to exist when the Pod starts.
 
@@ -303,9 +303,9 @@ Make a prediction at each task, then use its command block to check your answer.
 
 **Tool snapshot, December 2026.** This exercise uses the repository's Kubernetes 1.37 pin, the kind v0.33.0 node image for Kubernetes v1.37.0, and a v1.37 kubectl client. It requires Bash and a local Docker Engine. [kind release and image digest](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
 
-**Lesson advice.** Verify those pins before reusing the commands. Use one fresh Bash terminal and keep it open for cleanup. If a command fails unexpectedly, stop at that step and read its error.
+**Lesson advice.** Verify those pins before reusing the commands. If a command fails unexpectedly, stop at that step and read its error.
 
-Setup makes a new workspace and kind cluster, checks the client and server versions and creates namespace `yaml-lab`. The kubeconfig stays in the workspace. Each request uses that file, context and namespace without changing your default context.
+Start in a fresh Bash terminal. Setup makes a new workspace and kind cluster, checks the client and server versions and creates namespace `yaml-lab`. The kubeconfig stays in the workspace. Each request uses that file, context and namespace without changing your default context.
 
 <details>
 <summary>Setup commands</summary>
@@ -415,7 +415,7 @@ yaml_check
 <details>
 <summary>Diagnosis and repair</summary>
 
-Expect an error reporting no match for `Deployment` in version `v1`. The next command changes the version to `apps/v1` so the next dry run can reach that resource's type validation.
+Check whether the error reports no match for `Deployment` in version `v1`. The next command changes the version to `apps/v1` so the next dry run can reach that resource's type validation.
 
 ```bash
 yaml_edit 's|^apiVersion: v1$|apiVersion: apps/v1|'
@@ -447,7 +447,7 @@ yaml_check
 printf 'kind: [\n' | yaml_lab apply --dry-run=server -f -
 ```
 
-The schema describes an integer replica count and an array of container objects. Removing the quotes from `replicas` allows the Deployment dry run to pass. Removing the hyphen turns the container sequence into a mapping. The client preview can still print a dry-run result for that mapping. The server rejects the shape until the hyphen is restored. The last command sends a separate YAML fragment with an unclosed sequence. The parser fails before the client can identify an object.
+The schema describes an integer replica count and an array of container objects. Removing the hyphen turns the container sequence into a mapping. Compare the dry-run results after unquoting the replica count, removing the hyphen and restoring it. With the hyphen missing, compare the client preview with the server response for the same file. The last command passes a separate YAML fragment with an unclosed sequence to kubectl. Check whether the error is about YAML syntax or a Kubernetes field.
 
 **Lesson advice.** If the error names `replicas` and a string, check for quotes. If it names `containers` and an object, check the sequence marker.
 
@@ -481,7 +481,7 @@ YAML
 yaml_check
 ```
 
-Expect both objects to pass the dry run. Kubernetes can accept the Service object even when the Pod template's labels would leave it without matching backends.
+Check the dry-run result for each object. The Service selector requires `tier: preview`, while the Pod template sets `tier: qa`. Pods from that template do not match the selector.
 
 </details>
 
@@ -554,7 +554,7 @@ YAML
 yaml_check
 ```
 
-Expect the dry run to report creation of the ConfigMap, Deployment and Service. Both the environment reference and the volume source name `app-config`. When a Pod starts, the ConfigMap volume presents the key as a file. The Pod template and the Service selector now agree. The dry run leaves all three objects absent from the cluster.
+Check which objects the dry run reports. Both the environment reference and the volume source name `app-config`. When a Pod starts, the ConfigMap volume presents the key as a file. The Pod template and the Service selector now agree. Server dry run does not persist the objects.
 
 **Lesson advice.** If a mount error names a missing volume, compare `volumeMounts[].name` with the names under `volumes`.
 
@@ -564,7 +564,7 @@ Expect the dry run to report creation of the ConfigMap, Deployment and Service. 
 
 Run client dry run and diff on the repaired bundle. How can both commands succeed in doing their job while the diff exits with status 1?
 
-<details><summary>Hint 1. Compare with live state</summary>None of the application objects exists yet.</details>
+<details><summary>Hint 1. Compare with live state</summary>Check which application objects exist in the lab namespace.</details>
 <details><summary>Hint 2. Read the exit status</summary>Diff uses status 1 to indicate differences.</details>
 
 <details>
@@ -579,13 +579,15 @@ printf 'diff exit: %s\n' "$YAML_DIFF_STATUS"
 yaml_lab get configmap/app-config deployment/web-app service/web-app-svc --ignore-not-found -o name
 ```
 
-Expect additions such as `+kind: ConfigMap` and a diff status of 1. The last command prints no object names because the previews left the namespace without these objects. These previews leave runtime questions open, including whether the container starts and whether the Service has ready endpoints.
+Look for the ConfigMap addition in the diff and compare the exit status with the hint. Use the final `get` command to check whether any application objects exist. These previews leave runtime questions open, including whether the container starts and whether the Service has ready endpoints.
 
 </details>
 
 ### Cleanup
 
-**Lesson advice.** Run cleanup in the same terminal. If the daemon or node identity check fails, retain the printed cluster and workspace names for investigation.
+Run this block in the Bash terminal you used for Setup. Record the cluster and workspace names from Setup.
+
+**Lesson advice.** If cleanup reports an error, read it before trying another cleanup command.
 
 ```bash
 yaml_cleanup() {
@@ -622,7 +624,7 @@ yaml_cleanup() {
 yaml_cleanup
 ```
 
-Expect `Lab cluster and workspace absent`.
+Check that the lab cluster and its workspace are gone.
 
 ### Transfer check
 
