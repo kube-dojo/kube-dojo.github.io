@@ -162,28 +162,28 @@ Consider this illustrative checkout trace. A request to `payments.finance:80` sh
 
 A request through a Service crosses separate links. The client resolves a name to the Service address. The Service selector chooses Pods by label. Selected Pods appear as endpoints, and ordinary Service routing uses the ready ones. The Service maps its port to a backend port, where a process must listen for the expected protocol. Each check below tests one link. **Lesson advice.** Start at the client and stop at the first link whose evidence disagrees with the contract you intended.
 
+**Lesson advice.** For a normal Service with a cluster IP, follow this order. Each "No" branch names what to check next.
+
 ```mermaid
 flowchart TD
     Start[Request through the Service fails] --> Q1{Name resolves from the client Pod?}
     Q1 -->|No| F1[Check the queried name, namespace and cluster domain]
     Q1 -->|Yes| Q2{Answer matches the intended cluster IP?}
-    Q2 -->|No| F2[Another Service answered: qualify the name with its namespace]
+    Q2 -->|No| F2[Name reached another record, often a same-named Service in the caller's namespace: qualify the name]
     Q2 -->|Yes| Q3{EndpointSlices list endpoints?}
     Q3 -->|No| F3[Compare the Service selector with the Pod labels]
     Q3 -->|Yes| Q4{Endpoints ready?}
-    Q4 -->|No| F4[Read Pod Events for probe failures and container state]
+    Q4 -->|No| F4[Describe the Pod: readiness probe failures and container state]
     Q4 -->|Yes| Q5{Request to an endpoint address and slice port succeeds?}
-    Q5 -->|No| F5[Compare targetPort with the port the process listens on]
+    Q5 -->|No| F5[Compare targetPort with the process listener, and check NetworkPolicy]
     Q5 -->|Yes| F6[Check the Service port, protocol, NetworkPolicy and Service proxy]
 ```
 
-| Link | Check | Healthy evidence | When the evidence disagrees |
-| --- | --- | --- | --- |
-| Name to address | From a client Pod, look up the name the application uses. | The answer equals the Service's `CLUSTER-IP`. | A failed lookup points at the name, namespace, cluster domain or the Pod's DNS search list. A different address means a different Service answered. |
-| Service to Pods | Compare the selector in `kubectl describe service` with `kubectl get pods --show-labels`. | Every selector pair occurs on the intended Pods. | Slices without endpoints point at the selector or the Pod template labels. Changing DNS does not fix them. |
-| Pods to ready endpoints | Read `conditions.ready` in the EndpointSlices for the Service. | Each intended backend shows `ready: true`. | Endpoints with `ready: false` exist but are not ordinary Service backends. Read the Pod Events and container state. |
-| Service port to listener | From a client Pod, request one endpoint address on its slice port, bypassing the Service. | The Pod replies directly. | The Pod is not serving on that port, or a NetworkPolicy blocks the client. Compare the Service `targetPort` and the named container port with the port the process actually listens on. |
-| Service port and protocol | Request the Service address on the Service port with the backend's protocol. | The reply matches the direct Pod reply. | Check that the port is listed in `spec.ports`, that its `protocol` matches the backend, and any NetworkPolicy affecting the Pods. |
+1. **Name to address.** For a normal Service, a lookup from a client Pod returns the Service's `CLUSTER-IP`. A failed lookup can come from the queried name, its namespace, the cluster domain, the Pod's DNS search list or cluster DNS itself. A different address shows that the name did not reach the intended Service; a same-named Service in the caller's namespace is one cause. **Lesson advice.** Look up the exact name the application uses, from a client Pod in the caller's namespace.
+2. **Service to Pods.** A Service selects a Pod only when every selector key and value occurs in the Pod's labels. When it selects no Pods, its EndpointSlices list no endpoints, while DNS still resolves the Service. **Lesson advice.** Compare the selector in `kubectl describe service` with `kubectl get pods --show-labels`, then fix the selector or the Pod template labels, not DNS.
+3. **Pods to ready endpoints.** Each endpoint carries a `ready` condition, and ordinary Service routing uses ready endpoints. For a Pod, that condition follows the Pod's readiness, and the kubelet records failed probes as Pod events. **Lesson advice.** For endpoints with `ready: false`, read `kubectl describe pod` for probe failures and container state.
+4. **Service port to listener.** The slice port is the backend port that the Service's `targetPort` resolves to. A request from a client Pod to an endpoint address on that port bypasses the Service. It fails when no process listens on that port, or when a NetworkPolicy blocks the traffic. **Lesson advice.** Make that direct request, then compare `targetPort` and any named container port with the port the process actually binds.
+5. **Service port and protocol.** A Service exposes the ports listed in `spec.ports`, each with its own `protocol`. **Lesson advice.** When a Pod answers directly but the Service address does not, request the Service address on the Service port with the backend's protocol. Check `spec.ports`, the `protocol` and any NetworkPolicy before suspecting the Service proxy.
 
 A `containerPort` entry does not decide reachability. A process listening on the default `0.0.0.0` address inside a container is reachable from the network even when the port is not listed. **Lesson advice.** Compare the slice port with the port the application actually binds, not only with the Pod spec.
 
