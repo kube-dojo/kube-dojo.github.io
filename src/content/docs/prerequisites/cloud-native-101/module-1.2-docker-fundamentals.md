@@ -11,7 +11,7 @@ sidebar:
 >
 > **Prerequisites**: Module 1.1: What Are Containers?
 >
-> **Environment**: Bash, curl, Docker configured for Linux containers, and permission to use a local Docker Engine and the Compose plugin. Use a practice engine reserved for this lab.
+> **Environment**: Use Bash, curl, and a local Docker Engine set up for Linux containers with the Compose plugin. Confirm you have access to the practice engine before starting.
 
 ## What You'll Be Able to Do
 
@@ -29,7 +29,7 @@ Suppose a teammate can start a web app on their laptop, but your terminal shows 
 
 Use the [Docker Engine installation guide](https://docs.docker.com/engine/install/) or the [Docker Desktop guide](https://docs.docker.com/desktop/) to prepare a local practice engine for Linux containers. The terminal checks at the start of the exercise confirm which engine the client reaches.
 
-**Setup snapshot, as of 2026-12.** Verify these details upstream before relying on them.
+**Lab setup.** Check the engine version and base image against the settings below.
 
 | Item | Exercise setting |
 | --- | --- |
@@ -49,7 +49,7 @@ Module 1.1 introduced images, registries, and tags. Here you will use a pinned b
 | `COPY` | Copies files into the image. In this lesson the files come from the build context. |
 | `RUN` | Executes a command during the build. |
 | `USER` | Sets the user for later build commands and the default user when the container runs. |
-| `EXPOSE` | Documents the intended container port. Publish the port separately when the host needs access. |
+| `EXPOSE` | Documents the intended container port. **Lesson advice.** In this exercise, use `-p` to map a port on the host to that container port. |
 | `CMD` | Supplies the default command for this image when you start a container without overriding it. |
 
 In `docker build -t dojo-cn12:lab .`, the final dot chooses the current directory as the build context. The context supplies the files the builder can copy. Use a fresh project directory for the exercise.
@@ -67,7 +67,7 @@ The second Dockerfile can reuse the installation step. Its inputs up to that ste
 
 </details>
 
-Choose a base that supplies what the app needs. For a Python app, compare the finished image when you use a base with Python already installed and when you install Python yourself. Test the app and its dependencies on each candidate before you compare sizes. A tag can move to another image. A digest lets you pull the same image version again. Update the digest deliberately when you want a newer base.
+**Lesson advice.** Choose a base that supplies what the app needs. For a Python app, compare the finished image when you use a base with Python already installed and when you install Python yourself. Test the app and its dependencies on each candidate before you compare sizes. A tag can move to another image. A digest lets you pull the same image version again. Update the digest deliberately when you want a newer base.
 
 The lab app reads a greeting and listens on port 8000. Its Dockerfile uses a non-root `USER` to run the process with fewer privileges. If an app needs to write files, check that its user can write to the required directory.
 
@@ -81,7 +81,7 @@ A file added in one image layer can still take up space after a later layer dele
 | --- | --- |
 | Copying the whole project when the image needs one file | Copy that file by name. Use `.dockerignore` to exclude unrelated files from the build context. |
 | Assuming a tag always retrieves the same image | Record a digest for the version you tested. Update it when you choose a new base. |
-| Giving the app a root user to fix a directory error | Check the directory ownership and permissions. Give the app's user access to the directory it needs. |
+| Giving the app a root user to fix a directory error | **Lesson advice.** Check the directory ownership and permissions. Give the app's user access to the directory it needs. |
 
 ## Starting, observing, and replacing containers
 
@@ -104,7 +104,7 @@ Use `docker port` to see which host port was published for 8000/tcp. In this cas
 | --- | --- |
 | `docker ps -a` | Is the container running or exited? |
 | `docker logs` | What did the process write to standard output or standard error? |
-| `docker inspect` | What state and configuration does Docker report? Inspect only the field you need. |
+| `docker inspect` | What state and configuration does Docker report? |
 | `docker top` | What processes are running inside the container? |
 | `docker exec` | Can a command in the running container read the expected file? |
 | `docker port` | Which host address and port did Docker publish? |
@@ -155,14 +155,14 @@ Use `docker logs` to see the last process messages. Use `docker inspect` if you 
 <details>
 <summary>4. A process moves to a non-root user and can read its code, but fails when it saves a report. What would you check?</summary>
 
-Check whether the process user can write to the report directory. Adjust access to that directory so the app can keep running under the assigned user.
+**Lesson advice.** Check whether the process user can write to the report directory. Adjust access to that directory so the app can keep running under the assigned user.
 
 </details>
 
 <details>
 <summary>5. A teammate wants to switch the app to a smaller base image. What would you compare before changing the Dockerfile used for releases?</summary>
 
-Build both images with the same app and test its dependencies where the service will run. Compare the sizes of the finished images that pass. Keep the compatible base if the smaller candidate fails a required test.
+**Lesson advice.** Build both images with the same app and test its dependencies where the service will run. Compare the sizes of the finished images that pass. Keep the compatible base if the smaller candidate fails a required test.
 
 </details>
 
@@ -191,7 +191,7 @@ docker --context "$dojo_context" buildx version
 docker --context "$dojo_context" compose version
 ```
 
-In the context details, look at Endpoints → docker → Host. A Unix socket address starts with `unix://`. Confirm that the address belongs to your practice engine, then check the Server version. Use an unused loopback port 18082 and a practice engine without a project named `dojo-cn12`. If either is in use, ask the lab owner to provide a fresh environment. Use the example's throwaway greeting and keep credentials out of the exercise.
+**Lesson advice.** In the context details, check `Endpoints.docker.Host` and confirm it belongs to your practice engine. Check the Server version against the setup table. If loopback port 18082 or the project name `dojo-cn12` is in use, ask the lab owner for a fresh environment. Use the example's throwaway greeting and keep credentials out of the exercise.
 
 ### Level 1. Build the image, start the app, and verify a request
 
@@ -200,7 +200,7 @@ Build the app image, start it with a greeting, and make one request from the hos
 <details>
 <summary>Build and check the greeting app</summary>
 
-Create a fresh directory, check that the lesson's image tag is available, and pull the base. If the check fails, stop and ask the lab owner for an unused environment.
+Create a fresh directory, check that the lesson's image tag is unused, and pull the base. If the check fails, stop and ask the lab owner for an unused environment.
 
 ```bash
 dojo_dir=$(mktemp -d)
@@ -257,7 +257,7 @@ IGNORE
 docker --context "$dojo_context" build -t "$dojo_image" .
 ```
 
-Create the named container before starting it. If the name is already in use, stop and leave the existing container alone. Record the ID printed by `printf` so you can find your container again if the shell closes.
+**Lesson advice.** If `docker create` fails, stop and leave the existing containers alone. After a successful create, save the ID printed by `printf` before starting the container.
 
 ```bash
 dojo_web=$(docker --context "$dojo_context" create --name dojo-cn12-web \
@@ -270,7 +270,7 @@ docker --context "$dojo_context" top "$dojo_web"
 docker --context "$dojo_context" exec "$dojo_web" id -u
 ```
 
-Expect the mapping `127.0.0.1:18082`, the response `Hello, Docker!`, a `python app.py` process, and user ID `10001`. The app listens on container port 8000. The host request uses the published port 18082. Stop and remove this container by its recorded ID.
+Check the mapping for `127.0.0.1:18082`, the response for `Hello, Docker!`, the process list for `python app.py`, and the user check for `10001`. Which port does the host request use, and which port did you configure the app to listen on? Stop and remove this container by its recorded ID.
 
 ```bash
 docker --context "$dojo_context" stop "${dojo_web:?Missing container ID}"
@@ -281,7 +281,7 @@ docker --context "$dojo_context" rm "${dojo_web:?Missing container ID}"
 
 ### Rebuild after a source edit
 
-Edit the app without changing its helper. Before opening the worked example, predict which copy Docker can reuse. Build under a second tag so the rest of the exercise can still use the original image.
+**Lesson advice.** Edit the app without changing its helper. Before opening the worked example, predict which copy Docker can reuse. Give the rebuild its own tag and keep the original tag for the remaining steps.
 
 <details>
 <summary>Walk through the rebuild</summary>
@@ -300,7 +300,7 @@ docker --context "$dojo_context" run --rm "$dojo_edit" grep -F 'render(greeting 
 docker --context "$dojo_context" image rm "${dojo_edit:?Missing edited image tag}"
 ```
 
-In the log, find the step number for `COPY --chmod=0644 greeting.py .` and look for `CACHED` on that same step. The helper is unchanged, so Docker can reuse its copy step. The file check prints the edited line from the new image. The original image still contains the original app even though you edited the local file.
+In the log, find the step number for `COPY --chmod=0644 greeting.py .` and check for a cache hit on that step. The helper is unchanged, so Docker can reuse its copy step. Check that the file in the rebuilt image contains the edited line. Which tag did you give that rebuild?
 
 </details>
 
@@ -340,7 +340,7 @@ docker --context "$dojo_context" inspect --format '{{.State.Status}}' "$dojo_fai
 docker --context "$dojo_context" logs "$dojo_failed"
 ```
 
-Look for exit code `1` from `docker wait`, state `exited` from `docker inspect`, and the message `Set DOJO_GREETING` in the logs. That message comes from the app. Keep the same image and change the replacement's environment.
+Check the exit code for `1`, the state for `exited`, and the logs for `Set DOJO_GREETING`. Find the line in the app that accounts for the message. Keep the same image and change the replacement's environment.
 
 ```bash
 docker --context "$dojo_context" rm "${dojo_failed:?Missing container ID}"
@@ -355,7 +355,7 @@ docker --context "$dojo_context" inspect \
   grep '^DOJO_GREETING='
 ```
 
-Expect `Hello again!`, `python app.py`, `/app/app.py`, and `DOJO_GREETING=Hello again!`. The environment check prints only the lab variable. Stop and remove the replacement before Compose uses port 18082.
+Check the response for `Hello again!`, the process for `python app.py`, the file listing for `/app/app.py`, and the filtered environment for `DOJO_GREETING=Hello again!`. Why should you stop and remove the replacement before starting the Compose project on the same host port?
 
 ```bash
 docker --context "$dojo_context" stop "${dojo_fixed:?Missing container ID}"
@@ -380,7 +380,7 @@ docker --context "$dojo_context" run --rm \
   "$dojo_base" cat /data/marker
 ```
 
-Expect the second container to print `retained`. The first run's `--rm` removed its container on exit. The volume survives because the mount specified it by name. After reading the marker, remove the exercise volume using your recorded name.
+Check the second container's output for `retained`. Docker's `--rm` removes the container when it exits. The named volume survives container removal. After reading the marker, remove the exercise volume using your recorded name.
 
 ```bash
 docker --context "$dojo_context" volume rm "${dojo_volume:?Missing volume name}"
@@ -431,7 +431,7 @@ printf 'Host saw: %s\n' "$dojo_host_greeting"
 docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 run --rm -T probe
 ```
 
-Expect `Host saw: Hello from Compose!` and `Probe saw: Hello from Compose!`. From the host, use `127.0.0.1:18082`. From the client container, use `web:8000` on the Compose network. Use the same directory, context, and project name to take down the exercise project. Remove only the image tag you built. Keep the exercise directory if you want to inspect your files later.
+Check the two results for `Host saw: Hello from Compose!` and `Probe saw: Hello from Compose!`. From the host, use `127.0.0.1:18082`. From the client container, use `web:8000` on the Compose network. For cleanup, run the commands below from the exercise directory with the same context and project name. Keep the directory if you want to inspect your files later.
 
 ```bash
 docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 down
@@ -444,12 +444,12 @@ docker --context "$dojo_context" image rm "${dojo_image:?Missing exercise image 
 
 ### Success criteria
 
-- [ ] You explained the build context and the user check, and observed which step stayed cached after an app edit.
-- [ ] The same image returned different greetings after you changed the startup setting.
-- [ ] You diagnosed the failed container before inspecting the running replacement.
-- [ ] The volume marker survived removal of the first container.
-- [ ] Both Compose requests returned the greeting, and you could explain their different addresses.
-- [ ] You removed the containers, the exercise volume, the Compose project, and the image tags you created.
+- [ ] Explain the build context and the user check. Use the rebuild log to determine whether Docker reused the helper's copy step.
+- [ ] Compare the greetings from the two containers that use the same image. Which startup setting changed?
+- [ ] Explain the failed start using the exit code and logs, then inspect the running replacement.
+- [ ] Read the volume marker from the second container after Docker removes the first one.
+- [ ] Compare the two Compose responses and explain why the host and client container use different addresses.
+- [ ] Confirm removal of the containers, exercise volume, Compose project, and image tags you created.
 
 ## Sources
 
