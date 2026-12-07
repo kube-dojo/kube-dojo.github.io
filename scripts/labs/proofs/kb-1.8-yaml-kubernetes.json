@@ -1,0 +1,167 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md",
+  "page_sha256": "6e6d698cbb81470473f56fa705757bd271686652ceb2164584684220626a73b6",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 314,
+      "lang": "bash",
+      "sha256": "d350398b4bffcc8527260ea09df18cbef77de8890872da00f9d6644f307d4866",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "kind v0.33.0",
+        "Client Version: v1.37.",
+        "Server Version: v1.37.0",
+        "namespace/yaml-lab created"
+      ],
+      "verify": [
+        "[[ $YAML_READY == yes && -d $YAML_DIR && -s $YAML_CONFIG && ! -e $YAML_FILE ]]",
+        "[[ $(docker info --format '{{.ID}}') == \"$YAML_DOCKER_ID\" ]]",
+        "[[ $(docker inspect --type container --format '{{.Id}}' \"$YAML_CLUSTER-control-plane\") == \"$YAML_NODE\" ]]",
+        "[[ $(yaml_lab get namespace yaml-lab -o jsonpath='{.status.phase}') == Active ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Identify the API version",
+      "line": 392,
+      "lang": "bash",
+      "sha256": "d9fb9a46404321b0d3291816d77cbc9d9bee8f24dca72e9c9317b39e1a685d60",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "no matches for kind \"Deployment\"",
+            "version \"v1\""
+          ]
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1. Identify the API version",
+      "line": 421,
+      "lang": "bash",
+      "sha256": "b0ec18dc9c5312a301d1afc91896f5b2d739d64bce4867a25ee032a2301a86c9",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "cannot unmarshal string",
+            "replicas"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2. Compare parsing, type and shape errors",
+      "line": 438,
+      "lang": "bash",
+      "sha256": "c3ac752c40fb2aa26927980a701cb786a019cb3b3104515cd7ee8ba7a351cf2f",
+      "statements": 10,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 7,
+          "output": [
+            "cannot unmarshal object",
+            "containers"
+          ]
+        },
+        {
+          "statement": 10,
+          "output": [
+            "error converting YAML to JSON",
+            "yaml:"
+          ]
+        }
+      ],
+      "expect_output": [
+        "FIELD: replicas <integer>",
+        "FIELD: containers <[]Container>",
+        "deployment.apps/web-app created (server dry run)",
+        "deployment.apps/web-app created (dry run)"
+      ],
+      "verify": [
+        "grep -qx '  replicas: 2' \"$YAML_FILE\" && grep -qx '      - name: nginx' \"$YAML_FILE\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3. Add a Service",
+      "line": 467,
+      "lang": "bash",
+      "sha256": "84c6a6dc0ece8b4fecc63cf5bf43e8cd72bdeb1007b1cedd1ffb8f28240902f6",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/web-app created (server dry run)",
+        "service/web-app-svc created (server dry run)"
+      ],
+      "verify": [
+        "set -o pipefail; yaml_lab apply --dry-run=server -f \"$YAML_FILE\" -o json | jq -e '.items | length == 2 and (map(select(.kind == \"Deployment\"))[0].spec.template.metadata.labels.tier == \"qa\") and (map(select(.kind == \"Service\"))[0].spec.selector.tier == \"preview\")'"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 4. Add an input and match the selector",
+      "line": 499,
+      "lang": "bash",
+      "sha256": "fa24c5c7f8957e1eb1a9a6ac172e5db7661c97f1d31c4b98e0b37c046769c61a",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "configmap/app-config created (server dry run)",
+        "deployment.apps/web-app created (server dry run)",
+        "service/web-app-svc created (server dry run)"
+      ],
+      "verify": [
+        "set -o pipefail; yaml_lab apply --dry-run=server -f \"$YAML_FILE\" -o json | jq -e '.items | map(.kind) == [\"ConfigMap\", \"Deployment\", \"Service\"] and .[0].data[\"welcome-message\"] == \"Hello KubeDojo!\\nThe web service is ready to preview.\\n\" and (.[1].spec.template as $pod | $pod.spec.containers[0] as $container | $pod.spec.volumes[0] as $volume | $container.env[0].name == \"GREETING\" and $container.env[0].valueFrom.configMapKeyRef == {name: .[0].metadata.name, key: \"welcome-message\"} and $container.volumeMounts[0].name == $volume.name and $volume.configMap.name == .[0].metadata.name and $pod.metadata.labels == .[2].spec.selector)'"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 5. Compare the previews",
+      "line": 574,
+      "lang": "bash",
+      "sha256": "6335b2e055400896b274ee90a8de79548e56cd8c28277d4596302f5cc3adbb2b",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "configmap/app-config created (dry run)",
+        "deployment.apps/web-app created (dry run)",
+        "service/web-app-svc created (dry run)",
+        "+kind: ConfigMap",
+        "diff exit: 1"
+      ],
+      "verify": [
+        "objects=$(yaml_lab get configmap/app-config deployment/web-app service/web-app-svc --ignore-not-found -o name) && [[ -z $objects ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Cleanup",
+      "line": 591,
+      "lang": "bash",
+      "sha256": "f6ce529fd42894f35995e83cc88bc10462ec0aacf09aab71806be9ac163fcb57",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Lab cluster and workspace absent:"
+      ],
+      "verify": [
+        "[[ -z ${YAML_DIR+x} && -z ${YAML_CONFIG+x} && -z ${YAML_CLUSTER+x} ]]"
+      ]
+    }
+  ]
+}
