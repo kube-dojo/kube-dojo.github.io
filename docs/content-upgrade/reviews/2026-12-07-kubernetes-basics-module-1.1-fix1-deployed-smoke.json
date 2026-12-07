@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.1-first-cluster.md",
+  "page_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.1-first-cluster/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T12:12:47.594365+00:00",
+      "html_sha256": "31d40ea9791c7fc5cc73c23352250005601e00dbedc357451b6b39da215ea547",
+      "checks": {
+        "Module 1.1: Your First Cluster": true,
+        "80–110 minutes": true,
+        "two clusters side by side": true,
+        "Transfer to a new failure": true,
+        "Success Criteria": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "ad1bdf0bffd7ade9b4472c15acfb9c5df76fff68",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47815432133"
+      }
+    }
+  }
+}
