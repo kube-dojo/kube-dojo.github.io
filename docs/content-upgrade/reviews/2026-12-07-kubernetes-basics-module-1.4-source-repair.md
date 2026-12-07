@@ -44,6 +44,16 @@ The hosted run finished 31 of 47 statements. It found and read the replacement P
 
 Task 2 now has two blocks. The first proves the replacement and its owner before any further mutation. The second scales the child and independently checks the restored ReplicaSet count and ready replicas. This retains both LO2 and the direct-edit diagnosis in LO4. The revised 486-line page has SHA-256 `15ee5799f222ebf4d1a4ba3f65f82e4c1fc31177fcda6433f5f12e21004068d2`. The revised proof binds seven required blocks and all 47 statements. Its SHA-256 is `ad8e00dd23544b9cbc00598f6077a53dfff412237db0892283107ef4aff5cf32`.
 
-Main's builder regenerated the seed and packet with 85 claims, 24 labelled advice claims and 71 source snapshots. The seed SHA-256 is `3352e4c82a79871484ca747dc993cf18f52ab1c85b31d662d0c745084d173364`. The scratch packet SHA-256 is `b174a90d67d8f8d2965c50eed6d8ba2352576a0cc4514a6acdb7f74f9f514b37`. Both commands exited 0. The updated census has zero uncovered material statements and the packet has zero literal or unwaived link gaps. The source round has seven batches of 12 and a final batch of one. Batch 1 independently repeats the whole-page census.
+## Formal review repair
+
+The formal review on head `841efe5b0b382390a7987e50ed5a5a3277f5f732` found two seed defects. The page and proof had passed the hosted job on that head, including all 47 statements. Neon approved the lesson at 34/40 and the lab at 21/25 and approved all 24 advice claims by ID. [Hosted job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47798338574/job/146557658502)
+
+| Finding | Disposition |
+|---|---|
+| F1. The seed cited a superseded repair-record blob. | Reproduce the missing object by building the packet in a fresh object store containing just the candidate tree inputs. Finalize this record before binding the seed. Keep the final seed and packet digests in the PR and handoff so the captured repair-record blob survives squash merge. |
+| F2. The Task 2 claim crossed a fence boundary and omitted the rollout reference. | Give the replacement check, scale-down explanation and direct ReplicaSet edit their own spans. Bind the direct edit to the rollout-status reference and Deployment documentation. |
+| F3. The setup grep flags lacked a command reference. | Add the already captured grep manual to the setup candidates. |
+
+The repairs change the claim ledger and this record. The lesson, lab proof, and all 24 advice claims keep the same bytes. The current source plan has 87 claims in seven batches of 12 and a final batch of three. Batch 1 independently repeats the whole-page omission census.
 
 The handoff carries the line-by-line census, proposal and retained snapshots. The PR records the final head, check results and editorial guidance judgment. The first independent source round and later page acceptance still require their own evidence.
