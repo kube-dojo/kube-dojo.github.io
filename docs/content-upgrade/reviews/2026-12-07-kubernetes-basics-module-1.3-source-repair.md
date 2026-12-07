@@ -27,18 +27,23 @@ The optional prerequisite, phase, probe, browser scope and source-link nits are 
 
 ## Omission census
 
-Read each line of the final page. Bind material descriptions, examples, literals and links to the claim IDs in the source proposal. Record headings, disclosure markers, comments and prompts that carry no assertion. Record every other line without a supporting claim and either seed or retire the statement. The detailed table starts with these review groups.
+The author read all 704 lines of the final page, including inline text, frontmatter, tables, quiz summaries and source links. The census binds 401 lines to claim IDs. The other 303 are whitespace, markup, headings or disclosure labels without separate assertions. The line-level census has zero uncovered statements. Its TSV has SHA-256 `086638a849e1f862b2106063fff64b8a8b34f4afbf2ed079a72431e23e9e1b96` and is in the handoff archive.
 
 | Page material | Census coverage |
 | --- | --- |
-| Frontmatter, hosted badge, prerequisites and timing | Include the title, slug, order, hosted scenario identity, browser estimate and lab scope. |
-| Outcomes, introductory scenario, sandbox and lifecycle | Include learning-outcome mapping, namespace sharing, restart and replacement behavior, phase, conditions and probes. |
-| Manifest, resource and placement decisions | Include examples, API fields, prerequisites, default behavior, scheduler constraints, resource limits and QoS qualifications. |
-| Container patterns, security, storage and diagnosis | Include mechanism claims, distinct decision premises and each diagnostics table row. |
-| Quiz and transfer | Read each summary, scenario assumption and answer. Cover every factual basis for each recommended action. |
-| Lab setup, tasks and cleanup | Cover every code block and its teaching, hints, expected observations and ownership checks. |
-| Source list and next module | Match every link to a capture or committed target and check the advertised scope. |
+| Frontmatter, badge, prerequisites, timing and outcomes, lines 1–28 | KB13-001 through KB13-009 cover the title and route, scenario, duration, prerequisites and each stated outcome. |
+| Scenario, sandbox and lifecycle, lines 29–95 | KB13-010 through KB13-026 cover placement and replacement, sharing, both diagrams and readiness decisions. |
+| Manifests, requests, limits and placement, lines 96–162 | KB13-027 through KB13-048 cover the minimal example, field map, defaults, QoS and placement constraints. |
+| Patterns, storage, security and diagnosis, lines 163–249 | KB13-049 through KB13-076 cover the pattern examples, native sidecar fragment, command semantics, excerpts and decision tables. |
+| Quiz, lines 250–314 | KB13-077 through KB13-096 cover the ten question-and-answer pairs. The stems supply the scenario assumptions and the answers carry the factual premises of any advice. |
+| Lab setup, tasks and cleanup, lines 315–671 | KB13-097 through KB13-149 cover setup, inputs, code, hints, expected observations and the cleanup boundary. |
+| Transfer and success criteria, lines 672–692 | KB13-150 through KB13-154 cover the new Pod's storage, recorded state and practice checks. |
+| References and next module, lines 693–704 | KB13-155 through KB13-162 cover every source link and the Deployments route and scope. |
 
 ## Version and evidence choices
 
 Use the Kubernetes 1.37 and kind v0.33.0 pins shared by Modules 1.1 and 1.2. The current `kubernetes.io` site serves the 1.37 documentation. The versioned 1.37 subdomain did not present a matching TLS certificate. The references use the current 1.37 documentation plus the pinned 1.37 upstream API types and source for version-sensitive details. The lab pins the kind node and application images. The hosted scenario keeps its own 25-minute estimate and four-step command practice. The local lab adds shared-volume, loopback and memory-limit diagnosis.
+
+The seed uses one link waiver for the existing hosted scenario button. Its destination is outside the capture allowlist. The pinned project scenario definition and committed URL convention substantiate the route and metadata. The route returned HTTP 200. This is a route check. The runtime proof is for the local exercise.
+
+The final page SHA-256 is `f5bd1cf3c43074474cd4e6f6b54507e2dafcb46e541895447205704bc06fd0c0`. The bound proof SHA-256 is `1471b2fd5997c0df7e23f14a4a13d97faecefcf3a3840ac9087370ce0812407a`. It inventories eight required blocks and 26 statements. The PR records the exact-head editorial, guidance record, lab run and merge review. The preparation uses upstream documents and Git evidence as candidates. A later source round can consume eligible main-branch lab observations.

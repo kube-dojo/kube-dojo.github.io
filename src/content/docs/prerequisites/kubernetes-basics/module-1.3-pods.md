@@ -188,11 +188,11 @@ spec:
 
 The kubelet starts the native sidecar before continuing the init sequence and keeps it running alongside the app. The exercise's content writer uses the sidecar pattern as an ordinary app container.
 
-Ephemeral containers attach to an existing Pod for troubleshooting. For example, an operator with access to the debug subresource can use `kubectl debug` with the Pod name and `--image` to add a debugging image when the app image has no shell. The debugging container can check the Pod network and has no automatic restart.
+Ephemeral containers attach to an existing Pod for troubleshooting. For example, an operator with access to the Pod's ephemeral containers subresource can use `kubectl debug` with the Pod name and `--image` to add a debugging image when the app image has no shell. The debugging container can check the Pod network and has no automatic restart.
 
 Storage follows the lifetime of the data. A fresh container has a fresh writable layer. An `emptyDir` survives a container restart and goes away when Kubernetes removes the Pod from its node. A PersistentVolume has a lifecycle independent of an individual Pod. A `hostPath` volume exposes a path on the node itself.
 
-The security context controls how a container runs. `runAsNonRoot` rejects an attempt to start a container as UID 0. `allowPrivilegeEscalation: false` blocks gains in privilege through exec under the supported settings. `readOnlyRootFilesystem` makes the root filesystem read-only. Dropping Linux capabilities removes specific privileges. **Lesson advice.** Match these settings to the image and the application's write paths. If a non-root app with a read-only root needs writable files at `/tmp`, give it a dedicated writable volume there.
+The security context controls how a container runs. `runAsNonRoot` rejects an attempt to start a container as UID 0. For an unprivileged container like the writer, `allowPrivilegeEscalation: false` sets Linux's no-new-privileges flag for the process. `readOnlyRootFilesystem` makes the root filesystem read-only. Dropping Linux capabilities removes specific privileges. **Lesson advice.** Match these settings to the image and the application's write paths. If a non-root app with a read-only root needs writable files at `/tmp`, give it a dedicated writable volume there.
 
 ## Diagnosing Pod failures without guessing
 
