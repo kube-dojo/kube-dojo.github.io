@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md",
+  "page_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T00:27:35.820253+00:00",
+      "html_sha256": "3022084a1a1b2bea45cab37d0d59e89bc8bc60db86ac997580ecb053a82bd395",
+      "checks": {
+        "Module 1.5: From Monolith to Microservices": true,
+        "Work through one extraction": true,
+        "Choose where the caller waits": true,
+        "Compare a gateway, a sidecar, and a mesh": true,
+        "Transfer the wait decision to appointment booking": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "7a1a8dc07cd0fa17e8770915a0a4d25a880ae3a0",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47721383897"
+      }
+    }
+  }
+}

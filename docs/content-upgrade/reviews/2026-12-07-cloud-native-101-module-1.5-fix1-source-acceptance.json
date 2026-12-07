@@ -1,0 +1,2660 @@
+{
+  "schema": "kubedojo.source_acceptance.v1",
+  "schema_version": 1,
+  "disposition": "applicable",
+  "page_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+  "seed_digest": "sha256:6f06cfbf1b0a738bbcb34b3b7b5f9106e092743e202113bdcbf87e8afb65e79a",
+  "coverage": {
+    "material_claim_ids": [
+      "CN15-001",
+      "CN15-002",
+      "CN15-003",
+      "CN15-004",
+      "CN15-005",
+      "CN15-006",
+      "CN15-007",
+      "CN15-008",
+      "CN15-009",
+      "CN15-010",
+      "CN15-011",
+      "CN15-012",
+      "CN15-013",
+      "CN15-014",
+      "CN15-015",
+      "CN15-016",
+      "CN15-017",
+      "CN15-018",
+      "CN15-019",
+      "CN15-020",
+      "CN15-021",
+      "CN15-022",
+      "CN15-023",
+      "CN15-024",
+      "CN15-025",
+      "CN15-026",
+      "CN15-027",
+      "CN15-028",
+      "CN15-029",
+      "CN15-030",
+      "CN15-031",
+      "CN15-032",
+      "CN15-033",
+      "CN15-034",
+      "CN15-035",
+      "CN15-036",
+      "CN15-037",
+      "CN15-038",
+      "CN15-039",
+      "CN15-040",
+      "CN15-041",
+      "CN15-042",
+      "CN15-043",
+      "CN15-044",
+      "CN15-046",
+      "CN15-047",
+      "CN15-048",
+      "CN15-049",
+      "CN15-050",
+      "CN15-051",
+      "CN15-052",
+      "CN15-053",
+      "CN15-054",
+      "CN15-055",
+      "CN15-056",
+      "CN15-057",
+      "CN15-058",
+      "CN15-059",
+      "CN15-060",
+      "CN15-061",
+      "CN15-062",
+      "CN15-063",
+      "CN15-064",
+      "CN15-065",
+      "CN15-066",
+      "CN15-067",
+      "CN15-068",
+      "CN15-069",
+      "CN15-070",
+      "CN15-071",
+      "CN15-072",
+      "CN15-073",
+      "CN15-074",
+      "CN15-075",
+      "CN15-076",
+      "CN15-077",
+      "CN15-078",
+      "CN15-079",
+      "CN15-080",
+      "CN15-081",
+      "CN15-082",
+      "CN15-083",
+      "CN15-084",
+      "CN15-085",
+      "CN15-086",
+      "CN15-087",
+      "CN15-088",
+      "CN15-089",
+      "CN15-090",
+      "CN15-091",
+      "CN15-092",
+      "CN15-093",
+      "CN15-094",
+      "CN15-095"
+    ],
+    "reviewed_claim_ids": [
+      "CN15-001",
+      "CN15-002",
+      "CN15-003",
+      "CN15-004",
+      "CN15-005",
+      "CN15-006",
+      "CN15-007",
+      "CN15-008",
+      "CN15-009",
+      "CN15-010",
+      "CN15-011",
+      "CN15-012",
+      "CN15-013",
+      "CN15-014",
+      "CN15-015",
+      "CN15-016",
+      "CN15-017",
+      "CN15-018",
+      "CN15-019",
+      "CN15-020",
+      "CN15-021",
+      "CN15-022",
+      "CN15-023",
+      "CN15-024",
+      "CN15-025",
+      "CN15-026",
+      "CN15-027",
+      "CN15-028",
+      "CN15-029",
+      "CN15-030",
+      "CN15-031",
+      "CN15-032",
+      "CN15-033",
+      "CN15-034",
+      "CN15-035",
+      "CN15-036",
+      "CN15-037",
+      "CN15-038",
+      "CN15-039",
+      "CN15-040",
+      "CN15-041",
+      "CN15-042",
+      "CN15-043",
+      "CN15-044",
+      "CN15-046",
+      "CN15-047",
+      "CN15-048",
+      "CN15-049",
+      "CN15-050",
+      "CN15-051",
+      "CN15-052",
+      "CN15-053",
+      "CN15-054",
+      "CN15-055",
+      "CN15-056",
+      "CN15-057",
+      "CN15-058",
+      "CN15-059",
+      "CN15-060",
+      "CN15-061",
+      "CN15-062",
+      "CN15-063",
+      "CN15-064",
+      "CN15-065",
+      "CN15-066",
+      "CN15-067",
+      "CN15-068",
+      "CN15-069",
+      "CN15-070",
+      "CN15-071",
+      "CN15-072",
+      "CN15-073",
+      "CN15-074",
+      "CN15-075",
+      "CN15-076",
+      "CN15-077",
+      "CN15-078",
+      "CN15-079",
+      "CN15-080",
+      "CN15-081",
+      "CN15-082",
+      "CN15-083",
+      "CN15-084",
+      "CN15-085",
+      "CN15-086",
+      "CN15-087",
+      "CN15-088",
+      "CN15-089",
+      "CN15-090",
+      "CN15-091",
+      "CN15-092",
+      "CN15-093",
+      "CN15-094",
+      "CN15-095"
+    ],
+    "uncovered_claim_ids": []
+  },
+  "claims": [
+    {
+      "claim_id": "CN15-001",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592",
+        "snapshot_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "quote": "revision_pending: false\ntitle: \"Module 1.5: From Monolith to Microservices\"\nslug: prerequisites/cloud-native-101/module-1.5-monolith-to-microservices\nsidebar:\n  order: 6",
+        "locator": "Frontmatter, lines 2-6"
+      },
+      "rationale": "Internal page frontmatter metadata matches the committed module blob verbatim."
+    },
+    {
+      "claim_id": "CN15-002",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592",
+        "snapshot_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "quote": "> **Complexity**: `[MEDIUM]`",
+        "locator": "Line 8"
+      },
+      "rationale": "Internal module complexity callout matches line 8 of the committed module blob."
+    },
+    {
+      "claim_id": "CN15-003",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592",
+        "snapshot_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "quote": "> **Time to Complete**: 45–60 minutes (reading and design exercise)",
+        "locator": "Line 10"
+      },
+      "rationale": "Internal module time-to-complete callout matches line 10 of the committed module blob."
+    },
+    {
+      "claim_id": "CN15-004",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f0987e51d0d80cc8fc1dc04883e67c2460be67b6",
+        "snapshot_digest": "sha256:ec2b27759e5ceb42f9a62e400fee5e4bcb689876f6239cefac3b8f49c031fa19",
+        "quote": "title: \"Module 1.3: What Is Kubernetes?\"\nslug: prerequisites/cloud-native-101/module-1.3-what-is-kubernetes",
+        "locator": "Frontmatter, lines 3-4"
+      },
+      "rationale": "The prerequisite link ../module-1.3-what-is-kubernetes/ resolves to the committed Module 1.3 page titled \"Module 1.3: What Is Kubernetes?\", which also covers Pods and Deployments (lines 31-33)."
+    },
+    {
+      "claim_id": "CN15-005",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment",
+        "snapshot_digest": "sha256:e30dbdd4407f38b28b918562922ea32d5884d68e8d8302671a06dcb24a3cacb6",
+        "quote": "Microservices map to business domains, so you can scale each service independently. A monolithic application is deployed as a single unit on a hosting platform, so you need to scale it holistically.",
+        "locator": "Assess your hosting platform"
+      },
+      "rationale": "Within the hypothetical retailer scenario, the source supports both scaling options: a monolithic application must be scaled holistically as a single unit, whereas extracting a module into a separate microservice (also described under Understand the decomposition approach) allows scaling that service independently."
+    },
+    {
+      "claim_id": "CN15-006",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/cloud-native/leverage-containers-orchestrators",
+        "snapshot_digest": "sha256:6de70787302d3dfc67cdcf79f12e95374c86b3a68690e40a5dee1c2ebda16a5c",
+        "quote": "Traditionally, most applications have been deployed as a single unit. Such applications are referred to as a monolith. This general approach of deploying applications as single units even if they're composed of multiple modules or assemblies is known as monolithic architecture, as shown in Figure 3-1.",
+        "locator": "Challenges with monolithic deployments"
+      },
+      "rationale": "The source defines a monolith as an application deployed as a single unit even when composed of multiple modules, directly supporting both the general definition and the modular-monolith framing in the retailer scenario."
+    },
+    {
+      "claim_id": "CN15-007",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/interfaces",
+        "snapshot_digest": "sha256:f4bc849b83603efd57160449298f7532251d51879730b37b89459d345c54210c",
+        "quote": "An interface defines a contract: a group of related methods, properties, events, and indexers that a class or struct must implement.",
+        "locator": "Introduction"
+      },
+      "rationale": "The C# interfaces documentation confirms that an interface defines a contract of related methods (among other members) that an implementing class or struct must implement."
+    },
+    {
+      "claim_id": "CN15-008",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+        "snapshot_digest": "sha256:b070c834ea73e9776c26be555e113b8d05104f04b79cc563c02c89969ff8bf70",
+        "quote": "In addition to the \"scale everything\" problem, changes to a single component require complete retesting of the entire application, and a complete redeployment of all the instances.",
+        "locator": "Monolithic applications and containers"
+      },
+      "rationale": "The source supports both halves: logical encapsulation limits the impact of changes within a component/layer (What are layers?), while in a monolith deployed as a single unit, changing one component still requires redeploying the entire application."
+    },
+    {
+      "claim_id": "CN15-009",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+        "quote": "Microservices are a popular architectural style for building applications that are resilient, highly scalable, independently deployable, and able to evolve quickly. Building a successful microservices architecture requires a fundamental shift in mindset. It goes beyond decomposing an application into smaller services. You must also rethink how systems are designed, deployed, and operated.\n\nA microservices architecture consists of a collection of small, autonomous services. Each service is self-contained and should implement a single business capability within a bounded context.",
+        "locator": "Introduction"
+      },
+      "rationale": "The source explicitly states that microservices are independently deployable and that each self-contained service implements a business capability."
+    },
+    {
+      "claim_id": "CN15-010",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/maintain-microservice-apis",
+        "snapshot_digest": "sha256:e3ffecfc418aa5ad0527d62eda1f86c71655953bd00b2201396a47671fb6aa51",
+        "quote": "A microservice API is a contract between the service and its clients. You'll be able to evolve a microservice independently only if you do not break its API contract, which is why the contract is so important. If you change the contract, it will impact your client applications or your API Gateway.\n\nThe nature of the API definition depends on which protocol you're using. For instance, if you're using messaging, like AMQP, the API consists of the message types. If you're using HTTP and RESTful services, the API consists of the URLs and the request and response JSON formats.",
+        "locator": "Creating, evolving, and versioning microservice APIs and contracts"
+      },
+      "rationale": "The source directly states that a microservice API is a contract with clients, that HTTP/REST APIs consist of URLs and request/response formats, and that messaging APIs consist of message types."
+    },
+    {
+      "claim_id": "CN15-011",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+        "quote": "Because services can be deployed independently, teams can update existing services without rebuilding or redeploying the entire application.",
+        "locator": "What are microservices?"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "Service versioning. When a team deploys a new version of a service, they must avoid breaking any other services or external clients that depend on it.",
+          "locator": "Challenges — Service versioning"
+        }
+      ],
+      "rationale": "Together, the two sources establish that teams can deploy updates to a service independently without redeploying the entire application, provided new versions preserve compatibility so they do not break dependent services or clients."
+    },
+    {
+      "claim_id": "CN15-012",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+        "snapshot_digest": "sha256:b070c834ea73e9776c26be555e113b8d05104f04b79cc563c02c89969ff8bf70",
+        "quote": "In addition to the \"scale everything\" problem, changes to a single component require complete retesting of the entire application, and a complete redeployment of all the instances.",
+        "locator": "Monolithic applications and containers"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Because services can be deployed independently, teams can update existing services without rebuilding or redeploying the entire application.",
+          "locator": "What are microservices?"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "Service versioning. When a team deploys a new version of a service, they must avoid breaking any other services or external clients that depend on it.",
+          "locator": "Challenges — Service versioning"
+        }
+      ],
+      "rationale": "The .NET architecture guide confirms that changing one component in a modular monolith requires redeploying the entire application, while the Azure microservices and interservice-communication guides confirm that an independently deployable service can be updated on its own when changes remain compatible with dependent callers."
+    },
+    {
+      "claim_id": "CN15-013",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment",
+        "snapshot_digest": "sha256:e30dbdd4407f38b28b918562922ea32d5884d68e8d8302671a06dcb24a3cacb6",
+        "quote": "Microservices map to business domains, so you can scale each service independently. A monolithic application is deployed as a single unit on a hosting platform, so you need to scale it holistically.",
+        "locator": "Assess your hosting platform"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+          "snapshot_digest": "sha256:b070c834ea73e9776c26be555e113b8d05104f04b79cc563c02c89969ff8bf70",
+          "quote": "If such an application needs to scale horizontally, typically the entire application is duplicated across multiple servers or virtual machines.",
+          "locator": "What is a monolithic application?"
+        }
+      ],
+      "rationale": "The .NET architecture guide confirms horizontal scaling of a monolith duplicates the entire application, and the microservices assessment guide confirms microservices scale each service independently rather than holistically."
+    },
+    {
+      "claim_id": "CN15-014",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+        "quote": "Unlike traditional models that have a centralized data layer, microservices are responsible for persisting their own data or external state. They communicate through well-defined APIs, which keeps internal implementations hidden from other services.",
+        "locator": "What are microservices?"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Each service owns its data and schema. This ownership reduces cross-service dependencies and allows services to evolve independently.",
+          "locator": "Components > Data management"
+        }
+      ],
+      "rationale": "The Azure microservices guide contrasts traditional models using a centralized shared data layer with microservices where each service owns its data and schema while other services use its well-defined API."
+    },
+    {
+      "claim_id": "CN15-015",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+        "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891",
+        "quote": "Whether your application is a monolith with a single database or a\nsophisticated mesh of services, traces are essential to understanding the full\n“path” a request takes in your application.",
+        "locator": "Traces"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+          "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891",
+          "quote": "Internal spans represent operations which do not cross a process boundary.\nThings like instrumenting a function call or an Express middleware may use\ninternal spans.",
+          "locator": "Span Kind > Internal"
+        },
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/context-propagation/",
+          "snapshot_digest": "sha256:b2e3629f3f961c07c0b10d01742f5ed6e069a7230894cb547b860c1a4ba434c7",
+          "quote": "When Service A calls Service B, Service A includes a trace ID and a span ID as\npart of the context. Service B uses these values to create a new span that\nbelongs to the same trace, setting the span from Service A as its parent.",
+          "locator": "Context"
+        },
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/context-propagation/",
+          "snapshot_digest": "sha256:b2e3629f3f961c07c0b10d01742f5ed6e069a7230894cb547b860c1a4ba434c7",
+          "quote": "OpenTelemetry SDKs are able to automatically correlate logs with traces. This\nmeans they can inject context (Trace ID, Span ID) into a log record. This not\nonly enables you to see logs in the context of the trace and span they belong\nto, but it also enables you to see logs that belong together across service or\nexecution unit boundaries.",
+          "locator": "Logs"
+        }
+      ],
+      "rationale": "OpenTelemetry traces documentation confirms that a trace captures a request's path as spans (including internal spans for in-process calls in a monolith), and context propagation explains passing a shared trace ID between services and injecting it into logs to correlate log entries across services."
+    },
+    {
+      "claim_id": "CN15-016",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+        "quote": "Avoid coupling between services. Causes of coupling include shared database schemas and rigid communication protocols.",
+        "locator": "Best practices"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Functions that are likely to change together should be packaged and deployed together. If they reside in separate services, those services end up being tightly coupled, because a change in one service requires updating the other service.",
+          "locator": "Best practices"
+        }
+      ],
+      "rationale": "The microservices guide identifies shared database schemas as a cause of coupling and confirms that separate services remain tightly coupled when a change in one requires updating the other."
+    },
+    {
+      "claim_id": "CN15-017",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor",
+        "snapshot_digest": "sha256:17062f3b1fd48da7a4d0a7013afdb51540ac63f801a789bee2e88670977cdb85",
+        "quote": "It's likely that the tenant whose request arrives first takes precedence. Then the other tenant might experience a noisy neighbor problem. Alternatively, performance might degrade for both tenants.",
+        "locator": "Context and problem"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor",
+          "snapshot_digest": "sha256:17062f3b1fd48da7a4d0a7013afdb51540ac63f801a789bee2e88670977cdb85",
+          "quote": "From a client's perspective, the noisy neighbor problem typically manifests as failed requests to the service or as requests that take a long time to complete.",
+          "locator": "How to detect the problem"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor",
+          "snapshot_digest": "sha256:17062f3b1fd48da7a4d0a7013afdb51540ac63f801a789bee2e88670977cdb85",
+          "quote": "These resources include metrics such as server CPU and memory usage, disk input and output, database usage, and network traffic.",
+          "locator": "How to detect the problem > Spikes in resource usage"
+        }
+      ],
+      "rationale": "Within the hypothetical shared-database scenario, the Noisy Neighbor antipattern guide supports that independent workloads sharing resources such as CPU and database capacity can both slow down when demand saturates capacity."
+    },
+    {
+      "claim_id": "CN15-018",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+        "quote": "Scalability: Services can be scaled independently. This approach lets you scale out subsystems that require more resources without scaling out the entire application.",
+        "locator": "Benefits > Scalability"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Network congestion and latency: The use of many small, granular services can result in more interservice communication.",
+          "locator": "Challenges > Network congestion and latency"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "There are two design patterns that can help make service-to-service network calls more resilient:",
+          "locator": "Challenges > Resiliency"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Correlated logging across services can be challenging. Typically, logging must correlate multiple service calls for a single user operation.",
+          "locator": "Challenges > Management"
+        }
+      ],
+      "rationale": "The Azure microservices and interservice communication guides directly support all three points: independent services scale separately, add interservice network calls, and make correlating logs across services for a single request harder."
+    },
+    {
+      "claim_id": "CN15-019",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+        "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+        "quote": "The response includes a location reference that points to an endpoint that the client can poll to check the result of the long-running operation.",
+        "locator": "Solution"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Each service owns its data and schema. This ownership reduces cross-service dependencies and allows services to evolve independently.",
+          "locator": "Components > Data management"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "When the work completes, the status endpoint returns a resource that indicates completion or redirects to another resource URL.",
+          "locator": "Solution"
+        }
+      ],
+      "rationale": "In this worked extraction scenario, the architectural claims—per-service data ownership and submitting work to get a status endpoint URL to query for readiness—are directly supported by the microservices data-ownership guidance and Asynchronous Request-Reply pattern."
+    },
+    {
+      "claim_id": "CN15-020",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+        "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+        "quote": "The API responds synchronously as quickly as possible. It returns an HTTP 202 (Accepted) status code to acknowledge that it received the request for processing.",
+        "locator": "Solution"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "In step 2, the API places a message in a queue. In step 3, the API returns a status endpoint to the client. In step 4, a worker receives the message from the queue.",
+          "locator": "Example"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "The client sends an HTTP GET request to the status endpoint. This call returns HTTP 200 because the work is pending.",
+          "locator": "Solution"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+          "snapshot_digest": "sha256:c62ff7391c83e8f9da1663f978a83249a6ebad706da5c092cbda91b0ec87f081",
+          "quote": "The queue decouples the tasks from the service so that the service can handle the messages at its own pace even when concurrent tasks generate a high volume of requests.",
+          "locator": "Solution"
+        }
+      ],
+      "rationale": "Asynchronous Request-Reply and Queue-Based Load Leveling support enqueuing work for a worker while acknowledging acceptance, reporting pending status while processing runs, and decoupling intake from background work so users are not blocked."
+    },
+    {
+      "claim_id": "CN15-021",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html",
+        "snapshot_digest": "sha256:3020a528fe2c1a1b43d25e6fe0b2788aa1d0fac09c382455ad3611935339fce0",
+        "quote": "In the strangler fig pattern, you replace specific functionality with a new service or application, one component at a time. A proxy layer intercepts requests that go to the monolithic application and routes them to either the legacy system or the new system.",
+        "locator": "Implementation"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html",
+          "snapshot_digest": "sha256:3020a528fe2c1a1b43d25e6fe0b2788aa1d0fac09c382455ad3611935339fce0",
+          "quote": "The strangler fig pattern helps migrate a monolithic application to a microservices architecture incrementally, with reduced transformation risk and business disruption.",
+          "locator": "Intent"
+        }
+      ],
+      "rationale": "AWS Prescriptive Guidance on the Strangler Fig pattern supports using a routing/proxy layer during incremental migration to direct requests to either the legacy or new implementation; the pilot subset and metric comparison describe the hypothetical scenario rather than external claims."
+    },
+    {
+      "claim_id": "CN15-022",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+        "snapshot_digest": "sha256:c62ff7391c83e8f9da1663f978a83249a6ebad706da5c092cbda91b0ec87f081",
+        "quote": "The queue acts as a buffer and stores the message until the service retrieves it. The service retrieves messages from the queue and processes them.",
+        "locator": "Solution"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "In step 4, a worker receives the message from the queue. In step 5, the worker processes the message and writes the result to blob storage. In step 6, the client calls the status endpoint. In step 7, the status endpoint checks for the result in blob storage.",
+          "locator": "Example"
+        }
+      ],
+      "rationale": "Queue-Based Load Leveling stores accepted messages independently of intake so the worker can finish draining the queue, and Asynchronous Request-Reply supports the caller continuing to poll the previously returned status URLs for completion."
+    },
+    {
+      "claim_id": "CN15-023",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+        "quote": "Avoid coupling between services. Causes of coupling include shared database schemas and rigid communication protocols.",
+        "locator": "Best practices"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Unlike traditional models that have a centralized data layer, microservices are responsible for persisting their own data or external state. They communicate through well-defined APIs, which keeps internal implementations hidden from other services.",
+          "locator": "What are microservices?"
+        }
+      ],
+      "rationale": "The microservices guide states that shared database schemas couple services, whereas keeping storage private and exposing well-defined APIs hides internal storage implementations from callers."
+    },
+    {
+      "claim_id": "CN15-024",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+        "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+        "quote": "Synchronous communication. In this pattern, a service calls an API that another service exposes, using a protocol such as HTTP or gRPC. This option is a synchronous messaging pattern because the caller waits for a response from the receiver.",
+        "locator": "Synchronous versus asynchronous messaging"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "One reason to use synchronous APIs is that the Scheduler needs to get a response from each of the downstream services.",
+          "locator": "Drone Delivery: Choosing the messaging patterns"
+        }
+      ],
+      "rationale": "The interservice communication guide defines synchronous communication as waiting for a response from the receiver and cites needing a downstream response to proceed as a reason to use synchronous APIs."
+    },
+    {
+      "claim_id": "CN15-025",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+        "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+        "quote": "An upstream service can reply faster if it doesn't wait on downstream services. This is especially useful in a microservices architecture. If there's a chain of service dependencies (for example, service A calls B, which calls C), waiting on synchronous calls can add unacceptable amounts of latency.",
+        "locator": "Synchronous versus asynchronous messaging — Responsiveness, line 236"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "This option is a synchronous messaging pattern because the caller waits for a response from the receiver.",
+          "locator": "Synchronous versus asynchronous messaging — Synchronous communication, line 222"
+        }
+      ],
+      "rationale": "Azure interservice communication states that in synchronous calls the caller waits for a response and waiting on downstream synchronous calls adds latency, supporting the hypothetical checkout delay when waiting on a slow price service."
+    },
+    {
+      "claim_id": "CN15-026",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/transient-faults",
+        "snapshot_digest": "sha256:32f0e74356aec1ab7d82b4493cf9e41421ccf88ce6edeabab31a7577fa0e00f6",
+        "quote": "Set timeouts on every outbound call before you implement retry logic. Timeouts, retries, and back-off approaches work together. A retry strategy is only as effective as the timeouts that govern each individual attempt. Timeouts that are too long cause threads and connections to accumulate during outages. Timeouts that are too short cause premature failures on operations that would otherwise succeed.",
+        "locator": "Determine an appropriate retry count and interval, line 287"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/transient-faults",
+          "snapshot_digest": "sha256:32f0e74356aec1ab7d82b4493cf9e41421ccf88ce6edeabab31a7577fa0e00f6",
+          "quote": "The time a failed connection takes to produce a response. A timeout value in the client typically sets this time.",
+          "locator": "Determine an appropriate retry count and interval, line 277"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/transient-faults",
+          "snapshot_digest": "sha256:32f0e74356aec1ab7d82b4493cf9e41421ccf88ce6edeabab31a7577fa0e00f6",
+          "quote": "or just return a message to the user to indicate that the application isn't currently available.",
+          "locator": "Manage operations that continually fail, line 377"
+        }
+      ],
+      "rationale": "Azure transient fault handling explains that client timeouts bound how long an outbound call waits for a response before failing, and that when a required service is unavailable the application can return an unavailability message to the user rather than completing the operation."
+    },
+    {
+      "claim_id": "CN15-027",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+        "snapshot_digest": "sha256:c62ff7391c83e8f9da1663f978a83249a6ebad706da5c092cbda91b0ec87f081",
+        "quote": "Place a queue between the task and the service. The task and the service run asynchronously. The task posts a message that contains the data that the service requires to the queue. The queue acts as a buffer and stores the message until the service retrieves it. The service retrieves messages from the queue and processes them.",
+        "locator": "Solution, line 217"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "Asynchronous message passing. In this pattern, a service sends message without waiting for a response, and one or more services process the message asynchronously.",
+          "locator": "Synchronous versus asynchronous messaging, line 224"
+        }
+      ],
+      "rationale": "Both Azure sources confirm that asynchronous messaging lets a caller hand off work without waiting while a queue buffers accepted messages until a worker retrieves and processes them."
+    },
+    {
+      "claim_id": "CN15-028",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+        "snapshot_digest": "sha256:c62ff7391c83e8f9da1663f978a83249a6ebad706da5c092cbda91b0ec87f081",
+        "quote": "If your average producer rate exceeds the consumer rate, the queue continues to grow and latency increases.",
+        "locator": "Problems and considerations, line 245"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+          "snapshot_digest": "sha256:c62ff7391c83e8f9da1663f978a83249a6ebad706da5c092cbda91b0ec87f081",
+          "quote": "The application can continue to post messages to the queue even when the service isn't available or isn't currently processing messages.",
+          "locator": "Solution — benefits, line 225"
+        }
+      ],
+      "rationale": "Queue-Based Load Leveling directly states that producers can keep posting messages to the queue when consumers are delayed or unavailable, and that the queue grows when producer rate exceeds consumer rate."
+    },
+    {
+      "claim_id": "CN15-029",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+        "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+        "quote": "The client sends an HTTP GET request to the status endpoint. This call returns HTTP 200 because the work is pending.",
+        "locator": "Solution, line 265"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "The client sends a request and receives an HTTP 202 (Accepted) response.",
+          "locator": "Solution, line 263"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "If the request is pending, the function returns an HTTP 200 code that includes the current state.",
+          "locator": "AsyncOperationStatusChecker function, line 467"
+        }
+      ],
+      "rationale": "Asynchronous Request-Reply shows that after a job is accepted (HTTP 202), the status endpoint reports it as pending until the work completes and the result is ready."
+    },
+    {
+      "claim_id": "CN15-030",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+        "snapshot_digest": "sha256:9a21a16aeebd4e8bf5b4032eef982ef13e314c2aa491ae9ae5472bfabb54a984",
+        "quote": "At Amazon, our preferred approach is to incorporate a unique caller-provided client request identifier into our API contract. Requests from the same caller with the same client request identifier can be considered duplicate requests and can be dealt with accordingly.",
+        "locator": "Reducing client complexity with idempotent API design, line 189"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+          "snapshot_digest": "sha256:9a21a16aeebd4e8bf5b4032eef982ef13e314c2aa491ae9ae5472bfabb54a984",
+          "quote": "However, for some reason, perhaps due to a network timeout, the provisioning process receives no response.",
+          "locator": "Retrying and the potential for undesirable side effects, line 163"
+        },
+        {
+          "retrieval_uri": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+          "snapshot_digest": "sha256:9a21a16aeebd4e8bf5b4032eef982ef13e314c2aa491ae9ae5472bfabb54a984",
+          "quote": "This leaves the provisioning process with a dilemma. It’s not clear whether the singleton workload is running or not.",
+          "locator": "Retrying and the potential for undesirable side effects, line 165"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "An operation is idempotent if it can be called multiple times without producing additional side-effects after the first call. Essentially, the downstream service should ignore duplicate calls, which means the service must be able to detect duplicate calls.",
+          "locator": "Distributed transactions, line 318"
+        }
+      ],
+      "rationale": "The AWS Builders’ Library article explains that a network timeout leaves the caller unsure whether the request succeeded and recommends reusing a unique caller-provided request identifier to detect duplicates; Azure interservice communication defines idempotency as calling an operation multiple times without additional side effects."
+    },
+    {
+      "claim_id": "CN15-031",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+        "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904",
+        "quote": "A Pod (as in a pod of whales or pea pod) is a group of one or more\ncontainers, with shared storage and network resources, and a specification for how to run the containers. A Pod's contents are always co-located and\nco-scheduled, and run in a shared context.",
+        "locator": "Pods overview, lines 8-10"
+      },
+      "rationale": "Kubernetes Pods documentation defines a Pod as a group of one or more co-located, co-scheduled containers running together in a shared context."
+    },
+    {
+      "claim_id": "CN15-032",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+        "quote": "The Deployment updates Pods in a rolling update\nfashion (gradually scale down the old ReplicaSets and scale up the new one) when .spec.strategy.type==RollingUpdate.",
+        "locator": "Strategy — Rolling Update Deployment, lines 845-846"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": "The Deployment creates a ReplicaSet that creates three replicated Pods, indicated by the .spec.replicas field.",
+          "locator": "Creating a Deployment, line 57"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": "Note:A Deployment's rollout is triggered if and only if the Deployment's Pod template (that is, .spec.template)\nis changed, for example if the labels or container images of the template are updated.",
+          "locator": "Updating a Deployment, lines 137-138"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": "All of the replicas associated with the Deployment have been updated to the latest version you've specified, meaning any\nupdates you've requested have been completed.",
+          "locator": "Complete Deployment, lines 634-635"
+        }
+      ],
+      "rationale": "Kubernetes Deployments documentation establishes that replicas are replicated Pods of a workload (.spec.replicas), a rollout applies a new Pod template version, and a rolling update gradually replaces old Pods with new ones."
+    },
+    {
+      "claim_id": "CN15-033",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+        "quote": "A Deployment manages a set of Pods to run an application workload, usually one that doesn't maintain state.",
+        "locator": "Deployments overview, line 8"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": ".spec.replicas is an optional field that specifies the number of desired Pods. It defaults to 1.",
+          "locator": "Writing a Deployment Spec — Replicas, line 808"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": "Declare the new state of the Pods by updating the PodTemplateSpec of the Deployment. A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet, ensuring Pods are replaced at a controlled rate.",
+          "locator": "Use Case, line 17"
+        }
+      ],
+      "rationale": "Under the page’s preceding assumption that catalog and preview data live outside the containers, a Deployment can run either stateless workload, and giving the preview service its own Deployment lets you configure its replica count and rollouts independently."
+    },
+    {
+      "claim_id": "CN15-034",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+        "quote": "Declare the new state of the Pods by updating the PodTemplateSpec of the Deployment. A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet, ensuring Pods are replaced at a controlled rate.",
+        "locator": "Use Case, line 17"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": ".spec.replicas is an optional field that specifies the number of desired Pods. It defaults to 1.",
+          "locator": "Writing a Deployment Spec — Replicas, line 808"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": "A Deployment enters various states during its lifecycle. It can be progressing while\nrolling out a new ReplicaSet, it can be complete, or it can fail to progress.",
+          "locator": "Deployment status, lines 618-619"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": "You can monitor the progress for a Deployment by using kubectl rollout status.",
+          "locator": "Progressing Deployment, line 631"
+        }
+      ],
+      "rationale": "Kubernetes Deployments documentation confirms that a Deployment manages desired replica counts, gradually rolls out Pod updates at a controlled rate, and exposes replica counts and rollout progress for inspection."
+    },
+    {
+      "claim_id": "CN15-035",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+        "quote": "The Service API, part of Kubernetes, is an abstraction to help you expose groups of\nPods over a network. Each Service object defines a logical set of endpoints (usually\nthese endpoints are Pods) along with a policy about how to make those pods accessible.",
+        "locator": "Services in Kubernetes, lines 31-33"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+          "quote": "While the actual Pods that compose the backend set may change, the\nfrontend clients should not need to be aware of that, nor should they need to keep\ntrack of the set of backends themselves.\nThe Service abstraction enables this decoupling.",
+          "locator": "Services in Kubernetes, lines 36-39"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+          "quote": "Kubernetes assigns this Service an IP address (the cluster IP),\nthat is used by the virtual IP address mechanism.",
+          "locator": "Defining a Service, lines 93-94"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+          "snapshot_digest": "sha256:aea35416e8fde4b5a11d3181e8160064baa28d3b4e3673a82d7b1f80050894f9",
+          "quote": "Kubernetes creates DNS records for Services and Pods. You can contact\nServices with consistent DNS names instead of IP addresses.\nKubernetes publishes information about Pods and Services which is used\nto program DNS. kubelet configures Pods' DNS so that running containers\ncan look up Services by name rather than IP.",
+          "locator": "DNS for Services and Pods, lines 8-12"
+        }
+      ],
+      "rationale": "Kubernetes Service and DNS documentation confirm that a Service gives callers a stable address decoupling them from changing Pods, and cluster DNS assigns Services consistent names that containers can look up."
+    },
+    {
+      "claim_id": "CN15-036",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+        "quote": "Readiness probes determine when a container is ready to accept traffic.\nThis is useful when waiting for an application to perform time-consuming initial\ntasks, such as establishing network connections, loading files, and warming\ncaches.\nReadiness probes can also be useful later in the container’s lifecycle,\nfor example, when recovering from temporary faults or overloads.\nIf the readiness probe returns a failed state, the\nEndpointSlice\ncontroller removes the Pod's IP address from the EndpointSlices of all Services\nthat match the Pod.",
+        "locator": "Readiness probe, lines 52-61"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+          "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+          "quote": "To start sending traffic to a Pod only when a probe succeeds, specify a\nreadiness probe. The readiness probe might be the same as the liveness probe,\nbut the existence of the readiness probe in the spec means that the Pod will\nstart without receiving any traffic and only start receiving traffic after the\nprobe starts succeeding.",
+          "locator": "When should you use a readiness probe?, lines 95-99"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+          "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+          "quote": "For readiness probes, the kubelet marks the container as not ready, and the\nPod stops receiving traffic from matching Services.",
+          "locator": "Probe results, lines 138-139"
+        }
+      ],
+      "rationale": "Kubernetes Probes documentation confirms that a readiness probe checks whether a container is ready to accept traffic, keeps a starting Pod out of Service traffic until the probe succeeds, marks failing containers not ready, and removes the Pod from matching Service EndpointSlices."
+    },
+    {
+      "claim_id": "CN15-037",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+        "quote": "Liveness probes determine when to restart a container.\nFor example, liveness probes could catch a deadlock, where an application is\nrunning, but unable to make progress. Restarting a container in such a state\ncan help to make the application more available despite bugs.\nIf a container fails its liveness probe more times than the configured tolerance,\nthe kubelet restarts that container.",
+        "locator": "Types of probe > Liveness probe"
+      },
+      "rationale": "Kubernetes probes docs confirm liveness probes catch containers unable to make progress (e.g., deadlocks) and trigger a container restart after failures exceed configured tolerance. The third column is an example check prompt."
+    },
+    {
+      "claim_id": "CN15-038",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+        "snapshot_digest": "sha256:16bd2df4a051d05bce6124035c7f21e512abf077cf52009dff1ae8c34283ddc8",
+        "quote": "A ConfigMap is an API object used to store non-confidential data in key-value pairs.\nPods can consume ConfigMaps as\nenvironment variables, command-line arguments, or as configuration files in a\nvolume.\nA ConfigMap allows you to decouple environment-specific configuration from your container images, so that your applications are easily portable.",
+        "locator": "ConfigMaps overview"
+      },
+      "rationale": "Kubernetes ConfigMaps docs confirm a ConfigMap holds non-confidential configuration decoupled from container images so settings can vary by environment. The third column is an example prompt."
+    },
+    {
+      "claim_id": "CN15-039",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+        "snapshot_digest": "sha256:c658f92d7700e7044aa04ebed213a007a57e6daf8cc2db2c7c498fd8a3534159",
+        "quote": "In Kubernetes, a Secret is an object that stores sensitive information, such as passwords, OAuth tokens, and SSH keys.\nSecrets give you more control over how sensitive information is used and reduces\nthe risk of accidental exposure. Secret values are encoded as base64 strings and\nare stored unencrypted by default, but can be configured to be\nencrypted at rest.\nA Pod can reference the Secret in\na variety of ways, such as in a volume mount or as an environment variable.",
+        "locator": "Good practices for Kubernetes Secrets overview"
+      },
+      "rationale": "Kubernetes Secrets docs confirm a Secret stores sensitive credential data (passwords, tokens, SSH keys) for Pods to consume via volume mounts or environment variables. The third column is an example prompt."
+    },
+    {
+      "claim_id": "CN15-040",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+        "quote": "FailureThe container failed the diagnostic. For liveness and startup probes, the\nkubelet kills the container, and the container is subjected to its\nrestart policy.\nFor readiness probes, the kubelet marks the container as not ready, and the\nPod stops receiving traffic from matching Services.",
+        "locator": "Probe results"
+      },
+      "rationale": "Kubernetes probes docs confirm readiness failures remove the Pod from matching Service traffic (for waiting until ready to accept traffic), whereas liveness failures trigger container kill/restart per restartPolicy (for unrecoverable failures where restarting helps)."
+    },
+    {
+      "claim_id": "CN15-041",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway",
+        "snapshot_digest": "sha256:44452626e96fc35923026008c6975c3f6233788f1adb11482dbfc43e5fa4963e",
+        "quote": "Gateway routing. You can use an API gateway as a reverse proxy to route client requests to different application services. The API gateway uses layer-7 routing and provides a single endpoint for clients to use. Use API gateway routing when you want to decouple clients from application services.",
+        "locator": "How to use an API gateway > Gateway routing"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment",
+          "snapshot_digest": "sha256:e30dbdd4407f38b28b918562922ea32d5884d68e8d8302671a06dcb24a3cacb6",
+          "quote": "A correlation ID is a single identifier that the API gateway or the first service assigns when the request enters the system. Every service in the call chain receives this identifier in a request header and includes it in its logs and telemetry. Because the same correlation ID appears in every service's logs, you can reconstruct the end-to-end request trail, determine the root cause of a failure, and assess the impact.",
+          "locator": "Assess correlation IDs and idempotency keys"
+        }
+      ],
+      "rationale": "Azure API gateway docs confirm a gateway sits at the client entry point and routes requests to backend services behind a single decoupled endpoint. Azure microservices assessment docs confirm a gateway can assign a correlation ID that services log to trace requests and locate failures."
+    },
+    {
+      "claim_id": "CN15-042",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/",
+        "snapshot_digest": "sha256:7a8a296fc8779303c0f22c9e520afe9491ba4f4d73b59d053021f3714f451f27",
+        "quote": "Sidecar containers are the secondary containers that run along with the main\napplication container within the same Pod.\nThese containers are used to enhance or to extend the functionality of the primary app\ncontainer by providing additional services, or functionality such as logging, monitoring,\nsecurity, or data synchronization, without directly altering the primary application code.",
+        "locator": "Sidecar Containers overview"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/",
+          "snapshot_digest": "sha256:7a8a296fc8779303c0f22c9e520afe9491ba4f4d73b59d053021f3714f451f27",
+          "quote": "The scheduler places a Pod on a node based on how much of each resource the Pod\nrequests as a whole, so the requests that you set on sidecar containers can affect\nwhether and where the Pod can be scheduled.\nSidecar containers keep running alongside the app containers, so Kubernetes adds\ntheir requests to those of the app containers.",
+          "locator": "Resource requests and limits"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/sidecar",
+          "snapshot_digest": "sha256:4c6da095c080d1d0a2428f1d396521a26b7c296eb6cffb76e18f22485a6c6623",
+          "quote": "Telemetry enrichment: Deploy a sidecar to preprocess or enrich telemetry data, like metrics, logs, and traces, before it forwards the data to external monitoring systems. Components like the OpenTelemetry Collector can run as sidecars to normalize, enrich, or route telemetry separately from the application.",
+          "locator": "Example > Telemetry enrichment"
+        }
+      ],
+      "rationale": "Kubernetes sidecar docs confirm sidecars run beside the main app container in the same Pod for helpers like logging and that Kubernetes adds sidecar resource requests to app requests when scheduling Pods. Azure Sidecar pattern docs confirm log/telemetry collector sidecars and note per-instance memory and resource costs."
+    },
+    {
+      "claim_id": "CN15-043",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://istio.io/latest/docs/overview/what-is-istio/",
+        "snapshot_digest": "sha256:31eab6c1db2c9393166c47c5ef684fecd78afd9f2a5014e6b783e7ce515483ee",
+        "quote": "Istio uses a proxy to intercept all your network traffic, allowing a broad set of application-aware features based on configuration you set.",
+        "locator": "How it works"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://istio.io/latest/docs/concepts/security/",
+          "snapshot_digest": "sha256:4d9586938b061c370372bdd9d097b44ca06324dfb549e9b32ebe2889e4709586",
+          "quote": "At the\nbeginning of a workload-to-workload communication, the two parties must exchange\ncredentials with their identity information for mutual authentication purposes.",
+          "locator": "Istio identity"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "A service mesh is a software layer that handles service-to-service communication. Service meshes are designed to address many of the concerns listed in the previous section, and to move responsibility for these concerns away from the microservices themselves and into a shared layer.",
+          "locator": "Using a service mesh"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "On the other hand, a service mesh adds complexity to the setup and configuration of the cluster.",
+          "locator": "Using a service mesh"
+        },
+        {
+          "retrieval_uri": "https://istio.io/latest/docs/ops/common-problems/security-issues/",
+          "snapshot_digest": "sha256:142464b27b19929c4fdded142acfa588663e0a9545c8073d2293e39e29755edc",
+          "quote": "If you suspect that some of the keys and/or certificates used by Istio aren’t correct, you can inspect the contents from any pod:$ istioctl proxy-config secret curl-8f795f47d-4s4t7",
+          "locator": "Keys and certificates errors"
+        }
+      ],
+      "rationale": "Istio overview and Azure interservice-communication docs confirm a service mesh uses proxies across service-to-service traffic to apply shared policies while adding setup and configuration complexity. Istio security docs confirm mutual TLS encrypts connections and exchanges identity credentials for mutual authentication, and Istio troubleshooting docs confirm inspecting proxy certificates (istioctl proxy-config secret) for certificate or mTLS failures."
+    },
+    {
+      "claim_id": "CN15-044",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/",
+        "snapshot_digest": "sha256:7a8a296fc8779303c0f22c9e520afe9491ba4f4d73b59d053021f3714f451f27",
+        "quote": "Sidecar containers can interact directly with the main application containers, because\nlike init containers they always share the same network, and can optionally also share\nvolumes (filesystems).",
+        "locator": "Differences from init containers"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+          "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904",
+          "quote": "A Pod can specify a set of shared storage\nvolumes. All containers\nin the Pod can access the shared volumes, allowing those containers to\nshare data.",
+          "locator": "Storage in Pods"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+          "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904",
+          "quote": "Each Pod is meant to run a single instance of a given application. If you want to\nscale your application horizontally (to provide more overall resources by running\nmore instances), you should use multiple Pods, one for each instance. In\nKubernetes, this is typically referred to as replication.",
+          "locator": "Workload resources for managing pods"
+        }
+      ],
+      "rationale": "Kubernetes sidecar and Pod docs confirm a log-collector sidecar runs in the same Pod as the application with shared volume access (as in the Deployment logshipper example), and horizontal scaling replicates whole Pods so each preview replica includes a co-located collector."
+    },
+    {
+      "claim_id": "CN15-046",
+      "rationale": "The Azure microservices architecture style guide notes that microservices go beyond decomposing an application into smaller services and explicitly states that separate services are still tightly coupled if a change in one service requires updating the other service, supporting checking what else must ship when one capability changes rather than counting services.",
+      "source": {
+        "locator": "Best practices (line 289)",
+        "quote": "Functions that are likely to change together should be packaged and deployed together. If they reside in separate services, those services end up being tightly coupled, because a change in one service requires updating the other service.",
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN15-047",
+      "rationale": "The Azure microservices architecture style guide explicitly warns against shared database schemas as a cause of coupling, states that data storage should be private to the owning service, and directs that services communicate through well-designed APIs.",
+      "source": {
+        "locator": "Best practices (lines 275-279)",
+        "quote": "Data storage should be private to the service that owns the data. Use the best storage for each service and data type.\n\nServices communicate through well-designed APIs. Avoid leaking implementation details. APIs should model the domain, not the internal implementation of the service.\n\nAvoid coupling between services. Causes of coupling include shared database schemas and rigid communication protocols.",
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN15-048",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+        "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+        "quote": "The API responds synchronously as quickly as possible. It returns an HTTP 202 (Accepted) status code to acknowledge that it received the request for processing.",
+        "locator": "Solution"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "For every successful call to the status endpoint, the endpoint returns HTTP 200 (OK). While the work is in progress, the status endpoint returns a resource that indicates that state. The status response body should include enough information for the client to understand the current state of the operation.",
+          "locator": "Solution"
+        }
+      ],
+      "rationale": "Azure Asynchronous Request-Reply docs confirm that an HTTP 202 acknowledgement only indicates receipt for processing while work is offloaded asynchronously to a worker, so completion must be checked via worker processing and the status endpoint shown to the caller."
+    },
+    {
+      "claim_id": "CN15-049",
+      "rationale": "Kubernetes probes docs explicitly distinguish readiness probes for controlling traffic eligibility (including during initial startup tasks) from liveness probes, which trigger container restarts and must be reserved for unrecoverable failures like deadlocks.",
+      "source": {
+        "locator": "Liveness probe / Readiness probe (lines 44-55)",
+        "quote": "Liveness probes must be configured carefully to ensure that they truly indicate\nunrecoverable application failure, for example a deadlock.\nIncorrect implementation of liveness probes can lead to cascading failures.\nThis results in restarting of container under high load; failed client requests\nas your application became less scalable; and increased workload on remaining\npods due to some failed pods. Understand the difference between liveness and\nreadiness probes and when to apply them for your app.\nReadiness probe\nReadiness probes determine when a container is ready to accept traffic.\nThis is useful when waiting for an application to perform time-consuming initial\ntasks, such as establishing network connections, loading files, and warming\ncaches.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN15-050",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+        "quote": "Avoid coupling between services. Causes of coupling include shared database schemas and rigid communication protocols.",
+        "locator": "Best practices"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Functions that are likely to change together should be packaged and deployed together. If they reside in separate services, those services end up being tightly coupled, because a change in one service requires updating the other service.",
+          "locator": "Best practices"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "Service versioning. When a team deploys a new version of a service, they must avoid breaking any other services or external clients that depend on it.",
+          "locator": "Challenges > Service versioning"
+        }
+      ],
+      "rationale": "Azure microservices docs confirm shared database schemas cause tight coupling where changing one service requires updating another, while independently deployable services ship on their own without breaking dependent services' contracts, as also confirmed by interservice-communication versioning guidance."
+    },
+    {
+      "claim_id": "CN15-051",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+        "snapshot_digest": "sha256:c62ff7391c83e8f9da1663f978a83249a6ebad706da5c092cbda91b0ec87f081",
+        "quote": "If your average producer rate exceeds the consumer rate, the queue continues to grow and latency increases. Monitor queue depth and scale consumers within safe limits, or shed work at the producer.",
+        "locator": "Problems and considerations"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "The API responds synchronously as quickly as possible. It returns an HTTP 202 (Accepted) status code to acknowledge that it received the request for processing.",
+          "locator": "Solution"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "In step 1, a client calls an API. In step 2, the API places a message in a queue. In step 3, the API returns a status endpoint to the client. In step 4, a worker receives the message from the queue. In step 5, the worker processes the message and writes the result to blob storage.",
+          "locator": "Example"
+        }
+      ],
+      "rationale": "Azure Queue-Based Load Leveling docs confirm that when producer rate exceeds consumer rate, the queue grows and queue depth must be monitored. Azure Asynchronous Request-Reply docs confirm the initial response acknowledges acceptance while the worker processes the queued job later."
+    },
+    {
+      "claim_id": "CN15-052",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+        "quote": "Readiness probes determine when a container is ready to accept traffic.\nThis is useful when waiting for an application to perform time-consuming initial\ntasks, such as establishing network connections, loading files, and warming\ncaches.\nReadiness probes can also be useful later in the container’s lifecycle,\nfor example, when recovering from temporary faults or overloads.\nIf the readiness probe returns a failed state, the\nEndpointSlice\ncontroller removes the Pod's IP address from the EndpointSlices of all Services\nthat match the Pod.",
+        "locator": "Types of probe > Readiness probe"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+          "snapshot_digest": "sha256:16bd2df4a051d05bce6124035c7f21e512abf077cf52009dff1ae8c34283ddc8",
+          "quote": "A ConfigMap allows you to decouple environment-specific configuration from your container images, so that your applications are easily portable.",
+          "locator": "ConfigMaps overview"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": "Note:A Deployment's rollout is triggered if and only if the Deployment's Pod template (that is, .spec.template)\nis changed, for example if the labels or container images of the template are updated.",
+          "locator": "Updating a Deployment"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+          "quote": "In Kubernetes, a Service is a method for exposing a network application that is running as one or more\nPods in your cluster.",
+          "locator": "Service overview"
+        }
+      ],
+      "rationale": "Kubernetes ConfigMaps, Deployments, Probes, and Services docs confirm that a ConfigMap holds non-sensitive settings apart from the image, updating a container image in a Deployment Pod template triggers a Pod rollout, and a readiness probe keeps a Pod out of matching Service EndpointSlices until ready to respond."
+    },
+    {
+      "claim_id": "CN15-053",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway",
+        "snapshot_digest": "sha256:44452626e96fc35923026008c6975c3f6233788f1adb11482dbfc43e5fa4963e",
+        "quote": "Gateway routing. You can use an API gateway as a reverse proxy to route client requests to different application services. The API gateway uses layer-7 routing and provides a single endpoint for clients to use.",
+        "locator": "How to use an API gateway"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://istio.io/latest/docs/overview/what-is-istio/",
+          "snapshot_digest": "sha256:31eab6c1db2c9393166c47c5ef684fecd78afd9f2a5014e6b783e7ce515483ee",
+          "quote": "Secure service-to-service communication in a cluster with mutual TLS encryption, strong identity-based authentication and authorization",
+          "locator": "What is Istio?"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+          "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+          "quote": "On the other hand, a service mesh adds complexity to the setup and configuration of the cluster.",
+          "locator": "Using a service mesh"
+        },
+        {
+          "retrieval_uri": "https://istio.io/latest/docs/ops/common-problems/security-issues/",
+          "snapshot_digest": "sha256:142464b27b19929c4fdded142acfa588663e0a9545c8073d2293e39e29755edc",
+          "quote": "If you suspect problems with mutual TLS, first ensure that istiod is healthy, and\nsecond ensure that keys and certificates are being delivered to sidecars properly.",
+          "locator": "Mutual TLS errors"
+        },
+        {
+          "retrieval_uri": "https://istio.io/latest/docs/ops/common-problems/security-issues/",
+          "snapshot_digest": "sha256:142464b27b19929c4fdded142acfa588663e0a9545c8073d2293e39e29755edc",
+          "quote": "If you suspect that some of the keys and/or certificates used by Istio aren’t correct, you can inspect the contents from any pod:$ istioctl proxy-config secret curl-8f795f47d-4s4t7",
+          "locator": "Keys and certificates errors"
+        }
+      ],
+      "rationale": "Azure Gateway docs confirm API gateways provide a single entry endpoint and route client requests; Istio overview and Azure interservice docs confirm a service mesh applies service-to-service mTLS/connection policy while adding setup and configuration complexity; Istio security troubleshooting confirms inspecting proxy-loaded certificates via istioctl proxy-config secret helps diagnose mTLS problems."
+    },
+    {
+      "claim_id": "CN15-054",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+        "snapshot_digest": "sha256:b070c834ea73e9776c26be555e113b8d05104f04b79cc563c02c89969ff8bf70",
+        "quote": "To manage this model, you deploy a single container to represent the application. To scale, just add additional copies with a load balancer in front. The simplicity comes from managing a single deployment in a single container or VM.",
+        "locator": "Monolithic applications and containers"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Scalability: Services can be scaled independently. This approach lets you scale out subsystems that require more resources without scaling out the entire application.",
+          "locator": "Benefits"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Complexity: A microservices application has more moving parts than the equivalent monolithic application.",
+          "locator": "Challenges"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Functions that are likely to change together should be packaged and deployed together.",
+          "locator": "Best practices"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Each service owns its data and schema.",
+          "locator": "Data management"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "They communicate through well-defined APIs, which keeps internal implementations hidden from other services.",
+          "locator": "What are microservices?"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+          "snapshot_digest": "sha256:c62ff7391c83e8f9da1663f978a83249a6ebad706da5c092cbda91b0ec87f081",
+          "quote": "Use a queue that acts as a buffer between a task and the service that it invokes. This approach smooths intermittent heavy loads that might cause the service to fail or the task to time out.",
+          "locator": "Overview"
+        },
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+          "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891",
+          "quote": "Whether your application is a monolith with a single database or a\nsophisticated mesh of services, traces are essential to understanding the full\n“path” a request takes in your application.",
+          "locator": "Traces"
+        },
+        {
+          "retrieval_uri": "https://opentelemetry.io/docs/concepts/context-propagation/",
+          "snapshot_digest": "sha256:b2e3629f3f961c07c0b10d01742f5ed6e069a7230894cb547b860c1a4ba434c7",
+          "quote": "OpenTelemetry SDKs are able to automatically correlate logs with traces. This\nmeans they can inject context (Trace ID, Span ID) into a log record. This not\nonly enables you to see logs in the context of the trace and span they belong\nto, but it also enables you to see logs that belong together across service or\nexecution unit boundaries.",
+          "locator": "Logs"
+        }
+      ],
+      "rationale": "In the hypothetical support-portal scenario (which supplies the single-app starting state and pilot status endpoint), .NET monolith guidance supports scaling a single deployment by adding copies first; Azure microservices and queue-based load-leveling docs support extracting only the bottleneck service for independent scaling, accounting for added moving parts (such as a queue and the scenario status endpoint), keeping cohesive capabilities together, and enforcing per-service data ownership behind APIs; OpenTelemetry docs support single-application traces and trace-ID log correlation across services."
+    },
+    {
+      "claim_id": "CN15-055",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+        "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+        "quote": "Synchronous communication. In this pattern, a service calls an API that another service exposes, using a protocol such as HTTP or gRPC. This option is a synchronous messaging pattern because the caller waits for a response from the receiver.",
+        "locator": "Synchronous versus asynchronous messaging"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "It returns an HTTP 202 (Accepted) status code to acknowledge that it received the request for processing.",
+          "locator": "Solution"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "The response includes a location reference that points to an endpoint that the client can poll to check the result of the long-running operation.",
+          "locator": "Solution"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "The client sends an HTTP GET request to the status endpoint. This call returns HTTP 200 because the work is pending.",
+          "locator": "Solution"
+        }
+      ],
+      "rationale": "Azure interservice communication docs confirm synchronous calls wait for a response when the caller needs a result before proceeding, and Asynchronous Request-Reply docs confirm acknowledging long-running work with an accepted response plus a status endpoint that reports pending work while the caller continues."
+    },
+    {
+      "claim_id": "CN15-056",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+        "quote": "Notice how the number of desired replicas is 3 according to .spec.replicas field.\n\nTo see the Deployment rollout status, run kubectl rollout status deployment/nginx-deployment.",
+        "locator": "Creating a Deployment"
+      },
+      "rationale": "Kubernetes Deployments documentation confirms a Deployment manages desired replica counts (.spec.replicas) and exposes rollout status/progress to verify whether updates succeed."
+    },
+    {
+      "claim_id": "CN15-057",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+        "quote": "While the actual Pods that compose the backend set may change, the\nfrontend clients should not need to be aware of that, nor should they need to keep\ntrack of the set of backends themselves.\nThe Service abstraction enables this decoupling.",
+        "locator": "Services in Kubernetes"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+          "snapshot_digest": "sha256:aea35416e8fde4b5a11d3181e8160064baa28d3b4e3673a82d7b1f80050894f9",
+          "quote": "Kubernetes creates DNS records for Services and Pods. You can contact\nServices with consistent DNS names instead of IP addresses.",
+          "locator": "DNS for Services and Pods"
+        }
+      ],
+      "rationale": "Kubernetes Service and DNS documentation confirm that a Service decouples callers from changing backend Pods and that cluster DNS lets callers reach the Service by a consistent Service name."
+    },
+    {
+      "claim_id": "CN15-058",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+        "quote": "the existence of the readiness probe in the spec means that the Pod will\nstart without receiving any traffic and only start receiving traffic after the\nprobe starts succeeding.",
+        "locator": "When should you use a readiness probe?"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+          "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+          "quote": "If the readiness probe returns a failed state, the\nEndpointSlice\ncontroller removes the Pod's IP address from the EndpointSlices of all Services\nthat match the Pod.",
+          "locator": "Readiness probe"
+        }
+      ],
+      "rationale": "Kubernetes probes documentation confirms a readiness probe keeps a starting Pod out of Service traffic until the probe succeeds and removes unready Pods from matching Service EndpointSlices."
+    },
+    {
+      "claim_id": "CN15-059",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+        "quote": "Liveness probes determine when to restart a container.\nFor example, liveness probes could catch a deadlock, where an application is\nrunning, but unable to make progress. Restarting a container in such a state\ncan help to make the application more available despite bugs.\nIf a container fails its liveness probe more times than the configured tolerance,\nthe kubelet restarts that container.",
+        "locator": "Liveness probe"
+      },
+      "rationale": "Kubernetes probes documentation directly confirms liveness probes detect stalled/deadlocked containers unable to make progress and cause the kubelet to restart the container after exceeding the failure threshold."
+    },
+    {
+      "claim_id": "CN15-060",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+        "snapshot_digest": "sha256:16bd2df4a051d05bce6124035c7f21e512abf077cf52009dff1ae8c34283ddc8",
+        "quote": "A ConfigMap is an API object used to store non-confidential data in key-value pairs.\nPods can consume ConfigMaps as\nenvironment variables, command-line arguments, or as configuration files in a\nvolume.",
+        "locator": "ConfigMaps"
+      },
+      "rationale": "Kubernetes ConfigMaps documentation confirms ConfigMaps store non-confidential configuration (such as the scenario's report format setting) that Pods consume as environment variables, arguments, or files."
+    },
+    {
+      "claim_id": "CN15-061",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+        "snapshot_digest": "sha256:c658f92d7700e7044aa04ebed213a007a57e6daf8cc2db2c7c498fd8a3534159",
+        "quote": "In Kubernetes, a Secret is an object that stores sensitive information, such as passwords, OAuth tokens, and SSH keys.",
+        "locator": "Good practices for Kubernetes Secrets"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+          "snapshot_digest": "sha256:c658f92d7700e7044aa04ebed213a007a57e6daf8cc2db2c7c498fd8a3534159",
+          "quote": "A Pod can reference the Secret in\na variety of ways, such as in a volume mount or as an environment variable.",
+          "locator": "Good practices for Kubernetes Secrets"
+        }
+      ],
+      "rationale": "Kubernetes Secrets documentation confirms Secrets store sensitive credentials and Pods reference them (e.g., via volume mount or environment variable) so workloads can use those credentials."
+    },
+    {
+      "claim_id": "CN15-062",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+        "snapshot_digest": "sha256:c62ff7391c83e8f9da1663f978a83249a6ebad706da5c092cbda91b0ec87f081",
+        "quote": "The queue acts as a buffer and stores the message until the service retrieves it. The service retrieves messages from the queue and processes them.",
+        "locator": "Solution"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+          "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+          "quote": "The response includes a location reference that points to an endpoint that the client can poll to check the result of the long-running operation.\n\nThe API offloads processing to another component, like a message queue.\n\nFor every successful call to the status endpoint, the endpoint returns HTTP 200 (OK). While the work is in progress, the status endpoint returns a resource that indicates that state.",
+          "locator": "Solution"
+        },
+        {
+          "retrieval_uri": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html",
+          "snapshot_digest": "sha256:3020a528fe2c1a1b43d25e6fe0b2788aa1d0fac09c382455ad3611935339fce0",
+          "quote": "A proxy layer intercepts requests that go to the monolithic application and routes them to either the legacy system or the new system.",
+          "locator": "Implementation"
+        }
+      ],
+      "rationale": "Queue-Based Load Leveling confirms queued messages stay buffered until the worker retrieves and processes them; Asynchronous Request-Reply confirms clients poll the returned status location URL while work progresses to completion; Strangler Fig confirms routing new traffic back to the monolith is controlled at the proxy layer without invalidating already-accepted queued jobs."
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Reducing client complexity",
+          "quote": "Consider the case where a hypothetical CreateResource operation is called with the unique request identifier123. If the first request is received and processed but the response never makes it back to the caller then the caller will retry the request with identifier 123. However, the resource might now have been created as part of the initial request.",
+          "retrieval_uri": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+          "snapshot_digest": "sha256:9a21a16aeebd4e8bf5b4032eef982ef13e314c2aa491ae9ae5472bfabb54a984"
+        },
+        {
+          "locator": "How to use this assessment",
+          "quote": "During active decomposition. As you extract services from a monolith, revisit the relevant sections to validate that each service meets the criteria for independent deployability, data ownership, communication patterns, and observability.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment",
+          "snapshot_digest": "sha256:e30dbdd4407f38b28b918562922ea32d5884d68e8d8302671a06dcb24a3cacb6"
+        }
+      ],
+      "claim_id": "CN15-063",
+      "rationale": "Together, the three candidate sources support all technical parts of the transfer answer: waiting synchronously when the caller needs a downstream response and accounting for the latency it introduces (Azure interservice communication), recognizing that a missing response/timeout leaves operation status uncertain and reusing the same request identifier on retry (Amazon Builders' Library), and evaluating communication patterns and dependencies when decomposing services from a monolith (Azure microservices assessment).",
+      "source": {
+        "locator": "Drone Delivery: Choosing the messaging patterns",
+        "quote": "One reason to use synchronous APIs is that the Scheduler needs to get a response from each of the downstream services. A failure in any of the downstream services means the entire operation failed. However, a potential issue is the amount of latency that is introduced by calling the backend services.",
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+        "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN15-064",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+        "snapshot_digest": "sha256:b070c834ea73e9776c26be555e113b8d05104f04b79cc563c02c89969ff8bf70",
+        "quote": "This content is an excerpt from the eBook, Architect Modern Web Applications with ASP.NET Core and Azure, available on .NET Docs",
+        "locator": "Common web application architectures"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+          "snapshot_digest": "sha256:b070c834ea73e9776c26be555e113b8d05104f04b79cc563c02c89969ff8bf70",
+          "quote": "What is a monolithic application?\n\nA monolithic application is one that is entirely self-contained, in terms of its behavior.",
+          "locator": "What is a monolithic application?"
+        }
+      ],
+      "rationale": "The linked URL resolves to Microsoft's .NET architecture guide (Architect Modern Web Applications with ASP.NET Core and Azure) covering monolithic applications."
+    },
+    {
+      "claim_id": "CN15-065",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+        "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+        "quote": "Microservices architecture style",
+        "locator": "Title"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Microservices are a popular architectural style for building applications that are resilient, highly scalable, independently deployable, and able to evolve quickly.",
+          "locator": "Introduction"
+        }
+      ],
+      "rationale": "The linked URL resolves to the Azure Architecture Center guide on the microservices architecture style."
+    },
+    {
+      "claim_id": "CN15-066",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment",
+        "snapshot_digest": "sha256:e30dbdd4407f38b28b918562922ea32d5884d68e8d8302671a06dcb24a3cacb6",
+        "quote": "Before adopting microservices. Evaluate whether your organization, teams, and infrastructure are ready for the transition from a monolithic or modular architecture.",
+        "locator": "Microservices assessment and readiness > How to use this assessment (line 213)"
+      },
+      "rationale": "The exact linked URL under learn.microsoft.com/en-us/azure/architecture/ resolves to Microsoft's 'Microservices assessment and readiness' guide, which evaluates organizational, team, and infrastructure readiness before adopting microservices (site header chrome is outside html-main-v1)."
+    },
+    {
+      "claim_id": "CN15-067",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html",
+        "snapshot_digest": "sha256:3020a528fe2c1a1b43d25e6fe0b2788aa1d0fac09c382455ad3611935339fce0",
+        "quote": "The strangler fig pattern helps migrate a monolithic application to a microservices architecture incrementally, with reduced transformation risk and business disruption.",
+        "locator": "Strangler fig pattern - AWS Prescriptive Guidance > Intent (line 13)"
+      },
+      "rationale": "The exact linked AWS Prescriptive Guidance page ('Strangler fig pattern - AWS Prescriptive Guidance') explains migrating a monolith to microservices incrementally by gradually extracting features."
+    },
+    {
+      "claim_id": "CN15-068",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/interservice-communication",
+        "snapshot_digest": "sha256:b76263df4dd64720423e97f21fbea7f4ee22f59798859057a7555f76653ee25b",
+        "quote": "Communication between microservices must be efficient and robust. With lots of small services interacting to complete a single business activity, this can be a challenge. In this article, we examine the tradeoffs between asynchronous messaging versus synchronous APIs.",
+        "locator": "Design interservice communication for microservices (line 196)"
+      },
+      "rationale": "The exact linked URL under learn.microsoft.com/en-us/azure/architecture/ resolves to 'Design interservice communication for microservices', which covers service-to-service communication patterns and challenges."
+    },
+    {
+      "claim_id": "CN15-069",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway",
+        "snapshot_digest": "sha256:44452626e96fc35923026008c6975c3f6233788f1adb11482dbfc43e5fa4963e",
+        "quote": "An API gateway provides a centralized entry point for managing interactions between clients and application services. It acts as a reverse proxy and routes clients requests to the appropriate services.",
+        "locator": "Use API gateways in microservices > What is an API gateway? (line 206)"
+      },
+      "rationale": "The exact linked URL under learn.microsoft.com/en-us/azure/architecture/ resolves to 'Use API gateways in microservices', which defines API gateways and their routing and cross-cutting responsibilities."
+    },
+    {
+      "claim_id": "CN15-070",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/sidecar",
+        "snapshot_digest": "sha256:4c6da095c080d1d0a2428f1d396521a26b7c296eb6cffb76e18f22485a6c6623",
+        "quote": "Deploy application components into a process or container separate from the main application to provide isolation and encapsulation.",
+        "locator": "Sidecar pattern (line 205)"
+      },
+      "rationale": "The exact linked URL under learn.microsoft.com/en-us/azure/architecture/ resolves to 'Sidecar pattern', which describes attaching isolated helper components alongside a parent application."
+    },
+    {
+      "claim_id": "CN15-071",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://istio.io/latest/docs/overview/what-is-istio/",
+        "snapshot_digest": "sha256:31eab6c1db2c9393166c47c5ef684fecd78afd9f2a5014e6b783e7ce515483ee",
+        "quote": "Istio is an open source service mesh that layers transparently onto existing distributed applications. Istio’s powerful features provide a uniform and more efficient way to secure, connect, and monitor services.",
+        "locator": "Overview > What is Istio? (line 411)"
+      },
+      "rationale": "The exact linked Istio Overview page ('What is Istio?') introduces Istio as an open source service mesh and explains its control plane, data plane, and core capabilities."
+    },
+    {
+      "claim_id": "CN15-072",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+        "quote": "A Deployment manages a set of Pods to run an application workload, usually one that doesn't maintain state.\nA Deployment provides declarative updates for Pods and\nReplicaSets.",
+        "locator": "Kubernetes Documentation > Concepts > Workloads > Workload Management > Deployments (lines 8-10)"
+      },
+      "rationale": "The exact linked Kubernetes Documentation page ('Deployments') explains how Kubernetes Deployments manage Pods and ReplicaSets for declarative updates and rollouts."
+    },
+    {
+      "claim_id": "CN15-073",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+        "quote": "In Kubernetes, a Service is a method for exposing a network application that is running as one or more\nPods in your cluster.",
+        "locator": "Kubernetes Documentation > Concepts > Services, Load Balancing, and Networking > Service (lines 8-9)"
+      },
+      "rationale": "The exact linked Kubernetes Documentation page ('Service') explains how Kubernetes Services expose network applications running in Pods."
+    },
+    {
+      "claim_id": "CN15-074",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+        "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+        "quote": "Kubernetes lets you define probes to continuously monitor the health\nof containers in a Pod. A probe is a diagnostic performed periodically\nby the kubelet on a container.",
+        "locator": "Kubernetes Documentation > Concepts > Workloads > Pods > Liveness, Readiness, and Startup Probes (lines 8-10)"
+      },
+      "rationale": "The exact linked Kubernetes Documentation page ('Liveness, Readiness, and Startup Probes') explains Kubernetes probes and how the kubelet uses them for container health checks."
+    },
+    {
+      "claim_id": "CN15-075",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+        "snapshot_digest": "sha256:16bd2df4a051d05bce6124035c7f21e512abf077cf52009dff1ae8c34283ddc8",
+        "quote": "A ConfigMap is an API object used to store non-confidential data in key-value pairs.",
+        "locator": "Kubernetes Documentation > Concepts > Configuration > ConfigMaps (line 8)"
+      },
+      "rationale": "The exact linked Kubernetes Documentation page ('ConfigMaps') explains ConfigMaps as API objects for decoupling non-confidential configuration from container images."
+    },
+    {
+      "claim_id": "CN15-076",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+        "snapshot_digest": "sha256:c658f92d7700e7044aa04ebed213a007a57e6daf8cc2db2c7c498fd8a3534159",
+        "quote": "In Kubernetes, a Secret is an object that stores sensitive information, such as passwords, OAuth tokens, and SSH keys.",
+        "locator": "Kubernetes Documentation > Concepts > Security > Good practices for Kubernetes Secrets (line 9)"
+      },
+      "rationale": "The exact linked Kubernetes Documentation page ('Good practices for Kubernetes Secrets') defines Kubernetes Secrets as objects storing sensitive information consumed by Pods and details good Secret management practices."
+    },
+    {
+      "claim_id": "CN15-077",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+        "snapshot_digest": "sha256:aea35416e8fde4b5a11d3181e8160064baa28d3b4e3673a82d7b1f80050894f9",
+        "quote": "Kubernetes creates DNS records for Services and Pods. You can contact\nServices with consistent DNS names instead of IP addresses.",
+        "locator": "Kubernetes Documentation > Concepts > Services, Load Balancing, and Networking > DNS for Services and Pods (lines 8-9)"
+      },
+      "rationale": "The exact linked Kubernetes Documentation page ('DNS for Services and Pods') explains how Kubernetes creates DNS records for Services and Pods."
+    },
+    {
+      "claim_id": "CN15-078",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+        "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904",
+        "quote": "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes.",
+        "locator": "Kubernetes Documentation > Concepts > Workloads > Pods (intro)"
+      },
+      "rationale": "The cited Kubernetes documentation page is the official Concepts reference on Kubernetes Pods, matching the link label and URL."
+    },
+    {
+      "claim_id": "CN15-079",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+        "snapshot_digest": "sha256:c62ff7391c83e8f9da1663f978a83249a6ebad706da5c092cbda91b0ec87f081",
+        "quote": "Use a queue that acts as a buffer between a task and the service that it invokes. This approach smooths intermittent heavy loads that might cause the service to fail or the task to time out.",
+        "locator": "Queue-Based Load Leveling pattern (intro)"
+      },
+      "rationale": "The cited Azure Architecture Center Cloud Design Patterns page describes the Queue-Based Load Leveling pattern for using a queue to buffer heavy loads."
+    },
+    {
+      "claim_id": "CN15-080",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+        "snapshot_digest": "sha256:9a21a16aeebd4e8bf5b4032eef982ef13e314c2aa491ae9ae5472bfabb54a984",
+        "quote": "At Amazon, our preferred approach is to incorporate a unique caller-provided client request identifier into our API contract. Requests from the same caller with the same client request identifier can be considered duplicate requests and can be dealt with accordingly.",
+        "locator": "Amazon Builders' Library: Making retries safe with idempotent APIs > Reducing client complexity"
+      },
+      "rationale": "The cited Amazon Builders' Library article directly covers using a unique client request identifier to recognize duplicate retry requests."
+    },
+    {
+      "claim_id": "CN15-081",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://istio.io/latest/docs/concepts/security/",
+        "snapshot_digest": "sha256:4d9586938b061c370372bdd9d097b44ca06324dfb549e9b32ebe2889e4709586",
+        "quote": "To provide flexible service access control, they need mutual TLS and\nfine-grained access policies.\nTo determine who did what at what time, they need auditing tools.\nIstio Security provides a comprehensive security solution to solve these issues.",
+        "locator": "Istio Concepts > Security (overview)"
+      },
+      "rationale": "The cited Istio Security concepts page covers Istio security features including mutual TLS authentication."
+    },
+    {
+      "claim_id": "CN15-082",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/",
+        "snapshot_digest": "sha256:7a8a296fc8779303c0f22c9e520afe9491ba4f4d73b59d053021f3714f451f27",
+        "quote": "Sidecar containers are the secondary containers that run along with the main\napplication container within the same Pod.",
+        "locator": "Kubernetes Documentation > Concepts > Workloads > Pods > Sidecar Containers (intro)"
+      },
+      "rationale": "The cited Kubernetes documentation page is the official Concepts reference on Kubernetes sidecar containers."
+    },
+    {
+      "claim_id": "CN15-083",
+      "rationale": "The target repository page exists at slug prerequisites/kubernetes-basics/module-1.1-first-cluster with title Module 1.1: Your First Cluster and lists Cloud Native 101 completed as a prerequisite.",
+      "source": {
+        "locator": "frontmatter, lines 2-3",
+        "quote": "title: \"Module 1.1: Your First Cluster\"\nslug: prerequisites/kubernetes-basics/module-1.1-first-cluster",
+        "retrieval_uri": "git-object://dbf771c5541bdfb60876db314ad1d7ba6e525ba5",
+        "snapshot_digest": "sha256:99351c962d8e6e8f5f99a98ffe56f601b61bda95f75c0bf3920c6685a49ffbb2"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "How to detect the problem - Spikes in resource usage, line 268",
+          "quote": "Consider all the resources that might affect your service's performance or availability. These resources include metrics such as server CPU and memory usage, disk input and output, database usage, and network traffic.",
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor",
+          "snapshot_digest": "sha256:17062f3b1fd48da7a4d0a7013afdb51540ac63f801a789bee2e88670977cdb85"
+        }
+      ],
+      "claim_id": "CN15-084",
+      "rationale": "Data considerations states that services can share one physical database server while keeping separate schemas and tables; Noisy Neighbor states that consumers sharing a resource draw on shared underlying resources including server CPU and memory.",
+      "source": {
+        "locator": "Note, line 215",
+        "quote": "Services can safely share the same physical database server. Problems occur when services share the same schema, or they read and write to the same set of database tables.",
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/data-considerations",
+        "snapshot_digest": "sha256:f7638155cccbac50ca4f7e7332de8df2749d18ad22fc23c750933f79e96f0e0c"
+      },
+      "verdict": "SUPPORTED"
+    },
+    {
+      "claim_id": "CN15-085",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+        "snapshot_digest": "sha256:b070c834ea73e9776c26be555e113b8d05104f04b79cc563c02c89969ff8bf70",
+        "quote": "If such an application needs to scale horizontally, typically the entire application is duplicated across multiple servers or virtual machines.",
+        "locator": "Common web application architectures > Monolithic applications (intro)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures",
+          "snapshot_digest": "sha256:b070c834ea73e9776c26be555e113b8d05104f04b79cc563c02c89969ff8bf70",
+          "quote": "Scaling out means adding additional instances of such servers, whether these are physical servers, virtual machines, or containers. When your app is hosted across multiple instances, a load balancer is used to assign requests to individual app instances.",
+          "locator": "Common web application architectures > Monolithic applications (scaling out)"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Scalability: Services can be scaled independently. This approach lets you scale out subsystems that require more resources without scaling out the entire application.",
+          "locator": "Microservices architecture style > Benefits > Scalability"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+          "snapshot_digest": "sha256:d524a98f80731855f79a8b3049ee7bf5a77737d3e486e5fed577f0893e379dac",
+          "quote": "Operate in production: Because microservices architectures are distributed, you must have robust operations for deployment and monitoring.",
+          "locator": "Microservices architecture style > Next steps > Operate in production"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/microservices-assessment",
+          "snapshot_digest": "sha256:e30dbdd4407f38b28b918562922ea32d5884d68e8d8302671a06dcb24a3cacb6",
+          "quote": "Whether your teams are cross-functional and have enough capacity to build and operate related microservices independently",
+          "locator": "Microservices assessment and readiness > Assess team composition"
+        }
+      ],
+      "rationale": "The sources support scaling out a monolith by adding whole-application copies to distribute load (which duplicates every component, here checkout and catalog), versus scaling only the extracted service needing capacity while weighing the added operational work of running a separate service."
+    },
+    {
+      "claim_id": "CN15-086",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/context-propagation/",
+        "snapshot_digest": "sha256:b2e3629f3f961c07c0b10d01742f5ed6e069a7230894cb547b860c1a4ba434c7",
+        "quote": "With context propagation, signals (traces,\nmetrics, and logs) can be correlated\nwith each other, regardless of where they are generated.",
+        "locator": "OpenTelemetry Docs > Concepts > Context propagation (intro)"
+      },
+      "rationale": "The cited OpenTelemetry Concepts page explains both context propagation and correlating logs with traces via propagated trace and span IDs."
+    },
+    {
+      "claim_id": "CN15-087",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+        "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+        "quote": "While the work is in progress, the status endpoint returns a resource that indicates that state. The status response body should include enough information for the client to understand the current state of the operation.\n\nWhen the work completes, the status endpoint returns a resource that indicates completion or redirects to another resource URL.",
+        "locator": "Asynchronous Request-Reply pattern > Solution"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": "A Deployment manages a set of Pods to run an application workload, usually one that doesn't maintain state.",
+          "locator": "Kubernetes Documentation > Deployments (intro)"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+          "quote": "Kubernetes assigns this Service an IP address (the cluster IP),\nthat is used by the virtual IP address mechanism.",
+          "locator": "Kubernetes Documentation > Service > Defining a Service"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+          "snapshot_digest": "sha256:09ec405aba5238a00619cbd062e0cdee8a94eb06a0aa55bff329384bc99987f7",
+          "quote": "If the readiness probe returns a failed state, the\nEndpointSlice\ncontroller removes the Pod's IP address from the EndpointSlices of all Services\nthat match the Pod.",
+          "locator": "Kubernetes Documentation > Liveness, Readiness, and Startup Probes > Readiness probe"
+        }
+      ],
+      "rationale": "Together the four candidate sources support every clause: the application's status endpoint returns in-progress (pending) or completed job status, a Deployment runs the Pods, a Service gives callers an address for them, and readiness controls which Pods receive regular Service traffic."
+    },
+    {
+      "claim_id": "CN15-088",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/cloud-native/leverage-containers-orchestrators",
+        "snapshot_digest": "sha256:6de70787302d3dfc67cdcf79f12e95374c86b3a68690e40a5dee1c2ebda16a5c",
+        "quote": "This general approach of deploying applications as single units even if they're composed of multiple modules or assemblies is known as monolithic architecture, as shown in Figure 3-1.",
+        "locator": "Architecting Cloud Native .NET Applications for Azure > Leveraging containers and orchestrators > Challenges with monolithic deployments"
+      },
+      "rationale": "The cited Microsoft .NET architecture guide excerpt explains deploying applications composed of multiple modules or assemblies together as a single unit."
+    },
+    {
+      "claim_id": "CN15-089",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/interfaces",
+        "snapshot_digest": "sha256:f4bc849b83603efd57160449298f7532251d51879730b37b89459d345c54210c",
+        "quote": "An interface defines a contract: a group of related methods, properties, events, and indexers that a class or struct must implement.",
+        "locator": "C# Fundamentals > Interfaces - define behavior for multiple types (intro)"
+      },
+      "rationale": "The cited Microsoft Learn C# fundamentals documentation page explains C# interfaces."
+    },
+    {
+      "claim_id": "CN15-090",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/maintain-microservice-apis",
+        "snapshot_digest": "sha256:e3ffecfc418aa5ad0527d62eda1f86c71655953bd00b2201396a47671fb6aa51",
+        "quote": "A microservice API is a contract between the service and its clients. You'll be able to evolve a microservice independently only if you do not break its API contract, which is why the contract is so important.",
+        "locator": ".NET Microservices Architecture > Creating, evolving, and versioning microservice APIs and contracts (intro)"
+      },
+      "rationale": "The cited Microsoft .NET architecture guide excerpt directly explains microservice API contracts."
+    },
+    {
+      "claim_id": "CN15-091",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply",
+        "snapshot_digest": "sha256:4f0e7a25a8aff7c9a6c5aef8dc8f5ffc54b5a5aa4e62730ddc5bb11fd2193493",
+        "quote": "The response includes a location reference that points to an endpoint that the client can poll to check the result of the long-running operation.",
+        "locator": "Asynchronous Request-Reply pattern > Solution"
+      },
+      "rationale": "The cited Azure Architecture Center Cloud Design Patterns page describes the Asynchronous Request-Reply pattern and polling a status endpoint."
+    },
+    {
+      "claim_id": "CN15-092",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/best-practices/transient-faults",
+        "snapshot_digest": "sha256:32f0e74356aec1ab7d82b4493cf9e41421ccf88ce6edeabab31a7577fa0e00f6",
+        "quote": "Set timeouts on every outbound call before you implement retry logic. Timeouts, retries, and back-off approaches work together. A retry strategy is only as effective as the timeouts that govern each individual attempt.",
+        "locator": "General guidelines > Determine an appropriate retry count and interval"
+      },
+      "rationale": "The linked Azure Architecture Center article ('Best practices for transient fault handling') explicitly addresses setting client/outbound request timeouts and how timeout values limit waiting for a response."
+    },
+    {
+      "claim_id": "CN15-093",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://istio.io/latest/docs/ops/common-problems/security-issues/",
+        "snapshot_digest": "sha256:142464b27b19929c4fdded142acfa588663e0a9545c8073d2293e39e29755edc",
+        "quote": "If you suspect that some of the keys and/or certificates used by Istio aren’t correct, you can inspect the contents from any pod:$ istioctl proxy-config secret curl-8f795f47d-4s4t7",
+        "locator": "Security Problems > Keys and certificates errors"
+      },
+      "rationale": "The linked Istio operations documentation page ('Security Problems') directly covers inspecting proxy certificates via istioctl proxy-config secret and checking certificate delivery when troubleshooting mutual TLS errors."
+    },
+    {
+      "claim_id": "CN15-094",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://opentelemetry.io/docs/concepts/signals/traces/",
+        "snapshot_digest": "sha256:ff869944a7904cba4173af166c826ab89ec7e8f930ad5b635ba9079a6439a891",
+        "quote": "Traces give us the big picture of what happens when a request is made to an\napplication. Whether your application is a monolith with a single database or a\nsophisticated mesh of services, traces are essential to understanding the full\n“path” a request takes in your application.",
+        "locator": "Docs > Concepts > Signals > Traces"
+      },
+      "rationale": "The linked page is OpenTelemetry's official documentation on traces, explaining how traces and spans represent the path of a request through a monolith or distributed services."
+    },
+    {
+      "claim_id": "CN15-095",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor",
+        "snapshot_digest": "sha256:17062f3b1fd48da7a4d0a7013afdb51540ac63f801a789bee2e88670977cdb85",
+        "quote": "From a client's perspective, the noisy neighbor problem typically manifests as failed requests to the service or as requests that take a long time to complete. Specifically, if the same request succeeds at other times and appears to fail randomly, there might be a noisy neighbor problem. Client applications should record telemetry to track the success rate and performance of the requests to services. The applications should also record baseline performance metrics for comparison purposes.",
+        "locator": "How to detect the problem"
+      },
+      "rationale": "In the page's shared-database slowdown diagnosis, comparing checkout's database query wait time during an import against its usual wait time directly applies the noisy-neighbor detection guidance to track client request latency and compare it against recorded baseline performance metrics."
+    }
+  ],
+  "author": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-cloud-native-101-module-1.5-fix-round1-repair.md"
+  },
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "run": {
+    "identity": "turn-kd-31-rounds6th",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-31-r5f1-b1",
+        "run_nonce": "2a01808c31d746c896562457f117267e",
+        "timing": {
+          "started_at": "2026-12-07T00:35:56.796052+00:00",
+          "finished_at": "2026-12-07T00:42:27.022966+00:00",
+          "duration_s": 381.745
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN15-001",
+          "CN15-002",
+          "CN15-003",
+          "CN15-004",
+          "CN15-005",
+          "CN15-006",
+          "CN15-007",
+          "CN15-008",
+          "CN15-009",
+          "CN15-010",
+          "CN15-011",
+          "CN15-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-31-r5f1-b2",
+        "run_nonce": "f16ac9bac0374c0289c4ac4dd1e02d64",
+        "timing": {
+          "started_at": "2026-12-07T00:36:12.062449+00:00",
+          "finished_at": "2026-12-07T00:40:53.724277+00:00",
+          "duration_s": 273.553
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN15-013",
+          "CN15-014",
+          "CN15-015",
+          "CN15-016",
+          "CN15-017",
+          "CN15-018",
+          "CN15-019",
+          "CN15-020",
+          "CN15-021",
+          "CN15-022",
+          "CN15-023",
+          "CN15-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-31-r5f1-b3",
+        "run_nonce": "60c652391e0141448695d0165297f697",
+        "timing": {
+          "started_at": "2026-12-07T01:17:03.605432+00:00",
+          "finished_at": "2026-12-07T01:23:41.546969+00:00",
+          "duration_s": 389.413
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN15-025",
+          "CN15-026",
+          "CN15-027",
+          "CN15-028",
+          "CN15-029",
+          "CN15-030",
+          "CN15-031",
+          "CN15-032",
+          "CN15-033",
+          "CN15-034",
+          "CN15-035",
+          "CN15-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-31-r5f1-b4",
+        "run_nonce": "8911e9f0d2604d41bd7e4566d88129cc",
+        "timing": {
+          "started_at": "2026-12-07T01:25:13.913695+00:00",
+          "finished_at": "2026-12-07T01:33:23.702978+00:00",
+          "duration_s": 481.645
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN15-037",
+          "CN15-038",
+          "CN15-039",
+          "CN15-040",
+          "CN15-041",
+          "CN15-042",
+          "CN15-043",
+          "CN15-044",
+          "CN15-048",
+          "CN15-050",
+          "CN15-051",
+          "CN15-052"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-31-r5f1-b5",
+        "run_nonce": "27bf76d56f9a40819abc0c33a3335b1b",
+        "timing": {
+          "started_at": "2026-12-07T01:34:36.124908+00:00",
+          "finished_at": "2026-12-07T01:42:11.358164+00:00",
+          "duration_s": 446.247
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN15-053",
+          "CN15-054",
+          "CN15-055",
+          "CN15-056",
+          "CN15-057",
+          "CN15-058",
+          "CN15-059",
+          "CN15-060",
+          "CN15-061",
+          "CN15-062",
+          "CN15-064",
+          "CN15-065"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-31-r5f1-b6",
+        "run_nonce": "35c280c12d19432d87433d8be793eed9",
+        "timing": {
+          "started_at": "2026-12-07T01:48:48.281557+00:00",
+          "finished_at": "2026-12-07T01:54:26.749923+00:00",
+          "duration_s": 330.379
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN15-066",
+          "CN15-067",
+          "CN15-068",
+          "CN15-069",
+          "CN15-070",
+          "CN15-071",
+          "CN15-072",
+          "CN15-073",
+          "CN15-074",
+          "CN15-075",
+          "CN15-076",
+          "CN15-077"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "turn-kd-31-r5f1-b7",
+        "run_nonce": "fde6b80bdeb9424f8bb263550af02494",
+        "timing": {
+          "started_at": "2026-12-07T01:55:34.500023+00:00",
+          "finished_at": "2026-12-07T02:00:36.818074+00:00",
+          "duration_s": 294.229
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN15-078",
+          "CN15-079",
+          "CN15-080",
+          "CN15-081",
+          "CN15-082",
+          "CN15-085",
+          "CN15-086",
+          "CN15-087",
+          "CN15-088",
+          "CN15-089",
+          "CN15-090",
+          "CN15-091"
+        ]
+      },
+      {
+        "batch": 8,
+        "task": "turn-kd-31-r5f1-b8",
+        "run_nonce": "4acfee21a80b48058633bb479b031f20",
+        "timing": {
+          "started_at": "2026-12-07T02:01:47.956538+00:00",
+          "finished_at": "2026-12-07T02:05:00.746931+00:00",
+          "duration_s": 184.489
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "CN15-092",
+          "CN15-093",
+          "CN15-094",
+          "CN15-095"
+        ]
+      }
+    ]
+  },
+  "lineage": {
+    "parent_seed_digest": "sha256:1b12f63e66cd7ed4f66d2b94fb2da2495e39986fde786ec4407e82db4bbfa9ee",
+    "parent_page_digest": "sha256:81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
+    "prior_verdicts_digest": "sha256:fc6dae32d10c78451d624c229618309596aa3ffa2ea2f1517d7209dc2bc31be3",
+    "census_scope": "page",
+    "changed_ranges": [
+      {
+        "line_start": 23,
+        "line_end": 113
+      },
+      {
+        "line_start": 127,
+        "line_end": 156
+      },
+      {
+        "line_start": 193,
+        "line_end": 248
+      }
+    ],
+    "removed_claim_ids": [
+      "CN15-045"
+    ],
+    "requested": [],
+    "reverified": [
+      {
+        "claim_id": "CN15-001",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-002",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-003",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-004",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-005",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-006",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-007",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-008",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CN15-009",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CN15-010",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-011",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CN15-012",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-013",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-014",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-015",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-016",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CN15-017",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CN15-018",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-019",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-020",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-021",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-022",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-023",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-024",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CN15-025",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CN15-026",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-027",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CN15-028",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "CN15-029",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-030",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-031",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-032",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-033",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-034",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-035",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-036",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-037",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-038",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-039",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-040",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-041",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-042",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-043",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-044",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-048",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-050",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-051",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-052",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-053",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-054",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-055",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-056",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-057",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-058",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-059",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-060",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-061",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-062",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "CN15-064",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-065",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-066",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-067",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-068",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-069",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-070",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-071",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-072",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-073",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-074",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-075",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-076",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-077",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-078",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-079",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-080",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-081",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-082",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-085",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-086",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "CN15-087",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CN15-088",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CN15-089",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CN15-090",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CN15-091",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CN15-092",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CN15-093",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CN15-094",
+        "reason": "added"
+      },
+      {
+        "claim_id": "CN15-095",
+        "reason": "added"
+      }
+    ],
+    "carried": [
+      {
+        "claim_id": "CN15-046",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:fc6dae32d10c78451d624c229618309596aa3ffa2ea2f1517d7209dc2bc31be3",
+        "prior_run": "turn-kd-31-rounds5th",
+        "prior_claim_digest": "sha256:87cc3ace273a4011409bf3e0b10753b9b4f5f85362873f04f98b664bc6f5a872",
+        "claim_digest": "sha256:87cc3ace273a4011409bf3e0b10753b9b4f5f85362873f04f98b664bc6f5a872",
+        "prior_page_digest": "sha256:81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
+        "page_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds5th",
+          "task": "turn-kd-31-rounds5th-r5b4",
+          "run_nonce": "45cfec8fa63a4b5487d08d297256b921"
+        }
+      },
+      {
+        "claim_id": "CN15-047",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:fc6dae32d10c78451d624c229618309596aa3ffa2ea2f1517d7209dc2bc31be3",
+        "prior_run": "turn-kd-31-rounds5th",
+        "prior_claim_digest": "sha256:bf9969a0b6ccbe6f6fce6cbc83679fa51e33c7d1c54040096b6651d8e9e84071",
+        "claim_digest": "sha256:bf9969a0b6ccbe6f6fce6cbc83679fa51e33c7d1c54040096b6651d8e9e84071",
+        "prior_page_digest": "sha256:81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
+        "page_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds5th",
+          "task": "turn-kd-31-rounds5th-r5b4",
+          "run_nonce": "45cfec8fa63a4b5487d08d297256b921"
+        }
+      },
+      {
+        "claim_id": "CN15-049",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:fc6dae32d10c78451d624c229618309596aa3ffa2ea2f1517d7209dc2bc31be3",
+        "prior_run": "turn-kd-31-rounds5th",
+        "prior_claim_digest": "sha256:ae5ffe55beb0f5a2f0877c32203c1cd8863121ea26059e45bf6011d8664fb844",
+        "claim_digest": "sha256:ae5ffe55beb0f5a2f0877c32203c1cd8863121ea26059e45bf6011d8664fb844",
+        "prior_page_digest": "sha256:81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
+        "page_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds5th",
+          "task": "turn-kd-31-rounds5th-r5b5",
+          "run_nonce": "927b255602774f0c9209f32d8d217edb"
+        }
+      },
+      {
+        "claim_id": "CN15-063",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:fc6dae32d10c78451d624c229618309596aa3ffa2ea2f1517d7209dc2bc31be3",
+        "prior_run": "turn-kd-31-rounds5th",
+        "prior_claim_digest": "sha256:52b2c3b687daf0b6d46e4308cdf98c217b04fce2a0b53a3bd8c7f435f12b7a39",
+        "claim_digest": "sha256:52b2c3b687daf0b6d46e4308cdf98c217b04fce2a0b53a3bd8c7f435f12b7a39",
+        "prior_page_digest": "sha256:81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
+        "page_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds5th",
+          "task": "turn-kd-31-rounds5th-r5b6",
+          "run_nonce": "3927f40c5b064cac8517c21198fd85e1"
+        }
+      },
+      {
+        "claim_id": "CN15-083",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:fc6dae32d10c78451d624c229618309596aa3ffa2ea2f1517d7209dc2bc31be3",
+        "prior_run": "turn-kd-31-rounds5th",
+        "prior_claim_digest": "sha256:9a497c1473ee7eff39d50317dc36b013db20fa0f907cddc518aa06418f0867ca",
+        "claim_digest": "sha256:9a497c1473ee7eff39d50317dc36b013db20fa0f907cddc518aa06418f0867ca",
+        "prior_page_digest": "sha256:81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
+        "page_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds5th",
+          "task": "turn-kd-31-rounds5th-r5b7",
+          "run_nonce": "ee09f9ed44804d809a9f8d06a7fe2afa"
+        }
+      },
+      {
+        "claim_id": "CN15-084",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:fc6dae32d10c78451d624c229618309596aa3ffa2ea2f1517d7209dc2bc31be3",
+        "prior_run": "turn-kd-31-rounds5th",
+        "prior_claim_digest": "sha256:6c49185a86cb61b3f1f8bc979fed782fabc929b641d061a7abc1b8481c7799f4",
+        "claim_digest": "sha256:6c49185a86cb61b3f1f8bc979fed782fabc929b641d061a7abc1b8481c7799f4",
+        "prior_page_digest": "sha256:81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
+        "page_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "judged_by": {
+          "identity": "gemini-4-neon-high",
+          "family": "google",
+          "run": "turn-kd-31-rounds5th",
+          "task": "turn-kd-31-rounds5th-r5b7",
+          "run_nonce": "ee09f9ed44804d809a9f8d06a7fe2afa"
+        }
+      }
+    ],
+    "adjudications": []
+  }
+}
