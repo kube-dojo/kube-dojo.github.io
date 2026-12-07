@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.5-services.md",
+  "page_digest": "sha256:50c436ab3fb1cd95bcf48d25deed25869b50bb067f17d8f4f6394c8f67f642f5",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.5-services/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T16:09:43.943200+00:00",
+      "html_sha256": "e65917c47b996d18ce98fda7e6f2978fdb61fe6b94300852df485592714e79e6",
+      "checks": {
+        "Module 1.5: Services - Stable Networking": true,
+        "Look up the Service and retrieve the page": true,
+        "Introduce the mismatch and read its effects": true,
+        "Restore the match and retest HTTP": true,
+        "href=\"/prerequisites/kubernetes-basics/module-1.6-configmaps-secrets/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "36badf268886280e6e26a606c9ce3ab42f303864",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47859001065"
+      }
+    }
+  }
+}
