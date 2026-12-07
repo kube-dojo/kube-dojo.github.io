@@ -47,6 +47,8 @@ The Ukrainian author checked the inflected forms with VESUM, queried Russian-sha
 
 The browser census exposed a calendar year label that extended past the figure edge. On Chapter 62, the 2021 tick sits at 0.041% of the axis. Its centered label began half a pixel outside the figure at 1366 px, in both themes. The wide chart now gives the labels more room at both ends. The tick positions remain proportional to the dates. The existing browser test checks every component, including the English Chapter 10 pilot.
 
+The browser check also encountered finished transitions whose completion promises stayed unresolved. Its animation wait now considers pending and active finite animations, with the original 20-second deadline active until settlement. The rendering and accessibility assertions still run on every timeline. [Web Animations playback states](https://developer.mozilla.org/en-US/docs/Web/API/Animation/playState)
+
 ## Reseed at next preparation
 
 - Generative AI 1.2, Tokenization and text processing

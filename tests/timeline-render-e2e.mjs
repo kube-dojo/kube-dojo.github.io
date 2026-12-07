@@ -225,14 +225,21 @@ const SETTLE = `new Promise((resolve, reject) => {
   const finish = () => {
     if (!settled()) return false;
     observer.disconnect();
-    clearTimeout(timer);
-    const animations = document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity);
-    // A cancelled transition rejects its finished promise; it has still stopped.
-    Promise.allSettled(animations.map((a) => a.finished)).then(() => resolve(true));
+    const animations = document.getAnimations().filter((a) =>
+      (a.pending || (a.playState !== 'finished' && a.playState !== 'idle'))
+      && a.effect?.getTiming().iterations !== Infinity);
+    // Cancelled transitions reject their finished promises.
+    Promise.allSettled(animations.map((a) => a.finished)).then(() => {
+      clearTimeout(timer);
+      resolve(true);
+    });
     return true;
   };
   const observer = new MutationObserver(finish);
-  const timer = setTimeout(() => { observer.disconnect(); reject(new Error('diagrams did not finish rendering')); }, 20000);
+  const timer = setTimeout(() => {
+    observer.disconnect();
+    reject(new Error(settled() ? 'animations did not finish' : 'diagrams did not finish rendering'));
+  }, 20000);
   observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-mermaid-state'] });
   finish();
 })`;
