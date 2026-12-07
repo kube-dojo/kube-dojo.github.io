@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
+  "page_digest": "sha256:1be4b3eefcb5e64a3d41789f657b45420a62d056daf12ad0fcbe8f55e34285d1",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/module-1.2-docker-fundamentals/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T08:29:33.378421+00:00",
+      "html_sha256": "ef4a7a01c8b0ce3d98e7a194ec779fc6a86cd4b0e5dea68b763932e6ab0dd524",
+      "checks": {
+        "Docker Fundamentals": true,
+        "Lesson advice.</strong> Keep that ID for inspection and cleanup.": true,
+        "An exited container can still appear in": true,
+        "The host can reach a service through its published port.": true,
+        "module-1.3-what-is-kubernetes/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "32d2f9e22be42497bfeaffe87248d8f6db8c2b49",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47778587273"
+      }
+    }
+  }
+}
