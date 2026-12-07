@@ -67,7 +67,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-6-r2-stage-only-the-fix-q1',
         prompt:
-          'You fixed a bug in parser.py and also added debug lines to main.py. You ran git add parser.py and then git commit. Where are the debug lines now?',
+          'You fixed a bug in parser.py and also added debug lines to main.py. Nothing was staged yet. You ran git add parser.py and then git commit. Where are the debug lines now?',
         options: [
           {
             id: 'a',

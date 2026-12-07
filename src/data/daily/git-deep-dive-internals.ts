@@ -251,21 +251,21 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gitdd-1-r2-content-names-objects-q1',
         prompt:
-          'Two commits have the same parent and byte-for-byte identical files, but different commit messages. Do they have the same commit ID?',
+          'Two commits have the same parent and point at the same tree, but they have different commit messages. Do they have the same commit ID?',
         options: [
           {
             id: 'a',
-            label: 'Yes: identical files give identical blob and tree IDs.',
+            label: 'Yes: they share the same parent and the same tree.',
             correct: false,
             explanation:
-              'Identical files do give the same blob and tree IDs, but a commit’s ID also covers its parent IDs, author and committer data and message, so different messages give different commit IDs.',
+              'The shared tree and parent are only part of a commit’s content. A commit’s ID also covers its author and committer data and its message, so different messages give different commit IDs.',
           },
           {
             id: 'b',
             label: 'No: the message is part of each commit’s content.',
             correct: true,
             explanation:
-              'A commit object includes its message, and its ID is derived from its content, so two commits with identical files but different messages get different IDs.',
+              'A commit object includes its message, and its ID is derived from its content, so two commits with the same tree but different messages get different IDs.',
           },
           {
             id: 'c',

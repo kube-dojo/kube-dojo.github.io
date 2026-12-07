@@ -253,28 +253,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-10-r2-replacement-needs-room-q1',
         prompt:
-          'An app should run four copies. After one of its servers fails, the replacement copy is created but waits, not yet placed, because every remaining server suitable for the app is full. What lets the replacement start?',
+          'An app should run four copies. After one of its servers fails, a replacement copy is created but waits, not yet placed. server-20 fits the app’s placement needs but is full; server-31 has plenty of room but does not fit those needs. What lets the replacement start?',
         options: [
           {
             id: 'a',
-            label: 'A suitable server with room, such as a new one joining.',
+            label: 'Room on a server that fits its needs, such as server-20.',
             correct: true,
             explanation:
-              'The scheduler places a replacement only on a machine with room for it. Until a suitable machine has room, for example after the failed server returns or a new machine joins, the replacement waits.',
+              'The scheduler places a replacement on a suitable machine: one that fits the app’s placement needs and has room for it. server-20 fits but is full, so the copy waits until a suitable machine has room, for example after the failed server returns or a new one joins.',
           },
           {
             id: 'b',
-            label: 'A higher desired count, so Kubernetes makes room for it.',
+            label: 'Nothing more: server-31 has room, so it goes there.',
             correct: false,
             explanation:
-              'Desired state does not create capacity. Asking for more copies adds work that also needs room; it does not free space on a full server.',
+              'Room alone is not enough. A suitable machine also has to fit the app’s placement needs, and server-31 does not, so the scheduler does not place the copy there.',
           },
           {
             id: 'c',
-            label: 'Placing it on a full server, since the count comes first.',
+            label: 'A higher desired count, so Kubernetes makes room.',
             correct: false,
             explanation:
-              'Restoring the count does not override room: the scheduler can place the replacement only on a machine with room for it, so a full server is not an option.',
+              'Desired state does not create capacity. Asking for more copies adds work that also needs room on a suitable machine; it does not free space on server-20.',
           },
         ],
       },

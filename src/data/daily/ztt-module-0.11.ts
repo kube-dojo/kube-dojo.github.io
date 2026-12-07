@@ -231,28 +231,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-11-r2-loopback-listener-q1',
         prompt:
-          'After a teammate permits TCP 80 in the provider firewall, a request to the VM’s public IP still times out, while curl on the VM returns your page. The socket list shows only 127.0.0.1:80. What does that line tell you about the outside request?',
+          'On a new VM, nginx’s only listening socket for port 80 is 127.0.0.1:80. A teammate plans to permit TCP 80 in the provider firewall so your laptop can load the page through the VM’s public IP. What will the request from your laptop still lack after that change?',
         options: [
           {
             id: 'a',
-            label: 'The firewall rule is wrong and should be checked again.',
+            label: 'Nothing: permitting port 80 is all that test needs.',
             correct: false,
             explanation:
-              'A rule alone does not change the listener. This socket accepts only loopback connections, so even a correct rule leaves an outside request with no listener to reach.',
+              'A rule alone does not change the listener. A public test needs an authorized public endpoint, a listener and access rules that permit your traffic, and the listener is the part still missing here.',
           },
           {
             id: 'b',
-            label: 'No listener accepts it; nginx takes loopback only.',
-            correct: true,
+            label: 'A public address, as 127.0.0.1 is the VM’s public IP.',
+            correct: false,
             explanation:
-              '127.0.0.1:80 means the socket accepts only IPv4 loopback connections, so a request from outside has no listener it can reach, whatever the rule permits.',
+              '127.0.0.1 is the loopback address, which is on the VM itself; your laptop reaches the VM through its public IP. The question is which connections that socket accepts.',
           },
           {
             id: 'c',
-            label: 'The page is missing from nginx’s document root.',
-            correct: false,
+            label: 'A listener it can reach: that socket takes loopback only.',
+            correct: true,
             explanation:
-              'curl on the VM returned your page, so it is there. The two requests travel different paths, and the socket line is about which connections nginx accepts, not which files it has.',
+              '127.0.0.1:80 means the socket accepts only IPv4 loopback connections, so a request from outside has no listener it can reach, whatever the firewall rule permits.',
           },
         ],
       },

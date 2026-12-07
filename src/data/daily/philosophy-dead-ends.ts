@@ -143,28 +143,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'philosophy-1-4-r2-retirement-record-q1',
         prompt:
-          'You are offered a contract to maintain a company’s existing Mesos and Marathon setup. Before you decide, you read the Apache Attic record for Mesos. What does that record establish?',
+          'You are offered a contract to maintain a company’s existing Mesos and Marathon setup, and you have read the Apache Attic record showing that the Apache Mesos project was retired. What do you still need to find out before you decide?',
         options: [
           {
             id: 'a',
-            label: 'That the company’s installation is left without a support arrangement.',
+            label: 'Nothing more: the record shows the setup has no support.',
             correct: false,
             explanation:
-              'The record is about the Apache project, not a support assessment of one company’s installation. Its distribution and maintenance arrangements are questions to ask the company.',
+              'The record dates the end of the Apache project. It is not a support assessment of one company’s installation, so it cannot tell you whether this setup is supported.',
           },
           {
             id: 'b',
-            label: 'That the company has to migrate its services away from Mesos now.',
-            correct: false,
+            label: 'Which distribution it runs and who maintains it now.',
+            correct: true,
             explanation:
-              'The record dates the retirement of the Apache project. It sets no deadline for one company’s installation and says nothing about where or when to move.',
+              'The distribution a team runs, the frameworks it uses and its maintenance arrangements are separate questions, answered by separate evidence. The Attic record answers none of them.',
           },
           {
             id: 'c',
-            label: 'That the Apache Mesos project was formally retired in 2025.',
-            correct: true,
+            label: 'The migration deadline the Attic record sets for users.',
+            correct: false,
             explanation:
-              'The Apache Attic record shows Mesos retired in August 2025, with the Attic move completed in October 2025. That is what it establishes, and no more.',
+              'The record dates the retirement of the Apache project, in August 2025. It sets no deadline for any one company and says nothing about where or when to move.',
           },
         ],
       },

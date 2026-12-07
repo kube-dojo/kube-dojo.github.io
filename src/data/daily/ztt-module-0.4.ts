@@ -82,10 +82,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'The teammate’s `~` differs, so the path changes.',
+            label: 'The teammate cannot read the file, an access problem.',
             correct: false,
             explanation:
-              'There is no `~` in this path. `~` adapts to each user’s home, but `../data/prices.csv` is relative: it starts from wherever the script is started.',
+              'Nothing here points to access: the script did not reach the same file at all. `../data/prices.csv` is relative, so it starts from wherever the script is started and names a different file from `/home/user`.',
           },
           {
             id: 'c',
@@ -125,7 +125,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-4-r2-read-the-right-end-q1',
         prompt:
-          '`head access.log` shows requests from last March, but you want this morning’s. The server adds each request at the end of the file, which is now very long. Which command fits?',
+          '`head access.log` shows requests from last March, but you want the ten most recent requests. The server adds each request at the end of the file, which is now very long. Which command fits?',
         options: [
           {
             id: 'a',

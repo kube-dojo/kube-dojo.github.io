@@ -103,7 +103,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-1-r2-shared-network-q1',
         prompt:
-          'A helper container connects to localhost:8080 to reach the main app in its Pod, and its connections are refused, although both containers show as running. What do you check first?',
+          'The main app in a Pod is configured to accept connections on localhost:8080. A helper container in the same Pod connects to localhost:8080, and its connections are refused, although both containers show as running. What do you check first?',
         options: [
           {
             id: 'a',
@@ -114,10 +114,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Whether the main app is listening on port 8080 yet.',
+            label: 'Whether the main app accepts connections there yet.',
             correct: true,
             explanation:
-              'localhost:8080 reaches the main container only when its process is actually listening there. Check whether the app bound a different port, binds only after its startup work, or crashed.',
+              'Containers in a Pod share one network namespace, so localhost:8080 reaches the main container when its process is actually listening there. Check whether the app bound a different port, binds only after its startup work, or crashed.',
           },
           {
             id: 'c',
