@@ -134,7 +134,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 1,
     idea:
-      'A Pod can use the same image reference while its namespace supplies different settings. Rebuilding the image for each environment\'s values would make the application release depend on the configuration change. Ordinary configuration, such as a log level or a settings file, belongs in a ConfigMap. Sensitive values, such as a password, token or private key, belong in a Secret. Keep ordinary settings and credentials on different review paths, and keep the object and key names the same in every environment, so one Pod template works in each namespace.',
+      'Your web service already runs in staging, and production needs a different database endpoint and credential. You can keep the same image reference and let each namespace supply its own values. Rebuilding the image for each environment would make the application release depend on the configuration change. Ordinary configuration, such as a log level or a settings file, goes in a ConfigMap; sensitive values, such as a password, token or private key, go in a Secret, so the two can follow different review paths. When the object and key names stay the same in every environment, one Pod template works in each namespace.',
     workedExample: {
       title: 'One template, two namespaces',
       language: 'text',
@@ -188,7 +188,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      "Ordinary Pod references to ConfigMaps and Secrets resolve in the Pod's own namespace. A required environment reference whose object or key is missing can cause CreateContainerConfigError, and a missing required volume source can prevent the mount and leave the Pod waiting; the waiting state alone does not say which reference is missing. Setting optional: true on a reference lets the kubelet skip that input and start the container if its other inputs are available, but an application that cannot run without the value still needs it. A static Pod is managed directly by a kubelet and cannot refer to a ConfigMap or Secret at all, so it cannot fix a namespace mismatch.",
+      "Your Pod is stuck waiting, or its container reports CreateContainerConfigError, and you need to know which input is missing. Ordinary Pod references to ConfigMaps and Secrets resolve in the Pod's own namespace, so a reference does not find an object that exists only in another namespace. A required environment reference whose object or key is missing can cause CreateContainerConfigError, and a missing required volume source can prevent the mount and leave the Pod waiting; the waiting state alone does not say which reference is missing. Marking a reference optional: true lets the kubelet skip that input, so the container can start, but an application that cannot run without the value still lacks it. A static Pod does not help: it is managed directly by a kubelet and cannot refer to a ConfigMap or Secret at all.",
     workedExample: {
       title: 'An optional ConfigMap key',
       language: 'yaml',
@@ -207,42 +207,42 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-6-r1-find-the-missing-input-q1',
         prompt:
-          'A Pod keeps waiting, and the only copy of the ConfigMap it refers to is in another namespace. Would turning it into a static Pod fix it?',
+          'Your Pod keeps waiting because the ConfigMap it refers to exists only in another namespace, and the application needs that setting. How can the application get it?',
         options: [
           {
             id: 'a',
-            label: 'Yes. A static Pod can read the other namespace.',
+            label: 'Make it a static Pod reading that namespace',
             correct: false,
             explanation:
               'A static Pod is managed directly by a kubelet and cannot refer to a ConfigMap in the API at all.',
           },
           {
             id: 'b',
-            label: "No. Supply it in the Pod's own namespace.",
+            label: "Supply it in the Pod's own namespace",
             correct: true,
             explanation:
-              "A normal reference looks only in the Pod's namespace, so the setting has to be supplied there through its regular configuration source.",
+              "A normal reference looks only in the Pod's namespace, so the setting has to come from that namespace through its regular configuration source.",
           },
           {
             id: 'c',
-            label: 'No, but marking the reference optional would.',
+            label: 'Mark the reference optional so it starts',
             correct: false,
             explanation:
-              'An optional reference lets the container start without the value. The application still lacks the setting it needs.',
+              'Optional lets the container start without the value, so the application would still lack the setting it needs.',
           },
         ],
       },
       {
         id: 'k8s-basics-1-6-r1-find-the-missing-input-q2',
         prompt:
-          'A required MODE key is missing from a ConfigMap, and the service refuses to start without MODE. Would marking the reference optional restore the service?',
+          'MODE reaches your container only through one ConfigMap key reference, and that key is missing. The service refuses to start without MODE. Would marking the reference optional restore the service?',
         options: [
           {
             id: 'a',
             label: 'Yes. The container starts and the service runs.',
             correct: false,
             explanation:
-              'Kubernetes can start the container with the optional input absent, but the application still needs the setting. The repair is to supply the value.',
+              'Kubernetes can start the container with the optional input absent, but the application still needs the setting, so the service keeps refusing to start.',
           },
           {
             id: 'b',
@@ -256,7 +256,7 @@ const units: readonly DailyUnit[] = [
             label: 'No. The container may run, but MODE stays unset.',
             correct: true,
             explanation:
-              'Optional lets the kubelet skip the input, so the container can start, but the service still needs MODE. Supply the required value instead.',
+              'Optional lets the kubelet skip the input, so the container can start without MODE, while the service still needs the value itself.',
           },
         ],
       },
@@ -283,7 +283,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 1,
     idea:
-      "JSON and YAML represent a Secret's data values as base64. The write-only stringData field takes plaintext: the API merges it into data and returns only data on reads, and if both fields supply a key, stringData takes precedence. Both representations carry the same bytes, and an extra newline changes the bytes a consumer receives. Pasting plaintext into data is the trap. The API can reject the string as malformed base64, or, if the string happens to be valid base64, decode it into bytes you did not intend.",
+      "You write a Secret by hand and want the service to receive exactly the bytes you meant. JSON and YAML represent a Secret's data values as base64. The write-only stringData field takes plaintext: the API merges it into data and returns only data on reads, and if both fields supply a key, stringData takes precedence. Both forms carry the same bytes, and an extra newline changes the bytes a consumer receives. If you paste plaintext into data instead, the API can reject the string as malformed base64, or, when the string happens to be valid base64, decode it into bytes you did not intend.",
     workedExample: {
       title: 'The same four bytes, written and read',
       language: 'text',
@@ -304,7 +304,7 @@ const units: readonly DailyUnit[] = [
             label: 'The text was valid base64 and decoded to other bytes.',
             correct: true,
             explanation:
-              'Some plaintext strings happen to be valid base64, and the API decodes them into bytes that differ from the intended value. Plaintext belongs in stringData.',
+              'Some plaintext strings happen to be valid base64, and the API decodes them into bytes that differ from the intended value. The stringData field is where plaintext goes.',
           },
           {
             id: 'b',
@@ -315,10 +315,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'A stringData entry replaced the value in data.',
+            label: 'Reads return stringData, so the data value went unused.',
             correct: false,
             explanation:
-              'stringData takes precedence when both fields supply a key. Here the author used data alone.',
+              'The API returns only data on reads. The write-only stringData field is merged into data.',
           },
         ],
       },
@@ -336,7 +336,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A container can read one key through an environment variable reference, import keys in bulk with envFrom, or read values as files from a volume. The choice decides what happens when the source object changes. A running container keeps the environment values it received when it started; containers created with the updated input get the new values. For an ordinary ConfigMap or Secret volume, the kubelet eventually updates the mounted files, with timing that depends on its sync period and cache propagation. A ConfigMap, Secret or projected volume mounted with subPath does not receive source updates, so a new mount needs a replacement Pod.',
+      'You change a ConfigMap or Secret and want to predict whether a running container sees the change. That depends on how the container reads the value: through one environment variable reference, through a bulk import with envFrom, or as files from a volume. A running container keeps the environment values it received when it started; containers created with the updated input get the new values. For an ordinary ConfigMap or Secret volume, the kubelet eventually updates the mounted files, with timing that depends on its sync period and cache propagation. A ConfigMap, Secret or projected volume mounted with subPath does not receive source updates, so the current value arrives only with a new mount in a replacement Pod.',
     workedExample: {
       title: 'A log level changed while the Pod runs',
       language: 'text',
@@ -387,7 +387,7 @@ const units: readonly DailyUnit[] = [
             label: 'Replace the Pod so a fresh mount is made',
             correct: true,
             explanation:
-              'A subPath mount does not receive source updates, so a replacement Pod is needed for a new mount with the current value.',
+              'A subPath mount does not receive source updates, so the current value arrives with a new mount in a replacement Pod.',
           },
           {
             id: 'b',
@@ -427,43 +427,43 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 1,
     idea:
-      'Each layer addresses a different exposure. API authorization controls who can get, list or watch a Secret, and permission to create workloads in the same namespace can also grant indirect access to it. Kubernetes stores Secrets unencrypted in etcd by default; an administrator can configure encryption at rest, and the KMS v2 provider uses envelope encryption with an external key management service. A process that receives the value can read it, and storage encryption cannot keep the application from exposing it in logs. A manifest sits outside these layers: a real stringData value, or an encoded data value, in a public file is recoverable before it reaches the cluster.',
+      "You need to explain what keeps a Secret's value private, and what does not. Each layer addresses a different exposure. API authorization controls who can get, list or watch a Secret, and permission to create workloads in the same namespace can also grant indirect access to it. Kubernetes stores Secrets unencrypted in etcd by default; an administrator can configure encryption at rest, and the KMS v2 provider works with an external key management service. A process that receives the value can read it, and storage encryption cannot keep the application from exposing it in logs. A manifest sits outside these layers: a real stringData value, or an encoded data value, in a public file is exposed before it enters the cluster.",
     workedExample: {
-      title: 'Layers and what they control',
+      title: 'A synthetic value in a public file',
       language: 'text',
       code:
-        'API authorization     who can read the Secret, directly or through workloads\n' +
-        'Encryption at rest    selected API data stored in etcd\n' +
-        'The application       can read the value it receives, and can log it',
+        'Public repository   app-secret.yaml   stringData: DB_PASS: "demo"\n' +
+        'Cluster             stored Secret encrypted at rest; API reads authorized\n' +
+        'Repository reader   reads DB_PASS: "demo" straight from the file',
       takeaway:
-        'Each row covers one exposure, and none of them covers a value that was already published in a manifest.',
+        "The reader recovers the value from the manifest itself, so neither the cluster's storage encryption nor its API authorization covers that copy.",
     },
     checks: [
       {
         id: 'k8s-basics-1-6-r1-what-protects-a-secret-q1',
         prompt:
-          'A cluster encrypts Secrets with KMS v2. A manifest with a real Secret value is committed to a public Git repository. Which protection failed?',
+          'A cluster encrypts its stored Secrets with KMS v2 and authorizes who can read them through the API. A manifest with a real Secret value is committed to a public Git repository. Why can repository readers recover the value?',
         options: [
           {
             id: 'a',
-            label: 'KMS v2, because it did not encrypt this value',
+            label: 'The KMS v2 encryption of that Secret failed',
             correct: false,
             explanation:
-              'Encryption at rest protects selected API data stored in etcd, and Git is outside that protection.',
+              'Encryption at rest protects selected API data stored in etcd, and Git is outside that protection, so it did not fail here.',
           },
           {
             id: 'b',
-            label: 'RBAC, because anyone could read that Secret',
+            label: 'Their API authorization let them read it',
             correct: false,
             explanation:
-              'Authorization controls who can get, list or watch the Secret in the API. Repository readers recover the value from the manifest itself.',
+              'API authorization controls who can get, list or watch the Secret through the API. Repository readers recover the value from the manifest itself.',
           },
           {
             id: 'c',
-            label: 'Neither; the leak happened before either applies',
+            label: 'That copy sits outside both protections',
             correct: true,
             explanation:
-              'A real value in a public manifest is exposed before it enters the cluster. Git is outside the protection of encryption at rest, so repository readers can recover it.',
+              'A real value in a public manifest is exposed outside the cluster. Git is outside the protection of encryption at rest, so repository readers can recover it from the file.',
           },
         ],
       },
@@ -481,7 +481,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 1,
     idea:
-      "Setting immutable: true prevents changes to a ConfigMap or Secret's data and cannot be reversed on that object; replacing the data under the same name means deleting and recreating it. In return, Kubernetes can close watches on immutable ConfigMaps and kubelets do not need to watch immutable Secrets, which can reduce API server load when many Pods mount them. For an input that changes once per release, make it immutable, refer to a new object for each release from the Pod template, and keep the prior object while rollback is allowed. A setting that needs a live reload fits a mutable directory mount with a verified reload path.",
+      "Your release process ships a ConfigMap whose data changes only once per release, and you are deciding whether to make it immutable. Setting immutable: true prevents changes to a ConfigMap or Secret's data and cannot be reversed on that object; replacing the data under the same name means deleting and recreating it. In return, Kubernetes can close watches on immutable ConfigMaps and kubelets do not need to watch immutable Secrets, which can reduce API server load when many Pods mount them. When each release has its own object that the Pod template refers to, and the prior object stays while rollback is allowed, the data never needs to change in place. A setting that must change live fits a mutable directory mount with a verified reload path instead.",
     workedExample: {
       title: 'Two releases, two objects',
       language: 'text',
@@ -502,7 +502,7 @@ const units: readonly DailyUnit[] = [
             label: 'The shared one, under a new name each time',
             correct: true,
             explanation:
-              'Kubelets can skip watches on immutable ConfigMaps. Point the Pod template at a new object for each release and keep the prior one while rollback is allowed.',
+              'Kubelets can skip watches on immutable ConfigMaps, and with a new object for each release and the prior one kept while rollback is allowed, the data never changes in place.',
           },
           {
             id: 'b',
@@ -516,7 +516,7 @@ const units: readonly DailyUnit[] = [
             label: 'Both, editing them in place when changes are due',
             correct: false,
             explanation:
-              'An immutable object cannot be edited and the setting cannot be reversed; new data means a new or recreated object.',
+              'The data of an immutable object cannot be changed in place, and the immutable setting cannot be reversed on that object; new data means a new or recreated object.',
           },
         ],
       },
