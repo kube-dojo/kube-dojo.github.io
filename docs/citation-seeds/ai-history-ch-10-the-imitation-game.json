@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/ai-history/ch-10-the-imitation-game.md",
   "module_key": "ai-history/ch-10-the-imitation-game",
-  "page_sha256": "1a0c0b978cfc609dece36bcaff8b9a7aa44116840f2108ef1eb9ad78d7408708",
-  "page_commit": "883a7cadee5ed5bb8d133bef290717fdb29c1cad",
-  "page_blob": "07d7fe8ab2e643367299a2feef3e713f751cc634",
+  "page_sha256": "ac37ed34dff9f79f29351c5e5fe50228ecf54221b2519441b10b26e3003da923",
+  "page_commit": "4576aeb071b4c5ce994f4516957065bc2d749d36",
+  "page_blob": "104d44ac456185a6b325e62daaa0b75206ef5306",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -224,7 +224,7 @@
     },
     {
       "claim_id": "CH10-010",
-      "claim_text": "- **Paper machine.** In Turing's chess example, a procedure that a person operates to play one side of the game.",
+      "claim_text": "- **Paper machine.** In Turing's chess example, the machine a person operates to play one side of the game.",
       "line_start": 46,
       "line_end": 46,
       "kind": "external",
@@ -300,7 +300,7 @@
     },
     {
       "claim_id": "CH10-017",
-      "claim_text": "The report also describes a way to compare a person and a machine procedure. A chess player in one room receives moves from the other room. The opponent is either another chess player or a paper machine worked by an operator. Turing described the setup as an idealised account of an experiment he had done. He suggested the player might have trouble telling which opponent they faced.",
+      "claim_text": "The report also describes a chess experiment comparing a human player with a paper machine. A chess player in one room receives moves from the other room. The opponent is either another chess player or a paper machine worked by an operator. Turing described the setup as an idealised account of an experiment he had done. He suggested the player might have trouble telling which opponent they faced.",
       "line_start": 61,
       "line_end": 61,
       "kind": "external",
