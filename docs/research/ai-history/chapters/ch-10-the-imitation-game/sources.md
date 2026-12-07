@@ -1,5 +1,11 @@
 # Sources: Chapter 10 — The Imitation Game
 
+## Current preparation
+
+The [source preparation record](../../../../content-upgrade/reviews/2026-12-07-ai-history-chapter-10-source-repair.md) tracks the new chapter claims and their editorial dispositions. For the prose repair, the key anchors are the King's College catalogue entries AMT/B/1, AMT/C/11, AMT/B/19 and AMT/B/6, the Tufts reading edition of the *Mind* paper, and the scholarly sources in the chapter's Sources section. The 1952 archival dates distinguish broadcasts from the separate 10 January recording date documented by Diane Proudfoot. The Computer History Museum dates Lovelace's translation and notes to 1843.
+
+The entries below describe the historical research pass. Use the new claim ledger and archived captures for the current text.
+
 ## Verification Key
 
 - **Green**: claim has primary evidence with verified page/section anchor plus independent confirmation.

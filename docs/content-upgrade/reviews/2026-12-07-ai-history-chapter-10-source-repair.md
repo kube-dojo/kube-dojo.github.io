@@ -11,3 +11,31 @@ Review the whole page for a general technical reader, including the metadata, bo
 ## Source preparation
 
 Use the [source receipt procedure](../source-receipt-procedure.md) to bind claim proposals and captured source text to the repaired page. Include all reader aids and metadata in the author census. An independent source runner repeats the whole-page census in the first batch after the repair lands.
+
+## Baseline editorial
+
+Gemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline page on checkpoint `7d647cb663e3d24166993e43fd0db472b794f396`. The read-only call finished on 2026-12-07 at 10:34:32 UTC with `NEEDS_CHANGES`. D1, D2, D4, D6, D7 and D8 each scored 3, for 18/30. The sealed reply SHA-256 is `ec644eda20734283fd94a02b23f53593d8ef2f1ee63c65c9056a940b32f57072`. The evidence archive retains the reply with host paths redacted and the seal recorded separately.
+
+| Finding | Disposition |
+|---|---|
+| CH10-ED-01 | Align the glossary with the two-human setup, the substitution in Section 1 and the machine-and-man formulation in Section 5. |
+| CH10-ED-02 | Paraphrase the replacement question in plain language. Cut the misquoted atomic-pile passage. Section 7's design-and-teaching cycle carries the iterative learning argument. |
+| CH10-ED-03 | Remove the draft's commentary about its evidence. Give the 1952 broadcast a date, cast and sourced jury formulation. Keep Jefferson's 1949 objection distinct from his participation in 1952. |
+| CH10-ED-04 | Attribute the 1843 notes to Lovelace, remove the 1953 professorial title from the 1952 cast entry, and describe the game Turing actually specified. |
+| CH10-ED-05 | Replace the universal ancestry claim with the chapter's labelled takeaway about choosing the question, evidence, and judgment for an evaluation. |
+| CH10-ED-06 | Reconcile the recording, broadcast, publication year and journal citation in the prose. The existing timeline markup remains in the exact baseline form under the approved scope. Its colon split and mobile density belong to the separate timeline component delivery. |
+| CH10-ED-07 | Explain the 70 percent forecast in terms of identification errors, distinguish it from the two-human comparison and show how the choice of questions affects the judgment. Compare Sections 1 and 5, and include the broadcast's jury formulation. |
+| CH10-ED-08 | Place the forecast before the objections, define discrete states with a switch, and connect the staffing estimate to the scale of the proposed store. Drop the low-level Manchester and ACE counts. |
+| CH10-ED-09 | Remove the 1956 aside and three-move promise. Include the learning proposal in the summary. |
+| CH10-ED-10 | Remove the repeated pull quote and keep the child-machine idea in the explanation of the teaching process. |
+
+The chapter also drops the Gauss anecdote, the peripheral Helen Keller example, the exhaustive objections recap and the reception-by-decade survey. The chess comparison, Jefferson and Lovelace objections, and the contrast between the printed and broadcast games carry those sections. The cast focuses on roles in the retained story and drops unsupported or peripheral biographical details.
+
+## Timeline events
+
+| Date | Event | Claim IDs |
+|---|---|---|
+| 20 February 1947 | London Mathematical Society lecture | CH10-T47-A through CH10-T47-D |
+| 1948 | National Physical Laboratory report | CH10-T48-A through CH10-T48-D |
+| October 1950 | *Mind* paper | CH10-T50-A through CH10-T50-E |
+| 10 and 14 January 1952 | BBC recording and first broadcast | CH10-T52-A and CH10-T52-B |
