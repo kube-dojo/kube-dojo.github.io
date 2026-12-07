@@ -40,3 +40,5 @@ The hosted baseline run bound nine blocks and 29 statements. Block 1 ran all fou
 | Sources and internal links | Capture every external destination and bind sibling routes to their Git blobs. Keep the existing source candidates separate from hosted execution. |
 
 The retained census accounts for the complete 621-line candidate, with 104 proposed claims and zero uncovered lines in the author's pass. The independent source verifier checks omissions again in batch 1. The source verdicts and acceptance remain with the subsequent source round.
+
+The seed scanner refused the general Secrets overview because a detector still reported an upstream Docker example after redaction. The lesson links to the Secret API reference. The seed uses that reference, the credential task, Secret good practices and tagged code for the affected claims.

@@ -25,7 +25,7 @@ sidebar:
 Consider a web service whose image is already running in staging. Production uses a different database endpoint and credential. The log level may change during an incident. Rebuilding the image for each value would make the application release depend on the configuration change. A Pod can use the same image reference while its namespace supplies different settings.
 <!-- incident-xref: uber-2022-hardcoded-creds -->
 
-A ConfigMap is for ordinary configuration such as log levels or text settings files. A Secret holds sensitive values such as a password, token, or private key. The question is what disclosure would cost. An endpoint may itself reveal restricted information, and a public certificate and its private key have different handling requirements. [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/) and [Secrets](https://kubernetes.io/docs/concepts/configuration/secret/) are separate API objects.
+A ConfigMap is for ordinary configuration such as log levels or text settings files. A Secret holds sensitive values such as a password, token, or private key. The question is what disclosure would cost. An endpoint may itself reveal restricted information, and a public certificate and its private key have different handling requirements. [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/) and [Secrets](https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/) are separate API objects.
 
 **Lesson advice.** Put ordinary settings and credentials on different review paths. Keep object keys stable across environments so the same Pod template can use names in its own namespace. Review who can read or cause a workload to consume the credential.
 
@@ -92,7 +92,7 @@ stringData:
   DB_PASS: "demo"
 ```
 
-On read, the Secret represents the four bytes of the synthetic value `demo` as `ZGVtbw==` under `data`. The two representations carry the same bytes. An extra newline changes the bytes a consumer receives. A plaintext string in `data` can be rejected as malformed base64 or decoded into unintended bytes if the string happens to be valid base64. See [the Secret field rules](https://kubernetes.io/docs/concepts/configuration/secret/#restriction-names-data) and [RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4).
+On read, the Secret represents the four bytes of the synthetic value `demo` as `ZGVtbw==` under `data`. The two representations carry the same bytes. An extra newline changes the bytes a consumer receives. A plaintext string in `data` can be rejected as malformed base64 or decoded into unintended bytes if the string happens to be valid base64. See [the Secret field rules](https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/) and [RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4).
 
 **Lesson advice.** Use synthetic input to learn both creation methods. For real credentials, keep recoverable values out of Git and logs, including base64 values. The [Secret good practices](https://kubernetes.io/docs/concepts/security/secrets-good-practices/) describe controls for storage and access.
 
@@ -609,7 +609,7 @@ A service reads a mounted certificate at startup. The issuer rotates it and the 
 
 ## Sources
 
-- Kubernetes [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/), [Secrets](https://kubernetes.io/docs/concepts/configuration/secret/), and [ConfigMap task](https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/).
+- Kubernetes [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/), [Secret API reference](https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/), and [ConfigMap task](https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/).
 - Kubernetes [volumes](https://kubernetes.io/docs/concepts/storage/volumes/), [projected volumes](https://kubernetes.io/docs/concepts/storage/projected-volumes/), and [downward API](https://kubernetes.io/docs/concepts/workloads/pods/downward-api/).
 - Kubernetes [Secret good practices](https://kubernetes.io/docs/concepts/security/secrets-good-practices/), [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/), and [encryption at rest](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/).
 - Kubernetes [Linux node security](https://kubernetes.io/docs/concepts/security/linux-security/) and [Windows node security](https://kubernetes.io/docs/concepts/security/windows-security/).
