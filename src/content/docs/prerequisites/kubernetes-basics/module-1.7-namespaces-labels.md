@@ -664,4 +664,4 @@ Use the namespace budget and metadata decisions from Tasks 1, 4, and 5. A team s
 
 ## Next Module
 
-[Module 1.8: YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/) explains how manifests describe the desired state you applied in this exercise.
+[Module 1.8: YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/)
