@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,16 @@ FAILING_VERDICTS = frozenset({"UNSUPPORTED", "CONTRADICTED", "UNREADABLE"})
 UNKNOWN_FAMILIES = frozenset({"", "unknown"})
 EVIDENCE_LEDGER = Path("docs/content-upgrade/page-reviews.json")
 SEEDS_DIR = Path("docs/citation-seeds")
+LAB_REPOSITORY = "kube-dojo/kube-dojo.github.io"
+LAB_WORKFLOW = ".github/workflows/lab-pilot.yml"
+LAB_MAIN = "refs/heads/main"
+LAB_EVENTS = ("push", "workflow_dispatch")
+LAB_PREFIX = "lab-run://"
+LAB_SCOPES = ("stdout", "stderr", "state")
+LAB_PROOF = re.compile(r"scripts/labs/proofs/([a-z0-9][a-z0-9.-]*)\.json")
+LAB_STATEMENT = re.compile(r"b([1-9][0-9]*)([sv])([1-9][0-9]*)")
+LAB_SHA = re.compile(r"[0-9a-f]{40}")
+LAB_DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
 def _digest(data: bytes) -> str:
@@ -60,6 +71,178 @@ class GuidanceRefusal(ValueError):
     def __init__(self, code: str, detail: str):
         super().__init__(detail)
         self.code = code
+
+
+class LabRunRefusal(ValueError):
+    def __init__(self, code: str, detail: str):
+        super().__init__(detail)
+        self.code = "lab_run_" + code
+
+
+def require_lab(condition: bool, code: str, detail: str) -> None:
+    if not condition:
+        raise LabRunRefusal(code, detail)
+
+
+def validate_lab_index(index: dict, artifact_id: int) -> None:
+    ids = [artifact_id, *(index.get(key) for key in ("run_id", "run_attempt", "job_id"))]
+    require_lab(all(type(i) is int and i > 0 for i in ids),
+                "bindings_invalid", "expected positive artifact, run, attempt and job IDs")
+    checkout = index.get("checkout")
+    require_lab(index.get("schema") == "kubedojo.lab_run.v1"
+                and index.get("repository") == LAB_REPOSITORY and index.get("workflow_path") == LAB_WORKFLOW
+                and isinstance(checkout, str) and LAB_SHA.fullmatch(checkout) is not None,
+                "bindings_invalid", "missing or invalid repository, workflow or revision")
+    require_lab(index.get("ref") == LAB_MAIN and index.get("event") in LAB_EVENTS,
+                "ineligible_ref", "lab_run evidence requires a push or manual workflow run on main")
+    require_lab(index.get("workflow_revision") == checkout, "checkout_mismatch",
+                "the workflow revision and the tested main checkout must agree")
+    tools = index.get("tools")
+    require_lab(isinstance(tools, dict) and
+                {"bash", "kind", "kubectl", "docker", "buildx", "compose", "git", "curl", "image"} <= tools.keys()
+                and all(_text(v) for v in tools.values()), "bindings_invalid", "missing tool versions")
+
+
+def lab_source_view(uri: str, source: dict, inventory: dict, page_digest: str) -> dict:
+    """Derive the only citable text and locator from the sealed statement."""
+    ref = source["lab_run"]
+    artifact_id, proof, statement, scope = (ref[key] for key in ("artifact_id", "proof", "statement", "scope"))
+    require_lab(type(artifact_id) is int and artifact_id > 0, "bindings_invalid", "invalid artifact ID")
+    name = LAB_PROOF.fullmatch(proof)
+    selected = LAB_STATEMENT.fullmatch(statement)
+    require_lab(name is not None and selected is not None and scope in LAB_SCOPES
+                and uri == source.get("retrieval_uri") == f"{LAB_PREFIX}{artifact_id}/{proof}/{statement}/{scope}",
+                "statement_mismatch", "invalid proof, statement, scope or source reference")
+    block, kind, number = selected.groups()
+    require_lab((scope == "state") == (kind == "v"), "verification_statement_required",
+                "state and cleanup claims require a recorded verification statement")
+    run = inventory["lab_runs"][str(artifact_id)]
+    index = run["proofs"][proof]
+    validate_lab_index(index, artifact_id)
+    require_lab(index.get("page") == inventory.get("module_path")
+                and "sha256:" + index.get("page_sha256", "") == page_digest,
+                "page_mismatch", "hosted record binds a different page or page digest")
+    require_lab(index.get("checkout") == inventory.get("page_commit"), "checkout_mismatch",
+                "hosted record binds a different tested checkout")
+    manifest_row = f"{canonical_digest(index).removeprefix('sha256:')}  {name[1]}/index.json"
+    require_lab(index.get("proof") == proof and manifest_row in run["manifest"].splitlines()
+                and LAB_DIGEST.fullmatch(index.get("proof_sha256", "")) is not None,
+                "proof_mismatch", "hosted manifest does not bind the named proof")
+    archive_digest = run.get("archive_digest", "")
+    require_lab(archive_digest.startswith("sha256:") and LAB_DIGEST.fullmatch(archive_digest[7:]) is not None,
+                "bindings_invalid", "hosted archive digest is missing or malformed")
+    status = index["blocks"].get(block)
+    require_lab(status not in ("SKIPPED", "NOT RUN"), "statement_skipped", "lab block was skipped or did not run")
+    require_lab(status != "FAIL", "statement_failed", "lab block failed")
+    row_digest = index["statements"].get(statement)
+    require_lab(status == "PASS" and row_digest is not None,
+                "verification_statement_required" if scope == "state" else "statement_mismatch",
+                "statement is absent from the hosted record")
+    row = source["observation"]
+    require_lab(canonical_digest(row) == source.get("snapshot_digest") == "sha256:" + row_digest,
+                "statement_mismatch", "retained statement digest differs from the hosted record")
+    require_lab(type(row.get("exit_status")) is int and row["exit_status"] == 0,
+                "statement_failed", "statement did not exit successfully")
+    require_lab(_text(row.get("command")), "bindings_invalid", "statement text missing")
+    for stream in ("stdout", "stderr"):
+        retained = row[stream]
+        require_lab(isinstance(retained["text"], str) and retained["sha256"] == _digest(retained["text"].encode())[7:],
+                    "statement_mismatch", "retained stream digest differs from the hosted record")
+    label = "verify" if kind == "v" else "statement"
+    return {
+        **source, "text": row["command"] if scope == "state" else row[scope]["text"],
+        "locator": f"block {block} {label} {number} {scope}",
+        "archive_digest": archive_digest,
+        "manifest_digest": _digest(run["manifest"].encode()),
+        "run": {key: value for key, value in index.items() if key not in ("blocks", "statements")},
+    }
+
+
+def is_lab_reference(value: Any) -> bool:
+    return isinstance(value, str) and value.startswith(LAB_PREFIX)
+
+
+def lab_sources(inventory: dict, page_digest: str) -> dict:
+    try:
+        sources = {uri: lab_source_view(uri, source, inventory, page_digest)
+                   for uri, source in inventory.get("sources", {}).items() if is_lab_reference(uri)}
+        indexed = {artifact: set(run["proofs"]) for artifact, run in inventory.get("lab_runs", {}).items()}
+    except LabRunRefusal:
+        raise
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise LabRunRefusal("bindings_invalid", "lab source or manifest bindings are missing or malformed") from exc
+    by_artifact: dict[str, set[str]] = {}
+    for source in sources.values():
+        ref = source["lab_run"]
+        by_artifact.setdefault(str(ref["artifact_id"]), set()).add(ref["proof"])
+    require_lab(by_artifact == indexed,
+                "bindings_invalid", "seed and hosted proof indexes do not cover the same evidence")
+    return sources
+
+
+def _mentions_lab(judgment: dict) -> bool:
+    if "lab_observation" in judgment:
+        return True
+    sources = [judgment.get("source")]
+    additional = judgment.get("additional_sources")
+    if isinstance(additional, list):
+        sources.extend(additional)
+    if any(isinstance(source, dict) and is_lab_reference(source.get("retrieval_uri")) for source in sources):
+        return True
+    premises = judgment.get("premises")
+    return isinstance(premises, list) and any(isinstance(row, dict) and _mentions_lab(row) for row in premises)
+
+
+def lab_judgment(claim: dict, judgment: dict, sources: dict) -> list[dict]:
+    scope = claim.get("lab_observation")
+    require_lab(scope in LAB_SCOPES and judgment.get("lab_observation") == scope,
+                "scope_mismatch", "verifier must confirm the same observation scope as the claim")
+    additional = judgment.get("additional_sources", [])
+    require_lab(isinstance(additional, list) and _text(judgment.get("rationale")),
+                "bindings_invalid", "lab verdict requires sources and a verifier rationale")
+    chosen = []
+    for supplied in [judgment.get("source"), *additional]:
+        require_lab(isinstance(supplied, dict) and _text(supplied.get("retrieval_uri")),
+                    "bindings_invalid", "each lab citation needs a source object with a retrieval URI")
+        uri = supplied["retrieval_uri"]
+        require_lab(uri in claim["candidate_source_refs"] and uri in sources, "statement_mismatch",
+                    "verifier selected a statement outside the claim's candidates")
+        observed = sources[uri]
+        require_lab(observed["lab_run"]["scope"] == scope, "scope_mismatch",
+                    "verifier selected a different stream or type of observation")
+        require_lab(supplied.get("snapshot_digest") == observed["snapshot_digest"]
+                    and supplied.get("locator") == observed["locator"],
+                    "statement_mismatch", "verifier digest or statement locator differs from the hosted evidence")
+        quote = supplied.get("quote")
+        require_lab(_text(quote) and (quote == observed["text"] if scope == "state" else quote in observed["text"]),
+                    "quote_mismatch", "quote does not match the recorded stream or verification statement")
+        chosen.append({
+            "run": observed["run"], "source": uri, "artifact_id": observed["lab_run"]["artifact_id"],
+            "archive_digest": observed["archive_digest"], "manifest_digest": observed["manifest_digest"],
+            "statement_digest": observed["snapshot_digest"],
+            "observation_digest": canonical_digest(observed),
+        })
+    return chosen
+
+
+def lab_bindings(inventory: dict, judgments: list, page_digest: str) -> dict:
+    sources = lab_sources(inventory, page_digest)
+    wanted = {claim["claim_id"]: claim for claim in inventory.get("claims", [])}
+    lab_ids = {cid for cid, claim in wanted.items() if claim.get("kind") == "lab_run"}
+    require_lab(bool(sources) == bool(lab_ids) and
+                lab_ids <= {row["claim_id"] for row in judgments},
+                "bindings_invalid", "lab sources, claims and judgments must all be present")
+    bindings = {}
+    for row in judgments:
+        cid = row["claim_id"]
+        if cid not in lab_ids:
+            require_lab(not _mentions_lab(row), "scope_mismatch", "lab evidence requires a run-scoped claim")
+            continue
+        claim = wanted[cid]
+        require_lab(author_class(claim) == FACTUAL_CLASS and row.get("verifier_class", FACTUAL_CLASS) == FACTUAL_CLASS,
+                    "scope_mismatch", "lab evidence can only support factual observations")
+        bindings[cid] = lab_judgment(claim, row, sources)
+    return bindings
 
 
 def author_class(claim: dict) -> str:
@@ -107,6 +290,8 @@ def validate_positive_evidence(judgment: dict, candidates: list[str], sources: d
         raise TypeError("additional_sources must be an array")
     for supplied in [judgment["source"], *additional]:
         uri = supplied["retrieval_uri"]
+        if is_lab_reference(uri):
+            raise LabRunRefusal("scope_mismatch", "lab evidence requires a run-scoped claim")
         if uri not in candidates:
             raise ValueError("verifier selected an uncaptured source")
         captured = sources[uri]
@@ -472,6 +657,28 @@ def evaluate_source_acceptance(
             return _reject("reviewer_not_independent")
         if any(value in UNKNOWN_FAMILIES or value == author_f for value in judge_families):
             return _reject("reviewer_not_independent")
+    if ("lab_run" in receipt or "lab_runs" in inventory
+            or any(is_lab_reference(uri) for uri in inventory.get("sources", {}))
+            or any(isinstance(c, dict) and c.get("kind") == "lab_run" for c in inventory.get("claims", []))
+            or any(_mentions_lab(row) for row in claims)):
+        if seed_inventory is None or page_bytes is None or "lab_runs" not in inventory or "lab_run" not in receipt:
+            return _reject("lab_run_bindings_missing")
+        if set(material) != set(expected) or seen != set(expected):
+            return _reject("lab_run_bindings_invalid")
+        try:
+            bindings = lab_bindings(inventory, claims, page_digest)
+            if not bindings or receipt["lab_run"] != bindings:
+                return _reject("lab_run_bindings_invalid")
+            seed_author = inventory["author"]
+            if (receipt.get("author") != {**seed_author, "family": family(_family(seed_author))}
+                    or not _text(seed_author.get("identity"))):
+                return _reject("lab_run_bindings_invalid")
+            if family(verifier_f) == family(author_f):
+                return _reject("reviewer_not_independent")
+        except LabRunRefusal as exc:
+            return _reject(exc.code)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError):
+            return _reject("lab_run_bindings_invalid")
     return {"schema": SCHEMA, "accepted": True, "reasons": []}
 
 

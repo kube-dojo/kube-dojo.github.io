@@ -997,3 +997,59 @@ def test_source_acceptance_refuses_guidance_receipt_without_bindings(tmp_path, p
     assert source_acceptance.bind_page(site.root, rel, page.read_bytes()) == {
         "schema": "kubedojo.source_acceptance.v1", "accepted": False, "reasons": [reason],
     }
+
+
+@pytest.mark.parametrize(("problem", "reason"), [
+    ("legacy receipt", "lab_run_bindings_missing"),
+    ("forged seal", "lab_run_bindings_invalid"),
+    ("stale checkout", "lab_run_checkout_mismatch"),
+])
+def test_source_acceptance_refuses_lab_run_receipt_without_bindings(tmp_path, problem, reason):
+    """The archived builder cannot accept a legacy or restamped lab verdict."""
+    site = Site(tmp_path / "repo")
+    rel = "hub/lab.md"
+    site.add(rel)
+    site.write_ledger()
+    base = site.commit()
+    page, seed = site.page_path(rel), site.seed_path(rel)
+    proof = "scripts/labs/proofs/pilot.json"
+    uri = f"lab-run://789/{proof}/b1s1/stdout"
+    checkout = "1" * 40
+    observation = {"command": "printf one", "exit_status": 0}
+    for name, body in (("stdout", "one"), ("stderr", "")):
+        observation[name] = {"text": body, "sha256": digest(body.encode())[7:]}
+    row_digest = source_acceptance.canonical_digest(observation)
+    index = {
+        "schema": "kubedojo.lab_run.v1", "repository": source_acceptance.LAB_REPOSITORY,
+        "workflow_path": source_acceptance.LAB_WORKFLOW, "workflow_revision": checkout,
+        "ref": "refs/heads/main", "event": "push", "run_id": 123, "run_attempt": 1, "job_id": 456,
+        "tools": {name: "fixture 1.0" for name in ("bash", "kind", "kubectl", "docker", "buildx", "compose", "git", "curl", "image")},
+        "page": f"src/content/docs/{rel}", "page_sha256": digest(page.read_bytes())[7:],
+        "checkout": "2" * 40 if problem == "stale checkout" else checkout,
+        "proof": proof, "proof_sha256": "3" * 64, "blocks": {"1": "PASS"},
+        "statements": {"b1s1": row_digest[7:]},
+    }
+    seed.write_text(json.dumps({
+        "module_path": index["page"], "page_commit": checkout,
+        "claims": [{"claim_id": "C01", "kind": "lab_run", "lab_observation": "stdout", "candidate_source_refs": [uri]}],
+        "sources": {uri: {
+            "retrieval_uri": uri, "snapshot_digest": row_digest, "observation": observation,
+            "lab_run": {"artifact_id": 789, "proof": proof, "statement": "b1s1", "scope": "stdout"},
+        }},
+        "lab_runs": {"789": {"manifest": f"{source_acceptance.canonical_digest(index)[7:]}  pilot/index.json\n",
+                             "archive_digest": SNAP,
+                             "proofs": {proof: index}}},
+    }))
+    receipt = site.receipt(rel)["source_acceptance"]
+    if problem != "legacy receipt":
+        receipt["lab_run"] = {"C01": [SNAP]}
+        receipt["claims"][0].update(lab_observation="stdout", rationale="The fixture printed one.",
+                                    source={"retrieval_uri": uri, "snapshot_digest": row_digest,
+                                            "locator": "block 1 statement 1 stdout", "quote": "one"})
+    site.write_ledger()
+    local = source_acceptance.bind_page(site.root, rel, page.read_bytes())
+    assert local == {"schema": "kubedojo.source_acceptance.v1", "accepted": False, "reasons": [reason]}
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit()))
+    assert code == 1
+    assert report["result"]["head_accepted"] == 0
+    assert [row["path"] for row in report["result"]["losses"]] == [rel]

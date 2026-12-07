@@ -2,17 +2,20 @@
 
 import base64
 import copy
+import io
 import json
 import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock
+from zipfile import ZipFile
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.quality import build_source_receipt as builder
 from scripts.quality import record_deployed_smoke as smoke
+from scripts.quality import source_acceptance as acceptance
 from scripts.quality.source_acceptance import (
     EDITORIAL_SCHEMA,
     evaluate_source_acceptance,
@@ -119,6 +122,197 @@ def run_receipt(bundle, verdicts=None):
     output = root / "docs/content-upgrade/reviews/receipt.json"
     args = ["--repo-root", str(root), "receipt", "--seed", str(seed_path), "--packet", str(packet_path), "--verdicts", str(verdict_path), "--output", str(output)]
     return args, output
+
+
+LAB_PROOF = "scripts/labs/proofs/pilot.json"
+LAB_API_RUN = "actions/runs/123/attempts/2"
+LAB_API_ARTIFACT = "actions/artifacts/789"
+
+
+@pytest.fixture
+def lab_bundle(bundle, monkeypatch):
+    root, seed_path, packet_path, verdicts, proposals = bundle
+    proof = root / LAB_PROOF
+    proof.parent.mkdir(parents=True)
+    proof.write_text('{"schema":"kubedojo-lab-proof/1"}')
+    subprocess.run(["git", "-C", str(root), "add", LAB_PROOF], check=True, timeout=15)
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=Fixture", "-c",
+                    "user.email=fixture@example.test", "-c", "commit.gpgsign=false",
+                    "commit", "-qm", "add lab proof"], check=True, timeout=15)
+    sha = builder.git(root, "rev-parse", "HEAD").decode().strip()
+    repo = {"full_name": acceptance.LAB_REPOSITORY}
+    run = {"id": 123, "run_attempt": 2, "path": acceptance.LAB_WORKFLOW, "event": "push",
+           "head_branch": "main", "head_sha": sha, "repository": repo, "head_repository": repo,
+           "status": "completed", "conclusion": "success"}
+    job = {"id": 456, "run_id": 123, "run_attempt": 2, "head_sha": sha, "name": "Lab proofs on kind",
+           "runner_group_name": "GitHub Actions", "status": "completed", "conclusion": "success",
+           "steps": [{"name": name, "conclusion": "success"}
+                     for name in ("Run the lab proofs", "Upload lab observations")]}
+    files = {
+        acceptance.LAB_WORKFLOW: b"fixture workflow",
+        "scripts/labs/lab_proof.py": b"fixture harness",
+        LAB_PROOF: proof.read_bytes(), PAGE: (root / PAGE).read_bytes(),
+    }
+    api = {
+        LAB_API_RUN: run, f"{LAB_API_RUN}/jobs": {"jobs": [job]},
+        **{f"contents/{path}?ref={sha}": {"path": path, "type": "file", "encoding": "base64",
+                                        "content": base64.b64encode(data).decode()} for path, data in files.items()},
+    }
+    monkeypatch.setattr(builder, "lab_api", api.__getitem__)
+    index = {
+        "schema": "kubedojo.lab_run.v1", "repository": acceptance.LAB_REPOSITORY,
+        "workflow_path": acceptance.LAB_WORKFLOW, "workflow_revision": sha, "checkout": sha,
+        "run_id": 123, "run_attempt": 2, "job_id": 456, "ref": "refs/heads/main", "event": "push",
+        "proof": LAB_PROOF, "proof_sha256": builder.digest(proof.read_bytes())[7:],
+        "page": PAGE, "page_sha256": builder.digest((root / PAGE).read_bytes())[7:],
+        "blocks": {"1": "PASS"},
+        "tools": {name: "fixture 1.0" for name in ("bash", "kind", "kubectl", "docker", "buildx", "compose", "git", "curl", "image")},
+    }
+    command = {"command": "printf 'one module\n'", "exit_status": 0}
+    for label, body in (("stdout", "one module\n"), ("stderr", "other stream\n")):
+        command[label] = {"text": body, "sha256": builder.digest(body.encode())[7:]}
+    proposals["claims"][0].update(kind="lab_run", lab_observation="stdout", candidate_sources=[
+        {"lab_run": {"artifact_id": 789, "proof": LAB_PROOF, "block": 1, "statement": 1}},
+    ])
+
+    def reseed():
+        rows = {"b1s1": command}
+        index["statements"] = {key: acceptance.canonical_digest(row)[7:] for key, row in rows.items()}
+        manifest = f"{acceptance.canonical_digest(index)[7:]}  pilot/index.json\n"
+        stream = io.BytesIO()
+        with ZipFile(stream, "w") as archive:
+            archive.writestr("manifest.sha256", manifest)
+            for name, value in {"index": index, **rows}.items():
+                archive.writestr(f"pilot/{name}.json", json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
+        raw = stream.getvalue()
+        api[LAB_API_ARTIFACT] = {"id": 789, "name": f"lab-run-v1-2-456-{builder.digest(manifest.encode())[7:]}",
+                                 "expired": False, "size_in_bytes": len(raw), "digest": builder.digest(raw),
+                                 "workflow_run": {"id": 123, "head_sha": sha}}
+        monkeypatch.setattr(builder, "_download_lab_archive", lambda _: raw)
+        return builder.seed(root, PAGE, proposals)
+
+    seed_path.write_text(json.dumps(reseed()))
+    packet = builder.packet(root, seed_path)
+    packet_path.write_text(json.dumps(packet))
+    source = next(iter(packet["sources"].values()))
+    verdicts.update(seed_digest=packet["seed_digest"], packet_digest=builder.digest(packet_path.read_bytes()))
+    verdicts["claims"][0].update(lab_observation="stdout", source={
+        "retrieval_uri": source["retrieval_uri"], "snapshot_digest": source["snapshot_digest"],
+        "quote": "one module", "locator": "block 1 statement 1 stdout",
+    })
+    return root, seed_path, packet_path, verdicts, proposals, index, command, api, reseed
+
+
+@pytest.mark.parametrize(("field", "value", "reason"), [
+    ("page_sha256", "0" * 64, "page_mismatch"), ("proof_sha256", "0" * 64, "proof_mismatch"),
+    ("checkout", "0" * 40, "checkout_mismatch"),
+])
+def test_lab_run_evidence_with_mismatched_page_proof_or_checkout_is_refused(lab_bundle, field, value, reason):
+    """A sealed observation cannot be reused for a different page, proof or checkout."""
+    root, seed_path, packet_path, verdicts, _, index, _, _, reseed = lab_bundle
+    original = builder.receipt(root, seed_path, packet_path, verdicts)
+    assert builder.check(root, seed_path, original)["accepted"] is True
+    index[field] = value
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        reseed()
+    assert error.value.code == f"lab_run_{reason}"
+    if field == "proof_sha256":
+        (root / LAB_PROOF).write_text("{}")
+    else:
+        payload = json.loads(seed_path.read_bytes())
+        payload["lab_runs"]["789"]["proofs"][LAB_PROOF][field] = value
+        seed_path.write_text(json.dumps(payload))
+    for command in (lambda: builder.receipt(root, seed_path, packet_path, verdicts),
+                    lambda: builder.check(root, seed_path, original)):
+        with pytest.raises(acceptance.LabRunRefusal) as error:
+            command()
+        assert error.value.code == f"lab_run_{reason}"
+
+
+@pytest.mark.parametrize(("status", "exit_status", "reason"), [
+    ("SKIPPED", 0, "statement_skipped"), ("NOT RUN", 0, "statement_skipped"),
+    ("FAIL", 0, "statement_failed"), ("PASS", 7, "statement_failed"),
+])
+def test_lab_run_evidence_for_skipped_or_failed_statement_is_refused(lab_bundle, status, exit_status, reason):
+    """A skipped, failed or expected-failure statement is not positive output evidence."""
+    _, _, _, _, _, index, command, _, reseed = lab_bundle
+    index["blocks"]["1"] = status
+    command["exit_status"] = exit_status
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        reseed()
+    assert error.value.code == f"lab_run_{reason}"
+
+
+@pytest.mark.parametrize(("endpoint", "field", "value", "reason"), [
+    (LAB_API_RUN, "id", 321, "unverified"),
+    (LAB_API_RUN, "run_attempt", 5, "unverified"),
+    (f"{LAB_API_RUN}/jobs", "jobs", [], "unverified"),
+    (LAB_API_ARTIFACT, "name", "replacement", "unverified"),
+    (LAB_API_ARTIFACT, "expired", True, "artifact_expired"),
+])
+def test_lab_run_evidence_not_verified_against_run_and_job_is_refused(lab_bundle, endpoint, field, value, reason):
+    """Even matching local copies are refused when the run, job or seal is unverified."""
+    root, seed_path, packet_path, verdicts, _, _, _, api, _ = lab_bundle
+    receipt = builder.receipt(root, seed_path, packet_path, verdicts)
+    api[endpoint][field] = value
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        builder.receipt(root, seed_path, packet_path, verdicts)
+    assert error.value.code == f"lab_run_{reason}"
+    assert builder.check(root, seed_path, receipt)["reasons"] == [f"lab_run_{reason}"]
+    # The acceptance guard replays the already-issued bindings without querying GitHub.
+    assert acceptance.bind_source_acceptance(
+        receipt, page_bytes=(root / PAGE).read_bytes(), seed_bytes=seed_path.read_bytes(),
+    )["accepted"] is True
+
+
+@pytest.mark.parametrize(("defect", "reason"), [
+    ("state", "verification_statement_required"), ("other stream", "quote_mismatch"),
+    ("other locator", "statement_mismatch"), ("generalized", "scope_mismatch"),
+])
+def test_state_claim_without_recorded_verification_statement_is_refused(lab_bundle, defect, reason):
+    """A verdict cannot turn a command's exit status or another stream into the claimed evidence."""
+    root, seed_path, packet_path, verdicts, proposals, _, _, _, reseed = lab_bundle
+    receipt = builder.receipt(root, seed_path, packet_path, verdicts)
+    if defect == "state":
+        proposals["claims"][0]["lab_observation"] = "state"
+        with pytest.raises(acceptance.LabRunRefusal) as error:
+            reseed()
+        assert error.value.code == "lab_run_verification_statement_required"
+        payload = json.loads(seed_path.read_bytes())
+        uri, source = next(iter(payload["sources"].items()))
+        ref = uri.removesuffix("/stdout") + "/state"
+        source["lab_run"]["scope"] = "state"
+        payload["sources"] = {ref: {**source, "retrieval_uri": ref}}
+        payload["claims"][0].update(lab_observation="state", candidate_source_refs=[ref])
+        seed_path.write_text(json.dumps(payload))
+    elif defect == "other stream":
+        verdicts["claims"][0]["source"]["quote"] = "other stream"
+    elif defect == "other locator":
+        verdicts["claims"][0]["source"]["locator"] = "block 1 statement 2 stdout"
+    else:
+        verdicts["claims"][0]["lab_observation"] = "general"
+    receipt["claims"] = verdicts["claims"]
+    for command in (lambda: builder.receipt(root, seed_path, packet_path, verdicts),
+                    lambda: builder.check(root, seed_path, receipt)):
+        with pytest.raises(acceptance.LabRunRefusal) as error:
+            command()
+        assert error.value.code == f"lab_run_{reason}"
+
+
+@pytest.mark.parametrize("proof_path", [LAB_PROOF, "copied-proof.json"])
+def test_seed_refuses_lab_proof_spec_as_candidate(bundle, proof_path):
+    """A proof JSON lists expected results and cannot enter a new evidence inventory."""
+    root, _, _, _, proposals = bundle
+    path = root / proof_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('\ufeff{"schema":"kubedojo-lab-proof/1"}', encoding="utf-8")
+    builder.git(root, "add", proof_path)
+    builder.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                "commit", "-qm", "add proof specification")
+    proposals["claims"][0].update(kind="internal", candidate_sources=[{"path": proof_path}])
+    with pytest.raises(acceptance.LabRunRefusal) as error:
+        builder.seed(root, PAGE, proposals)
+    assert error.value.code == "lab_run_proof_spec_candidate"
 
 
 def test_supported_independent_output_writes_validator_accepted_receipt(bundle):

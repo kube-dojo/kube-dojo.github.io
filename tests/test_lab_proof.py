@@ -132,7 +132,8 @@ def test_install_proof_passes_without_installing_anything_unless_a_precondition_
         in second.stdout
     )
     assert "| 1 | Task 1: Install the tool | 8 | 0/1 | FAIL |" in second.stdout
-    assert not (tmp_path / "run2" / "out" / "b1s1.out").exists()
+    assert not (tmp_path / "run2" / "out" / "b1s1.stdout").exists()
+    assert not (tmp_path / "run2" / "out" / "b1s1.stderr").exists()
 
 
 def test_positive_fixture_passes_with_shell_state_and_expected_failure(
@@ -149,3 +150,31 @@ def test_positive_fixture_passes_with_shell_state_and_expected_failure(
     assert (tmp_path / "run" / "summary.md").read_text(
         encoding="utf-8"
     ) in result.stdout
+
+
+def test_lab_record_splits_stdout_and_stderr_per_statement(tmp_path: Path) -> None:
+    """A stream claim could otherwise cite stderr or a different command's stdout."""
+    page = tmp_path / "lab.md"
+    page.write_text(
+        "# Stream fixture\n\n## Hands-On Exercise\n\n"
+        "```bash\nprintf 'first stdout\\n'\nprintf 'second stderr\\n' >&2\n```\n",
+        encoding="utf-8",
+    )
+    args = ("--root", str(tmp_path))
+    result = _harness(tmp_path, *args, "inventory", str(page))
+    assert result.returncode == 0, result.stderr
+    proof = tmp_path / "lab.json"
+    proof.write_text(result.stdout)
+    context = tmp_path / "context.json"
+    context.write_text("{}")
+    work = tmp_path / "run"
+    result = _harness(tmp_path, *args, "run", str(proof), str(work), "--record-context", str(context))
+    assert result.returncode == 0, result.stderr
+    record = work / "record"
+    first = json.loads((record / "b1s1.json").read_bytes())
+    second = json.loads((record / "b1s2.json").read_bytes())
+    assert first["stdout"]["text"] == "first stdout\n"
+    assert first["stderr"]["text"] == ""
+    assert second["stdout"]["text"] == ""
+    assert second["stderr"]["text"] == "second stderr\n"
+    assert first["exit_status"] == second["exit_status"] == 0
