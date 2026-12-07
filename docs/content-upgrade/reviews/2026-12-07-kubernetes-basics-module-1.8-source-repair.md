@@ -20,7 +20,7 @@ Practice uses a private kind cluster, Bash, Docker and kubectl. The exercise cre
 
 Gemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` in read-only task `turn-kd-33-kb18prep-ed1`, nonce `1a8d3d86f5b341daae1e44099b42a239`, at 15:16:03 UTC on 2026-12-07. It reviewed the unchanged page on checkpoint `41a2b668f1aa7ae514802101ade9b729e2d15fcb`. D1–D8 were 3, 3, 3, 3, 2, 2, 3, 3 (22/40). L1–L5 were 3, 3, 3, 2, 2 (13/25). The sealed result SHA-256 is `a943a0b9f919dfbd6a03f9690f61361eae030493b5267f1c97102d325c9696dc`. The handoff export redacts local paths.
 
-The baseline inventory had two required shell blocks and six statements. The other seven fences were YAML, data fragments or example output. The proof checks setup readiness before continuing. [Hosted baseline job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47850078020/job/146736123916)
+The baseline inventory had two required shell blocks and six statements. The hosted run completed five statements in the first block. Setup printed a failure and returned zero. The first verification exited 1 because `YAML_READY` was not `yes`. The final preview did not run. The seven other fences contained YAML, data fragments or example output. The diagnostic proof SHA-256 was `c0489b73d78f9cbc50d52714f3094dd674e9193bcf79d9fde9cd155038151ebd`. [Hosted baseline job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47850078020/job/146736123916)
 
 ## Findings and cuts
 
@@ -39,11 +39,13 @@ The preview workload uses an illustrative nginx image reference. The lab never s
 
 ## Omission census
 
-| Surface | Author coverage to reconcile against final bytes |
+| Surface | Author coverage |
 | --- | --- |
-| Frontmatter, planning metadata and outcomes | Bind declared metadata, prerequisites and scope to the committed lesson, hub and repair record. |
-| Teaching, worked examples and tables | Bind YAML rules to the specification and Kubernetes fields and CLI behavior to v1.37 docs or pinned upstream code. Stipulated example inputs use the exact lesson. |
-| Quiz, practice and transfer | Cover the factual premises, solution actions, diagnostics, output and cleanup. Capture the premises for each labelled lesson-advice span. |
-| Sources and navigation | Bind each external destination to a capture and the internal route to its committed lesson. |
+| Frontmatter, planning metadata and outcomes | KB18-001 through KB18-009 bind the declared metadata, prerequisites and scope to the committed lesson, hub and repair record. |
+| Teaching, worked examples and tables | KB18-010 through KB18-054 bind YAML rules to the specification and Kubernetes fields and CLI behavior to v1.37 docs or pinned upstream code. Stipulated example inputs use the exact lesson. |
+| Quiz, practice and transfer | KB18-055 through KB18-114 cover the factual premises, solution actions, diagnostics, output and cleanup. The seed includes 15 labelled advice claims with source candidates for their factual premises. |
+| Sources and navigation | KB18-115 through KB18-127 bind each external destination to a capture and the internal route to its committed lesson. |
 
-The candidate proof binds eight required shell blocks, 32 statements and four expected failures. Hosted results and independently reviewed source preparation are tracked on the PR and in the handoff evidence.
+The author accounted for all 664 lines. Claims cover 397 lines. The other 267 are blank lines, markup, headings, questions or disclosure labels. The author census lists zero uncovered material statements. The 127 proposals bind 59 captured upstream sources and six Git candidates. The packet builder found no literal or link gaps and used zero waivers. The independent source verifier will repeat the whole-page omission check in batch 1.
+
+The candidate proof binds eight required shell blocks, 32 statements and four expected failures. The page SHA-256 is `6e6d698cbb81470473f56fa705757bd271686652ceb2164584684220626a73b6`. The proof SHA-256 is `efbe261c550c04b99a9f558176e28ebcd3ccf50ca0d61714a3dcb5bf8ca4f438`. The first repair used a positive daemon identity comparison with an error return. The site checker requires the established explicit mismatch branch before deletion. Cleanup now uses that branch, and the checker reports zero errors. The PR and handoff evidence carry the hosted result and final editorial verdict.

@@ -234,7 +234,7 @@ Kubectl reads the documents in order and applies their objects separately. Contr
 
 **Lesson advice.** Put required inputs before workloads in small bundles. After a partial failure, check which objects were accepted.
 
-## 6. Validating manifests
+## 6. Client-side and server-side validation
 
 A parse error points to the YAML text. A discovery error can point to the `apiVersion` and `kind` pair. A field validation error can point to an unknown field, wrong type or another schema constraint. An admission rejection can identify a cluster policy. Once an object is persisted, workload state and events provide evidence about reconciliation.
 
@@ -295,7 +295,7 @@ The Deployment can be accepted before the ConfigMap exists. A Pod using a requir
 
 ## Hands-On Exercise
 
-A teammate has left you a manifest for a small web service. Fix an API version, a scalar type and a container shape. Then assemble the Deployment, its ConfigMap and its Service in one file. Preview changes and check which claims still need runtime evidence. Only the lab namespace is created in the private cluster. The application manifests are submitted as dry runs.
+A teammate has left you a manifest for a small web service. Fix an API version, a scalar type and a container shape. Then assemble the Deployment, its ConfigMap and its Service in one file. Preview changes and check which claims still need runtime evidence. Setup creates a lab namespace. The application manifests are submitted as dry runs.
 
 Make a prediction at each task, then use its command block to check your answer. The first two tasks include deliberate failures. Keep their error messages for the comparison.
 
@@ -593,8 +593,10 @@ yaml_cleanup() {
   [[ -n ${YAML_DIR:-} && -n ${YAML_CLUSTER:-} && -n ${YAML_DOCKER_ID:-} ]] ||
     { echo 'No lab workspace recorded.' >&2; return 1; }
   yaml_docker_endpoint || return 1
-  [[ $(docker info --format '{{.ID}}') == "$YAML_DOCKER_ID" ]] ||
-    { echo 'Docker daemon changed or could not be read.' >&2; return 1; }
+  if [[ $(docker info --format '{{.ID}}') != "$YAML_DOCKER_ID" ]]; then
+    echo 'Docker daemon changed or could not be read.' >&2
+    return 1
+  fi
   clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
   if grep -Fxq -- "$YAML_CLUSTER" <<<"$clusters"; then
     [[ -n ${YAML_NODE:-} ]] || { echo 'Lab cluster exists without a recorded node ID.' >&2; return 1; }
@@ -637,9 +639,9 @@ A matching endpoint can still be marked unready. Server dry run leaves those out
 
 ### Exercise success checklist
 
-- [ ] Explain which check rejected each of the API version, string replica count, mapping-shaped container list and malformed YAML.
+- [ ] Use the error and `kubectl explain` to distinguish a YAML syntax problem from the wrong field type, container shape or API version.
 - [ ] Trace the environment and volume references to the ConfigMap, and the Service selector to the Pod template.
-- [ ] Compare the two dry runs with diff and confirm the application objects stayed absent.
+- [ ] Compare client-side validation, server-side validation and diff. Confirm those previews left the application objects absent.
 - [ ] Confirm the lab cluster and its workspace were removed.
 
 ## Sources
