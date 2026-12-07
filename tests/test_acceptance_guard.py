@@ -949,10 +949,15 @@ def mock_schedule(monkeypatch, landed):
                         "?branch=main&status=completed&per_page=100"):
             prior = [{
                 "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": state["previous_event"],
-                "head_branch": "main", "head_repository": {"full_name": repo},
+                "head_branch": "main", "head_repository": {"full_name": repo}, "head_sha": landed,
                 "status": "completed", "conclusion": "failure", "updated_at": updated,
             } for prior_id, updated in ((3014, "2026-12-07T12:17:00Z"), (3013, "2026-12-07T12:01:00Z"))] if state["previous"] else []
+            if prior:
+                prior.insert(0, {**prior[0], "id": 3015, "event": "workflow_dispatch",
+                                 "head_sha": "a" * 40, "updated_at": "2026-12-07T12:18:00Z"})
             return {"workflow_runs": prior, "total_count": len(prior)}
+        if endpoint == f"repos/{repo}/actions/runs/3015/artifacts?name=rebind-smoke-report":
+            pytest.fail("looked up an artifact for a run outside main history")
         if endpoint == f"repos/{repo}/actions/runs/3014/artifacts?name=rebind-smoke-report":
             return {"artifacts": []}
         if endpoint == f"repos/{repo}/actions/runs/3013/artifacts?name=rebind-smoke-report":

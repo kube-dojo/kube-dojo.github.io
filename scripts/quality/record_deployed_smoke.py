@@ -312,7 +312,7 @@ def download_artifact(repository: str, artifact: dict, archive) -> None:
     require(f"sha256:{actual}" == artifact["digest"], "pending_deployment_artifact_digest_mismatch")
 
 
-def previous_reports(repository: str, reporter_id: int, merged_at) -> list:
+def previous_reports(root: Path, revision: str, repository: str, reporter_id: int, merged_at) -> list:
     """Fetch at most one snapshot from a bounded page of this workflow's main runs."""
     history = gh_json(
         "api", f"repos/{repository}/actions/workflows/rebind-smoke-report.yml/runs"
@@ -324,15 +324,21 @@ def previous_reports(repository: str, reporter_id: int, merged_at) -> list:
         (utc_timestamp(run["updated_at"]), run) for run in runs
         if utc_timestamp(run["updated_at"]) >= merged_at and run["id"] != reporter_id
     ]
+    main_history = set(git(root, "rev-list", "--first-parent", revision).decode().splitlines())
     for _, run in sorted(eligible, key=lambda pair: (pair[0], pair[1]["id"]), reverse=True):
         run_id = run["id"]
+        head = run["head_sha"]
         require(
             type(run_id) is int and run_id > 0
             and run["path"] == REPORT_WORKFLOW and run["head_branch"] == "main"
             and run["head_repository"]["full_name"] == repository
-            and run["event"] in {"schedule", "workflow_dispatch"} and run["status"] == "completed",
+            and run["event"] in {"schedule", "workflow_dispatch"} and run["status"] == "completed"
+            and isinstance(head, str) and SHA_RE.fullmatch(head) is not None,
             "pending_deployment_report_workflow_invalid",
         )
+        # A run's short ref name alone does not establish protected-main provenance.
+        if head not in main_history:
+            continue
         artifacts = gh_json(
             "api", f"repos/{repository}/actions/runs/{run_id}/artifacts?name={REPORT_ARTIFACT}",
         )["artifacts"]
@@ -581,7 +587,7 @@ def report_pending(root: Path, revision: str, repository: str, run_id: int | Non
             require(merged <= utc_now(), "pending_deployment_landing_in_future")
             if scheduled:
                 try:
-                    previous = previous_reports(repository, reporter_id, merged)
+                    previous = previous_reports(root, revision, repository, reporter_id, merged)
                 except REPORT_ERRORS as exc:
                     item["history_error"] = refusal_reason(exc)
                     reason = "pending_deployment_overdue" if utc_now() >= deadline else "pending_deployment_previous_report_unavailable"
