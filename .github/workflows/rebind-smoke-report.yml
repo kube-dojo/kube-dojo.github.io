@@ -3,6 +3,7 @@ name: Pending rebind smoke report
 on:
   schedule:
     - cron: '13,28,43,58 * * * *'
+  workflow_dispatch:
 
 permissions: {}
 
@@ -12,6 +13,9 @@ concurrency:
 
 jobs:
   report:
+    # Hygiene only: a dispatch from another ref runs that ref's YAML, so the
+    # trust check stays in previous_reports() (head_sha on main's history).
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

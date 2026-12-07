@@ -881,6 +881,7 @@ def mock_reporter(site, monkeypatch, landed, *, merge_time="2026-12-07T11:30:00Z
     monkeypatch.setattr(record_deployed_smoke, "artifact_html", artifact)
     monkeypatch.setattr(record_deployed_smoke, "live_html", live)
     monkeypatch.setenv("GITHUB_RUN_ID", "3013")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
     return calls
 
 
@@ -918,7 +919,7 @@ def stage_reported_receipt(site, report):
 
 def mock_schedule(monkeypatch, landed):
     repo = acceptance_guard.PILOT_REPOSITORY
-    state = {"deployments": [], "previous": None, "foreign_artifact_queries": 0}
+    state = {"deployments": [], "previous": None, "previous_event": "schedule", "foreign_artifact_queries": 0}
     old_public = record_deployed_smoke.public_json
     queried = []
 
@@ -926,7 +927,7 @@ def mock_schedule(monkeypatch, landed):
         created = next(created for _, number, created in state["deployments"] if number == run_id)
         completed = (acceptance_guard.utc_timestamp(created) + timedelta(minutes=2)).isoformat()
         return {
-            "id": run_id, "path": ".github/workflows/deploy.yml", "head_sha": landed,
+            "id": run_id, "path": ".github/workflows/deploy.yml", "head_sha": landed, "event": "push",
             "head_branch": "main", "head_repository": {"full_name": repo},
             "status": "completed", "conclusion": "success", "updated_at": completed,
             "html_url": f"https://github.com/{repo}/actions/runs/{run_id}",
@@ -938,21 +939,37 @@ def mock_schedule(monkeypatch, landed):
             return {"headSha": landed, "conclusion": "success", "status": "completed", "url": metadata["html_url"]}
         endpoint = args[1]
         if "/workflows/deploy.yml/runs?" in endpoint:
-            return {"workflow_runs": [run(state["deployments"][0][1])] if state["deployments"] else []}
+            if not state["deployments"]:
+                return {"workflow_runs": []}
+            trusted = run(state["deployments"][0][1])
+            # Newer untrusted runs listed under branch main: a tag named main and a fork pull request.
+            return {"workflow_runs": [
+                {**trusted, "id": 990, "event": "workflow_dispatch", "head_sha": "a" * 40},
+                {**trusted, "id": 991, "event": "pull_request", "head_repository": {"full_name": "fork/site"}},
+                trusted,
+            ]}
         if endpoint.startswith(f"repos/{repo}/actions/artifacts?"):
             state["foreign_artifact_queries"] += 1
             return {"artifacts": [{
                 "id": 66, "name": "rebind-smoke-report", "expired": False,
                 "created_at": "2026-12-07T12:21:00Z", "workflow_run": {"id": 3012},
             }]}
-        if endpoint == (f"repos/{repo}/actions/workflows/rebind-smoke-report.yml/runs"
-                        "?branch=main&event=schedule&status=completed&per_page=100"):
+        history = f"repos/{repo}/actions/workflows/rebind-smoke-report.yml/runs?branch=main&event="
+        if endpoint.startswith(history) and endpoint.endswith("&status=completed&per_page=100"):
+            event = endpoint.removeprefix(history).split("&", 1)[0]
+            assert event in {"schedule", "workflow_dispatch"}
             prior = [{
-                "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": "schedule",
-                "head_branch": "main", "head_repository": {"full_name": repo},
-                "status": "completed", "conclusion": "failure", "updated_at": updated,
+                "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": state["previous_event"],
+                "head_branch": "main", "head_repository": {"full_name": repo}, "head_sha": landed,
+                "status": "completed", "conclusion": "failure", "created_at": updated, "updated_at": updated,
             } for prior_id, updated in ((3014, "2026-12-07T12:17:00Z"), (3013, "2026-12-07T12:01:00Z"))] if state["previous"] else []
+            if prior:
+                prior.insert(0, {**prior[0], "id": 3015, "event": "workflow_dispatch", "head_sha": "a" * 40,
+                                 "created_at": "2026-12-07T12:18:00Z", "updated_at": "2026-12-07T12:18:00Z"})
+            prior = [item for item in prior if item["event"] == event]
             return {"workflow_runs": prior, "total_count": len(prior)}
+        if endpoint == f"repos/{repo}/actions/runs/3015/artifacts?name=rebind-smoke-report":
+            pytest.fail("looked up an artifact for a run outside main history")
         if endpoint == f"repos/{repo}/actions/runs/3014/artifacts?name=rebind-smoke-report":
             return {"artifacts": []}
         if endpoint == f"repos/{repo}/actions/runs/3013/artifacts?name=rebind-smoke-report":
@@ -1027,6 +1044,7 @@ def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
     by_id = {item["deployment_id"]: item for item in records}
     assert by_id[81]["reason"] == "pending_deployment_superseded_before_verification"
     assert by_id[81]["pages_run_id"] == 922 and by_id[82]["status"] == "pass"
+    assert json.loads((first / "reporter.json").read_text())["pages_run_id"] == 923
 
     # The next scheduled run was missed. The following run retains the old
     # verified receipt and accounts for both deployments since that artifact.
@@ -1035,19 +1053,87 @@ def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
         (84, 925, "2026-12-07T12:15:00Z"),
         (83, 924, "2026-12-07T12:05:00Z"),
     ]
-    queried.clear()
     monkeypatch.setenv("GITHUB_RUN_ID", "3016")
     monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: PILOT_NOW + timedelta(minutes=46))
-    after_gap = tmp_path / "after-missed-schedule"
-    after_gap.mkdir()
-    code, records = run_reporter(site, after_gap, "--scheduled")
-    assert code == 1 and len(records) == 4
-    outcomes = {item["deployment_id"]: item for item in records}
-    assert outcomes[81] == by_id[81] and outcomes[82] == by_id[82]
-    assert outcomes[83]["reason"] == "pending_deployment_superseded_before_verification"
-    assert outcomes[84]["receipt"]["reporter_run_id"] == 3016
-    assert 81 not in queried and 82 not in queried
+    for event in ("schedule", "workflow_dispatch"):
+        state["previous_event"] = event
+        queried.clear()
+        after_gap = tmp_path / f"after-missed-schedule-{event}"
+        after_gap.mkdir()
+        code, records = run_reporter(site, after_gap, "--scheduled")
+        assert code == 1 and len(records) == 4
+        outcomes = {item["deployment_id"]: item for item in records}
+        assert outcomes[81] == by_id[81] and outcomes[82] == by_id[82]
+        assert outcomes[83]["reason"] == "pending_deployment_superseded_before_verification"
+        assert outcomes[84]["receipt"]["reporter_run_id"] == 3016
+        assert 81 not in queried and 82 not in queried
     assert state["foreign_artifact_queries"] == 0
+
+    # A rerun keeps its original place in the run list and never publishes a complete report.
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    rerun = tmp_path / "rerun"
+    rerun.mkdir()
+    code, records = run_reporter(site, rerun, "--scheduled")
+    assert code == 1 and records == [{"status": "failure", "reason": "pending_deployment_report_rerun_refused"}]
+    assert "reconciled" not in json.loads((rerun / "reporter.json").read_text())
+
+
+def test_previous_reports_refuses_cut_off_history_after_landing(monkeypatch):
+    """Defect class: reusing a stale rebind report snapshot when a trusted-trigger run
+    list is cut off and every listed run was created after the landing, so an unlisted
+    run may hold a newer report; includes an empty list whose total_count is above zero."""
+    repo = acceptance_guard.PILOT_REPOSITORY
+    landed_at = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
+    trusted = "b" * 40
+
+    def stamp(minutes):
+        return (landed_at + timedelta(minutes=minutes)).isoformat().replace("+00:00", "Z")
+
+    def listed(run_id, minutes):
+        return {
+            "id": run_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": "schedule",
+            "head_branch": "main", "head_repository": {"full_name": repo}, "head_sha": trusted,
+            "status": "completed", "created_at": stamp(minutes), "updated_at": stamp(minutes),
+        }
+
+    pages = {"workflow_dispatch": {"workflow_runs": [], "total_count": 0}}
+
+    def github(*args):
+        endpoint = args[1]
+        for event, page in pages.items():
+            if f"&event={event}&" in endpoint:
+                return page
+        assert endpoint.endswith("/artifacts?name=rebind-smoke-report"), endpoint
+        return {"artifacts": [{"id": 7, "name": "rebind-smoke-report", "expired": False, "created_at": stamp(1)}]}
+
+    def download(repository, artifact, archive):
+        with ZipFile(archive, "w") as archive_zip:
+            archive_zip.writestr("rebind-smoke-report.json", json.dumps({
+                "schema": record_deployed_smoke.REPORT_SCHEMA, "reconciled": True, "records": [{"path": "reused"}],
+            }))
+
+    monkeypatch.setattr(record_deployed_smoke, "gh_json", github)
+    monkeypatch.setattr(record_deployed_smoke, "download_artifact", download)
+    monkeypatch.setattr(record_deployed_smoke, "main_first_parents", lambda root, revision: {trusted})
+
+    def previous():
+        return record_deployed_smoke.previous_reports(None, "HEAD", repo, 1, landed_at)
+
+    # Every listed run was created after the landing; a complete list reuses the newest report.
+    pages["schedule"] = {"workflow_runs": [listed(200 - i, 100 - i) for i in range(100)], "total_count": 100}
+    assert previous() == [{"path": "reused"}]
+    # One unlisted run, possibly rerun since, may hold a newer report.
+    pages["schedule"]["total_count"] = 101
+    with pytest.raises(record_deployed_smoke.REPORT_ERRORS, match="previous_report_history_incomplete"):
+        previous()
+    pages["schedule"] = {"workflow_runs": [], "total_count": 5}
+    with pytest.raises(record_deployed_smoke.REPORT_ERRORS, match="previous_report_history_incomplete"):
+        previous()
+    # The list is ordered by creation: a cut-off list that reaches a run created before the
+    # landing is complete for this purpose, even when that run was updated after the landing.
+    earliest = {**listed(101, 100), "created_at": stamp(-60)}
+    pages["schedule"] = {"workflow_runs": [listed(200 - i, 100 - i) for i in range(99)] + [earliest], "total_count": 300}
+    assert previous() == [{"path": "reused"}]
 
 
 def test_adoption_refuses_modified_smoke_receipt(tmp_path, monkeypatch):

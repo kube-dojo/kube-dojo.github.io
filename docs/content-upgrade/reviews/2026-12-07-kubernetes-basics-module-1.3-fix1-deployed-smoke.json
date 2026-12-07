@@ -1,0 +1,27 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.3-pods.md",
+  "page_digest": "sha256:11d3dcae9ee9f7c1df1df2717963588dc1ea4b5042ee41fa27fbb6af77c71f3e",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.3-pods/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T15:41:17.507810+00:00",
+      "html_sha256": "5bab7fbaa9a9ec9c5f4f5d48f7d07a234c3977a2efe2d28bef3bd0aa959c773f",
+      "checks": {
+        "Module 1.3: Pods - The Atomic Unit": true,
+        "65–90 minutes": true,
+        "Diagnosing Pod failures without guessing": true,
+        "Debug a web logger": true,
+        "Explain a blank page after replacement": true,
+        "https://killercoda.com/kubedojo/scenario/prereq-k8s-1.3-pods": true,
+        "module-1.4-deployments/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "993b5384b2278172dfe587e62075109172e59725",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47853404439"
+      }
+    }
+  }
+}
