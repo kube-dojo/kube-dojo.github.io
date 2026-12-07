@@ -918,7 +918,7 @@ def stage_reported_receipt(site, report):
 
 def mock_schedule(monkeypatch, landed):
     repo = acceptance_guard.PILOT_REPOSITORY
-    state = {"deployments": [], "previous": None}
+    state = {"deployments": [], "previous": None, "foreign_artifact_queries": 0}
     old_public = record_deployed_smoke.public_json
     queried = []
 
@@ -939,21 +939,27 @@ def mock_schedule(monkeypatch, landed):
         endpoint = args[1]
         if "/workflows/deploy.yml/runs?" in endpoint:
             return {"workflow_runs": [run(state["deployments"][0][1])] if state["deployments"] else []}
-        if endpoint == f"repos/{repo}/actions/artifacts?name=rebind-smoke-report&per_page=100":
-            prior = [{
+        if endpoint.startswith(f"repos/{repo}/actions/artifacts?"):
+            state["foreign_artifact_queries"] += 1
+            return {"artifacts": [{
                 "id": 66, "name": "rebind-smoke-report", "expired": False,
-                "created_at": "2026-12-07T11:29:00Z", "workflow_run": {"id": 3011},
-            }, {
+                "created_at": "2026-12-07T12:21:00Z", "workflow_run": {"id": 3012},
+            }]}
+        if endpoint == (f"repos/{repo}/actions/workflows/rebind-smoke-report.yml/runs"
+                        "?branch=main&event=schedule&status=completed&per_page=100"):
+            prior = [{
+                "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": "schedule",
+                "head_branch": "main", "head_repository": {"full_name": repo},
+                "status": "completed", "conclusion": "failure", "updated_at": updated,
+            } for prior_id, updated in ((3014, "2026-12-07T12:17:00Z"), (3013, "2026-12-07T12:01:00Z"))] if state["previous"] else []
+            return {"workflow_runs": prior, "total_count": len(prior)}
+        if endpoint == f"repos/{repo}/actions/runs/3014/artifacts?name=rebind-smoke-report":
+            return {"artifacts": []}
+        if endpoint == f"repos/{repo}/actions/runs/3013/artifacts?name=rebind-smoke-report":
+            return {"artifacts": [{
                 "id": 65, "name": "rebind-smoke-report", "expired": False,
                 "created_at": "2026-12-07T12:01:00Z", "workflow_run": {"id": 3013},
-            }] if state["previous"] else []
-            return {"artifacts": prior}
-        if endpoint == f"repos/{repo}/actions/runs/3013":
-            return {
-                "id": 3013, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": "schedule",
-                "head_branch": "main", "head_repository": {"full_name": repo},
-                "status": "completed", "conclusion": "failure",
-            }
+            }]}
         if "/actions/runs/" in endpoint:
             return run(int(endpoint.rsplit("/", 1)[-1]))
         pytest.fail(f"unexpected scheduled GitHub request: {args}")
@@ -1030,8 +1036,8 @@ def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
         (83, 924, "2026-12-07T12:05:00Z"),
     ]
     queried.clear()
-    monkeypatch.setenv("GITHUB_RUN_ID", "3015")
-    monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: PILOT_NOW + timedelta(minutes=31))
+    monkeypatch.setenv("GITHUB_RUN_ID", "3016")
+    monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: PILOT_NOW + timedelta(minutes=46))
     after_gap = tmp_path / "after-missed-schedule"
     after_gap.mkdir()
     code, records = run_reporter(site, after_gap, "--scheduled")
@@ -1039,8 +1045,9 @@ def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
     outcomes = {item["deployment_id"]: item for item in records}
     assert outcomes[81] == by_id[81] and outcomes[82] == by_id[82]
     assert outcomes[83]["reason"] == "pending_deployment_superseded_before_verification"
-    assert outcomes[84]["receipt"]["reporter_run_id"] == 3015
+    assert outcomes[84]["receipt"]["reporter_run_id"] == 3016
     assert 81 not in queried and 82 not in queried
+    assert state["foreign_artifact_queries"] == 0
 
 
 def test_adoption_refuses_modified_smoke_receipt(tmp_path, monkeypatch):

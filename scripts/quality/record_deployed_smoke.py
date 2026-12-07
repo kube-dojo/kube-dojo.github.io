@@ -313,36 +313,49 @@ def download_artifact(repository: str, artifact: dict, archive) -> None:
 
 
 def previous_reports(repository: str, reporter_id: int, merged_at) -> list:
-    """Fetch one prior complete snapshot. Incomplete runs use another artifact name."""
-    artifacts = gh_json(
-        "api", f"repos/{repository}/actions/artifacts?name={REPORT_ARTIFACT}&per_page=100",
-    )["artifacts"]
-    require(isinstance(artifacts, list), "pending_deployment_report_artifact_list_invalid")
+    """Fetch at most one snapshot from a bounded page of this workflow's main schedules."""
+    history = gh_json(
+        "api", f"repos/{repository}/actions/workflows/rebind-smoke-report.yml/runs"
+        "?branch=main&event=schedule&status=completed&per_page=100",
+    )
+    runs = history["workflow_runs"]
+    require(isinstance(runs, list) and len(runs) <= 100, "pending_deployment_report_run_list_invalid")
     eligible = [
-        (utc_timestamp(artifact["created_at"]), artifact)
-        for artifact in artifacts if artifact["expired"] is False
+        (utc_timestamp(run["updated_at"]), run) for run in runs
+        if utc_timestamp(run["updated_at"]) >= merged_at and run["id"] != reporter_id
     ]
-    latest = max(eligible, key=lambda pair: (pair[0], pair[1]["id"]), default=None)
-    if latest is None or latest[0] < merged_at:
-        return []
-    _, artifact = latest
-    run_id = artifact["workflow_run"]["id"]
+    for _, run in sorted(eligible, key=lambda pair: (pair[0], pair[1]["id"]), reverse=True):
+        run_id = run["id"]
+        require(
+            type(run_id) is int and run_id > 0
+            and run["path"] == REPORT_WORKFLOW and run["head_branch"] == "main"
+            and run["head_repository"]["full_name"] == repository
+            and run["event"] == "schedule" and run["status"] == "completed",
+            "pending_deployment_report_workflow_invalid",
+        )
+        artifacts = gh_json(
+            "api", f"repos/{repository}/actions/runs/{run_id}/artifacts?name={REPORT_ARTIFACT}",
+        )["artifacts"]
+        require(isinstance(artifacts, list) and len(artifacts) <= 1, "pending_deployment_report_artifact_ambiguous")
+        if not artifacts or artifacts[0]["expired"] or utc_timestamp(artifacts[0]["created_at"]) < merged_at:
+            continue
+        artifact = artifacts[0]
+        require(artifact["name"] == REPORT_ARTIFACT, "pending_deployment_report_artifact_identity_invalid")
+        with tempfile.TemporaryFile() as archive:
+            download_artifact(repository, artifact, archive)
+            with ZipFile(archive) as zipped:
+                value = json.loads(zipped.read("rebind-smoke-report.json"), object_pairs_hook=unique_json_object)
+        require(
+            isinstance(value, dict) and value.get("schema") == REPORT_SCHEMA
+            and value.get("reconciled") is True and isinstance(value.get("records"), list),
+            "pending_deployment_report_records_invalid",
+        )
+        return value["records"]
     require(
-        artifact["name"] == REPORT_ARTIFACT and type(run_id) is int and run_id > 0 and run_id != reporter_id,
-        "pending_deployment_report_artifact_identity_invalid",
+        history["total_count"] <= len(runs) or len(eligible) < len(runs),
+        "pending_deployment_previous_report_history_incomplete",
     )
-    run = main_workflow_run(repository, run_id, REPORT_WORKFLOW)
-    require(run["event"] == "schedule" and run["status"] == "completed", "pending_deployment_report_workflow_invalid")
-    with tempfile.TemporaryFile() as archive:
-        download_artifact(repository, artifact, archive)
-        with ZipFile(archive) as zipped:
-            value = json.loads(zipped.read("rebind-smoke-report.json"), object_pairs_hook=unique_json_object)
-    require(
-        isinstance(value, dict) and value.get("schema") == REPORT_SCHEMA
-        and value.get("reconciled") is True and isinstance(value.get("records"), list),
-        "pending_deployment_report_records_invalid",
-    )
-    return value["records"]
+    return []
 
 
 def latest_successful_pages_run(repository: str) -> int | None:
