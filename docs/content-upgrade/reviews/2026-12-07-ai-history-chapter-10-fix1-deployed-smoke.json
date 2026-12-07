@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/ai-history/ch-10-the-imitation-game.md",
+  "page_digest": "sha256:eff1c38deb9e76c044733a3fa643d31604de0e038fcd49b40142a3597289bbbc",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/ai-history/ch-10-the-imitation-game/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T18:01:39.466141+00:00",
+      "html_sha256": "1f95190d5c0626e8912dc9d24351f5ff9ed9ba68371206367b35472a7287ac0c",
+      "checks": {
+        "Chapter 10: The Imitation Game": true,
+        "a person following written instructions to work out each move by hand": true,
+        "TuriPapeMach": true,
+        "Plain-words glossary": true,
+        "id=\"sources\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "7fd295fb746faa6953e0e79bc2ced9f59a692f4e",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47883894327"
+      }
+    }
+  }
+}
