@@ -271,6 +271,27 @@ function subgroupOf(sectionLabel: string): string {
     </div>
   </section>
 
+  {/* Without JavaScript the hub cannot follow an old /daily/#<id> link, so each id has a static
+      target here: a registered pack links its page, a withdrawn one its lesson (pack-spec G3).
+      Inside <noscript>, the targets never duplicate an id while the script runs. */}
+  <noscript>
+    <section class="dd-hub-direct" aria-labelledby="direct-links-title" data-hub-direct-links>
+      <h2 id="direct-links-title">Pack links</h2>
+      <ul>
+        {orderedIndex.map((entry) => (
+          <li id={entry.id}>
+            <a href={dailyPackRoute(entry.id)}>{entry.course} · {entry.moduleLabel}: {entry.title}</a>
+          </li>
+        ))}
+        {withdrawn.map((record) => (
+          <li id={record.id}>
+            Practice for this lesson is not available yet. <a href={record.parentModulePath}>Open the full lesson</a>.
+          </li>
+        ))}
+      </ul>
+    </section>
+  </noscript>
+
   <section id="saved-progress" class="dd-hub-saved" aria-labelledby="saved-progress-title">
     <div class="dd-hub-saved-copy">
       <h2 id="saved-progress-title">Saved progress</h2>

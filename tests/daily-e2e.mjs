@@ -95,6 +95,18 @@ assert.deepEqual(
   withdrawn.map((record) => [record.id, record.lesson]),
 );
 
+// Without JavaScript, every /daily/#<id> still has a static target on the hub: a registered id links
+// its pack page and a withdrawn id its lesson (G3).
+const direct = hub.match(/<noscript>(?:(?!<\/noscript>)[\s\S])*?data-hub-direct-links[\s\S]*?<\/noscript>/)?.[0];
+assert(direct, 'the hub has no-script pack links');
+const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+for (const pack of packs) {
+  assert.match(direct, new RegExp(`<li id="${escapeRe(pack.id)}"[^>]*>\\s*<a [^>]*href="/daily/${escapeRe(pack.id)}/"`), `no-script target ${pack.id}`);
+}
+for (const record of withdrawn) {
+  assert.match(direct, new RegExp(`<li id="${escapeRe(record.id)}"[^>]*>[^<]*<a [^>]*href="${escapeRe(record.lesson)}"`), `no-script target ${record.id}`);
+}
+
 // Registered ids serve practice for their own pack; withdrawn ids serve the lesson notice.
 for (const pack of packs) {
   const html = readBuiltPage(`daily/${pack.id}`);
