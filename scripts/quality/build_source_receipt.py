@@ -32,9 +32,22 @@ from scripts.check_site_health import (
     fenced_lines,
 )
 from scripts.quality.source_acceptance import (
+    FACTUAL_CLASS,
+    GUIDANCE_CLASS,
+    GUIDANCE_POLICY,
     SCHEMA,
+    GuidanceRefusal,
+    advice_label_matches,
+    author_class,
     bind_page,
-    evaluate_source_acceptance,
+    bind_source_acceptance,
+    family,
+    guidance_bindings,
+    marker,
+    unredacted_stretches,
+    validate_guidance_judgment,
+    validate_positive_evidence,
+    verifier_class,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,6 +57,20 @@ BATCH_SCHEMA = "kubedojo.source_verdict_batch.v1"
 MAX_BATCH_CLAIMS = 12
 MAX_BATCH_REPLY_BYTES = 24 * 1024
 ADJUDICATION_PACKET_SCHEMA = "kubedojo.source_adjudication_packet.v1"
+GUIDANCE_CENSUS = (
+    " In batch 1, report omitted material claims, including unlabelled advice and factual assertions "
+    "hidden in advice that no seed claim covers, in omissions."
+)
+GUIDANCE_INSTRUCTIONS = (
+    " Verify claim class independently. Use verifier_class factual for a factual claim and give ordinary "
+    "factual evidence, even when the author proposed guidance. Use verifier_class author_guidance only "
+    "when the page labels the sentence as the lesson's advice. Record the exact label and line in advice_label. "
+    "Judge each material factual assertion in or behind the advice, including implied premises the author "
+    "omitted. Preserve the author's premise IDs and text. Give each added premise a new ID and statement. "
+    "Give each premise its own verdict and rationale, and cite captured source, literal quote and locator "
+    "for each SUPPORTED premise. An unresolved premise blocks acceptance. If none exist, return an explicit "
+    "empty premises list."
+)
 EXTERNAL_FIELDS = ("retrieval_uri", "final_url", "retrieved_at", "content_type", "snapshot_digest", "capture_method")
 # Verdict polarity for flip detection; UNREADABLE is not a judgment and never flips.
 POLARITY = {"SUPPORTED": True, "UNSUPPORTED": False, "CONTRADICTED": False}
@@ -171,27 +198,6 @@ def validate_compact_source(source: dict) -> None:
                     and span["offset"] >= end and span["length"] > 0, "invalid redaction span")
             end = span["offset"] + span["length"]
         unredacted_stretches(source)
-
-
-def marker(detector: str) -> str:
-    return f"[redacted:{detector}]"
-
-
-def unredacted_stretches(source: dict) -> list[str]:
-    """Split seed text into the verbatim upstream stretches between redaction markers."""
-    text = source["text"]
-    if "redactions" not in source:
-        return [text]
-    stretches, cursor, previous = [], 0, 0
-    for span in source["redactions"]["spans"]:
-        size = span["offset"] - previous
-        stretch = text[cursor:cursor + size]
-        require(len(stretch) == size and text.startswith(marker(span["detector"]), cursor + size), "redacted text does not match its redaction record")
-        stretches.append(stretch)
-        cursor += size + len(marker(span["detector"]))
-        previous = span["offset"] + span["length"]
-    stretches.append(text[cursor:])
-    return stretches
 
 
 def scanner() -> str:
@@ -386,21 +392,6 @@ def committed_page(root: Path, page: str, revision: str = "HEAD") -> tuple[bytes
     return raw, blob
 
 
-def family(value: str) -> str:
-    value = value.strip().lower() if isinstance(value, str) else ""
-    for name, aliases in {
-        "openai": ("openai", "codex", "gpt"),
-        "anthropic": ("anthropic", "claude"),
-        "google": ("google", "gemini"),
-        "xai": ("xai", "grok"),
-        "meta": ("meta", "muse", "llama"),
-        "deepseek": ("deepseek",),
-    }.items():
-        if value in aliases:
-            return name
-    raise ValueError("unknown model family; use a documented canonical family")
-
-
 def identity(block: dict) -> dict:
     require(isinstance(block, dict), "identity must be an object")
     require(isinstance(block.get("identity"), str) and bool(block["identity"].strip()), "identity is missing")
@@ -458,8 +449,10 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     author = identity(proposals["author"])
     require(bool(author.get("evidence_ref")), "author identity needs a work-record evidence_ref")
     claims, sources = [], {}
+    policy = any(author_class(proposal) == GUIDANCE_CLASS for proposal in proposals["claims"])
     lines = raw.decode().splitlines()
     for proposal in proposals["claims"]:
+        declared = author_class(proposal)
         cid = proposal["claim_id"]
         require(isinstance(cid, str) and bool(cid.strip()) and cid == cid.strip(), "invalid claim id")
         start, end = proposal["line_start"], proposal["line_end"]
@@ -476,6 +469,9 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
                 source_blob = git(root, "rev-parse", f"HEAD:{path}").decode().strip()
                 source_raw = git(root, "cat-file", "blob", source_blob)
                 source = {"retrieval_uri": f"git-object://{source_blob}", "snapshot_digest": digest(source_raw), "path": path}
+                if policy:
+                    # The acceptance guard replays archived page and seed bytes without Git objects.
+                    source["text"] = source_raw.decode()
             else:
                 require(proposal["kind"] in {"external", "mixed"}, "source kind mismatch")
                 require(captures_dir is not None, "external sources require --captures-dir outside the committed seed")
@@ -491,10 +487,13 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
             require(key not in sources or sources[key] == source, "conflicting source snapshots")
             sources[key] = source
             refs.append(key)
-        require(bool(refs), "claim has no candidate sources")
+        require(bool(refs) or (declared == GUIDANCE_CLASS and not proposal["premises"]), "claim has no candidate sources")
         if proposal["kind"] == "mixed":
             require(any(ref.startswith("git-object://") for ref in refs) and any(ref.startswith("https://") for ref in refs), "mixed claim requires both internal and external sources")
-        claims.append({"claim_id": cid, "claim_text": quote, "line_start": start, "line_end": end, "kind": proposal["kind"], "candidate_source_refs": refs})
+        claim = {"claim_id": cid, "claim_text": quote, "line_start": start, "line_end": end, "kind": proposal["kind"], "candidate_source_refs": refs}
+        if declared == GUIDANCE_CLASS:
+            claim.update(claim_class=GUIDANCE_CLASS, premises=proposal["premises"])
+        claims.append(claim)
     ids = [c["claim_id"] for c in claims]
     require(bool(ids) and len(ids) == len(set(ids)), "empty or duplicate claim ids")
     sources = redact_sources(sources)
@@ -506,6 +505,8 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         "author": author, "claims": claims, "sources": sources,
         "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
     }
+    if policy:
+        result["guidance_policy"] = GUIDANCE_POLICY
     if "coverage_waivers" in proposals:
         result["coverage_waivers"] = coverage_waivers(proposals["coverage_waivers"], set(ids))
     if parent_seed is not None:
@@ -513,6 +514,8 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         parent = json.loads(parent_raw)
         require(isinstance(parent, dict) and parent.get("module_path") == page, "parent inventory belongs to another page")
         result["parent"] = {"seed_digest": digest(parent_raw), "page_digest": "sha256:" + parent["page_sha256"]}
+        if "guidance_policy" in parent:
+            result["parent_guidance_policy"] = parent["guidance_policy"]
     return result
 
 
@@ -525,6 +528,10 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
     claims = data["claims"]
     ids = [c["claim_id"] for c in claims]
     require(bool(ids) and len(set(ids)) == len(ids), "empty or duplicate claim ids")
+    classes = [author_class(claim) for claim in claims]
+    policy = data.get("guidance_policy")
+    if GUIDANCE_CLASS in classes or "guidance_policy" in data:
+        require(policy == GUIDANCE_POLICY and GUIDANCE_CLASS in classes, "guidance seed policy is missing, stale or has no guidance claim")
     sources = {}
     for key, source in data["sources"].items():
         require(key == source["retrieval_uri"], "source reference mismatch")
@@ -533,18 +540,21 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
             require(re.fullmatch(r"[0-9a-f]{40,64}", sha) is not None, "invalid blob id")
             body = git(root, "cat-file", "blob", sha)
             require(digest(body) == source["snapshot_digest"], "source snapshot digest is stale")
+            if policy:
+                require(source.get("text") == body.decode(), "seed source text differs from the committed snapshot")
             sources[key] = {**source, "text": body.decode()}
         else:
             validate_compact_source(source)
             sources[key] = source
-    for claim in claims:
+    for claim, declared in zip(claims, classes):
         start, end = claim["line_start"], claim["line_end"]
         lines = raw.decode().splitlines()
         require(type(start) is int and type(end) is int and 1 <= start <= end <= len(lines), "invalid claim span")
         require(bool(claim["claim_text"].strip()) and claim["claim_text"] in "\n".join(lines[start - 1:end]), "claim text does not match page span")
         require(claim["kind"] in {"internal", "external", "mixed"}, "invalid claim kind")
         refs = claim["candidate_source_refs"]
-        require(bool(refs) and all(ref in sources for ref in refs), "missing candidate source")
+        require((bool(refs) or (declared == GUIDANCE_CLASS and not claim["premises"]))
+                and all(ref in sources for ref in refs), "missing candidate source")
         prefixes = {"internal": ("git-object://",), "external": ("https://",), "mixed": ("git-object://", "https://")}
         require(all(ref.startswith(prefixes[claim["kind"]]) for ref in refs), "source kind mismatch")
         if claim["kind"] == "mixed":
@@ -559,6 +569,9 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
     }
     if "coverage_waivers" in data:
         current["coverage_waivers"] = coverage_waivers(data["coverage_waivers"], set(ids))
+    if policy:
+        current["guidance_policy"] = policy
+        current["instructions"] += GUIDANCE_INSTRUCTIONS + GUIDANCE_CENSUS
     return current, data, raw
 
 
@@ -896,6 +909,8 @@ def claim_bindings(data: dict, page: bytes) -> dict[str, dict]:
             "claim_text": claim["claim_text"], "span_text": "\n".join(lines[start - 1:end]),
             "kind": claim["kind"], "scope": paths[start - 1], "sources": sources,
         }
+        if author_class(claim) == GUIDANCE_CLASS:
+            bound.update(claim_class=GUIDANCE_CLASS, premises=claim["premises"])
         result[claim["claim_id"]] = {
             "bound": bound, "span": (start, end),
             "claim_digest": digest(json.dumps(bound, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()),
@@ -995,25 +1010,41 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
     verdicts = json.loads(verdicts_raw)
     require(verdicts.get("schema") == VERIFIER_SCHEMA and verdicts.get("seed_digest") == parent["seed_digest"]
             and verdicts.get("page_digest") == parent["page_digest"], "prior verdict set is not bound to the parent inventory")
+    old_policy, new_policy = prior.get("guidance_policy"), data.get("guidance_policy")
+    require(data.get("parent_guidance_policy") == old_policy == verdicts.get("guidance_policy"),
+            "prior guidance policy does not match the parent seed and verdict set")
+    guidance_round = old_policy is not None or new_policy is not None
+    require((old_policy is not None) == any(author_class(c) == GUIDANCE_CLASS for c in prior["claims"]),
+            "prior guidance policy and claim classes disagree")
     run = verdicts.get("run")
     require(isinstance(run, dict) and run.get("status") == "complete" and isinstance(run.get("identity"), str) and bool(run["identity"].strip()), "prior verifier run incomplete")
     require(identity(verdicts["verifier"])["family"] != family(prior["author"]["family"]), "prior verifier family equals its author family")
     rows = {row["claim_id"]: row for row in verdicts["claims"]}
     require(len(rows) == len(verdicts["claims"]) and set(rows) == set(before), "prior verdict set does not cover the parent inventory")
+    prior_adjudications = set()
     if "lineage" in verdicts:
         flips = _open_flips(verdicts["lineage"], rows)
         require(not flips, f"prior verdict set has unadjudicated verdict flips {flips}; adjudicate them before using it as a parent")
+        prior_adjudications = {entry["claim_id"] for entry in verdicts["lineage"]["adjudications"]}
     judged = _provenance(verdicts, prior["claims"])
     require(set(judged) == set(rows), "prior verdict set lacks judging provenance for some claims")
     author = family(data["author"]["family"])
     verdicts_digest = digest(verdicts_raw)
-    result.update(prior_verdicts_digest=verdicts_digest, census_scope="changed" if verdicts.get("coverage_complete") is True and not full_census else "page")
+    policy_changed = old_policy != new_policy
+    result.update(prior_verdicts_digest=verdicts_digest, census_scope="changed" if verdicts.get("coverage_complete") is True
+                  and not full_census and not policy_changed else "page")
+    if guidance_round:
+        result["guidance_policy_transition"] = {"previous": old_policy, "current": new_policy}
     for cid, binding in now.items():
         old, row, by = before.get(cid), rows.get(cid), judged.get(cid)
         start, end = binding["span"]
         entry = {"claim_id": cid}
         if old is None:
             reason = "added"
+        elif old["bound"].get("claim_class", FACTUAL_CLASS) != binding["bound"].get("claim_class", FACTUAL_CLASS):
+            reason = "claim_class_changed"
+        elif policy_changed:
+            reason = "guidance_policy_changed"
         elif old["bound"]["sources"] != binding["bound"]["sources"]:
             reason = "source_changed"
         elif old["claim_digest"] != binding["claim_digest"]:
@@ -1025,6 +1056,13 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path, prior_ver
             entry["prior_verdict"] = row.get("verdict")
             if row.get("verdict") not in POLARITY:
                 reason = "prior_unreadable"
+            elif guidance_round and (cid in prior_adjudications or row["verdict"] != "SUPPORTED"
+                                     or any(p.get("verdict") != "SUPPORTED" for p in row.get("premises", []))):
+                reason = "prior_disputed"
+            elif (guidance_round
+                  and verifier_class(row, old["bound"].get("claim_class", FACTUAL_CLASS), old_policy) == GUIDANCE_CLASS
+                  and not advice_label_matches(row.get("advice_label"), page_text)):
+                reason = "guidance_label_changed"
             elif any(affected[start - 1:end]):
                 reason = "affected"
             elif cid in requested:
@@ -1088,7 +1126,8 @@ def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: in
     lineage = current.get("lineage")
     chosen = {claim["claim_id"] for claim in selected}
     census = [
-        {key: claim[key] for key in ("claim_id", "line_start", "line_end", "claim_text")}
+        {**{key: claim[key] for key in ("claim_id", "line_start", "line_end", "claim_text")},
+         **({"claim_class": GUIDANCE_CLASS, "premises": claim["premises"]} if author_class(claim) == GUIDANCE_CLASS else {})}
         for claim in current["claims"] if claim["claim_id"] not in chosen
     ] if batch == 1 else []
     if lineage is None:
@@ -1101,6 +1140,8 @@ def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: in
             "\"changed\", check every line in changed_ranges, because an earlier complete "
             "run censused the unchanged text; with census_scope \"page\", check the whole page."
         )
+    guidance = "guidance_policy" in current
+    guidance_census = GUIDANCE_CENSUS if guidance or (lineage and "guidance_policy_transition" in lineage) else ""
     return {
         **_subpacket(current, packet_digest, parent_task, selected),
         "schema": "kubedojo.source_batch_packet.v1",
@@ -1113,7 +1154,7 @@ def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: in
             f"the selected claims; assess each in full page context. {census_text} "
             "Keep quotes, locators and rationales concise but sufficient. Reply in at most "
             f"{MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
-        ),
+        ) + (GUIDANCE_INSTRUCTIONS if guidance else "") + guidance_census,
     }
 
 
@@ -1135,7 +1176,7 @@ def _adjudication_packet(current: dict, packet_digest: str, parent_task: str, cl
             "JSON object with the documented batch verdict schema, batch 0, the adjudicate "
             "claim ID copied, exactly one judgment and an empty omissions array. Reply in at "
             f"most {MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
-        ),
+        ) + (GUIDANCE_INSTRUCTIONS if "guidance_policy" in current else ""),
     }
 
 
@@ -1176,7 +1217,8 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
     if (any(value is not None and not (isinstance(value, str) and value.strip()) for value in (timing["started_at"], timing["finished_at"]))
             or not (duration is None or (type(duration) in (int, float) and duration >= 0))):
         raise BatchRefusal("invalid_dispatch_binding", f"{label} has malformed timing")
-    fields = ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch", *(("adjudicate",) if "adjudicate" in expected else ()))
+    fields = ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch",
+              *(key for key in ("adjudicate", "guidance_policy") if key in expected))
     if (reply.get("schema") != BATCH_SCHEMA or type(reply.get("batch")) is not int
             or any(reply.get(key) != expected[key] for key in fields)):
         raise BatchRefusal("invalid_reply_binding", f"{label} schema or binding mismatch")
@@ -1188,10 +1230,18 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
         raise BatchRefusal("invalid_reply_schema", f"{label} claim IDs must be strings")
     if sorted(ids) != sorted(row["claim_id"] for row in expected["claims"]):
         raise BatchRefusal("claim_coverage", f"{label} is missing, duplicating or adding claim IDs")
+    declarations = {claim["claim_id"]: claim for claim in expected["claims"]}
     for row in claims:
         if (row.get("verdict") not in ("SUPPORTED", "UNSUPPORTED", "CONTRADICTED", "UNREADABLE")
                 or not isinstance(row.get("rationale"), str) or not row["rationale"].strip()):
             raise BatchRefusal("invalid_reply_schema", f"{label} has a malformed judgment")
+        try:
+            kind = verifier_class(row, author_class(declarations[row["claim_id"]]), expected.get("guidance_policy"))
+            if kind == GUIDANCE_CLASS:
+                validate_guidance_judgment(declarations[row["claim_id"]], row, expected["sources"],
+                                           expected["page_digest"], expected["page_text"], accepting=False)
+        except GuidanceRefusal as exc:
+            raise BatchRefusal(exc.code, f"{label}: {exc}") from exc
     omissions = reply.get("omissions")
     if (not isinstance(omissions, list) or any(not isinstance(item, str) or not item.strip() for item in omissions)
             or (expected["batch"] != 1 and omissions)):
@@ -1251,6 +1301,8 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict]) -> 
         "run": {"identity": parent_task, "status": "complete", "batches": batches},
         "claims": [row for entry in ordered for row in entry[1]],
     }
+    if "guidance_policy" in first:
+        merged["guidance_policy"] = first["guidance_policy"]
     if lineage is None:
         return merged
     judged = {}
@@ -1326,18 +1378,11 @@ def validate_judgments(current: dict, judgments: list) -> None:
                 retryable=judgment.get("verdict") == "UNREADABLE",
             )
         try:
-            require(isinstance(judgment.get("rationale"), str) and bool(judgment["rationale"].strip()), "verifier rationale missing")
-            additional = judgment.get("additional_sources", [])
-            require(isinstance(additional, list), "additional_sources must be an array")
-            for supplied in [judgment["source"], *additional]:
-                uri = supplied["retrieval_uri"]
-                require(uri in wanted[judgment["claim_id"]]["candidate_source_refs"], "verifier selected an uncaptured source")
-                captured = current["sources"][uri]
-                require(supplied["snapshot_digest"] == captured["snapshot_digest"], "verifier source digest mismatch")
-                quote = supplied.get("quote")
-                require(isinstance(quote, str) and bool(quote.strip()) and any(quote in stretch for stretch in unredacted_stretches(captured)),
-                        "verifier quote absent from source snapshot or not within one unredacted stretch")
-                require(isinstance(supplied.get("locator"), str) and bool(supplied["locator"].strip()), "verifier locator missing")
+            declared = author_class(wanted[judgment["claim_id"]])
+            if verifier_class(judgment, declared, current.get("guidance_policy")) == FACTUAL_CLASS:
+                validate_positive_evidence(judgment, wanted[judgment["claim_id"]]["candidate_source_refs"], current["sources"])
+        except GuidanceRefusal:
+            raise
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             raise BatchRefusal("invalid_claim_evidence", f"claim {judgment['claim_id']}: {exc}") from exc
 
@@ -1364,7 +1409,7 @@ def verify_retained(sources: dict, captures_dir: Path | None) -> None:
 
 
 def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, captures_dir: Path | None = None,
-            prior_seed: Path | None = None, prior_verdicts: Path | None = None) -> dict:
+            prior_seed: Path | None = None, prior_verdicts: Path | None = None, *, editorial: dict | None = None) -> dict:
     packet_raw = packet_path.read_bytes()
     recorded_packet = json.loads(packet_raw)
     packet_lineage = recorded_packet.get("lineage", {}) if isinstance(recorded_packet, dict) else {}
@@ -1374,10 +1419,13 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     require(verdicts.get("schema") == VERIFIER_SCHEMA, "invalid verifier-output schema")
     for field in ("page_digest", "seed_digest"):
         require(verdicts.get(field) == current[field], f"{field} is stale")
+    if verdicts.get("guidance_policy") != current.get("guidance_policy"):
+        raise GuidanceRefusal("guidance_policy_invalid", "verdicts do not bind the packet's guidance policy")
     require(verdicts.get("packet_digest") == digest(packet_raw), "packet digest is stale")
     verifier = identity(verdicts["verifier"])
     require(verifier["family"] != current["author"]["family"], "verifier family equals author family")
-    if verdicts.get("coverage_complete") is not True:
+    guidance_round = "guidance_policy" in current or "guidance_policy_transition" in packet_lineage
+    if verdicts.get("coverage_complete") is not True or (guidance_round and verdicts.get("omissions") != []):
         raise BatchRefusal("material_omissions", "verifier found omitted or unreviewed material claims", retryable=False)
     run = verdicts["run"]
     require(isinstance(run, dict) and run.get("status") == "complete" and isinstance(run.get("identity"), str) and bool(run["identity"].strip()), "verifier run incomplete")
@@ -1389,6 +1437,8 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     else:
         require("lineage" not in verdicts, "verdicts carry a lineage record but the packet has none")
     validate_judgments(current, judgments)
+    bindings = guidance_bindings(current, judgments, editorial, page_digest=current["page_digest"],
+                                 page_text=current["page_text"])
     verify_retained(current["sources"], captures_dir)
     result = {
         "schema": SCHEMA, "schema_version": 1, "disposition": "applicable",
@@ -1398,7 +1448,13 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     }
     if "lineage" in current:
         result["lineage"] = recorded_lineage
-    evaluation = evaluate_source_acceptance(result, page_digest=current["page_digest"], seed_digest=current["seed_digest"], seed_claim_ids=list(wanted))
+    if "guidance_policy" in current:
+        result.update(guidance_policy=current["guidance_policy"], guidance=bindings)
+        if editorial is not None:
+            result["editorial"] = editorial
+    if "lineage" in result and "guidance_policy_transition" in recorded_lineage:
+        result["lineage"] = {**recorded_lineage, "guidance": bindings}
+    evaluation = bind_source_acceptance(result, page_bytes=current["page_text"].encode(), seed_bytes=seed_path.read_bytes())
     require(evaluation["accepted"], ", ".join(evaluation["reasons"]))
     return result
 
@@ -1482,6 +1538,7 @@ def main(argv: list[str] | None = None) -> int:
             sub.add_argument("--full-census", action="store_true", help="Census the whole page for omissions; use when a change could affect text outside its context")
         if name == "receipt":
             sub.add_argument("--captures-dir", type=Path, help="Retained raw capture evidence, required for external sources")
+            sub.add_argument("--editorial", type=Path, help="Independent editorial approval for guidance claims on this page digest")
             sub.add_argument("--packet", type=Path, required=True)
             input_group = sub.add_mutually_exclusive_group(required=True)
             input_group.add_argument("--verdicts", type=Path, help="Previously recorded page-wide verdict")
@@ -1517,12 +1574,15 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 require(args.parent_task is None, "--parent-task requires --attempt")
                 verdicts = read_json(args.verdicts)
-            result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir, args.prior_seed, args.prior_verdicts)
+            editorial = read_json(args.editorial) if args.editorial else None
+            result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir, args.prior_seed, args.prior_verdicts, editorial=editorial)
         write_json(args.output, result, scan_secrets=args.command == "seed")
         print(json.dumps({"command": args.command, "claims": len(result.get("claims", [])), "sources": len(result.get("sources", {})), "output": args.output.as_posix()}))
         return 0
     except BatchRefusal as exc:
         parser.exit(1, json.dumps({"status": exc.code, "retryable": exc.retryable, "detail": str(exc)}) + "\n")
+    except GuidanceRefusal as exc:
+        parser.exit(1, json.dumps({"status": exc.code, "retryable": False, "detail": str(exc)}) + "\n")
     except (OSError, ValueError, KeyError, TypeError, AttributeError, binascii.Error, subprocess.SubprocessError) as exc:
         parser.exit(1, f"refused: {exc}\n")
 
