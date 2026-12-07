@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
+  "page_digest": "sha256:d002e5a0be1ee95929f442a4b2c7bac1eee45a4cc3d6d1d8c04588542c3aa177",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/module-1.2-docker-fundamentals/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T06:15:04.700918+00:00",
+      "html_sha256": "4484330307994fa64c949c26c93231723dc2f97f4c79b8304c7c0ec1d7d9083e",
+      "checks": {
+        "Docker Fundamentals": true,
+        "When an app creates a new file, Linux checks whether the process has write access to the parent directory.": true,
+        "An exited container can still appear in": true,
+        "The host can reach a service through its published port.": true,
+        "module-1.3-what-is-kubernetes/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "c1dcaf7176940568ce2e5c34825348e1494fc2b6",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47759820628"
+      }
+    }
+  }
+}
