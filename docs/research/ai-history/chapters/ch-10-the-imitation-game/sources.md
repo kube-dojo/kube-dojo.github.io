@@ -4,7 +4,20 @@
 
 The [source preparation record](../../../../content-upgrade/reviews/2026-12-07-ai-history-chapter-10-source-repair.md) tracks the new chapter claims and their editorial dispositions. For the prose repair, the key anchors are the King's College catalogue entries AMT/B/1, AMT/C/11, AMT/B/19 and AMT/B/6, the Tufts reading edition of the *Mind* paper, and the scholarly sources in the chapter's Sources section. The 1952 archival dates distinguish broadcasts from the separate 10 January recording date documented by Diane Proudfoot. The Computer History Museum dates Lovelace's translation and notes to 1843.
 
-The entries below describe the historical research pass. Use the new claim ledger and archived captures for the current text.
+### Fix round 1 preparation
+
+The [round 1 record](../../../../content-upgrade/reviews/2026-12-07-ai-history-chapter-10-round1-round-record.md) identifies seven claims to repair. GPT-6.2 Sol (OpenAI, Codex) prepared the revised wording and [claim inventory](../../../../citation-seeds/ai-history-ch-10-the-imitation-game.json).
+
+| Claim | Repair and source |
+|---|---|
+| CH10-T47-D | The timeline describes a proposal. Copeland's excerpt from the 1947 lecture says, “What we want is a machine that can learn from experience”. [Modern History of Computing, universal machine section](https://plato.stanford.edu/archives/fall2020/entries/computing-history/#UTM) |
+| CH10-009 | The glossary describes the teleprinter's role, the link “between the two rooms” for written replies. [Turing 1950, §1](https://www.cs.tufts.edu/comp/50cog/readings/turing.html) |
+| CH10-010, CH10-017 | The glossary and chess account describe its use in the experiment. The report calls B “the operator who works the paper machine”. [1948 chess passage quoted by Temtsin and Bartneck](https://arxiv.org/html/2608.05558v1) |
+| CH10-011 | The glossary describes jumps between distinct states. The paper says “from one quite definite state to another” in §5 and discusses an infinite-capacity discrete-state computer in §6(3). [Turing 1950](https://www.cs.tufts.edu/comp/50cog/readings/turing.html) |
+| CH10-025, CH10-025-A, CH10-025-B | The offprint catalogue names “Jefferson, Geoffrey”. Turing describes “the polite convention that everyone thinks” and asks how Jefferson would respond to a machine that could answer follow-up questions about a sonnet. [Turing Digital Archive AMT/B/44](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-44) · [Turing 1950, §6(4)](https://www.cs.tufts.edu/comp/50cog/readings/turing.html) |
+| CH10-035 | Readers can find the chess experiment in the preprint's opening discussion. The linked text begins “It is possible to do a little experiment on these lines”. [Temtsin and Bartneck, arXiv v1](https://arxiv.org/html/2608.05558v1) |
+
+The entries below describe the historical research pass. Use the current claim inventory and archived captures for the current text.
 
 ## Verification Key
 

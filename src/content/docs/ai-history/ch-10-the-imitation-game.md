@@ -26,7 +26,7 @@ In 1950, Alan Turing turned “Can machines think?” into a question about how 
 events:
   - date: 1947-02-20
     label: London Mathematical Society lecture on the ACE
-    detail: Turing says "fair play must be given to the machine" and describes intelligence as learning from experience.
+    detail: Turing says "fair play must be given to the machine" and proposes a machine that can learn from experience.
   - date: 1948
     label: NPL report "Intelligent Machinery"
     detail: Unpublished until 1968, it describes unorganised machines that could be trained with rewards and punishments.
@@ -42,9 +42,9 @@ events:
 <summary><strong>Plain-words glossary</strong></summary>
 
 - **Imitation game.** Turing's paper begins with a judge trying to tell a man from a woman by their answers. Turing then asks what happens when a machine replaces the man. His paper also describes a version that compares a machine with a man.
-- **Teleprinter.** A device the players could use to type messages that would print in the other room.
-- **Paper machine.** A procedure a person carries out by following written instructions. In Turing's chess example, the operator uses the procedure to choose moves.
-- **Discrete-state machine.** A model that moves in steps between a finite set of distinct states. Its present state and input determine which state comes next.
+- **Teleprinter.** Turing's suggested way to send written replies between the two rooms.
+- **Paper machine.** In Turing's chess example, a procedure that a person operates to play one side of the game.
+- **Discrete-state machine.** A machine that jumps from one distinct state to another, like a switch clicking from off to on.
 - **Unorganised machine.** Turing's term for a network of simple parts that can be organised through training.
 - **Child machine.** Turing's proposal to program a machine with the capacity to learn, then teach it and see what it learns.
 
@@ -58,7 +58,7 @@ On 20 February 1947, Turing described the design of the Automatic Computing Engi
 
 In his 1948 report for the National Physical Laboratory, *Intelligent Machinery*, Turing explored how a network of simple components might acquire useful behaviour through training. He called such networks unorganised machines and suggested the infant cortex as an analogy. The report first appeared in print in 1968.
 
-The report also describes a way to compare a person and a machine procedure. A chess player in one room receives moves from the other room. The opponent is either another player or someone choosing moves by following written rules. Turing called the rules and their operator a paper machine. He described the setup as an idealised account of an experiment he had done. He suggested the player might have trouble telling which opponent they faced.
+The report also describes a way to compare a person and a machine procedure. A chess player in one room receives moves from the other room. The opponent is either another chess player or a paper machine worked by an operator. Turing described the setup as an idealised account of an experiment he had done. He suggested the player might have trouble telling which opponent they faced.
 
 In the chess example, the player sees moves and tries to work out who produced them. In the 1950 paper, a judge can ask questions on any topic. The evidence the judge receives is still limited to what the other players communicate.
 
@@ -80,7 +80,7 @@ At the start of Section 6, Turing predicted that in about fifty years computers 
 
 ## What the answers can tell the judge
 
-In Section 6's fourth objection, Turing takes up Geoffrey Jefferson's argument about consciousness. Jefferson asked for evidence that artistic work came from feelings or thoughts the machine experienced. Turing asked how we could demand direct knowledge of a machine's experience while judging other people through what they say and do. A written exchange gives the judge evidence of how the respondent answers. The exchange leaves the question of what the respondent experiences open.
+In Section 6's fourth objection, Turing takes up Geoffrey Jefferson's argument about consciousness. Jefferson asked for evidence that artistic work came from feelings or thoughts the machine experienced. Turing replied that if we required direct access to an experience as proof of thought, each of us could verify only our own thinking. In practice, he wrote, we take it for granted that other people think. He then asked how Jefferson would respond if a machine could explain its choice of words in a sonnet.
 
 The sixth objection takes up Ada Lovelace's description of the Analytical Engine in her notes to the translation she published in 1843. As Turing quotes her there, the engine “has no pretensions to originate anything.” He considers a stronger claim, that a machine could never surprise its designer, and says that machines have often surprised him. A program's instructions can be known while some of their consequences are hard to foresee.
 
@@ -107,8 +107,9 @@ The chapter's takeaway for evaluating a conversational system is to specify who 
 ## Sources
 
 - Alan Turing, [“Lecture to the London Mathematical Society,” 20 February 1947](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1). The typescript catalogue records the date and subject. The passages on fallibility and learning appear in Andrew Hodges's [“Alan Turing,” §6](https://plato.stanford.edu/entries/turing/#BuiBra) and Jack Copeland's [“The Modern History of Computing,” on the universal machine](https://plato.stanford.edu/archives/fall2020/entries/computing-history/#UTM).
-- Alan Turing, [*Intelligent Machinery*](https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11). The archive holds the draft. Jack Copeland and Diane Proudfoot discuss [Turing's networks and teaching signals](https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html). A [preprint by Sharon Temtsin and Christoph Bartneck](https://arxiv.org/html/2608.05558v1) reproduces the chess passage from page 127 of the collected works.
+- Alan Turing, [*Intelligent Machinery*](https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11). The archive holds the draft. Jack Copeland and Diane Proudfoot discuss [Turing's networks and teaching signals](https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html). A [preprint by Sharon Temtsin and Christoph Bartneck](https://arxiv.org/html/2608.05558v1) quotes the report's chess experiment in its opening discussion.
 - Alan Turing, [“Computing Machinery and Intelligence,” *Mind*, October 1950](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19). Read the original offprint in the archive or [the Tufts reading edition](https://www.cs.tufts.edu/comp/50cog/readings/turing.html). The game's rules are in §§1–2 and 5, objections and forecasts in §6, and the learning proposal in §7.
+- Geoffrey Jefferson, [“The Mind of Mechanical Man”](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-44). The archive catalogues the offprint of Jefferson's 1949 Lister Oration, which Turing quotes in §6(4).
 - [*Can Automatic Calculating Machines Be Said To Think?*](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6). The Turing Digital Archive lists the broadcast dates and participants and holds the typescript. Diane Proudfoot quotes the discussion in [*IEEE Spectrum*](https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game).
 - Computer History Museum, [“Ada Lovelace”](https://www.computerhistory.org/babbage/adalovelace). The museum records her lifespan and the publication of her translation and notes in 1843.
 - Graham Oppy and David Dowe, [“The Turing Test,” §3.1](https://plato.stanford.edu/entries/turing-test/#IntImiGam). The entry compares readings of the game's rules.
