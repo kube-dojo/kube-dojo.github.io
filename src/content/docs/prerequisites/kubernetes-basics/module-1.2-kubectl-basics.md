@@ -16,7 +16,7 @@ lab:
 >
 > **Time to Complete**: 75–105 minutes (30–40 for reading and quiz, 45–65 for setup and practice)
 >
-> **Prerequisites**: [Module 1.1: Your First Cluster](../module-1.1-first-cluster/). Be ready to read Bash commands and explain what a kubeconfig context selects. The local exercise needs Bash, kind, a local Docker Engine for Linux containers, kubectl, and curl.
+> **Prerequisites**: [Module 1.1: Your First Cluster](../module-1.1-first-cluster/). Be ready to read Bash commands and explain what a kubeconfig context selects. The local exercise needs Bash 4 or later, kind, a local Docker Engine for Linux containers, kubectl, and curl.
 
 ## What you'll be able to do
 
@@ -115,9 +115,9 @@ The API server filters a list by label or supported field before returning resul
 
 A command such as `kubectl create deployment` specifies an immediate operation. A manifest records desired state in a file. You can review it and apply it against the target cluster. `kubectl create deployment --dry-run=client -o yaml` can generate starter YAML without creating the Deployment. A shell redirect to an existing file can still truncate that file.
 
-Server dry-run sends a request to the API server for validation, defaulting and applicable admission checks without persisting the result. `kubectl diff` displays the difference between live objects and their prospective applied form. Its exit codes distinguish no difference (0), differences (1), and an error (greater than 1).
+Server dry-run (`--dry-run=server`) sends a request to the API server for validation, defaulting and applicable admission checks without persisting the result. `kubectl diff` displays the difference between live objects and their prospective applied form. Its exit codes distinguish no difference (0), differences (1), and an error (greater than 1).
 
-With client-side apply, kubectl uses the current object, the file you apply and the last-applied configuration annotation to calculate a patch. Server-Side Apply records which field manager owns which fields. An apply that would change a field another manager owns can report a conflict. Suppose your scaling automation owns `spec.replicas` and your proposed manifest tries to change it. **Lesson advice.** If the server reports a conflict, agree which workflow should set the replica count.
+With client-side apply, kubectl uses the current object, the file you apply and the last-applied configuration annotation to calculate a patch. Server-Side Apply (`--server-side`) records which field manager owns which fields. An apply that would change a field another manager owns can report a conflict. Suppose your scaling automation owns `spec.replicas` and your proposed manifest tries to change it. **Lesson advice.** If the server reports a conflict, agree which workflow should set the replica count.
 
 In a pull-based GitOps workflow, a controller checks live state against declared desired state and reconciles drift. A live-only edit to a managed field can therefore be overwritten.
 
@@ -291,7 +291,7 @@ Find `replicas: 2` in the generated file. The last command should print no Deplo
 <details>
 <summary>Check the preview and the read</summary>
 
-The client generated the manifest. The server evaluated the apply request without persisting it. The read checks for an object with that name. If the preview fails, start with the reason the API server returned.
+The client generated the manifest. The server evaluated the apply request without persisting it. The read checks for an object with that name. **Lesson advice.** If the preview fails, start with the reason the API server returned.
 
 </details>
 
@@ -384,7 +384,7 @@ labctl -n "$LAB_NAMESPACE" get deployment web-direct -o jsonpath='{.status.ready
 
 </details>
 
-Expect a completed rollout and a ready replica count of 2. If the rollout is still pending, inspect the new Pods and Events before changing anything else.
+Expect a completed rollout and a ready replica count of 2. **Lesson advice.** If the rollout is still pending, inspect the new Pods and Events before changing anything else.
 
 ### Task 4. Extract fields and check one Pod from inside
 
@@ -393,7 +393,7 @@ Use the label to narrow the list. Print one name per line, then a table with the
 <details>
 <summary>Hint for choosing the output</summary>
 
-Use a JSONPath range for one field per line. Use custom columns when you want to line up several fields for each Pod.
+**Lesson advice.** Use a JSONPath range for one field per line. Use custom columns when you want to line up several fields for each Pod.
 
 </details>
 
@@ -431,7 +431,7 @@ lab_tunnel() (
   coproc TUNNEL { exec kubectl --kubeconfig "$LAB_KUBECONFIG" --context "kind-$LAB_CLUSTER" \
     -n "$LAB_NAMESPACE" port-forward --address 127.0.0.1 "pod/$LAB_POD" :80; }
   pid=$TUNNEL_PID
-  trap 'kill %1 2>/dev/null || :; wait "$pid" 2>/dev/null || :' EXIT
+  trap 'kill "$pid" 2>/dev/null || :; wait "$pid" 2>/dev/null || :' EXIT
   if ! IFS= read -r -t 20 line <&"${TUNNEL[0]}" ||
     [[ ! $line =~ ^Forwarding\ from\ 127\.0\.0\.1:([0-9]+)\ -\>\ 80$ ]]; then
     printf 'No loopback bind confirmed. Check the port-forward error.\n' >&2
@@ -445,7 +445,7 @@ lab_tunnel() (
     return 1
   fi
   printf 'Verified lesson response: %s\n' "$response"
-  kill %1 || return 1
+  kill "$pid" || return 1
   wait "$pid" 2>/dev/null || status=$?
   [[ $status = 0 || $status = 143 ]] || return 1
   trap - EXIT
@@ -520,7 +520,7 @@ Apply Task 5's Pod check to a different failure. A rollout completes, but an HTT
 <details>
 <summary>Compare the two traffic paths</summary>
 
-The tunnel exercised the selected Pod. The other request went through the Service path. **Lesson advice.** Check which Pods the Service selects, their addresses and readiness in its EndpointSlices, and the port the Service targets on the Pods. A good response from one Pod gives you one backend observation.
+The tunnel exercised the selected Pod. A good response from one Pod gives you one backend observation. The other request went through the Service path. **Lesson advice.** Check which Pods the Service selects, their addresses and readiness in its EndpointSlices, and the port the Service targets on the Pods.
 
 </details>
 

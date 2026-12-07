@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
-  "page_sha256": "55e0a0c11c1d9bd9e4db41e8b90959bccc71f910e2302b4c6c1323124e899065",
+  "page_sha256": "b114abb8d22f84d12b610fa024e4383b8aa8c089ffbd3d7a622364a0909d80c3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -135,7 +135,7 @@
       "heading": "Task 5. Check the same Pod through a local port",
       "line": 427,
       "lang": "bash",
-      "sha256": "657989e19a0349e2167e52306c96b022ec8a2929fd0398a12856414be4a56fd7",
+      "sha256": "5650d11c8a027713afcb036b40ee2bf300d0895501c0071b9a66232d1cab6aa1",
       "statements": 3,
       "run": "required",
       "expect_output": [

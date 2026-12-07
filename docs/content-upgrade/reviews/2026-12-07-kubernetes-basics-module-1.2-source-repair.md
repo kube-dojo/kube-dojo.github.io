@@ -26,6 +26,14 @@ The baseline source list contained duplicate destinations. The repaired list has
 
 The older seed's C001–C020 and C022 topics are carried in the narrower teaching, practice and source proposals above. C021's image-family example becomes the general requirement that the selected executable be in the actual image. C023–C025's history and library claims are retired with the trivia section. There is no prior complete source verdict set to carry.
 
+## Interactive tunnel repair
+
+Gemini 4 Neon High reviewed head `3d5e598b58a411581990c83f9ad32d436c4ebf28` in AGY and returned `NEEDS_CHANGES` at 06:55:55 UTC on 2026-12-07. It scored the module 33/40 and the lab 20/25. The L4 score of 3 blocked. The reviewer verified all 27 advice entries for that head and found one material execution defect. The sealed reply SHA-256 is `14a48170e303aa0bb1c77ed69e70488e730716585204c0794354f8cc6a056d60`.
+
+ED12-08 covered both uses of a Bash job number in Task 5. An interactive Bash pseudo-terminal reproduced exit 143 after the reply arrived and before the forwarding-stop confirmation. The hosted lab ran the same block in noninteractive Bash and passed. Both signal calls now target the recorded forwarding PID. With the exact revised block and stub programs, an interactive terminal and a noninteractive shell each printed the marker and stop confirmation and exited 0. Both rejected a wrong marker with exit 1. This preserves the full tunnel and cleanup outcome. [Hosted run for the earlier head](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47766454385/job/146452624071)
+
+The repair also states the Bash 4 prerequisite for the two shell features, names the apply preview flags where it explains them, and marks the three additional hints as advice. Factual lead-ins in the affected quiz and transfer feedback retain their own source rows. The new page bytes have their own proof, seed, packet and editorial review.
+
 ## Source-round scope
 
 The scenario's optional button is site metadata. Its link waiver references the scenario definition at `kube-dojo/kubedojo-labs` commit `f2249ec193c76249e7b4bf1ec921484af938ae0e` and the repository's URL convention. The browser path has no execution judgment in this repair. The local lab proof specifies the expected behavior and binds the exact Markdown. Source proposals use upstream behavior and explicitly label expected observations. The main-push lab artifact is eligible for the later round under the source procedure. [Source receipt procedure](../source-receipt-procedure.md)
