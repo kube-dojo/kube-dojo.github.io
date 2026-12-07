@@ -1,0 +1,27 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.1-first-cluster.md",
+  "page_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.1-first-cluster/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T15:00:15.429365+00:00",
+      "html_sha256": "a59fe457adb86512e5019ed7ce7701169ce40444c95311d0a6f02800eeb83b06",
+      "checks": {
+        "Module 1.1: Your First Cluster": true,
+        "80–110 minutes": true,
+        "two clusters side by side": true,
+        "Transfer to a new failure": true,
+        "Success Criteria": true,
+        "https://killercoda.com/kubedojo/scenario/prereq-k8s-1.1-first-cluster": true,
+        "module-1.2-kubectl-basics/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "5acfbbcb7ef37aaaf3f4f077c158a448f8da75fc",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47842379276"
+      }
+    }
+  }
+}
