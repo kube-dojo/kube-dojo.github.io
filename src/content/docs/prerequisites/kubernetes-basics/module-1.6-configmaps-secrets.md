@@ -103,7 +103,7 @@ A container can read one key through an explicit environment variable reference 
 | Delivery | When the source object changes |
 |---|---|
 | `env` with `configMapKeyRef` or `secretKeyRef`, or bulk import with `envFrom` | A running container keeps the values it received when it started. Creating containers with the updated input gives them the new values. |
-| Ordinary ConfigMap or Secret volume | The kubelet eventually updates the mounted files. Timing depends on its sync period and cache propagation. The application must reread the file to use the update. |
+| Ordinary ConfigMap or Secret volume | The kubelet eventually updates the mounted files. Timing depends on its sync period and cache propagation. |
 | A ConfigMap, Secret, or projected volume mounted with `subPath` | The existing mount does not receive source updates. |
 | Projected volume | The volume maps several sources into one directory. A ConfigMap, Secret and downward API entry can provide different files in that directory. The referenced objects stay separate and must be in the Pod's namespace. |
 
@@ -142,7 +142,7 @@ If a different consumer expects one directory, a projected volume can place the 
 
 | Layer | What it controls |
 |---|---|
-| API authorization | Secret `get`, `list`, and `watch` can reveal payloads. Authorization to create workloads in the same namespace can also grant indirect Secret access. Access to `pods/exec` can expose the values a running container can read. |
+| API authorization | Secret `get`, `list`, and `watch` can reveal payloads. Authorization to create workloads in the same namespace can also grant indirect Secret access. |
 | Stored API data | Kubernetes stores Secrets unencrypted in etcd by default. An administrator can configure the API server to encrypt selected resources at rest. The KMS v2 provider uses envelope encryption and an external key management service. |
 | Delivery to a container | A Secret is sent to a node when a Pod there needs it. A Linux kubelet mounts Secret data using `tmpfs`. On Windows, mounted Secret data is written to node storage. |
 | Use by the application | A process that receives the value can read it. Storage encryption cannot protect plaintext after an authorized read or keep the application from exposing it in logs. |
@@ -155,7 +155,7 @@ When configured to encrypt a resource, the API server applies encryption on writ
 
 ## Immutability and rollout strategy
 
-Setting `immutable: true` prevents changes to a ConfigMap or Secret's data and cannot be reversed on that object. Kubelets can stop watching updates to immutable objects. This can reduce API server load in clusters with many ConfigMap or Secret mounts. Existing Pods can retain a mount to a deleted object. Kubernetes recommends recreating those Pods when replacing the object.
+Setting `immutable: true` prevents changes to a ConfigMap or Secret's data and cannot be reversed on that object. Replacing the data under the same name requires deleting and recreating the object. Kubernetes can close watches on immutable ConfigMaps, and kubelets do not need to watch immutable Secrets. This can reduce API server load in clusters with many such mounts. Existing Pods can retain a mount to a deleted object. Kubernetes recommends recreating those Pods when replacing the object.
 
 **Lesson advice.** For stable shared inputs, consider a new object name such as `app-config-v2` and update the Deployment's Pod template to reference it. Keep the prior object for as long as old Pods or an allowed rollback need it. When rotating a credential, retiring the old credential at its issuer still matters. An old Secret object does not tell you whether the credential it contains is still valid. [Review Deployment rollouts](../module-1.4-deployments/#rolling-updates-and-rollbacks).
 
@@ -349,7 +349,7 @@ cfg_lab logs config-test
 
 </details>
 
-Expect `ZGVtbw==` from the Secret query, both placeholder match messages, and `LOG_LEVEL=debug` from the startup log. The container match establishes that the container sees the four plaintext bytes. Storage encryption is a separate check.
+Compare the encoded value with `ZGVtbw==`, look for both placeholder match messages, and record the log level from the startup log. If the container comparison succeeds, the container read the four plaintext bytes. Storage encryption is a separate check.
 
 **Lesson advice.** If either comparison fails, check the referenced key and whether the input has an extra newline.
 
