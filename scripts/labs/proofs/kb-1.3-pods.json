@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.3-pods.md",
-  "page_sha256": "11d3dcae9ee9f7c1df1df2717963588dc1ea4b5042ee41fa27fbb6af77c71f3e",
+  "page_sha256": "e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
