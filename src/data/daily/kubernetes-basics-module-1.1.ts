@@ -282,7 +282,7 @@ const units: readonly DailyUnit[] = [
             label: 'Yes: two Ready replicas show the placement worked.',
             correct: false,
             explanation:
-              'Ready shows the replicas run, not where. The placement test needs evidence of which node each replica landed on.',
+              'Being Ready says nothing about which node a replica is on. The placement test needs evidence of where each replica landed.',
           },
           {
             id: 'c',
