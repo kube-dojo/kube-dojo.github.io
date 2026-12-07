@@ -109,7 +109,7 @@
         "service/web-app-svc created (server dry run)"
       ],
       "verify": [
-        "set -o pipefail; yaml_lab apply --dry-run=server -f \"$YAML_FILE\" -o json | jq -se 'length == 2 and (map(select(.kind == \"Deployment\"))[0].spec.template.metadata.labels.tier == \"qa\") and (map(select(.kind == \"Service\"))[0].spec.selector.tier == \"preview\")'"
+        "set -o pipefail; yaml_lab apply --dry-run=server -f \"$YAML_FILE\" -o json | jq -e '.items | length == 2 and (map(select(.kind == \"Deployment\"))[0].spec.template.metadata.labels.tier == \"qa\") and (map(select(.kind == \"Service\"))[0].spec.selector.tier == \"preview\")'"
       ]
     },
     {
@@ -126,7 +126,7 @@
         "service/web-app-svc created (server dry run)"
       ],
       "verify": [
-        "set -o pipefail; yaml_lab apply --dry-run=server -f \"$YAML_FILE\" -o json | jq -se 'map(.kind) == [\"ConfigMap\", \"Deployment\", \"Service\"] and .[0].data[\"welcome-message\"] == \"Hello KubeDojo!\\nThe web service is ready to preview.\\n\" and (.[1].spec.template as $pod | $pod.spec.containers[0] as $container | $pod.spec.volumes[0] as $volume | $container.env[0].name == \"GREETING\" and $container.env[0].valueFrom.configMapKeyRef == {name: .[0].metadata.name, key: \"welcome-message\"} and $container.volumeMounts[0].name == $volume.name and $volume.configMap.name == .[0].metadata.name and $pod.metadata.labels == .[2].spec.selector)'"
+        "set -o pipefail; yaml_lab apply --dry-run=server -f \"$YAML_FILE\" -o json | jq -e '.items | map(.kind) == [\"ConfigMap\", \"Deployment\", \"Service\"] and .[0].data[\"welcome-message\"] == \"Hello KubeDojo!\\nThe web service is ready to preview.\\n\" and (.[1].spec.template as $pod | $pod.spec.containers[0] as $container | $pod.spec.volumes[0] as $volume | $container.env[0].name == \"GREETING\" and $container.env[0].valueFrom.configMapKeyRef == {name: .[0].metadata.name, key: \"welcome-message\"} and $container.volumeMounts[0].name == $volume.name and $volume.configMap.name == .[0].metadata.name and $pod.metadata.labels == .[2].spec.selector)'"
       ]
     },
     {
