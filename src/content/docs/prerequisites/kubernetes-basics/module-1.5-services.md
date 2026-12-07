@@ -92,7 +92,7 @@ spec:
     protocol: TCP
 ```
 
-Check each field against the workload before applying the manifest.
+**Lesson advice.** Check the selector against the Pod labels and the target port against the workload's listener before applying the manifest.
 
 | Field | What to compare |
 | --- | --- |
@@ -284,7 +284,7 @@ slab --namespace kube-system rollout status deployment/coredns --timeout=120s
 
 </details>
 
-Check the client and server version lines and the namespace creation result. **Lesson advice.** If the Docker check fails, inspect the selected context's endpoint. If setup aborts before it records the node ID, keep the printed names and ask the Docker endpoint owner to identify any remaining resources before deletion.
+Check the client and server version lines and the namespace creation result. **Lesson advice.** If the Docker check fails, inspect the selected context's endpoint. If setup aborts, ask the Docker endpoint owner to identify the lab resources before attempting manual cleanup.
 
 ### Task 1. Create a workload with a named listener
 
@@ -456,7 +456,7 @@ slab get service web -o yaml
 
 </details>
 
-The generated Service has type NodePort and selector `app: web-external`. The live Service uses `app: web` and the named target `http`. The preview does not send the create request. **Lesson advice.** Compare both the selected Pods and the added network entry point before using a generated manifest.
+The generated Service has type NodePort and selector `app: web-external`. The preview does not send the create request. **Lesson advice.** Compare the preview with the Service you created in Task 2. Check which Pods each selector matches and what entry point NodePort would add.
 
 ### Task 5. Diagnose a selector change and verify recovery
 
