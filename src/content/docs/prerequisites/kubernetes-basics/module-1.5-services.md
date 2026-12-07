@@ -69,7 +69,7 @@ metadata:
 spec:
   containers:
   - name: nginx
-    image: nginx
+    # Image and readiness probe appear in the complete manifest below.
     ports:
     - name: http
       containerPort: 80
