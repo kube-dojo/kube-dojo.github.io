@@ -335,6 +335,16 @@ DLAB_REPLACEMENT=$(dlab_find_replacement) &&
   dlab wait --for=condition=Ready "pod/$DLAB_REPLACEMENT" --timeout=120s
 dlab get pod "$DLAB_REPLACEMENT" -o jsonpath='{.metadata.ownerReferences[0].name}{"\n"}'
 dlab get deployment web -o wide
+```
+
+</details>
+
+Record the replacement Pod's owner and the ready count before the next change. The direct scale-down can remove the Pod you just inspected.
+
+<details>
+<summary>Check reconciliation after a direct ReplicaSet edit</summary>
+
+```bash
 dlab scale rs "$DLAB_RS" --current-replicas=3 --replicas=2
 dlab wait --for=jsonpath='{.spec.replicas}'=3 "rs/$DLAB_RS" --timeout=90s
 dlab rollout status deployment/web --timeout=120s
@@ -342,7 +352,7 @@ dlab rollout status deployment/web --timeout=120s
 
 </details>
 
-Compare the new Pod's owner with the recorded ReplicaSet and check for `3/3` Ready. The ReplicaSet's requested count returns to three because the Deployment still requests three. **Lesson advice.** If the replacement exists and does not become ready, describe it. A scheduling Event and a readiness Event call for different fixes.
+Check for `3/3` Ready after the direct edit. The ReplicaSet's requested count returns to three because the Deployment still requests three. **Lesson advice.** If a replacement exists and does not become ready, describe it. A scheduling Event and a readiness Event call for different fixes.
 
 ### Task 3. Diagnose a failed revision
 

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.4-deployments.md",
-  "page_sha256": "7a5ef2b49fe346037cdfaf9856b6d466108296715031065aaf3d8c2f09474f49",
+  "page_sha256": "15ee5799f222ebf4d1a4ba3f65f82e4c1fc31177fcda6433f5f12e21004068d2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -55,11 +55,10 @@
       "heading": "Task 2. Scale and replace one Pod",
       "line": 309,
       "lang": "bash",
-      "sha256": "1b2f1a1171bc59c1c6fcb8d431f1dd59605ea16dee6818b92d4c8efa093c5d15",
-      "statements": 15,
+      "sha256": "00985c249af55833faaa65a38e905962f27e9774c3d4b4ea7a966c51be3bcd0e",
+      "statements": 12,
       "run": "required",
       "expect_output": [
-        "scaled",
         "condition met"
       ],
       "verify": [
@@ -72,8 +71,25 @@
     },
     {
       "n": 4,
+      "heading": "Task 2. Scale and replace one Pod",
+      "line": 348,
+      "lang": "bash",
+      "sha256": "4cf4d89e53705c266ae0e4ed9280cd33149385d962c80f80a826646c13a556c0",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "scaled",
+        "condition met"
+      ],
+      "verify": [
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.metadata.ownerReferences[0].name}|{.spec.replicas}|{.status.readyReplicas}') == \"web|3|3\" ]]",
+        "[[ $(dlab get deployment web -o jsonpath='{.spec.replicas}|{.status.readyReplicas}') == \"3|3\" ]]"
+      ]
+    },
+    {
+      "n": 5,
       "heading": "Task 3. Diagnose a failed revision",
-      "line": 362,
+      "line": 372,
       "lang": "bash",
       "sha256": "206f095cc83d81f18326d0372e34465796f08798dacc2bba8ca20388177b6210",
       "statements": 8,
@@ -100,9 +116,9 @@
       ]
     },
     {
-      "n": 5,
+      "n": 6,
       "heading": "Task 4. Undo and check recovery",
-      "line": 392,
+      "line": 402,
       "lang": "bash",
       "sha256": "901b6140848a5ec1d3538bd3fab8822c3f93a3c4ed4a70e519ddf0a3da90db11",
       "statements": 6,
@@ -119,9 +135,9 @@
       ]
     },
     {
-      "n": 6,
+      "n": 7,
       "heading": "Cleanup",
-      "line": 412,
+      "line": 422,
       "lang": "bash",
       "sha256": "8e9bab1d4bfe20c079a0950074acbed27e1b59bffced40cb63de0de6a7a3a98c",
       "statements": 2,
