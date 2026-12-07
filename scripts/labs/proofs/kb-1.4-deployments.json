@@ -1,108 +1,139 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.4-deployments.md",
-  "page_sha256": "16a41bb8a92840d4cfc30c8a26c24635a5ca5eacd63f1e42f33a5efbd486bf00",
+  "page_sha256": "7a5ef2b49fe346037cdfaf9856b6d466108296715031065aaf3d8c2f09474f49",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
-      "heading": "",
-      "line": 511,
+      "heading": "Setup",
+      "line": 186,
       "lang": "bash",
-      "sha256": "e7ea7f12d1560a24da1bf58bcfc86ece0184678a9cbcf0f81691df53a7ebce61",
-      "statements": 2,
-      "run": "required"
+      "sha256": "2ac23ae86252ab8bafff346963aae4d6821b658c3c6c2c0736224678ea01663e",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "v0.33.0",
+        "Server Version: v1.37.0",
+        "namespace/deploy-lab created",
+        "Client Version: v1.37."
+      ],
+      "verify": [
+        "[[ -s $DLAB_CONFIG && $DLAB_NODE =~ ^[0-9a-f]{64}$ ]]",
+        "[[ $(dlab get namespace deploy-lab -o jsonpath='{.metadata.name}') == deploy-lab ]]"
+      ]
     },
     {
       "n": 2,
-      "heading": "Step 0: Prepare a known-good Deployment",
-      "line": 522,
+      "heading": "Task 1. Create a baseline",
+      "line": 245,
       "lang": "bash",
-      "sha256": "a4c1c3d136b0b1782e9a8a9aab62fb9037da6547f8e79991bb548c230eeccd67",
-      "statements": 7,
-      "run": "required"
+      "sha256": "4803a9994ad73a7c8f285e4c857e209620d4836e42d8dc3f5d36ccaea637df6c",
+      "statements": 9,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 6,
+          "output": [
+            "does not match template",
+            "spec.template.metadata.labels"
+          ]
+        }
+      ],
+      "expect_output": [
+        "0/0",
+        "deployment.apps/web created"
+      ],
+      "verify": [
+        "[[ $(dlab get deployment web -o jsonpath='{.spec.replicas}|{.status.availableReplicas}|{.spec.selector.matchLabels.app}|{.spec.template.metadata.labels.app}') == \"1|1|web|web\" ]]",
+        "trial=$(dlab get deployment trial --ignore-not-found -o name) && [[ -z $trial ]]"
+      ]
     },
     {
       "n": 3,
-      "heading": "Step 1: Scale and observe self-healing",
-      "line": 573,
+      "heading": "Task 2. Scale and replace one Pod",
+      "line": 309,
       "lang": "bash",
-      "sha256": "1fa5482cd0472ee32dc092f56f1eca60b429902f01b1f4f2fffa921e5fb0c38b",
-      "statements": 3,
-      "run": "required"
+      "sha256": "1b2f1a1171bc59c1c6fcb8d431f1dd59605ea16dee6818b92d4c8efa093c5d15",
+      "statements": 15,
+      "run": "required",
+      "expect_output": [
+        "scaled",
+        "condition met"
+      ],
+      "verify": [
+        "[[ -n $DLAB_DELETED && -n $DLAB_REPLACEMENT && $DLAB_DELETED != \"$DLAB_REPLACEMENT\" ]]",
+        "deleted=$(dlab get pod \"$DLAB_DELETED\" --ignore-not-found -o name) && [[ -z $deleted ]]",
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.metadata.ownerReferences[0].name}|{.spec.replicas}|{.status.readyReplicas}') == \"web|3|3\" ]]",
+        "[[ $(dlab get pod \"$DLAB_REPLACEMENT\" -o jsonpath='{.metadata.ownerReferences[0].name}') == \"$DLAB_RS\" ]]",
+        "[[ $(dlab get deployment web -o jsonpath='{.spec.replicas}|{.status.readyReplicas}') == \"3|3\" ]]"
+      ]
     },
     {
       "n": 4,
-      "heading": "Step 1: Scale and observe self-healing",
-      "line": 581,
+      "heading": "Task 3. Diagnose a failed revision",
+      "line": 362,
       "lang": "bash",
-      "sha256": "fe3d1cb0023e76531f91e41d15226f8603409c9ad053775b66b3d7e20a58906e",
-      "statements": 1,
-      "run": "required"
+      "sha256": "206f095cc83d81f18326d0372e34465796f08798dacc2bba8ca20388177b6210",
+      "statements": 8,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "deployment \"web\" exceeded its progress deadline"
+          ]
+        }
+      ],
+      "expect_output": [
+        "ProgressDeadlineExceeded",
+        "Failed to pull image \"registry.invalid/nginx:broken\""
+      ],
+      "verify": [
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.spec.replicas}|{.status.readyReplicas}') == \"3|3\" ]]",
+        "[[ $(dlab get pod \"$DLAB_BAD_POD\" -o jsonpath='{.spec.containers[0].image}') == \"$DLAB_BAD_IMAGE\" ]]",
+        "[[ $(dlab get pod \"$DLAB_BAD_POD\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == False ]]",
+        "[[ $(dlab get deployment web -o jsonpath='{.status.updatedReplicas}|{.status.conditions[?(@.type==\"Progressing\")].reason}') == \"1|ProgressDeadlineExceeded\" ]]",
+        "[[ -n $DLAB_BAD_RS && $DLAB_BAD_RS != \"$DLAB_RS\" ]]",
+        "[[ $(dlab get rs \"$DLAB_BAD_RS\" -o jsonpath='{.spec.replicas}|{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == \"1|2\" ]]"
+      ]
     },
     {
       "n": 5,
-      "heading": "Step 1: Scale and observe self-healing",
-      "line": 587,
+      "heading": "Task 4. Undo and check recovery",
+      "line": 392,
       "lang": "bash",
-      "sha256": "9d4c85479c082b9745f8ab95ba6c645cea29f29b7af134a1a7a9b4b02dff1469",
-      "statements": 1,
-      "run": "required"
+      "sha256": "901b6140848a5ec1d3538bd3fab8822c3f93a3c4ed4a70e519ddf0a3da90db11",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "rolled back",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "[[ $(dlab get deployment web -o jsonpath='{.spec.template.spec.containers[0].image}|{.spec.replicas}|{.status.readyReplicas}|{.status.availableReplicas}') == \"$DLAB_IMAGE|3|3|3\" ]]",
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.status.readyReplicas}') == 3 ]]",
+        "[[ $(dlab get rs \"$DLAB_BAD_RS\" -o jsonpath='{.spec.replicas}') == 0 ]]",
+        "[[ $(dlab get rs \"$DLAB_RS\" -o jsonpath='{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') == 3 ]]"
+      ]
     },
     {
       "n": 6,
-      "heading": "Step 1: Scale and observe self-healing",
-      "line": 593,
+      "heading": "Cleanup",
+      "line": 412,
       "lang": "bash",
-      "sha256": "f438b6ad9b5a9eaeb68f579905a2513f9259bad73d5291e8eac36c99609da93c",
-      "statements": 1,
-      "run": "required"
-    },
-    {
-      "n": 7,
-      "heading": "Step 2: Introduce the failed revision",
-      "line": 601,
-      "lang": "bash",
-      "sha256": "aa242af86c98cefcd64c7ed438457a9ba2b6dda10ca87c9b5c469ea7c4ac5002",
-      "statements": 1,
-      "run": "required"
-    },
-    {
-      "n": 8,
-      "heading": "Step 3: Diagnose before repair",
-      "line": 609,
-      "lang": "bash",
-      "sha256": "db980c68df4b149fef837a112d9c0288982f3d02a45ac4423ab07fdb031c33ce",
-      "statements": 1,
-      "run": "required"
-    },
-    {
-      "n": 9,
-      "heading": "Step 3: Diagnose before repair",
-      "line": 615,
-      "lang": "bash",
-      "sha256": "b84a9afda45de4171b1ee5b04a05819ff4783dc6538099949b627036f6b0ace6",
-      "statements": 4,
-      "run": "required"
-    },
-    {
-      "n": 10,
-      "heading": "Step 4: Repair and prove recovery",
-      "line": 624,
-      "lang": "bash",
-      "sha256": "87d47a39cd94db2c9ec19f25da57df207ff528a8172ffafa0fcb511d2e077c84",
-      "statements": 3,
-      "run": "required"
-    },
-    {
-      "n": 11,
-      "heading": "Cleanup: runnable after an interruption",
-      "line": 636,
-      "lang": "bash",
-      "sha256": "a89ef467811d830f27768941ff810121fa9405b04c7bce922cdbce080da6d951",
+      "sha256": "8e9bab1d4bfe20c079a0950074acbed27e1b59bffced40cb63de0de6a7a3a98c",
       "statements": 2,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "Removed lab cluster and workspace: kb-deploy-"
+      ],
+      "verify": [
+        "[[ ! ${DLAB_DIR+x} && ! ${DLAB_CONFIG+x} && ! ${DLAB_CLUSTER+x} ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^kb-deploy-\" <<<\"$clusters\"",
+        "! compgen -G \"${TMPDIR:-/tmp}/kb-deploy.*\" >/dev/null"
+      ]
     }
   ]
 }
