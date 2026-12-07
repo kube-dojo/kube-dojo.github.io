@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
+  "page_digest": "sha256:37b753f5d696db674b1c2f91ecd51b4f999febdddf86ce4dcde4a17384649b71",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.9-software-and-packages/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T05:12:11.722252+00:00",
+      "html_sha256": "250a6a91fedfba60707e2198ade8185cc20183fcbfb94535478f5aafa69bcf3e",
+      "checks": {
+        "Software and Packages": true,
+        "lists the formula": true,
+        "update</code> to refresh the catalog": true,
+        "lists installed formulae and casks.": true,
+        "Kubernetes installation guide for your OS": true,
+        "If you use a temporary lab, record the results from that lab in your setup notes.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "c67f58bcf102e62b21084c631a3d9783c5a23164",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47753677593"
+      }
+    }
+  }
+}
