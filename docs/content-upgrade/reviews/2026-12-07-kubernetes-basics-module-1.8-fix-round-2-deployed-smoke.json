@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md",
+  "page_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T22:24:41.318198+00:00",
+      "html_sha256": "a9886a7735029bbaf1d2b5a26969ccfa495006223b8817a0f828c0724fea24ab",
+      "checks": {
+        "YAML for Kubernetes": true,
+        "Client-side and server-side validation": true,
+        "Compare parsing, type and shape errors": true,
+        "Check the dry-run result for each object.": true,
+        "Check that the lab cluster and its workspace are gone.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "84098b92b3969652d554911aa95114d87ac87512",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47932286965"
+      }
+    }
+  }
+}
