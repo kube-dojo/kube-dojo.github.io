@@ -918,7 +918,7 @@ def stage_reported_receipt(site, report):
 
 def mock_schedule(monkeypatch, landed):
     repo = acceptance_guard.PILOT_REPOSITORY
-    state = {"deployments": [], "previous": None, "foreign_artifact_queries": 0}
+    state = {"deployments": [], "previous": None, "previous_event": "schedule", "foreign_artifact_queries": 0}
     old_public = record_deployed_smoke.public_json
     queried = []
 
@@ -946,9 +946,9 @@ def mock_schedule(monkeypatch, landed):
                 "created_at": "2026-12-07T12:21:00Z", "workflow_run": {"id": 3012},
             }]}
         if endpoint == (f"repos/{repo}/actions/workflows/rebind-smoke-report.yml/runs"
-                        "?branch=main&event=schedule&status=completed&per_page=100"):
+                        "?branch=main&status=completed&per_page=100"):
             prior = [{
-                "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": "schedule",
+                "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": state["previous_event"],
                 "head_branch": "main", "head_repository": {"full_name": repo},
                 "status": "completed", "conclusion": "failure", "updated_at": updated,
             } for prior_id, updated in ((3014, "2026-12-07T12:17:00Z"), (3013, "2026-12-07T12:01:00Z"))] if state["previous"] else []
@@ -1035,18 +1035,20 @@ def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
         (84, 925, "2026-12-07T12:15:00Z"),
         (83, 924, "2026-12-07T12:05:00Z"),
     ]
-    queried.clear()
     monkeypatch.setenv("GITHUB_RUN_ID", "3016")
     monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: PILOT_NOW + timedelta(minutes=46))
-    after_gap = tmp_path / "after-missed-schedule"
-    after_gap.mkdir()
-    code, records = run_reporter(site, after_gap, "--scheduled")
-    assert code == 1 and len(records) == 4
-    outcomes = {item["deployment_id"]: item for item in records}
-    assert outcomes[81] == by_id[81] and outcomes[82] == by_id[82]
-    assert outcomes[83]["reason"] == "pending_deployment_superseded_before_verification"
-    assert outcomes[84]["receipt"]["reporter_run_id"] == 3016
-    assert 81 not in queried and 82 not in queried
+    for event in ("schedule", "workflow_dispatch"):
+        state["previous_event"] = event
+        queried.clear()
+        after_gap = tmp_path / f"after-missed-schedule-{event}"
+        after_gap.mkdir()
+        code, records = run_reporter(site, after_gap, "--scheduled")
+        assert code == 1 and len(records) == 4
+        outcomes = {item["deployment_id"]: item for item in records}
+        assert outcomes[81] == by_id[81] and outcomes[82] == by_id[82]
+        assert outcomes[83]["reason"] == "pending_deployment_superseded_before_verification"
+        assert outcomes[84]["receipt"]["reporter_run_id"] == 3016
+        assert 81 not in queried and 82 not in queried
     assert state["foreign_artifact_queries"] == 0
 
 

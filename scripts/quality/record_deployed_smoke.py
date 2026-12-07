@@ -313,10 +313,10 @@ def download_artifact(repository: str, artifact: dict, archive) -> None:
 
 
 def previous_reports(repository: str, reporter_id: int, merged_at) -> list:
-    """Fetch at most one snapshot from a bounded page of this workflow's main schedules."""
+    """Fetch at most one snapshot from a bounded page of this workflow's main runs."""
     history = gh_json(
         "api", f"repos/{repository}/actions/workflows/rebind-smoke-report.yml/runs"
-        "?branch=main&event=schedule&status=completed&per_page=100",
+        "?branch=main&status=completed&per_page=100",
     )
     runs = history["workflow_runs"]
     require(isinstance(runs, list) and len(runs) <= 100, "pending_deployment_report_run_list_invalid")
@@ -330,7 +330,7 @@ def previous_reports(repository: str, reporter_id: int, merged_at) -> list:
             type(run_id) is int and run_id > 0
             and run["path"] == REPORT_WORKFLOW and run["head_branch"] == "main"
             and run["head_repository"]["full_name"] == repository
-            and run["event"] == "schedule" and run["status"] == "completed",
+            and run["event"] in {"schedule", "workflow_dispatch"} and run["status"] == "completed",
             "pending_deployment_report_workflow_invalid",
         )
         artifacts = gh_json(

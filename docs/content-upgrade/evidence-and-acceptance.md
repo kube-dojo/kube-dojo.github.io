@@ -175,12 +175,13 @@ PR adopts the passing smoke receipt.
 
 ### Find the report and adopt passing evidence
 
-The **Pending rebind smoke report** workflow runs every 15 minutes, at
-minutes 13, 28, 43, and 58 UTC each hour. It reads unresolved records from
-`main` and checks each successful Pages deployment since the corresponding
-rebind landed. The workflow resumes from the previous report artifact and
-checks the deployment history across missed runs. Each superseded deployment
-that lacked live verification gets a failure with its own deployment ID.
+The **Pending rebind smoke report** workflow is scheduled every 15 minutes, at
+minutes 13, 28, 43, and 58 UTC each hour. You can also dispatch it on `main`.
+It reads unresolved records from `main` and checks each successful Pages
+deployment since the corresponding rebind landed. The workflow resumes from
+the previous report artifact and checks the deployment history across missed
+runs. Each superseded deployment that lacked live verification gets a failure
+with its own deployment ID.
 
 For the active qualifying deployment, the workflow checks the landing and
 the recorded transition. It compares live HTML for the page and its linked
@@ -191,18 +192,20 @@ The run publishes a `rebind-smoke-report` artifact for a complete
 reconciliation and a job summary with the report digest. If the run could
 not complete the reconciliation, it uploads `rebind-smoke-report-incomplete`
 when a report exists. The next run looks for a complete snapshot among a
-bounded list of this workflow's completed schedules on `main`. A failed or
-overdue record gives the lead and reason in the summary and fails the run.
+bounded list of this repository's completed `schedule` and `workflow_dispatch`
+runs for this workflow on `main`. A failed or overdue record gives the lead and
+reason in the summary and fails the run.
 The owning stream and the CTO can track failures and missing scheduled runs
 in Actions or with these commands.
 
 ```bash
 gh run list --workflow rebind-smoke-report.yml --limit 10
 gh run list --workflow rebind-smoke-report.yml --event schedule --limit 5
+gh workflow run rebind-smoke-report.yml --ref main
 ```
 
-Check the latest successful Pages run against the ID in the next scheduled
-report. Escalate a missing report or deployment ID to the CTO. An empty
+Check the latest successful Pages run against the ID in the next report.
+Escalate a missing report or deployment ID to the CTO. An empty
 successful report says **No unresolved pending records** and gives the selected
 Pages run ID.
 

@@ -3,6 +3,7 @@ name: Pending rebind smoke report
 on:
   schedule:
     - cron: '13,28,43,58 * * * *'
+  workflow_dispatch:
 
 permissions: {}
 
