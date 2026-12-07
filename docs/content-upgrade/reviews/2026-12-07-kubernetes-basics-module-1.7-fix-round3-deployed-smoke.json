@@ -1,0 +1,29 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md",
+  "page_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.7-namespaces-labels/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T22:41:02.716522+00:00",
+      "html_sha256": "90a76980582bcf2cb02ab3726e7b2ec8593d9790d9b7449e45bca468ef84e12b",
+      "checks": {
+        "Module 1.7: Namespaces and Labels": true,
+        "Namespaces set the scope of API operations": true,
+        "LimitRanges set defaults and ResourceQuotas count totals": true,
+        "Add the canary and try one Pod too many": true,
+        "Narrow and restore the Service selector": true,
+        "--show-events=true": true,
+        "Compare the ready endpoint names across the slices": true,
+        "A ClusterRoleBinding grants permissions from a ClusterRole across the cluster.": true,
+        "href=\"/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/\">Module 1.8: YAML for Kubernetes</a>": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "0c53acac4f096f2a53f030bbe09956e3d8d0efd9",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47933393675"
+      }
+    }
+  }
+}
