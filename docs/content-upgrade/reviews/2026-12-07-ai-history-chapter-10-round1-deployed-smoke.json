@@ -1,0 +1,27 @@
+{
+  "page": "src/content/docs/ai-history/ch-10-the-imitation-game.md",
+  "page_digest": "sha256:407ddf4e1f6cb9bd968704ff9e12c703ed599130ee93a36837114771b9297378",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/ai-history/ch-10-the-imitation-game/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T13:49:38.164220+00:00",
+      "html_sha256": "81ed71353d037cc3c36c9a8f2d513d44ad5dcbe244b45f9eff28f45f97c1cc62",
+      "checks": {
+        "Chapter 10: The Imitation Game": true,
+        "Cast of characters": true,
+        "Plain-words glossary": true,
+        "kd-tl__flag-label": true,
+        "London Mathematical Society lecture on the ACE": true,
+        "BBC discussion recorded": true,
+        "id=\"sources\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "bd0a37d9e33d6522d28be41b0506f3dbc06f05af",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47833149537"
+      }
+    }
+  }
+}
