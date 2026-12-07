@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md",
-  "page_sha256": "fd9b81934f93849d40f5d9ed86ef87a1e1e6d9c9f95180efc2dcf0cf25b2a6a0",
+  "page_sha256": "37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Optional: inspect Kubernetes system Pods",
-      "line": 191,
+      "line": 192,
       "lang": "bash",
       "sha256": "083b85b09f62182703be9442f3763441f8e1cc918ea12d57753b2139fe07cf9a",
       "statements": 1,

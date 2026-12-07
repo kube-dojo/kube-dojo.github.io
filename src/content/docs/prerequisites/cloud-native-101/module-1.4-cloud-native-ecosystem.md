@@ -108,7 +108,8 @@ A project can apply to join CNCF at Incubating. When you review a project, read 
 |---|---|
 | Treating a Landscape entry as a maturity label | Use a project's CNCF entry to check maturity. The map organizes projects and products by capability. |
 | Treating an image scan as an admission decision | Check the scanner result for package vulnerabilities and the admission rules for prohibited workload settings. |
-| If the backup job reports success, what would you check before signing off? | After a test restore, can you read the expected record? |
+
+**Recovery self-check.** If the backup job reports success, what would you check before signing off? After a test restore, can you read the expected record?
 
 ## Quiz
 
