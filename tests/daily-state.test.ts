@@ -529,6 +529,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/docs/introduction/overview/',
   ],
   'raw.githubusercontent.com': [
+    '/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-pkg/deb/debsystem.cc',
     '/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-main.cc',
     '/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc',
     '/aquasecurity/trivy/main/docs/guide/target/container_image.md',

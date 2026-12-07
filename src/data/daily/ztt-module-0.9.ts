@@ -32,6 +32,10 @@ const APT_PRIVATE_MAIN = {
   title: 'APT source code: apt-private/private-main.cc',
   url: 'https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-main.cc',
 };
+const APT_DEBSYSTEM = {
+  title: 'APT source code: apt-pkg/deb/debsystem.cc',
+  url: 'https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-pkg/deb/debsystem.cc',
+};
 const APT_PRIVATE_SHOW = {
   title: 'APT source code: apt-private/private-show.cc',
   url: 'https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc',
@@ -154,7 +158,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_SUDO.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [APT_PRIVATE_MAIN, SUDO_MAN, BREW_INSTALLATION, BREW_FAQ],
+    sources: [APT_PRIVATE_MAIN, APT_DEBSYSTEM, SUDO_MAN, BREW_INSTALLATION, BREW_FAQ],
   },
   {
     id: 'ztt-0-9-r1-extra-packages-in-the-plan',
@@ -189,7 +193,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Cancel: extra packages mean something is wrong.',
+            label: 'Cancel, since extra packages mean something is wrong.',
             correct: false,
             explanation:
               'Extra packages alone are not a warning sign. A package can depend on or recommend other packages, and APT installs the ones it requires, so read them instead of cancelling on sight.',
@@ -260,14 +264,14 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-9-r1-refresh-then-upgrade-q2',
         prompt:
-          'Nobody has used an Ubuntu laptop for months, and you want to install the upgrades its package sources offer now. Which sequence fits?',
+          'Nobody has used an Ubuntu laptop for months, and you want to install the upgrades its package sources offer now. What do you run?',
         options: [
           {
             id: 'a',
-            label: '`sudo apt upgrade` alone; it refreshes as it goes.',
+            label: '`sudo apt upgrade`, then `sudo apt update`.',
             correct: false,
             explanation:
-              'This assumes the local catalog is current. Refreshing is a separate step: upgrades operate on the package information that `apt update` downloads.',
+              'The order matters. Upgrades operate on the package information that `apt update` downloads, so an upgrade run before the refresh works from the information downloaded months ago.',
           },
           {
             id: 'b',
@@ -278,10 +282,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: '`sudo apt update` alone; it installs the upgrades.',
+            label: '`sudo apt update`, then `apt list --upgradeable`.',
             correct: false,
             explanation:
-              '`apt update` downloads package information. Installing the available upgrades is a separate step, which `apt upgrade` performs.',
+              'The refresh is the right first step, but `apt list --upgradeable` only lists the available upgrades. Installing them is the job of `apt upgrade`.',
           },
         ],
       },

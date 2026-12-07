@@ -233,7 +233,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-2-r1-follow-the-port-q1',
         prompt:
-          'You start a container with `-p 127.0.0.1:18085:8000`, and the app inside listens on port 8000. Which address do you request from your machine?',
+          'Your notes say to request `127.0.0.1:18082`, but this time you start the container with `-p 127.0.0.1:18085:8000`. The app inside listens on port 8000. Which address do you request from your machine?',
         options: [
           {
             id: 'a',
@@ -247,7 +247,7 @@ const units: readonly DailyUnit[] = [
             label: '`127.0.0.1:18082`',
             correct: false,
             explanation:
-              '18082 is the host port the lesson’s lab publishes, but this container published 8000 on host port 18085, as `docker port` would show.',
+              '18082 is the port from your notes, but this container published 8000 on host port 18085, as `docker port` would show.',
           },
           {
             id: 'c',
