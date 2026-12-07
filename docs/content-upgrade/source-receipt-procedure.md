@@ -663,8 +663,38 @@ review artifacts and the independent verifier run in acceptance refs. The seed
 must be adopted at the canonical filename used above. The lead alone decides
 `lab_execution: not_applicable` and puts its page-specific justification in lead
 acceptance refs. Neither tool edits `page-reviews.json`, assigns lab status,
-publishes pages or grants whole-page acceptance. Repeat for cloud-native-101
-with its own page path, claims, canonical seed filename and new output names.
+publishes pages or grants whole-page acceptance.
+
+For the [CN101 pending-deployment pilot](evidence-and-acceptance.md#pilot-for-pending-deployed-smoke-on-4315),
+fetch the merge and deployment commits and start from the committed pending row
+on `main` in the adoption worktree. Run the recorder against the reviewed checks
+in the rebind record.
+
+```sh
+.venv/bin/python -m scripts.quality.record_deployed_smoke \
+  --page src/content/docs/prerequisites/cloud-native-101/index.md \
+  --pending-rebind \
+  --output docs/content-upgrade/reviews/cn101-pilot-deployed-smoke.json
+```
+
+The recorder checks that GitHub reports #4315 merged to `main` and that the
+active Pages deployment includes that merge and contains the exact reviewed
+page, seed and pending row. It checks the hub's exact text, locates each reviewed
+link in the main content, fetches every linked route, and checks fragment IDs
+in the destination HTML. It rechecks Pages deployment identity before writing
+the receipt. On refusal, save the named failure and follow the pilot's recovery
+steps. Smoke for a reviewed fix or revert uses the regular `--expect` command on
+its committed bytes, with a new named output and the relevant link and anchor checks.
+
+In the separate adoption PR, commit the named receipt. In the exact pending
+ledger row, change `independent_statuses.deployed_smoke` to `pass` and append
+`docs/content-upgrade/reviews/cn101-pilot-deployed-smoke.json#sha256:<sha256>` to
+`evidence_refs`, using the SHA-256 of the committed receipt bytes. Keep the
+reviewer references, lead acceptance references and source evidence from the
+pending row. The independent reviewer checks the receipt's Pages deployment
+and workflow run against GitHub and verifies the reviewed links and anchors.
+Land the adoption PR within the pilot deadline. The guard checks the receipt and
+row transition on the merge candidate and reports the hub's acceptance gain.
 
 A page with a runnable lab proves it through the shared lab-proof harness, never
 through a temporary per-task workflow file. The author adds or updates the

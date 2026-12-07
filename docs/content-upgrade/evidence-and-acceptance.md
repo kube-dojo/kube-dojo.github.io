@@ -54,9 +54,9 @@ bytes. The base tree's builder (`scripts/quality/content_coverage.py` and its
 imports) evaluates the base and GitHub's merge candidate. The guard compares the
 whole English accepted set, not only the touched pages, and fails when:
 
-- a base-accepted path is no longer accepted (a **loss**). A ledger-only reset
-  such as #3797 fails on every removed path. No reset exception exists, and
-  a decision link in the candidate authorizes nothing.
+- a base-accepted path is no longer accepted (a **loss**). The CN101 pilot
+  below can defer deployed smoke for one exact transition. A ledger-only reset
+  such as #3797 fails on every removed path.
 - a base-accepted path still reports accepted, but its page bytes, citation-seed
   bytes or ledger row changed (a **re-stamp**). The guard reports **REBOUND**
   when the base has an independently reviewed rebind record for that exact
@@ -67,8 +67,8 @@ whole English accepted set, not only the touched pages, and fails when:
 The guard reports, but does not fail on, acceptance gains and receipts that
 newly turn `stale` on pages that are not accepted. Bulk presentation pull
 requests therefore stay mergeable and still show their evidence cost. When the
-ledger, content, seed and `scripts/quality` trees are identical, a no-op fast
-path passes. A missing commit, a failed extraction or an unusable base inventory
+ledger, content, seed, split registry, pilot files and `scripts/quality` trees
+are identical, a no-op fast path passes. A missing commit, a failed extraction or an unusable base inventory
 is a refusal (exit 2), never a pass. The first run without a guard at the base
 uses the candidate copy and says so.
 
@@ -128,10 +128,61 @@ with sorted keys, unescaped non-ASCII characters, comma and colon separators
 without spaces, and no trailing newline. In Python this is
 `json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")`.
 
-For PR #4315, review the CN101 hub's updated table against the linked modules,
-renew the hub's acceptance evidence for the final hub and seed bytes, then get
-the independent review and merge the record PR. Update #4315 with that exact
-ledger row and rerun its required checks.
+### Pilot for pending deployed smoke on #4315
+
+Assign the KubeDojo stream driver for `epic:13636` as lead before landing. The
+current driver is `turn-kd-32`. Its successor inherits ownership through the
+lane handoff. Keep one pilot executor task active through #4315's landing, live
+smoke, and adoption or recovery. Finish by the earlier of 24 hours after #4315
+lands and `2026-12-08T18:00:00Z`. The CTO owns escalation.
+
+Review the changed CN101 hub table against the linked modules. Prepare the
+hub's exact candidate row with `independent_statuses.deployed_smoke` set to
+`pending` and every other applicable layer passing. Retain the source receipt
+and lead acceptance references for those exact page and seed bytes. Use the
+same `schema`, `path`, `old`, `new`, and `review` fields above, with
+`new.ledger_row` hashing the row while its smoke status is `pending`. Add this
+`pending_deployment` object at the top level and include it in the independent
+review of the record.
+
+```json
+{
+  "pull_request": 4315,
+  "lead": "KubeDojo stream driver for epic:13636",
+  "deadline": "2026-12-08T18:00:00Z",
+  "expect": ["<exact HTML text from the changed hub content>"],
+  "links": [
+    "prerequisites/cloud-native-101/module-1.1-what-are-containers/",
+    "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/",
+    "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes/",
+    "prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem/",
+    "prerequisites/cloud-native-101/module-1.5-monolith-to-microservices/",
+    "prerequisites/kubernetes-basics/module-1.1-first-cluster/#set-up-the-tools-for-your-platform",
+    "prerequisites/kubernetes-basics/"
+  ]
+}
+```
+
+Use the reviewed final text in `expect` and list the affected destinations and
+the tools anchor in `links`. Use paths relative to the published site root,
+including each route's trailing slash before any fragment. The absolute UTC
+deadline goes in the record. The recorder applies the 24-hour limit using
+GitHub's actual merge timestamp.
+
+Merge the independently reviewed record first. Add the exact row to #4315,
+rerun its required checks, and land it after approval. The guard lists the hub under **PENDING
+DEPLOYMENT** and leaves it out of the accepted count. It rejects a second
+affected page, any affected split parent, or a mismatch in the reviewed inputs.
+Coverage on main shows `deployed_smoke: pending` and withholds acceptance.
+
+The lead follows [section 4 of the receipt procedure](source-receipt-procedure.md#4-lead-records-live-deployed-smoke-then-adopts-the-evidence)
+to attest the actual Pages deployment and open the separate reviewed adoption
+PR. If the check fails or the deadline expires, the lead opens a reviewed data
+PR setting `deployed_smoke: fail` with an evidence reference to the failure or
+deadline, keeps acceptance withheld, and routes a reviewed fix or revert. The
+lead checks the recovery's live deployment and records the result on the pilot
+issue. Escalate expiry, failed recovery, or a decision to restore acceptance
+after recovery to the CTO. Preview builds and PR artifacts have no deployed-smoke credit.
 
 ## Word-floor harmonization
 

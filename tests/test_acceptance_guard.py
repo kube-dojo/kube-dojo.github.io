@@ -10,6 +10,7 @@ import json
 import shutil
 import subprocess
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,9 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 from quality import acceptance_guard, source_acceptance
+from quality.content_coverage import build_coverage
+
+from scripts.quality import record_deployed_smoke
 
 BUILDER = (
     "__init__.py",
@@ -103,8 +107,8 @@ class Site:
             "path": rel,
             "page_digest": digest(page),
             "disposition": "retain",
-            "reviewer_refs": refs or ["review:independent"],
-            "evidence_refs": refs or ["evidence:run"],
+            "reviewer_refs": list(refs) if refs else ["review:independent"],
+            "evidence_refs": list(refs) if refs else ["evidence:run"],
             "independent_statuses": {
                 **dict.fromkeys(PASS_LAYERS, "pass"),
                 "lab_execution": "not_applicable",
@@ -354,9 +358,8 @@ def json_sha(value):
     return hashlib.sha256(canonical).hexdigest()
 
 
-def rebind_fixture(tmp_path):
+def rebind_fixture(tmp_path, path="hub/index.md"):
     site = Site(tmp_path / "repo")
-    path = "hub/index.md"
     guard = "scripts/quality/acceptance_guard.py"
     shutil.copyfile(REPO / guard, site.root / guard)
 
@@ -526,6 +529,266 @@ def test_loss_is_never_covered_by_rebind_record(tmp_path):
             "reasons": ["no valid lead acceptance references"],
         }
     ]
+
+
+PILOT = "prerequisites/cloud-native-101/index.md"
+PILOT_SITE = "https://pages.example.test/"
+PILOT_ROUTE = "prerequisites/cloud-native-101/"
+PILOT_TARGET = "prerequisites/kubernetes-basics/module-1.1-first-cluster/"
+PILOT_NOW = datetime(2026, 12, 7, 12, tzinfo=UTC)
+PILOT_EXPECT = "Reviewed pilot content"
+PILOT_LINKS = [PILOT_ROUTE + "module-1.1/", PILOT_TARGET + "#set-up"]
+
+
+def pending_fixture(tmp_path, monkeypatch):
+    site, initial, record = rebind_fixture(tmp_path, PILOT)
+    monkeypatch.setattr(acceptance_guard, "utc_now", lambda: PILOT_NOW)
+    monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: PILOT_NOW)
+    site.rows[PILOT]["independent_statuses"]["deployed_smoke"] = "pending"
+    record["new"]["ledger_row"] = json_sha(site.rows[PILOT])
+    record["pending_deployment"] = {
+        "pull_request": 4315, "lead": "stream driver for epic:13636",
+        "deadline": "2026-12-08T18:00:00Z", "expect": [PILOT_EXPECT], "links": PILOT_LINKS,
+    }
+    site.write_ledger()
+    return site, initial, record
+
+
+@pytest.mark.parametrize(("defect", "reason"), [
+    ("none", None),
+    ("no_base_record", "pending_deployment_record_changed_in_candidate"),
+    ("record_becomes_link", "pending_deployment_record_changed_in_candidate"),
+    ("other_pr", "pending_deployment_wrong_pr"),
+    ("wrong_digest", "rebind_new_seed_digest_mismatch"),
+    ("missing_layer", "pending_deployment_requires_all_other_layers"),
+    ("missing_lab_status", "pending_deployment_requires_all_other_layers"),
+    ("missing_lead", "pending_deployment_lead_missing"),
+    ("missing_deadline", "pending_deployment_record_invalid"),
+    ("expired", "pending_deployment_deadline_expired"),
+    ("second_page", "pending_deployment_additional_affected_path"),
+    ("split_parent", "pending_deployment_split_parent"),
+])
+def test_pending_rebind_requires_exact_base_record_and_only_smoke_missing(
+    tmp_path, monkeypatch, capsys, defect, reason,
+):
+    """A pending exception covers only the exact independently reviewed transition."""
+    site, initial, record = pending_fixture(tmp_path, monkeypatch)
+    row = site.rows[PILOT]
+    if defect == "wrong_digest":
+        record["new"]["seed"] = "0" * 64
+    elif defect == "missing_layer":
+        row["independent_statuses"]["editorial_review"] = "unknown"
+    elif defect == "missing_lab_status":
+        del row["independent_statuses"]["lab_execution"]
+    elif defect == "missing_lead":
+        record["pending_deployment"]["lead"] = " "
+    elif defect == "missing_deadline":
+        del record["pending_deployment"]["deadline"]
+    elif defect == "expired":
+        record["pending_deployment"]["deadline"] = "2026-12-07T11:59:59Z"
+    elif defect == "second_page":
+        site.page("other/index.md")
+    elif defect == "split_parent":
+        registry = site.root / "src/data/split-modules.json"
+        registry.parent.mkdir()
+        registry.write_text(json.dumps({
+            "schema": "kubedojo.split_modules.v1",
+            "modules": [{"parent": PILOT.removesuffix(".md"), "required_children": [],
+                         "supporting": [], "pre_split_digest": row["page_digest"]}],
+        }))
+    record["new"]["ledger_row"] = json_sha(row)
+    site.write_ledger()
+    if defect == "no_base_record":
+        stage_rebind(site, record)
+        base = initial
+    else:
+        base = commit_rebind(site, record)
+    if defect == "record_becomes_link":
+        record_path = site.root / acceptance_guard.PILOT_RECORD
+        encoded_record = record_path.read_text()
+        record_path.unlink()
+        record_path.symlink_to(encoded_record)
+    head = site.commit()
+    tree = git(site.root, "rev-parse", f"{head}^{{tree}}")
+    merge = git(site.root, "commit-tree", tree, "-p", base, "-p", head, "-m", "GitHub merge candidate")
+    git(site.root, "checkout", "--detach", merge)
+    event = tmp_path / "pull-request.json"
+    event.write_text(json.dumps({"pull_request": {
+        "number": 4300 if defect == "other_pr" else 4315, "head": {"sha": head},
+    }}))
+    code, report = run_guard(site, tmp_path, "--event-name", "pull_request", "--event-path", str(event))
+    result = report["result"]
+    assert result["base_accepted"] == 1 and result["head_accepted"] == 0
+    if reason:
+        assert code == 1 and result["pending_deployment"] == []
+        assert result["losses"][0]["reasons"][0] == reason
+    else:
+        assert code == 0 and result["losses"] == []
+        assert result["pending_deployment"] == [{
+            "path": PILOT, "lead": "stream driver for epic:13636", "deadline": "2026-12-08T18:00:00Z",
+        }]
+        assert "PENDING DEPLOYMENT (acceptance withheld)" in capsys.readouterr().out
+        coverage = build_coverage(site.root)
+        pilot = next(page for page in coverage["pages"] if page["path"] == PILOT)
+        assert pilot["layers"]["deployed_smoke"] == "pending"
+        assert not pilot["acceptance_recorded"] and coverage["locales"]["en"]["acceptance_recorded"] == 0
+
+
+def mock_pilot_live(site, landed, monkeypatch):
+    state = {"head": landed, "environment": PILOT_SITE, "merged_at": "2026-12-07T11:30:00Z"}
+    run_url = "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/918"
+
+    def github(*args):
+        if args[0] == "pr":
+            assert args[1:3] == ("view", "4315")
+            return {"state": "MERGED", "baseRefName": "main", "mergeCommit": {"oid": landed}, "mergedAt": state["merged_at"]}
+        if args[0] == "run":
+            return {"headSha": state["head"], "conclusion": "success", "status": "completed", "url": run_url}
+        endpoint = args[1]
+        if "deployments?" in endpoint:
+            return [{"id": 82, "sha": state["head"]}]
+        if endpoint.endswith("/statuses"):
+            return [{"state": "success", "log_url": run_url, "environment_url": state["environment"]}]
+        if endpoint.endswith("/pages"):
+            return {"html_url": PILOT_SITE}
+        pytest.fail(f"unexpected GitHub call: {args}")
+
+    html = {
+        PILOT_ROUTE: f'<main>{PILOT_EXPECT}<a href="module-1.1/">Lesson</a>'
+                    '<a href="../kubernetes-basics/module-1.1-first-cluster/#set-up">Tools</a></main>',
+        PILOT_ROUTE + "module-1.1/": "<main>Lesson</main>",
+        PILOT_TARGET: '<main><h2 id="set-up">Set up</h2></main>',
+    }
+    requests = []
+
+    def live(url):
+        assert url.startswith(PILOT_SITE)
+        route = url.removeprefix(PILOT_SITE)
+        requests.append(route)
+        if route not in html:
+            raise OSError("deployed route unavailable")
+        return html[route].encode()
+
+    monkeypatch.setattr(record_deployed_smoke, "gh_json", github)
+    monkeypatch.setattr(record_deployed_smoke, "live_html", live)
+    output = site.root / "docs/content-upgrade/reviews/cn101-pilot-deployed-smoke.json"
+    output.parent.mkdir()
+    args = ["--repo-root", str(site.root), "--page", f"src/content/docs/{PILOT}",
+            "--pending-rebind", "--output", str(output)]
+    return state, html, requests, output, args
+
+
+@pytest.mark.parametrize("defect", ["preview", "before_landing", "wrong_inputs"])
+def test_preview_and_wrong_deployment_never_promote(tmp_path, monkeypatch, defect, capsys):
+    """A preview, stale deploy or different ledger cannot mint adoption evidence."""
+    site, _, record = pending_fixture(tmp_path, monkeypatch)
+    base = commit_rebind(site, record)
+    landed = site.commit("pilot landed")
+    state, _, requests, output, args = mock_pilot_live(site, landed, monkeypatch)
+    if defect == "preview":
+        state["environment"] = "https://preview.example.test/"
+    elif defect == "before_landing":
+        state["head"] = base
+    else:
+        site.seed_path(PILOT).write_text('{"claims": []}')
+        state["head"] = site.commit("wrong deployed seed")
+        git(site.root, "checkout", "--detach", landed)
+    with pytest.raises(SystemExit) as exc:
+        record_deployed_smoke.main(args)
+    assert exc.value.code == 1 and not output.exists() and requests == []
+    assert {"preview": "Pages environment URL mismatch",
+            "before_landing": "deployment predates or excludes the pilot landing",
+            "wrong_inputs": "deployed transition differs from the reviewed inputs"}[defect] in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("defect", [None, "route", "link", "anchor"])
+def test_live_smoke_checks_affected_routes_links_and_anchors(tmp_path, monkeypatch, defect, capsys):
+    """HTTP 200 on the hub alone cannot establish that its reviewed links work."""
+    site, _, record = pending_fixture(tmp_path, monkeypatch)
+    commit_rebind(site, record)
+    _, html, requests, output, args = mock_pilot_live(site, site.commit(), monkeypatch)
+    if defect == "route":
+        del html[PILOT_ROUTE + "module-1.1/"]
+    elif defect == "link":
+        html[PILOT_ROUTE] = html[PILOT_ROUTE].replace('href="module-1.1/"', 'href="wrong/"')
+    elif defect == "anchor":
+        html[PILOT_TARGET] = "<main>Set up</main>"
+    if defect:
+        with pytest.raises(SystemExit) as exc:
+            record_deployed_smoke.main(args)
+        assert exc.value.code == 1 and not output.exists()
+        assert {"route": "deployed route unavailable", "link": "required link missing",
+                "anchor": "required anchor missing"}[defect] in capsys.readouterr().err
+    else:
+        assert record_deployed_smoke.main(args) == 0
+        assert requests == [PILOT_ROUTE, PILOT_ROUTE + "module-1.1/", PILOT_TARGET]
+        assert json.loads(output.read_text())["publication"]["http"]["links"] == dict.fromkeys(PILOT_LINKS, True)
+
+
+@pytest.mark.parametrize("defect", ["failed", "overdue"])
+def test_failed_or_overdue_smoke_keeps_acceptance_withheld_and_routes_recovery(
+    tmp_path, monkeypatch, defect, capsys,
+):
+    """Failed or expired smoke is surfaced and cannot be adopted as a pass."""
+    site, _, record = pending_fixture(tmp_path, monkeypatch)
+    commit_rebind(site, record)
+    landed = site.commit()
+    state, html, _, output, args = mock_pilot_live(site, landed, monkeypatch)
+    if defect == "overdue":
+        state["merged_at"] = (PILOT_NOW - timedelta(hours=25)).isoformat()
+    else:
+        html[PILOT_ROUTE] = "<main>unexpected content</main>"
+    with pytest.raises(SystemExit) as exc:
+        record_deployed_smoke.main(args)
+    assert exc.value.code == 1 and not output.exists()
+    error = capsys.readouterr().err
+    assert ("expired" if defect == "overdue" else "expected strings missing") in error
+    assert "Keep acceptance withheld and route reviewed recovery to the pilot lead" in error
+    site.rows[PILOT]["independent_statuses"]["deployed_smoke"] = "fail"
+    site.rows[PILOT]["evidence_refs"].append(f"reviewed deployment incident: {defect}")
+    site.write_ledger()
+    code, result = run_guard(site, tmp_path, *pair(landed, site.commit()))
+    assert code == 0 and result["result"]["head_accepted"] == 0
+    pilot = next(page for page in build_coverage(site.root)["pages"] if page["path"] == PILOT)
+    assert pilot["layers"]["deployed_smoke"] == "fail" and not pilot["acceptance_recorded"]
+
+
+@pytest.mark.parametrize("defect", [None, "preview_receipt", "changed_row", "expired"])
+def test_live_receipt_promotes_exact_transition_once(tmp_path, monkeypatch, defect):
+    """Only a timely, bound receipt can promote the pending row once."""
+    site, _, record = pending_fixture(tmp_path, monkeypatch)
+    commit_rebind(site, record)
+    landed = site.commit()
+    _, _, _, output, args = mock_pilot_live(site, landed, monkeypatch)
+    assert record_deployed_smoke.main(args) == 0
+    if defect == "preview_receipt":
+        value = json.loads(output.read_text())
+        value["publication"]["http"]["deployment"]["url"] = "https://preview.example.test/918"
+        output.write_text(json.dumps(value))
+    elif defect == "changed_row":
+        site.rows[PILOT]["acceptance_refs"].append("additional unreviewed decision")
+    elif defect == "expired":
+        monkeypatch.setattr(acceptance_guard, "utc_now", lambda: PILOT_NOW + timedelta(hours=24))
+    site.rows[PILOT]["independent_statuses"]["deployed_smoke"] = "pass"
+    smoke_sha = hashlib.sha256(output.read_bytes()).hexdigest()
+    site.rows[PILOT]["evidence_refs"].append(f"{output.relative_to(site.root)}#sha256:{smoke_sha}")
+    site.write_ledger()
+    adoption = site.commit()
+    code, report = run_guard(site, tmp_path, *pair(landed, adoption))
+    result = report["result"]
+    if defect:
+        assert code == 1 and result["deployment_promotions"] == [] and result["head_accepted"] == 0
+        assert result["deployment_errors"] == [{
+            "preview_receipt": "pending_deployment_receipt_publication_invalid",
+            "changed_row": "pending_deployment_adoption_row_mismatch",
+            "expired": "pending_deployment_expired_or_invalid_window",
+        }[defect]]
+    else:
+        assert code == 0 and result["deployment_promotions"] == [PILOT] and result["head_accepted"] == 1
+        output.write_text(output.read_text() + "\n")
+        code, replay = run_guard(site, tmp_path, *pair(adoption, site.commit()))
+        assert code == 1 and replay["result"]["deployment_promotions"] == []
+        assert replay["result"]["deployment_errors"] == ["pending_deployment_live_receipt_changed_after_adoption"]
 
 
 def test_new_base_acceptance_after_branch_point_is_protected(tmp_path):

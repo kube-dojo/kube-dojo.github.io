@@ -126,9 +126,7 @@ def recorded_work(path: Path, inventory: dict) -> tuple[dict, list]:
                     )
                 ):
                     raise ValueError("invalid references")
-                timestamp = datetime.fromisoformat(
-                    row["updated_at"].replace("Z", "+00:00")
-                )
+                timestamp = datetime.fromisoformat(row["updated_at"])
                 if timestamp.tzinfo is None:
                     raise ValueError("timestamp lacks timezone")
                 review = row.get("review", {})
@@ -176,7 +174,7 @@ def _required_layers(locale: str) -> list[str]:
     return [*REQUIRED_LAYERS, *(["translation_fidelity"] if locale == "uk" else [])]
 
 
-def _page_accepted(page: dict, receipt: dict) -> bool:
+def _page_accepted(page: dict, receipt: dict, *, smoke: str = "pass") -> bool:
     """One page's own acceptance; a split overview also needs its rollup (below)."""
     evidence = page["evidence"]
     refs = receipt.get("acceptance_refs")
@@ -186,7 +184,8 @@ def _page_accepted(page: dict, receipt: dict) -> bool:
         evidence["receipt_status"] == "current"
         and evidence["disposition"] == "retain"
         and explicit
-        and all(statuses[k] == "pass" for k in _required_layers(page["locale"]))
+        and all(statuses[k] == (smoke if k == "deployed_smoke" else "pass")
+                for k in _required_layers(page["locale"]))
         and statuses["lab_execution"] in {"pass", "not_applicable"}
     )
 
@@ -384,6 +383,10 @@ def build_coverage(repo_root: Path) -> dict:
                 "split": page.get("split"),
                 **{key: bool(values[key]) for key in FIELDS[1:]},
                 "layers": statuses,
+                "smoke_only_pending": (
+                    _page_accepted(page, receipt, smoke="pending")
+                    and not denied.get(page["path"])
+                ),
                 "reasons": reasons,
                 "work": item,
                 "references": {
