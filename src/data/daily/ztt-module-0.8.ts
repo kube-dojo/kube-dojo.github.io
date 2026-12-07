@@ -161,7 +161,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 1,
     idea:
-      'A script on a deployment server must log in to a database server at night, when nobody is there to type a password. A password prompt needs a person at the keyboard, and OpenSSH’s BatchMode setting, meant for scripts, turns password prompts off. A key pair can work without a prompt, once the server accepts the public key and asks for no further step, and if the private key needs no passphrase at login. BatchMode also turns off the question of whether to trust a server’s host key, the key that identifies the server, so the client must already trust it, and with its default StrictModes check, sshd refuses to use an authorized_keys file if other users can write to it, to the ~/.ssh directory or to the home directory. You keep the private key on the computer that logs in; the server lists the matching public key as allowed for the account, by default in ~/.ssh/authorized_keys, one key per line. At login the client sends a signature made with the private key, and the server checks it with the public key. The private key never travels, which is why the public key file can be shared while the private key file must be readable only by you.',
+      'A script on a deployment server must log in to a database server at night, when nobody is there to type a password. A password prompt needs a person at the keyboard, and OpenSSH’s BatchMode setting, meant for scripts, turns password prompts off. A key pair can work without a prompt, once the server accepts the public key and asks for no further step, and if the private key needs no passphrase at login. BatchMode also turns off the question of whether to trust a server’s host key, the key that identifies the server, so the client must already trust it, and with its default StrictModes check, sshd refuses to use an authorized_keys file if other users can write to it, to the ~/.ssh directory or to the home directory. You keep the private key on the computer that logs in; the server lists the matching public key as allowed for the account, by default in ~/.ssh/authorized_keys, one key per line. At login the client sends a signature made with the private key, and the server checks it with the public key.',
     workedExample: {
       title: 'Your laptop logs in to a web server',
       language: 'text',
@@ -176,7 +176,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-8-r2-which-key-goes-where-q1',
         prompt:
-          'A deployment server already trusts the database server’s host key, its private key has no passphrase, the database server uses the default ~/.ssh/authorized_keys file and asks for no further step, and the account’s home directory, ~/.ssh directory and authorized_keys file there pass the server’s default permissions check. Which setup lets the script log in with nobody at a prompt?',
+          'A deployment server’s script logs in with BatchMode, and the database server accepts the matching public key once it is listed for the account. The deployment server already trusts the database server’s host key, its private key has no passphrase, the database server uses the default ~/.ssh/authorized_keys file and asks for no further step, and the account’s home directory, ~/.ssh directory and authorized_keys file there pass the server’s default permissions check. Which setup lets the script log in with nobody at a prompt?',
         options: [
           {
             id: 'a',
