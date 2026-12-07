@@ -2,13 +2,13 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md",
   "module_key": "prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem",
-  "page_sha256": "34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
-  "page_commit": "d47b652e012b9b7ba7d8d309780748f0caa492b9",
-  "page_blob": "da22e23e6e21cda489df0766c1156479531e9c66",
+  "page_sha256": "37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+  "page_commit": "a3da5cc91d25e6d46374faca000871523b9f503e",
+  "page_blob": "eeefb9bf9f649a8019f1d4e45834ee370d33b46b",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-06-cloud-native-101-module-1.4-fix-round1-repair.md"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-07-cloud-native-101-module-1.4-fix-round2-repair.md"
   },
   "claims": [
     {
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://da22e23e6e21cda489df0766c1156479531e9c66",
+        "git-object://eeefb9bf9f649a8019f1d4e45834ee370d33b46b",
         "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16"
       ]
     },
@@ -135,12 +135,16 @@
     },
     {
       "claim_id": "CN14-013",
-      "claim_text": "**As of 2026-12.** Recheck each CNCF project page before relying on its status.",
+      "claim_text": "**Statuses from the CNCF project pages, checked on 2026-12-06.**",
       "line_start": 44,
       "line_end": 44,
-      "kind": "internal",
+      "kind": "external",
       "candidate_source_refs": [
-        "git-object://da22e23e6e21cda489df0766c1156479531e9c66"
+        "https://www.cncf.io/projects/cilium/",
+        "https://www.cncf.io/projects/prometheus/",
+        "https://www.cncf.io/projects/argo/",
+        "https://www.cncf.io/projects/falco/",
+        "https://www.cncf.io/projects/longhorn/"
       ]
     },
     {
@@ -397,8 +401,8 @@
     {
       "claim_id": "CN14-038",
       "claim_text": "Use a request-duration metric to see when durations rose across requests. The trace shows the path and timing of one request.",
-      "line_start": 118,
-      "line_end": 118,
+      "line_start": 119,
+      "line_end": 119,
       "kind": "external",
       "candidate_source_refs": [
         "https://opentelemetry.io/docs/concepts/signals/metrics/",
@@ -408,8 +412,8 @@
     {
       "claim_id": "CN14-039",
       "claim_text": "Check whether self-healing is enabled and whether an automatic sync followed the live edit. Compare the sync history, the CI run history and the desired configuration in Git before naming the writer. By default, an edit made only in the cluster does not trigger an automatic sync.",
-      "line_start": 125,
-      "line_end": 125,
+      "line_start": 126,
+      "line_end": 126,
       "kind": "external",
       "candidate_source_refs": [
         "https://argo-cd.readthedocs.io/en/stable/",
@@ -419,8 +423,8 @@
     {
       "claim_id": "CN14-040",
       "claim_text": "Use admission control. Admission can reject the API request before Kubernetes stores the change. Image scanning checks the built image, and runtime detection looks for suspicious behavior while the workload runs.",
-      "line_start": 132,
-      "line_end": 132,
+      "line_start": 133,
+      "line_end": 133,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/",
@@ -431,8 +435,8 @@
     {
       "claim_id": "CN14-041",
       "claim_text": "Find the candidates in the CNCF Landscape.",
-      "line_start": 145,
-      "line_end": 145,
+      "line_start": 146,
+      "line_end": 146,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/cncf/landscape",
@@ -443,8 +447,8 @@
     {
       "claim_id": "CN14-042",
       "claim_text": "- **Networking.** Keep the provided runtime and network plugin. If the plugin enforces NetworkPolicy, test one allowed Pod and one denied Pod against the API. Revisit a service mesh if the team needs service-to-service encryption that the current setup cannot provide.",
-      "line_start": 169,
-      "line_end": 169,
+      "line_start": 170,
+      "line_end": 170,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/",
@@ -457,8 +461,8 @@
     {
       "claim_id": "CN14-062",
       "claim_text": "- **Delivery.** Use a Kustomize base with test and production overlays. Let CI build the image. Pilot Argo CD in test. Have the release owner revert the deployment configuration in Git and check that Argo CD syncs the test workload back. Record any provider-specific integration the team would have to replace.",
-      "line_start": 170,
-      "line_end": 170,
+      "line_start": 171,
+      "line_end": 171,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -471,8 +475,8 @@
     {
       "claim_id": "CN14-063",
       "claim_text": "- **Observability.** Use request metrics to find the interval with errors and logs to read the error messages. Record the CNCF maturity of Argo and Prometheus on their project pages.",
-      "line_start": 171,
-      "line_end": 171,
+      "line_start": 172,
+      "line_end": 172,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cncf.io/projects/argo/",
@@ -484,8 +488,8 @@
     {
       "claim_id": "CN14-066",
       "claim_text": "- **Security.** Scan the built image in CI. Ask the release owner to show that a failed scan stops promotion.",
-      "line_start": 172,
-      "line_end": 172,
+      "line_start": 173,
+      "line_end": 173,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/aquasecurity/trivy/main/docs/guide/target/container_image.md",
@@ -495,8 +499,8 @@
     {
       "claim_id": "CN14-065",
       "claim_text": "Confirm that the new network plugin enforces NetworkPolicy. In the new test cluster, try one connection that should succeed and one that should be denied. Record the observed results before relying on the rules there.",
-      "line_start": 162,
-      "line_end": 162,
+      "line_start": 163,
+      "line_end": 163,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
@@ -505,8 +509,8 @@
     {
       "claim_id": "CN14-043",
       "claim_text": "Use a machine you control with local Docker, kind and kubectl installed. Use [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and a kubectl client compatible with the Kubernetes 1.37 lab image. Confirm Docker is connected to your local practice machine. Run the entire block in Bash.",
-      "line_start": 186,
-      "line_end": 186,
+      "line_start": 187,
+      "line_end": 187,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -517,8 +521,8 @@
     {
       "claim_id": "CN14-044",
       "claim_text": "The block creates a disposable kind cluster with its own kubeconfig, lists Pods in all namespaces and deletes the practice cluster when the block exits. If the generated name is already in use, the block stops before changing that cluster. Cleanup checks that Docker is still connected to the same daemon, the service that runs the kind nodes. If cleanup reports an error, keep the printed cluster name and kubeconfig path and check your Docker connection.",
-      "line_start": 188,
-      "line_end": 188,
+      "line_start": 189,
+      "line_end": 189,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -533,8 +537,8 @@
     {
       "claim_id": "CN14-045",
       "claim_text": "(\n  set -e\n  export KIND_EXPERIMENTAL_PROVIDER=docker\n  lab_daemon=$(docker info --format '{{.ID}}')\n  [[ -n $lab_daemon ]] || exit 1\n  lab_dir=$(mktemp -d \"${TMPDIR:-/tmp}/cn101-ecosystem.XXXXXXXX\")\n  lab_config=\"$lab_dir/kubeconfig\"\n  lab_started=no\n  cleanup() {\n    if [[ $lab_started == yes ]]; then\n      if ! current_daemon=$(docker info --format '{{.ID}}') || [[ $current_daemon != \"$lab_daemon\" ]]; then\n        printf 'Use the same Docker daemon as setup. Cluster kept: %s\\n' \"$lab_name\" >&2\n        exit 1\n      fi\n      kind delete cluster --name \"$lab_name\" --kubeconfig \"$lab_config\" || exit 1\n    fi\n    if [[ -f $lab_config ]]; then\n      rm -- \"$lab_config\" || exit 1\n    fi\n    rmdir -- \"$lab_dir\"\n  }\n  trap cleanup EXIT",
-      "line_start": 191,
-      "line_end": 212,
+      "line_start": 192,
+      "line_end": 213,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
@@ -550,8 +554,8 @@
     {
       "claim_id": "CN14-046",
       "claim_text": "  lab_suffix=$(printf '%s' \"${lab_dir##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\n  lab_name=\"cn101-ecosystem-$lab_suffix\"\n  existing_clusters=$(kind get clusters)\n  if grep -Fxq \"$lab_name\" <<<\"$existing_clusters\"; then\n    printf 'A cluster named %s already exists. Stop here.\\n' \"$lab_name\" >&2\n    exit 1\n  fi\n  printf 'Practice cluster: %s\\n' \"$lab_name\"\n  printf 'Practice kubeconfig: %s\\n' \"$lab_config\"\n  lab_started=yes",
-      "line_start": 213,
-      "line_end": 222,
+      "line_start": 214,
+      "line_end": 223,
       "kind": "external",
       "candidate_source_refs": [
         "https://manpages.ubuntu.com/manpages/noble/man1/bash.1.html",
@@ -564,8 +568,8 @@
     {
       "claim_id": "CN14-047",
       "claim_text": "  kind create cluster --name \"$lab_name\" --kubeconfig \"$lab_config\" --wait 120s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
-      "line_start": 223,
-      "line_end": 224,
+      "line_start": 224,
+      "line_end": 225,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -577,8 +581,8 @@
     {
       "claim_id": "CN14-048",
       "claim_text": "  kubectl --kubeconfig \"$lab_config\" get pods --all-namespaces",
-      "line_start": 225,
-      "line_end": 225,
+      "line_start": 226,
+      "line_end": 226,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -589,8 +593,8 @@
     {
       "claim_id": "CN14-049",
       "claim_text": "Look for the `NAMESPACE` and `NAME` columns and a `kube-apiserver-` row in `kube-system`. The API server is a Kubernetes control plane component. In this cluster it is visible as a Pod. Record one namespace and Pod name, then say which role you can identify from that row. In another cluster, treat unfamiliar names as clues and verify their role before classifying them.",
-      "line_start": 229,
-      "line_end": 229,
+      "line_start": 230,
+      "line_end": 230,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -607,8 +611,8 @@
     {
       "claim_id": "CN14-050",
       "claim_text": "- [CNCF project lifecycle and process](https://contribute.cncf.io/projects/lifecycle/)",
-      "line_start": 233,
-      "line_end": 233,
+      "line_start": 234,
+      "line_end": 234,
       "kind": "external",
       "candidate_source_refs": [
         "https://contribute.cncf.io/projects/lifecycle/"
@@ -617,8 +621,8 @@
     {
       "claim_id": "CN14-051",
       "claim_text": "- [CNCF FAQ on project governance](https://www.cncf.io/about/faq/)",
-      "line_start": 234,
-      "line_end": 234,
+      "line_start": 235,
+      "line_end": 235,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cncf.io/about/faq/"
@@ -627,8 +631,8 @@
     {
       "claim_id": "CN14-052",
       "claim_text": "- [Kubernetes components](https://kubernetes.io/docs/concepts/overview/components/)",
-      "line_start": 235,
-      "line_end": 235,
+      "line_start": 236,
+      "line_end": 236,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/components/"
@@ -637,8 +641,8 @@
     {
       "claim_id": "CN14-053",
       "claim_text": "- [Kubernetes networking](https://kubernetes.io/docs/concepts/services-networking/), [network plugins](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/) and [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/)",
-      "line_start": 236,
-      "line_end": 236,
+      "line_start": 237,
+      "line_end": 237,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/",
@@ -649,8 +653,8 @@
     {
       "claim_id": "CN14-054",
       "claim_text": "- [Istio service mesh](https://istio.io/latest/about/service-mesh/)",
-      "line_start": 237,
-      "line_end": 237,
+      "line_start": 238,
+      "line_end": 238,
       "kind": "external",
       "candidate_source_refs": [
         "https://istio.io/latest/docs/concepts/what-is-istio/"
@@ -659,8 +663,8 @@
     {
       "claim_id": "CN14-055",
       "claim_text": "- [Helm charts](https://helm.sh/docs/topics/charts/) and [Kustomize bases and overlays](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)",
-      "line_start": 238,
-      "line_end": 238,
+      "line_start": 239,
+      "line_end": 239,
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/topics/charts/",
@@ -670,8 +674,8 @@
     {
       "claim_id": "CN14-056",
       "claim_text": "- [Argo CD overview](https://argo-cd.readthedocs.io/en/stable/) and [automatic sync policy](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)",
-      "line_start": 239,
-      "line_end": 239,
+      "line_start": 240,
+      "line_end": 240,
       "kind": "external",
       "candidate_source_refs": [
         "https://argo-cd.readthedocs.io/en/stable/",
@@ -681,8 +685,8 @@
     {
       "claim_id": "CN14-057",
       "claim_text": "- [Prometheus overview](https://prometheus.io/docs/introduction/overview/) and [OpenTelemetry signals](https://opentelemetry.io/docs/concepts/signals/)",
-      "line_start": 240,
-      "line_end": 240,
+      "line_start": 241,
+      "line_end": 241,
       "kind": "external",
       "candidate_source_refs": [
         "https://prometheus.io/docs/introduction/overview/",
@@ -692,8 +696,8 @@
     {
       "claim_id": "CN14-058",
       "claim_text": "- [Trivy image scanning](https://github.com/aquasecurity/trivy) and [Kubernetes admission control](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/)",
-      "line_start": 241,
-      "line_end": 241,
+      "line_start": 242,
+      "line_end": 242,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/aquasecurity/trivy",
@@ -703,8 +707,8 @@
     {
       "claim_id": "CN14-059",
       "claim_text": "- [Kubernetes PersistentVolumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/) and [Velero](https://github.com/velero-io/velero)",
-      "line_start": 242,
-      "line_end": 242,
+      "line_start": 243,
+      "line_end": 243,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
@@ -714,8 +718,8 @@
     {
       "claim_id": "CN14-060",
       "claim_text": "- [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/) and [kubectl get reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/)",
-      "line_start": 243,
-      "line_end": 243,
+      "line_start": 244,
+      "line_end": 244,
       "kind": "external",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -725,18 +729,18 @@
     {
       "claim_id": "CN14-061",
       "claim_text": "[Module 1.5: From Monolith to Microservices](../module-1.5-monolith-to-microservices/)",
-      "line_start": 247,
-      "line_end": 247,
+      "line_start": 248,
+      "line_end": 248,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://883083d07bc2a04d7e2e18bcfce9beee75a5aeb4"
+        "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592"
       ]
     }
   ],
   "sources": {
-    "git-object://da22e23e6e21cda489df0766c1156479531e9c66": {
-      "retrieval_uri": "git-object://da22e23e6e21cda489df0766c1156479531e9c66",
-      "snapshot_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3",
+    "git-object://eeefb9bf9f649a8019f1d4e45834ee370d33b46b": {
+      "retrieval_uri": "git-object://eeefb9bf9f649a8019f1d4e45834ee370d33b46b",
+      "snapshot_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md"
     },
     "git-object://7be96815a35193b01b03abdc95e7c9e1930a0e16": {
@@ -899,16 +903,6 @@
       "text": "The Prometheus monitoring system and time series database \n \n\n \n Prometheus was accepted to CNCF on May 9, 2016 at the Incubating maturity level and then moved to the Graduated maturity level on August 9, 2018.\n \n\n \n\n \n\n \n \nVisit Project\n Website\n \n\n \n \n \n \n \n \n \n \n \n\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n\n \n\n \nProject Insights\n \n\n \n\n \nKey metrics, providing insights into development activity, community engagement, and project health. Powered by LFX Insights.\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n \n\n \n\n \nHealth Score\n\n \n\n 85\n \n \n \n\n \n\n \nHealth Score measures a project’s overall trustworthiness across four key areas: contributors, development, popularity, and security.\n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nTotal contributors\n\n \n18,018\n\n \n+6% vs. previous year\n \n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nTotal contributing organizations\n\n \n3,373\n\n \n-9% vs. previous year\n \n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nGitHub Stars\n\n \n11,573\n\n \n-10% vs. previous year\n \n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nGitHub Forks\n\n \n3,684\n\n \n+64% vs. previous year\n \n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nSoftware Value\n\n \n\n $143.4M \n \n \n\n \n\n \n \n\n \n\n \n\n \n\n \n\n \n\n \nFirst commit\n\n \nMay 19, 2012\n \n \n\n \n\n \n \n\n \n\n \nExplore more insights\n \n \n\n \n \n\n \n\n \n\n \nPrometheus case studies\n \n \n\n \nRelated Case\nStudies\n \n \n \n\n \n\n \n\n \n\n \n \n \n \n\n \n \nChina Merchants Bank\n\n \n \n\n \n \n\n \n35% → 60%+ Average accelerator compute utilization\n \n \n \n \n\n September 7, 2026\n \n\n \n \nOne Heterogeneous Compute Pool, Two Workload Types: How China Merchants Bank Unified Training and Inference on Kubernetes\n \n Read Case Study\n \n \n\n \n\n \n \n \n \n\n \n \nHDFC\n\n \n \n\n \n \n\n \n99.999% platform availability across multi-cloud deployments\n \n \n \n \n\n July 22, 2026\n \n\n \n \nHDFC Bank’s Enterprise Payment Hub: Building a Cloud-Native, Multi-Cloud Payment Platform\n \n Read Case Study\n \n \n\n \n \n\n \n\n \n\n \n \n \n\n \n\n \n\n \nRecorded\n Prometheus programs\n \n \n\n \nSee more recordings\n \n \n \n\n \n \n \n\n \n\n \n \n\n \n\n \n \n\n \n\n \nChatLoopBackOff Episode 80: Inspektor Gadget with Vyom & Qasim\n\n Presented by:\n Inspektor Gadget\n \n\n \n August 13, 2026\n\n \n 384 views \n \n\n \n \n\n \n\n \n \n\n \n\n \nCNCF On-Demand: Building a fully open source private cloud with Kubernetes & OpenStack\n\n Presented by:\n Vexxhost\n \n\n \n July 9, 2026\n\n \n 1,941 views \n \n\n \n \n\n \n\n \n \n\n \n\n \nCNCF On-Demand: One API to Rule Them All – Building a Unified Platform with Kubernetes Aggregation\n\n Presented by:\n Aenix\n \n\n \n September 4, 2025\n\n \n 1,579 views \n \n\n \n \n\n \n\n \n\n \n\n \n\n \n\n \nRecent\n Prometheus news\n \n \n\n \nSee all news\n \n \n \n\n \n\n \n\n \n \n\n \nLessons from production: Scaling OpenTelemetry and measuring eBPF overhead\n \n December 2, 2026\n\n \n \n\n \n\n \n \nThe New Stack: “OpenTelemetry and Prometheus are getting along. What’s still missing?”\n \n September 25, 2026\n\n \n \n\n \nHow cloud native goes AI native\n \n September 9, 2026",
       "text_extraction": "html-main-v1"
     },
-    "https://prometheus.io/docs/introduction/overview/": {
-      "retrieval_uri": "https://prometheus.io/docs/introduction/overview/",
-      "final_url": "https://prometheus.io/docs/introduction/overview/",
-      "retrieved_at": "2026-12-06T15:44:39.848798+00:00",
-      "content_type": "text/html; charset=utf-8",
-      "snapshot_digest": "sha256:7d50254810ea2b23f0865a4cacd3341370be4fe6fd2e1e09b6b68c6fb95e4373",
-      "capture_method": "scripts.fetch_citation._fetch_once",
-      "text": "Show nav\n\nIntroduction\n\nOverview\nFirst steps\nComparison to alternatives\nFAQ\nRoadmap\nDesign documents\nMedia\nGlossary\nLong-term support\nConcepts\n\nData model\nMetric types\nJobs and instances\nPrometheus Server\n\nGetting started\nInstallation\nConfiguration\n\nConfiguration\nRecording rules\nAlerting rules\nTemplate examples\nTemplate reference\nHTTP configuration for promtool\nUnit testing for rules\nHTTPS and authentication\nAgent Mode\nQuerying\n\nBasics\nOperators\nFunctions\nExamples\nHTTP API\nRemote Read API\nStorage\nFederation\nHTTP SD\nManagement API\nCommand Line\n\nprometheus\npromtool\nMigration\nAPI stability\nFeature flags\nVisualization\n\nExpression browser\nGrafana\nPerses\nConsole templates\nInstrumenting\n\nClient libraries\nWriting client libraries\nPushing metrics\nExporters and integrations\nWriting exporters\nExposition formats\nUTF-8 escaping schemes\nContent negotiation\nOperating\n\nSecurity\nIntegrations\nAlertmanager\n\nAlerting overview\nAlertmanager\nConfiguration\nHigh Availability\nNotification Integrations\nAlerts API\nNotification template reference\nNotification template examples\nManagement API\nHTTPS and authentication\nBest practices\n\nMetric and label naming\nConsoles and dashboards\nInstrumentation\nHistograms and summaries\nAlerting\nRecording rules\nWhen to use the Pushgateway\nRemote write tuning\nThe Zen of Prometheus\nGuides\n\nBasic auth\nMonitoring Docker container metrics using cAdvisor\nContributing\nUse file-based service discovery to discover scrape targets\nInstrumenting a Go application\nUnderstanding and using the multi-target exporter pattern\nMonitoring Linux host metrics with the Node Exporter\nOpenTelemetry\nUTF-8 in Prometheus\nDocker Swarm\nOpenMetrics 2.0 Migration Guide for Client Libraries\nQuery log\nTLS encryption\nTutorials\n\nUnderstanding metric types\nInstrumenting HTTP server written in Go\nVisualizing metrics using Grafana\nAlerting based on metrics\nSpecifications\n\nNative Histograms\nOpenMetrics\n\n1.0\n2.0\nRemote Write\n\n1.0\n2.0\n\nOverview\n\nWhat is Prometheus?\n\nPrometheus  is an open-source systems\nmonitoring and alerting toolkit originally built at\nSoundCloud . Since its inception in 2012, many\ncompanies and organizations have adopted Prometheus, and the project has a very\nactive developer and user community. It is now a standalone open source project\nand maintained independently of any company. To emphasize this, and to clarify\nthe project's governance structure, Prometheus joined the\nCloud Native Computing Foundation  in 2016\nas the second hosted project, after Kubernetes .\n\nPrometheus collects and stores its metrics as time series data, i.e. metrics information is stored with the timestamp at which it was recorded, alongside optional key-value pairs called labels.\n\nFor more elaborate overviews of Prometheus, see the resources linked from the\nmedia section.\n\nFeatures\n\nPrometheus's main features are:\n\na multi-dimensional data model with time series data identified by metric name and key/value pairs\n\nPromQL, a flexible query language\nto leverage this dimensionality\n\nno reliance on distributed storage; single server nodes are autonomous\n\ntime series collection happens via a pull model over HTTP\n\npushing time series is supported via an intermediary gateway\n\ntargets are discovered via service discovery or static configuration\n\nmultiple modes of graphing and dashboarding support\n\nWhat are metrics?\n\nMetrics are numerical measurements in layperson terms. The term time series refers to the recording of changes over time. What users want to measure differs from application to application. For a web server, it could be request times; for a database, it could be the number of active connections or active queries, and so on.\n\nMetrics play an important role in understanding why your application is working in a certain way. Let's assume you are running a web application and discover that it is slow. To learn what is happening with your application, you will need some information. For example, when the number of requests is high, the application may become slow. If you have the request count metric, you can determine the cause and increase the number of servers to handle the load.\n\nComponents\n\nThe Prometheus ecosystem consists of multiple components, many of which are\noptional:\n\nthe main Prometheus server  which scrapes and stores time series data\n\nclient libraries for instrumenting application code\n\na push gateway  for supporting short-lived jobs\n\nspecial-purpose exporters for services like HAProxy, StatsD, Graphite, etc.\n\nan alertmanager  to handle alerts\n\nvarious support tools\n\nMost Prometheus components are written in Go , making\nthem easy to build and deploy as static binaries.\n\nArchitecture\n\nThis diagram illustrates the architecture of Prometheus and some of\nits ecosystem components:\n\nPrometheus scrapes metrics from instrumented jobs, either directly or via an\nintermediary push gateway for short-lived jobs. It stores all scraped samples\nlocally and runs rules over this data to either aggregate and record new time\nseries from existing data or generate alerts. Grafana  or\nother API consumers can be used to visualize the collected data.\n\nWhen does it fit?\n\nPrometheus works well for recording any purely numeric time series. It fits\nboth machine-centric monitoring as well as monitoring of highly dynamic\nservice-oriented architectures. In a world of microservices, its support for\nmulti-dimensional data collection and querying is a particular strength.\n\nPrometheus is designed for reliability, to be the system you go to\nduring an outage to allow you to quickly diagnose problems. Each Prometheus\nserver is standalone, not depending on network storage or other remote services.\nYou can rely on it when other parts of your infrastructure are broken, and\nyou do not need to set up extensive infrastructure to use it.\n\nWhen does it not fit?\n\nPrometheus values reliability. You can always view what statistics are\navailable about your system, even under failure conditions. If you need 100%\naccuracy, such as for per-request billing, Prometheus is not a good choice, as\nthe collected data will likely not be detailed and complete enough. In such a\ncase, you would be best off using some other system to collect and analyze the\ndata for billing, and Prometheus for the rest of your monitoring.\n\nEdit\nEdit this page\nIssue\nReport an issue\n\nNext\nFirst steps\n\nOn this page",
-      "text_extraction": "html-main-v1"
-    },
     "https://www.cncf.io/projects/argo/": {
       "retrieval_uri": "https://www.cncf.io/projects/argo/",
       "final_url": "https://www.cncf.io/projects/argo/",
@@ -937,6 +931,16 @@
       "snapshot_digest": "sha256:fb36e94b1fb53e0522faba8f7ea9c2a8da8a4192c431b1250cd3eb496ec5ffff",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Cloud-native distributed storage for Kubernetes \n \n\n \n Longhorn was accepted to CNCF on October 11, 2019 and moved to the Incubating maturity level on November 4, 2021.\n \n\n \n\n \n\n \n \nVisit Project\n Website\n \n\n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n \n\n \n\n \nProject Insights\n \n\n \n\n \nKey metrics, providing insights into development activity, community engagement, and project health. Powered by LFX Insights.\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n \n\n \n\n \nHealth Score\n\n \n\n 78\n \n \n \n\n \n\n \nHealth Score measures a project’s overall trustworthiness across four key areas: contributors, development, popularity, and security.\n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nTotal contributors\n\n \n1,733\n\n \n-14% vs. previous year\n \n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nTotal contributing organizations\n\n \n555\n\n \n-18% vs. previous year\n \n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nGitHub Stars\n\n \n1,017\n\n \n-23% vs. previous year\n \n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nGitHub Forks\n\n \n373\n\n \n+50% vs. previous year\n \n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \n\n \nSoftware Value\n\n \n\n $488.3M \n \n \n\n \n\n \n \n\n \n\n \n\n \n\n \n\n \n\n \nFirst commit\n\n \nJanuary 2, 2015\n \n \n\n \n\n \n \n\n \n\n \nExplore more insights\n \n \n\n \n \n\n \n\n \n\n \nLonghorn case studies\n \n \n\n \nRelated Case\nStudies\n \n \n \n\n \n\n \n\n \n\n \n \n \n \n\n \n \nPrep EDU\n\n \n \n\n \n \n\n \n90% of GPU infra optimized using HAMi\n \n \n \n \n\n August 20, 2025\n \n\n \n \nEnabling Efficient GPU Orchestration for AI Inference at PREP EDU\n \n Read Case Study\n \n \n\n \n\n \n \n \n \n\n \n \nNemlig.com\n\n \n \n\n \n \n\n \n50,000 grocery boxes Delivered daily\n \n \n \n \n\n June 24, 2024\n \n\n \n \nBoosting performance and security with Cilium\n \n Read Case Study\n \n \n\n \n \n\n \n\n \n\n \n \n\n \n\n \n\n \nRecent\n Longhorn news\n \n \n\n \nSee all news\n \n \n \n\n \n\n \n\n \n \n\n \nKubestronaut in Orbit: Iliyan Petkov\n \n April 8, 2025\n\n \n \n\n \nPersistent storage for Kubernetes compared: local disk vs. enterprise storage vs. Kubernetes-native storage\n \n November 17, 2023\n\n \n \n\n \nPersistent, distributed Kubernetes Storage with Longhorn\n \n September 29, 2022",
+      "text_extraction": "html-main-v1"
+    },
+    "https://prometheus.io/docs/introduction/overview/": {
+      "retrieval_uri": "https://prometheus.io/docs/introduction/overview/",
+      "final_url": "https://prometheus.io/docs/introduction/overview/",
+      "retrieved_at": "2026-12-06T15:44:39.848798+00:00",
+      "content_type": "text/html; charset=utf-8",
+      "snapshot_digest": "sha256:7d50254810ea2b23f0865a4cacd3341370be4fe6fd2e1e09b6b68c6fb95e4373",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "Show nav\n\nIntroduction\n\nOverview\nFirst steps\nComparison to alternatives\nFAQ\nRoadmap\nDesign documents\nMedia\nGlossary\nLong-term support\nConcepts\n\nData model\nMetric types\nJobs and instances\nPrometheus Server\n\nGetting started\nInstallation\nConfiguration\n\nConfiguration\nRecording rules\nAlerting rules\nTemplate examples\nTemplate reference\nHTTP configuration for promtool\nUnit testing for rules\nHTTPS and authentication\nAgent Mode\nQuerying\n\nBasics\nOperators\nFunctions\nExamples\nHTTP API\nRemote Read API\nStorage\nFederation\nHTTP SD\nManagement API\nCommand Line\n\nprometheus\npromtool\nMigration\nAPI stability\nFeature flags\nVisualization\n\nExpression browser\nGrafana\nPerses\nConsole templates\nInstrumenting\n\nClient libraries\nWriting client libraries\nPushing metrics\nExporters and integrations\nWriting exporters\nExposition formats\nUTF-8 escaping schemes\nContent negotiation\nOperating\n\nSecurity\nIntegrations\nAlertmanager\n\nAlerting overview\nAlertmanager\nConfiguration\nHigh Availability\nNotification Integrations\nAlerts API\nNotification template reference\nNotification template examples\nManagement API\nHTTPS and authentication\nBest practices\n\nMetric and label naming\nConsoles and dashboards\nInstrumentation\nHistograms and summaries\nAlerting\nRecording rules\nWhen to use the Pushgateway\nRemote write tuning\nThe Zen of Prometheus\nGuides\n\nBasic auth\nMonitoring Docker container metrics using cAdvisor\nContributing\nUse file-based service discovery to discover scrape targets\nInstrumenting a Go application\nUnderstanding and using the multi-target exporter pattern\nMonitoring Linux host metrics with the Node Exporter\nOpenTelemetry\nUTF-8 in Prometheus\nDocker Swarm\nOpenMetrics 2.0 Migration Guide for Client Libraries\nQuery log\nTLS encryption\nTutorials\n\nUnderstanding metric types\nInstrumenting HTTP server written in Go\nVisualizing metrics using Grafana\nAlerting based on metrics\nSpecifications\n\nNative Histograms\nOpenMetrics\n\n1.0\n2.0\nRemote Write\n\n1.0\n2.0\n\nOverview\n\nWhat is Prometheus?\n\nPrometheus  is an open-source systems\nmonitoring and alerting toolkit originally built at\nSoundCloud . Since its inception in 2012, many\ncompanies and organizations have adopted Prometheus, and the project has a very\nactive developer and user community. It is now a standalone open source project\nand maintained independently of any company. To emphasize this, and to clarify\nthe project's governance structure, Prometheus joined the\nCloud Native Computing Foundation  in 2016\nas the second hosted project, after Kubernetes .\n\nPrometheus collects and stores its metrics as time series data, i.e. metrics information is stored with the timestamp at which it was recorded, alongside optional key-value pairs called labels.\n\nFor more elaborate overviews of Prometheus, see the resources linked from the\nmedia section.\n\nFeatures\n\nPrometheus's main features are:\n\na multi-dimensional data model with time series data identified by metric name and key/value pairs\n\nPromQL, a flexible query language\nto leverage this dimensionality\n\nno reliance on distributed storage; single server nodes are autonomous\n\ntime series collection happens via a pull model over HTTP\n\npushing time series is supported via an intermediary gateway\n\ntargets are discovered via service discovery or static configuration\n\nmultiple modes of graphing and dashboarding support\n\nWhat are metrics?\n\nMetrics are numerical measurements in layperson terms. The term time series refers to the recording of changes over time. What users want to measure differs from application to application. For a web server, it could be request times; for a database, it could be the number of active connections or active queries, and so on.\n\nMetrics play an important role in understanding why your application is working in a certain way. Let's assume you are running a web application and discover that it is slow. To learn what is happening with your application, you will need some information. For example, when the number of requests is high, the application may become slow. If you have the request count metric, you can determine the cause and increase the number of servers to handle the load.\n\nComponents\n\nThe Prometheus ecosystem consists of multiple components, many of which are\noptional:\n\nthe main Prometheus server  which scrapes and stores time series data\n\nclient libraries for instrumenting application code\n\na push gateway  for supporting short-lived jobs\n\nspecial-purpose exporters for services like HAProxy, StatsD, Graphite, etc.\n\nan alertmanager  to handle alerts\n\nvarious support tools\n\nMost Prometheus components are written in Go , making\nthem easy to build and deploy as static binaries.\n\nArchitecture\n\nThis diagram illustrates the architecture of Prometheus and some of\nits ecosystem components:\n\nPrometheus scrapes metrics from instrumented jobs, either directly or via an\nintermediary push gateway for short-lived jobs. It stores all scraped samples\nlocally and runs rules over this data to either aggregate and record new time\nseries from existing data or generate alerts. Grafana  or\nother API consumers can be used to visualize the collected data.\n\nWhen does it fit?\n\nPrometheus works well for recording any purely numeric time series. It fits\nboth machine-centric monitoring as well as monitoring of highly dynamic\nservice-oriented architectures. In a world of microservices, its support for\nmulti-dimensional data collection and querying is a particular strength.\n\nPrometheus is designed for reliability, to be the system you go to\nduring an outage to allow you to quickly diagnose problems. Each Prometheus\nserver is standalone, not depending on network storage or other remote services.\nYou can rely on it when other parts of your infrastructure are broken, and\nyou do not need to set up extensive infrastructure to use it.\n\nWhen does it not fit?\n\nPrometheus values reliability. You can always view what statistics are\navailable about your system, even under failure conditions. If you need 100%\naccuracy, such as for per-request billing, Prometheus is not a good choice, as\nthe collected data will likely not be detailed and complete enough. In such a\ncase, you would be best off using some other system to collect and analyze the\ndata for billing, and Prometheus for the rest of your monitoring.\n\nEdit\nEdit this page\nIssue\nReport an issue\n\nNext\nFirst steps\n\nOn this page",
       "text_extraction": "html-main-v1"
     },
     "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/": {
@@ -1339,15 +1343,15 @@
       "text": "aquasecurity\ntrivy\n\nRepository navigation\n\nCode\nIssues197 (197)\nPull requests166 (166)\nDiscussions\nActions\nProjects\nSecurity and quality5 (5)\nInsights\n\nMore items\n\n \n\n \n\n \n\n \n \n \n\n \n \n \n \n\ntrivyPublic\n\nNotificationsYou must be signed in to change notification settings\nFork1k (1k)\nStar40.1k (40.1k)You must be signed in to star a repository\n\nAbout\nFind vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more\ntrivy.dev\nTopics\ncontainersdevsecopsdockergogolanghacktoberfestiacinfrastructure-as-codekubernetesmisconfigurationsecuritysecurity-toolsvulnerabilityvulnerability-detectionvulnerability-scanners\nResources\nReadme\nApache-2.0 license\nCode of conduct\nCode of conduct\nContributing\nContributing\nSecurity policy\nSecurity policy\n\nActivity\nCustom properties\n\nStars\n40.1k stars\nWatchers\n228 watching\nForks\n1.0k forks\nReport repository\n\nmain\n\nBranchesTags\n\nGo to fileCode\nOpen more actions menu\n\nLatest commit\n \n\nHistory4,388 Commits\n\n4,388 Commits\nFolders and files\n\nNameName\nLast commit message\nLast commit date\n\n.github\n\n.github\n \n\n \n\n.vex\n\n.vex\n \n\n \n\nbrand\n\nbrand\n \n\n \n\nci\n\nci\n \n\n \n\ncmd/trivy\n\ncmd/trivy\n \n\n \n\ncontrib\n\ncontrib\n \n\n \n\ndocs\n\ndocs\n \n\n \n\ne2e\n\ne2e\n \n\n \n\nexamples\n\nexamples\n \n\n \n\nhelm/trivy\n\nhelm/trivy\n \n\n \n\nintegration\n\nintegration\n \n\n \n\ninternal\n\ninternal\n \n\n \n\nmagefiles\n\nmagefiles\n \n\n \n\nmisc\n\nmisc\n \n\n \n\npkg\n\npkg\n \n\n \n\nrpc\n\nrpc\n \n\n \n\nschema\n\nschema\n \n\n \n\n.dockerignore\n\n.dockerignore\n \n\n \n\n.gitattributes\n\n.gitattributes\n \n\n \n\n.gitignore\n\n.gitignore\n \n\n \n\n.golangci.yaml\n\n.golangci.yaml\n \n\n \n\n.release-please-manifest.json\n\n.release-please-manifest.json\n \n\n \n\nCHANGELOG.md\n\nCHANGELOG.md\n \n\n \n\nCONTRIBUTING.md\n\nCONTRIBUTING.md\n \n\n \n\nDockerfile\n\nDockerfile\n \n\n \n\nDockerfile.canary\n\nDockerfile.canary\n \n\n \n\nLICENSE\n\nLICENSE\n \n\n \n\nNOTICE\n\nNOTICE\n \n\n \n\nREADME.md\n\nREADME.md\n \n\n \n\nSECURITY.md\n\nSECURITY.md\n \n\n \n\nbuf.gen.yaml\n\nbuf.gen.yaml\n \n\n \n\nbuf.yaml\n\nbuf.yaml\n \n\n \n\ngo.mod\n\ngo.mod\n \n\n \n\ngo.sum\n\ngo.sum\n \n\n \n\ngoreleaser-canary.yml\n\ngoreleaser-canary.yml\n \n\n \n\ngoreleaser.yml\n\ngoreleaser.yml\n \n\n \n\nmkdocs.yml\n\nmkdocs.yml\n \n\n \n\nrelease-please-config.json\n\nrelease-please-config.json\n \n\n \n\nzizmor.yml\n\nzizmor.yml\n \n\n \n\nView all files\n\nRepository files navigation\n\nREADME\nCode of conduct\nContributing\nApache-2.0 license\nSecurity\n\nMore items\n\n📖 Documentation\n\nTrivy (pronunciation) is a comprehensive and versatile security scanner.\nTrivy has scanners that look for security issues, and targets where it can find those issues.\n\nTargets (what Trivy can scan):\n\nContainer Image\n\nFilesystem\n\nGit Repository (remote)\n\nVirtual Machine Image\n\nKubernetes\n\nScanners (what Trivy can find there):\n\nOS packages and software dependencies in use (SBOM)\n\nKnown vulnerabilities (CVEs)\n\nIaC issues and misconfigurations\n\nSensitive information and secrets\n\nSoftware licenses\n\nTrivy supports most popular programming languages, operating systems, and platforms. For a complete list, see the Scanning Coverage page.\n\nTo learn more, go to the Trivy homepage for feature highlights, or to the Documentation site for detailed information.\n\nQuick Start\n\nGet Trivy\n\nTrivy is available in most common distribution channels. The full list of installation options is available in the Installation page. Here are a few popular examples:\n\nbrew install trivy\n\ndocker run aquasec/trivy\n\nDownload binary from https://github.com/aquasecurity/trivy/releases/latest/\n\nSee Installation for more\n\nTrivy is integrated with many popular platforms and applications. The complete list of integrations is available in the Ecosystem page. Here are a few popular examples:\n\nGitHub Actions\n\nKubernetes operator\n\nVS Code plugin\n\nSee Ecosystem for more\n\nCanary builds\n\nThere are canary builds (Docker Hub, GitHub, ECR images and binaries) generated with every push to the main branch.\n\nPlease be aware: canary builds might have critical bugs, so they are not recommended for use in production.\n\nGeneral usage\n\ntrivy <target> [--scanners <scanner1,scanner2>] <subject>\n\nExamples:\n\ntrivy image python:3.4-alpine\n\nResult\n\n \n \n image.mp4\n \n \n\n \n\n \n\ntrivy fs --scanners vuln,secret,misconfig myproject/\n\nResult\n\n \n \n fs.mp4\n \n \n\n \n\n \n\ntrivy k8s --report summary cluster\n\nResult\n\nFAQ\n\nHow to pronounce the name \"Trivy\"?\n\ntri is pronounced like trigger, vy is pronounced like envy.\n\nWant more? Check out Aqua\n\nIf you liked Trivy, you will love Aqua which builds on top of Trivy to provide even more enhanced capabilities for a complete security management offering.\n\nYou can find a high level comparison table specific to Trivy users here.\nIn addition check out the https://aquasec.com website for more information about our products and services.\nIf you'd like to contact Aqua or request a demo, please use this form: https://www.aquasec.com/demo\n\nCommunity\n\nTrivy is an Aqua Security open source project.\n\nLearn about our open source work and portfolio here.\n\nContact us about any matter by opening a GitHub Discussion here\n\nPlease ensure to abide by our Code of Conduct during all interactions.\n\nAbout\nFind vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more\ntrivy.dev\nTopics\ncontainersdevsecopsdockergogolanghacktoberfestiacinfrastructure-as-codekubernetesmisconfigurationsecuritysecurity-toolsvulnerabilityvulnerability-detectionvulnerability-scanners\nResources\nReadme\nApache-2.0 license\nCode of conduct\nCode of conduct\nContributing\nContributing\nSecurity policy\nSecurity policy\n\nActivity\nCustom properties\n\nStars\n40.1k stars\nWatchers\n228 watching\nForks\n1.0k forks\nReport repository\n\nReleases\n\nPackages\n\nUsed by\n\nContributors\n\nLanguages",
       "text_extraction": "html-main-v1"
     },
-    "git-object://883083d07bc2a04d7e2e18bcfce9beee75a5aeb4": {
-      "retrieval_uri": "git-object://883083d07bc2a04d7e2e18bcfce9beee75a5aeb4",
-      "snapshot_digest": "sha256:81bf192100c2191951457bd13a9783211b91bda34a7ce6edcd48b2ead6241388",
+    "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592": {
+      "retrieval_uri": "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592",
+      "snapshot_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
       "path": "src/content/docs/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md"
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:af94f9125b8953b3c7e4df38c391b1d99faa04ff856a11c6e3b7425aeb2dfe12",
-    "page_digest": "sha256:8dcc51a0c2c599e74b05aea16db59bef6e8107f7c9f60803a810e55bfb366b40"
+    "seed_digest": "sha256:45e7a95b8e8430a0790c38123687b9270fb01437972417de9d79d7d3b5a20518",
+    "page_digest": "sha256:34066fb8d7cd194f3aa3a6822dd4be05b8c3818c2fa57490397d7d4496e021a3"
   }
 }
