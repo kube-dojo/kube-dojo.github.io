@@ -16,7 +16,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
-from quality import acceptance_guard
+from quality import acceptance_guard, source_acceptance
 
 BUILDER = (
     "__init__.py",
@@ -604,3 +604,73 @@ def test_builder_change_that_drops_base_acceptance_fails(tmp_path):
     assert {"base_data_head_builder", "head_data_head_builder"} <= set(
         report["timings"]
     )
+
+
+@pytest.mark.parametrize(("problem", "reason"), [
+    ("legacy-shape", "verifier_class_invalid"),
+    ("bindings-missing", "guidance_bindings_invalid"),
+    ("wrong-author-class", "guidance_bindings_invalid"),
+    ("stale-policy", "guidance_bindings_invalid"),
+    ("changed-editor", "guidance_bindings_invalid"),
+    ("stale-premise-quote", "guidance_premise_evidence"),
+    ("missing-lineage", "guidance_lineage_invalid"),
+])
+def test_source_acceptance_refuses_guidance_receipt_without_bindings(tmp_path, problem, reason):
+    site = Site(tmp_path / "repo")
+    rel = "hub/guide.md"
+    site.add(rel)
+    page, seed = site.page_path(rel), site.seed_path(rel)
+    page.write_text("---\ntitle: Guide\n---\nAdvice: Start with Alpha because Alpha has one module.\n")
+    policy = "author-guidance-v1"
+    author = {"identity": "fixture-author", "family": "openai", "evidence_ref": "fixture/work"}
+    uri = "https://example.test/alpha"
+    seed.write_text(json.dumps({
+        "guidance_policy": policy, "author": author,
+        "claims": [{"claim_id": "C01", "claim_class": "author_guidance", "candidate_source_refs": [uri],
+                    "premises": {"P1": "Alpha has one module."}}],
+        "sources": {uri: {"retrieval_uri": uri, "snapshot_digest": SNAP, "text": "Alpha has one module."}},
+        "parent": {"seed_digest": "sha256:" + "1" * 64, "page_digest": "sha256:" + "2" * 64},
+    }))
+    receipt = site.receipt(rel)["source_acceptance"]
+    editorial = {
+        "schema": "kubedojo.source_editorial.v1", "page_digest": digest(page.read_bytes()), "approved_claim_ids": ["C01"],
+        "reviewer": {"identity": "fixture-editor", "family": "anthropic", "evidence_ref": "fixture/approval"},
+    }
+    row = {
+        "claim_id": "C01", "verdict": "SUPPORTED", "verifier_class": "author_guidance",
+        "advice_label": {"text": "Advice:", "line": 4}, "rationale": "Advice is explicitly labelled.",
+        "premises": [{"premise_id": "P1", "premise_text": "Alpha has one module.", "verdict": "SUPPORTED",
+                      "source": {"retrieval_uri": uri, "snapshot_digest": SNAP, "quote": "Alpha has one module.",
+                                 "locator": "line 1"}, "rationale": "The source states the count."}],
+    }
+    binding = {"author_class": "author_guidance", "verifier_class": "author_guidance", "policy_version": policy,
+               "judgment_digest": source_acceptance.canonical_digest(row),
+               "editorial_digest": source_acceptance.canonical_digest(editorial)}
+    legacy = receipt["claims"]
+    receipt.update(author=author, guidance_policy=policy, claims=[row], editorial=editorial, guidance={"C01": binding})
+    receipt["lineage"] = {
+        "guidance_policy_transition": {"previous": None, "current": policy}, "guidance": {"C01": dict(binding)},
+        "carried": [], "reverified": [{"claim_id": "C01", "reason": "claim_class_changed"}], "adjudications": [],
+        "parent_seed_digest": "sha256:" + "1" * 64, "parent_page_digest": "sha256:" + "2" * 64,
+    }
+    site.write_ledger()
+    assert source_acceptance.bind_page(site.root, rel, page.read_bytes())["accepted"] is True
+    if problem == "legacy-shape":
+        receipt["claims"] = legacy
+        del receipt["guidance_policy"], receipt["guidance"], receipt["editorial"], receipt["lineage"]
+    elif problem == "bindings-missing":
+        del receipt["guidance"]
+    elif problem == "wrong-author-class":
+        binding["author_class"] = "factual"
+    elif problem == "stale-policy":
+        receipt["guidance_policy"] = "author-guidance-older"
+    elif problem == "changed-editor":
+        editorial["reviewer"]["identity"] = "other-editor"
+    elif problem == "stale-premise-quote":
+        row["premises"][0]["source"]["quote"] = "Alpha has two modules."
+    else:
+        del receipt["lineage"]
+    site.write_ledger()
+    assert source_acceptance.bind_page(site.root, rel, page.read_bytes()) == {
+        "schema": "kubedojo.source_acceptance.v1", "accepted": False, "reasons": [reason],
+    }

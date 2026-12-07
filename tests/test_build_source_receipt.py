@@ -13,7 +13,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.quality import build_source_receipt as builder
 from scripts.quality import record_deployed_smoke as smoke
-from scripts.quality.source_acceptance import evaluate_source_acceptance
+from scripts.quality.source_acceptance import (
+    EDITORIAL_SCHEMA,
+    evaluate_source_acceptance,
+)
 
 PAGE = "src/content/docs/prerequisites/pilot/index.md"
 
@@ -726,6 +729,114 @@ def _row(packet, claim, verdict):
 
 
 @pytest.fixture
+def guidance_bundle(bundle):
+    root = bundle[0]
+    text = "Lesson advice: Start with Alpha because Alpha has one module."
+    _commit(root, {PAGE: f"---\ntitle: Pilot\n---\n{text}\n", FACTS["A"]: "Alpha has one module.\n"})
+    proposals = _proposals(text, {"A1": text})
+    proposal = proposals["claims"][0]
+    proposal.update(line_start=4, line_end=4, claim_class="author_guidance", premises={"P1": "Alpha has one module."})
+    seed_path = root / "guidance-seed.json"
+    builder.write_json(seed_path, builder.seed(root, PAGE, proposals))
+    packet_path = root / "guidance-packet.json"
+    packet = builder.packet(root, seed_path)
+    builder.write_json(packet_path, packet)
+    source = _row(packet, packet["claims"][0], "SUPPORTED")["source"]
+    row = {
+        "claim_id": "A1", "verdict": "SUPPORTED", "verifier_class": "author_guidance",
+        "advice_label": {"text": "Lesson advice:", "line": 4}, "rationale": "The advice is labelled.",
+        "premises": [{"premise_id": "P1", "premise_text": "Alpha has one module.", "verdict": "SUPPORTED",
+                      "source": source, "rationale": "The inventory counts one module."}],
+    }
+    attempt = _attempt(packet_path, {}, claims=[row])
+    verdicts = builder.merge_batches(packet_path, PARENT, [attempt])
+    editorial = {
+        "schema": EDITORIAL_SCHEMA, "page_digest": packet["page_digest"], "approved_claim_ids": ["A1"],
+        "reviewer": {"identity": "independent-editor", "family": "anthropic", "evidence_ref": "fixture/approval"},
+    }
+    return root, seed_path, packet_path, verdicts, editorial
+
+
+@pytest.mark.parametrize(("problem", "reason"), [
+    ("UNSUPPORTED", "guidance_premise_verdict"), ("CONTRADICTED", "guidance_premise_verdict"),
+    ("UNREADABLE", "guidance_premise_verdict"), ("missing", "guidance_premises_missing"),
+    ("missing-source", "guidance_premise_evidence"), ("invented-quote", "guidance_premise_evidence"),
+    ("rewritten", "guidance_premise_mismatch"), ("unlabelled", "guidance_label_unconfirmed"),
+])
+def test_guidance_claim_with_unsupported_premise_is_refused(guidance_bundle, problem, reason):
+    root, seed_path, packet_path, verdicts, editorial = guidance_bundle
+    valid = builder.receipt(root, seed_path, packet_path, verdicts, editorial=editorial)
+    assert builder.check(root, seed_path, valid)["accepted"] is True
+    row = verdicts["claims"][0]
+    premise = row["premises"][0]
+    if problem == "missing":
+        row["premises"] = []
+    elif problem == "missing-source":
+        del premise["source"]
+    elif problem == "invented-quote":
+        premise["source"]["quote"] = "Alpha has three modules."
+    elif problem == "rewritten":
+        premise["premise_text"] = "Beta has one module."
+    elif problem == "unlabelled":
+        del row["advice_label"]
+    else:
+        premise["verdict"] = problem
+    with pytest.raises(builder.GuidanceRefusal) as error:
+        builder.receipt(root, seed_path, packet_path, verdicts, editorial=editorial)
+    assert error.value.code == reason
+    assert builder.check(root, seed_path, {**valid, "claims": [row]})["reasons"] == [reason]
+
+
+def test_guidance_claim_with_verifier_added_implied_premise_unsupported_is_refused(guidance_bundle):
+    root, seed_path, packet_path, verdicts, editorial = guidance_bundle
+    verdicts["claims"][0]["premises"].append({
+        "premise_id": "I1", "premise_text": "Alpha is the only project with one module.",
+        "verdict": "UNSUPPORTED", "rationale": "The comparison does not appear in the source.",
+    })
+    with pytest.raises(builder.GuidanceRefusal, match="claim A1 premise I1 is not SUPPORTED"):
+        builder.receipt(root, seed_path, packet_path, verdicts, editorial=editorial)
+
+
+def test_guidance_claim_reclassified_factual_needs_factual_evidence(guidance_bundle):
+    root, seed_path, packet_path, verdicts, _ = guidance_bundle
+    packet = builder.read_json(packet_path)
+    row = _row(packet, packet["claims"][0], "SUPPORTED")
+    verdicts["claims"] = [row]
+    with pytest.raises(builder.GuidanceRefusal, match="explicit valid verifier class"):
+        builder.receipt(root, seed_path, packet_path, verdicts)
+    row["verifier_class"] = "factual"
+    result = builder.receipt(root, seed_path, packet_path, verdicts)
+    assert result["guidance"]["A1"]["verifier_class"] == "factual"
+    assert builder.check(root, seed_path, result)["accepted"] is True
+    del row["source"]
+    with pytest.raises(builder.BatchRefusal) as error:
+        builder.receipt(root, seed_path, packet_path, verdicts)
+    assert error.value.code == "invalid_claim_evidence"
+
+
+@pytest.mark.parametrize(("problem", "reason"), [
+    ("missing", "guidance_editorial_missing"), ("claim", "guidance_editorial_claim_mismatch"),
+    ("digest", "guidance_editorial_stale"), ("same-family", "guidance_editorial_not_independent"),
+])
+def test_guidance_claim_without_editorial_approval_for_claim_and_digest_is_refused(guidance_bundle, problem, reason):
+    root, seed_path, packet_path, verdicts, editorial = guidance_bundle
+    valid = builder.receipt(root, seed_path, packet_path, verdicts, editorial=editorial)
+    assert builder.check(root, seed_path, valid)["accepted"] is True
+    if problem == "missing":
+        editorial = None
+    elif problem == "claim":
+        editorial = {**editorial, "approved_claim_ids": ["A2"]}
+    elif problem == "digest":
+        editorial = {**editorial, "page_digest": "sha256:" + "0" * 64}
+    else:
+        editorial = {**editorial, "reviewer": {**editorial["reviewer"], "family": "gpt"}}
+    with pytest.raises(builder.GuidanceRefusal) as error:
+        builder.receipt(root, seed_path, packet_path, verdicts, editorial=editorial)
+    assert error.value.code == reason
+    assert builder.check(root, seed_path, {**valid, "editorial": editorial})["reasons"] == [reason]
+
+
+@pytest.fixture
 def lineage_repo(tmp_path):
     """A committed v1 page, its seed and a committed merged prior verdict set in the legacy batch shape."""
     builder.git(tmp_path, "init", "-q")
@@ -762,17 +873,19 @@ def lineage_repo(tmp_path):
     return tmp_path, prior_seed, record_prior, fix
 
 
-def _attempt(packet_path, verdicts, *, family="google", model="gemini-verifier", batch=1, adjudicate=None, omissions=()):
+def _attempt(packet_path, verdicts, *, family="google", model="gemini-verifier", batch=1, adjudicate=None, omissions=(), claims=None):
     selected = builder.batch_packet(packet_path, PARENT, batch, adjudicate)
     reply = {
         "schema": builder.BATCH_SCHEMA,
         **{key: selected[key] for key in ("page_digest", "seed_digest", "packet_digest", "parent_task", "batch")},
-        "claims": [_row(selected, claim, verdicts.get(claim["claim_id"], "SUPPORTED")) for claim in selected["claims"]],
+        "claims": claims if claims is not None else [_row(selected, claim, verdicts.get(claim["claim_id"], "SUPPORTED")) for claim in selected["claims"]],
         "omissions": list(omissions),
     }
     key = {"adjudicate": adjudicate} if adjudicate else {"batch": batch}
     if adjudicate:
         reply["adjudicate"] = adjudicate
+    if "guidance_policy" in selected:
+        reply["guidance_policy"] = selected["guidance_policy"]
     task = f"{PARENT}-{adjudicate or batch}-{family}"
     return {**key, "family": family, "dispatch": {
         "task_id": task, "run_nonce": task + "-nonce", "parent_task_id": PARENT, "model": model,
@@ -784,6 +897,54 @@ def _attempt(packet_path, verdicts, *, family="google", model="gemini-verifier",
 def _reasons(packet_path):
     lineage = builder.read_json(packet_path)["lineage"]
     return {entry["claim_id"]: entry["reason"] for entry in lineage["reverified"]}, [p["claim_id"] for p in lineage["carried"]]
+
+
+@pytest.mark.parametrize("change", ["class", "policy", "dispute", "remove-last-guidance"])
+def test_fix_round_reverifies_class_or_policy_change_and_prior_disputed_claims(lineage_repo, change):
+    root, prior_seed, _, fix = lineage_repo
+    proposals = _proposals(PAGE_V1, CLAIMS)
+    proposals["claims"][0].update(claim_class="author_guidance", premises={})
+    prior = builder.seed(root, PAGE, proposals)
+    if change == "policy":
+        prior["guidance_policy"] = "author-guidance-older"
+    prior_seed.unlink()
+    builder.write_json(prior_seed, prior)
+    rows = [{"claim_id": cid, "verdict": "UNSUPPORTED" if cid == "B1" else "SUPPORTED"} for cid in CLAIMS]
+    rows[0].update(verifier_class="author_guidance", advice_label={"text": "## Alpha", "line": 5}, premises=[])
+    verdicts = {
+        "schema": builder.VERIFIER_SCHEMA, "page_digest": "sha256:" + prior["page_sha256"],
+        "seed_digest": builder.digest(prior_seed.read_bytes()), "guidance_policy": prior["guidance_policy"],
+        "coverage_complete": True, "verifier": {"identity": "fixture-verifier", "family": "google"},
+        "run": {"identity": "fixture-prior", "status": "complete", "batches": [{
+            "task": "b01", "run_nonce": "nonce", "claim_ids": list(CLAIMS),
+            "verifier": {"identity": "fixture-verifier", "family": "google"},
+        }]}, "claims": rows,
+        "lineage": {"carried": [], "reverified": [], "adjudications": [{
+            "claim_id": "B2", "decision": {"judged_by": {
+                "identity": "fixture-adjudicator", "family": "anthropic", "task": "adj", "run_nonce": "nonce",
+            }},
+        }]},
+    }
+    record = "docs/content-upgrade/reviews/guidance-prior.json"
+    _commit(root, {record: json.dumps(verdicts)})
+    if change in {"class", "remove-last-guidance"}:
+        proposals = _proposals(PAGE_V1, CLAIMS)
+    if change == "class":
+        proposals["claims"][1].update(claim_class="author_guidance", premises={})
+    _, packet_path = fix(PAGE_V1, proposals=proposals, prior_verdicts=root / record)
+    reasons, carried = _reasons(packet_path)
+    if change in {"policy", "remove-last-guidance"}:
+        expected = dict.fromkeys(CLAIMS, "guidance_policy_changed")
+        if change == "remove-last-guidance":
+            expected["A1"] = "claim_class_changed"
+        assert reasons == expected and carried == []
+    elif change == "class":
+        assert reasons == {"A1": "claim_class_changed", "A2": "claim_class_changed",
+                           "B1": "prior_disputed", "B2": "prior_disputed"}
+        assert carried == []
+    else:
+        assert reasons == {"B1": "prior_disputed", "B2": "prior_disputed"}
+        assert carried == ["A1", "A2"]
 
 
 def test_fix_round_carries_untouched_verdicts_with_checked_rebind_proof(lineage_repo):

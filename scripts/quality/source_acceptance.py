@@ -19,6 +19,10 @@ from .content_inventory import _normalise_digest
 
 SCHEMA = "kubedojo.source_acceptance.v1"
 SCHEMA_VERSION = 1
+GUIDANCE_CLASS = "author_guidance"
+FACTUAL_CLASS = "factual"
+GUIDANCE_POLICY = "author-guidance-v1"
+EDITORIAL_SCHEMA = "kubedojo.source_editorial.v1"
 FAILING_VERDICTS = frozenset({"UNSUPPORTED", "CONTRADICTED", "UNREADABLE"})
 UNKNOWN_FAMILIES = frozenset({"", "unknown"})
 EVIDENCE_LEDGER = Path("docs/content-upgrade/page-reviews.json")
@@ -27,6 +31,207 @@ SEEDS_DIR = Path("docs/citation-seeds")
 
 def _digest(data: bytes) -> str:
     return f"sha256:{hashlib.sha256(data).hexdigest()}"
+
+
+def canonical_digest(value: Any) -> str:
+    return _digest(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode())
+
+
+def family(value: str) -> str:
+    value = value.strip().lower() if isinstance(value, str) else ""
+    for name, aliases in {
+        "openai": ("openai", "codex", "gpt"),
+        "anthropic": ("anthropic", "claude"),
+        "google": ("google", "gemini"),
+        "xai": ("xai", "grok"),
+        "meta": ("meta", "muse", "llama"),
+        "deepseek": ("deepseek",),
+    }.items():
+        if value in aliases:
+            return name
+    raise ValueError("unknown model family; use a documented canonical family")
+
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+class GuidanceRefusal(ValueError):
+    def __init__(self, code: str, detail: str):
+        super().__init__(detail)
+        self.code = code
+
+
+def author_class(claim: dict) -> str:
+    # Older citation seeds use claim_class for a factual taxonomy (for example, standard).
+    if claim.get("claim_class") == GUIDANCE_CLASS:
+        premises = claim.get("premises")
+        if not isinstance(premises, dict) or any(
+            not _text(key) or key != key.strip() or not _text(text) for key, text in premises.items()
+        ) or len(set(premises.values())) != len(premises):
+            raise GuidanceRefusal("guidance_premises_invalid", "guidance needs an object mapping unique premise IDs to factual statements")
+        return GUIDANCE_CLASS
+    if "premises" in claim:
+        raise GuidanceRefusal("guidance_premises_invalid", "factual seed claims cannot declare guidance premises")
+    return FACTUAL_CLASS
+
+
+def marker(detector: str) -> str:
+    return f"[redacted:{detector}]"
+
+
+def unredacted_stretches(source: dict) -> list[str]:
+    """Split seed text into the verbatim upstream stretches between redaction markers."""
+    text = source["text"]
+    if "redactions" not in source:
+        return [text]
+    stretches, cursor, previous = [], 0, 0
+    for span in source["redactions"]["spans"]:
+        size = span["offset"] - previous
+        stretch = text[cursor:cursor + size]
+        if len(stretch) != size or not text.startswith(marker(span["detector"]), cursor + size):
+            raise ValueError("redacted text does not match its redaction record")
+        stretches.append(stretch)
+        cursor += size + len(marker(span["detector"]))
+        previous = span["offset"] + span["length"]
+    stretches.append(text[cursor:])
+    return stretches
+
+
+def validate_positive_evidence(judgment: dict, candidates: list[str], sources: dict, *, page_digest: str = "") -> None:
+    """Check positive factual evidence against its captured candidates."""
+    if not _text(judgment.get("rationale")):
+        raise ValueError("verifier rationale missing")
+    additional = judgment.get("additional_sources", [])
+    if not isinstance(additional, list):
+        raise TypeError("additional_sources must be an array")
+    for supplied in [judgment["source"], *additional]:
+        uri = supplied["retrieval_uri"]
+        if uri not in candidates:
+            raise ValueError("verifier selected an uncaptured source")
+        captured = sources[uri]
+        snapshot = captured["snapshot_digest"]
+        if supplied["snapshot_digest"] != snapshot or not _source_ok(captured) or captured["retrieval_uri"] != uri:
+            raise ValueError("verifier source digest mismatch")
+        if snapshot == page_digest:
+            raise ValueError("guidance premises require evidence outside the reviewed page")
+        if uri.startswith("git-object://") and _digest(captured["text"].encode()) != snapshot:
+            raise ValueError("source snapshot digest is stale")
+        quote = supplied.get("quote")
+        if not _text(quote) or not any(quote in stretch for stretch in unredacted_stretches(captured)):
+            raise ValueError("verifier quote absent from source snapshot or not within one unredacted stretch")
+        if not _text(supplied.get("locator")):
+            raise ValueError("verifier locator missing")
+
+
+def verifier_class(row: dict, declared: str, policy: str | None) -> str:
+    kind = row.get("verifier_class", FACTUAL_CLASS if declared == FACTUAL_CLASS else None)
+    if kind not in (FACTUAL_CLASS, GUIDANCE_CLASS) or (kind == GUIDANCE_CLASS and not policy):
+        raise GuidanceRefusal("verifier_class_invalid", f"claim {row['claim_id']} needs an explicit valid verifier class under the guidance policy")
+    if kind == FACTUAL_CLASS and ("premises" in row or "advice_label" in row):
+        raise GuidanceRefusal("verifier_class_invalid", f"factual claim {row['claim_id']} includes guidance fields")
+    return kind
+
+
+def advice_label_matches(label: Any, page_text: str) -> bool:
+    if not isinstance(label, dict) or not _text(label.get("text")) or type(label.get("line")) is not int:
+        return False
+    lines = page_text.splitlines()
+    line = label["line"]
+    return 1 <= line <= len(lines) and label["text"] in lines[line - 1]
+
+
+def validate_guidance_judgment(
+    claim: dict, row: dict, sources: dict, page_digest: str, page_text: str, *, accepting: bool,
+) -> None:
+    cid = row["claim_id"]
+    if not _text(row.get("rationale")):
+        raise GuidanceRefusal("invalid_claim_evidence", f"claim {cid} needs a verifier rationale")
+    if not advice_label_matches(row.get("advice_label"), page_text):
+        raise GuidanceRefusal("guidance_label_unconfirmed", f"claim {cid} needs the confirmed advice label verbatim at its page line")
+    premises = row.get("premises")
+    expected = claim.get("premises", {})
+    if not isinstance(premises, list):
+        raise GuidanceRefusal("guidance_premises_missing", f"claim {cid} needs an explicit verifier premise list")
+    seen = set()
+    for premise in premises:
+        pid = premise.get("premise_id") if isinstance(premise, dict) else None
+        text = premise.get("premise_text") if isinstance(premise, dict) else None
+        if not _text(pid) or pid != pid.strip() or pid in seen or not _text(text) or expected.get(pid, text) != text:
+            raise GuidanceRefusal("guidance_premise_mismatch", f"claim {cid} has a malformed, duplicate or rewritten premise")
+        seen.add(pid)
+        verdict = premise.get("verdict")
+        if not _text(premise.get("rationale")) or verdict not in ("SUPPORTED", "UNSUPPORTED", "CONTRADICTED", "UNREADABLE"):
+            raise GuidanceRefusal("guidance_premise_mismatch", f"claim {cid} premise {pid} needs a valid verdict and rationale")
+        if verdict != "SUPPORTED":
+            if not accepting:
+                continue
+            raise GuidanceRefusal("guidance_premise_verdict", f"claim {cid} premise {pid} is not SUPPORTED ({premise.get('verdict')})")
+        try:
+            validate_positive_evidence(premise, claim["candidate_source_refs"], sources, page_digest=page_digest)
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise GuidanceRefusal("guidance_premise_evidence", f"claim {cid} premise {pid}: {exc}") from exc
+    if expected.keys() - seen:
+        raise GuidanceRefusal("guidance_premises_missing", f"claim {cid} is missing author premises {sorted(expected.keys() - seen)}")
+
+
+def guidance_bindings(inventory: dict, judgments: list, editorial: Any, *, page_digest: str, page_text: str) -> dict:
+    """Rebuild the per-claim bindings from the seed, verifier rows and editorial record."""
+    wanted = {claim["claim_id"]: claim for claim in inventory["claims"]}
+    classes = {cid: author_class(claim) for cid, claim in wanted.items()}
+    policy = inventory.get("guidance_policy")
+    if policy != (GUIDANCE_POLICY if GUIDANCE_CLASS in classes.values() else None):
+        raise GuidanceRefusal("guidance_policy_invalid", "guidance seed policy is missing or stale")
+    sources = inventory.get("sources", {})
+    bindings = {}
+    needs_approval = set()
+    for row in judgments:
+        cid = row["claim_id"]
+        declared = classes.get(cid, FACTUAL_CLASS)
+        judged = verifier_class(row, declared, policy)
+        if GUIDANCE_CLASS not in (declared, judged):
+            continue
+        if cid not in wanted:
+            raise GuidanceRefusal("guidance_claim_unseeded", f"guidance claim {cid} is absent from the seed")
+        if judged == GUIDANCE_CLASS:
+            validate_guidance_judgment(wanted[cid], row, sources, page_digest, page_text, accepting=True)
+            needs_approval.add(cid)
+        elif row.get("verdict") == "SUPPORTED":
+            try:
+                validate_positive_evidence(row, wanted[cid]["candidate_source_refs"], sources)
+            except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                raise GuidanceRefusal("invalid_claim_evidence", f"reclassified factual claim {cid}: {exc}") from exc
+        bindings[cid] = {
+            "author_class": declared, "verifier_class": judged,
+            "policy_version": policy, "judgment_digest": canonical_digest(row),
+        }
+    if {cid for cid, kind in classes.items() if kind == GUIDANCE_CLASS} - bindings.keys():
+        raise GuidanceRefusal("guidance_judgment_missing", "receipt is missing a verifier judgment for a seeded guidance claim")
+    if needs_approval:
+        approval_digest = _editorial_approvals(editorial, page_digest, inventory["author"], needs_approval)
+        for cid in needs_approval:
+            bindings[cid]["editorial_digest"] = approval_digest
+    elif editorial is not None:
+        raise GuidanceRefusal("guidance_editorial_unexpected", "editorial record has no verifier-confirmed guidance claims")
+    return bindings
+
+
+def _editorial_approvals(record: Any, page_digest: str, author: dict, needed: set[str]) -> str:
+    if not isinstance(record, dict) or record.get("schema") != EDITORIAL_SCHEMA:
+        raise GuidanceRefusal("guidance_editorial_missing", "an independent editorial record is required")
+    if record.get("page_digest") != page_digest:
+        raise GuidanceRefusal("guidance_editorial_stale", "editorial record belongs to a different page digest")
+    reviewer = record.get("reviewer")
+    try:
+        independent = family(_family(reviewer)) != family(_family(author))
+    except ValueError:
+        independent = False
+    if not independent or not _text(reviewer.get("identity")) or not _text(reviewer.get("evidence_ref")):
+        raise GuidanceRefusal("guidance_editorial_not_independent", "editorial reviewer needs an identity, an evidence reference and a family different from the author")
+    approvals = record.get("approved_claim_ids")
+    if _id_list(approvals) != approvals or not approvals or set(approvals) != needed or len(approvals) != len(needed):
+        raise GuidanceRefusal("guidance_editorial_claim_mismatch", f"editorial approval must name exactly these claim IDs: {sorted(needed)}")
+    return canonical_digest(record)
 
 
 def nested_source_receipt(entry: Any) -> Any:
@@ -65,6 +270,7 @@ def bind_source_acceptance(
     ]
     return evaluate_source_acceptance(
         receipt, page_digest=page_digest, seed_digest=_digest(seed_bytes), seed_claim_ids=ids,
+        seed_inventory=payload, page_bytes=page_bytes,
     )
 
 
@@ -131,6 +337,7 @@ def _source_ok(source: Any) -> bool:
 
 def evaluate_source_acceptance(
     receipt: Any, *, page_digest: str, seed_digest: str, seed_claim_ids: Sequence[str],
+    seed_inventory: dict | None = None, page_bytes: bytes | None = None,
 ) -> dict[str, Any]:
     """Fail closed unless the receipt is complete, applicable, and positive."""
     if receipt is None:
@@ -181,15 +388,55 @@ def evaluate_source_acceptance(
         if not isinstance(cid, str) or not cid.strip() or cid in seen:
             return _reject("schema_invalid")
         seen.add(cid)
+    if set(material) - seen:
+        return _reject("coverage_incomplete")
+
+    lineage = receipt.get("lineage")
+    inventory = seed_inventory or {}
+    guidance_fields = {"guidance_policy", "guidance", "editorial"}
+    has_guidance = bool(guidance_fields.intersection(receipt)
+                        or {"guidance_policy", "parent_guidance_policy"}.intersection(inventory)
+                        or any(isinstance(c, dict) and (c.get("claim_class") == GUIDANCE_CLASS or "premises" in c)
+                               for c in inventory.get("claims", []))
+                        or any("verifier_class" in c or "advice_label" in c or "premises" in c for c in claims)
+                        or (isinstance(lineage, dict) and "guidance" in lineage))
+    bindings = {}
+    if has_guidance:
+        if seed_inventory is None or page_bytes is None:
+            return _reject("guidance_seed_required")
+        if set(material) != set(expected) or seen != set(expected):
+            return _reject("guidance_coverage_mismatch")
+        try:
+            bindings = guidance_bindings(inventory, claims, receipt.get("editorial"),
+                                         page_digest=page_digest, page_text=page_bytes.decode())
+        except GuidanceRefusal as exc:
+            return _reject(exc.code)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return _reject("guidance_bindings_invalid")
+        policy = inventory.get("guidance_policy")
+        if (receipt.get("guidance_policy") != policy or receipt.get("guidance", {}) != bindings
+                or (policy is not None and "guidance" not in receipt)):
+            return _reject("guidance_bindings_invalid")
+        if not _guidance_lineage_matches(inventory, lineage, bindings):
+            return _reject("guidance_lineage_invalid")
+        seed_author = inventory.get("author") or {}
+        try:
+            seed_author = {**seed_author, "family": family(_family(seed_author))}
+        except (TypeError, ValueError):
+            return _reject("guidance_author_invalid")
+        if receipt.get("author") != seed_author or not _text(seed_author.get("identity")):
+            return _reject("guidance_author_invalid")
+
+    for claim in claims:
+        cid = claim["claim_id"]
         verdict = claim.get("verdict")
         if not isinstance(verdict, str):
             return _reject("schema_invalid")
         if verdict in FAILING_VERDICTS:
             return _reject(f"claim_verdict:{verdict}")
-        if verdict != "SUPPORTED" or not _source_ok(claim.get("source")):
+        is_guidance = bindings.get(cid, {}).get("verifier_class") == GUIDANCE_CLASS
+        if verdict != "SUPPORTED" or not (is_guidance or _source_ok(claim.get("source"))):
             return _reject("schema_invalid")
-    if set(material) - seen:
-        return _reject("coverage_incomplete")
 
     run = receipt.get("run") if isinstance(receipt.get("run"), dict) else {}
     identity, status = run.get("identity"), run.get("status")
@@ -203,9 +450,13 @@ def evaluate_source_acceptance(
     author_f, verifier_f = _family(receipt.get("author")), _family(verifier)
     if not isinstance(verifier_id, str) or not verifier_id.strip():
         return _reject("schema_invalid")
+    if has_guidance:
+        try:
+            verifier_f = family(verifier_f)
+        except ValueError:
+            return _reject("reviewer_not_independent")
     if author_f in UNKNOWN_FAMILIES or verifier_f in UNKNOWN_FAMILIES or author_f == verifier_f:
         return _reject("reviewer_not_independent")
-    lineage = receipt.get("lineage")
     if lineage is not None:
         # A fix-round receipt mixes carried, re-verified and adjudicated judgments; each must be independent.
         carried = lineage.get("carried") if isinstance(lineage, dict) else None
@@ -215,6 +466,29 @@ def evaluate_source_acceptance(
         judges = [entry.get("judged_by") if isinstance(entry, dict) else None for entry in carried]
         judges += [entry["decision"].get("judged_by") if isinstance(entry, dict) and isinstance(entry.get("decision"), dict) else None
                    for entry in adjudications]
-        if any(_family(judge) in UNKNOWN_FAMILIES or _family(judge) == author_f for judge in judges):
+        try:
+            judge_families = [family(_family(judge)) if has_guidance else _family(judge) for judge in judges]
+        except ValueError:
+            return _reject("reviewer_not_independent")
+        if any(value in UNKNOWN_FAMILIES or value == author_f for value in judge_families):
             return _reject("reviewer_not_independent")
     return {"schema": SCHEMA, "accepted": True, "reasons": []}
+
+
+def _guidance_lineage_matches(inventory: dict, lineage: Any, bindings: dict) -> bool:
+    parent = inventory.get("parent")
+    if parent is None:
+        return lineage is None and "parent_guidance_policy" not in inventory
+    if not isinstance(parent, dict) or not isinstance(lineage, dict):
+        return False
+    prior, current = inventory.get("parent_guidance_policy"), inventory.get("guidance_policy")
+    if (lineage.get("guidance_policy_transition") != {"previous": prior, "current": current}
+            or lineage.get("guidance") != bindings
+            or lineage.get("parent_seed_digest") != parent.get("seed_digest")
+            or lineage.get("parent_page_digest") != parent.get("page_digest")):
+        return False
+    carried, reverified = lineage.get("carried"), lineage.get("reverified")
+    if not isinstance(carried, list) or not isinstance(reverified, list) or (prior != current and carried):
+        return False
+    ids = [row.get("claim_id") if isinstance(row, dict) else None for row in carried + reverified]
+    return _id_list(ids) == ids and sorted(ids) == sorted(claim["claim_id"] for claim in inventory["claims"])
