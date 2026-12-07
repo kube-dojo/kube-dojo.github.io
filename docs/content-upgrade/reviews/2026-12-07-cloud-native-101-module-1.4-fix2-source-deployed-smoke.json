@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md",
+  "page_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T02:19:47.747713+00:00",
+      "html_sha256": "2c2e30b67851fc5e2d4e5a838022f78e92d8362ab555e43152b09d2079263156",
+      "checks": {
+        "Module 1.4: The Cloud Native Ecosystem": true,
+        "Statuses from the CNCF project pages, checked on 2026-12-06.": true,
+        "Recovery self-check.": true,
+        "Worked example: a first stack for checkout": true,
+        "Hands-On Exercise: review a first stack": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "1d0dac3a5ac417dd99a24fb675e5d6fe8d4db354",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47732584874"
+      }
+    }
+  }
+}
