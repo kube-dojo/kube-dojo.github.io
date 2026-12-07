@@ -23,16 +23,16 @@ lab:
 
 After this module, you will be able to install useful command-line tools, choose the right package-management workflow for your operating system, and inspect what a package brings onto your machine before you trust it in daily engineering work.
 
-- **Execute** software installations from the terminal using your OS's package manager.
+- **Execute** software installations from the terminal with a package manager for your platform.
 - **Compare** package managers such as `apt`, `brew`, and `dnf` so you can choose the right tool for a given operating system.
 - **Evaluate** the security and stability implications of updating or removing packages on a development machine or server.
 - **Diagnose** dependency requirements by extracting package metadata about installed software and its supporting libraries.
 
 ## Why This Module Matters
 
-Hypothetical scenario: You are onboarding to a Kubernetes learning environment, and the setup guide asks you to install `kubectl`, `helm`, `kind`, `htop`, and a text editor. If you treat each tool as a separate website download, every machine becomes a slightly different snowflake: one laptop has an older binary, another has the wrong CPU build, and a server is missing a support library that nobody remembered to document. A package manager turns installation into commands you can review, repeat, and later use to upgrade or remove the same software.
+Hypothetical scenario: You are onboarding to a Kubernetes learning environment, and the setup guide asks you to install `kubectl`, `helm`, `kind`, `htop`, and a text editor. If you treat each tool as a separate website download, every machine becomes a slightly different snowflake: one laptop has an older binary, another has the wrong CPU build, and a server is missing a support library that nobody remembered to document. APT and Homebrew give you commands you can review and repeat to install, upgrade, or remove packages.
 
-A package manager is not magic, and it is not risk-free, but it gives you a controlled path through a messy problem. A package carries files, a version, a list of the other packages it depends on, and sometimes scripts that run during installation, and the package manager keeps a record of what it installed. Learning that path early will make future container, cloud, and Kubernetes modules feel much less mysterious.
+A package manager is not magic, and it is not risk-free, but it gives you a controlled path through a messy problem. A Debian package can carry files, version and dependency metadata, and installation scripts. Debian's `dpkg` keeps a record of installed packages. Learning that path early will make future container, cloud, and Kubernetes modules feel much less mysterious.
 
 In this module you will build a practical mental model for software installation from the terminal. You will see how source code becomes a program, why packages exist, what `sudo` changes, how dependencies are resolved, and how to install, update, remove, search, and inspect small tools. The goal is not to memorize every package-manager flag. The goal is to recognize the workflow well enough that a new command such as `brew info`, `apt show`, or `dnf install` feels like a variation on a pattern you already understand.
 
@@ -107,9 +107,9 @@ A package manager can install a package and the packages it depends on, but the 
 
 ## Packages and Package Managers
 
-A package is a bundle of files plus metadata such as its name, version, maintainer, the packages it depends on, and a description. It can also carry scripts that run during installation or removal. Signed repository metadata lets the package manager check that the files came from the repository you configured.
+A Debian package is a bundle of files plus metadata such as its name, version, maintainer, the packages it depends on, and a description. It can also carry scripts that run during installation or removal. APT uses signed repository metadata to verify the integrity of packages from a configured repository.
 
-A package manager finds packages in the sources you have configured, installs them, and later upgrades or removes them. Those checks show where a package came from, not that the software is safe to run. APT reads its package sources from `/etc/apt/sources.list` and the files in `/etc/apt/sources.list.d/`, and its manual calls such a source a repository; in Homebrew, a third-party repository is called a tap.
+APT finds packages in the sources you have configured, installs them, and later upgrades or removes them. APT's signature checks establish the package's origin. You still need to decide whether to trust the software. APT reads its package sources from `/etc/apt/sources.list` and the files in `/etc/apt/sources.list.d/`, and its manual calls such a source a repository; in Homebrew, a third-party repository is called a tap.
 
 Homebrew has its own vocabulary. A formula is a package definition that builds from upstream sources, a cask installs software that upstream has already built, the Cellar is the directory that holds installed formula versions, and a bottle is a prebuilt package that saves building from source. See the [Homebrew terminology](https://github.com/Homebrew/brew/blob/7.0.19/docs/Formula-Cookbook.md#homebrew-terminology).
 
@@ -130,7 +130,7 @@ Those two commands express the same goal on different platforms. Installing syst
 
 This module's examples use `apt` for Ubuntu and Debian and `brew` for macOS. That does not make the other tools unimportant. Fedora's `dnf`, Arch's `pacman`, and Windows' `winget` solve the same family of problems with different commands and repositories. Once you recognize the concepts, learning a new package manager becomes a translation exercise instead of a new discipline.
 
-Package managers also keep a record you can query. You can ask what is installed, which version you have, which version a repository offers, and which other packages it needs. When a future module asks you to install `kubectl`, you should immediately think about the same questions: which package source is trusted, which version do I need, what else is installed with it, and how will I update it when Kubernetes moves forward?
+On Debian and Ubuntu, you can query the APT catalog and the record of installed packages. You can ask what is installed, which version you have, which version a repository offers, and which other packages it needs. When a future module asks you to install `kubectl`, you should immediately think about the same questions: which package source is trusted, which version do I need, what else is installed with it, and how will I update it when Kubernetes moves forward?
 
 Exercise scenario: You are preparing two laptops for a study group. One runs Ubuntu, and the other runs macOS. You want both learners to install `htop`, `tree`, and eventually Kubernetes tooling without creating a pile of manual steps. The right answer is not one universal command; the right answer is one repeatable package-management workflow per operating system, written down clearly enough that each learner can run it and inspect the result.
 
@@ -173,7 +173,7 @@ flowchart TD
     style A fill:#dfd,stroke:#333,stroke-width:2px,color:#111
 ```
 
-A Debian package lists the packages it needs in its `Depends` field and, in its `Recommends` field, the packages found together with it in all but unusual installations. When you ask `apt` to install one program, it can also install packages that program requires.
+A Debian package lists the packages it needs in its `Depends` field and, in its `Recommends` field, the packages found together with it in all but unusual installations. When APT installs a package, it can also install the packages required by the one you asked for.
 
 ```bash
 sudo apt install some-program
@@ -194,7 +194,7 @@ Pause and predict: imagine one command-line app strictly requires `libfoo` versi
 
 <details><summary>Check your prediction</summary>
 
-Whichever app is installed second may conflict with the first if both require incompatible versions in the same location. If the packages declare the conflict, the package manager will not install both at the same time; the scenario alone does not establish the outcome.
+Whichever app is installed second may conflict with the first if both require incompatible versions in the same location. If two Debian packages declare a conflict, they cannot both be installed at the same time. In the hypothetical example, check whether the packages actually declare the conflict.
 
 Separate environments can give applications different dependency trees, but only within their boundary. A Python virtual environment, for example, has its own installed Python packages while it still runs on top of the base Python installation.
 
@@ -334,7 +334,7 @@ Upgrades and removals change installed packages too. `apt upgrade` installs new 
 
 ## Reading Package Metadata
 
-Installing a tool is one part of the skill. Another part is reading the package manager's explanation of what it knows. Package metadata answers questions such as which version is available, which repository provides it, which dependencies it needs, and what description the maintainer published. This is the difference between "I ran a command" and "I can diagnose what the command changed."
+Installing a tool is one part of the skill. Another part is reading the package manager's explanation of what it knows. With APT, package metadata answers questions such as which version is available, which repository provides it, which dependencies it needs, and what description the maintainer published. This is the difference between "I ran a command" and "I can diagnose what the command changed."
 
 With APT, `apt show` displays metadata for a package, such as its version, dependencies and the source it comes from. To compare the version installed on your machine with the candidate, the version `apt` would select for installation, use `apt-cache policy`. `command -v` reports what the shell would use to run a command name, such as the path of an executable file.
 
@@ -382,7 +382,7 @@ Your setup instructions should name the operating system, package manager, comma
 
 | Pattern | Use It When | Why It Works |
 |---------|-------------|--------------|
-| Install with your OS package manager | When APT on Ubuntu or Debian, or Homebrew on macOS, offers the tool | Both managers provide commands to install, list, upgrade and remove packages. |
+| Install a packaged tool | When the tool appears in the package catalog for your machine | APT and Homebrew both provide commands to install, list, upgrade and remove packages. |
 | Inspect package metadata first | Before you install an unfamiliar package | `apt show` lists dependencies, sources and a description. `brew info` shows a summary of a formula or cask. |
 | Refresh the package catalog | When you want an upgrade or search to use fresh package information | `apt update` downloads package information from configured sources. `brew update` fetches the latest Homebrew and formula definitions. |
 
@@ -397,8 +397,8 @@ Your setup instructions should name the operating system, package manager, comma
 | Situation | Prefer | Reason |
 |-----------|--------|--------|
 | Installing a terminal utility | `apt`, `dnf`, `pacman`, or `brew` | Each of these has commands to install, upgrade and remove packages. |
-| Installing a fast-moving vendor CLI | Official vendor repository or installer | The vendor documents its supported install methods and versions; for `kubectl`, the Kubernetes documentation also states which cluster versions it supports. |
-| Installing libraries for one application | Project-level package manager or isolated environment | A Python virtual environment, for example, has its own installed Python packages, isolated from other environments. |
+| Installing `kubectl` for an existing cluster | Kubernetes installation guide for your OS | Kubernetes documents installation methods and requires `kubectl` to be within one minor version of the cluster. |
+| Installing Python libraries for one application | A virtual environment for that application | A Python virtual environment, for example, has its own installed Python packages, isolated from other environments. |
 | Diagnosing what is already installed | Package metadata commands | In `dpkg-query --list` output, the second status letter shows whether a package is installed (`i`) or only its configuration files remain (`c`). |
 
 ## Common Mistakes
@@ -411,7 +411,7 @@ Your setup instructions should name the operating system, package manager, comma
 | Ignoring the dependency list | The plan can include packages that the named package requires and that you did not name. | Use `apt-get install -s package-name` to see the simulated changes. The real install can show the new packages, counts of package changes, and space needed. |
 | Typing a package name from memory | When APT's package information has no entry for the typed name, `apt` reports `Unable to locate package`. | Use `apt search keyword` or `brew search keyword`, then inspect the candidate with `apt show` or `brew info`. |
 | Deleting installed files by hand | `dpkg --verify` can list a deleted file as `missing`. | To remove the whole package, APT has `sudo apt remove package-name` and Homebrew has `brew uninstall package-name`. |
-| Treating updates as harmless on servers | An upgrade can install new packages, and a full upgrade can remove installed ones. | Use the plan to see whether the proposed changes affect software your server needs. After the update, check whether that software still works and reports the version you expected. |
+| Treating updates as harmless on servers | An APT upgrade can install new packages, and a full upgrade can remove installed ones. | Use the plan to see whether the proposed changes affect software your server needs. After the update, check whether that software still works and reports the version you expected. |
 
 ## Quiz
 
@@ -419,7 +419,7 @@ Use these scenarios to test whether you can reason about package management rath
 
 <details><summary>Question 1: You need to execute software installations for <code>htop</code>, <code>tree</code>, and a Kubernetes client on an Ubuntu learning machine. A friend suggests downloading random binaries from search results because it seems faster. What package-management approach should you choose first, and why?</summary>
 
-Start with the operating system package manager or the official vendor installation instructions, not random search-result binaries: OWASP's guidance is to obtain software components only from official sources over secure links. A package manager gives you a repeatable command, dependency handling, version metadata, and a removal or upgrade path. For Kubernetes tooling, follow the official documentation, which states which `kubectl` versions work with your cluster.
+Start with APT on the Ubuntu machine or follow the project's official installation instructions. OWASP advises obtaining software components only from official sources over secure links. APT gives you a repeatable command, dependency handling, version metadata, and a removal or upgrade path. For Kubernetes tooling, follow the official documentation, which states which `kubectl` versions work with your cluster.
 
 </details>
 
@@ -443,7 +443,7 @@ Automatic upgrades download and install new versions without anyone reading the 
 
 <details><summary>Question 5: You install a small weather CLI and the package manager plans to install several dependencies, including a networking library. Should you cancel just because extra packages appear?</summary>
 
-Not automatically. Extra packages may be packages the program depends on, which it requires, or packages it recommends, which are found together with it in all but unusual installations. Preview the plan with `apt-get install -s` followed by the CLI's package name, an estimate that changes nothing, then read the list and inspect any unfamiliar package with `apt show` before you install; if `apt` asks for confirmation, answering no aborts the install.
+Not automatically. In an APT plan, extra packages may be dependencies the program requires or recommendations that are installed with it in all but unusual cases. Preview the plan with `apt-get install -s` followed by the CLI's package name, an estimate that changes nothing, then read the list and inspect any unfamiliar package with `apt show` before you install; if `apt` asks for confirmation, answering no aborts the install.
 
 </details>
 
@@ -457,7 +457,7 @@ On Ubuntu, compare `command -v htop` (what the shell resolves `htop` to), `htop 
 
 Exercise scenario: you are writing the setup notes for the two-laptop study group from earlier in this module. Prove each step on your own machine first: refresh the catalog, install `htop` and `tree`, run them, then find, list and inspect packages the way a teammate would when something looks different. Tasks 1 to 3 show every command. In Tasks 4 and 5 you choose the commands yourself, with hints if you need them, and Task 6 asks you to diagnose transcripts without a recipe. Finish with the cleanup.
 
-Use either the Ubuntu/Debian path or the macOS path depending on your machine. If you are using a temporary lab environment, the package lists and installed package counts can differ from your personal computer.
+Use either the Ubuntu/Debian path or the macOS path depending on your machine. If you use a temporary lab, record the results from that lab in your setup notes.
 
 On Windows, follow the Ubuntu path in the [Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/install), which installs Ubuntu by default, or in the [linked Killercoda scenario](https://killercoda.com/kubedojo/scenario/prereq-0.9-packages), which runs this lab on Ubuntu.
 
@@ -477,7 +477,7 @@ brew update
 
 <details><summary>Solution notes for Task 1</summary>
 
-The successful result is not a particular package count. The important sign is that the command completes without authentication, network, or repository errors; with `--error-on=any`, any such error also makes it exit with a failure status. If Linux asks for your password after `sudo`, type it even though the terminal normally does not display characters.
+Check the refresh output for errors before you install anything. On Ubuntu or Debian, `--error-on=any` makes `apt-get update` fail even on a transient error. If Linux asks for your password after `sudo`, type it even though the terminal normally does not display characters.
 
 </details>
 
@@ -563,7 +563,7 @@ If `tree` ran and printed a message about the missing folder, the program itself
 
 ### Task 4: Search, List, and Check Versions
 
-A teammate asks three questions about your machine. Choose a command for each before you open the hints; every one appeared earlier in this module.
+A teammate asks three questions about your machine. Choose a command for each before you open the hints; use the commands introduced earlier in the lesson.
 
 1. Which packages are installed? Show only the first 20 lines.
 2. Which available packages relate to system monitoring, if you do not know their names?
@@ -698,7 +698,7 @@ Transcript C: The simulated outputs show `htop 3.0.5` on workstation A and `htop
 
 ### Success Criteria
 
-- [ ] Execute software installations for `htop` and `tree` using the package manager for your operating system.
+- [ ] Execute software installations for `htop` and `tree` through APT or Homebrew.
 - [ ] Explain the error `apt install` prints without `sudo` and why `sudo` changes the outcome.
 - [ ] Compare the Ubuntu/Debian and macOS command shapes for update, install, search, list, and inspect workflows.
 - [ ] Evaluate update and removal commands by explaining what changes they make and when you would be cautious.
