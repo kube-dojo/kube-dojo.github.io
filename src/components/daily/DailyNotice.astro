@@ -1,0 +1,45 @@
+---
+/**
+ * Notice page for a withdrawn Daily Dojo pack id (pack-spec rule G2): the published /daily/<id>/ URL
+ * keeps working and sends the learner to the full lesson and to the packs that do serve practice.
+ */
+import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../../data/daily/types';
+
+interface Props {
+  /** Route of the lesson this pack practised, for example /k8s/cka/part1-cluster-architecture/module-1.1-control-plane/. */
+  lessonPath: string;
+}
+
+const { lessonPath } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{DAILY_FEATURE_NAME} | KubeDojo</title>
+  </head>
+  <body>
+    <main data-daily-withdrawn-notice>
+      <h1>{DAILY_FEATURE_NAME}</h1>
+      <p>Practice for this lesson is not available yet. <a href={lessonPath} data-withdrawn-lesson>Open the full lesson</a>.</p>
+      <p><a href={DAILY_ROUTE}>See the {DAILY_FEATURE_NAME} packs you can practise now</a>.</p>
+    </main>
+  </body>
+</html>
+
+<style>
+  :global(html) {
+    color-scheme: light dark;
+    font-family: system-ui, sans-serif;
+    line-height: 1.6;
+  }
+
+  main {
+    max-width: 40rem;
+    margin: 4rem auto;
+    padding-inline: 1rem;
+  }
+</style>

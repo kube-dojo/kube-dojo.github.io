@@ -63,6 +63,15 @@ export interface DailyPack {
 }
 
 /**
+ * A published pack id that no longer serves practice (pack-spec rule G2). /daily/<id>/ and the hub's
+ * /daily/#<id> answer it with a notice that links the lesson at parentModulePath.
+ */
+export interface DailyWithdrawnPack {
+  id: string;
+  parentModulePath: string;
+}
+
+/**
  * Count all learner-visible prose/example/check words in a unit.
  * Used by tests to enforce the 450-word cap.
  */

@@ -1,32 +1,27 @@
 ---
+/**
+ * Daily Dojo hub: /daily/. Lists every registered pack in curriculum order (pack-spec H1), read from
+ * the Starlight sidebar, and "Start here" opens the first one (H2). The catalogue is static HTML with
+ * native <details> progressive disclosure (works without JavaScript); Today, Your packs, track
+ * filtering and search are enhanced in the browser from the inlined index and browser-only saved
+ * progress. An old /daily/#<id> link for a withdrawn pack gets a notice linking its lesson (G3).
+ */
+import DailyHub from '../../components/daily/DailyHub.astro';
+import { loadDailyCurriculum } from '../../components/daily/curriculum';
+import DailyDojoLayout from '../../layouts/DailyDojo.astro';
+import { DAILY_PACKS, DAILY_WITHDRAWN, dailyCurriculumIndex, dailyCurriculumTracks } from '../../data/daily/packs';
 import { DAILY_FEATURE_NAME } from '../../data/daily/types';
+
+const tracks = dailyCurriculumTracks(await loadDailyCurriculum());
+const index = dailyCurriculumIndex(tracks);
+const pageTitle = `${DAILY_FEATURE_NAME}: 5-minute practice | KubeDojo`;
+const pageDescription = `Practice ${DAILY_PACKS.length} lessons in 3–5 minute daily units with active checks and spaced review. Progress stays only in your browser: no account, no cookies, no analytics.`;
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{DAILY_FEATURE_NAME} | KubeDojo</title>
-  </head>
-  <body>
-    <main>
-      <h1>{DAILY_FEATURE_NAME}</h1>
-      <p>We're rebuilding {DAILY_FEATURE_NAME}. For the full lessons, start with <a href="/prerequisites/zero-to-terminal/">Zero to Terminal</a>.</p>
-    </main>
-  </body>
-</html>
+<DailyDojoLayout title={pageTitle} description={pageDescription}>
+  <DailyHub tracks={tracks} index={index} withdrawn={DAILY_WITHDRAWN} totalPacks={DAILY_PACKS.length} />
 
-<style>
-  :global(html) {
-    color-scheme: light dark;
-    font-family: system-ui, sans-serif;
-    line-height: 1.6;
-  }
-
-  main {
-    max-width: 40rem;
-    margin: 4rem auto;
-    padding-inline: 1rem;
-  }
-</style>
+  <script>
+    import '../../scripts/daily-hub';
+  </script>
+</DailyDojoLayout>
