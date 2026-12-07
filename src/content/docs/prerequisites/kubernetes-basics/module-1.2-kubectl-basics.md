@@ -206,7 +206,7 @@ The optional browser lab above offers shorter command practice. The exercise bel
 
 ### Setup
 
-Use a dedicated Bash terminal with the tools from the prerequisites and access to the exercise's public container images. Use a local Docker endpoint under your exclusive control for this exercise. Keep this terminal until cleanup. If a step reports an unexpected error, pause there and read its output before continuing.
+**Lesson advice.** Use a dedicated Bash terminal with the tools from the prerequisites and access to the exercise's container images. Use a local Docker endpoint under your exclusive control for this exercise. Keep this terminal until cleanup. If a step reports an unexpected error, pause there and read its output before continuing.
 
 Use kind v0.33.0. The setup pins the node image to Kubernetes v1.37.0. Kubernetes supports kubectl within one minor version of the API server. Run the whole block. The `labctl` function passes this lab's private kubeconfig and context to each kubectl invocation.
 
