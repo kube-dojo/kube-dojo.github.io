@@ -315,10 +315,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'Reads return stringData, so the data value went unused.',
+            label: 'The API encoded the text, so the service got base64.',
             correct: false,
             explanation:
-              'The API returns only data on reads. The write-only stringData field is merged into data.',
+              'The data field takes the encoded form of the intended bytes, so the API decoded the pasted text instead of encoding it. Plaintext is accepted through stringData.',
           },
         ],
       },
@@ -336,7 +336,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You change a ConfigMap or Secret and want to predict whether a running container sees the change. That depends on how the container reads the value: through one environment variable reference, through a bulk import with envFrom, or as files from a volume. A running container keeps the environment values it received when it started; containers created with the updated input get the new values. For an ordinary ConfigMap or Secret volume, the kubelet eventually updates the mounted files, with timing that depends on its sync period and cache propagation. A ConfigMap, Secret or projected volume mounted with subPath does not receive source updates, so the current value arrives only with a new mount in a replacement Pod.',
+      'You change a ConfigMap or Secret and want to predict whether a running container sees the change. That depends on how the container reads the value: through one environment variable reference, through a bulk import with envFrom, or as files from a volume. A running container keeps the environment values it received when it started; containers created with the updated input get the new values. For an ordinary ConfigMap or Secret volume, the kubelet eventually updates the mounted files, with timing that depends on its sync period and cache propagation. A ConfigMap, Secret or projected volume mounted with subPath does not receive source updates: the existing mount stays stale, and a replacement Pod can mount the current value.',
     workedExample: {
       title: 'A log level changed while the Pod runs',
       language: 'text',
@@ -387,7 +387,7 @@ const units: readonly DailyUnit[] = [
             label: 'Replace the Pod so a fresh mount is made',
             correct: true,
             explanation:
-              'A subPath mount does not receive source updates, so the current value arrives with a new mount in a replacement Pod.',
+              'The existing subPath mount does not receive source updates, and a replacement Pod can mount the current value.',
           },
           {
             id: 'b',
@@ -481,7 +481,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 1,
     idea:
-      "Your release process ships a ConfigMap whose data changes only once per release, and you are deciding whether to make it immutable. Setting immutable: true prevents changes to a ConfigMap or Secret's data and cannot be reversed on that object; replacing the data under the same name means deleting and recreating it. In return, Kubernetes can close watches on immutable ConfigMaps and kubelets do not need to watch immutable Secrets, which can reduce API server load when many Pods mount them. When each release has its own object that the Pod template refers to, and the prior object stays while rollback is allowed, the data never needs to change in place. A setting that must change live fits a mutable directory mount with a verified reload path instead.",
+      "Your release process ships a ConfigMap whose data changes only once per release, and you are deciding whether to make it immutable. Setting immutable: true prevents changes to a ConfigMap or Secret's data and cannot be reversed on that object; replacing the data under the same name means deleting and recreating it. In return, Kubernetes can close watches on immutable ConfigMaps and kubelets do not need to watch immutable Secrets, which can reduce API server load when many Pods mount them. When each release has its own object that the Pod template refers to, and the prior object stays while rollback is allowed, the data does not need to change in place. A setting that must change live fits a mutable directory mount with a verified reload path instead.",
     workedExample: {
       title: 'Two releases, two objects',
       language: 'text',
@@ -502,7 +502,7 @@ const units: readonly DailyUnit[] = [
             label: 'The shared one, under a new name each time',
             correct: true,
             explanation:
-              'Kubelets can skip watches on immutable ConfigMaps, and with a new object for each release and the prior one kept while rollback is allowed, the data never changes in place.',
+              'Kubelets can skip watches on immutable ConfigMaps, and with a new object for each release and the prior one kept while rollback is allowed, the data does not need to change in place.',
           },
           {
             id: 'b',
