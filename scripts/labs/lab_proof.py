@@ -459,13 +459,14 @@ __lp_begin() {{  # block statement page-line
   builtin printf '%s\n' "$(<"$__lp_out/b$1s$2.sh")"
   builtin printf -- '--- output\n'
   builtin printf 'B\t%s\t%s\n' "$1" "$2" >>"$__lp_results"
-  exec >"$__lp_out/b$1s$2.out" 2>&1
+  exec >"$__lp_out/b$1s$2.stdout" 2>"$__lp_out/b$1s$2.stderr"
 }}
 __lp_restore() {{ return "$__lp_rc"; }}
 __lp_end() {{  # status block statement expected(pass|fail)
   __lp_rc=$1
   exec 1>&7 2>&8
-  builtin printf '%s\n' "$(<"$__lp_out/b$2s$3.out")"
+  builtin printf '%s\n' "$(<"$__lp_out/b$2s$3.stdout")"
+  builtin printf '%s\n' "$(<"$__lp_out/b$2s$3.stderr")" >&2
   builtin printf -- '--- exit %s\n::endgroup::\n' "$1"
   builtin printf 'E\t%s\t%s\t%s\n' "$2" "$3" "$1" >>"$__lp_results"
   if [[ $4 == pass && $1 != 0 || $4 == fail && $1 == 0 ]]; then __lp_stop=1; fi
@@ -473,9 +474,11 @@ __lp_end() {{  # status block statement expected(pass|fail)
 __lp_check() {{  # row(P|V) file-tag(p|v) label block index command
   if (( __lp_stop )); then return 0; fi
   builtin printf '::group::Block %s, %s %s\n%s\n--- output\n' "$4" "$3" "$5" "$6"
-  ( builtin eval "$6" ) </dev/null >"$__lp_out/b$4$2$5.out" 2>&1
+  ( builtin eval "$6" ) </dev/null >"$__lp_out/b$4$2$5.stdout" 2>"$__lp_out/b$4$2$5.stderr"
   builtin set -- "$1" "$2" "$4" "$5" "$?"
-  builtin printf '%s\n--- exit %s\n::endgroup::\n' "$(<"$__lp_out/b$3$2$4.out")" "$5"
+  builtin printf '%s\n' "$(<"$__lp_out/b$3$2$4.stdout")"
+  builtin printf '%s\n' "$(<"$__lp_out/b$3$2$4.stderr")" >&2
+  builtin printf -- '--- exit %s\n::endgroup::\n' "$5"
   builtin printf '%s\t%s\t%s\t%s\n' "$1" "$3" "$4" "$5" >>"$__lp_results"
   if [[ $5 != 0 ]]; then __lp_stop=1; fi
 }}
@@ -568,7 +571,12 @@ class BlockResult:
     ran: int = 0
 
 
-def judge(proof: Proof, work: Path, timed_out: bool) -> tuple[list[BlockResult], bool]:
+def _read_streams(out: Path, statement: str) -> dict[str, str]:
+    return {stream: (out / f"{statement}.{stream}").read_bytes().decode("utf-8", errors="replace")
+            for stream in ("stdout", "stderr")}
+
+
+def judge(proof: Proof, work: Path, timed_out: bool) -> tuple[list[BlockResult], bool, dict[str, int]]:
     """Compare the recorded rows with the proof; return per-block results and overall pass."""
     begun: set[tuple[int, int]] = set()
     ended: dict[tuple[int, int], int] = {}
@@ -638,9 +646,7 @@ def judge(proof: Proof, work: Path, timed_out: bool) -> tuple[list[BlockResult],
                 break
             ran += 1
             rc = ended[key]
-            text = (out / f"b{block.n}s{s}.out").read_text(
-                encoding="utf-8", errors="replace"
-            )
+            text = "".join(_read_streams(out, f"b{block.n}s{s}").values())
             if s in expected:
                 if rc == 0:
                     problem = f"{where} was expected to fail but exited 0"
@@ -655,9 +661,7 @@ def judge(proof: Proof, work: Path, timed_out: bool) -> tuple[list[BlockResult],
                 break
         if not problem and ran == len(block.statements):
             printed = "".join(
-                (out / f"b{block.n}s{s}.out").read_text(
-                    encoding="utf-8", errors="replace"
-                )
+                "".join(_read_streams(out, f"b{block.n}s{s}").values())
                 for s in range(1, ran + 1)
             )
             missing = [
@@ -689,7 +693,9 @@ def judge(proof: Proof, work: Path, timed_out: bool) -> tuple[list[BlockResult],
                 proof.blocks[-1], "FAIL", "the run did not reach its end marker"
             )
         )
-    return results, not failed
+    statuses = {f"b{b}s{s}": rc for (b, s), rc in ended.items()}
+    statuses.update({f"b{b}v{v}": rc for (b, v), rc in verified.items()})
+    return results, not failed, statuses
 
 
 def _md(text: str) -> str:
@@ -740,14 +746,50 @@ def summary(
     return "\n".join(lines) + "\n"
 
 
-def run(proof: Proof, work: Path) -> int:
+def write_record(
+    proof: Proof, work: Path, context: dict, results: list[BlockResult], statuses: dict[str, int]
+) -> None:
+    record = work / "record"
+    record.mkdir()
+    rows = {}
+    for result in results:
+        block = result.block
+        for kind, commands in (("s", block.statements), ("v", block.spec.get("verify", []))):
+            for index, command in enumerate(commands, start=1):
+                key = f"b{block.n}{kind}{index}"
+                if key not in statuses:
+                    continue
+                streams = _read_streams(work / "out", key)
+                row = {
+                    "command": command, "exit_status": statuses[key],
+                    **{stream: {"text": text, "sha256": _sha256(text.encode())}
+                       for stream, text in streams.items()},
+                }
+                raw = json.dumps(row, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+                (record / f"{key}.json").write_bytes(raw)
+                rows[key] = _sha256(raw)
+    index = {
+        "schema": "kubedojo.lab_run.v1", **context,
+        "proof": proof.path.as_posix(), "proof_sha256": proof.sha256,
+        "page": proof.page_rel, "page_sha256": proof.page_sha256,
+        "blocks": {str(result.block.n): result.status for result in results},
+        "statements": rows,
+    }
+    (record / "index.json").write_text(
+        json.dumps(index, sort_keys=True, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
+
+
+def run(proof: Proof, work: Path, record_context: dict | None = None) -> int:
     if work.exists() and any(work.iterdir()):
         raise ProofError(f"work directory {work} is not empty")
     work.mkdir(parents=True, exist_ok=True)
     script = write_script(proof, work)
     started = time.monotonic()
     rc, timed_out = execute(script, work, proof.timeout)
-    results, passed = judge(proof, work, timed_out)
+    results, passed, statuses = judge(proof, work, timed_out)
+    if record_context is not None:
+        write_record(proof, work, record_context, results, statuses)
     text = summary(proof, results, passed, rc, int(time.monotonic() - started))
     (work / "summary.md").write_text(text, encoding="utf-8")
     print(text)
@@ -819,6 +861,7 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument(
         "work_dir", type=Path, help="new or empty directory for the run's files"
     )
+    run_p.add_argument("--record-context", type=Path, help="Write work_dir/record with hosted run metadata from this JSON file")
     args = parser.parse_args(argv)
     try:
         if args.command == "inventory":
@@ -840,7 +883,12 @@ def main(argv: list[str] | None = None) -> int:
                 )
             print(f"{args.proof}: bound to {proof.page_rel} ({proof.page_sha256})")
             return 0
-        return run(proof, args.work_dir)
+        context = None
+        if args.record_context is not None:
+            context = json.loads(args.record_context.read_bytes())
+            if not isinstance(context, dict):
+                raise ProofError("record context must be a JSON object")
+        return run(proof, args.work_dir, context)
     except (ProofError, OSError, UnicodeDecodeError, ValueError) as exc:
         print(f"lab_proof: {exc}", file=sys.stderr)
         return 2

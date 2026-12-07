@@ -54,34 +54,139 @@ bytes. The base tree's builder (`scripts/quality/content_coverage.py` and its
 imports) evaluates the base and GitHub's merge candidate. The guard compares the
 whole English accepted set, not only the touched pages, and fails when:
 
-- a base-accepted path is no longer accepted (a **loss**). A ledger-only reset
-  such as #3797 fails on every removed path. No reset exception exists, and
-  a decision link in the candidate authorizes nothing.
+- a base-accepted path is no longer accepted (a **loss**). The CN101 pilot
+  below can defer deployed smoke for one exact transition. A ledger-only reset
+  such as #3797 fails on every removed path.
 - a base-accepted path still reports accepted, but its page bytes, citation-seed
-  bytes or ledger row changed (a **re-stamp**). A refreshed digest with copied
-  review references is a re-stamp. Today nothing CI can read proves an
-  independent, revision-bound rebind, so every re-stamp fails and an accepted
-  page cannot be edited yet. The approved route has not been built. A reviewed
-  rebind record lands on the base first, and the content pull request then
-  passes only when the record matches its exact path, bytes and ledger rows.
-  Until that route exists, a legitimate rebind or reset needs a guard change
-  with designated approval.
+  bytes or ledger row changed (a **re-stamp**). The guard reports **REBOUND**
+  when the base has an independently reviewed rebind record for that exact
+  transition. A missing or mismatched record fails the re-stamp.
 - a change under `scripts/quality` makes the candidate builder drop an
   acceptance on the unchanged base data (a **builder reclassification**).
 
 The guard reports, but does not fail on, acceptance gains and receipts that
 newly turn `stale` on pages that are not accepted. Bulk presentation pull
 requests therefore stay mergeable and still show their evidence cost. When the
-ledger, content, seed and `scripts/quality` trees are identical, a no-op fast
-path passes. A missing commit, a failed extraction or an unusable base inventory
+ledger, content, seed, split registry, pilot files and `scripts/quality` trees
+are identical, a no-op fast path passes. A missing commit, a failed extraction or an unusable base inventory
 is a refusal (exit 2), never a pass. The first run without a guard at the base
 uses the candidate copy and says so.
 
 The step summary is the report. It shows the base and candidate SHAs, the
-accepted counts and one line per gain, loss, re-stamp, builder reclassification
-and newly stale receipt, with the changed inputs (`page`, `seed`,
+accepted counts and one line per gain, loss, re-stamp, rebound,
+builder reclassification and newly stale receipt, with the changed inputs (`page`, `seed`,
 `ledger_row`) and the builder's reasons. Run it locally with
 `.venv/bin/python -I -B scripts/quality/acceptance_guard.py --base <sha> --head <sha>`.
+
+### Rebind a page acceptance
+
+1. The content PR author prepares the final page bytes, citation seed and ledger
+   row for the prospective merge candidate. The builder must accept this row
+   with its current embedded `source_acceptance` receipt. The receipt's author
+   family identifies the page author family for the rebind check. Use the
+   canonical families from the source-acceptance procedure, such as `openai`,
+   `anthropic`, or `google`. The guard resolves supported aliases before it
+   checks independence and rejects unrecognized families.
+2. The author drafts a record for the exact transition and links the old and new
+   inputs in its record PR. An independent reviewer outside the page author
+   family checks the surviving claims, evidence scope and receipt against those
+   inputs, then records an `APPROVE` verdict for the digest of that receipt. The
+   author records the review's identity, family and durable reference in the
+   record. The record PR follows normal review and landing gates.
+3. Merge the record PR first. The content PR then lands with the page, seed if
+   changed, and the reviewed ledger row. CI reads the record from the content
+   PR's actual base commit. If either side's inputs drift, review and land an
+   updated record before retrying. Any loss of builder acceptance still fails.
+
+Store one UTF-8 JSON record per page at
+`docs/content-upgrade/rebinds/<page-relative-path>.json`, where the path is
+relative to `src/content/docs` and retains its `.md` or `.mdx` extension.
+Use the full page-relative path in `path`. The `<sha256>` placeholders below
+stand for 64 lowercase hexadecimal characters without a `sha256:` prefix.
+
+```json
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/cloud-native-101/index.md",
+  "old": { "page": "<sha256>", "seed": "<sha256>", "ledger_row": "<sha256>" },
+  "new": { "page": "<sha256>", "seed": "<sha256>", "ledger_row": "<sha256>" },
+  "review": {
+    "identity": "<reviewer identity>",
+    "family": "<reviewer family>",
+    "reference": "<durable review reference>",
+    "verdict": "APPROVE",
+    "receipt_sha256": "<sha256>"
+  }
+}
+```
+
+Hash the exact committed page and seed bytes. For `ledger_row`, hash the single
+page object from `page-reviews.json`. When `pages` is an object keyed by path,
+set the row's `path` to that key before hashing. For `receipt_sha256`, hash the
+row's embedded `source_acceptance` object. Serialize both objects as UTF-8 JSON
+with sorted keys, unescaped non-ASCII characters, comma and colon separators
+without spaces, and no trailing newline. In Python this is
+`json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")`.
+
+### Pilot for pending deployed smoke on #4315
+
+Assign the KubeDojo stream driver for `epic:13636` as lead before landing. The
+current driver is `turn-kd-32`. Its successor inherits ownership through the
+lane handoff. Keep one pilot executor task active through #4315's landing, live
+smoke, and adoption or recovery. Finish by the earlier of 24 hours after #4315
+lands and `2026-12-08T18:00:00Z`. The CTO owns escalation.
+
+Review the changed CN101 hub table against the linked modules. Prepare the
+hub's exact candidate row with `independent_statuses.deployed_smoke` set to
+`pending` and every other applicable layer passing. Retain the source receipt
+and lead acceptance references for those exact page and seed bytes. Use the
+same `schema`, `path`, `old`, `new`, and `review` fields above, with
+`new.ledger_row` hashing the row while its smoke status is `pending`. Add this
+`pending_deployment` object at the top level and include it in the independent
+review of the record.
+
+```json
+{
+  "pull_request": 4315,
+  "lead": "KubeDojo stream driver for epic:13636",
+  "deadline": "2026-12-08T18:00:00Z",
+  "expect": ["<exact HTML text from the changed hub content>"],
+  "links": [
+    "prerequisites/cloud-native-101/module-1.1-what-are-containers/",
+    "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/",
+    "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes/",
+    "prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem/",
+    "prerequisites/cloud-native-101/module-1.5-monolith-to-microservices/",
+    "prerequisites/kubernetes-basics/module-1.1-first-cluster/#set-up-the-tools-for-your-platform",
+    "prerequisites/kubernetes-basics/"
+  ]
+}
+```
+
+Use the reviewed final text in `expect` and list the affected destinations and
+the tools anchor in `links`. Use paths relative to the published site root,
+including each route's trailing slash before any fragment. The absolute UTC
+deadline goes in the record. The recorder applies the 24-hour limit using
+GitHub's actual merge timestamp.
+
+Merge the independently reviewed record first. Add the exact row to #4315,
+rerun its required checks, and land it after approval. The guard lists the hub under **PENDING
+DEPLOYMENT** and leaves it out of the accepted count. It rejects a second
+affected page, any affected split parent, or a mismatch in the reviewed inputs.
+Coverage on main shows `deployed_smoke: pending` and withholds acceptance.
+
+The lead follows [section 4 of the receipt procedure](source-receipt-procedure.md#4-lead-records-live-deployed-smoke-then-adopts-the-evidence)
+to attest the actual Pages deployment and open the separate reviewed adoption
+PR. If the check fails or the deadline expires, the lead opens a reviewed data
+PR setting `deployed_smoke: fail` with an evidence reference to the failure or
+deadline. Route a reviewed fix or revert with acceptance withheld, even if the
+revert restores the original page bytes. Keep the failed smoke status while
+the pilot record remains in place. Retire the record in the reviewed recovery
+PR or a separate reviewed data PR that still withholds acceptance. The lead
+checks the recovery's live deployment and records the result on the pilot issue.
+Escalate expiry, failed recovery, or a decision to restore acceptance to the CTO.
+Any restoration uses a separate acceptance-adoption PR after live verification.
+Preview builds and PR artifacts have no deployed-smoke credit.
 
 ## Word-floor harmonization
 

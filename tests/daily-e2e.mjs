@@ -7,8 +7,8 @@
  *   linking its lesson (G2);
  * - every /daily/ link anywhere on the built site reaches the hub, a built pack page, or a hub fragment
  *   naming a registered or withdrawn id, so no inbound lesson link lands on a 404 (G3);
- * - lessons with a registered pack link it through /daily/#<id>, the header links Daily Dojo, and the home
- *   page does not (its entry is #4076).
+ * - lessons with a registered pack link it through /daily/#<id>, and the English home page links
+ *   Daily Dojo from the hero and both header layouts (#4076).
  */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -53,6 +53,9 @@ function place(lesson) {
   const subdir = id.slice(sections[index].directory.length + 1).split('/').slice(0, -1).join('/');
   return { index, subdir, order, label: sections[index].label };
 }
+// Astro's text escaping (escapeHTML in astro/runtime/server/escape.js): every &, <, >, ' and ".
+const htmlEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+const escapeHtml = (text) => text.replace(/[&<>'"]/g, (character) => htmlEntities[character]);
 const expected = [...packs].sort((a, b) => {
   const pa = place(a.lesson);
   const pb = place(b.lesson);
@@ -85,7 +88,7 @@ assert.deepEqual(
 );
 assert.deepEqual(
   [...hub.matchAll(/<span class="dd-hub-pack-meta"[^>]*>\s*([^<·]+?) · (Module [\d.]+) · /g)].map(([, track, module]) => `${track.trim()} · ${module}`),
-  expected.map((pack) => `${place(pack.lesson).label.replace('&', '&amp;')} · Module ${pack.lesson.match(/module-(\d+(?:\.\d+)*)/)[1]}`),
+  expected.map((pack) => `${escapeHtml(place(pack.lesson).label)} · Module ${pack.lesson.match(/module-(\d+(?:\.\d+)*)/)[1]}`),
   'each catalogue card names its track and lesson number (H3)',
 );
 assert.equal(hub.match(/href="([^"]+)" data-hub-start/)?.[1], `/daily/${expected[0].id}/`, 'Start here');
@@ -160,7 +163,15 @@ for (const pack of packs) {
 const withdrawnLesson = readBuiltPage('k8s/cka/part1-cluster-architecture/module-1.1-control-plane');
 assert.doesNotMatch(withdrawnLesson, /class="[^"]*\bkd-daily-banner\b/);
 assert(dailyLinks(withdrawnLesson).includes('/daily/'), 'the header links the hub');
-assert.deepEqual(dailyLinks(readBuiltPage('')), [], 'the home page does not link Daily Dojo yet (#4076)');
+const englishHome = readBuiltPage('');
+for (const [region, markup] of [
+  ['hero', /<div class="hero-cta"[^>]*>[\s\S]*?<\/div>/],
+  ['desktop navigation', /<nav class="kd-nav"[^>]*>[\s\S]*?<\/nav>/],
+  ['mobile menu', /<nav class="kd-mobile-nav"[^>]*>[\s\S]*?<\/nav>/],
+]) {
+  assert.deepEqual(dailyLinks(englishHome.match(markup)?.[0] ?? ''), ['/daily/'], `English home page ${region}`);
+}
+assert.deepEqual(dailyLinks(readBuiltPage('uk')), [], 'the Ukrainian home page has no Daily Dojo link');
 
 console.log(
   `Verified the hub (${packs.length} packs in curriculum order, Start here ${expected[0].id}), ` +

@@ -55,6 +55,16 @@ the Starlight documentation defining their meaning. Supply at least one
 and capture checks as its respective source kind; the verifier cites its chosen
 `source` and any `additional_sources` in the existing verdict format.
 
+For explicitly labelled lesson advice, set `claim_class` to `"author_guidance"`.
+List every material factual premise in `premises`, an object keyed by stable
+premise ID. Include evidence for each premise in the claim's usual
+`candidate_sources`. When the advice rests on no material factual premise,
+`premises` can be empty and `candidate_sources` can be an empty array.
+Guidance seeds retain exact Git blob text for internal
+candidates so the acceptance guard can replay citations from archived bytes.
+An omitted class and older factual `claim_class` values use the ordinary
+factual rules.
+
 Capture uses `scripts.fetch_citation._fetch_once` and its text extractor. It
 retains the raw response bytes as base64, their SHA-256, extracted text, URL and
 retrieval date. The snapshot digest covers **raw response bytes**, not extracted
@@ -142,6 +152,77 @@ writing. New captures record both; non-200 or truncated captures are refused.
   --seed docs/citation-seeds/prerequisites-kubernetes-basics-index.json \
   --output docs/content-upgrade/reviews/kb-packet.json
 ```
+
+### Observations from a hosted lab
+
+Use `kind: "lab_run"` for a factual claim about one hosted execution.
+Declare `lab_observation` as `stdout`, `stderr`, or `state`. Split an
+assertion about the observed result from a general claim about the tool.
+Use upstream evidence for general semantics. A proof specification lists
+what should happen and is ineligible as a candidate, including through an
+external capture or a copy of the JSON.
+
+Use the **Lab proofs on kind** workflow on the exact `main` commit you will
+seed. Choose the run triggered by a push to `main`, or dispatch the workflow
+on `main` with no control selected. The job reports the tested checkout and
+uploads one `lab-run-v1-...` artifact. Pull request artifacts demonstrate
+the record format and are ineligible as source evidence. Get the numeric ID
+from the run's artifact link. An authenticated `gh` downloads the ZIP during
+`seed`. You can inspect the proof's `index.json` in the archive to find the
+block and statement numbers. `b4s5.json` is block 4, statement 5.
+`b5v1.json` is block 5, verification statement 1. Indexes contain the
+repository, event, ref, workflow path and revision, run, attempt and job IDs, tested
+checkout, tool versions, proof and page SHA-256 digests, block status and
+statement digests. Each statement record has the command, exit status, and
+separate retained stdout and stderr with their SHA-256 digests. The runner
+decodes text as UTF-8 and replaces invalid bytes.
+
+For example, the CN101 Docker Fundamentals lab expects `Hello, Docker!`
+after a host request. Copy the exact words and line span from the page into
+the proposal, set `kind: "lab_run"` and `lab_observation: "stdout"`, and
+use this candidate shape with the ID of your workflow artifact.
+
+```json
+{
+  "lab_run": {
+    "artifact_id": 123456,
+    "proof": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json",
+    "block": 4,
+    "statement": 5
+  }
+}
+```
+
+Run `seed`, `packet`, and the ordinary verifier steps. The packet gives
+the verifier the statement's evidence, locator, digest and run bindings.
+For a `SUPPORTED` verdict, the verifier confirms the observation scope in
+`lab_observation`, copies the candidate URI and digest into `source`, and
+uses the recorded locator, here `block 4 statement 5 stdout`. It quotes
+`Hello, Docker!` only if those words occur in the recorded stdout and
+explains how the recorded request demonstrates the limited claim. For a
+cleanup claim select `state` and the verification statement by its
+one-based index in that block. Quote the full verification command and
+explain what its successful execution verifies.
+
+The ZIP digest checks the download during seeding. The artifact name seals
+the manifest digest and identifies the attempt and job. The manifest binds
+each proof index, and each index binds its statement records. `receipt` and
+`check` use authenticated `gh` to verify the exact run, attempt, job,
+artifact and committed producer files. The receipt stores the verified
+identities and digests. Source acceptance and the CI acceptance guard match
+those stored bindings to the seed and judgment offline. The verifier reads
+the observation in its packet. To build or check a receipt after the artifact
+expires, use a fresh eligible run of the committed inputs.
+
+| Refusal | Meaning |
+| --- | --- |
+| `lab_run_proof_spec_candidate` | A new seed cited a proof specification file. |
+| `lab_run_bindings_missing`, `lab_run_bindings_invalid` | The seed, statement, or receipt lacks the required bindings. |
+| `lab_run_ineligible_ref` | The workflow ran on a pull request or another ref outside `main`. |
+| `lab_run_artifact_missing`, `lab_run_artifact_expired`, `lab_run_unverified` | GitHub could not establish the hosted record for the exact run attempt and job, or the download did not match. Use a retained record from an approved producer. |
+| `lab_run_page_mismatch`, `lab_run_proof_mismatch`, `lab_run_checkout_mismatch` | The evidence describes different page bytes, proof bytes or tested revision. Reseed from the matching run. |
+| `lab_run_statement_mismatch`, `lab_run_statement_skipped`, `lab_run_statement_failed` | The selected statement, locator or digest differs, the block did not run, or the execution failed. |
+| `lab_run_scope_mismatch`, `lab_run_quote_mismatch`, `lab_run_verification_statement_required` | The scope changed, the quote is outside that statement's selected stream, or a state claim lacks a verification statement. |
 
 ### Candidate coverage check
 
@@ -358,6 +439,79 @@ must refer to the retained verifier run; a family label alone is not attestation
 For claims requiring several sources, an optional `additional_sources` array
 uses the same shape and binding checks as `source`.
 
+### Worked example for lesson advice
+
+The Cloud Native 101 migration lesson puts advice about probes under
+`What to check` in the Common mistakes table. Include this entry in the author
+proposal after capturing the [Kubernetes probes documentation](https://kubernetes.io/docs/concepts/workloads/pods/probes/).
+
+```json
+{
+  "claim_id": "G02",
+  "claim_class": "author_guidance",
+  "claim_text": "Use readiness for traffic eligibility and reserve liveness for a condition a restart could fix.",
+  "line_start": 125,
+  "line_end": 125,
+  "kind": "external",
+  "candidate_sources": [{"capture": "probes-capture.json"}],
+  "premises": {"P1": "Readiness checks traffic eligibility."}
+}
+```
+
+Batch 1 checks the census for unlabelled advice and factual assertions hidden
+inside advice, along with other omissions. Copy `guidance_policy` from the
+packet into each batch reply and into any separately recorded page-wide
+verdict. The current version is `author-guidance-v1`. Judge the class
+independently. A claim reclassified as `factual` uses that `verifier_class`
+and ordinary factual evidence. Use `verifier_class: "author_guidance"` only
+after confirming the page labels the sentence as lesson advice.
+
+The G02 judgment includes `"advice_label": {"text": "What to check", "line": 120}`
+and a `premises` array with two judgments. Each uses the factual verdict,
+rationale, `source` and optional `additional_sources` fields. Replace
+`claim_id` with `premise_id` and include `premise_text`.
+
+| Premise ID | Exact premise text | Evidence quote and locator |
+| --- | --- | --- |
+| `P1` | Readiness checks traffic eligibility. | “Readiness probes determine when a container is ready to accept traffic.” In “Readiness probe”. |
+| `I1` | Liveness can trigger a restart. | “Liveness probes determine when to restart a container.” In “Liveness probe”. |
+
+Keep the author's exact premise IDs and text. Give implied premises and
+other material assertions the verifier finds new IDs and their own judgments.
+Use `premises: []` only after finding no material factual premises. Every
+premise needs a supported verdict and literal quote, locator and digest from
+a captured candidate outside the lesson. If a necessary source was never
+captured, add it to the seed and verify again. The top-level verdict records
+the outcome of the label and premise review. The editor decides whether to
+teach the advice.
+
+Supply `--editorial "$editorial_record"` to `receipt` for verifier-confirmed
+guidance. The reviewer must be from a different family than the page author.
+The lead confirms the reviewer against the retained evidence. List the exact
+claim IDs the reviewer approved for the exact page digest.
+
+```json
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:<from the packet>",
+  "reviewer": {
+    "identity": "editorial-review-task",
+    "family": "anthropic",
+    "evidence_ref": "review record for this page revision"
+  },
+  "approved_claim_ids": ["G02"]
+}
+```
+
+The receipt keeps the editorial record. Each `guidance` entry binds both
+classes, the policy version and the judgment digest, which covers the advice
+label and premise evidence. An approved guidance entry also binds the
+editorial record digest. Both digests use SHA-256 over compact, key-sorted
+UTF-8 JSON. A guidance claim reclassified as factual binds the class decision
+and factual evidence. It requires no editorial approval. The receipt checker
+and downstream acceptance rebuild these bindings using the seed, page,
+judgments and embedded approval.
+
 ```sh
 .venv/bin/python -m scripts.quality.build_source_receipt receipt \
   --seed docs/citation-seeds/prerequisites-kubernetes-basics-index.json \
@@ -415,6 +569,10 @@ claim and use a new ID for a new claim.
 | `touched` | wording, span text, kind or scope changed | new batch |
 | `prior_not_independent` | prior judge shares the current author's family | new batch |
 | `prior_unreadable` | prior verdict was `UNREADABLE` | new batch |
+| `claim_class_changed` | the author class changed | new batch |
+| `guidance_policy_changed` | the guidance policy version changed, started or ended | new batch |
+| `prior_disputed` | a negative verdict, negative premise or adjudication in a guidance fix round | new batch |
+| `guidance_label_changed` | the recorded advice label no longer matches its page line | new batch |
 | `affected` | claim unchanged, but its context changed | new batch |
 | `requested` | named with `--reverify` | new batch |
 | carried | none of the above | prior judgment and rebind proof |
@@ -433,9 +591,17 @@ When uncertain, request it. A claim that cites the page itself is
 
 A claim removed from the inventory is refused while its exact text is still on
 the page, unless a current claim's text contains it. A validated removal counts
-as an inventory change, even when the page is unchanged. A carried negative
-verdict stays negative: fix the claim's text or sources, or the receipt is
-refused.
+as an inventory change, even when the page is unchanged.
+
+The guidance fix-round rules apply when either inventory contains guidance,
+including removal of the final guidance claim. Re-verify claims across a
+class or policy change and send prior negative or adjudicated claims back
+to a verifier. A version change also restores the whole-page census.
+If both inventories are guidance-free, the existing fix-round rules apply
+and a carried negative verdict still refuses the receipt. The receipt's
+lineage binds the policy transition and the current guidance judgments.
+Editorial approval always names the current page digest, including when
+the source verdict carries forward.
 
 Batch 1 always runs. With `census_scope: "changed"`, `changed_ranges` lists
 every line whose context changed, including surviving text next to a deletion,
@@ -568,8 +734,40 @@ review artifacts and the independent verifier run in acceptance refs. The seed
 must be adopted at the canonical filename used above. The lead alone decides
 `lab_execution: not_applicable` and puts its page-specific justification in lead
 acceptance refs. Neither tool edits `page-reviews.json`, assigns lab status,
-publishes pages or grants whole-page acceptance. Repeat for cloud-native-101
-with its own page path, claims, canonical seed filename and new output names.
+publishes pages or grants whole-page acceptance.
+
+For the [CN101 pending-deployment pilot](evidence-and-acceptance.md#pilot-for-pending-deployed-smoke-on-4315),
+fetch the merge and deployment commits and start from the committed pending row
+on `main` in the adoption worktree. Run the recorder against the reviewed checks
+in the rebind record.
+
+```sh
+.venv/bin/python -m scripts.quality.record_deployed_smoke \
+  --page src/content/docs/prerequisites/cloud-native-101/index.md \
+  --pending-rebind \
+  --output docs/content-upgrade/reviews/cn101-pilot-deployed-smoke.json
+```
+
+The recorder checks that GitHub reports #4315 merged to `main` and that the
+active Pages deployment includes that merge and contains the exact reviewed
+page, seed and pending row. It checks the hub's exact text, locates each reviewed
+link in the main content, fetches every linked route, and checks fragment IDs
+in the destination HTML. It rechecks Pages deployment identity before writing
+the receipt. On refusal, save the named failure and follow the pilot's recovery
+steps. Smoke for a reviewed fix or revert uses the regular `--expect` command on
+its committed bytes, with a new named output and the relevant link and anchor checks.
+Retire the failed pilot record while acceptance is still withheld. To restore
+acceptance after recovery, use a separate reviewed data PR with the new live receipt.
+
+In the separate adoption PR, commit the named receipt. In the exact pending
+ledger row, change `independent_statuses.deployed_smoke` to `pass` and append
+`docs/content-upgrade/reviews/cn101-pilot-deployed-smoke.json#sha256:<sha256>` to
+`evidence_refs`, using the SHA-256 of the committed receipt bytes. Keep the
+reviewer references, lead acceptance references and source evidence from the
+pending row. The independent reviewer checks the receipt's Pages deployment
+and workflow run against GitHub and verifies the reviewed links and anchors.
+Land the adoption PR within the pilot deadline. The guard checks the receipt and
+row transition on the merge candidate and reports the hub's acceptance gain.
 
 A page with a runnable lab proves it through the shared lab-proof harness, never
 through a temporary per-task workflow file. The author adds or updates the

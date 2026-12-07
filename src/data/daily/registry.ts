@@ -28,6 +28,8 @@ export { ZTT_MODULE_0_10_PACK } from './ztt-module-0.10';
 export { ZTT_MODULE_0_11_PACK } from './ztt-module-0.11';
 export { CLOUD_NATIVE_101_MODULE_1_1_PACK } from './cloud-native-101-module-1.1';
 export { CLOUD_NATIVE_101_MODULE_1_3_PACK } from './cloud-native-101-module-1.3';
+export { CLOUD_NATIVE_101_MODULE_1_4_PACK } from './cloud-native-101-module-1.4';
+export { CLOUD_NATIVE_101_MODULE_1_5_PACK } from './cloud-native-101-module-1.5';
 export { PHILOSOPHY_DEAD_ENDS_PACK } from './philosophy-dead-ends';
 export { GIT_DEEP_DIVE_INTERNALS_PACK } from './git-deep-dive-internals';
 export { CKA_MODULE_2_1_PACK } from './cka-module-2.1';
