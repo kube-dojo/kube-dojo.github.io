@@ -1,108 +1,145 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.3-pods.md",
-  "page_sha256": "815c51cb09f4c1f78d5b243b158b22c2312b7331d4a0beb2b714f1c21ae71030",
+  "page_sha256": "71214a7ad370f0ce9790bddb55c59f4271cabfc73b5e633ae6bec27324295582",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
-      "heading": "",
-      "line": 390,
+      "heading": "Setup",
+      "line": 329,
       "lang": "bash",
-      "sha256": "77043a79dd3cf3dc3dab5dd95dfe8e8a4ff069bd142265ce40f15afc8a74774e",
-      "statements": 5,
-      "run": "required"
+      "sha256": "6aef22d03ea789cfb8430e5f6f79ee719f62168de1ce8c72210b4fb5626f4664",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Lab cluster: pods-lab-",
+        "Private workspace:",
+        "Client Version: v1.37.3",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ -s $PODS_CONFIG && $PODS_NODE =~ ^[0-9a-f]{64}$ ]]",
+        "out=$(podctl get nodes -o name) && [[ $out == \"node/$PODS_CLUSTER-control-plane\" ]]"
+      ]
     },
     {
       "n": 2,
-      "heading": "Task 1: Declarative Multi-Container Creation",
-      "line": 427,
-      "lang": "yaml",
-      "sha256": "53429a105c36e80be5184fb0cb73321ffe401c525988db980202da139f877c93",
-      "run": "skip",
-      "reason": "The baseline asks the learner to write this YAML by hand. This fence cannot create the file in the hosted shell."
+      "heading": "Task 1. Create a Pod with a shared directory",
+      "line": 398,
+      "lang": "bash",
+      "sha256": "a4f18479a188e438e7d9d0c2ab0bd23ace965d32c4b495c8ac1923de171ae8aa",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "serviceaccount/pods-practice created",
+        "pod/web-logger created",
+        "1/2",
+        "Running"
+      ],
+      "verify": [
+        "out=$(podctl -n \"$PODS_NS\" get pod web-logger -o jsonpath='{.spec.serviceAccountName}|{.spec.automountServiceAccountToken}|{.status.containerStatuses[?(@.name==\"content-writer\")].ready}|{.status.containerStatuses[?(@.name==\"nginx-server\")].ready}') && [[ $out == 'pods-practice|false|true|false' ]]",
+        "out=$(podctl get namespace \"$PODS_NS\" -o jsonpath='{.metadata.uid}') && [[ -n $out && $out == \"$PODS_NS_UID\" ]]"
+      ]
     },
     {
       "n": 3,
-      "heading": "Task 2: Apply and Verify the Architecture",
-      "line": 470,
+      "heading": "Task 2. Make the page available and prove both paths",
+      "line": 479,
       "lang": "bash",
-      "sha256": "6d3b8508eecdcb241dec3052759ee6413be5952ba2c77a9125238d67082d6f3e",
-      "statements": 2,
-      "run": "required"
+      "sha256": "9104141908f290417be6c38f40e33d59192ce2b508a5db647a2fce85ce3c8ea4",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "pod/web-logger condition met",
+        "Pod loopback response: pods-lab-"
+      ],
+      "verify": [
+        "out=$(podctl -n \"$PODS_NS\" get pod web-logger -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $out == True && $PODS_RESPONSE == \"$PODS_CLUSTER\" ]]"
+      ]
     },
     {
       "n": 4,
-      "heading": "Task 2: Apply and Verify the Architecture",
-      "line": 480,
+      "heading": "Task 2. Make the page available and prove both paths",
+      "line": 496,
       "lang": "bash",
-      "sha256": "626558fe7c46612f46c4e88961268d95f8ed5aed978857bb7672c0985df55e8c",
-      "run": "skip",
-      "reason": "The baseline needs a foreground forwarding process and port substitution in a second terminal."
+      "sha256": "e12bea65a0f62323f51cbf7f07364cf8ff0b55852052409c6fb0c5a639cb7026",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Forwarding from 127.0.0.1:",
+        "Forwarded response: pods-lab-",
+        "Port-forward stopped."
+      ]
     },
     {
       "n": 5,
-      "heading": "Task 2: Apply and Verify the Architecture",
-      "line": 486,
+      "heading": "Task 3. Diagnose a memory-limit restart",
+      "line": 556,
       "lang": "bash",
-      "sha256": "ba9b57e103d18ace65ce800c1a252516e045e53b0c5636eb70fc3495f732aae5",
-      "run": "skip",
-      "reason": "The baseline needs a foreground forwarding process and port substitution in a second terminal."
+      "sha256": "47eed9fceff289ec185aa7255cdb31fb96a0b1a13f097c24d5dfd1910fda23fa",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "pod/memory-check created",
+        "pod/memory-check condition met",
+        "Last State:",
+        "OOMKilled",
+        "137",
+        "Burstable"
+      ],
+      "verify": [
+        "out=$(podctl -n \"$PODS_NS\" get pod memory-check -o jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}|{.status.containerStatuses[0].lastState.terminated.exitCode}|{.status.qosClass}') && [[ $out == 'OOMKilled|137|Burstable' ]]"
+      ]
     },
     {
       "n": 6,
-      "heading": "Task 3: Interactive Namespace Exploration",
-      "line": 512,
+      "heading": "Task 4. Distinguish a worker failure from the memory test",
+      "line": 599,
       "lang": "bash",
-      "sha256": "1f84f65e8772aaf1456a6026aa6377f6af5d7e23345e109281394cbb3cbabcd9",
-      "run": "skip",
-      "reason": "The baseline opens a TTY, then asks the learner to enter this block inside the container."
+      "sha256": "e4c18783cf3080593fac54d7a3aac8e8a640bd357aff02786ee9f11def465ccd",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "pod/queue-worker created",
+        "pod/queue-worker condition met"
+      ]
     },
     {
       "n": 7,
-      "heading": "Task 3: Interactive Namespace Exploration",
-      "line": 519,
+      "heading": "Task 4. Distinguish a worker failure from the memory test",
+      "line": 618,
       "lang": "bash",
-      "sha256": "205713cb6bc77323decd873a2dbe3ef8420f411a64c95814a8220bc86d159efa",
-      "run": "skip",
-      "reason": "The baseline opens a TTY, then asks the learner to enter this block inside the container."
+      "sha256": "6e610a5c71e38677aad40d3489a332089fc9e55cae497d75ea02442cf3d2af6c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Last State:",
+        "/config/worker-queue",
+        "No such file or directory"
+      ],
+      "verify": [
+        "out=$(podctl -n \"$PODS_NS\" get pod queue-worker -o jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}|{.status.containerStatuses[0].lastState.terminated.exitCode}') && [[ $out == 'Error|1' ]]"
+      ]
     },
     {
       "n": 8,
-      "heading": "Task 4: Intentionally Triggering an OOMKilled Event",
-      "line": 551,
-      "lang": "yaml",
-      "sha256": "a336170223bda913d84699de7d94e0ab47e79f594005c0f4db02cbab515d59f0",
-      "run": "skip",
-      "reason": "The baseline asks the learner to write this YAML by hand. This fence cannot create the file in the hosted shell."
-    },
-    {
-      "n": 9,
-      "heading": "Task 4: Intentionally Triggering an OOMKilled Event",
-      "line": 566,
+      "heading": "Cleanup",
+      "line": 631,
       "lang": "bash",
-      "sha256": "2ef3cd5ea57556ed2aaaa6cc6948cc5409fa3b99ac6901e75a5549bd6e2ffd48",
-      "statements": 3,
-      "run": "required"
-    },
-    {
-      "n": 10,
-      "heading": "Task 5: Forensically Diagnosing the Death",
-      "line": 596,
-      "lang": "bash",
-      "sha256": "c3863129c0565685a9545f9098edf343602e8f17632cf874047acfcacca41538",
-      "statements": 1,
-      "run": "required"
-    },
-    {
-      "n": 11,
-      "heading": "Task 6: Systematic Clean Up",
-      "line": 622,
-      "lang": "bash",
-      "sha256": "9ae5ff89143e331ed731a6455c4c98b571ca7b783e4f296f3c0e9e6044aee9f0",
+      "sha256": "fe7df1b6be8332472f9d66a79779e3201b7e8c11835b6ff0f588c1e9ed712a24",
       "statements": 2,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "Practice namespace absent.",
+        "Lab cluster absent.",
+        "Private workspace removed."
+      ],
+      "verify": [
+        "[[ ! -e $PODS_DIR ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq -- \"$PODS_CLUSTER\" <<<\"$clusters\""
+      ]
     }
   ]
 }
