@@ -1,0 +1,50 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/cloud-native-101/index.md",
+  "old": {
+    "page": "17537e09bdcc78d7b7f72607193c5746bc32a692ba37d1e3cca14e363590f9bd",
+    "seed": "b593d805d596f6ef8ce1c8bcaa644dc1f4395fbfb321b2c75d67662943c1dd54",
+    "ledger_row": "3f8783abaa6f86d63b3e092d80026ccad7aeed34e39b6a5c155faf547093f796"
+  },
+  "new": {
+    "page": "866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+    "seed": "36121a46d7476cc6e8d369250b6e0a26703ce3f5d18255a8df54acce3a7997ce",
+    "ledger_row": "08ba6df95f7f732d26ea99485be6cf516f87542c9c14467c05f25c03b9d273df"
+  },
+  "review": {
+    "identity": "gemini-4-neon-high",
+    "family": "google",
+    "reference": "dispatch:turn-kd-32-hubfix-review",
+    "verdict": "APPROVE",
+    "receipt_sha256": "30df1605b07acf0e2506def7bdd821c05aaeb6c1a79b7e8f0d98f33e19f703fe"
+  },
+  "pending_deployment": {
+    "pull_request": 4315,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2026-12-08T18:00:00Z",
+    "expect": [
+      "35–50 min",
+      "90–120 min",
+      "60–80 min",
+      "45–60 min",
+      "How containers address environment drift",
+      "How cluster components handle a Deployment",
+      "Finding a project in the CNCF Landscape by the capability you need",
+      "designing one service extraction with a reason, a data owner and a rollback decision.",
+      "creates and deletes its own kind cluster.",
+      "for Docker and kind, and use the kubectl version in",
+      "tool snapshot</a>.",
+      "275–370 minutes (about 4 hours 35 minutes–6 hours 10 minutes)"
+    ],
+    "links": [
+      "prerequisites/cloud-native-101/module-1.1-what-are-containers/",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/",
+      "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes/",
+      "prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem/",
+      "prerequisites/cloud-native-101/module-1.5-monolith-to-microservices/",
+      "prerequisites/kubernetes-basics/module-1.1-first-cluster/#set-up-the-tools-for-your-platform",
+      "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes/#where-kubernetes-runs",
+      "prerequisites/kubernetes-basics/"
+    ]
+  }
+}
