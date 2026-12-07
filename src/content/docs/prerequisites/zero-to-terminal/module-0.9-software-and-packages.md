@@ -280,7 +280,7 @@ On macOS, list outdated Homebrew packages with:
 brew outdated
 ```
 
-`apt upgrade` installs the available upgrades. It installs new packages when an upgrade needs them, but it never removes an installed package: if upgrading a package would require removing another one, that upgrade is not performed. You can join the refresh and the upgrade with `&&`, which means "run the second command only if the first command succeeds." The `apt-get update` option `--error-on=any` makes the refresh fail if any error occurred, even a transient one, so the chain stops there:
+`apt upgrade` installs the available upgrades. It installs new packages when an upgrade needs them, but it never removes an installed package: if upgrading a package would require removing another one, that upgrade is not performed. You can join the refresh and the upgrade with `&&`, which means "run the second command only if the first command succeeds." For scripts, use `apt-get update` to refresh the catalog. Its `--error-on=any` option makes the refresh fail if any error occurs, even a transient one, so the chain stops there.
 
 ```bash
 sudo apt-get update --error-on=any && sudo apt upgrade
@@ -368,7 +368,7 @@ Version checks are a practical habit because a bug report or setup guide can dep
 htop --version
 ```
 
-For deeper dependency inspection, `apt-cache depends` shows a listing of each dependency a package has. In package metadata, the `Depends` field names the packages a package needs, `Suggests` names related packages that may enhance it but are not needed to install it, and `Conflicts` names packages that cannot be installed at the same time as it. You do not need to memorize every field, but you should recognize that package metadata is queryable evidence.
+For deeper dependency inspection, `apt-cache depends` shows a listing of each dependency a package has. In package metadata, the `Depends` field names the packages a package needs, `Suggests` names related packages that may enhance it but are not needed to install it, and `Conflicts` names packages that cannot be installed at the same time as it. You do not need to memorize every field, but you should recognize that package metadata is queryable evidence. On macOS, if you installed `htop` with Homebrew, `brew deps htop` lists the formula's runtime dependencies.
 
 ```bash
 apt-cache depends htop
@@ -399,7 +399,7 @@ Your setup instructions should name the operating system, package manager, comma
 | Installing a terminal utility | `apt`, `dnf`, `pacman`, or `brew` | Each of these has commands to install, upgrade and remove packages. |
 | Installing `kubectl` for an existing cluster | Kubernetes installation guide for your OS | Kubernetes documents installation methods and requires `kubectl` to be within one minor version of the cluster. |
 | Installing Python libraries for one application | A virtual environment for that application | A Python virtual environment, for example, has its own installed Python packages, isolated from other environments. |
-| Diagnosing what is already installed | Package metadata commands | In `dpkg-query --list` output, the second status letter shows whether a package is installed (`i`) or only its configuration files remain (`c`). |
+| Diagnosing what is already installed | Package metadata commands | `apt list --installed` lists installed APT packages. `brew list` lists installed formulae and casks. |
 
 ## Common Mistakes
 
