@@ -1,0 +1,245 @@
+/*
+ * Site timeline component (docs/timeline-component.md), rendered at build time
+ * by src/components/timeline.ts. Phone first: the event list is a dated vertical
+ * line. When the figure is 36rem or wider, the to-scale axis shows above it and
+ * the list becomes compact rows. Colours come from Starlight's theme variables.
+ */
+.kd-tl {
+  container-type: inline-size;
+  margin: 1.5rem 0;
+  color: var(--sl-color-text);
+  font-size: 0.9375rem;
+}
+
+.kd-tl__caption {
+  margin: 0 0 0.75rem;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--sl-color-white);
+}
+
+/* ===== Axis (wide only, decorative: the list carries the content) ===== */
+.kd-tl__chart {
+  display: none;
+}
+
+/* Above the poles, so tick labels and dots are never struck through by a pole. */
+.kd-tl__axis {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / -1;
+  height: 2.75rem;
+}
+
+.kd-tl__line,
+.kd-tl__break,
+.kd-tl__span {
+  position: absolute;
+  top: 1rem;
+  height: 0;
+}
+
+.kd-tl__line {
+  border-top: 2px solid var(--sl-color-gray-3);
+}
+
+.kd-tl__break {
+  border-top: 2px dashed var(--sl-color-gray-4);
+}
+
+.kd-tl__break::before {
+  content: '//';
+  position: absolute;
+  top: -0.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--sl-color-gray-2);
+  background: var(--sl-color-bg);
+  padding: 0 0.15rem;
+}
+
+.kd-tl__span {
+  top: calc(1rem - 3px);
+  border-top: 6px solid var(--sl-color-accent);
+  border-radius: 3px;
+  opacity: 0.55;
+}
+
+.kd-tl__tick {
+  position: absolute;
+  top: 1.35rem;
+  transform: translateX(-50%);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: var(--sl-color-gray-2);
+  background: var(--sl-color-bg);
+  padding: 0 0.2rem;
+  white-space: nowrap;
+}
+
+.kd-tl__tick::before {
+  content: '';
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  height: 0.4rem;
+  border-left: 1px solid var(--sl-color-gray-3);
+}
+
+.kd-tl__dot {
+  position: absolute;
+  top: calc(1rem + 1px);
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--sl-color-accent);
+  box-shadow: 0 0 0 3px var(--sl-color-bg);
+}
+
+.kd-tl__pole {
+  z-index: 0;
+  width: 0;
+  border-left: 2px solid var(--sl-color-accent);
+  justify-self: start;
+}
+
+.kd-tl__pole--end {
+  justify-self: end;
+}
+
+.kd-tl__pole--above {
+  margin-bottom: 1.75rem;
+}
+
+.kd-tl__pole--below {
+  margin-top: 1rem;
+}
+
+.kd-tl__flag {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.3rem 0.5rem;
+  border-left: 2px solid var(--sl-color-accent);
+  background: var(--sl-color-bg);
+  line-height: 1.3;
+}
+
+.kd-tl__flag--end {
+  border-left: 0;
+  border-right: 2px solid var(--sl-color-accent);
+  text-align: right;
+}
+
+.kd-tl__flag-date {
+  font-size: 0.875rem;
+  color: var(--sl-color-accent-high);
+  font-weight: 600;
+}
+
+.kd-tl__flag-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* ===== Event list (phone: dated vertical line) ===== */
+.kd-tl .kd-tl__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.25rem;
+}
+
+.kd-tl .kd-tl__item {
+  position: relative;
+  margin: 0;
+  padding: 0 0 1rem 1.5rem;
+  border-left: 2px solid var(--sl-color-gray-3);
+  line-height: 1.45;
+}
+
+.kd-tl .kd-tl__item:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+
+.kd-tl .kd-tl__item::before {
+  content: '';
+  position: absolute;
+  top: 0.3rem;
+  left: calc(-0.4rem - 1px);
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--sl-color-accent);
+  box-shadow: 0 0 0 3px var(--sl-color-bg);
+}
+
+/* A long gap follows this event: its stretch of the line is dashed and longer. */
+.kd-tl .kd-tl__item--gap-after {
+  padding-bottom: 2.5rem;
+  border-left-style: dashed;
+  border-left-color: var(--sl-color-gray-4);
+}
+
+.kd-tl__date {
+  display: block;
+  font-weight: 700;
+  color: var(--sl-color-accent-high);
+}
+
+.kd-tl__label {
+  font-weight: 700;
+}
+
+.kd-tl__detail {
+  display: block;
+  margin-top: 0.15rem;
+}
+
+/* ===== Wide: axis above, list as compact rows ===== */
+@container (min-width: 36rem) {
+  .kd-tl__chart {
+    display: grid;
+    grid-template-columns: repeat(100, minmax(0, 1fr));
+    row-gap: 0.4rem;
+    padding: 0 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .kd-tl .kd-tl__list {
+    padding: 0;
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+
+  .kd-tl .kd-tl__item,
+  .kd-tl .kd-tl__item:last-child,
+  .kd-tl .kd-tl__item--gap-after {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    column-gap: 1rem;
+    margin: 0;
+    padding: 0.5rem 0;
+    border-left: 0;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    background: none;
+  }
+
+  .kd-tl .kd-tl__item::before {
+    content: none;
+  }
+
+  .kd-tl__date {
+    grid-row: 1 / span 2;
+  }
+
+  .kd-tl__label,
+  .kd-tl__detail {
+    grid-column: 2;
+  }
+}

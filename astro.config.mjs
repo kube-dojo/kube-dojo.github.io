@@ -10,6 +10,7 @@ import rehypeKatex from 'rehype-katex';
 import { examPinFile, loadExamVersions, remarkExamVersion } from './scripts/quality/exam-version-marker.mjs';
 import { routeManifestIntegration } from './scripts/quality/route-manifest-integration.mjs';
 import { progressIntegration } from './scripts/progress-integration.mjs';
+import { remarkTimeline } from './src/components/timeline.ts';
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 
@@ -1845,8 +1846,11 @@ export default defineConfig({
     // are passed as plugin options on purpose: they become part of the config
     // hash, so a pin-only edit clears Astro's cached Markdown on the next build.
     // `astro dev` reads the pin at startup; restart it after a pin edit.
+    //
+    // remarkTimeline renders each ```timeline fence at build time and fails the
+    // build on malformed event data (docs/timeline-component.md).
     processor: unified({
-      remarkPlugins: [remarkMath, [remarkExamVersion, { versions: loadExamVersions(examPinFile()) }]],
+      remarkPlugins: [remarkMath, [remarkExamVersion, { versions: loadExamVersions(examPinFile()) }], remarkTimeline],
       rehypePlugins: [rehypeKatex],
     }),
   },
@@ -1932,7 +1936,7 @@ export default defineConfig({
         root: { label: 'English', lang: 'en' },
         uk: { label: 'Українська', lang: 'uk' },
       },
-      customCss: ['./src/css/custom.css', 'katex/dist/katex.min.css'],
+      customCss: ['./src/css/custom.css', './src/components/timeline.css', 'katex/dist/katex.min.css'],
       sidebar: [
 
         // ── 1. Foundations: beginner entry points ──

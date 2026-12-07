@@ -142,7 +142,9 @@ change first (that is a builder decision for the content-upgrade stream, outside
 All positions are fractions of the axis width, computed at build time.
 
 - **Bounds.** The axis spans from the first anchor to the last point the events occupy (the
-  last anchor, or the end of an interval that reaches further). A 4 % margin is left empty
+  last anchor, or the end of an interval that reaches further). An interval ends at the end
+  of its end period, an exclusive bound: `1948/1949` ends on 1 January 1950, `2019-10/2020-03`
+  on 1 April 2020, a day on the next day. A 4 % margin is left empty
   at each end. When every event has the same anchor, the span is that event's stated period.
   Positions are linear in time (UTC milliseconds) or in `at`.
 - **Gaps.** A gap runs from the furthest point occupied so far (anchors and interval ends)
@@ -150,7 +152,9 @@ All positions are fractions of the axis width, computed at build time.
   a bar.
 - **Breaks.** Sort the gaps by length. Break the `k` longest gaps for the largest `k` where
   each of them is longer than 30 % of the span and at least 3 times the longest gap that
-  stays to scale. Then keep breaking only if something remains to scale (the span minus the
+  stays to scale; when no gap would stay to scale, the comparison is with the length left to
+  scale (the span minus all gaps), so `1948/1949` then `1951` keeps its 1-year gap next to
+  the 2-year bar. Then keep breaking only if something remains to scale (the span minus the
   broken gaps is longer than zero); otherwise draw the whole axis linearly. Each break keeps
   4 % of the remaining linear length on both of its sides, so no marker sits on a break
   seam, and is drawn as a fixed 6 % stretch with a dashed line and a `//` mark. All unbroken
@@ -174,11 +178,12 @@ and has no `<details>` wrapper. It contains two parts built from the same data:
 1. **The axis** (wide only): a horizontal line, to scale, left to right, with ticks, break
    marks, a dot for each event (plus a bar for an interval) and a flag for each event holding
    its date and label. Geometry, all decided at build time:
-   - The chart is a CSS grid of 100 equal columns; an event's marker sits on grid line
-     `c = round(100 × x)`.
+   - The chart is a CSS grid of 100 equal columns, so its grid lines are numbered 1 to 101.
+     An event at position `x` gets `c = round(100 × x)` (0 to 100) and sits on grid line
+     `c + 1`; its dot is drawn at `c` % so dot, pole and flag edge share one vertical line.
    - Every flag spans 24 columns (24 % of the axis, about 138 px at the 36 rem minimum
-     width). It starts at line `c` and runs right; when `c + 24 > 100` it ends at `c` and
-     runs left instead, so no flag leaves the axis.
+     width). It runs right from line `c + 1` to `c + 25`; when `c + 24 > 100` it runs left
+     instead, from line `c − 23` to `c + 1`, so no flag leaves the axis.
    - Lanes: each flag goes into the first lane where it is at least 1 column clear of every
      flag already there. Even lanes (0, 2, …) stack above the line, odd lanes below, the
      lowest lane nearest the line.
@@ -315,3 +320,8 @@ AGY), verdict REVISE. Dispositions, all applied in round 2 of this note:
 - D7 (minor, validation): fixed: enforced and editorial rules separated, types and
   interval comparison specified, hast output stated. The `.ts` import concern does not
   apply: Astro's base tsconfig sets `allowImportingTsExtensions`.
+
+Round 2 (2026-12-07, read-only, pinned to `8bb6d8dfb`): gemini-4-neon-high (Google family,
+AGY), verdict APPROVE with three minor findings, all applied after the round: grid lines
+stated 1-based, the interval end defined as the end of its end period, and the break rule's
+comparison defined when no gap stays to scale.
