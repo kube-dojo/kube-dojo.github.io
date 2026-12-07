@@ -29,10 +29,10 @@ events:
     detail: Turing says "fair play must be given to the machine" and describes intelligence as learning from experience.
   - date: 1948
     label: NPL report "Intelligent Machinery"
-    detail: Unpublished until 1968, it describes unorganised machines that could be educated by rewards and punishments.
+    detail: Unpublished until 1968, it describes unorganised machines that could be trained with rewards and punishments.
   - date: 1950-10
     label: '"Computing Machinery and Intelligence" in Mind'
-    detail: The paper defines the imitation game, played through a teleprinter, and proposes a child machine.
+    detail: The paper defines the imitation game, ideally played through a teleprinter, and proposes a child machine.
   - date: 1952-01-10
     label: BBC discussion recorded
     detail: Turing, Newman, Jefferson and Braithwaite discuss "Can Automatic Calculating Machines Be Said To Think?", broadcast on 14 January.

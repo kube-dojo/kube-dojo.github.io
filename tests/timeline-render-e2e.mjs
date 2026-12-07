@@ -405,8 +405,10 @@ const measureComponents = (sources) => `(async () => {
     }
     const totals = { minFont: Infinity, minContrast: Infinity };
     for (const element of elements) measureText(element, failures, totals);
+    if (!elements.size) failures.push('timeline has no visible text');
     const items = [...figure.querySelectorAll('ol.kd-tl__list > li')];
     if (!items.length) failures.push('figure has no event list');
+    if (items.some((item) => !item.getClientRects().length)) failures.push('event list is not visible');
     // Each figure shows its own source: every label and detail appears in its fence.
     const source = sources[index] ?? '';
     for (const item of figure.querySelectorAll('.kd-tl__label, .kd-tl__detail')) {

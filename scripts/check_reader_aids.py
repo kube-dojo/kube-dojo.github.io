@@ -191,7 +191,7 @@ def lint_chapter(path: Path) -> ChapterReport:
     fence = find_timeline_fence(lines)
     timeline = find_details_block(lines, TIMELINE_SUMMARY)
     if fence is not None:
-        if timeline is not None and MERMAID_TIMELINE.search("\n".join(lines[timeline[0]:timeline[1]+1])):
+        if MERMAID_TIMELINE.search("\n".join(lines)):
             rep.failures.append("chapter has both a ```timeline block and a Mermaid timeline")
         rep.timeline_events = count_fence_events(lines[fence[0]:fence[1]])
         if rep.timeline_events == 0:
