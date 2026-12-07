@@ -32,6 +32,8 @@ describe('home header overflow (#2266)', () => {
   });
 
   it('collapses every header at 84rem, wide enough for the 10-link nav and its controls (#2266, #4076)', () => {
+    expect(header).toMatch(/^\s*\[DAILY_ROUTE, DAILY_FEATURE_NAME\],$/m);
+
     // Measured in a production build: the standalone header needs ~1,268 px (#2266) and the
     // Starlight header with the "Daily Dojo" nav link, Search, Theme, GitHub and the language
     // select ~1,316 px.

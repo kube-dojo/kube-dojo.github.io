@@ -6,6 +6,8 @@ Add detailed patch notes here, newest first, with absolute `https://kube-dojo.gi
 
 ## December 2026
 
+- **2026-12-07 — Open Daily Dojo from home.** The English [home page](https://kube-dojo.github.io/) links to [Daily Dojo](https://kube-dojo.github.io/daily/) in its hero and navigation.
+
 - **2026-12-06 — Daily Dojo returns with rebuilt packs.** [Daily Dojo](https://kube-dojo.github.io/daily/) serves practice again for 17 source-accepted lessons: Zero to Terminal 0.1–0.8, 0.10 and 0.11, Cloud Native 101 1.1 and 1.3, Philosophy & Design 1.4, Git Deep Dive module 1, and CKA 2.1, 2.2 and 2.6. Every pack is rewritten to the Daily Dojo pack specification: each unit teaches one idea from its lesson, its worked example is a situation learners meet, and each check has three options whose wrong answers are misconceptions the lesson addresses. The hub lists packs in the site's curriculum order and starts newcomers at [What is a Computer?](https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.1-what-is-a-computer/). The 41 earlier packs are withdrawn: their pages and old links now point to the full lesson, and their practice returns as each lesson is rebuilt. Lessons with a pack show the Daily Dojo banner again, and the site header links the hub. Saved progress from earlier packs stays in your browser but does not carry over, because rebuilt units are new.
 
 - **2026-12-03 — Practice Kubernetes in 3–5 minute daily lessons.** [Daily Dojo](https://kube-dojo.github.io/daily/) offers short lessons with active checks and spaced review, in packs for CKA and CKAD modules. Your progress stays only in your browser, in `localStorage`, with no account, no cookies and no analytics, and clearing site data resets it.
