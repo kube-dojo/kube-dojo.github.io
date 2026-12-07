@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
+  "page_digest": "sha256:2f4422ddf8a77010f8dc3476ed24f58d822e21f92d44753ffc874ed48b8edaa1",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/zero-to-terminal/module-0.9-software-and-packages/",
+      "status": 200,
+      "retrieved_at": "2026-12-06T23:58:46.537172+00:00",
+      "html_sha256": "af9088ac0ea6be9f87998016bc70391ff7ea2b0978fcba4437efc359c19b59e2",
+      "checks": {
+        "Software and Packages": true,
+        "Packages and Package Managers": true,
+        "Dependencies and Version Constraints": true,
+        "Refresh the Package Catalog": true,
+        "Your First Software Installations": true,
+        "If you want one command name to point to one copy": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "87c079a9a44b99928a65b9bd873fd78342d7750a",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47714708583"
+      }
+    }
+  }
+}

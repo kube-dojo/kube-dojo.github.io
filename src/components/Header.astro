@@ -42,9 +42,7 @@ const nav = isUk
       ['/k8s/', 'Certifications'],
       ['/platform/', 'Platform'],
       ['/on-premises/', 'On-Premises'],
-      // The home page's own Daily Dojo entry is a separate change (#4076), so its standalone header
-      // leaves the link out; every other English page shows it.
-      ...(standalone ? [] : [[DAILY_ROUTE, DAILY_FEATURE_NAME]]),
+      [DAILY_ROUTE, DAILY_FEATURE_NAME],
     ];
 ---
 

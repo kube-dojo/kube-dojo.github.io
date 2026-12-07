@@ -55,6 +55,16 @@ the Starlight documentation defining their meaning. Supply at least one
 and capture checks as its respective source kind; the verifier cites its chosen
 `source` and any `additional_sources` in the existing verdict format.
 
+For explicitly labelled lesson advice, set `claim_class` to `"author_guidance"`.
+List every material factual premise in `premises`, an object keyed by stable
+premise ID. Include evidence for each premise in the claim's usual
+`candidate_sources`. When the advice rests on no material factual premise,
+`premises` can be empty and `candidate_sources` can be an empty array.
+Guidance seeds retain exact Git blob text for internal
+candidates so the acceptance guard can replay citations from archived bytes.
+An omitted class and older factual `claim_class` values use the ordinary
+factual rules.
+
 Capture uses `scripts.fetch_citation._fetch_once` and its text extractor. It
 retains the raw response bytes as base64, their SHA-256, extracted text, URL and
 retrieval date. The snapshot digest covers **raw response bytes**, not extracted
@@ -358,6 +368,79 @@ must refer to the retained verifier run; a family label alone is not attestation
 For claims requiring several sources, an optional `additional_sources` array
 uses the same shape and binding checks as `source`.
 
+### Worked example for lesson advice
+
+The Cloud Native 101 migration lesson puts advice about probes under
+`What to check` in the Common mistakes table. Include this entry in the author
+proposal after capturing the [Kubernetes probes documentation](https://kubernetes.io/docs/concepts/workloads/pods/probes/).
+
+```json
+{
+  "claim_id": "G02",
+  "claim_class": "author_guidance",
+  "claim_text": "Use readiness for traffic eligibility and reserve liveness for a condition a restart could fix.",
+  "line_start": 125,
+  "line_end": 125,
+  "kind": "external",
+  "candidate_sources": [{"capture": "probes-capture.json"}],
+  "premises": {"P1": "Readiness checks traffic eligibility."}
+}
+```
+
+Batch 1 checks the census for unlabelled advice and factual assertions hidden
+inside advice, along with other omissions. Copy `guidance_policy` from the
+packet into each batch reply and into any separately recorded page-wide
+verdict. The current version is `author-guidance-v1`. Judge the class
+independently. A claim reclassified as `factual` uses that `verifier_class`
+and ordinary factual evidence. Use `verifier_class: "author_guidance"` only
+after confirming the page labels the sentence as lesson advice.
+
+The G02 judgment includes `"advice_label": {"text": "What to check", "line": 120}`
+and a `premises` array with two judgments. Each uses the factual verdict,
+rationale, `source` and optional `additional_sources` fields. Replace
+`claim_id` with `premise_id` and include `premise_text`.
+
+| Premise ID | Exact premise text | Evidence quote and locator |
+| --- | --- | --- |
+| `P1` | Readiness checks traffic eligibility. | “Readiness probes determine when a container is ready to accept traffic.” In “Readiness probe”. |
+| `I1` | Liveness can trigger a restart. | “Liveness probes determine when to restart a container.” In “Liveness probe”. |
+
+Keep the author's exact premise IDs and text. Give implied premises and
+other material assertions the verifier finds new IDs and their own judgments.
+Use `premises: []` only after finding no material factual premises. Every
+premise needs a supported verdict and literal quote, locator and digest from
+a captured candidate outside the lesson. If a necessary source was never
+captured, add it to the seed and verify again. The top-level verdict records
+the outcome of the label and premise review. The editor decides whether to
+teach the advice.
+
+Supply `--editorial "$editorial_record"` to `receipt` for verifier-confirmed
+guidance. The reviewer must be from a different family than the page author.
+The lead confirms the reviewer against the retained evidence. List the exact
+claim IDs the reviewer approved for the exact page digest.
+
+```json
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:<from the packet>",
+  "reviewer": {
+    "identity": "editorial-review-task",
+    "family": "anthropic",
+    "evidence_ref": "review record for this page revision"
+  },
+  "approved_claim_ids": ["G02"]
+}
+```
+
+The receipt keeps the editorial record. Each `guidance` entry binds both
+classes, the policy version and the judgment digest, which covers the advice
+label and premise evidence. An approved guidance entry also binds the
+editorial record digest. Both digests use SHA-256 over compact, key-sorted
+UTF-8 JSON. A guidance claim reclassified as factual binds the class decision
+and factual evidence. It requires no editorial approval. The receipt checker
+and downstream acceptance rebuild these bindings using the seed, page,
+judgments and embedded approval.
+
 ```sh
 .venv/bin/python -m scripts.quality.build_source_receipt receipt \
   --seed docs/citation-seeds/prerequisites-kubernetes-basics-index.json \
@@ -415,6 +498,10 @@ claim and use a new ID for a new claim.
 | `touched` | wording, span text, kind or scope changed | new batch |
 | `prior_not_independent` | prior judge shares the current author's family | new batch |
 | `prior_unreadable` | prior verdict was `UNREADABLE` | new batch |
+| `claim_class_changed` | the author class changed | new batch |
+| `guidance_policy_changed` | the guidance policy version changed, started or ended | new batch |
+| `prior_disputed` | a negative verdict, negative premise or adjudication in a guidance fix round | new batch |
+| `guidance_label_changed` | the recorded advice label no longer matches its page line | new batch |
 | `affected` | claim unchanged, but its context changed | new batch |
 | `requested` | named with `--reverify` | new batch |
 | carried | none of the above | prior judgment and rebind proof |
@@ -433,9 +520,17 @@ When uncertain, request it. A claim that cites the page itself is
 
 A claim removed from the inventory is refused while its exact text is still on
 the page, unless a current claim's text contains it. A validated removal counts
-as an inventory change, even when the page is unchanged. A carried negative
-verdict stays negative: fix the claim's text or sources, or the receipt is
-refused.
+as an inventory change, even when the page is unchanged.
+
+The guidance fix-round rules apply when either inventory contains guidance,
+including removal of the final guidance claim. Re-verify claims across a
+class or policy change and send prior negative or adjudicated claims back
+to a verifier. A version change also restores the whole-page census.
+If both inventories are guidance-free, the existing fix-round rules apply
+and a carried negative verdict still refuses the receipt. The receipt's
+lineage binds the policy transition and the current guidance judgments.
+Editorial approval always names the current page digest, including when
+the source verdict carries forward.
 
 Batch 1 always runs. With `census_scope: "changed"`, `changed_ranges` lists
 every line whose context changed, including surviving text next to a deletion,
