@@ -37,6 +37,10 @@ tiers:
     - ieee.org
     - usenix.org
     - oecd.ai
+    - turingarchive.kings.cam.ac.uk # King's College Cambridge catalogue and primary manuscripts
+    - cs.tufts.edu                 # Tufts Computer Science reading edition of Turing's 1950 paper
+    - plato.stanford.edu           # Stanford Encyclopedia of Philosophy entries and located primary excerpts
+    - museum.cs.auckland.ac.nz    # University of Auckland Computer Museum's Rutherford Journal archive
 
   # Upstream projects + official CNCF / foundation repos. Prefer for
   # capability claims about specific tools.

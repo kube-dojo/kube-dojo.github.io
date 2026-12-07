@@ -1,9 +1,6 @@
-status: capacity_plan_anchored
+status: prose_review
 prose_word_cap: null
-review_state: claude_research_contract_drafted_2026-04-28;awaiting_dual_cross_family_verdict_pass
-green_claims: 21
-yellow_claims: 8
-red_claims: 0
+review_state: source_round_pending
 verdicts:
   gemini:
     model: null
@@ -21,6 +18,10 @@ verdicts:
   resolved_word_cap: null
   resolution_rule: most_conservative_verdict_wins
 notes: |
+  The December source preparation record tracks the repaired prose and its
+  current editorial and source evidence. The April claim colours below
+  describe the historical contract. They do not grade the December revision.
+
   Claude built the chapter 10 research contract from scratch on 2026-04-28 per the
   new Claude-owns-Part-2-research role split (effective 2026-04-28, after Gemini's
   URL/anchor hallucination self-admission, epic commit 03640e20, Issue #421).
@@ -124,7 +125,8 @@ notes: |
 # from research-phase `status` field; see Codex review forwarded by user).
 prose_state: published_on_main            # research_only | published_on_main
 reader_aids: landed                    # none | pr_open | landed
-lifecycle_updated: 2026-04-30
+lifecycle_updated: 2026-12-07
+# Historical coverage audit. Current revision evidence is in review_state.
 review_coverage:
   research:
     claude_anchor: n/a
