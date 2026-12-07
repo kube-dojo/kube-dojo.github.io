@@ -1,0 +1,81 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.5-services.md",
+  "page_sha256": "0244e61f725f3254dcee58a1dfd782b1282ad6420209254ab582898c5b9f7aa5",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 504,
+      "lang": "bash",
+      "sha256": "a9338b25f317b70895d96c69c9cdf74085b50a5410255873233d6cb364129b74",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Create the workload",
+      "line": 526,
+      "lang": "bash",
+      "sha256": "6723c85bc8fab50e6ef2e8f2a2e7ee2b48ba72dbb72c740d9c9405b4c7927105",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Expose the Deployment as ClusterIP",
+      "line": 542,
+      "lang": "bash",
+      "sha256": "19fbe66ee6d85d4b9aff97b2e37dbcb13132bc3dfe27c538fd298730477aabc8",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Test DNS and HTTP from inside the cluster",
+      "line": 558,
+      "lang": "bash",
+      "sha256": "3cf68229466e520b9df93bc26ec7204695725837cf248bb4d8b64455ce5aa97e",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Task 4: Compare a NodePort manifest",
+      "line": 573,
+      "lang": "bash",
+      "sha256": "74ec6483a14694252061d6cf9b47cbf0967944dafc7f2d6d7ec0f64b5242c080",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Task 5: Break and repair the selector",
+      "line": 588,
+      "lang": "bash",
+      "sha256": "93d6fe4a93459889b29a724dc8e8a9e34c4cc21320f7f38f3b0850c761c4b6fc",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Task 5: Break and repair the selector",
+      "line": 595,
+      "lang": "bash",
+      "sha256": "1a069326a8416703a86866544c59a18610bde20c9798f852fa33335d6d27c910",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Cleanup",
+      "line": 610,
+      "lang": "bash",
+      "sha256": "e5ccd70e45ed151a55124ba4876158c4f788f05deee846957dddceb11ed5498f",
+      "statements": 2,
+      "run": "required"
+    }
+  ]
+}
