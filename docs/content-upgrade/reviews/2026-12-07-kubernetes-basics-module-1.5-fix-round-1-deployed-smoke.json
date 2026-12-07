@@ -1,0 +1,28 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.5-services.md",
+  "page_digest": "sha256:475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.5-services/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T17:17:12.000391+00:00",
+      "html_sha256": "a6cd1316b69aa8da0b7104077c2e16b1c9b4f581ec8dc4e9f41e3ca417db8e51",
+      "checks": {
+        "Module 1.5: Services - Stable Networking": true,
+        "Look up the Service and retrieve the page": true,
+        "Introduce the mismatch and read its effects": true,
+        "Restore the match and retest HTTP": true,
+        "href=\"/prerequisites/kubernetes-basics/module-1.6-configmaps-secrets/\"": true,
+        "Check the selector against the Pod labels and the target port against the workload": true,
+        "ask the Docker endpoint owner to identify the lab resources before attempting manual cleanup": true,
+        "Compare the preview with the Service you created in Task 2": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "0c1c18ee1180ed76119a75de27852863c77502ee",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47873486901"
+      }
+    }
+  }
+}
