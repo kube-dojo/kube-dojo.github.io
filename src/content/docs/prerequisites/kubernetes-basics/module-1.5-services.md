@@ -158,13 +158,69 @@ Consider this illustrative checkout trace. A request to `payments.finance:80` sh
 | `kubectl get endpointslices -n finance -l kubernetes.io/service-name=payments -o yaml` | A slice lists address `10.244.0.12`, `ready: true` and TCP port 8080. | The API records a ready backend candidate at that address and port. |
 | Request `http://payments.finance:80/health` from the client Pod. | The illustrative application replies with HTTP 200. | The client path through the Service and the application listener worked for that request. |
 
+## Diagnose a Service from First Principles
+
+A request through a Service crosses separate links. The client resolves a name to the Service address. The Service selector chooses Pods by label. Selected Pods appear as endpoints, and ordinary Service routing uses the ready ones. The Service maps its port to a backend port, where a process must listen for the expected protocol. Each check below tests one link. **Lesson advice.** Start at the client and stop at the first link whose evidence disagrees with the contract you intended.
+
+```mermaid
+flowchart TD
+    Start[Request through the Service fails] --> Q1{Name resolves from the client Pod?}
+    Q1 -->|No| F1[Check the queried name, namespace and cluster domain]
+    Q1 -->|Yes| Q2{Answer matches the intended cluster IP?}
+    Q2 -->|No| F2[Another Service answered: qualify the name with its namespace]
+    Q2 -->|Yes| Q3{EndpointSlices list endpoints?}
+    Q3 -->|No| F3[Compare the Service selector with the Pod labels]
+    Q3 -->|Yes| Q4{Endpoints ready?}
+    Q4 -->|No| F4[Read Pod Events for probe failures and container state]
+    Q4 -->|Yes| Q5{Request to an endpoint address and slice port succeeds?}
+    Q5 -->|No| F5[Compare targetPort with the port the process listens on]
+    Q5 -->|Yes| F6[Check the Service port, protocol, NetworkPolicy and Service proxy]
+```
+
+| Link | Check | Healthy evidence | When the evidence disagrees |
+| --- | --- | --- | --- |
+| Name to address | From a client Pod, look up the name the application uses. | The answer equals the Service's `CLUSTER-IP`. | A failed lookup points at the name, namespace, cluster domain or the Pod's DNS search list. A different address means a different Service answered. |
+| Service to Pods | Compare the selector in `kubectl describe service` with `kubectl get pods --show-labels`. | Every selector pair occurs on the intended Pods. | Slices without endpoints point at the selector or the Pod template labels. Changing DNS does not fix them. |
+| Pods to ready endpoints | Read `conditions.ready` in the EndpointSlices for the Service. | Each intended backend shows `ready: true`. | Endpoints with `ready: false` exist but are not ordinary Service backends. Read the Pod Events and container state. |
+| Service port to listener | From a client Pod, request one endpoint address on its slice port, bypassing the Service. | The Pod replies directly. | The Pod is not serving on that port, or a NetworkPolicy blocks the client. Compare the Service `targetPort` and the named container port with the port the process actually listens on. |
+| Service port and protocol | Request the Service address on the Service port with the backend's protocol. | The reply matches the direct Pod reply. | Check that the port is listed in `spec.ports`, that its `protocol` matches the backend, and any NetworkPolicy affecting the Pods. |
+
+A `containerPort` entry does not decide reachability. A process listening on the default `0.0.0.0` address inside a container is reachable from the network even when the port is not listed. **Lesson advice.** Compare the slice port with the port the application actually binds, not only with the Pod spec.
+
+**Lesson advice.** When the caller is outside the cluster, check the Service type first. A ClusterIP Service adds no node port or provider load balancer. A NodePort path depends on node addresses, routing and firewall rules. A LoadBalancer that shows `<pending>` under `EXTERNAL-IP` is waiting for an integration to provision an address.
+
+### Worked trace: DNS and endpoints look healthy, but requests fail
+
+**Hypothetical scenario.** Checkout calls `payments.finance:80` and now gets errors. Someone edited the payments Service and removed its `targetPort` line. **Lesson advice.** Follow the links in order and change nothing until the evidence names the broken one.
+
+**Pause and predict.** Before reading the steps, decide which check you would run first and which result would send you to the next link.
+
+| Step | Illustrative evidence | What it rules in or out |
+| --- | --- | --- |
+| 1. From the checkout Pod, look up `payments.finance`. | The answer is `10.96.40.10`, the cluster IP in the Service listing. | The name, namespace and cluster domain are right. |
+| 2. `kubectl describe service payments -n finance` | Selector `app=payments`. Port `80/TCP`. TargetPort `80/TCP`. | The selector looks right. The target port has defaulted to the Service port. |
+| 3. `kubectl get endpointslices -n finance -l kubernetes.io/service-name=payments -o yaml` | Address `10.244.0.12`, `ready: true`, port `80`. | The selector matches a ready Pod, so membership and readiness are not the fault. |
+| 4. From the checkout Pod, `wget -qO- http://10.244.0.12:80/health` | The request fails. | The Pod is not serving on the slice port. |
+| 5. From the checkout Pod, `wget -qO- http://10.244.0.12:8080/health` | The application replies. | The application listens on 8080, so the Service maps to the wrong backend port. |
+
+Steps 4 and 5 bypass the Service and go straight to a Pod on its Pod port. They separate the application listener from the Service's port mapping. **Lesson advice.** Restore `targetPort: 8080`, or name the container port and set `targetPort` to that name. Then confirm the slice port reads 8080 and repeat the request through `payments.finance:80`.
+
 ## Did You Know?
 
 A Service backend can appear in more than one EndpointSlice while Kubernetes updates the slices. **Lesson advice.** For a general inventory, combine the slices and account for duplicate endpoint entries.
 
 ## Common Mistakes
 
-**Lesson advice.** Inspect the Service and Pod labels when a DNS answer looks right but the backend set is empty. If matching Pods appear in the slices with false readiness, inspect their probe and container state. If there are ready backends, compare the slice port with the real listener and test the protocol from the caller's network context.
+Each row pairs a mistake with the evidence it leaves. **Lesson advice.** Apply the fix only after that evidence confirms the mistake.
+
+| Mistake | What you observe | Fix |
+| --- | --- | --- |
+| A client stores a Pod IP. | Requests break after the Deployment replaces that Pod. | Configure the client with the Service DNS name. |
+| A selector value differs from the Pod template label. | DNS resolves the Service, and its slices list no endpoints. | Correct the selector or the template label, then confirm ready endpoints. |
+| `targetPort` is omitted or stale and no longer matches the listener. | Ready endpoints exist, but requests to the slice port fail. | Point `targetPort` at the real listener, or at a named container port. |
+| A bare Service name is used from another namespace. | The lookup fails, or it returns the caller's own same-named Service. | Use `service.namespace`, or the full name with the cluster domain. |
+| A UDP backend sits behind a port that omits `protocol`. | The name resolves, but the Service port is TCP. | Set `protocol: UDP` and the correct `targetPort`. |
+| ClusterIP is treated as access control. | Any caller that can already reach the Service can attempt a connection. | Use a supported NetworkPolicy and application authorization. |
 
 A rollout can briefly include Pods that listen on different numbers. When both revisions declare the same port name, a Service with a named target can route to each revision's number. Kubernetes can put the different numeric ports in different slices. A numeric target stays fixed throughout the rollout.
 
@@ -540,9 +596,9 @@ slab_cleanup
 
 **Lesson advice.** If the daemon or node check fails, keep the identifiers and inspect the original endpoint. If the cluster is absent and the workspace contains another file, inspect that file before removing it.
 
-### Transfer. Diagnose two Service failures
+### Transfer. Diagnose four Service failures
 
-Practise the comparison and diagnosis outcomes with two cases that build on Tasks 4 and 5. For each case, write your decision before opening the feedback.
+Practise the comparison and diagnosis outcomes with four cases that build on Tasks 4 and 5 and the diagnosis path above. For each case, write your decision before opening the feedback.
 
 **A failure during rollout.** DNS works and the EndpointSlices contain ready addresses. A catalog API rollout keeps the selector and Service port, but the new Pods listen on 9090. Old Pods still listen on 8080. Both pass their own readiness probes. The Service has numeric `targetPort: 8080`. Predict which requests can fail, what you would compare with the slice ports, and how you would keep both versions reachable in the next rollout.
 
@@ -559,6 +615,24 @@ Requests forwarded to new Pods on port 8080 can fail because the new process lis
 <summary>Check the external-address diagnosis</summary>
 
 The Service is working on its cluster-internal path. A separate integration provisions an external address. In this cluster there is none to populate the Service's ingress status. **Lesson advice.** Choose ClusterIP for the internal caller. If an external caller becomes a requirement, check which integration and network path the cluster can provide.
+
+</details>
+
+**Labels match, but nothing is ready.** A Service selects `app: catalog`, and the catalog Pods carry that label. DNS returns the cluster IP. The slices list three endpoints, each with `ready: false`. The Pod Events show readiness probe failures for the path `/healthz`, which the application does not serve. Predict whether the Service sends requests to these Pods, which link in the diagnosis path is broken, and what you would change.
+
+<details>
+<summary>Check the readiness diagnosis</summary>
+
+Ordinary Service routing uses ready endpoints, so these Pods receive no ordinary Service traffic. The selector link works, because the endpoints exist. The broken link is readiness. **Lesson advice.** Point the readiness probe at a path the application serves, or add that health endpoint to the application. Then confirm `ready: true` in the slices and repeat a request through the Service.
+
+</details>
+
+**A name that works in one namespace only.** A client Pod in `default` requests `http://catalog:8080/`. The `catalog` Service is in the `shop` namespace, and `default` has no Service with that name. The lookup fails. From a Pod in `shop`, the same request succeeds. Explain the difference and the smallest fix in the client configuration.
+
+<details>
+<summary>Check the namespace diagnosis</summary>
+
+The bare name `catalog` is completed with the caller's own namespace first, so the client in `default` does not find the Service in `shop`. The Service and its backends are not at fault, because the same request works from `shop`. **Lesson advice.** Configure the client with `catalog.shop`, or the full name with the cluster domain. Then repeat the lookup and the request from the client Pod.
 
 </details>
 

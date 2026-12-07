@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.5-services.md",
-  "page_sha256": "475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+  "page_sha256": "225dc547d5d9014cf83fd1a100acba10d52b8c54035d3420789484390ec3977e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 240,
+      "line": 296,
       "lang": "bash",
       "sha256": "bcd0254c0ee5f9d24db270cbcdc98ac00b2f6185fd9e84293638f06bd1387fc3",
       "statements": 11,
@@ -30,7 +30,7 @@
     {
       "n": 2,
       "heading": "Task 1. Create a workload with a named listener",
-      "line": 304,
+      "line": 360,
       "lang": "bash",
       "sha256": "ff39f2abd514a18cba1e2df2c9fcf75ee76b19937505dc86a75f22ec097eb137",
       "statements": 3,
@@ -46,7 +46,7 @@
     {
       "n": 3,
       "heading": "Task 2. Create the cluster-internal Service and inspect its backend ports",
-      "line": 353,
+      "line": 409,
       "lang": "bash",
       "sha256": "eef0fcc34b8f8afff20a0e3e94c681e6bb33c262d6c793d3f9fc9a2516ec7ce6",
       "statements": 8,
@@ -65,7 +65,7 @@
     {
       "n": 4,
       "heading": "Task 3. Verify name resolution and an HTTP reply",
-      "line": 414,
+      "line": 470,
       "lang": "bash",
       "sha256": "1d0b8648944d3fee2d34c0c31a502319d94cbd0b48353c421a5a7036a4f7b8fc",
       "statements": 7,
@@ -82,7 +82,7 @@
     {
       "n": 5,
       "heading": "Task 4. Compare a NodePort without allocating one",
-      "line": 453,
+      "line": 509,
       "lang": "bash",
       "sha256": "5bded414c4ee38f19433851c8b0e537bf2645051b17d1c3bfaf949ba65d2b039",
       "statements": 2,
@@ -100,7 +100,7 @@
     {
       "n": 6,
       "heading": "Task 5. Diagnose a selector change and verify recovery",
-      "line": 476,
+      "line": 532,
       "lang": "bash",
       "sha256": "712ea5c44e9745d66849a2dbb6df2071067e043f0e49a734723b11a871b43565",
       "statements": 6,
@@ -120,7 +120,7 @@
     {
       "n": 7,
       "heading": "Task 5. Diagnose a selector change and verify recovery",
-      "line": 492,
+      "line": 548,
       "lang": "bash",
       "sha256": "3db9a5227038523d1fa7ede9e6031c7d9c0d46d2fbe7f2c2aaf084678b1025d2",
       "statements": 3,
@@ -139,7 +139,7 @@
     {
       "n": 8,
       "heading": "Cleanup",
-      "line": 509,
+      "line": 565,
       "lang": "bash",
       "sha256": "af988b2f9b12590c78915dcaaba10e2816fb0484e257f2d93e0c3295c85ccb95",
       "statements": 2,
