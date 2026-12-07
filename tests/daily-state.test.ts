@@ -415,6 +415,15 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/en-us/windows/terminal/',
     '/en-us/windows/terminal/faq',
     '/en-us/windows/win32/memory/working-set',
+    '/en-us/azure/architecture/best-practices/transient-faults',
+    '/en-us/azure/architecture/guide/architecture-styles/microservices',
+    '/en-us/azure/architecture/microservices/design/gateway',
+    '/en-us/azure/architecture/microservices/design/interservice-communication',
+    '/en-us/azure/architecture/patterns/asynchronous-request-reply',
+    '/en-us/azure/architecture/patterns/queue-based-load-leveling',
+    '/en-us/dotnet/architecture/cloud-native/leverage-containers-orchestrators',
+    '/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/maintain-microservice-apis',
+    '/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures',
   ],
   'docs.aws.amazon.com': [
     '/AmazonS3/latest/userguide/Welcome.html',
@@ -425,12 +434,20 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/AWSEC2/latest/UserGuide/EC2_GetStarted.html',
     '/AWSEC2/latest/UserGuide/TroubleshootingInstancesConnecting.html',
     '/AmazonRDS/latest/UserGuide/Welcome.html',
+    '/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html',
+  ],
+  'argo-cd.readthedocs.io': [
+    '/en/stable/user-guide/auto_sync/',
   ],
   'attic.apache.org': [
     '/projects/mesos.html',
   ],
   'aws.amazon.com': [
+    '/builders-library/making-retries-safe-with-idempotent-APIs/',
     '/compliance/shared-responsibility-model/',
+  ],
+  'contribute.cncf.io': [
+    '/projects/lifecycle/',
   ],
   'csrc.nist.gov': [
     '/glossary/term/volatile_memory',
@@ -459,6 +476,9 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/admin-guide/cgroup-v2.html',
     '/admin-guide/mm/concepts.html',
   ],
+  'github.com': [
+    '/cncf/landscape',
+  ],
   'grafana.com': [
     '/docs/learning-paths/explore-time-series/read-time/',
   ],
@@ -477,10 +497,19 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
   'mesos.apache.org': [
     '/documentation/architecture/',
   ],
+  'opentelemetry.io': [
+    '/docs/concepts/signals/logs/',
+    '/docs/concepts/signals/metrics/',
+    '/docs/concepts/signals/traces/',
+  ],
   'physics.nist.gov': [
     '/cuu/Units/binary.html',
   ],
+  'prometheus.io': [
+    '/docs/introduction/overview/',
+  ],
   'raw.githubusercontent.com': [
+    '/aquasecurity/trivy/main/docs/guide/target/container_image.md',
     '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-add.adoc',
     '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-diff.adoc',
     '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/git-push.adoc',
@@ -505,6 +534,10 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/docs/concepts/containers/cri/',
     '/docs/concepts/overview/components/',
     '/docs/setup/production-environment/container-runtimes/',
+  ],
+  'www.cncf.io': [
+    '/about/faq/',
+    '/projects/',
   ],
   'www.iana.org': [
     '/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml',
