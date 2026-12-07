@@ -403,9 +403,13 @@ def commit_rebind(site, record, *, path=None):
     return git(site.root, "rev-parse", "HEAD")
 
 
-def test_restamp_passes_only_with_matching_base_rebind_record(tmp_path, capsys):
+@pytest.mark.parametrize("reviewer_family", ["anthropic", "claude"])
+def test_restamp_passes_only_with_matching_base_rebind_record(
+    tmp_path, capsys, reviewer_family
+):
     """Defect class: the guard rejects an exact, reviewed rebind committed ahead of the edit."""
     site, initial, record = rebind_fixture(tmp_path)
+    record["review"]["family"] = reviewer_family
     base = commit_rebind(site, record)
     code, report = run_guard(site, tmp_path, *pair(initial, base))
     assert code == 0 and report["fast_path"] is True
@@ -471,7 +475,13 @@ def test_rebind_record_for_another_path_does_not_cover(tmp_path, location):
         ("reference", "", "rebind_review_missing_or_invalid"),
         ("verdict", "BLOCKED", "rebind_review_missing_or_invalid"),
         ("family", " OpEnAi ", "rebind_reviewer_not_independent"),
+        ("family", "codex", "rebind_reviewer_not_independent"),
+        ("family", "gpt", "rebind_reviewer_not_independent"),
         ("family", "unknown", "rebind_reviewer_not_independent"),
+        ("family", "OpenAI Codex", "rebind_reviewer_not_independent"),
+        ("family", "not-a-family", "rebind_reviewer_not_independent"),
+        ("author_family", "codex", "rebind_reviewer_not_independent"),
+        ("author_family", "not-a-family", "rebind_reviewer_not_independent"),
         ("receipt_sha256", "0" * 64, "rebind_review_receipt_digest_mismatch"),
     ],
 )
@@ -482,6 +492,14 @@ def test_rebind_record_without_independent_review_is_refused(
     site, _, record = rebind_fixture(tmp_path)
     if field == "review":
         del record[field]
+    elif field == "author_family":
+        row = site.rows[record["path"]]
+        receipt = row["source_acceptance"]
+        receipt["author"]["family"] = value
+        record["new"]["ledger_row"] = json_sha(row)
+        record["review"]["receipt_sha256"] = json_sha(receipt)
+        record["review"]["family"] = "openai"
+        site.write_ledger()
     else:
         record["review"][field] = value
     base = commit_rebind(site, record)

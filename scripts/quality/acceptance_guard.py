@@ -50,6 +50,22 @@ GUARD_FILE = "scripts/quality/acceptance_guard.py"
 WIRING_FILES = (".github/workflows/python-tests.yml", GUARD_FILE)
 REGULAR_MODES = frozenset({"100644", "100755"})
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+# Match source_acceptance.family without importing code into the standalone guard.
+FAMILY_ALIASES = {
+    "openai": "openai",
+    "codex": "openai",
+    "gpt": "openai",
+    "anthropic": "anthropic",
+    "claude": "anthropic",
+    "google": "google",
+    "gemini": "google",
+    "xai": "xai",
+    "grok": "xai",
+    "meta": "meta",
+    "muse": "meta",
+    "llama": "meta",
+    "deepseek": "deepseek",
+}
 NO_REBIND_PROOF = (
     "rebind_record_missing: no independently reviewed rebind record at base for this path "
     "(see docs/content-upgrade/evidence-and-acceptance.md, acceptance guard)"
@@ -387,12 +403,17 @@ def rebind_error(
     if review.get("receipt_sha256") != receipt_digest:
         return "rebind_review_receipt_digest_mismatch"
     author = receipt.get("author")
-    author_family = author.get("family") if isinstance(author, dict) else None
-    reviewer_family = review["family"].strip().lower()
+    declared_family = author.get("family") if isinstance(author, dict) else None
+    author_family = (
+        FAMILY_ALIASES.get(declared_family.strip().lower())
+        if isinstance(declared_family, str)
+        else None
+    )
+    reviewer_family = FAMILY_ALIASES.get(review["family"].strip().lower())
     if (
-        not isinstance(author_family, str)
-        or author_family.strip().lower() in ("", "unknown", reviewer_family)
-        or reviewer_family == "unknown"
+        author_family is None
+        or reviewer_family is None
+        or author_family == reviewer_family
     ):
         return "rebind_reviewer_not_independent"
     return None

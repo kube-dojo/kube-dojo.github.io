@@ -83,7 +83,10 @@ builder reclassification and newly stale receipt, with the changed inputs (`page
 1. The content PR author prepares the final page bytes, citation seed and ledger
    row for the prospective merge candidate. The builder must accept this row
    with its current embedded `source_acceptance` receipt. The receipt's author
-   family identifies the page author family for the rebind check.
+   family identifies the page author family for the rebind check. Use the
+   canonical families from the source-acceptance procedure, such as `openai`,
+   `anthropic`, or `google`. The guard resolves supported aliases before it
+   checks independence and rejects unrecognized families.
 2. The author drafts a record for the exact transition and links the old and new
    inputs in its record PR. An independent reviewer outside the page author
    family checks the surviving claims, evidence scope and receipt against those
