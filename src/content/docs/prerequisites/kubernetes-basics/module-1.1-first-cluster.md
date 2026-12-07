@@ -13,9 +13,9 @@ lab:
 ---
 > **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 80–110 minutes (reading and hands-on practice)
+> **Time to Complete**: 80–110 minutes (planning estimate). Allow 30–40 minutes for reading and the quiz and 50–70 minutes for setup and hands-on practice.
 >
-> **Prerequisites**: Complete [Cloud Native 101](/prerequisites/cloud-native-101/). Bring a Bash terminal and an authorized local Docker engine with access to pull node images and resources to run two local nodes at once.
+> **Lesson guidance.** Review [Cloud Native 101](/prerequisites/cloud-native-101/) as needed. For the hands-on exercise, use Bash and a local Docker engine you control. Allow room to pull the node images and run two clusters side by side.
 
 ## What You'll Be Able to Do
 
@@ -29,7 +29,7 @@ lab:
 
 Suppose a teammate reports a bug that appears on one Kubernetes version. You need to reproduce it, and you want to know which cluster answered each request. A local kind cluster puts the Kubernetes nodes in containers on your machine, where you can record the version, stop a node on purpose, and clean up the test. **Lesson guidance.** Use a disposable cluster on a local Docker engine you control for this practice. A shared context could point a command at workloads other people depend on.
 
-The hosted exercise linked at the top opens an existing cluster and practices inspecting nodes and control-plane components.
+The optional browser exercise covers inspecting nodes and control-plane components and creating a namespace in an existing cluster.
 
 ## Section 1: Anatomy of a Kubernetes Cluster
 
@@ -37,7 +37,7 @@ You submit a Deployment's desired state through the API server. The control plan
 
 | Component | What it does for the Deployment |
 |---|---|
-| API server | Exposes the Kubernetes API. Clients, including kubectl and the other control-plane components, use it to read and write objects. |
+| API server | Exposes the Kubernetes HTTP API. |
 | etcd | Stores Kubernetes cluster data. |
 | Controllers | Reconcile observed state with the requested state. The Deployment controller manages ReplicaSets, and the ReplicaSet controller maintains the requested Pod count. |
 | Scheduler | Watches for Pods without a node assignment and selects a node for each one it can place. |
@@ -90,7 +90,7 @@ A kubeconfig groups connection details. A **cluster** entry supplies the API ser
 
 For example, suppose a private file contains these two contexts:
 
-| Context | Cluster entry | User entry | Default namespace |
+| Context | Cluster entry | User entry | Default namespace outside the cluster |
 |---|---|---|---|
 | `kind-first` | `kind-first` | `kind-first` | `default` |
 | `kind-compare` | `kind-compare` | `kind-compare` | `default` |
@@ -125,21 +125,21 @@ Suppose your new node publishes `127.0.0.1:49153`. Use the checks together so yo
 |---|---|
 | `docker port` | The host port published by Docker for the node's API server. |
 | `kubectl cluster-info` | An API response for the selected context at `https://127.0.0.1:49153`. Its port agrees with Docker's mapping. |
-| `kubectl get nodes` | The cluster's node list and each node's readiness, including the one Ready node in this example. |
-| `kubectl get pods --namespace kube-system` | The system Pod list. Look for the API server Pod to connect the API response to the component Kubernetes reports. |
+| `kubectl get nodes` | The node list, with readiness in the STATUS column. |
+| `kubectl get pods --namespace kube-system` | The Pods in `kube-system`, including the API server's mirror Pod in this kind cluster. |
 
-With two clusters in the file, `kubectl config use-context` changes the default destination for later commands. **Lesson guidance.** Pass `--context` when you want to direct one request without changing that default. Read `kubectl version` for the selected server version and the client version separately. When cleaning up, pass the same private file to `kind delete cluster --name NAME --kubeconfig FILE` so kind updates the lab file.
+With two clusters in the file, `kubectl config use-context` changes the default destination for later commands. **Lesson guidance.** Pass `--context` when you want to direct one request without changing that default. Read `kubectl version` for the selected server version and the client version separately. Pass the same private file to `kind delete cluster --name NAME --kubeconfig FILE` during cleanup.
 
 ## Section 5: Identify the failing layer
 
-Kind creates a Docker container for each node. A `Ready` node is evidence that Kubernetes sees it as healthy and ready to accept Pods. A successful API request shows that your selected destination is reachable with the credentials you used for that request. Inspect the two signals separately.
+Kind creates a Docker container for each node. A `Ready` node is evidence that Kubernetes sees it as healthy and ready to accept Pods. A successful API request shows that your selected destination is reachable with the credentials you used for that request. **Lesson guidance.** Inspect the two signals separately.
 
 | Observation | Lesson guidance |
 |---|---|
 | Docker reports a Client version but cannot reach its server. | Check the selected Docker context and start your local engine before retrying cluster creation. |
-| Docker responds, but kind fails during creation. | Read the failing stage. If kind left a node behind, use kind's exported logs to inspect bootstrap. If Docker cannot pull an image, check access to the registry and local disk space. |
+| Docker responds, but kind fails during creation. | Read the error from kind. If kind left a node behind, export its logs to inspect bootstrap. |
 | The node is running, but your kubectl request fails or shows an unexpected version. | Check the current context and the selected server address. Compare it with the Docker port mapping before changing either cluster. |
-| The API answers, but a node shows `NotReady`. | Inspect node details and events. API reachability and node readiness answer different questions. |
+| The API answers, but a node shows `NotReady`. | Use `kubectl describe node` to inspect its conditions. |
 | A `LoadBalancer` Service has no external address in a plain kind cluster. | Check whether a load balancer implementation is installed. For a local application check, use a temporary port forward. It carries traffic from a local port to a Pod, which you can select through a Service. |
 
 Kind binds the API to IPv4 loopback and chooses an available host port by default. A stopped node can make its API unreachable. **Lesson guidance.** Keep the default binding and record the actual port. If you see a connection error, check the Docker state and API destination independently.
@@ -189,11 +189,11 @@ Check the selected Docker context and whether its local engine is running. Kuber
 
 ## Hands-On Exercise
 
-**Scenario.** A teammate sent you a report that quotes a Kubernetes version without naming the cluster. Produce a small record that ties two server versions to their contexts. Then simulate a local outage and show which cluster failed. Work in a fresh Bash shell on a local Docker engine you control, using the tools above. Run each block in order in that shell. Stop at an unexpected error and keep the workspace until you have identified any resources that need cleanup.
+**Scenario.** A teammate sent you a report that quotes a Kubernetes version without naming the cluster. Produce a small record that ties two server versions to their contexts. Then simulate a local outage and show which cluster failed. **Lesson guidance.** Work in a fresh Bash shell on a local Docker engine you control, using the tools above. Run each block in order in that shell. Stop at an unexpected error and keep the workspace until you have identified any resources that need cleanup.
 
 ### Setup
 
-Open a dedicated terminal and run `bash` to start a nested shell. Print the selected Docker context and confirm it is the local engine you want. The checks reject a Docker host override and require a Unix socket. The lesson writes its own kubeconfig in a private temporary directory and generates fresh cluster names from that directory's name. Save the Docker context, daemon ID, both names and the workspace path in your notes. Close the nested shell at the end to discard its environment variables.
+**Lesson guidance.** Open a dedicated terminal and run `bash` to start a nested shell. Print the selected Docker context and confirm it is the local engine you want. The checks reject a Docker host override and require a Unix socket. The lesson writes its own kubeconfig in a private temporary directory and generates cluster names from that directory's name. Save the Docker context, daemon ID, both names and the workspace path in your notes. Close the nested shell at the end to discard its environment variables.
 
 ```bash
 [[ -z ${DOCKER_HOST:-} ]] || { echo 'Select a local Docker context without a DOCKER_HOST override.' >&2; exit 1; }
@@ -227,13 +227,13 @@ printf 'Docker context: %s\nDocker daemon ID: %s\nWorkspace: %s\nClusters: %s %s
 
 1. **Start with the layer.** The node runs inside Docker. Compare what the host publishes with what the client sees.
 2. **Start with the selection.** A context changes where the request goes. Keep separate columns for the context and both version lines.
-3. **Start with two observations.** A response can come from the wrong cluster. Which Docker state would distinguish that mistake from a stopped node?
+3. **Start with two observations.** Which context did your request use? What state does Docker report for the primary node container?
 4. **Start with ownership.** Find the daemon and saved container IDs before choosing what to remove.
 
 <details>
 <summary>Task 1. Find the API address and node status</summary>
 
-Use the port mapping from `docker port` and the API address from `kubectl cluster-info`. If the addresses match but a node shows `NotReady`, the API already answers. Read the node's status and events next.
+Use the port mapping from `docker port` and the API address from `kubectl cluster-info`. If the API answers and a node shows `NotReady`, inspect its conditions with `kubectl describe node`.
 
 </details>
 
@@ -254,7 +254,7 @@ Use `kubectl config current-context` and `kubectl config view --minify` to check
 <details>
 <summary>Task 4. Check a refusal before repeating cleanup</summary>
 
-If the daemon check fails, compare the selected Docker context with your notes before retrying. If a node ID differs, stop. The cluster name alone cannot identify your original container. Use `kind get clusters` to confirm the inventory after successful deletion.
+If the daemon check fails, compare the selected Docker context with your notes before retrying. If a node ID differs, stop. Use `kind get clusters` to confirm the inventory after successful deletion.
 
 </details>
 
@@ -265,7 +265,7 @@ Use your observations from Task 3. Tomorrow a local API query fails and a teamma
 <details>
 <summary>Check your first diagnostic step</summary>
 
-Compare the current context's server address with the recorded endpoint. A different port is evidence to investigate which cluster the context selects and whether the node was recreated. Ask your teammate to check the published API port and the node's Docker ID. That gives you an independent address and identity to compare with your notes. A running Docker container by itself gives you no proof that an API server is responding.
+**Lesson guidance.** Compare the current context's server address with the recorded endpoint. If the port differs, check which cluster the context selects. Ask your teammate for the Docker port mapping and the node's container ID. Compare both with your notes, then use an API request to test whether that endpoint responds.
 
 </details>
 
@@ -281,7 +281,7 @@ Compare the current context's server address with the recorded endpoint. A diffe
 <details>
 <summary>Task 1. Verify the primary cluster</summary>
 
-Check for a collision, create the pinned single-node cluster, and save the node ID after successful creation. If creation stops before the ID is recorded, keep the workspace and inspect the failing stage. Treat an unrecorded node as unconfirmed.
+**Lesson guidance.** Check for a collision, create the pinned single-node cluster, and save the node ID after successful creation. If creation stops before the ID is recorded, keep the workspace and inspect the error. Treat an unrecorded node as unconfirmed.
 
 ```bash
 clusters=$(kind get clusters) || exit 1
@@ -295,14 +295,14 @@ kubectl get nodes --context "kind-$primary"
 kubectl get pods --context "kind-$primary" --namespace kube-system
 ```
 
-Expect the two endpoint reports to show the same numeric port on `127.0.0.1`. The node list should have one Ready node, and the system Pod list should contain the API server Pod. These observations distinguish the host port mapping, Kubernetes readiness, and the API object for the control-plane component.
+**Lesson guidance.** Compare the host port in the Docker and Kubernetes reports. Check the node's readiness, then look for the API server's mirror Pod in `kube-system`. Record what each command shows.
 
 </details>
 
 <details>
 <summary>Task 2. Compare two server versions in one file</summary>
 
-Create a second cluster with the older image. View the kubeconfig with the default redaction, then select each context in the private file and record its reply. The cluster and user entries for each kind context use that context's name. Keep the redacted view local because it still includes context names and server addresses.
+**Lesson guidance.** Create a second cluster with the older image. Use `kubectl config view` without `--raw` and keep the output local. Select each context in the private file and record the version reply.
 
 ```bash
 clusters=$(kind get clusters) || exit 1
@@ -318,14 +318,14 @@ kubectl config use-context "kind-$compare" || exit 1
 kubectl version
 ```
 
-Expect the first selection to report server `v1.37.0` and the second to report `v1.36.4`. Both commands should report the same v1.37 client. If the servers are reversed, compare the selected context names before changing any image pin.
+**Lesson guidance.** Compare the first server version with the `v1.37.0` pin and the second with the `v1.36.4` pin. Check that the v1.37 client version stays the same. If you see an unexpected server version, check the selected context before changing an image pin.
 
 </details>
 
 <details>
 <summary>Task 3. Observe one API failure</summary>
 
-Check the daemon ID again and use the recorded primary container ID. Stopping that node stops the only control plane for the primary cluster. After checking Docker's state, the first API read uses your current context. Record which cluster answered before making the explicit requests.
+**Lesson guidance.** Check the daemon ID again and use the recorded primary container ID. Stopping that node stops the primary cluster's only control plane. After checking Docker's state, record which cluster answers the request that uses your current context.
 
 ```bash
 if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed. Stop.' >&2; exit 1; fi
@@ -373,7 +373,7 @@ if grep -Fxq -e "$primary" -e "$compare" <<< "$clusters"; then echo 'A lesson cl
 printf 'Deleted lesson clusters: %s %s\n' "$primary" "$compare"
 ```
 
-After the inventory confirms both names are absent, remove the private workspace. Close the Bash shell to return to the parent terminal's settings.
+**Lesson guidance.** After the inventory confirms both names are absent, remove the private workspace. Close the Bash shell to return to the parent terminal's settings.
 
 ```bash
 [[ -d $lab_dir && $KUBECONFIG == "$lab_dir/config" ]] || exit 1

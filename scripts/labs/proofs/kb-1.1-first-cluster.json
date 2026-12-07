@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.1-first-cluster.md",
-  "page_sha256": "7eddd92e15f2b3286c57b085122d9f76c6972bd091da7d14ddbb8e41edccf8a2",
+  "page_sha256": "211a94c3ba81e4760e661598fe8567bd981ef41cb70b0c2c12b8c8fac3b5f952",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 720,
   "blocks": [
