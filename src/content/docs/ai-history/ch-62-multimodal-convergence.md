@@ -23,25 +23,39 @@ Between 2021 and 2024, frontier AI stopped being text-only. Research systems ali
 
 </details>
 
-<details>
-<summary><strong>Timeline (2021–2024)</strong></summary>
-
-```mermaid
-timeline
-    title Multimodal convergence, 2021-2024
-    2021-03 : CLIP paper (400M image-text pairs, language-supervised vision)
-    2022-04 : Flamingo (interleaved image/video/text, free-form text output)
-    2023-03 : GPT-4 Technical Report (image+text inputs, text outputs)
-    2023-09 : GPT-4V System Card (vision deployed, risk surfaces documented)
-    2023-12 : Gemini report (jointly trained across text/image/audio/video)
-    2024-02 : Sora "world simulators" page (text-conditional video, up to 1 min)
-    2024-05-13 : GPT-4o announced (real-time audio/vision/text, ~320 ms avg latency)
-    2024-05-14 : Veo announced (1080p video longer than a minute)
-    2024-08 : GPT-4o System Card (omni I/O, end-to-end, voice risk surfaces)
-    2024-12 : Sora System Card (deployment, red teaming, multimodal moderation)
+```timeline
+events:
+  - date: 2021-03
+    label: CLIP learns from image–text pairs
+    detail: The paper reports training on 400 million pairs.
+  - date: 2022-04
+    label: Flamingo works with interleaved media
+    detail: The model accepts images, video and text and returns free-form text.
+  - date: 2023-03
+    label: The GPT-4 Technical Report
+    detail: It describes a model that takes images and text and returns text.
+  - date: 2023-09
+    label: The GPT-4V System Card
+    detail: The card covers the visual system's deployment and risks.
+  - date: 2023-12
+    label: The Gemini report
+    detail: It describes joint training across text, images, audio and video.
+  - date: 2024-02
+    label: OpenAI introduces Sora
+    detail: The announcement describes making videos of up to a minute from text.
+  - date: 2024-05-13
+    label: OpenAI announces GPT-4o
+    detail: It reports an average audio response time of around 320 milliseconds.
+  - date: 2024-05-14
+    label: Google announces Veo
+    detail: The model generates 1080p video longer than a minute.
+  - date: 2024-08
+    label: The GPT-4o System Card
+    detail: It discusses risks that come with end-to-end voice input and output.
+  - date: 2024-12
+    label: The Sora System Card
+    detail: It covers deployment, adversarial testing and moderation across media.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

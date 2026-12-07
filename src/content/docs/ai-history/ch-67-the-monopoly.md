@@ -23,25 +23,39 @@ AI's late-era "monopoly" was not one firm but a stack of bottlenecks: accelerato
 
 </details>
 
-<details>
-<summary><strong>Timeline (2019–April 2026)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 67 — The Monopoly
-    2019-07-22 : OpenAI announces Microsoft's $1B investment, Azure supercomputing, and Microsoft as exclusive cloud provider and preferred commercialization partner
-    2023-02-03 : Anthropic announces Google Cloud partnership for GPU/TPU training, scaling, and deployment
-    2023-09 : Amazon and Anthropic announce strategic collaboration — AWS as primary cloud provider plus Amazon investment
-    2024-01-25 : FTC launches 6(b) inquiry into generative-AI investments and partnerships (Alphabet, Amazon, Anthropic, Microsoft, OpenAI)
-    2024-07-23 : US/EU/UK competition authorities publish joint statement on competition in generative AI foundation models
-    2024-11-22 : Amazon announces deeper Anthropic collaboration — additional $4B investment, AWS as primary training partner, Trainium use
-    2025-01 : FTC staff report describes Microsoft-OpenAI, Amazon-Anthropic, and Alphabet-Anthropic as the study's largest cloud/AI-developer partnerships
-    2025-10-28 : Microsoft revises OpenAI agreement, preserving some controls while adding flexibility
-    2026-02-27 : Microsoft/OpenAI joint statement clarifies the scope of Azure exclusivity
-    2026-04-27 : OpenAI/Microsoft amendment shifts from exclusive toward primary-partner and non-exclusive-license language
+```timeline
+events:
+  - date: 2019-07-22
+    label: Microsoft invests in OpenAI
+    detail: The $1 billion investment comes with Azure supercomputing and an exclusive cloud arrangement.
+  - date: 2023-02-03
+    label: Anthropic partners with Google Cloud
+    detail: The partnership covers training, scaling and deployment with GPUs and TPUs.
+  - date: 2023-09
+    label: Amazon and Anthropic announce a partnership
+    detail: Anthropic names AWS its primary cloud provider and Amazon commits to investing.
+  - date: 2024-01-25
+    label: The FTC opens an inquiry
+    detail: The inquiry examines investment and partnership agreements involving cloud providers and generative AI developers.
+  - date: 2024-07-23
+    label: Competition authorities issue a joint statement
+    detail: Authorities in the United States, European Union and United Kingdom address competition in foundation models.
+  - date: 2024-11-22
+    label: Amazon expands its Anthropic partnership
+    detail: Amazon announces another $4 billion and AWS becomes Anthropic's primary training partner.
+  - date: 2025-01
+    label: The FTC staff report
+    detail: It profiles Microsoft–OpenAI, Amazon–Anthropic and Alphabet–Anthropic.
+  - date: 2025-10-28
+    label: Microsoft revises its agreement with OpenAI
+    detail: The new terms retain some controls and offer more flexibility.
+  - date: 2026-02-27
+    label: Microsoft and OpenAI clarify Azure exclusivity
+    detail: They address the scope of exclusivity in a joint statement.
+  - date: 2026-04-27
+    label: OpenAI and Microsoft amend the agreement
+    detail: The terms move toward a primary partnership and non-exclusive licensing.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

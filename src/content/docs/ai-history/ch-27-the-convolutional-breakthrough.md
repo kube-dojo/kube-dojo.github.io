@@ -24,20 +24,24 @@ In 1989, Yann LeCun and Bell Labs colleagues trained a backpropagation network t
 
 </details>
 
-<details>
-<summary><strong>Timeline (1980–1998)</strong></summary>
-
-```mermaid
-timeline
-    title The Convolutional Breakthrough, 1980–1998
-    1980 : Fukushima publishes the neocognitron as a hierarchical visual-recognition model
-    1986 : Backpropagation revival makes supervised training of multilayer networks salient again
-    1989 : LeCun et al. publish "Backpropagation Applied to Handwritten Zip Code Recognition" — USPS Buffalo digits, 7,291/2,007 train/test, local receptive fields, shared weights
-    1990 : LeCun et al. NIPS account corroborates architecture and DSP throughput on AT&T DSP-32C hardware
-    1998 : LeCun, Bottou, Bengio, Haffner publish LeNet-5 and document-recognition synthesis — MNIST assembled, bank-check pipeline reading millions of checks per day
+```timeline
+events:
+  - date: 1980
+    label: Fukushima publishes the neocognitron
+    detail: The model uses a hierarchy to recognise visual patterns.
+  - date: 1986
+    label: Backpropagation returns to prominence
+    detail: Its revival puts supervised training of multilayer networks back in view.
+  - date: 1989
+    label: LeCun's team recognises handwritten ZIP codes
+    detail: Their network learns from the Buffalo postal digits with local receptive fields and shared weights.
+  - date: 1990
+    label: The ZIP-code system runs on a signal processor
+    detail: The NIPS account reports throughput on AT&T's DSP-32C.
+  - date: 1998
+    label: The LeNet-5 synthesis
+    detail: The paper connects convolutional networks with document recognition and the MNIST digit dataset.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

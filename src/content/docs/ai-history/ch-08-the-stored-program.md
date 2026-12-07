@@ -23,25 +23,39 @@ On June 30, 1945, John von Neumann's *First Draft of a Report on the EDVAC* — 
 
 </details>
 
-<details>
-<summary><strong>Timeline (1944–1973)</strong></summary>
-
-```mermaid
-timeline
-    title From the First Draft to the Patent Ruling
-    1944 : Von Neumann joins the Moore School EDVAC project as consultant
-    Jun 30 1945 : First Draft of a Report on the EDVAC circulated by Goldstine ; sole signatory von Neumann ; ~100-page typescript under contract W-670-ORD-4926
-    Mar 1946 : Eckert and Mauchly resign from the Moore School over patent-assignment disputes
-    Jun 28 1946 : Burks Goldstine and von Neumann issue the IAS Preliminary Discussion of the Logical Design of an Electronic Computing Instrument
-    Jul-Aug 1946 : The Moore School Lectures at Penn — Theory and Techniques for Design of Electronic Digital Computers
-    1948 : Clippinger contract retrofits ENIAC's function tables to a 60-order code ; Bartik leads the implementation team
-    Jun 21 1948 : Manchester Small-Scale Experimental Machine ('Baby') runs the first stored program
-    May 6 1949 : Cambridge EDSAC executes its first stored program
-    May 17 1949 : Rochester at IBM Poughkeepsie writes A Calculator Using Electrostatic Storage and a Stored Program — earliest located written use of the phrase
-    Oct 19 1973 : Honeywell v. Sperry Rand — Judge Larson invalidates the ENIAC patent ; the First Draft cited as enabling disclosure prior to filing
+```timeline
+events:
+  - date: 1944
+    label: Von Neumann joins the EDVAC project
+    detail: He acts as a consultant to the Moore School project.
+  - date: 1945-06-30
+    label: Goldstine circulates the EDVAC draft
+    detail: Von Neumann is the only name on the draft.
+  - date: 1946-03
+    label: Eckert and Mauchly leave the Moore School
+    detail: They resign in a dispute over patent assignment.
+  - date: 1946-06-28
+    label: The IAS design report
+    detail: Burks, Goldstine and von Neumann issue their preliminary discussion of an electronic computer's logical design.
+  - date: 1946-07/1946-08
+    label: The Moore School lectures
+    detail: The series at Penn covers the design of electronic digital computers.
+  - date: 1948
+    label: ENIAC is adapted for coded instructions
+    detail: Bartik leads the team implementing the 60-order code in its function tables.
+  - date: 1948-06-21
+    label: The Manchester Baby runs a stored program
+    detail: The Small-Scale Experimental Machine executes its first stored program.
+  - date: 1949-05-06
+    label: EDSAC runs its first stored program
+    detail: The computer is at Cambridge.
+  - date: 1949-05-17
+    label: Rochester writes about stored programs
+    detail: His IBM paper is the earliest written use of the phrase “stored program” identified in the chapter.
+  - date: 1973-10-19
+    label: The ENIAC patent is invalidated
+    detail: Judge Larson cites the circulation of the EDVAC draft before the patent filing.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

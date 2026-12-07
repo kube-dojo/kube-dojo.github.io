@@ -23,22 +23,30 @@ Between 2007 and 2009, Fei-Fei Li and a Princeton team built ImageNet by graftin
 
 </details>
 
-<details>
-<summary><strong>Timeline (1985–2014)</strong></summary>
-
-```mermaid
-timeline
-    title ImageNet: From WordNet to Benchmark Infrastructure
-    1985 : Princeton group begins developing WordNet as an online lexical database
-    1990 : WordNet paper collection reports synsets and semantic relations
-    2005 : Amazon announces Mechanical Turk (November 2) as a web-services API for distributable microtasks
-    2007 : ImageNet crowdsourced-verification phase begins — 49k workers across 167 countries
-    2009 : Deng, Dong, Socher, Li-Jia Li, Kai Li, and Li Fei-Fei publish ImageNet at CVPR : 5,247 synsets and 3.2 million verified images reported
-    2010 : ILSVRC begins as an annual large-scale visual recognition benchmark built from ImageNet
-    2014 : ImageNet reaches 21,841 synsets and 14,197,122 annotated images (August)
+```timeline
+events:
+  - date: 1985
+    label: Princeton begins WordNet
+    detail: The group develops it as an online lexical database.
+  - date: 1990
+    label: WordNet papers describe synsets
+    detail: The papers describe groups of synonyms and the semantic links between them.
+  - date: 2005-11-02
+    label: Amazon announces Mechanical Turk
+    detail: It offers distributable small tasks through a web API.
+  - date: 2007
+    label: ImageNet starts verifying images with crowd workers
+    detail: Its verification effort uses 49,000 workers across 167 countries.
+  - date: 2009
+    label: ImageNet is presented at CVPR
+    detail: The authors report 5,247 synsets and about 3.2 million verified images.
+  - date: 2010
+    label: The annual ImageNet challenge begins
+    detail: It uses ImageNet data for a large-scale visual recognition benchmark.
+  - date: 2014-08
+    label: ImageNet passes 14 million images
+    detail: The August count is 14,197,122 annotated images across 21,841 synsets.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

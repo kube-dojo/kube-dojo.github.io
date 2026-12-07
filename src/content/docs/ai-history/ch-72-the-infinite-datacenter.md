@@ -23,27 +23,45 @@ The model became a construction project. By 2025, frontier AI announcements were
 
 </details>
 
-<details>
-<summary><strong>Timeline (2024–2026)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 72 — The Infinite Datacenter
-    Dec 3 2024 : AWS announces Trainium2 GA and Project Rainier with Anthropic
-    Dec 4 2024 : Meta and Louisiana announce Richland Parish: 10 billion dollars, 4M sqft, 2,250 acres
-    Dec 20 2024 : DOE/LBNL data-center electricity report (4.4% in 2023, 6.7–12% by 2028)
-    Jan 3 2025 : Microsoft on track to invest about 80 billion dollars in FY2025 AI-enabled datacenters
-    Jan 21 2025 : OpenAI and SoftBank announce Stargate (500 billion dollars / four years; 100 billion dollars immediate; Texas)
-    Jan 29 2025 : Meta reports 2024 capex 39.23 billion dollars; guides 2025 capex 60-65 billion dollars
-    Jun 2025 : Google publishes 2025 Environmental Report (PUE, water replenishment metrics)
-    Sep 23 2025 : OpenAI says Stargate has nearly 7GW planned and over 400 billion dollars over three years
-    Oct 15 2025 : Meta announces El Paso, can scale to 1GW, closed-loop cooling
-    Oct 21 2025 : Meta and Blue Owl announce Hyperion JV (about 27 billion dollars development costs)
-    Dec 19 2025 : Meta says Richland Parish has contracted over 875 million dollars with Louisiana businesses
-    Apr 20 2026 : Anthropic announces expanded Amazon agreement, up to 5GW and over 100 billion dollars over ten years
+```timeline
+events:
+  - date: 2024-12-03
+    label: AWS makes Trainium2 generally available
+    detail: AWS also announces Project Rainier with Anthropic.
+  - date: 2024-12-04
+    label: Meta announces its Louisiana data centre
+    detail: The Richland Parish plan calls for a $10 billion investment.
+  - date: 2024-12-20
+    label: The national data-centre energy report
+    detail: It estimates a 4.4% share of United States electricity use in 2023 and gives a range of 6.7% to 12% for 2028.
+  - date: 2025-01-03
+    label: Microsoft describes its data-centre investment
+    detail: It says it is on track to spend roughly $80 billion on AI-enabled data centres in its 2025 fiscal year.
+  - date: 2025-01-21
+    label: OpenAI and SoftBank announce Stargate
+    detail: They announce a plan to invest up to $500 billion over four years, starting in Texas.
+  - date: 2025-01-29
+    label: Meta reports and forecasts capital spending
+    detail: It reports $39.23 billion for 2024 and forecasts $60 billion to $65 billion for 2025.
+  - date: 2025-06
+    label: Google publishes its environmental report
+    detail: It reports metrics for power usage effectiveness and water replenishment.
+  - date: 2025-09-23
+    label: OpenAI updates its Stargate plans
+    detail: It describes almost 7 GW of planned capacity and more than $400 billion of investment over three years.
+  - date: 2025-10-15
+    label: Meta announces an El Paso data centre
+    detail: The plan uses closed-loop cooling and can expand to 1 GW.
+  - date: 2025-10-21
+    label: Meta and Blue Owl announce Hyperion
+    detail: The joint venture has estimated development costs of roughly $27 billion.
+  - date: 2025-12-19
+    label: Meta reports contracts in Louisiana
+    detail: It says the Richland Parish project has contracted more than $875 million with Louisiana businesses.
+  - date: 2026-04-20
+    label: Anthropic expands its Amazon agreement
+    detail: It announces up to 5 GW of capacity and over $100 billion in spending over ten years.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

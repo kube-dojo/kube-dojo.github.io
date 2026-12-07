@@ -24,26 +24,43 @@ After general methods collapsed in the first AI winter, the Stanford Heuristic P
 
 </details>
 
-<details>
-<summary><strong>Timeline (1965–1984)</strong></summary>
-
-```mermaid
-timeline
-    title MYCIN and the Expert-System Bargain, 1965–1984
-    1965 : Stanford Heuristic Programming Project work begins around DENDRAL
-    Early 1970s : MYCIN grows from Stanford discussions about antimicrobial therapy into an interactive consultation system
-    1973 : MYCIN grant goals describe consultation, interactive explanation, and acquisition of judgmental therapeutic rules
-    1975 : Shortliffe and Buchanan publish the certainty-factor model for inexact medical reasoning
-    1976 : Shortliffe completes Computer-Based Medical Consultations: MYCIN
-    1977 : Feigenbaum's IJCAI paper frames the expert-system approach
-    1977–1979 : TEIRESIAS work develops tools for interactive rule-system revision
-    1978 : The MYCIN infectious-disease knowledge base is laid to rest
-    1979 : MYCIN evaluation publishes a blinded clinical comparison
-    1981 : EMYCIN described as a shell for building rule-based consultation systems
-    1984 : Buchanan and Shortliffe publish the full Rule-Based Expert Systems retrospective
+```timeline
+events:
+  - date: 1965
+    label: Work begins on DENDRAL
+    detail: The Stanford project grows around DENDRAL.
+  - date: 1970
+    label: MYCIN takes shape at Stanford
+    detail: Discussions about antimicrobial therapy lead to an interactive consultation system.
+    when: Early 1970s
+  - date: 1973
+    label: The MYCIN grant sets its goals
+    detail: The grant calls for consultation, explanation and ways to acquire rules for making treatment judgments.
+  - date: 1975
+    label: Shortliffe and Buchanan publish certainty factors
+    detail: Their model addresses uncertainty in medical reasoning.
+  - date: 1976
+    label: Shortliffe completes his MYCIN book
+    detail: Computer-Based Medical Consultations documents the system.
+  - date: 1977
+    label: Feigenbaum presents the expert-system approach
+    detail: He sets it out in a paper at IJCAI.
+  - date: 1977/1979
+    label: TEIRESIAS revises rules interactively
+    detail: The project develops tools for revising a rule-based system.
+  - date: 1978
+    label: Work ends on MYCIN's knowledge base
+    detail: The infectious-disease knowledge base is retired.
+  - date: 1979
+    label: MYCIN undergoes a blinded comparison
+    detail: The clinical comparison is published.
+  - date: 1981
+    label: The EMYCIN shell
+    detail: Researchers describe a shell for building rule-based consultation systems.
+  - date: 1984
+    label: Buchanan and Shortliffe look back
+    detail: Their retrospective appears as Rule-Based Expert Systems.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

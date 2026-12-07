@@ -24,21 +24,27 @@ After the second AI winter, Vladimir Vapnik and colleagues gave machine learning
 
 </details>
 
-<details>
-<summary><strong>Timeline (1964–1998)</strong></summary>
-
-```mermaid
-timeline
-    title Support Vector Machines, 1964–1998
-    1964 : Aizerman, Braverman, and Rozonoer publish potential-function work — later cited as kernel lineage in Cortes and Vapnik
-    1971 : Vapnik and Chervonenkis publish uniform-convergence theory : foundation for capacity and generalization vocabulary
-    1982 : Vapnik's Estimation of Dependences consolidates optimal-hyperplane foundations
-    1992 : Boser, Guyon, and Vapnik publish optimal-margin classifier training at COLT : kernels and maximum margins combined
-    1995 : Cortes and Vapnik publish support-vector networks : soft margins for non-separable data; USPS and NIST OCR benchmarks
-    1998 : Burges publishes widely used SVM tutorial in Data Mining and Knowledge Discovery
+```timeline
+events:
+  - date: 1964
+    label: Potential functions in pattern recognition
+    detail: Aizerman, Braverman and Rozonoer's work is later cited as a precursor to the kernel method.
+  - date: 1971
+    label: Vapnik and Chervonenkis study uniform convergence
+    detail: The theory helps explain when a classifier can generalise.
+  - date: 1982
+    label: Vapnik's Estimation of Dependences
+    detail: The book consolidates the work on optimal separating hyperplanes.
+  - date: 1992
+    label: Boser, Guyon and Vapnik combine kernels and margins
+    detail: They present their method for training optimal-margin classifiers at COLT.
+  - date: 1995
+    label: Cortes and Vapnik publish support-vector networks
+    detail: Soft margins let the classifier handle data that cannot be separated perfectly.
+  - date: 1998
+    label: Burges publishes an SVM tutorial
+    detail: It appears in Data Mining and Knowledge Discovery.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

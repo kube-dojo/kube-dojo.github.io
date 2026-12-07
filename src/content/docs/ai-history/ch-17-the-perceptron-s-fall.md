@@ -24,21 +24,28 @@ The perceptron's fall was not one theorem killing neural networks. Frank Rosenbl
 
 </details>
 
-<details>
-<summary><strong>Timeline (1956–1969)</strong></summary>
-
-```mermaid
-timeline
-    title The Perceptron's Fall, 1956–1969
-    1956 : Rosenblatt begins the perceptron research program at Cornell Aeronautical Laboratory
-    1958 : Rosenblatt publishes "The Perceptron: A Probabilistic Model for Information Storage and Organization in the Brain" in Psychological Review
-    June 1960 : Mark I perceptron publicly demonstrated at Cornell Aeronautical Laboratory : ONR-funded with RADC assistance; reported to recognise 26 letters after ~40 exposures each
-    1961 : Rosenblatt publishes Principles of Neurodynamics, expanding the program beyond the original 1958 article
-    Mid-1960s : Minsky and Papert's analysis circulates in draft form
-    1969 : MIT Press publishes Minsky and Papert's Perceptrons — proves connectedness is not conjunctively local of any order; multilayer pessimism expressed as conjecture
+```timeline
+events:
+  - date: 1956
+    label: Rosenblatt begins perceptron research
+    detail: The work starts at Cornell Aeronautical Laboratory.
+  - date: 1958
+    label: “The Perceptron” appears
+    detail: Rosenblatt publishes his model of information storage and organization in Psychological Review.
+  - date: 1960-06
+    label: The Mark I goes on public display
+    detail: The Navy reports that the machine can learn to recognise 26 letters after about 40 exposures per letter.
+  - date: 1961
+    label: Rosenblatt's Principles of Neurodynamics
+    detail: The book expands on his original perceptron paper.
+  - date: 1964
+    label: Minsky and Papert's analysis circulates
+    detail: The work circulates in draft form.
+    when: Mid-1960s
+  - date: 1969
+    label: Minsky and Papert publish Perceptrons
+    detail: Their book proves a limit for recognising connectedness and presents its doubts about multilayer systems as conjecture.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

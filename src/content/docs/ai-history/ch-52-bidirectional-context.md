@@ -23,19 +23,15 @@ BERT, published in October 2018 by Devlin, Chang, Lee, and Toutanova at Google A
 
 </details>
 
-<details>
-<summary><strong>Timeline (October 2018)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 52 — Bidirectional Context
-    Oct 11 2018 : BERT paper appears on arXiv (1810.04805)
-    Oct 25 2018 : google-research/bert GitHub repository created
-    2018 : Google Research blog announces open-source release of BERT code + pre-trained models
-    2018 : BERT reports broad benchmark gains across language-understanding tasks
+```timeline
+events:
+  - date: 2018-10-11
+    label: The BERT preprint
+    detail: The team reports gains across several language-understanding benchmarks.
+  - date: 2018-10-25
+    label: Google creates the BERT repository
+    detail: Google's open-source release includes both code and pre-trained models.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

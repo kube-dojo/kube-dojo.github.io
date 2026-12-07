@@ -23,24 +23,37 @@ Between 1948 and 1949, neurophysiologist W. Grey Walter built two electronic tor
 
 </details>
 
-<details>
-<summary><strong>Timeline (1939–2001)</strong></summary>
-
-```mermaid
-timeline
-    title Walter's Tortoises and von Neumann's Reliability Argument
-    1939 : Walter joins the Burden Neurological Institute, Bristol
-    1948-1949 : Walter designs and builds Elmer and Elsie ; behavioural-interpretation work
-    May 1950 : "An Imitation of Life" published in Scientific American (vol. 182 no. 5, pp. 42-45)
-    Early 1951 : W. J. Warren's BNI team builds six improved tortoises ; Festival of Britain demonstrations ; Elmer and Elsie scrapped
-    August 1951 : "A Machine That Learns" published in Scientific American — introduces CORA / Machina docilis
-    Jan 4-15 1952 : Von Neumann delivers five Caltech lectures on Probabilistic Logics and the Synthesis of Reliable Organisms from Unreliable Components ; notes by R. S. Pierce
-    1953 : Walter's The Living Brain published (Duckworth)
-    1956 : Caltech lectures published in Automata Studies (Princeton, eds. Shannon and McCarthy)
-    2000-2001 : Two surviving 1951 tortoises go on display at the London Science Museum (2000) and the MIT Museum (2001)
+```timeline
+events:
+  - date: 1939
+    label: Walter joins the Burden Neurological Institute
+    detail: The institute is in Bristol.
+  - date: 1948/1949
+    label: Walter builds Elmer and Elsie
+    detail: The two machines form the basis of his work interpreting their behaviour.
+  - date: 1950-05
+    label: “An Imitation of Life”
+    detail: Scientific American publishes Walter's article.
+  - date: 1951
+    label: Warren's team builds six new tortoises
+    detail: The improved machines are demonstrated at the Festival of Britain.
+    when: Early 1951
+  - date: 1951-08
+    label: “A Machine That Learns”
+    detail: Walter introduces CORA in Scientific American.
+  - date: 1952-01-04/1952-01-15
+    label: Von Neumann lectures on reliability
+    detail: He gives five Caltech lectures on building reliable systems from unreliable components.
+  - date: 1953
+    label: Walter's The Living Brain
+    detail: Duckworth publishes the book.
+  - date: 1956
+    label: The Caltech lectures appear in print
+    detail: Shannon and McCarthy include them in Automata Studies.
+  - date: 2000/2001
+    label: Surviving tortoises go on display
+    detail: One goes on display at the Science Museum in London in 2000 and the other at the MIT Museum in 2001.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

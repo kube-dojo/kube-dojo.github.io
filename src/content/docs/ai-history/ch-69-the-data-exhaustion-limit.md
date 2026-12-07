@@ -23,27 +23,45 @@ In March 2022, DeepMind's Chinchilla made tokens a co-equal scaling variable. Tw
 
 </details>
 
-<details>
-<summary><strong>Timeline (2022–2025)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 69 — The Data Exhaustion Limit
-    Mar 2022 : Hoffmann et al. publish Chinchilla — tokens become a co-equal scaling variable
-    Nov 2022 : Villalobos et al. first post the data-exhaustion analysis
-    Dec 2022 : Self-Instruct shows a model-generated instruction-data pipeline
-    Dec 2022 : Whisper paper — internet audio becomes multilingual supervision
-    May 2023 : Muennighoff et al. release data-constrained scaling work on repeated data
-    Jun 2023 : Phi-1 paper — synthetic textbook and exercise data produce strong code performance
-    Mar 2023 / Mar 2024 : GPT-4 technical report and revisions describe contamination checks and synthetic comparison data
-    Apr 2024 : Meta releases Llama 3 model card — 15T+ public-source pretraining tokens
-    Jun 2024 : Villalobos/Epoch v2 — public human text gets a near-term exhaustion model
-    Jun 2024 / Oct 2024 : FineWeb — 15T-token Common Crawl dataset and 1.3T FineWeb-Edu subset
-    Jul 2024 : Shumailov et al. popularise "model collapse" as a recursive synthetic-data risk
-    Apr 2025 : LiveBench ICLR version frames contamination as a reason for monthly updated benchmarks
+```timeline
+events:
+  - date: 2022-03
+    label: Chinchilla treats data as a scaling variable
+    detail: The paper describes scaling training tokens along with model parameters.
+  - date: 2022-11
+    label: Villalobos and colleagues study data exhaustion
+    detail: They post the first version of their analysis.
+  - date: 2022-12
+    label: Self-Instruct generates instruction data
+    detail: The pipeline uses a model to generate examples for instruction tuning.
+  - date: 2022-12
+    label: Whisper trains on web audio
+    detail: The paper describes using internet audio for multilingual supervision.
+  - date: 2023-03/2024-03
+    label: The GPT-4 report and revisions
+    detail: The report describes contamination checks and uses of synthetic comparison data.
+  - date: 2023-05
+    label: Muennighoff's team studies repeated data
+    detail: They examine how language-model scaling changes when training data is limited.
+  - date: 2023-06
+    label: Phi-1 learns from synthetic textbooks and exercises
+    detail: The paper reports strong performance on code tasks.
+  - date: 2024-04
+    label: Meta releases the Llama 3 model card
+    detail: Meta reports training on more than 15 trillion tokens from public sources.
+  - date: 2024-06
+    label: Epoch updates the data-exhaustion estimate
+    detail: The revision models when training could exhaust readily available public human text.
+  - date: 2024-06/2024-10
+    label: FineWeb and FineWeb-Edu
+    detail: The work describes a 15-trillion-token Common Crawl dataset and a 1.3-trillion-token education subset.
+  - date: 2024-07
+    label: Shumailov's team reports model collapse
+    detail: The paper examines a risk of repeatedly training models on generated data.
+  - date: 2025-04
+    label: LiveBench argues for frequent updates
+    detail: The ICLR version cites contamination as a reason to update benchmarks monthly.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

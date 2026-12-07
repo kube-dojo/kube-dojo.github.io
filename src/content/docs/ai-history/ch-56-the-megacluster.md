@@ -23,20 +23,20 @@ In 2019 OpenAI changed its corporate structure so it could raise the capital its
 
 </details>
 
-<details>
-<summary><strong>Timeline (March 2019 – May 2020)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 56 — The Megacluster
-    Mar 11 2019 : OpenAI announces OpenAI LP
-    Jul 22 2019 : Microsoft and OpenAI announce a major Azure computing partnership
-    Feb 13 2020 : Microsoft Research announces Turing-NLG alongside DeepSpeed, ZeRO, and model parallelism
-    May 19 2020 : Microsoft discloses an Azure supercomputer for OpenAI
-    May 2020 : Microsoft frames the supercomputer as part of "AI at Scale" — large models + tools + supercomputing on Azure
+```timeline
+events:
+  - date: 2019-03-11
+    label: OpenAI announces OpenAI LP
+  - date: 2019-07-22
+    label: Microsoft and OpenAI partner on Azure
+    detail: The agreement centers on computing infrastructure.
+  - date: 2020-02-13
+    label: Microsoft Research announces Turing-NLG
+    detail: The work uses DeepSpeed, ZeRO and model parallelism.
+  - date: 2020-05-19
+    label: Microsoft reveals an Azure supercomputer for OpenAI
+    detail: It presents the machine as part of its program for large models on Azure.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

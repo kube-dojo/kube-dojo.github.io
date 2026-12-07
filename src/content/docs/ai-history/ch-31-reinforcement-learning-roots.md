@@ -24,23 +24,33 @@ Reinforcement learning became a mathematical field when researchers turned delay
 
 </details>
 
-<details>
-<summary><strong>Timeline (1957–1996)</strong></summary>
-
-```mermaid
-timeline
-    title Reinforcement Learning Roots, 1957–1996
-    1957 : Bellman publishes "A Markovian Decision Process" — dynamic-programming recurrence for sequential decisions
-    1959 : Samuel's checkers paper shows a program improving play through evaluation adjustment and self-play experience
-    1983 : Barto, Sutton, and Anderson publish on adaptive control from sparse reinforcement in IEEE Transactions
-    1988 : Sutton publishes "Learning to Predict by the Methods of Temporal Differences" in Machine Learning
-    1989 : Watkins submits Learning from Delayed Rewards thesis at King's College, Cambridge
-    1992 : Watkins and Dayan publish "Q-learning" with a convergence proof for restricted Markovian settings
-    1995 : Tesauro publishes the TD-Gammon paper in Communications of the ACM
-    1996 : Kaelbling, Littman, and Moore publish "Reinforcement Learning: A Survey" in JAIR
+```timeline
+events:
+  - date: 1957
+    label: Bellman publishes on Markovian decisions
+    detail: The paper gives a dynamic-programming recurrence for sequential choices.
+  - date: 1959
+    label: Samuel explains his checkers program
+    detail: It improves by adjusting how it evaluates positions and drawing on self-play.
+  - date: 1983
+    label: Adaptive control from sparse reinforcement
+    detail: Barto, Sutton and Anderson publish their work on learning from sparse feedback.
+  - date: 1988
+    label: Sutton publishes on temporal differences
+    detail: The paper shows how to learn predictions by comparing successive estimates.
+  - date: 1989
+    label: Watkins submits Learning from Delayed Rewards
+    detail: The thesis is submitted at King's College, Cambridge.
+  - date: 1992
+    label: Watkins and Dayan publish Q-learning
+    detail: They prove convergence in restricted Markovian settings.
+  - date: 1995
+    label: Tesauro publishes the TD-Gammon paper
+    detail: It appears in Communications of the ACM.
+  - date: 1996
+    label: The reinforcement learning survey
+    detail: Kaelbling, Littman and Moore publish their survey in the Journal of Artificial Intelligence Research.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

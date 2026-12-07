@@ -23,27 +23,44 @@ In 2012, Alex Krizhevsky, Ilya Sutskever, and Geoffrey Hinton entered the ImageN
 
 </details>
 
-<details>
-<summary>Timeline</summary>
-
-```mermaid
-timeline
-  2009 : ImageNet paper published at CVPR by Deng, Li Fei-Fei et al.
-  2010 : ILSVRC launches as annual benchmark with public dataset and workshop
-       : First ILSVRC winner uses SIFT / Fisher-vector feature pipelines
-  2011 : ILSVRC classification winner (XRCE) uses high-dimensional signatures and one-vs-all SVMs
-  2012 : ILSVRC2012 development kit and training data released (June)
-       : Submission deadline (September 30)
-       : Preliminary results released to participants (October 8)
-       : ILSVRC2012 workshop at ECCV (October 12)
-       : Full results released — SuperVision 15.3 % top-5 error vs ISI 26.2 % (October 13)
-       : Krizhevsky et al. publish AlexNet paper at NIPS 2012
-  2013 : Vast majority of ILSVRC entries use deep convolutional neural networks
-  2014 : Almost all ILSVRC teams use CNNs as the basis for their submissions
-  2015 : Russakovsky et al. publish ILSVRC retrospective — classification error fell from 16.4 % to 6.7 % (2012–2014)
+```timeline
+events:
+  - date: 2009
+    label: ImageNet is presented at CVPR
+    detail: Deng and colleagues describe the new image dataset.
+  - date: 2010
+    label: The ImageNet challenge opens
+    detail: The annual benchmark starts with a public dataset and a workshop.
+  - date: 2010
+    label: Hand-designed features win the first challenge
+    detail: The winner uses SIFT features and Fisher vectors.
+  - date: 2011
+    label: XRCE wins the classification challenge
+    detail: The team uses high-dimensional signatures with one-versus-all support vector machines.
+  - date: 2012
+    label: The AlexNet paper appears
+    detail: Krizhevsky, Sutskever and Hinton publish the paper at NIPS.
+  - date: 2012-06
+    label: The 2012 challenge data is released
+    detail: The teams receive development tools and training data.
+  - date: 2012-09-30
+    label: The 2012 submission deadline
+  - date: 2012-10-08
+    label: Teams receive preliminary results
+  - date: 2012-10-12
+    label: The ImageNet workshop meets at ECCV
+  - date: 2012-10-13
+    label: SuperVision leads the published results
+    detail: Its top-five error rate is 15.3%, compared with 26.2% for ISI.
+  - date: 2013
+    label: Convolutional networks dominate submissions
+    detail: The vast majority of entries use deep convolutional networks.
+  - date: 2014
+    label: Almost all teams build on convolutional networks
+  - date: 2015
+    label: The ImageNet challenge retrospective
+    detail: Russakovsky and colleagues report that classification error fell from 16.4% to 6.7% between 2012 and 2014.
 ```
-
-</details>
 
 <details>
 <summary>Plain-words glossary</summary>

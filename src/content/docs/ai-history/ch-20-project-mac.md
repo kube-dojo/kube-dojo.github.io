@@ -24,25 +24,37 @@ Founded at MIT on July 1, 1963, under ARPA/ONR backing, Project MAC was not mere
 
 </details>
 
-<details>
-<summary><strong>Timeline (1960–1973)</strong></summary>
-
-```mermaid
-timeline
-    title Project MAC: from CTSS roots to reorganization, 1960–1973
-    1960-1961 : CTSS begins at MIT Computation Center and is demonstrated — predates Project MAC
-    Spring 1963 : Project MAC organized under ONR acting for ARPA : DARPA approves a major contract
-    July 1 1963 : MIT MAC50 gives this as Project MAC's official founding date
-    Fall 1963 : Substantially improved CTSS installation at Project MAC per Fano's 1967 account
-    1964-1965 : IBM 7094 CTSS service continues : Multics launched as second-generation system with Bell Labs and GE
-    1967 : Fano publishes "The Computer Utility and the Community" — time-sharing as social and intellectual utility
-    1968-1969 : AI group reports PDP-6/PDP-10 ITS environment : MATHLAB, MACLISP, mechanical hands, computer eyes
-    1970-1971 : Multics accepted as primary MIT time-sharing service : ARPANET protocol work and resource-sharing experiments
-    1972-1973 : Project MAC reorganized into four divisions : Honeywell Multics product announcement : network logins rising to 950/month
-    Early 1970s : Project MAC splits into MIT AI Lab and Laboratory for Computer Science
+```timeline
+events:
+  - date: 1960/1961
+    label: CTSS starts at MIT
+    detail: The MIT Computation Center demonstrates time-sharing before Project MAC begins.
+  - date: 1963-03
+    label: Project MAC is organised
+    detail: The Office of Naval Research acts on ARPA's behalf.
+    when: Spring 1963
+  - date: 1963-07-01
+    label: Project MAC's official founding
+    detail: MIT's MAC50 retrospective gives this date.
+  - date: 1963-09
+    label: A better CTSS arrives at Project MAC
+    detail: Fano's later account describes a substantially improved installation.
+    when: Fall 1963
+  - date: 1964/1965
+    label: Project MAC starts Multics
+    detail: The second-generation project brings in Bell Labs and General Electric.
+  - date: 1967
+    label: Fano describes the computer utility
+    detail: He presents shared computing as a resource for social and intellectual work.
+  - date: 1968/1969
+    label: The AI group reports on ITS
+    detail: Its environment supports work in symbolic mathematics, programming languages and robotics.
+  - date: 1970/1971
+    label: Multics takes over time-sharing at MIT
+    detail: MIT accepts it as its primary time-sharing service.
+  - date: 1972/1973
+    label: Project MAC reorganises into four divisions
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

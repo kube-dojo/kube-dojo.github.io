@@ -23,22 +23,29 @@ In 2015, He, Zhang, Ren, and Sun at Microsoft Research discovered that adding la
 
 </details>
 
-<details>
-<summary><strong>Timeline (2012–2016)</strong></summary>
-
-```mermaid
-timeline
-    title The Depths of Vision
-    2012 : Krizhevsky, Sutskever, and Hinton publish AlexNet — five convolutional and three fully connected layers, two GTX 580 GPUs, five to six days of training
-    September 2014 : Simonyan and Zisserman release the VGG paper — ImageNet depth pushed to 16–19 weight layers with 3x3 filters
-    2014 : GoogLeNet and VGG make "very deep" ImageNet models the state of the art, with leading architectures at roughly 16 to 30 layers
-    February–July 2015 : Batch Normalization appears at ICML 2015, addressing gradient instability and enabling tens-layer networks to begin converging
-    December 10 2015 : He, Zhang, Ren, and Sun post ResNet to arXiv — residual learning makes very deep ImageNet models trainable
-    ILSVRC / COCO 2015 : ResNet team wins first place in ImageNet classification, detection, localization, COCO detection, and COCO segmentation
-    June 2016 : ResNet paper published at CVPR 2016, pp. 770–778
+```timeline
+events:
+  - date: 2012
+    label: AlexNet appears
+    detail: The team trains its eight-layer model on two GTX 580 GPUs in five to six days.
+  - date: 2014
+    label: GoogLeNet and VGG push ImageNet depth
+    detail: Leading architectures now have roughly 16 to 30 layers.
+  - date: 2014-09
+    label: The VGG paper
+    detail: Simonyan and Zisserman use small 3-by-3 filters in networks with 16 to 19 weight layers.
+  - date: 2015
+    label: ResNet wins at ImageNet and COCO
+    detail: The team places first in five tasks across the two competitions.
+  - date: 2015-02/2015-07
+    label: Batch Normalization
+    detail: The method addresses training instability and helps deeper networks converge.
+  - date: 2015-12-10
+    label: The ResNet preprint
+    detail: He, Zhang, Ren and Sun use residual learning to train very deep ImageNet models.
+  - date: 2016-06
+    label: The ResNet paper appears at CVPR
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

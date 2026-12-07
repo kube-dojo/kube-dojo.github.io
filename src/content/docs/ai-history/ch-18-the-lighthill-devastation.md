@@ -24,25 +24,41 @@ In 1972 the UK Science Research Council asked Cambridge mathematician Sir James 
 
 </details>
 
-<details>
-<summary><strong>Timeline (1947–1982)</strong></summary>
-
-```mermaid
-timeline
-    title The Lighthill Report and the UK AI Winter, 1947–1982
-    1947 : Turing's "Intelligent Machinery" — the notional starting point Lighthill used for AI's twenty-five-year history
-    1966 : ALPAC report on machine translation becomes part of Lighthill's evidence base for disappointed expectations
-    1972 : SRC commissions Sir James Lighthill for an independent outsider survey of AI
-    July 1972 : Lighthill completes "Artificial Intelligence: A General Survey"
-    August 1972 : Sutherland writes a response defending category B as Basic AI research
-    1973 : SRC publishes the paper symposium — Lighthill's report plus responses from Sutherland, Needham, Longuet-Higgins, and Michie
-    June 1973 : BBC broadcasts the Lighthill Controversy debate at the Royal Institution with Lighthill, Michie, Gregory, and McCarthy
-    1970s : UK AI continues under tighter application framing; Chilton overview reports a loss of confidence lasting almost a decade
-    September 1982 : Research Area Review Meeting on Intelligent Knowledge-Based Systems — the next major UK AI-related effort
-    1980s : Alvey Programme reframes AI-related work in industrial and application-linked terms
+```timeline
+events:
+  - date: 1947
+    label: Lighthill's chosen starting point
+    detail: Lighthill dates the start of his survey's history to 1947 and associates it with Turing's “Intelligent Machinery”.
+  - date: 1966
+    label: ALPAC reports on machine translation
+    detail: Lighthill later uses the report as evidence of disappointed expectations.
+  - date: 1970
+    label: UK AI research continues under tighter terms
+    detail: The Chilton account describes a loss of confidence lasting nearly a decade.
+    when: 1970s
+  - date: 1972
+    label: Lighthill is commissioned
+    detail: The Science Research Council asks him for an independent survey of AI.
+  - date: 1972-07
+    label: Lighthill completes his survey
+    detail: 'He submits “Artificial Intelligence: A General Survey”.'
+  - date: 1972-08
+    label: Sutherland defends basic AI research
+    detail: His response defends the report's category B.
+  - date: 1973
+    label: The council publishes the report and responses
+    detail: The paper symposium includes Sutherland, Needham, Longuet-Higgins and Michie.
+  - date: 1973-06
+    label: The Lighthill debate airs on the BBC
+    detail: Lighthill, Michie, Gregory and McCarthy debate at the Royal Institution.
+  - date: 1980
+    label: The Alvey Programme
+    detail: It puts AI-related work in an industrial and applications context.
+    when: 1980s
+  - date: 1982-09
+    label: Knowledge-based systems review
+    detail: The research area review meeting takes up intelligent knowledge-based systems.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

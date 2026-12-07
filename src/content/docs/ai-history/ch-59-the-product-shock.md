@@ -23,25 +23,36 @@ On November 30, 2022 OpenAI launched ChatGPT as a free research preview — a ch
 
 </details>
 
-<details>
-<summary><strong>Timeline (Nov 2022 – Mar 2023)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 59 — The Product Shock
-    Nov 30 2022 : OpenAI launches ChatGPT as a free research preview
-    Dec 5 2022 : Early public adoption and moderation pressure become visible
-    Jan 3 2023 : NYC education department confirms an early ChatGPT school-access restriction
-    Jan 2023 : Reuters relays UBS estimate of record consumer adoption
-    Jan 23 2023 : Microsoft announces the third phase of its OpenAI partnership
-    Feb 1 2023 : OpenAI announces ChatGPT Plus at $20/month
-    Feb 6 2023 : Google announces Bard and AI-powered Search features
-    Feb 7 2023 : Microsoft announces the new AI-powered Bing and Edge in preview
-    Mar 1 2023 : OpenAI releases GPT-3.5 Turbo and Whisper APIs
-    Mar 14 2023 : OpenAI announces GPT-4
+```timeline
+events:
+  - date: 2022-11-30
+    label: ChatGPT launches
+    detail: OpenAI offers it as a free research preview.
+  - date: 2022-12-05
+    label: Early signs of widespread use
+    detail: Public adoption and moderation pressure become visible.
+  - date: 2023-01
+    label: UBS estimates January usage
+    detail: Reuters reports the estimate of record adoption for a consumer application.
+  - date: 2023-01-03
+    label: New York City limits school access
+    detail: The education department confirms its restriction on ChatGPT.
+  - date: 2023-01-23
+    label: Microsoft announces a third partnership phase
+    detail: The announcement extends its partnership with OpenAI.
+  - date: 2023-02-01
+    label: OpenAI announces ChatGPT Plus
+    detail: The subscription costs $20 per month at launch.
+  - date: 2023-02-06
+    label: Google announces Bard
+    detail: Google also announces AI-powered Search features.
+  - date: 2023-02-07
+    label: Microsoft previews AI-powered Bing and Edge
+  - date: 2023-03-01
+    label: GPT-3.5 Turbo and Whisper APIs are released
+  - date: 2023-03-14
+    label: OpenAI announces GPT-4
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

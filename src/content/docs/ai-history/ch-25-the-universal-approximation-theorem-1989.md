@@ -24,22 +24,30 @@ In 1989, several approximation results made multilayer neural networks mathemati
 
 </details>
 
-<details>
-<summary><strong>Timeline (1957–1989)</strong></summary>
-
-```mermaid
-timeline
-    title The Road to Universal Approximation, 1957–1989
-    1957 : Kolmogorov publishes a theorem showing continuous multivariable functions can be represented by superpositions of one-variable functions
-    1969 : Minsky and Papert's Perceptrons sharpens attention on representational limits of single-layer perceptrons
-    1986 : Backpropagation revival shows multilayer networks can be trained — creating a practical reason to care about approximation capacity
-    1988 : Cybenko submits and revises work on sigmoidal superpositions
-    1989 : Funahashi publishes a continuous-mapping approximation result in Neural Networks
-    1989 : Hornik, Stinchcombe, and White publish "Multilayer feedforward networks are universal approximators" in Neural Networks
-    December 1989 : Cybenko's "Approximation by superpositions of a sigmoidal function" appears in Mathematics of Control, Signals, and Systems
+```timeline
+events:
+  - date: 1957
+    label: Kolmogorov represents multivariable functions
+    detail: His theorem represents continuous functions of several variables by superpositions of one-variable functions.
+  - date: 1969
+    label: Minsky and Papert publish Perceptrons
+    detail: The book clarifies what single-layer perceptrons can represent.
+  - date: 1986
+    label: Backpropagation returns to prominence
+    detail: The work shows how to train multilayer networks and renews interest in what they can approximate.
+  - date: 1988
+    label: Cybenko works on sigmoidal superpositions
+    detail: He submits and revises the paper.
+  - date: 1989
+    label: Funahashi's approximation result
+    detail: Neural Networks publishes his result on continuous mappings.
+  - date: 1989
+    label: Hornik, Stinchcombe and White publish their proof
+    detail: Their paper on universal approximation by multilayer feedforward networks appears in Neural Networks.
+  - date: 1989-12
+    label: Cybenko's paper appears
+    detail: It studies approximation by superpositions of a sigmoidal function.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

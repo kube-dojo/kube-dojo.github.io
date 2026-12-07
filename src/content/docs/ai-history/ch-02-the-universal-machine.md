@@ -23,28 +23,47 @@ In 1936, Alonzo Church at Princeton and Alan Turing at Cambridge independently p
 
 </details>
 
-<details>
-<summary><strong>Timeline (1928–1938)</strong></summary>
-
-```mermaid
-timeline
-    title The Entscheidungsproblem from Hilbert to Princeton
-    1928 : Hilbert and Ackermann publish Grundzüge der theoretischen Logik (Berlin)
-         : Hilbert's Probleme der Grundlegung address at the Bologna ICM
-    1931 : Gödel publishes Über formal unentscheidbare Sätze in Monatshefte 38
-    1935 : April 19 — Church presents An Unsolvable Problem to the AMS
-    1936 : March — Church's JSL note extends the result to Hilbert-Ackermann's first-order logic
-         : April — Church 1936 published in Am. J. Math.
-         : May 28 — LMS receives Turing's On Computable Numbers
-         : August 28 — appendix dated; printed return address Graduate College, Princeton
-         : November 12 — Turing's paper read before the LMS
-    1937 : Turing 1936 published in Proc. London Math. Soc. (2) 42
-         : March — Church's JSL review of Turing 1936 coins "Turing machine"
-    1938 : Turing submits Systems of Logic Based on Ordinals (supervisor: Church)
-         : Summer — Turing returns to Britain
+```timeline
+events:
+  - date: 1928
+    label: Hilbert and Ackermann publish their logic textbook
+    detail: In Grundzüge der theoretischen Logik they pose the decision problem.
+  - date: 1928
+    label: Hilbert speaks in Bologna
+    detail: His address on the foundations of mathematics takes place at the International Congress of Mathematicians.
+  - date: 1931
+    label: Gödel publishes his incompleteness paper
+    detail: It appears in Monatshefte für Mathematik und Physik.
+  - date: 1935-04-19
+    label: Church presents his undecidability result
+    detail: He speaks to the American Mathematical Society.
+  - date: 1936-03
+    label: Church applies his result to first-order logic
+    detail: The note appears in the Journal of Symbolic Logic.
+  - date: 1936-04
+    label: Church's undecidability paper appears
+    detail: The American Journal of Mathematics publishes the paper.
+  - date: 1936-05-28
+    label: Turing's manuscript reaches London
+    detail: The London Mathematical Society receives “On Computable Numbers”.
+  - date: 1936-08-28
+    label: Date on Turing's appendix
+    detail: The printed return address is Graduate College, Princeton.
+  - date: 1936-11-12
+    label: Turing's paper is read at the Society
+  - date: 1937
+    label: “On Computable Numbers” appears in print
+    detail: The Proceedings of the London Mathematical Society publishes it in volume 42.
+  - date: 1937-03
+    label: Church names the Turing machine
+    detail: The term appears in his review in the Journal of Symbolic Logic.
+  - date: 1938
+    label: Turing submits his doctoral thesis
+    detail: Church supervises Systems of Logic Based on Ordinals.
+  - date: 1938-06
+    label: Turing returns to Britain
+    when: Summer 1938
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

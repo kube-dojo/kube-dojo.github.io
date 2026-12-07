@@ -23,23 +23,33 @@ Open weights changed deployment power without resolving open source, open data, 
 
 </details>
 
-<details>
-<summary><strong>Timeline (2021–2023)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 65 — The Open Weights Rebellion
-    Jun 2021 : LoRA published — adapter-based fine-tuning around frozen pretrained weights
-    Aug 2022 : Stability AI public release of Stable Diffusion — weights, code, model card, license, consumer-GPU framing
-    Feb 2023 : Meta publishes LLaMA — 7B–65B family, public-data framing, released to the research community
-    Mar 2023 : Stanford Alpaca — academic LLaMA instruction-tuning project with non-commercial limits
-    Mar 2023 : LMSYS Vicuna-13B — community LLaMA-derived chatbot with evaluation caveats
-    May 2023 : QLoRA — quantized LoRA fine-tuning lowers the hardware barrier
-    Jul 2023 : Meta publishes Llama 2 — 7B/13B/70B pretrained and chat models for research and commercial use under license and AUP
-    Sep 2023 : Mistral AI announces Mistral 7B under Apache 2.0 — permissive license, no usage restrictions in license terms
+```timeline
+events:
+  - date: 2021-06
+    label: The LoRA paper
+    detail: The method fine-tunes adapters while keeping pre-trained weights frozen.
+  - date: 2022-08
+    label: Stable Diffusion is released publicly
+    detail: Stability AI publishes the weights and code for use on consumer GPUs.
+  - date: 2023-02
+    label: Meta introduces LLaMA
+    detail: The family ranges from 7 billion to 65 billion parameters and is made available to researchers.
+  - date: 2023-03
+    label: Stanford introduces Alpaca
+    detail: The academic project instruction-tunes LLaMA under non-commercial limits.
+  - date: 2023-03
+    label: LMSYS introduces Vicuna-13B
+    detail: The team presents a LLaMA-derived chatbot and qualifies its evaluation.
+  - date: 2023-05
+    label: QLoRA reduces the cost of fine-tuning
+    detail: The method adds LoRA adapters to a quantized model.
+  - date: 2023-07
+    label: Meta publishes Llama 2
+    detail: Meta offers pre-trained and chat models for research and commercial use subject to its license and use policy.
+  - date: 2023-09
+    label: Mistral AI announces Mistral 7B
+    detail: The release uses the Apache 2.0 license.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

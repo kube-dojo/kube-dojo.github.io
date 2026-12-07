@@ -24,25 +24,39 @@ R1/XCON, developed at Carnegie Mellon and deployed by Digital Equipment Corporat
 
 </details>
 
-<details>
-<summary><strong>Timeline (1978–1984)</strong></summary>
-
-```mermaid
-timeline
-    title R1/XCON: From CMU Lab to DEC Manufacturing, 1978–1984
-    December 1978 : McDermott begins R1 — short tutoring period, manuals, first implementation focused on central capabilities
-    April 1979 : Initial R1 demo version handles central capabilities
-    October-November 1979 : Formal validation testing prepares R1 for manufacturing integration
-    January 1980 : DEC manufacturing begins using R1 in regular production; configures almost all VAX-11 systems shipped
-    April-July 1980 : R1 rewritten at CMU into a more capable production-system implementation
-    End of 1980 : DEC builds organizational capacity around R1
-    March 1981 : R1 extended to configure VAX-11/750 systems
-    1982 : Scope expands to VAX-11/730 and PDP-11/23+
-    November 1983 : R1 can configure all DEC systems sold in significant volume
-    Fall 1984 : "R1 Revisited" publishes the four-year production account
+```timeline
+events:
+  - date: 1978-12
+    label: McDermott starts building R1
+    detail: He uses tutoring and manuals to learn how to configure DEC systems.
+  - date: 1979-04
+    label: R1's first demonstration
+    detail: The version handles the central configuration tasks.
+  - date: 1979-10/1979-11
+    label: R1 undergoes formal validation
+    detail: DEC prepares the system for use in manufacturing.
+  - date: 1980-01
+    label: DEC puts R1 into regular production
+    detail: It configures almost all VAX-11 systems shipped.
+  - date: 1980-04/1980-07
+    label: CMU rewrites R1
+    detail: The rewrite gives its production rule system more capabilities.
+  - date: 1980-12
+    label: DEC builds an organisation around R1
+    when: End of 1980
+  - date: 1981-03
+    label: R1 supports the VAX-11/750
+  - date: 1982
+    label: R1 supports two more DEC systems
+    detail: DEC adds the VAX-11/730 and PDP-11/23+.
+  - date: 1983-11
+    label: R1 covers DEC's high-volume systems
+    detail: It can now configure every DEC system sold in significant volume.
+  - date: 1984-09
+    label: “R1 Revisited” appears
+    detail: The paper describes four years of production use.
+    when: Fall 1984
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

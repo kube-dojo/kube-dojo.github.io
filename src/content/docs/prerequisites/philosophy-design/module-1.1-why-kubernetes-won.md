@@ -197,23 +197,37 @@ The same extensibility is why Kubernetes can feel "too much" for tiny applicatio
 
 The timeline shows when projects and managed offerings appeared. The case for Kubernetes centers on using a shared API for reconciliation and extensions, with providers and a foundation supporting the project. Compare those factors against the alternatives and the requirements of a particular team. The chronology establishes the sequence of events. It cannot rank their influence on adoption.
 
-```mermaid
-timeline
-    title The Orchestration Wars Timeline
-    2013 : Docker publicly demoed at PyCon
-    2014 : Google announces Kubernetes (June)
-         : Classic Docker Swarm project begins
-         : Mesos 0.20 adds Docker support
-    2015 : Kubernetes 1.0 released (July)
-         : CNCF formed, Kubernetes donation announced
-    2016 : Docker Engine 1.12 adds swarm mode
-         : Pokémon GO launches on GKE and Kubernetes
-    2017 : Docker Inc. announces Kubernetes support
-         : AWS announces EKS (preview, re:Invent)
-    2018 : Kubernetes first CNCF project to graduate (March)
-         : EKS and AKS become generally available (June)
-    2019 : Mirantis acquires Docker Enterprise
-    2025 : Apache Mesos formally retired
+```timeline
+events:
+  - date: 2013
+    label: Docker's public debut
+    detail: Docker makes it easier for developers to package and run containers.
+  - date: 2014
+    label: The Docker Swarm project begins
+  - date: 2014-06
+    label: Google announces Kubernetes
+  - date: 2015-07
+    label: Kubernetes 1.0 is released
+    detail: The project moves to the newly formed Cloud Native Computing Foundation.
+  - date: 2016
+    label: Pokémon GO launches on Kubernetes
+    detail: The game runs on Google Kubernetes Engine.
+  - date: 2017
+    label: Docker announces Kubernetes support
+  - date: 2017
+    label: AWS previews EKS
+    detail: AWS announces its managed Kubernetes service at re:Invent.
+  - date: 2018-03
+    label: Kubernetes graduates from CNCF
+    detail: It is the first CNCF project to graduate.
+  - date: 2018-06
+    label: EKS becomes generally available
+  - date: 2018-06
+    label: AKS becomes generally available
+  - date: 2019
+    label: Mirantis acquires Docker Enterprise
+  - date: 2025
+    label: Apache Mesos formally retires
 ```
 
 Docker recounts its [2013 public demo](https://www.docker.com/blog/docker-nine-years-young/). Its [archived Classic Swarm README](https://github.com/docker-archive/classicswarm/blob/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md#swarm-disambiguation) distinguishes that project, begun in 2014, from Engine swarm mode; the [1.12 announcement](https://www.docker.com/blog/docker-1-12-built-in-orchestration/) describes the latter. Apache's [Mesos 0.20 announcement](https://mesos.apache.org/blog/mesos-0-20-0-released/) documents Docker support in September 2014. The [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) records its 2014 announcement and 2015 release.

@@ -23,20 +23,24 @@ The 1956 Dartmouth Summer Research Project did not invent the ideas of artificia
 
 </details>
 
-<details>
-<summary><strong>Timeline (1955–1956)</strong></summary>
-
-```mermaid
-timeline
-    title The Dartmouth Project, 1955–1956
-    August 31 1955 : "A Proposal for the Dartmouth Summer Research Project on Artificial Intelligence" drafted : Cover page lists McCarthy (Dartmouth), Minsky (Harvard), Rochester (IBM), Shannon (Bell Labs)
-    September 2 1955 : Proposal sent to the Rockefeller Foundation
-    Spring 1956 : Rockefeller approves approximately 7,500 dollars against the 13,500-dollar request
-    June 18 1956 : Workshop begins at Dartmouth College, Hanover, New Hampshire
-    August 17 1956 : Solomonoff delivers the final talk; workshop concludes after eight weeks
+```timeline
+events:
+  - date: 1955-08-31
+    label: The Dartmouth proposal
+    detail: The cover lists John McCarthy, Marvin Minsky, Nathaniel Rochester and Claude Shannon.
+  - date: 1955-09-02
+    label: The proposal goes to Rockefeller
+    detail: The applicants seek $13,500 from the foundation.
+  - date: 1956-03
+    label: Rockefeller awards about $7,500
+    when: Spring 1956
+  - date: 1956-06-18
+    label: The Dartmouth workshop opens
+    detail: The researchers meet at Dartmouth College in Hanover, New Hampshire.
+  - date: 1956-08-17
+    label: The workshop closes
+    detail: Ray Solomonoff gives the last talk after eight weeks.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

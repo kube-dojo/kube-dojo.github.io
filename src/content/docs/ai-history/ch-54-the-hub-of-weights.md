@@ -23,20 +23,21 @@ Hugging Face pivoted from a consumer chatbot into Transformer infrastructure. Th
 
 </details>
 
-<details>
-<summary><strong>Timeline (2017–2020)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 54 — The Hub of Weights
-    Mar 2017 : TechCrunch covers Hugging Face's early consumer chatbot phase
-    Oct 2018 : huggingface/transformers GitHub repository created (Oct 29)
-    Dec 2019 : TechCrunch reports the pivot — Transformers library has 1M+ downloads and 19,000 GitHub stars
-    Oct 2020 : Wolf et al. publish "Transformers: State-of-the-Art Natural Language Processing" at EMNLP System Demonstrations
-    2020 : Paper snapshot presents the Model Hub and a large external contributor base
+```timeline
+events:
+  - date: 2017-03
+    label: Hugging Face's consumer chatbot
+    detail: TechCrunch covers the company's early chatbot work.
+  - date: 2018-10-29
+    label: The Transformers repository is created
+    detail: The code becomes available through GitHub.
+  - date: 2019-12
+    label: Hugging Face turns toward developer tools
+    detail: TechCrunch reports over a million downloads of the Transformers library.
+  - date: 2020-10
+    label: The Transformers paper
+    detail: The EMNLP demonstration paper describes the library, the Model Hub and its external contributor base.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

@@ -23,22 +23,33 @@ Early symbolic AI did not move from poverty to patronage in one leap. RAND, ONR,
 
 </details>
 
-<details>
-<summary><strong>Timeline (1957–1971)</strong></summary>
-
-```mermaid
-timeline
-    title ARPA, IPTO, and the AI Bargain, 1957–1971
-    October 4 1957 : Sputnik launch shocks U.S. national-security planners
-    February 7 1958 : ARPA created in the Sputnik aftermath
-    March 1960 : Licklider publishes "Man-Computer Symbiosis" — the conceptual vocabulary that would later open the defense budget to symbolic computing
-    October 1962 : Licklider begins as ARPA/IPTO director with a combined IPTO + Behavioral Sciences budget of about 11 million dollars
-    July 1 1963 : Project MAC begins at MIT as a major IPTO experiment in interactive, time-shared computing : Stanford AI Project also begins on ARPA support (June 15, 1963)
-    November 19 1969 : Public Law 91-121 §203 (Mansfield Amendment) requires tighter military-relevance justification for defense research funds
-    FY1971 : IPTO program tables show "Intelligent systems," "Speech understanding systems," "Distributed information systems," and "Computer networks" as named categories
+```timeline
+events:
+  - date: 1957-10-04
+    label: Sputnik launches
+    detail: The launch alarms United States national-security planners.
+  - date: 1958-02-07
+    label: ARPA is created
+  - date: 1960-03
+    label: Licklider publishes “Man-Computer Symbiosis”
+    detail: The paper gives language to the kind of computing later funded by the defense budget.
+  - date: 1962-10
+    label: Licklider takes charge at ARPA
+    detail: The two programs he oversees have a combined budget of roughly $11 million.
+  - date: 1963-06-15
+    label: Stanford's AI project begins
+    detail: The project begins with ARPA support.
+  - date: 1963-07-01
+    label: Project MAC starts at MIT
+    detail: IPTO backs the project as an experiment in interactive time-sharing.
+  - date: 1969-11-19
+    label: The Mansfield Amendment becomes law
+    detail: It requires tighter justification of the military relevance of defense research.
+  - date: 1971
+    label: IPTO's program tables
+    detail: They include intelligent systems, speech understanding and computer networks.
+    when: Fiscal year 1971
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

@@ -24,24 +24,38 @@ In the late 1970s, MIT's AI programmers had outgrown time-shared PDP-10s: large 
 
 </details>
 
-<details>
-<summary><strong>Timeline (1974–1983)</strong></summary>
-
-```mermaid
-timeline
-    title Lisp Machines: from MIT lab to commercial bubble, 1974–1983
-    1974 : MIT AI Lab initiates Lisp Machine project — personal networked computer for Lisp and symbolic software
-    1976 : First Lisp Machine prototype running at MIT
-    Early 1977 : Prototype gains enough peripherals and paging to host larger Lisp work
-    August 1977 : MIT AI Memo 444 published — documents time-sharing problem, CONS status, LUNAR conversion, plan for seven more machines
-    1978 : Improved CADR processor follows the prototype
-    May 1979 : MIT AI Memo 528 published — documents CADR processor design with writable microcode, stack support, and virtual memory
-    1980 : Symbolics and LMI formed from MIT commercialization
-    1981 : Symbolics introduces LM-2; ARPA Lisp Community Meeting triggers Common Lisp effort
-    February 1983 : Symbolics publishes 3600 Technical Summary for its mature symbolic workstation
+```timeline
+events:
+  - date: 1974
+    label: MIT starts the Lisp Machine project
+    detail: The lab wants a personal networked computer for Lisp and symbolic software.
+  - date: 1976
+    label: The first Lisp Machine runs at MIT
+  - date: 1977
+    label: The prototype can run larger Lisp workloads
+    detail: The team adds peripherals and paging.
+    when: Early 1977
+  - date: 1977-08
+    label: MIT documents the CONS prototype
+    detail: AI Memo 444 records the prototype's status and plans for seven more machines.
+  - date: 1978
+    label: The improved CADR processor
+    detail: It follows the first Lisp Machine prototype.
+  - date: 1979-05
+    label: MIT publishes the CADR design
+    detail: AI Memo 528 documents writable microcode, stack support and virtual memory.
+  - date: 1980
+    label: Symbolics and LMI are formed
+    detail: Both grow out of the MIT effort to commercialise the Lisp Machine.
+  - date: 1981
+    label: Symbolics introduces the LM-2
+  - date: 1981
+    label: The Common Lisp effort begins
+    detail: The effort grows out of the ARPA Lisp Community Meeting.
+  - date: 1983-02
+    label: Symbolics documents the 3600
+    detail: The technical summary describes its symbolic workstation.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

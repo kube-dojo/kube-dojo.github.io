@@ -23,19 +23,21 @@ In June 2017, Vaswani and seven Google co-authors proposed the Transformer: an e
 
 </details>
 
-<details>
-<summary><strong>Timeline (2014–2017)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 50 — Attention Is All You Need
-    2014 : Sutskever, Vinyals, Le publish seq2seq LSTM — multilayer LSTM encodes input into a fixed-dimensional vector; second LSTM decodes the target
-    2014 : Bahdanau, Cho, Bengio introduce neural machine translation with learned soft alignment — recurrent encoder-decoder with attention
-    June 2017 : Vaswani et al. submit "Attention Is All You Need" to arXiv (1706.03762) — proposes the Transformer architecture
-    December 2017 : Paper appears at NIPS 2017 (renamed NeurIPS in 2018) — attention-only sequence transduction enters the main conference record
+```timeline
+events:
+  - date: 2014
+    label: Sequence-to-sequence learning with recurrent networks
+    detail: Sutskever, Vinyals and Le use one LSTM to encode an input sequence and a second to decode it.
+  - date: 2014
+    label: Learned alignment for neural translation
+    detail: Bahdanau, Cho and Bengio use attention within a recurrent encoder-decoder.
+  - date: 2017-06
+    label: “Attention Is All You Need” goes on arXiv
+    detail: Vaswani and colleagues propose the Transformer.
+  - date: 2017-12
+    label: The Transformer paper appears at NIPS
+    detail: It presents sequence transduction based on attention alone.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

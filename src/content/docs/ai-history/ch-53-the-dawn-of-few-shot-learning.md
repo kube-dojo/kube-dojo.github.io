@@ -23,18 +23,18 @@ In February 2019 OpenAI's GPT-2 paper showed that a large Transformer language m
 
 </details>
 
-<details>
-<summary><strong>Timeline (2018–May 2020)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 53 — The Dawn of Few-Shot Learning
-    2018 : OpenAI's first GPT establishes Transformer LM pre-training as a reusable NLP base
-    Feb-Nov 2019 : OpenAI stages GPT-2 model releases and updates its release-strategy / social-impact report
-    May 2020 : GPT-3 paper published — 175B parameters, 300B training tokens, 2048-token context, evaluated zero-/one-/few-shot without gradient updates
+```timeline
+events:
+  - date: 2018
+    label: OpenAI publishes the first GPT
+    detail: It shows how to reuse a pre-trained Transformer for language tasks.
+  - date: 2019-02/2019-11
+    label: OpenAI releases GPT-2 in stages
+    detail: The organisation updates its report on the release strategy and its effects.
+  - date: 2020-05
+    label: The GPT-3 paper
+    detail: The authors test what a 175-billion-parameter model can do with examples in its prompt and no gradient updates.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

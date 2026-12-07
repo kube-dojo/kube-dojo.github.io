@@ -23,19 +23,21 @@ In March 2016, Google DeepMind's AlphaGo defeated Lee Sedol — the best Go play
 
 </details>
 
-<details>
-<summary><strong>Timeline (1997–2016)</strong></summary>
-
-```mermaid
-timeline
-    title AlphaGo — key dates
-    1997 : IBM Deep Blue defeats Kasparov at chess — Go remains unsolved
-    2015 : AlphaGo defeats Fan Hui in a closed-door match at DeepMind
-    2016 : Nature paper published — policy networks, value network, MCTS architecture detailed (January 28)
-    2016 : Lee Sedol match — Seoul, five games (March 9–15); AlphaGo wins the public series
+```timeline
+events:
+  - date: 1997
+    label: Deep Blue beats Kasparov
+    detail: IBM's chess win leaves Go as an unsolved challenge.
+  - date: 2015
+    label: AlphaGo beats Fan Hui
+    detail: The match takes place behind closed doors at DeepMind.
+  - date: 2016-01-28
+    label: Nature publishes the AlphaGo paper
+    detail: It describes policy and value networks combined with Monte Carlo tree search.
+  - date: 2016-03-09/2016-03-15
+    label: AlphaGo beats Lee Sedol
+    detail: AlphaGo wins the public five-game match in Seoul.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

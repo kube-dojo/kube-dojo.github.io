@@ -22,19 +22,21 @@ Between 2004 and 2005, researchers Kyoung-Su Oh, Keechul Jung, Dave Steinkraus, 
 
 </details>
 
-<details>
-<summary><strong>Timeline (2004–2007)</strong></summary>
-
-```mermaid
-timeline
-    title The Graphics Hack — Key Events
-    2004 : Oh and Jung publish "GPU implementation of neural networks" — MLP computation on a commodity graphics card
-    2004 : Buck et al. publish "Brook for GPUs" — stream kernels as an abstraction over graphics hardware
-    2005 : Steinkraus, Buck, and Simard publish "Using GPUs for Machine Learning Algorithms" at ICDAR
-    2007 : Owens et al. publish GPGPU survey in Computer Graphics Forum — retrospective synthesis of general computation on graphics hardware
+```timeline
+events:
+  - date: 2004
+    label: Oh and Jung run neural networks on a GPU
+    detail: Their paper describes computing a multilayer perceptron on a commodity graphics card.
+  - date: 2004
+    label: “Brook for GPUs”
+    detail: Buck and colleagues describe using stream kernels to program graphics hardware.
+  - date: 2005
+    label: GPUs for machine learning algorithms
+    detail: Steinkraus, Buck and Simard publish their paper at ICDAR.
+  - date: 2007
+    label: A survey of general-purpose GPU computing
+    detail: Owens and colleagues review the field in Computer Graphics Forum.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

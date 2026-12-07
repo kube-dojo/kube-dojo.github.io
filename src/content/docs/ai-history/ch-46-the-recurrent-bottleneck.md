@@ -23,23 +23,33 @@ Recurrent neural networks promised to learn from sequences of any length, but gr
 
 </details>
 
-<details>
-<summary><strong>Timeline (1991–2017)</strong></summary>
-
-```mermaid
-timeline
-    title From Vanishing Gradients to the Recurrent Bottleneck
-    1991 : Hochreiter diploma thesis — vanishing and exploding gradients in recurrent networks analysed
-    1994 : Bengio, Simard, and Frasconi — gradient learning difficulty grows with dependency duration
-    1997 : Hochreiter and Schmidhuber — Long Short-Term Memory introduced in Neural Computation
-    2000 : Gers, Schmidhuber, and Cummins — adaptive forget gate for continual LSTM streams
-    2013 : Graves, Mohamed, and Hinton — deep LSTM RNNs achieve best-known TIMIT phoneme error rate
-    2014 : Sutskever, Vinyals, and Le — sequence-to-sequence learning with multilayer LSTMs on WMT'14
-    2016 : Wu et al. — Google Neural Machine Translation: 8-encoder, 8-decoder LSTM with model parallelism
-    2017 : Vaswani et al. — Attention Is All You Need names the sequential computation bottleneck
+```timeline
+events:
+  - date: 1991
+    label: Hochreiter studies vanishing and exploding gradients
+    detail: His diploma thesis examines the problem in recurrent networks.
+  - date: 1994
+    label: Bengio, Simard and Frasconi study long dependencies
+    detail: They show that learning with gradients gets harder as dependencies span more steps.
+  - date: 1997
+    label: Long Short-Term Memory is introduced
+    detail: Hochreiter and Schmidhuber publish the architecture in Neural Computation.
+  - date: 2000
+    label: LSTM gains an adaptive forget gate
+    detail: Gers, Schmidhuber and Cummins let the network discard information in a continuous stream.
+  - date: 2013
+    label: Deep LSTMs improve speech recognition
+    detail: Graves, Mohamed and Hinton report the best known phoneme error rate on TIMIT.
+  - date: 2014
+    label: Sequence-to-sequence learning with LSTMs
+    detail: Sutskever, Vinyals and Le test multilayer LSTMs on the WMT'14 translation task.
+  - date: 2016
+    label: Google Neural Machine Translation
+    detail: The LSTM system uses an eight-layer encoder and an eight-layer decoder with model parallelism.
+  - date: 2017
+    label: The Transformer paper names the recurrent bottleneck
+    detail: It identifies sequential computation as a constraint.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

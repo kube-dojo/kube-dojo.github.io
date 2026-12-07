@@ -23,19 +23,21 @@ Gradient descent did not arrive in machine learning fully formed. It accumulated
 
 </details>
 
-<details>
-<summary><strong>Timeline (1847–1970)</strong></summary>
-
-```mermaid
-timeline
-    title The four nodes of gradient descent, 1847–1970
-    18 October 1847 : Cauchy presents "Méthode générale pour la résolution des systèmes d'équations simultanées" to the Académie des Sciences in Paris : Three-page note in Comptes Rendus; promised follow-up Mémoire never appeared
-    September 1951 : Robbins and Monro publish "A Stochastic Approximation Method" in Annals of Mathematical Statistics 22(3), pp. 400–407 : Root-finding under noise; vanishing-step-size convergence in probability
-    August 1960 : Widrow and Hoff present "Adaptive Switching Circuits" at the IRE WESCON convention : Adaline; explicit "method of steepest descent" on a parabolic mean-square-error surface; ONR-funded
-    1970 : Linnainmaa submits master's thesis at the University of Helsinki on the cumulative rounding error of an algorithm as a Taylor expansion : First explicit reverse-mode automatic differentiation on arbitrary graphs, with FORTRAN code; never mentions neural networks
+```timeline
+events:
+  - date: 1847-10-18
+    label: Cauchy presents a method for solving equations
+    detail: The Académie des Sciences hears his work on systems of simultaneous equations in Paris.
+  - date: 1951-09
+    label: Robbins and Monro publish stochastic approximation
+    detail: They describe how to find a root when observations are noisy.
+  - date: 1960-08
+    label: Widrow and Hoff present adaptive switching circuits
+    detail: Their Adaline work applies steepest descent to mean-square error.
+  - date: 1970
+    label: Linnainmaa submits his master's thesis
+    detail: He uses reverse-mode differentiation on arbitrary graphs to study accumulated rounding error.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

@@ -23,20 +23,24 @@ On January 27, 2022 OpenAI announced InstructGPT — a layer over GPT-3 that use
 
 </details>
 
-<details>
-<summary><strong>Timeline (2017–March 2022)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 57 — The Alignment Problem
-    2017 : Christiano et al. publish "Deep RL from Human Preferences"
-    2020 : Stiennon et al. publish "Learning to Summarize from Human Feedback"
-    Jan 2021 : Earlier InstructGPT version deployed in OpenAI API Playground; prompts later filtered into training source
-    Jan 27 2022 : OpenAI publishes "Aligning language models to follow instructions" blog — InstructGPT becomes default API model
-    Mar 2022 : Ouyang et al. release detailed InstructGPT paper on arXiv
+```timeline
+events:
+  - date: 2017
+    label: Learning from human preferences
+    detail: Christiano and colleagues publish their work on reinforcement learning from human judgments.
+  - date: 2020
+    label: Learning to summarize from feedback
+    detail: Stiennon and colleagues apply human feedback to summarization.
+  - date: 2021-01
+    label: An early InstructGPT reaches the Playground
+    detail: Some prompts from the Playground later contribute to training data.
+  - date: 2022-01-27
+    label: OpenAI makes InstructGPT the API default
+    detail: The announcement describes training language models to follow instructions.
+  - date: 2022-03
+    label: The InstructGPT paper
+    detail: Ouyang and colleagues release the detailed account on arXiv.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

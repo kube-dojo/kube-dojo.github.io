@@ -23,20 +23,24 @@ LISP did not invent list processing — IPL had already given Logic Theorist and
 
 </details>
 
-<details>
-<summary><strong>Timeline (1958–1962)</strong></summary>
-
-```mermaid
-timeline
-    title LISP from memo to manual, 1958–1962
-    September 1958 : MIT AI Project Memo No. 1, "An Algebraic Language for the Manipulation of Symbolic Expressions" : FLPL limits, S-expressions and M-expressions, recursive functions, IBM 704 representation
-    1958–1959 : Russell and Edwards implement the early LISP interpreter on the IBM 704 (per LISP 1.5 manual p. 4)
-    March 1959 : MIT AI Project Memo No. 8, "The LISP Programming System"
-    April 1960 : "Recursive Functions of Symbolic Expressions and Their Computation by Machine, Part I" in Communications of the ACM 3(4)
-    1962 : LISP 1.5 Programmer's Manual published by MIT Press — consolidating language definition, garbage collection, READ/EVAL/PRINT cycle, and macros
+```timeline
+events:
+  - date: 1958/1959
+    label: An early LISP interpreter
+    detail: Russell and Edwards implement it on the IBM 704.
+  - date: 1958-09
+    label: MIT's first AI memo
+    detail: It describes a language for working with symbolic expressions.
+  - date: 1959-03
+    label: “The LISP Programming System”
+    detail: The MIT AI Project issues it as Memo No. 8.
+  - date: 1960-04
+    label: McCarthy's paper on recursive functions
+    detail: Communications of the ACM publishes the paper on symbolic expressions.
+  - date: 1962
+    label: The LISP 1.5 Programmer's Manual
+    detail: The MIT Press manual brings together the language definition, garbage collection and macros.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

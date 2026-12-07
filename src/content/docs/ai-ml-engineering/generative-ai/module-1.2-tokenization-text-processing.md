@@ -343,15 +343,11 @@ Hypothetical scenario: A team deduplicates prompts with a hash of the raw string
 
 Pretokenization rules also matter for custom or self-hosted tokenizers. Some pipelines strip HTML, replace URLs with placeholders, or split on punctuation before BPE merges. Those rules are part of the tokenizer contract. When Hugging Face–compatible tokenizers load a vocabulary file, they also load a **normalizer** and **pre-tokenizer** configuration that must stay paired with the model checkpoint. Changing normalization without retraining invalidates the same assumptions as swapping vocabulary files silently.
 
-```mermaid
-timeline
-    title Context Window Engineering Pressure
-    Prototype : Short prompts : Manual examples fit easily
-    Early production : Longer tickets : Character limits begin to fail
-    RAG rollout : Retrieved documents : Ranking and packing become required
-    Multilingual launch : Token variance : Per-language budgets are measured
-    Mature platform : Observability : Estimated and actual usage are compared
-```
+1. **Prototype.** Short prompts and hand-picked examples fit in the context window.
+2. **Early production.** Longer customer tickets expose the limits of counting characters.
+3. **Retrieval rollout.** Retrieved documents need to be ranked and packed into the prompt.
+4. **Multilingual launch.** Measure how many tokens each language needs.
+5. **Mature platform.** Compare estimated token use with what requests actually consume.
 
 The timeline is not about memorizing model release history. It is about recognizing how context pressure appears as systems mature. The first demo usually fits. The first real customer dataset often does not. Teams that instrument token usage early can evolve from manual prompt trimming to repeatable context management before failures become expensive.
 

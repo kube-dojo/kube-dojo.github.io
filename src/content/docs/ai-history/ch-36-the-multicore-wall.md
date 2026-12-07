@@ -23,26 +23,46 @@ For thirty years, software ran faster on new hardware for free, a promise powere
 
 </details>
 
-<details>
-<summary><strong>Timeline (1970s–2006)</strong></summary>
-
-```mermaid
-timeline
-    title The Multicore Wall — from Dennard's Recipe to the Brick Wall
-    1970s : Robert N. Dennard lays down IBM transistor-scaling recipe — shrink 30% per generation, keep electric field constant, double density
-    1996 : Olukotun et al. present "The Case for a Single-Chip Multiprocessor" at ASPLOS — architectural alternative on record
-    1999 : Borkar warns in IEEE Micro 19(4) that frequency scaling is pushing power density past manageable limits
-    2000 : Intel introduces NetBurst architecture — deep pipeline designed to keep clock speed climbing
-    2001 : Intel chips reach 2 GHz : IBM ships dual-core POWER4 server processor
-    2003 : Intel clock-speed growth visibly flattens; Sutter would later mark this as where the wall appeared
-    2004 Jan : AnandTech reports Tejas engineering samples at 2.8 GHz — consuming ~150 W
-    2004 May : Intel confirms cancellation of its next single-core Pentium 4 and Xeon successors
-    2004 Dec : Herb Sutter posts his software warning about the multicore pivot
-    2005 : Intel ships Pentium D and AMD ships Athlon 64 X2 — first mainstream x86 dual-core desktop chips : Sun ships Niagara 8-core server processor
-    2006 Dec 18 : Berkeley View report names the post-frequency regime
+```timeline
+events:
+  - date: 1970
+    label: Dennard lays out a transistor scaling rule
+    detail: By shrinking transistors while keeping their electric field constant, chip makers can double density each generation.
+    when: 1970s
+  - date: 1996
+    label: A case for multiple cores on one chip
+    detail: Olukotun and colleagues present the architectural alternative at ASPLOS.
+  - date: 1999
+    label: Borkar warns about power density
+    detail: He writes in IEEE Micro that scaling frequency is pushing power density past manageable limits.
+  - date: 2000
+    label: Intel introduces NetBurst
+    detail: Its deep pipeline is designed to let clock speed keep rising.
+  - date: 2001
+    label: Intel chips reach 2 GHz
+  - date: 2001
+    label: IBM ships the dual-core POWER4
+  - date: 2003
+    label: Intel clock-speed growth flattens
+    detail: Sutter later points to this as the year the wall became visible.
+  - date: 2004-01
+    label: AnandTech reports on Tejas samples
+    detail: The engineering samples reportedly run at 2.8 GHz and draw roughly 150 W.
+  - date: 2004-05
+    label: Intel cancels two single-core successors
+    detail: The cancellations cover the planned successors to Pentium 4 and Xeon.
+  - date: 2004-12
+    label: Sutter warns software developers
+    detail: He explains the implications for software as processors shift to multiple cores.
+  - date: 2005
+    label: Dual-core x86 reaches mainstream desktops
+    detail: Intel ships Pentium D and AMD ships Athlon 64 X2.
+  - date: 2005
+    label: Sun ships the eight-core Niagara
+  - date: 2006-12-18
+    label: The Berkeley View report
+    detail: It describes the new regime after straightforward frequency scaling.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

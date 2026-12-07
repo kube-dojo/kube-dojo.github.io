@@ -23,34 +23,68 @@ Cybernetics connected questions about feedback, communication and nervous activi
 
 </details>
 
-<details>
-<summary><strong>Timeline (1940–1961)</strong></summary>
-
-```mermaid
-timeline
-    title From the anti-aircraft predictor to the Macy dispersal
-    1940 : Sept 20 — Wiener writes to Vannevar Bush proposing the AA-predictor work
-         : Nov — first differential-analyzer simulations at MIT
-    1941 : Jan — Wiener hires Julian Bigelow ($2,325 first-year budget)
-         : Summer — light-spot tracking apparatus built
-    1942 : July 1 — Stibitz visits the lab, calls the predictor "uncanny"
-         : NY Macy meeting on central inhibition; Rosenblueth disseminates Wiener-Bigelow ideas
-    1943 : Jan — Rosenblueth, Wiener, Bigelow publish Behavior, Purpose and Teleology in Philosophy of Science
-         : early — AA-predictor's Camp Davis hits-comparison defeat against Bode's simpler methods
-    1945 : Oct 16 — Wiener's letter to de Santillana, the post-Hiroshima conscience break
-    1946 : March 8–9 — first Macy conference on circular causality at the Beekman Hotel, NY
-         : Sept 20 — second Macy meeting (Bateson co-organiser)
-    1947 : Summer — Wiener coins "cybernetics" from Greek kybernētēs
-    1948 : Wiener publishes Cybernetics: Or Control and Communication in the Animal and the Machine
-         : Dec — Ashby publishes Design for a Brain in Electronic Engineering
-    1949 : Sixth Macy conference — first stenographically recorded; series renames to "Cybernetics"
-    1952 : Ashby's Design for a Brain published; ninth Macy "Homeostasis" presentation
-    1953 : Apr 22–24 — tenth and final Macy conference
-    1956 : Dartmouth Summer Research Project on Artificial Intelligence (forward-pointer to Ch11)
-    1961 : Wiener publishes the 2nd edition Preface — feedback "well established" in engineering and biology
+```timeline
+events:
+  - date: 1940-09-20
+    label: Wiener proposes predictor research
+    detail: He outlines the project in a letter to Vannevar Bush.
+  - date: 1940-11
+    label: The first analyzer simulations
+    detail: The team runs them on MIT's Differential Analyzer.
+  - date: 1941-01
+    label: Wiener hires Julian Bigelow
+    detail: The first-year budget is $2,325.
+  - date: 1941-06
+    label: The team builds a tracking apparatus
+    detail: It uses a spot of light for tracking.
+    when: Summer 1941
+  - date: 1942
+    label: The Macy meeting on central inhibition
+    detail: Rosenblueth shares Wiener's and Bigelow's ideas at the New York meeting.
+  - date: 1942-07-01
+    label: Stibitz visits the predictor lab
+    detail: He calls the predictor “uncanny”.
+  - date: 1943
+    label: The Camp Davis comparison
+    detail: Bode's simpler methods outperform the predictor in the comparison.
+    when: Early 1943
+  - date: 1943-01
+    label: “Behavior, Purpose and Teleology”
+    detail: Rosenblueth, Wiener and Bigelow publish the paper in Philosophy of Science.
+  - date: 1945-10-16
+    label: Wiener writes to de Santillana
+    detail: The letter records Wiener's shift in thinking after Hiroshima.
+  - date: 1946-03-08/1946-03-09
+    label: First Macy conference on circular causality
+    detail: It takes place at New York's Beekman Hotel.
+  - date: 1946-09-20
+    label: Second Macy conference
+    detail: Gregory Bateson helps organise the meeting.
+  - date: 1947-06
+    label: Wiener coins “cybernetics”
+    detail: He draws the term from the Greek kybernētēs.
+    when: Summer 1947
+  - date: 1948
+    label: Wiener's Cybernetics is published
+    detail: The book considers control and communication in animals and machines.
+  - date: 1948-12
+    label: Ashby describes the homeostat
+    detail: It appears in Electronic Engineering.
+  - date: 1949
+    label: Sixth Macy conference
+    detail: The meeting is the first in the series to have a stenographic record.
+  - date: 1952
+    label: Ashby's Design for a Brain
+    detail: The book appears in the year of the ninth Macy conference.
+  - date: 1953-04-22/1953-04-24
+    label: Tenth Macy conference
+    detail: It is the last in the series.
+  - date: 1956
+    label: Dartmouth's artificial intelligence project
+  - date: 1961
+    label: Wiener revisits the state of feedback research
+    detail: His preface to the second edition describes feedback as established in engineering and biology.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

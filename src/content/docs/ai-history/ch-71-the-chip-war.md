@@ -23,27 +23,45 @@ In 2022 the United States began treating advanced AI accelerators as instruments
 
 </details>
 
-<details>
-<summary><strong>Timeline (2022–2025)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 71 — The Chip War
-    Aug 2022 : CHIPS and Science Act signed into law
-    Oct 2022 : BIS advanced-computing and SME controls take effect (87 FR 62186)
-    Jul 2023 : Japan METI controls on high-performance SME take effect
-    Sep 2023 : Dutch national export-control rules for advanced SME in force
-    Oct 2023 : BIS releases updates reinforcing the 2022 controls
-    Sep 2024 : Dutch SME rules expanded to DUV lithography equipment
-    Q4 2024 : TSMC Arizona first fab enters 4nm volume production
-    Dec 2 2024 : BIS announces SME / software / HBM / Entity List package; ASML statement
-    Dec 3 2024 : China MOFCOM Notice 2024 No. 46 restricts gallium / germanium / antimony / graphite
-    Jan 15 2025 : AI Diffusion Rule issued in Federal Register
-    Apr 9 2025 : NVIDIA discloses H20 license requirement for China / HK / Macau / D:5
-    May 13 2025 : Commerce announces rescission of AI Diffusion Rule and new BIS guidance
+```timeline
+events:
+  - date: 2022-08
+    label: The CHIPS and Science Act becomes law
+  - date: 2022-10
+    label: United States chip export controls take effect
+    detail: The rules cover advanced computing and semiconductor manufacturing equipment.
+  - date: 2023-07
+    label: Japan's equipment controls take effect
+    detail: They cover high-performance semiconductor manufacturing equipment.
+  - date: 2023-09
+    label: Dutch controls take effect
+    detail: The export rules cover advanced semiconductor manufacturing equipment.
+  - date: 2023-10
+    label: The United States updates its controls
+    detail: The Bureau of Industry and Security reinforces the October 2022 rules.
+  - date: 2024-09
+    label: The Netherlands expands its equipment controls
+    detail: The rules extend to deep ultraviolet lithography equipment.
+  - date: 2024-10/2024-12
+    label: TSMC Arizona begins volume production
+    detail: The first fab uses a 4-nanometre process.
+    when: Q4 2024
+  - date: 2024-12-02
+    label: The United States announces more chip controls
+    detail: The package covers manufacturing equipment, software, high-bandwidth memory and additions to the Entity List.
+  - date: 2024-12-03
+    label: China restricts exports of key materials
+    detail: The notice covers gallium, germanium, antimony and graphite.
+  - date: 2025-01-15
+    label: The AI Diffusion Rule is published
+    detail: It appears in the Federal Register.
+  - date: 2025-04-09
+    label: Date of NVIDIA's H20 licensing notice
+    detail: NVIDIA says the United States informed it of the export licensing requirement on this date.
+  - date: 2025-05-13
+    label: Commerce announces rescission of the Diffusion Rule
+    detail: The Bureau of Industry and Security also issues new guidance.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

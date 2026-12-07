@@ -29,28 +29,47 @@ calque_review:
 
 </details>
 
-<details>
-<summary><strong>Хронологія (1928–1938)</strong></summary>
-
-```mermaid
-timeline
-    title Entscheidungsproblem від Гільберта до Принстона
-    1928 : Гільберт і Аккерман видають Grundzüge der theoretischen Logik (Берлін)
-         : Доповідь Гільберта Probleme der Grundlegung на ICM у Болоньї
-    1931 : Гедель публікує Über formal unentscheidbare Sätze у Monatshefte 38
-    1935 : 19 квітня — Черч доповідає An Unsolvable Problem перед AMS
-    1936 : Березень — нотатка Черча в JSL поширює результат на логіку першого порядку Гільберта–Аккермана
-         : Квітень — Черч 1936 виходить в Am. J. Math.
-         : 28 травня — LMS отримує працю Тюрінга On Computable Numbers
-         : 28 серпня — Тюрінг завершує додаток у Ґрадуейт-Коледжі, Принстон
-         : 12 листопада — праця Тюрінга зачитана перед LMS
-    1937 : Тюрінг 1936 виходить у Proc. London Math. Soc. (2) 42
-         : Березень — рецензія Черча в JSL на Тюрінга 1936 уводить термін машина Тюрінга
-    1938 : Тюрінг подає Systems of Logic Based on Ordinals (науковий керівник Черч)
-         : Літо — Тюрінг повертається до Британії
+```timeline
+events:
+  - date: 1928
+    label: Підручник з логіки Гільберта й Аккермана
+    detail: У Grundzüge der theoretischen Logik вони формулюють проблему розв’язності.
+  - date: 1928
+    label: Гільберт доповідає в Болоньї
+    detail: Він виступає з доповіддю про основи математики на Міжнародному конгресі математиків.
+  - date: 1931
+    label: Гедель публікує працю про неповноту
+    detail: Стаття виходить у Monatshefte für Mathematik und Physik.
+  - date: 1935-04-19
+    label: Черч доповідає про нерозв’язність
+    detail: Він виступає перед Американським математичним товариством.
+  - date: 1936-03
+    label: Черч поширює результат на логіку першого порядку
+    detail: Нотатку публікує Journal of Symbolic Logic.
+  - date: 1936-04
+    label: Стаття Черча про нерозв’язність
+    detail: Її друкує American Journal of Mathematics.
+  - date: 1936-05-28
+    label: Рукопис Тюрінга надходить до Лондона
+    detail: Лондонське математичне товариство отримує працю «On Computable Numbers».
+  - date: 1936-08-28
+    label: Дата на додатку Тюрінга
+    detail: На додатку вказано адресу коледжу в Принстоні.
+  - date: 1936-11-12
+    label: Працю Тюрінга зачитують у товаристві
+  - date: 1937
+    label: «On Computable Numbers» виходить друком
+    detail: Праця з’являється в томі 42 видання Лондонського математичного товариства.
+  - date: 1937-03
+    label: Черч уживає назву «машина Тюрінга»
+    detail: Термін з’являється в його рецензії в Journal of Symbolic Logic.
+  - date: 1938
+    label: Тюрінг подає докторську дисертацію
+    detail: Працю Systems of Logic Based on Ordinals він пише під керівництвом Черча.
+  - date: 1938-06
+    label: Тюрінг повертається до Британії
+    when: Літо 1938 року
 ```
-
-</details>
 
 <details>
 <summary><strong>Словник простими словами</strong></summary>

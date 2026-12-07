@@ -23,23 +23,32 @@ In 2014, Ian Goodfellow and seven collaborators at the Université de Montréal 
 
 </details>
 
-<details>
-<summary><strong>Timeline (1992–2019)</strong></summary>
-
-```mermaid
-timeline
-    title Generative Adversarial Networks
-    1992 : Schmidhuber publishes predictability minimization — opposing neural forces as the most relevant GAN precursor
-    2014 : GAN concept reported to emerge at Les 3 Brasseurs, Montreal
-         : Goodfellow et al. publish "Generative Adversarial Nets" at NeurIPS — adversarial generative framework
-         : First experiments on MNIST, Toronto Face Database, and CIFAR-10 using Theano and Pylearn2
-    2016 : Radford, Metz, and Chintala release DCGAN — convolutional constraints stabilize training; latent-vector arithmetic demonstrated
-         : Goodfellow presents NeurIPS 2016 GAN tutorial
-    2018 : NVIDIA Research high-resolution GAN work scales synthetic face generation
-    2019 : NVIDIA Research face-generation work advances photorealistic control
+```timeline
+events:
+  - date: 1992
+    label: Schmidhuber publishes predictability minimization
+    detail: The use of opposing neural forces anticipates the GAN framework.
+  - date: 2014
+    label: The GAN idea takes shape in Montreal
+    detail: Accounts place the conversation at Les 3 Brasseurs.
+  - date: 2014
+    label: Goodfellow's team publishes “Generative Adversarial Nets”
+    detail: The paper introduces a framework for training two networks in opposition.
+  - date: 2014
+    label: Early GAN experiments
+    detail: The team tests the method on MNIST, the Toronto Face Database and CIFAR-10.
+  - date: 2016
+    label: DCGAN applies constraints to convolutional networks
+    detail: The paper reports more stable training and demonstrates arithmetic with latent vectors.
+  - date: 2016
+    label: Goodfellow presents a GAN tutorial
+    detail: The tutorial takes place at the conference now known as NeurIPS.
+  - date: 2018
+    label: NVIDIA Research scales face generation
+    detail: Its work produces higher-resolution synthetic faces.
+  - date: 2019
+    label: NVIDIA Research adds control over generated faces
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

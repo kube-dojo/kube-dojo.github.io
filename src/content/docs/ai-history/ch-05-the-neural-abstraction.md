@@ -23,27 +23,45 @@ In 1943, Warren McCulloch and Walter Pitts published "A Logical Calculus of the 
 
 </details>
 
-<details>
-<summary><strong>Timeline (1923–1969)</strong></summary>
-
-```mermaid
-timeline
-    title From Pitts's Detroit library to von Neumann's EDVAC report
-    1923 : Walter Pitts born in Detroit, Michigan
-    1925 : Russell and Whitehead's Principia Mathematica second edition appears
-    1935 : Lettvin's oral history — the 12-year-old Pitts hides in a Detroit public library, encounters Principia, and writes to Russell
-    1938 : Carnap publishes The Logical Syntax of Language (New York)
-    1942 : Pitts moves into McCulloch's Hinsdale household; the collaboration begins
-    1943 : McCulloch and Pitts publish A Logical Calculus of the Ideas Immanent in Nervous Activity (Bull. Math. Biophysics 5)
-         : Fall — Wiener invites Pitts to MIT as a special student
-    1945 : June 30 — von Neumann's First Draft of a Report on the EDVAC cites A Logical Calculus in section 4.2
-    1949 : Hebb publishes The Organization of Behavior; the neurophysiological postulate at p. 62
-    1956 : Kleene's Representation of Events in Nerve Nets and Finite Automata recasts the 1943 calculus as finite-automata theory
-    1959 : Lettvin, Maturana, McCulloch, Pitts — What the Frog's Eye Tells the Frog's Brain (forward-pointer)
-    1969 : May — Walter Pitts dies; McCulloch dies four months later
+```timeline
+events:
+  - date: 1923
+    label: Walter Pitts is born
+    detail: He is born in Detroit, Michigan.
+  - date: 1925
+    label: Principia Mathematica, second edition
+    detail: Bertrand Russell and Alfred North Whitehead publish the new edition.
+  - date: 1935
+    label: Pitts encounters Principia Mathematica
+    detail: In Lettvin's recollection, the twelve-year-old Pitts finds the book in a Detroit public library and writes to Russell.
+  - date: 1938
+    label: Carnap's The Logical Syntax of Language
+    detail: The book is published in New York.
+  - date: 1942
+    label: Pitts and McCulloch begin working together
+    detail: Pitts moves into McCulloch's household in Hinsdale.
+  - date: 1943
+    label: McCulloch and Pitts publish their neural calculus
+    detail: The paper appears in the Bulletin of Mathematical Biophysics.
+  - date: 1943-09
+    label: Wiener invites Pitts to MIT
+    detail: Pitts comes to MIT as a special student.
+    when: Fall 1943
+  - date: 1945-06-30
+    label: Von Neumann's EDVAC draft
+    detail: Section 4.2 of the report cites the neural calculus.
+  - date: 1949
+    label: Hebb's The Organization of Behavior
+    detail: The book sets out Hebb's neurophysiological postulate.
+  - date: 1956
+    label: Kleene connects nerve nets to automata
+    detail: He recasts the 1943 calculus in terms of finite automata.
+  - date: 1959
+    label: “What the Frog's Eye Tells the Frog's Brain”
+    detail: Lettvin, Maturana, McCulloch and Pitts publish the paper.
+  - date: 1969-05
+    label: Walter Pitts dies
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

@@ -23,28 +23,47 @@ In March 1989, Tim Berners-Lee wrote a CERN memo to solve a physics-lab informat
 
 </details>
 
-<details>
-<summary><strong>Timeline (1961–2011)</strong></summary>
-
-```mermaid
-timeline
-    title The Accidental Corpus — from Brown to the Web
-    1961 : Source publication year for all 500 Brown Corpus samples
-    1967 : Kučera & Francis publish Computational Analysis of Present-Day American English
-    1979 : Brown Corpus Manual revised and amplified by Francis & Kučera
-    1980 : Berners-Lee writes Enquire at CERN — personal hypertext precursor
-    1989 : March — Berners-Lee drafts Information Management: A Proposal at CERN : System internally called "Mesh"; AI never mentioned
-    1990 : Berners-Lee implements the system; renames "Mesh" to "World Wide Web"
-    1993 : SIGDAT founded; first Workshop on Very Large Corpora held
-    1999 : Resnik publishes STRAND for mining bilingual text from the Web
-    2001 : Banko & Brill ACL paper tests data scale in disambiguation
-    2006 : Google releases Web 1T 5-Gram corpus via LDC — 1.024 trillion tokens
-    2007 : Brants et al. describe distributed LM infrastructure at 2 trillion tokens; introduce Stupid Backoff
-    2009 : Halevy, Norvig, and Pereira publish The Unreasonable Effectiveness of Data
-    2011 : Church publishes A Pendulum Swung Too Far
+```timeline
+events:
+  - date: 1961
+    label: The Brown Corpus sample year
+    detail: All 500 samples come from material published that year.
+  - date: 1967
+    label: Kučera and Francis analyse American English
+    detail: Their computational analysis uses the Brown Corpus.
+  - date: 1979
+    label: The Brown Corpus manual is revised
+    detail: Francis and Kučera expand it.
+  - date: 1980
+    label: Berners-Lee writes Enquire
+    detail: The personal hypertext system is a precursor to the web.
+  - date: 1989-03
+    label: Berners-Lee proposes a CERN hypertext system
+    detail: The system is initially called “Mesh”.
+  - date: 1990
+    label: The World Wide Web takes shape
+    detail: Berners-Lee implements the system and names it the World Wide Web.
+  - date: 1993
+    label: First Workshop on Very Large Corpora
+    detail: The SIGDAT group is founded in the same year.
+  - date: 1999
+    label: Resnik publishes STRAND
+    detail: The system mines bilingual text from the web.
+  - date: 2001
+    label: Banko and Brill test data scale
+    detail: Their ACL paper looks at how more data affects disambiguation.
+  - date: 2006
+    label: Google releases Web 1T 5-Gram
+    detail: The corpus contains about 1.024 trillion tokens.
+  - date: 2007
+    label: Google describes a two-trillion-token system
+    detail: Brants and colleagues introduce Stupid Backoff in their work on distributed language models.
+  - date: 2009
+    label: The Unreasonable Effectiveness of Data
+    detail: Halevy, Norvig and Pereira publish the paper.
+  - date: 2011
+    label: Church publishes A Pendulum Swung Too Far
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

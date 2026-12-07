@@ -23,24 +23,36 @@ Moving AI onto phones did not shrink the cloud. It created a second frontier wit
 
 </details>
 
-<details>
-<summary><strong>Timeline (2017–2024)</strong></summary>
-
-```mermaid
-timeline
-    title Chapter 64 — The Edge Compute Bottleneck
-    Apr 2017 : MobileNets frames neural-network architecture as a mobile and embedded deployment problem
-    Sep 2017 : Apple announces iPhone X with A11 Bionic Neural Engine and on-device Face ID processing
-    Oct 2023 : Qualcomm Snapdragon 8 Gen 3 product brief markets phone silicon for on-device multimodal generative AI up to 10B parameters
-    Dec 2023 : Google ships Gemini Nano on Pixel 8 Pro while Video Boost shows cloud fallback
-    Dec 2023 : Apple's "LLM in a flash" paper studies edge memory limits
-    Feb 2024 : MobileLLM develops sub-billion-parameter language models for mobile use cases (June 2024 revision follows)
-    Jun 2024 : Apple Intelligence introduced — ~3B on-device language model plus Private Cloud Compute for larger requests
-    Jul 2024 : Apple publishes the Apple Intelligence Foundation Language Models report (AFM-on-device architecture, quantization, deployment)
-    Oct 2024 : Android opens experimental Gemini Nano access through AICore; on-device models framed as smaller and less generalized than cloud equivalents
+```timeline
+events:
+  - date: 2017-04
+    label: MobileNets targets small devices
+    detail: The work treats deployment on mobile and embedded systems as a design constraint.
+  - date: 2017-09
+    label: Apple announces the iPhone X
+    detail: With its A11 Neural Engine, the phone runs Face ID processing on the device.
+  - date: 2023-10
+    label: Qualcomm introduces Snapdragon 8 Gen 3
+    detail: Its product brief claims support for multimodal generative models of up to 10 billion parameters on a phone.
+  - date: 2023-12
+    label: Gemini Nano ships on Pixel 8 Pro
+    detail: The phone runs Gemini Nano locally while Video Boost illustrates the use of cloud processing.
+  - date: 2023-12
+    label: Apple's “LLM in a flash” paper
+    detail: The research studies the memory limits of running a language model on a device.
+  - date: 2024-02
+    label: The MobileLLM paper
+    detail: The researchers develop language models with fewer than a billion parameters for mobile use.
+  - date: 2024-06
+    label: Apple introduces Apple Intelligence
+    detail: The design pairs an on-device model of about three billion parameters with larger models in Private Cloud Compute.
+  - date: 2024-07
+    label: Apple documents its foundation models
+    detail: The report covers the on-device model's architecture, quantization and deployment.
+  - date: 2024-10
+    label: Android opens experimental access to Gemini Nano
+    detail: Developers can reach the on-device model through AICore.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

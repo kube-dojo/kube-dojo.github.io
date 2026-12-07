@@ -23,21 +23,28 @@ Bayesian networks gave AI a disciplined infrastructure for reasoning under uncer
 
 </details>
 
-<details>
-<summary><strong>Timeline (1980s–1991)</strong></summary>
-
-```mermaid
-timeline
-    title Bayesian Networks, 1980s–1991
-    1970s-early 1980s : Rule-based expert systems grow, using informal certainty factors and quasi-probabilistic schemes (MYCIN, PROSPECTOR, CASNET, INTERNIST) to handle uncertainty
-    1986 : Pearl publishes "Fusion, propagation, and structuring in belief networks" — establishes DAG belief networks and local propagation
-    1988 : Pearl publishes Probabilistic Reasoning in Intelligent Systems — book-length framework for probabilistic reasoning and belief updating by network propagation
-    1988 : Lauritzen and Spiegelhalter publish local computations with probabilities on graphical structures for expert-system reasoning
-    1990 : Cooper publishes a complexity result that bounds what exact Bayesian-network inference can promise
-    1991 : Charniak publishes "Bayesian Networks without Tears" — accessible tutorial anchoring the framework in the AI community
+```timeline
+events:
+  - date: 1970/1980
+    label: Expert systems tackle uncertainty
+    detail: Systems such as MYCIN use certainty factors or other rules to combine uncertain judgments.
+    when: 1970s to early 1980s
+  - date: 1986
+    label: Pearl describes belief networks
+    detail: His paper sets out directed acyclic graphs and local propagation of beliefs.
+  - date: 1988
+    label: Pearl publishes his framework for reasoning
+    detail: Probabilistic Reasoning in Intelligent Systems gives a book-length account of belief updating.
+  - date: 1988
+    label: Lauritzen and Spiegelhalter publish their method
+    detail: They describe local probability calculations on graphical structures for expert systems.
+  - date: 1990
+    label: Cooper bounds exact inference
+    detail: The complexity result sets a limit on efficient exact inference in Bayesian networks.
+  - date: 1991
+    label: “Bayesian Networks without Tears”
+    detail: Charniak publishes an introductory tutorial for the AI community.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>

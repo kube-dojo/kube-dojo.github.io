@@ -23,30 +23,59 @@ In 1947, Manchester's Williams tube showed how fragile stored-program memory cou
 
 </details>
 
-<details>
-<summary><strong>Timeline (1944–1956)</strong></summary>
-
-```mermaid
-timeline
-    title From the Williams Tube to the IBM 704
-    Late 1944 : Forrester accepts the Navy aircraft stability-and-control analyzer project ; analog approach pursued through 1945
-    1946 : Project pivots from analog to serial digital with Perry Crawford ; Special Devices Center merges into the Office of Naval Research
-    1947 : Forrester arrives at the 3D coincident-current concept using neon glow-discharge tubes ; tests fail to scale
-    Dec 1 1947 : Kilburn signs the internal report on Williams-tube limits — 0.2-second retention, more than 5-Hz refresh required
-    Sep 25 1948 : Williams and Kilburn publish 'Electronic Digital Computers' as a Letter in Nature 162 p. 487
-    1949 : Forrester sees magazine ads for rectangular-hysteresis magnetic materials and replaces the glow tubes
-    Oct 21 1949 : An Wang files US Patent 2,708,722 'Pulse Transfer Controlling Device' at Harvard's Computation Laboratory
-    Jan 1951 : Forrester publishes 'Digital Information Storage in Three Dimensions Using Magnetic Cores' in J. Appl. Phys. 22(1)
-    May 11 1951 : Forrester files US Patent 2,736,880 'Multicoordinate Digital Information Storage Device' (assigned to Research Corporation)
-    1951 : Whirlwind I becomes operational with Williams-tube storage
-    Summer 1953 : Whirlwind upgraded to a 32x32x16-bit core array — cycle time roughly 9 microseconds vs the displaced 25
-    Oct 1953 : Rajchman publishes 'A Myriabit Magnetic-Core Matrix Memory' in Proc. IRE 41(10)
-    1954 : IBM 704 announced — first IBM mainframe with magnetic-core memory standard
-    May 17 1955 : Wang's patent 2,708,722 issues
-    1956 : IBM purchases Wang's patent for approximately 500,000 dollars ; Forrester's patent 2,736,880 issues on Feb 28
+```timeline
+events:
+  - date: 1944
+    label: The Navy recruits Forrester for an analyzer
+    detail: The team pursues an analog design through 1945.
+    when: Late 1944
+  - date: 1946
+    label: Forrester's project goes digital
+    detail: The project shifts to serial digital design with Perry Crawford.
+  - date: 1947
+    label: Forrester tries a three-dimensional memory
+    detail: His coincident-current design uses neon glow-discharge tubes that fail to scale in tests.
+  - date: 1947-12-01
+    label: Kilburn documents Williams-tube limits
+    detail: His internal report gives a retention time of 0.2 seconds and calls for refresh above 5 Hz.
+  - date: 1948-09-25
+    label: “Electronic Digital Computers”
+    detail: Nature publishes the letter by Williams and Kilburn.
+  - date: 1949
+    label: Forrester switches to magnetic materials
+    detail: Magazine ads for materials with rectangular hysteresis lead him away from glow tubes.
+  - date: 1949-10-21
+    label: Wang files his pulse transfer patent
+    detail: He files from Harvard's Computation Laboratory.
+  - date: 1951
+    label: Whirlwind I enters operation
+    detail: Its storage uses Williams tubes.
+  - date: 1951-01
+    label: Forrester publishes his magnetic-core design
+    detail: His paper describes digital storage in three dimensions.
+  - date: 1951-05-11
+    label: Forrester files his storage patent
+    detail: The patent is assigned to Research Corporation.
+  - date: 1953-06
+    label: Whirlwind switches to core memory
+    detail: The change cuts its memory cycle from about 25 to about 9 microseconds.
+    when: Summer 1953
+  - date: 1953-10
+    label: Rajchman publishes on a myriabit memory
+    detail: The magnetic-core design appears in the Proceedings of the IRE.
+  - date: 1954
+    label: IBM announces the 704
+    detail: It is the first IBM mainframe with magnetic-core memory as standard equipment.
+  - date: 1955-05-17
+    label: Wang's patent issues
+    detail: The patent number is 2,708,722.
+  - date: 1956
+    label: IBM buys Wang's patent
+    detail: IBM pays approximately $500,000.
+  - date: 1956-02-28
+    label: Forrester's patent issues
+    detail: The patent number is 2,736,880.
 ```
-
-</details>
 
 <details>
 <summary><strong>Plain-words glossary</strong></summary>
