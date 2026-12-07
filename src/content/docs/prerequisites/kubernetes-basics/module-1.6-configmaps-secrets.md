@@ -187,7 +187,9 @@ Write your answer before opening each explanation.
 <details>
 <summary>Debug logging is needed now. The Pod uses envFrom, has no mounted configuration, and takes five minutes to start. Can adding a file mount avoid that startup delay today?</summary>
 
-Changing the ConfigMap leaves the existing container's environment alone. Adding a volume requires a new Pod, even if the image stays the same. **Lesson advice.** Plan for the startup delay now. For a future incident, a directory mount paired with a tested file reload path can allow a change without replacing Pods.
+Changing the ConfigMap leaves the existing container's environment alone. Adding a volume mount requires a new Pod, even if the image stays the same.
+
+**Lesson advice.** Plan for the startup delay now. For a future incident, a directory mount paired with a tested file reload path can allow a change without replacing Pods.
 
 </details>
 
@@ -234,7 +236,9 @@ A service needs to switch its log level without rebuilding its image. A second P
 
 **Lesson advice.** Use one dedicated Bash terminal. Use a Docker context with a local Unix socket and leave `DOCKER_HOST` unset for this lab. Keep this terminal open for cleanup. If a command fails unexpectedly, read the error and stop at that step.
 
-**Tool and image snapshot, December 2026.** This exercise uses the repository's Kubernetes v1.37 practice pin. Use Bash, Docker, kind v0.33.0, and a v1.37 kubectl client. The setup checks the versions and pins the Kubernetes v1.37.0 kind image and the BusyBox image by digest. Verify the pins before reusing the setup.
+**Tool and image snapshot, December 2026.** This exercise uses the repository's Kubernetes v1.37 practice pin. It requires Bash, Docker, kind v0.33.0, and a v1.37 kubectl client. The setup checks the kind and kubectl versions and pins the Kubernetes v1.37.0 kind image and the BusyBox image by digest.
+
+**Lesson advice.** Verify these tool and image pins before reusing the setup outside this lesson.
 
 The setup prints the cluster name and workspace. It records the Docker daemon and node IDs for cleanup. `cfg_lab` sends requests through the new cluster's private kubeconfig with an explicit context and namespace. The lab does not switch your default kubeconfig context.
 
@@ -288,7 +292,9 @@ cfg_setup
 
 </details>
 
-Expect the client and server versions and creation of namespace `config-lab`. **Lesson advice.** If the Docker check fails, inspect the selected context. If kind fails before it records the node ID, keep the printed names and ask the Docker endpoint owner to identify any remaining cluster before deletion.
+Expect the client and server versions and creation of namespace `config-lab`.
+
+**Lesson advice.** If the Docker check fails, inspect the selected context. If Setup fails before recording the node ID, keep the printed names and ask the Docker endpoint owner to identify any remaining cluster before deletion.
 
 ### Task 1. Create and inspect the inputs
 
@@ -341,7 +347,9 @@ cfg_lab logs config-test
 
 </details>
 
-Expect `ZGVtbw==` from the Secret query and `LOG_LEVEL=debug` from the startup log. The base64 decode should equal the placeholder. If either comparison fails, check the referenced key and whether the synthetic input has a newline. A successful comparison means the container sees the four plaintext bytes. It gives no evidence about encryption at rest.
+Expect `ZGVtbw==` from the Secret query and `LOG_LEVEL=debug` from the startup log. The base64 decode should equal the placeholder. A successful comparison establishes that the container sees the four plaintext bytes. Storage encryption is a separate check.
+
+**Lesson advice.** If either comparison fails, check the referenced key and whether the input has an extra newline.
 
 ### Task 2. Diagnose a waiting Pod
 
@@ -494,7 +502,9 @@ cfg_observe_file
 
 </details>
 
-The API read should show `trace`. The file read can show either value initially. A later `trace` from the same Pod shows file delivery. An application that reads only at startup can still be using `info`. If the observation times out, inspect the volume source and confirm that the matching mount has no `subPath` before drawing a conclusion.
+The API read should show `trace`. The file read can show either value initially. A later `trace` from the same Pod shows file delivery. An application that reads only at startup can still be using `info`.
+
+**Lesson advice.** If the observation times out, inspect the volume source and confirm that the matching mount has no `subPath` before drawing a conclusion.
 
 ### Task 5. Compose one projected directory
 
@@ -552,7 +562,9 @@ Expect the log level `trace`, the name `projection-demo`, and a successful compa
 
 ### Cleanup
 
-Run cleanup from the same terminal. It checks the current Docker daemon and the live node ID against Setup before deleting the cluster and its namespace. It removes the private kubeconfig and the empty workspace. If identity cannot be verified, stop and retain the names for investigation.
+Cleanup checks the current Docker daemon and the live node ID against Setup before deleting the cluster and its namespace. It removes the private kubeconfig and the empty workspace.
+
+**Lesson advice.** Run cleanup from the same terminal. If identity cannot be verified, stop and retain the cluster and workspace names for investigation.
 
 ```bash
 cfg_cleanup() {
@@ -589,7 +601,7 @@ cfg_cleanup
 
 Use the distinction between file delivery and application adoption from Task 4.
 
-A service reads a mounted certificate at startup. The issuer rotates it and the projection eventually contains the new certificate. How would you distinguish delivery from application adoption? What would you change if the service had to keep serving during rotation?
+A service reads a certificate from a mounted Secret at startup. The issuer rotates the certificate and the new file has appeared in the mount. How would you distinguish delivery from application adoption? What would you change if the service had to keep serving during rotation?
 
 <details>
 <summary>Check your rotation plan</summary>

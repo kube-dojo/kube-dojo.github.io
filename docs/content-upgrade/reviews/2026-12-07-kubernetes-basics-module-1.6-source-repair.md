@@ -39,6 +39,19 @@ The hosted baseline run bound nine blocks and 29 statements. Block 1 ran all fou
 | Assessment and practice | Inventory the technical answers, code, choices, expected output and cleanup. Prompts can posit synthetic inputs. The proof asserts the resulting state and outputs. |
 | Sources and internal links | Capture every external destination and bind sibling routes to their Git blobs. Keep the existing source candidates separate from hosted execution. |
 
-The retained census accounts for the complete 621-line candidate, with 104 proposed claims and zero uncovered lines in the author's pass. The independent source verifier checks omissions again in batch 1. The source verdicts and acceptance remain with the subsequent source round.
+The first repaired candidate's census accounted for 621 lines, with 104 proposed claims and zero uncovered lines in the author's pass. The independent editorial found missed guidance classifications. The independent source verifier checks omissions again in batch 1. The source verdicts and acceptance remain with the subsequent source round.
 
 The seed scanner refused the general Secrets overview because a detector still reported an upstream Docker example after redaction. The lesson links to the Secret API reference. The seed uses that reference, the credential task, Secret good practices and tagged code for the affected claims.
+
+## Guidance repair
+
+The first repaired head `e5e7f84a56cd93501470bdaf5f56edc6f0c058c1` passed all nine hosted blocks and 52 of 52 statements. It bound page SHA-256 `683c4876a9b6335b7a98c5078fd831f939c9d2272e71e3cc2f7c5c48f8a74103` and proof SHA-256 `b40ed281bad5681ea54dbd60021e553ca98046bf55cd98491e80c117fcb68c71`. [Hosted job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47827179371/job/146656408781)
+
+Neon reviewed that head as `turn-kd-33-kb16-ed2`, nonce `f407e06d2a774a948db8a3fcef78f765`. It settled at 13:20:43 UTC on 2026-12-07 with `NEEDS_CHANGES`. D1–D8 were 5, 4, 4, 4, 4, 4, 4, 5 (34/40). L1–L5 were 4, 5, 4, 4, 4 (21/25). The editor approved 13 of 21 guidance claims. Its sealed reply SHA-256 is `e600fd3da77732c6b93b32f5631c5f73d1ac245562c39df34819f7ce04b3ed42`.
+
+| Finding | Disposition |
+|---|---|
+| F09. Operational advice and mixed spans. | Separate the factual answers and version/namespace expectations from the labelled advice. Label checks for tool pins, synthetic input mismatches, propagation timeouts and cleanup. The guidance bindings now identify those four points separately. |
+| F11. Missing premise sources or incomplete premises. | Bind applicable Secret environment, volume refresh, application reload and `subPath` sources to the individual guidance claims. Distinguish Kubernetes object replacement from issuer-managed validity, and a Deployment template rollback from recreation of a referenced ConfigMap. Separate the Docker setup guard from the successful namespace observation. The transfer case assumes a new file is present in a regular Secret mount. |
+
+These are wording and evidence changes. The executable statements and the five outcomes carry forward. The revised author census accounts for 633 lines and 110 proposed claims, including 25 guidance claims.
