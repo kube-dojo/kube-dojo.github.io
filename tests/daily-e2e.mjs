@@ -53,6 +53,9 @@ function place(lesson) {
   const subdir = id.slice(sections[index].directory.length + 1).split('/').slice(0, -1).join('/');
   return { index, subdir, order, label: sections[index].label };
 }
+// Astro's text escaping (escapeHTML in astro/runtime/server/escape.js): every &, <, >, ' and ".
+const htmlEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+const escapeHtml = (text) => text.replace(/[&<>'"]/g, (character) => htmlEntities[character]);
 const expected = [...packs].sort((a, b) => {
   const pa = place(a.lesson);
   const pb = place(b.lesson);
@@ -85,7 +88,7 @@ assert.deepEqual(
 );
 assert.deepEqual(
   [...hub.matchAll(/<span class="dd-hub-pack-meta"[^>]*>\s*([^<·]+?) · (Module [\d.]+) · /g)].map(([, track, module]) => `${track.trim()} · ${module}`),
-  expected.map((pack) => `${place(pack.lesson).label.replace('&', '&amp;')} · Module ${pack.lesson.match(/module-(\d+(?:\.\d+)*)/)[1]}`),
+  expected.map((pack) => `${escapeHtml(place(pack.lesson).label)} · Module ${pack.lesson.match(/module-(\d+(?:\.\d+)*)/)[1]}`),
   'each catalogue card names its track and lesson number (H3)',
 );
 assert.equal(hub.match(/href="([^"]+)" data-hub-start/)?.[1], `/daily/${expected[0].id}/`, 'Start here');
