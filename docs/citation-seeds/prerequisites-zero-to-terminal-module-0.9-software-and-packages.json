@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
   "module_key": "prerequisites/zero-to-terminal/module-0.9-software-and-packages",
   "page_sha256": "37b753f5d696db674b1c2f91ecd51b4f999febdddf86ce4dcde4a17384649b71",
-  "page_commit": "793e2bc9ba17e87f230b99bb6889e2838b3d4aba",
+  "page_commit": "105897e19b4c3c59bbe204142510932788dc0494",
   "page_blob": "00b807cfcf944b9fd5d7f5237bbbcff10aade83e",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -1566,7 +1566,8 @@
         "https://manpages.debian.org/trixie/apt/apt-cache.8.en.html",
         "https://raw.githubusercontent.com/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc",
         "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
-        "git-object://00b807cfcf944b9fd5d7f5237bbbcff10aade83e"
+        "git-object://00b807cfcf944b9fd5d7f5237bbbcff10aade83e",
+        "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/h/htop.rb"
       ]
     },
     {
@@ -1759,7 +1760,8 @@
       "line_end": 530,
       "kind": "external",
       "candidate_source_refs": [
-        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/t/tree.rb"
       ]
     },
     {
@@ -1921,7 +1923,8 @@
       "line_end": 721,
       "kind": "external",
       "candidate_source_refs": [
-        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/t/tree.rb"
       ]
     },
     {
@@ -1955,7 +1958,8 @@
       "line_end": 636,
       "kind": "external",
       "candidate_source_refs": [
-        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/h/htop.rb"
       ]
     },
     {
@@ -2294,7 +2298,9 @@
       "candidate_source_refs": [
         "git-object://00b807cfcf944b9fd5d7f5237bbbcff10aade83e",
         "https://manpages.debian.org/trixie/apt/apt.8.en.html",
-        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/h/htop.rb",
+        "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/t/tree.rb"
       ]
     },
     {
@@ -2304,7 +2310,8 @@
       "line_end": 371,
       "kind": "external",
       "candidate_source_refs": [
-        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md"
+        "https://github.com/Homebrew/brew/blob/7.0.19/docs/Manpage.md",
+        "https://raw.githubusercontent.com/Homebrew/homebrew-core/e585ff52a0092629bc6844867ed28472e8a81639/Formula/h/htop.rb"
       ]
     }
   ],
