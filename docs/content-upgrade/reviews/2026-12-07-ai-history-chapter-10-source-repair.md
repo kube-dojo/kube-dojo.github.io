@@ -41,3 +41,9 @@ The chapter also drops the Gauss anecdote, the peripheral Helen Keller example, 
 | 10 and 14 January 1952 | BBC recording and first broadcast | CH10-T52-A and CH10-T52-B |
 
 CH10-T47-C, Turing's 1947 estimate of ten thousand million binary digits for the brain, is absent from the source-ready revision. The date, lecture topic, plea for fair treatment and proposal to learn from experience still carry the 1947 argument. The estimate is in the [lecture transcription, p. 13](https://www.vordenker.de/downloads/turing-vorlesung.pdf#page=13) and *The Essential Turing*, p. 393. The PDF capture work owns that evidence dependency. CH10-T47-B quotes the full clause reproduced by Hodges in Section 6, including the words “must be given to.”
+
+## Frozen source inventory
+
+The 112-line chapter has SHA-256 `30a2f854e45cdcfaa5dc424f6ab80948f9cf29984c085e0c79173760c1e75333`. The [canonical seed](../../citation-seeds/ai-history-ch-10-the-imitation-game.json) binds 53 claims to 12 captures. One claim is labelled author guidance. The seed SHA-256 is `768c0a23ff75074c8c13f419ab56f14edf7cdcfd3ca83ae5c27ff516eee425b3`.
+
+The main source builder, blob `12b396707ad4093f3030d8ea684670253619699c`, exited 0 for seed and packet. The scratch packet SHA-256 is `5d6ed8c82cc2ee15de64c95e31e87d8e56f9ba9e05d0063de95f90208fe10baf`. Candidate literal and link checks passed without waivers. The author census includes metadata, all four timeline entries, the cast, glossary, asides and reference labels. It found zero uncovered material lines. The independent source runner repeats the whole-page census in batch 1. The planned batches contain 12, 12, 12, 12 and 5 claims.
