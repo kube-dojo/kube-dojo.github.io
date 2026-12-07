@@ -126,7 +126,7 @@ Suppose your new node publishes `127.0.0.1:49153`. Use the checks together so yo
 | `docker port` | The host port published by Docker for the node's API server. |
 | `kubectl cluster-info` | An API response for the selected context at `https://127.0.0.1:49153`. Its port agrees with Docker's mapping. |
 | `kubectl get nodes` | The node list, with readiness in the STATUS column. |
-| `kubectl get pods --namespace kube-system` | The Pods in `kube-system`, including the API server's mirror Pod in this kind cluster. |
+| `kubectl get pods --namespace kube-system` | Lists Pods in `kube-system`. The entry starting with `kube-apiserver-` is a mirror Pod. It lets you see the API server Pod that the kubelet manages on the node. |
 
 With two clusters in the file, `kubectl config use-context` changes the default destination for later commands. **Lesson guidance.** Pass `--context` when you want to direct one request without changing that default. Read `kubectl version` for the selected server version and the client version separately. Pass the same private file to `kind delete cluster --name NAME --kubeconfig FILE` during cleanup.
 
@@ -295,14 +295,14 @@ kubectl get nodes --context "kind-$primary"
 kubectl get pods --context "kind-$primary" --namespace kube-system
 ```
 
-**Lesson guidance.** Compare the host port in the Docker and Kubernetes reports. Check the node's readiness, then look for the API server's mirror Pod in `kube-system`. Record what each command shows.
+**Lesson guidance.** Check that both reports show the same host port and that the node is Ready. In `kube-system`, look for the entry that starts with `kube-apiserver-`. Record what each command shows.
 
 </details>
 
 <details>
 <summary>Task 2. Compare two server versions in one file</summary>
 
-**Lesson guidance.** Create a second cluster with the older image. Use `kubectl config view` without `--raw` and keep the output local. Select each context in the private file and record the version reply.
+**Lesson guidance.** Create a second cluster with the older image. Use `kubectl config view` and keep the output local. The default output redacts secrets. Leave off `--raw`, which displays sensitive data. Select each context in the private file and record the version reply.
 
 ```bash
 clusters=$(kind get clusters) || exit 1
