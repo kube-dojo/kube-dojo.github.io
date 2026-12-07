@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.6-configmaps-secrets.md",
+  "page_digest": "sha256:ad8740999a5469a0f1bfcac1b7da16f43656cd49e66bc8293a13b42d9bc4c127",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.6-configmaps-secrets/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T14:24:32.176773+00:00",
+      "html_sha256": "85c2d98ad13d76d9eae8dbf6c3ec4189ddf2303e77a55dd102233749166a6aac",
+      "checks": {
+        "ConfigMaps and Secrets": true,
+        "id=\"object-anatomy-and-api-boundaries\"": true,
+        "id=\"what-protects-a-secret\"": true,
+        "id=\"task-5-compose-one-projected-directory\"": true,
+        "id=\"cleanup\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "e8d9b68403e3b51863db9152fd38a914f621759b",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47838481382"
+      }
+    }
+  }
+}
