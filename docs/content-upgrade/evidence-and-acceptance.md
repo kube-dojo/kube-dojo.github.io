@@ -193,8 +193,9 @@ reconciliation and a job summary with the report digest. If the run could
 not complete the reconciliation, it uploads `rebind-smoke-report-incomplete`
 when a report exists. The next run looks for a complete snapshot among a
 bounded list of this repository's completed `schedule` and `workflow_dispatch`
-runs for this workflow on `main`. A failed or overdue record gives the lead and
-reason in the summary and fails the run.
+runs for this workflow on `main`. The run's commit must be in `main`'s
+first-parent history. A failed or overdue record gives the lead and reason in
+the summary and fails the run.
 The owning stream and the CTO can track failures and missing scheduled runs
 in Actions or with these commands.
 
