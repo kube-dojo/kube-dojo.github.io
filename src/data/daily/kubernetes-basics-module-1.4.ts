@@ -134,7 +134,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A Deployment records what you want: the desired replica count, the Pod template, the selector and the update strategy. Underneath it, a ReplicaSet compares its replica count with its current Pods and creates or deletes Pods to close the gap. So when a Pod that belongs to a Deployment is deleted, the ReplicaSet requests a replacement. A standalone Pod has no such controller: delete it, and nothing asks for another one. A container crash is a different event. With `restartPolicy: Always`, the kubelet restarts the container inside its existing Pod. A replacement Pod is not finished once it is requested, though. The scheduler still needs a suitable node for it, and it still has to become ready.',
+      'A Deployment records what you want: the desired replica count, the Pod template, the selector and the update strategy. Underneath it, a ReplicaSet compares its replica count with its current Pods and creates or deletes Pods to close the gap. So when a Pod that belongs to a Deployment is deleted, the ReplicaSet requests a replacement. A standalone Pod has no such controller: delete it, and no controller asks for another one. A container crash is a different event. With `restartPolicy: Always`, the kubelet restarts the container inside its existing Pod. A replacement Pod is not finished once it is requested, though. The scheduler still needs a suitable node for it, and it still has to become ready.',
     workedExample: {
       title: 'Three events, three outcomes',
       language: 'text',
@@ -144,7 +144,7 @@ const units: readonly DailyUnit[] = [
         '(restartPolicy: Always)\n' +
         'Deployment Pod deleted         its ReplicaSet requests a new Pod',
       takeaway:
-        'A deleted Pod gets a replacement only when a ReplicaSet is counting Pods for it, while a crashed container is restarted inside the Pod it already has.',
+        'The deleted Deployment Pod gets a replacement because its ReplicaSet counts Pods, the deleted standalone Pod gets none, and the crashed container is restarted inside the Pod it already has.',
     },
     checks: [
       {
@@ -161,7 +161,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Nothing does; you create the two Pods again yourself.',
+            label: 'You have to create the two Pods again yourself.',
             correct: false,
             explanation:
               'That is what happens to a standalone Pod, which has no controller. These Pods belong to a Deployment, so its ReplicaSet sees that two are missing.',
@@ -376,7 +376,7 @@ const units: readonly DailyUnit[] = [
         'Step 2   the new Pod becomes available\n' +
         'Step 3   old: 2 available   new: 1 available',
       takeaway:
-        'The surge of one lets a new Pod start beside the three old ones, and zero unavailable means an old Pod goes only after a new one is available.',
+        'The surge of one lets a new Pod start beside the three old ones, and zero unavailable means the controller removes an old Pod after a new one is available, not before.',
     },
     checks: [
       {

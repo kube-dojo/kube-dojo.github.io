@@ -332,7 +332,7 @@ const units: readonly DailyUnit[] = [
             label: 'Whether the newer cluster has to be recreated.',
             correct: false,
             explanation:
-              'Recreating it changes nothing if the request went to the other cluster. A server version that matches the other cluster is a reason to check the selected context first.',
+              'Recreating it does not help if the request went to the other cluster. A server version that matches the other cluster is a reason to check the selected context first.',
           },
           {
             id: 'b',
