@@ -2,13 +2,13 @@
   "schema_version": 2,
   "module_path": "src/content/docs/ai-history/ch-10-the-imitation-game.md",
   "module_key": "ai-history/ch-10-the-imitation-game",
-  "page_sha256": "30a2f854e45cdcfaa5dc424f6ab80948f9cf29984c085e0c79173760c1e75333",
-  "page_commit": "7a933e49d0089f7ce1ae23be9ab0425d6750a7fe",
-  "page_blob": "705b270907a006a0198422b3a2e7451d4e98ca92",
+  "page_sha256": "77341780f72fa676bf767f80f8ff662fbf8cb0e7354cfaad171c0d43295f835d",
+  "page_commit": "e5b50dcf32db1cb9ba4c0b5c38572fdb2ce50ed0",
+  "page_blob": "9a12c84f2084a4f81446d794f07a8b1f8c121ca0",
   "author": {
-    "identity": "gpt-6.2-sol",
-    "family": "openai",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-07-ai-history-chapter-10-source-repair.md#baseline"
+    "identity": "claude-opus-5-5",
+    "family": "anthropic",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-07-ai-history-chapter-10-timeline.md#seed"
   },
   "claims": [
     {
@@ -89,9 +89,9 @@
     },
     {
       "claim_id": "CH10-T47-A",
-      "claim_text": "20 February 1947 : Lecture to the London Mathematical Society on the ACE",
-      "line_start": 31,
-      "line_end": 31,
+      "claim_text": "- date: 1947-02-20\n    label: London Mathematical Society lecture on the ACE",
+      "line_start": 27,
+      "line_end": 28,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1"
@@ -100,8 +100,8 @@
     {
       "claim_id": "CH10-T47-B",
       "claim_text": "\"fair play must be given to the machine\"",
-      "line_start": 31,
-      "line_end": 31,
+      "line_start": 29,
+      "line_end": 29,
       "kind": "external",
       "candidate_source_refs": [
         "https://plato.stanford.edu/entries/turing/"
@@ -109,9 +109,9 @@
     },
     {
       "claim_id": "CH10-T47-D",
-      "claim_text": "intelligence as learning from experience",
-      "line_start": 31,
-      "line_end": 31,
+      "claim_text": "describes intelligence as learning from experience",
+      "line_start": 29,
+      "line_end": 29,
       "kind": "external",
       "candidate_source_refs": [
         "https://plato.stanford.edu/entries/turing/",
@@ -120,8 +120,8 @@
     },
     {
       "claim_id": "CH10-T48-A",
-      "claim_text": "1948 : NPL report Intelligent Machinery (unpublished until 1968)",
-      "line_start": 32,
+      "claim_text": "- date: 1948\n    label: NPL report \"Intelligent Machinery\"\n    detail: Unpublished until 1968",
+      "line_start": 30,
       "line_end": 32,
       "kind": "external",
       "candidate_source_refs": [
@@ -131,7 +131,7 @@
     },
     {
       "claim_id": "CH10-T48-B",
-      "claim_text": "Unorganized A-type machines; cortex-as-unorganized-machine analogy",
+      "claim_text": "it describes unorganised machines",
       "line_start": 32,
       "line_end": 32,
       "kind": "external",
@@ -141,7 +141,7 @@
     },
     {
       "claim_id": "CH10-T48-C",
-      "claim_text": "education by rewards and punishments",
+      "claim_text": "that could be educated by rewards and punishments",
       "line_start": 32,
       "line_end": 32,
       "kind": "external",
@@ -150,20 +150,10 @@
       ]
     },
     {
-      "claim_id": "CH10-T48-D",
-      "claim_text": "two-room chess proto-imitation experiment",
-      "line_start": 32,
-      "line_end": 32,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://arxiv.org/html/2608.05558v1"
-      ]
-    },
-    {
       "claim_id": "CH10-T50-A",
-      "claim_text": "October 1950 : \"Computing Machinery and Intelligence\" published in Mind 59 (236), pp. 433–460",
+      "claim_text": "- date: 1950-10\n    label: '\"Computing Machinery and Intelligence\" in Mind'",
       "line_start": 33,
-      "line_end": 33,
+      "line_end": 34,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
@@ -172,40 +162,19 @@
     },
     {
       "claim_id": "CH10-T50-B",
-      "claim_text": "Imitation Game definition; teleprinter as ideal interface",
-      "line_start": 33,
-      "line_end": 33,
+      "claim_text": "The paper defines the imitation game, played through a teleprinter",
+      "line_start": 35,
+      "line_end": 35,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
-      ]
-    },
-    {
-      "claim_id": "CH10-T50-C",
-      "claim_text": "nine objections including Lady Lovelace",
-      "line_start": 33,
-      "line_end": 33,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
-      ]
-    },
-    {
-      "claim_id": "CH10-T50-D",
-      "claim_text": "10⁹-bit / 70% / five-minute / end-of-century prediction",
-      "line_start": 33,
-      "line_end": 33,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
-        "https://plato.stanford.edu/entries/turing-test/"
       ]
     },
     {
       "claim_id": "CH10-T50-E",
-      "claim_text": "child-machine programme",
-      "line_start": 33,
-      "line_end": 33,
+      "claim_text": "proposes a child machine",
+      "line_start": 35,
+      "line_end": 35,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
@@ -213,9 +182,9 @@
     },
     {
       "claim_id": "CH10-T52-A",
-      "claim_text": "10 January 1952 : BBC Third Programme records \"Can Automatic Calculating Machines Be Said To Think?\"",
-      "line_start": 34,
-      "line_end": 34,
+      "claim_text": "- date: 1952-01-10\n    label: BBC discussion recorded\n    detail: Turing, Newman, Jefferson and Braithwaite discuss \"Can Automatic Calculating Machines Be Said To Think?\"",
+      "line_start": 36,
+      "line_end": 38,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
@@ -224,9 +193,9 @@
     },
     {
       "claim_id": "CH10-T52-B",
-      "claim_text": "Four-way conversation: Turing, Newman, Jefferson, Braithwaite. Broadcast 14 January.",
-      "line_start": 34,
-      "line_end": 34,
+      "claim_text": "broadcast on 14 January",
+      "line_start": 38,
+      "line_end": 38,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
@@ -236,8 +205,8 @@
     {
       "claim_id": "CH10-008",
       "claim_text": "- **Imitation game.** Turing's paper begins with a judge trying to tell a man from a woman by their answers. Turing then asks what happens when a machine replaces the man. His paper also describes a version that compares a machine with a man.",
-      "line_start": 42,
-      "line_end": 42,
+      "line_start": 44,
+      "line_end": 44,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
@@ -247,8 +216,8 @@
     {
       "claim_id": "CH10-009",
       "claim_text": "- **Teleprinter.** A device the players could use to type messages that would print in the other room.",
-      "line_start": 43,
-      "line_end": 43,
+      "line_start": 45,
+      "line_end": 45,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
@@ -257,8 +226,8 @@
     {
       "claim_id": "CH10-010",
       "claim_text": "- **Paper machine.** A procedure a person carries out by following written instructions. In Turing's chess example, the operator uses the procedure to choose moves.",
-      "line_start": 44,
-      "line_end": 44,
+      "line_start": 46,
+      "line_end": 46,
       "kind": "external",
       "candidate_source_refs": [
         "https://arxiv.org/html/2608.05558v1",
@@ -268,8 +237,8 @@
     {
       "claim_id": "CH10-011",
       "claim_text": "- **Discrete-state machine.** A model that moves in steps between a finite set of distinct states. Its present state and input determine which state comes next.",
-      "line_start": 45,
-      "line_end": 45,
+      "line_start": 47,
+      "line_end": 47,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
@@ -278,8 +247,8 @@
     {
       "claim_id": "CH10-012",
       "claim_text": "- **Unorganised machine.** Turing's term for a network of simple parts that can be organised through training.",
-      "line_start": 46,
-      "line_end": 46,
+      "line_start": 48,
+      "line_end": 48,
       "kind": "external",
       "candidate_source_refs": [
         "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
@@ -289,8 +258,8 @@
     {
       "claim_id": "CH10-013",
       "claim_text": "- **Child machine.** Turing's proposal to program a machine with the capacity to learn, then teach it and see what it learns.",
-      "line_start": 47,
-      "line_end": 47,
+      "line_start": 49,
+      "line_end": 49,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
@@ -299,8 +268,8 @@
     {
       "claim_id": "CH10-014",
       "claim_text": "Who answered your question? In Alan Turing's 1950 paper, you could ask about chess, request a poem, or pose an arithmetic problem. You had to judge from the answers that came back in writing. Turing used that constraint to ask what a computer would need to do to perform like a person.",
-      "line_start": 51,
-      "line_end": 51,
+      "line_start": 53,
+      "line_end": 53,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
@@ -310,8 +279,8 @@
     {
       "claim_id": "CH10-015",
       "claim_text": "On 20 February 1947, Turing described the design of the Automatic Computing Engine to the London Mathematical Society. In the lecture, he pointed out that human mathematicians sometimes make mistakes when they try new methods. He asked for the same latitude for machines. He also proposed letting a machine modify its own instructions so it could learn from experience.",
-      "line_start": 55,
-      "line_end": 55,
+      "line_start": 57,
+      "line_end": 57,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1",
@@ -322,8 +291,8 @@
     {
       "claim_id": "CH10-016",
       "claim_text": "In his 1948 report for the National Physical Laboratory, *Intelligent Machinery*, Turing explored how a network of simple components might acquire useful behaviour through training. He called such networks unorganised machines and suggested the infant cortex as an analogy. The report first appeared in print in 1968.",
-      "line_start": 57,
-      "line_end": 57,
+      "line_start": 59,
+      "line_end": 59,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11",
@@ -334,8 +303,8 @@
     {
       "claim_id": "CH10-017",
       "claim_text": "The report also describes a way to compare a person and a machine procedure. A chess player in one room receives moves from the other room. The opponent is either another player or someone choosing moves by following written rules. Turing called the rules and their operator a paper machine. He described the setup as an idealised account of an experiment he had done. He suggested the player might have trouble telling which opponent they faced.",
-      "line_start": 59,
-      "line_end": 59,
+      "line_start": 61,
+      "line_end": 61,
       "kind": "external",
       "candidate_source_refs": [
         "https://arxiv.org/html/2608.05558v1",
@@ -345,8 +314,8 @@
     {
       "claim_id": "CH10-018",
       "claim_text": "In the chess example, the player sees moves and tries to work out who produced them. In the 1950 paper, a judge can ask questions on any topic. The evidence the judge receives is still limited to what the other players communicate.",
-      "line_start": 61,
-      "line_end": 61,
+      "line_start": 63,
+      "line_end": 63,
       "kind": "external",
       "candidate_source_refs": [
         "https://arxiv.org/html/2608.05558v1",
@@ -356,8 +325,8 @@
     {
       "claim_id": "CH10-019",
       "claim_text": "Turing's paper appeared in the October 1950 issue of *Mind*, volume 59, issue 236, pages 433–460. It opens by asking “Can machines think?” and proposes a game with rules that make a narrower question possible.",
-      "line_start": 65,
-      "line_end": 65,
+      "line_start": 67,
+      "line_end": 67,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
@@ -368,16 +337,6 @@
     {
       "claim_id": "CH10-020",
       "claim_text": "Turing first describes a game with three people. A judge in a separate room questions two unseen players, a man and a woman, under the labels X and Y. The man tries to mislead the judge about which is which. The woman tries to help the judge get the identification right.",
-      "line_start": 67,
-      "line_end": 67,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
-      ]
-    },
-    {
-      "claim_id": "CH10-021",
-      "claim_text": "Turing suggests a teleprinter so that the judge can read the replies without hearing the players' voices. The separation also keeps appearance and touch out of the comparison. If the judge asks how long a player's hair is, as in Turing's example, the evidence is the written answer.",
       "line_start": 69,
       "line_end": 69,
       "kind": "external",
@@ -386,10 +345,20 @@
       ]
     },
     {
-      "claim_id": "CH10-022",
-      "claim_text": "Next Turing asks what would happen if a machine took the man's place. Would the judge make the wrong identification as often as in the two-human game? The rate of mistaken judgments with two people gives him a human comparison. In §5 he describes a machine and a man as the respondents. That variation matters because a judge trying to tell a man from a woman is making a different decision from a judge trying to tell a machine from a person.",
+      "claim_id": "CH10-021",
+      "claim_text": "Turing suggests a teleprinter so that the judge can read the replies without hearing the players' voices. The separation also keeps appearance and touch out of the comparison. If the judge asks how long a player's hair is, as in Turing's example, the evidence is the written answer.",
       "line_start": 71,
       "line_end": 71,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
+      ]
+    },
+    {
+      "claim_id": "CH10-022",
+      "claim_text": "Next Turing asks what would happen if a machine took the man's place. Would the judge make the wrong identification as often as in the two-human game? The rate of mistaken judgments with two people gives him a human comparison. In §5 he describes a machine and a man as the respondents. That variation matters because a judge trying to tell a man from a woman is making a different decision from a judge trying to tell a machine from a person.",
+      "line_start": 73,
+      "line_end": 73,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
@@ -399,8 +368,8 @@
     {
       "claim_id": "CH10-023",
       "claim_text": "Turing thought a digital computer was suitable for the game because it could imitate the behaviour of other discrete-state machines. Such machines move in steps between distinct states. Think of a switch whose two states are on and off, setting aside what happens during the movement. In Section 5, Turing explains that a computer could imitate such a machine given enough storage and speed and the right program. The question then became whether a program could produce the answers the game demanded.",
-      "line_start": 75,
-      "line_end": 75,
+      "line_start": 77,
+      "line_end": 77,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
@@ -409,8 +378,8 @@
     {
       "claim_id": "CH10-024",
       "claim_text": "At the start of Section 6, Turing predicted that in about fifty years computers with roughly one billion bits of storage could hold an average judge to a correct identification rate of no more than 70 percent after five minutes of questioning. That gives the judge at least a 30 percent chance of getting the identification wrong. A judge choosing between two possibilities at random would get it wrong half the time. Turing gave no error rate for the opening man–woman game, so the forecast supplies no numerical comparison with that baseline. He separately expected that by the end of the century, educated opinion would be more willing to speak of machines thinking.",
-      "line_start": 77,
-      "line_end": 77,
+      "line_start": 79,
+      "line_end": 79,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
@@ -420,8 +389,8 @@
     {
       "claim_id": "CH10-025",
       "claim_text": "In Section 6's fourth objection, Turing takes up Geoffrey Jefferson's argument about consciousness. Jefferson asked for evidence that artistic work came from feelings or thoughts the machine experienced. Turing asked how we could demand direct knowledge of a machine's experience while judging other people through what they say and do. A written exchange gives the judge evidence of how the respondent answers. The exchange leaves the question of what the respondent experiences open.",
-      "line_start": 81,
-      "line_end": 81,
+      "line_start": 83,
+      "line_end": 83,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
@@ -430,8 +399,8 @@
     {
       "claim_id": "CH10-026",
       "claim_text": "The sixth objection takes up Ada Lovelace's description of the Analytical Engine in her notes to the translation she published in 1843. As Turing quotes her there, the engine “has no pretensions to originate anything.” He considers a stronger claim, that a machine could never surprise its designer, and says that machines have often surprised him. A program's instructions can be known while some of their consequences are hard to foresee.",
-      "line_start": 83,
-      "line_end": 83,
+      "line_start": 85,
+      "line_end": 85,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
@@ -441,8 +410,8 @@
     {
       "claim_id": "CH10-027",
       "claim_text": "The judge sees only the behaviour the questions elicit. Skilful replies can make a five-minute exchange convincing even if the judge never asks about a weakness. Turing's own sample dialogue has the respondent pause before giving a wrong answer to an addition problem. An error that counts against the respondent on a maths test might help it sound human in the game.",
-      "line_start": 85,
-      "line_end": 85,
+      "line_start": 87,
+      "line_end": 87,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
@@ -452,8 +421,8 @@
     {
       "claim_id": "CH10-028",
       "claim_text": "How might someone build such a machine? To get a sense of the labour that might go into a program, Turing used his own rate of about a thousand digits a day. In Section 7 he imagined sixty people working for fifty years, assuming all of their work could be used. The idea of filling a store of roughly a billion bits helped set the scale of that estimate.",
-      "line_start": 89,
-      "line_end": 89,
+      "line_start": 91,
+      "line_end": 91,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
@@ -463,16 +432,6 @@
     {
       "claim_id": "CH10-029",
       "claim_text": "His alternative was to start with a simpler program, a child machine, and work on how to teach it. He separated the machine's starting design from its education and other experience. He suggested using reward and punishment signals to change how likely the machine was to repeat a behaviour. He also noted that these signals would be only part of teaching. A teacher would need other ways to communicate information.",
-      "line_start": 91,
-      "line_end": 91,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
-      ]
-    },
-    {
-      "claim_id": "CH10-030",
-      "claim_text": "Turing compared the cycle of designing, teaching, and trying a new version to evolution. Changes to the design played the part of mutations, and the experimenter's judgment played the part of selection. He ended by proposing two directions for research. One was to work on an abstract task such as playing chess. Another was to give a machine ways to sense the world and teach it English. He thought both deserved a try.",
       "line_start": 93,
       "line_end": 93,
       "kind": "external",
@@ -481,10 +440,20 @@
       ]
     },
     {
+      "claim_id": "CH10-030",
+      "claim_text": "Turing compared the cycle of designing, teaching, and trying a new version to evolution. Changes to the design played the part of mutations, and the experimenter's judgment played the part of selection. He ended by proposing two directions for research. One was to work on an abstract task such as playing chess. Another was to give a machine ways to sense the world and teach it English. He thought both deserved a try.",
+      "line_start": 95,
+      "line_end": 95,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://www.cs.tufts.edu/comp/50cog/readings/turing.html"
+      ]
+    },
+    {
       "claim_id": "CH10-031",
       "claim_text": "On 10 January 1952, the BBC recorded a discussion titled “Can Automatic Calculating Machines Be Said To Think?” with Turing, Max Newman, Geoffrey Jefferson, and R. B. Braithwaite. The Third Programme aired it on 14 and 23 January. In the broadcast, Turing described a machine trying to convince a jury that it was human. The setup gave the listeners another way to picture a test based on the machine's answers.",
-      "line_start": 97,
-      "line_end": 97,
+      "line_start": 99,
+      "line_end": 99,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
@@ -495,8 +464,8 @@
     {
       "claim_id": "CH10-032",
       "claim_text": "Later scholarship uses the name “Turing test” for a number of proposals. A familiar version asks a judge to tell a person from a computer by questioning both of them. In their survey for the *Stanford Encyclopedia of Philosophy*, Graham Oppy and David Dowe defend that reading of Turing's intention while discussing alternatives that keep the man and woman in the design. Reading §1 alongside §5 shows where the different readings start.",
-      "line_start": 99,
-      "line_end": 99,
+      "line_start": 101,
+      "line_end": 101,
       "kind": "external",
       "candidate_source_refs": [
         "https://plato.stanford.edu/entries/turing-test/",
@@ -506,8 +475,8 @@
     {
       "claim_id": "CH10-033",
       "claim_text": "The chapter's takeaway for evaluating a conversational system is to specify who judges the exchange, what each participant can see and send, and what decision the judge must make. Turing's choice of typed messages and his five-minute forecast show how those conditions give a result its meaning. A trial designed to measure how human the replies sound can count mistaken identifications. A trial designed to measure whether replies are accurate needs a way to check their answers.",
-      "line_start": 102,
-      "line_end": 102,
+      "line_start": 104,
+      "line_end": 104,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
@@ -523,8 +492,8 @@
     {
       "claim_id": "CH10-034",
       "claim_text": "- Alan Turing, [“Lecture to the London Mathematical Society,” 20 February 1947](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1). The typescript catalogue records the date and subject. The passages on fallibility and learning appear in Andrew Hodges's [“Alan Turing,” §6](https://plato.stanford.edu/entries/turing/#BuiBra) and Jack Copeland's [“The Modern History of Computing,” on the universal machine](https://plato.stanford.edu/archives/fall2020/entries/computing-history/#UTM).",
-      "line_start": 107,
-      "line_end": 107,
+      "line_start": 109,
+      "line_end": 109,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1",
@@ -535,8 +504,8 @@
     {
       "claim_id": "CH10-035",
       "claim_text": "- Alan Turing, [*Intelligent Machinery*](https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11). The archive holds the draft. Jack Copeland and Diane Proudfoot discuss [Turing's networks and teaching signals](https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html). A [preprint by Sharon Temtsin and Christoph Bartneck](https://arxiv.org/html/2608.05558v1) reproduces the chess passage from page 127 of the collected works.",
-      "line_start": 108,
-      "line_end": 108,
+      "line_start": 110,
+      "line_end": 110,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11",
@@ -547,8 +516,8 @@
     {
       "claim_id": "CH10-036",
       "claim_text": "- Alan Turing, [“Computing Machinery and Intelligence,” *Mind*, October 1950](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19). Read the original offprint in the archive or [the Tufts reading edition](https://www.cs.tufts.edu/comp/50cog/readings/turing.html). The game's rules are in §§1–2 and 5, objections and forecasts in §6, and the learning proposal in §7.",
-      "line_start": 109,
-      "line_end": 109,
+      "line_start": 111,
+      "line_end": 111,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
@@ -558,8 +527,8 @@
     {
       "claim_id": "CH10-037",
       "claim_text": "- [*Can Automatic Calculating Machines Be Said To Think?*](https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6). The Turing Digital Archive lists the broadcast dates and participants and holds the typescript. Diane Proudfoot quotes the discussion in [*IEEE Spectrum*](https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game).",
-      "line_start": 110,
-      "line_end": 110,
+      "line_start": 112,
+      "line_end": 112,
       "kind": "external",
       "candidate_source_refs": [
         "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
@@ -569,8 +538,8 @@
     {
       "claim_id": "CH10-038",
       "claim_text": "- Computer History Museum, [“Ada Lovelace”](https://www.computerhistory.org/babbage/adalovelace). The museum records her lifespan and the publication of her translation and notes in 1843.",
-      "line_start": 111,
-      "line_end": 111,
+      "line_start": 113,
+      "line_end": 113,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.computerhistory.org/babbage/adalovelace"
@@ -579,8 +548,8 @@
     {
       "claim_id": "CH10-039",
       "claim_text": "- Graham Oppy and David Dowe, [“The Turing Test,” §3.1](https://plato.stanford.edu/entries/turing-test/#IntImiGam). The entry compares readings of the game's rules.",
-      "line_start": 112,
-      "line_end": 112,
+      "line_start": 114,
+      "line_end": 114,
       "kind": "external",
       "candidate_source_refs": [
         "https://plato.stanford.edu/entries/turing-test/"
@@ -591,7 +560,7 @@
     "https://www.cs.tufts.edu/comp/50cog/readings/turing.html": {
       "retrieval_uri": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
       "final_url": "https://www.cs.tufts.edu/comp/50cog/readings/turing.html",
-      "retrieved_at": "2026-12-07T10:28:35.687145+00:00",
+      "retrieved_at": "2026-12-07T11:34:45.229779+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:57f8f7f627a1eecc41ca89aa9f3102ac6fa2cc6109c1be2367b785b10f451d34",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -601,7 +570,7 @@
     "https://plato.stanford.edu/entries/turing-test/": {
       "retrieval_uri": "https://plato.stanford.edu/entries/turing-test/",
       "final_url": "https://plato.stanford.edu/entries/turing-test/",
-      "retrieved_at": "2026-12-07T10:28:38.772985+00:00",
+      "retrieved_at": "2026-12-07T11:34:46.147372+00:00",
       "content_type": "text/html",
       "snapshot_digest": "sha256:256c528dd0d2a251f564f2df20e62c556b89159da30f00c319e37a4256b737ff",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -611,7 +580,7 @@
     "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19": {
       "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
       "final_url": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-19",
-      "retrieved_at": "2026-12-07T10:28:13.926041+00:00",
+      "retrieved_at": "2026-12-07T11:34:46.561417+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:c7ea6d8429143b2fbd5a16d2230f8f408afd7186e854c44877eba89dddcfa0bb",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -621,7 +590,7 @@
     "https://plato.stanford.edu/entries/turing/": {
       "retrieval_uri": "https://plato.stanford.edu/entries/turing/",
       "final_url": "https://plato.stanford.edu/entries/turing/",
-      "retrieved_at": "2026-12-07T10:28:36.788524+00:00",
+      "retrieved_at": "2026-12-07T11:34:47.489918+00:00",
       "content_type": "text/html",
       "snapshot_digest": "sha256:719d835ba50d22e29ebe32a481e4e423e71663e3ade31e49cce11af0d67196d2",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -631,7 +600,7 @@
     "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6": {
       "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
       "final_url": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-6",
-      "retrieved_at": "2026-12-07T10:28:14.154496+00:00",
+      "retrieved_at": "2026-12-07T11:34:47.780152+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:bfc96684a61c7e4d88f93374d25512a5ff6353c814afa0aa06627b783feddada",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -641,7 +610,7 @@
     "https://www.computerhistory.org/babbage/adalovelace": {
       "retrieval_uri": "https://www.computerhistory.org/babbage/adalovelace",
       "final_url": "https://www.computerhistory.org/babbage/adalovelace",
-      "retrieved_at": "2026-12-07T10:28:39.509044+00:00",
+      "retrieved_at": "2026-12-07T11:34:48.525464+00:00",
       "content_type": "text/html",
       "snapshot_digest": "sha256:159a050398e51ef62924b2935ee24a763a7a962becabe5e6177c92e9fc3db557",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -651,7 +620,7 @@
     "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1": {
       "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1",
       "final_url": "https://turingarchive.kings.cam.ac.uk/publications-lectures-and-talks-amtb/amt-b-1",
-      "retrieved_at": "2026-12-07T10:28:13.484664+00:00",
+      "retrieved_at": "2026-12-07T11:34:48.829910+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:7c2d9ae62b39d6bc8f879a72b1cb1a7ea2dee058735a5ae976670ba648d45e94",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -661,7 +630,7 @@
     "https://plato.stanford.edu/archives/fall2020/entries/computing-history/": {
       "retrieval_uri": "https://plato.stanford.edu/archives/fall2020/entries/computing-history/",
       "final_url": "https://plato.stanford.edu/archives/fall2020/entries/computing-history/",
-      "retrieved_at": "2026-12-07T10:28:37.860755+00:00",
+      "retrieved_at": "2026-12-07T11:34:49.757198+00:00",
       "content_type": "text/html",
       "snapshot_digest": "sha256:14522e9e68f1483a8c04f123b48c222c35413426d3072ae9a41551241b2f89bb",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -671,7 +640,7 @@
     "https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11": {
       "retrieval_uri": "https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11",
       "final_url": "https://turingarchive.kings.cam.ac.uk/unpublished-manuscripts-and-drafts-amtc/amt-c-11",
-      "retrieved_at": "2026-12-07T10:28:13.704069+00:00",
+      "retrieved_at": "2026-12-07T11:34:50.023326+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:8597160afb4ee67fd05c99c89f9238dabe7aaa0e72b107dfc0ca8ad52684ac41",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -681,7 +650,7 @@
     "https://arxiv.org/html/2608.05558v1": {
       "retrieval_uri": "https://arxiv.org/html/2608.05558v1",
       "final_url": "https://arxiv.org/html/2608.05558v1",
-      "retrieved_at": "2026-12-07T10:27:45.734034+00:00",
+      "retrieved_at": "2026-12-07T11:34:50.213509+00:00",
       "content_type": "text/html; charset=utf-8",
       "snapshot_digest": "sha256:fbe19dd948af755eed282da42a492792871c32cbeb6688b328f49fda8ac1b2d4",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -691,7 +660,7 @@
     "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html": {
       "retrieval_uri": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
       "final_url": "https://museum.cs.auckland.ac.nz/rutherfordjournal/article040101.html",
-      "retrieved_at": "2026-12-07T10:37:41.258142+00:00",
+      "retrieved_at": "2026-12-07T11:34:54.059669+00:00",
       "content_type": "text/html",
       "snapshot_digest": "sha256:ff72e78a4822b4905926087ece7642cab8a83022fb692f0a0cf0eebc5edad1c3",
       "capture_method": "scripts.fetch_citation._fetch_once",
@@ -701,11 +670,11 @@
     "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game": {
       "retrieval_uri": "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game",
       "final_url": "https://spectrum.ieee.org/what-turing-himself-said-about-the-imitation-game",
-      "retrieved_at": "2026-12-07T10:32:51.180760+00:00",
+      "retrieved_at": "2026-12-07T11:34:54.519052+00:00",
       "content_type": "text/html; charset=utf-8",
-      "snapshot_digest": "sha256:0cd5a2b09768f0fc3c9a7e5e630bb4e0e5312ddcc5e9e9381db172f07265732a",
+      "snapshot_digest": "sha256:ef9317d6864ff6c071ec3eddb45e39af3602ae367d75d132a5130c74578c0aba",
       "capture_method": "scripts.fetch_citation._fetch_once",
-      "text": "What Turing Himself Said About the Imitation Game - IEEE Spectrum\n\nIEEE.orgIEEE XploreIEEE StandardsIEEE Job SiteMore Sites\n\nSign InJoin IEEE\n\nThe December issue of IEEE Spectrum is here!\n\nDownload PDF ↓\n Close bar\n\nWhat Turing Himself Said About the Imitation GameShare\n\nFOR THE TECHNOLOGY INSIDER\n\nSearch: \n\nExplore by topic\n\nAerospaceAIBiomedicalClimate TechComputingConsumer ElectronicsEnergyHistory of TechnologyRoboticsSemiconductorsTelecommunicationsTransportation\n\n IEEE Spectrum\n \nFOR THE TECHNOLOGY INSIDER\n\nTopics\nAerospaceAIBiomedicalClimate TechComputingConsumer ElectronicsEnergyHistory of TechnologyRoboticsSemiconductorsTelecommunicationsTransportation\n\nSections\nFeaturesNewsOpinionCareersDIYEngineering Resources\n\nMore\nNewslettersSpecial ReportsCollectionsExplainersTop Programming LanguagesRobots Guide ↗IEEE Job Site ↗\n\nFor IEEE Members\nCurrent IssueMagazine ArchiveThe InstituteThe Institute Archive\n\nFor IEEE Members\nCurrent IssueMagazine ArchiveThe InstituteThe Institute Archive\n\nIEEE Spectrum\nAbout UsContact UsReprints & Permissions ↗Advertising ↗\n\nFollow IEEE Spectrum\n\nSupport IEEE Spectrum\nIEEE Spectrum is the flagship publication of the IEEE — the world’s largest professional organization devoted to engineering and applied sciences. Our articles, videos, and infographics inform our readers about developments in technology, engineering, and science.\nSubscribe\n\nAbout IEEEContact & SupportAccessibilityNondiscrimination PolicyTermsIEEE Privacy PolicyCookie PreferencesAd Privacy Options\n© Copyright 2026 IEEE — All rights reserved. A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the benefit of humanity.\n\n Enjoy more free content and benefits by creating an account\n\n Saving articles to read later requires an IEEE Spectrum account\n\n The Institute content is only available for members\n\n Downloading full PDF issues is exclusive for IEEE Members\n\n Downloading this e-book is exclusive for IEEE Members\n\n Access to\n Spectrum\n 's Digital Edition is exclusive for IEEE Members\n\n Following topics is a feature exclusive for IEEE Members\n\n Adding your response to an article requires an IEEE Spectrum account\n\n Create an account to access more content and features on\n IEEE Spectrum\n , including the ability to save articles to read later, download Spectrum Collections, and participate in\n conversations with readers and editors. For more exclusive content and features, consider\n Joining IEEE\n .\n\n Join the world’s largest professional organization devoted to engineering and applied sciences and get access to\n all of Spectrum’s articles, archives, PDF downloads, and other benefits.\n Learn more about IEEE →\n\n Join the world’s largest professional organization devoted to engineering and applied sciences and get access to\n this e-book plus all of\n IEEE Spectrum’s\n articles, archives, PDF downloads, and other benefits.\n Learn more about IEEE →\n\nCREATE AN ACCOUNTSIGN IN\n\nJOIN IEEESIGN IN\n\nClose\nAccess Thousands of Articles — Completely Free\n\n Create an account and get exclusive content and features:\n Save articles, download collections,\n and\n post comments\n — all free! For full access and benefits,\n subscribe\n to\n Spectrum\n .\n\nCREATE AN ACCOUNTSIGN IN\n\nHistory of TechnologyFeature\n\n What Turing Himself Said About the Imitation Game\n \n\nThe mathematician and cryptanalyst explained his famous test of computer intelligence during two BBC radio broadcasts in the early 1950s\n\nDiane Proudfoot\n30 Jun 2015\n9 min read\n\n Photo: Archivio GBB/Contrasto/Redux; Photo-Illustration: Chad Hagen\n \n\nPhoto-Illustration: Chad Hagen; Photo: Archivio GBB/Contrasto/Redux\nThe Imitation Game, the recent biopic about Alan Turing’s efforts to decipher Nazi naval codes, was showered with award nominations. It even won the 2015 Academy Award for Best Adapted Screenplay. One thing it won’t win any awards for, though, is its portrayal of the “imitation game” itself—Turing’s proposed test of machine thinking, which hinges on whether a computer can convincingly imitate a person. The Turing test, as it is now called, doesn’t really feature in the film. (Given that the movie gets so much of the history wrong, perhaps that’s a good thing.)\nTuring described his now-famous test in a scholarly article, “Computing Machinery and Intelligence,” which was published in the quarterly journal Mind in 1950. But his last recorded statements on the topic were, in fact, aired on the radio in 1952, in a broadcast that very nearly didn’t happen. What he had to say to the British public, though little known today, reveals quite a bit about his thoughts on the topic.\nThe story goes like this: In 1950, a BBC producer named Archibald Clow, on the lookout for new talent, met Turing in Manchester. Clow was unimpressed. Writing to Christopher Holme, a top executive at the BBC, he stated, “He undoubtedly has a lively mind, but I am very doubtful about him as a speaker.” Clow reported that Turing seemed to have “a definite hesitation in his speech” and thus would not recommend him.\nWhat’s more, Clow grumbled, Turing “doesn’t seem keen to talk along the lines of his paper in Mind…. He would rather stick to the mechanico-factual side and I have a suspicion that the reaction to the Mind article may have been unfavourable and this at present is making him excessively cautious.”\n\nFortunately, Holme knew that Clow was not the best judge of broadcasters. The previous year, Clow had advised against using the astronomer Fred Hoyle on account of his strong Yorkshire accent. Hoyle turned out to be one of the BBC’s most successful broadcasters—it was actually in a BBC talk on the origin of the universe that Hoyle coined the term “big bang.”\nHolme took just as much notice of Clow’s reservations about Turing: “Turing, who is by training a mathematical logician rather than a scientist, should be given the fullest opportunity to develop his argument in the Programme even if it requires more than one talk,” he wrote back to Clow. While Holme took a more limited view of Turing’s aims in the Mind article than people do today—“Basically Turing does no more than declare his faith in what is in reach of practical achievement in the immediate future”—he nevertheless thought that the ideas in the article “could be made intelligible to a fairly wide audience.”\nHolme was right, and in the end Turing recorded two talks, both broadcast on a BBC radio network called the Third Programme, one in May 1951, the other in January 1952.\nThe Third was a network that couldn’t exist in today’s ratings-conscious climate. Born on the heels of World War II of what lofty BBC types called a “virtually insatiable demand for serious literature and drama, for good music and intelligent discussion,” it was (they said) a chance to “experiment boldly…without regard for…mass-appeal.” According to its first head, George Barnes, the Third’s goal was to provide the intellectual stimulation that had been so lacking during Britain’s many years of war.\nThe Third was demanding. It expected a listener to “meet the performer half-way by giving his whole attention to what is being broadcast.” This was exactly the kind of outlet Turing needed for his radio debut. And we should be grateful to the BBC executives who engineered the opportunity, because Turing’s radio talks—archived only in the form of transcripts, alas—provide a wonderful window into his thinking.\nPhoto-Illustration: Chad Hagen; Photo: Heritage Images/Getty Images\nTuring’s first broadcast, titled “Can Digital Computers Think?,” was one of a series of five radio talks by early pioneers of computing. The other speakers were Douglas Hartree and Max Newman, both mathematicians, and Maurice Wilkes and Freddie Williams, who were electronics experts.\nLike Turing, these men were scarcely household names. All had spent the recent war doing ultrasecret work that, if only they could have spoken about it, would have awed their listeners. The average person would have seen these scientists’ names only in newspaper articles or letters to London’s Times about the new “electronic brains.” Yet it’s no exaggeration to say that Turing and Newman (also one of the leaders in decrypting Nazi communications) contributed at least as much to the defeat of Hitler as any of Churchill’s celebrated generals.\n\nSo it was only fitting that these men had a chance to speak to the British public. And fortunately, Holme’s confidence in Turing as a broadcaster was justified. The producer of his first talk said that Turing spoke “quite naturally and unaffectedly.” The BBC then asked him to make a second broadcast, this time as a participant in a symposium titled “Can Automatic Calculating Machines Be Said to Think?” There were three other participants: Newman, philosopher Richard Braithwaite, and neurosurgeon Geoffrey Jefferson, whose views Turing had attacked in his Mind article.\nThe BBC recorded this symposium in London on 10 January 1952. The company paid Turing’s train fare and hotel expenses, plus a fee of 20 guineas, which is about US $800 in today’s money—probably quite a bit less than the movie’s lead actor, Benedict Cumberbatch, would receive for appearing on a British talk show.\nThe symposium first aired at 9:35 p.m. on Monday, 14 January, a prime evening slot. In line with the Third’s goal of “presenting the great classical repertoire,” the talk was preceded by French chamber music and followed by a Schubert piano sonata. The actual symposium lasted nearly 45 minutes—four scholarly voices against a background of crackle and hiss. (The Third wasn’t always easy to tune in to: Even the BBC acknowledged that there were “too many places where to hear it is physically impossible or where reception is so bad that listening to it is a penance.”)\nAlthough Turing’s audience was not huge by today’s standards, it was nevertheless large—approximately 100,000 people, according to BBC estimates. The folks who tuned in were likely a more diverse group than you might expect. About a third of them were “working class,” according to a report on the Third’s market. Some probably lived in continental Europe, where the Third was popular. Indeed, Turing would have been audible as far away as Switzerland, even though 30 percent of Britain wouldn’t have been able to hear him clearly or even at all.\nHow did all these people react to Turing’s radio talks? Mathematicians were as prone to caricature in the 1950s as they are today. “Mathematicians are queer folk,” said the president of the London Mathematical Society on BBC radio a year before Turing’s first broadcast. “Mathematicians live in intellectual isolation,” he told his listeners. “They are usually shy and reserved about their work, and in the company of other learned men they tend to feel isolated and to look upon their studies as an incommunicable and delightful secret.” In some respects, he could have been talking about Turing, who was undoubtedly shy.\nThe late Sarah Baring, Lord Mountbatten’s goddaughter and one of the female “slaves,” as Turing called the women who assisted the almost entirely male code breakers at the Government Code and Cypher School at Bletchley Park, said that “on the rare occasions when he was spotted like a protected species, he would be shambling down to the canteen in a curious sideways step, his eyes fixed to the ground.” Nevertheless, Turing seemed self-assured in his radio broadcasts, and he addressed his audience directly and in an accessible way.\nThe public still didn’t have a clue about Bletchley Park’s computing machines. But the postwar electronic brains being built by Turing, Wilkes, Williams, and others were well known, thanks to a blaze of publicity about these superfast machines in the national dailies and even the local papers.\nIn the growing debate about the possibility of computer intelligence, Turing was almost a lone voice on the side of the machines. His BBC broadcasts gave him a chance to get his viewpoint across to “the man in the street” (Turing’s words), and his scripts reveal him to be a good communicator—a man dedicated to explaining difficult ideas to the public and who did this rather well. The Imitation Game portrays Turing as unable to understand jokes, but his broadcasts display a nice, if dry, sense of humor.\nTuring’s 1952 broadcast shreds three modern myths about the Turing test, as my colleague Jack Copeland at the University of Canterbury, in Christchurch, New Zealand, has argued. First, according to many accounts—including Andrew Hodges’s biography of Turing, which inspired the screenplay of The Imitation Game —Turing’s aim was to provide an operational definition of thinking. In fact, he expressed the opposite intention, saying on the radio, “I don’t want to give a definition of thinking,” and adding, “I don’t really see that we need to agree on a definition at all.” Indeed, several listeners polled by the BBC complained that Turing and his fellow speakers had avoided giving a definition.\nThe second myth is that Turing predicted a machine would pass his test around the beginning of this century. What he actually said on the radio in 1952 was that it would be “at least 100 years” before a machine would stand any chance with (as Newman put it) “no questions barred.”\nThe third myth is that Turing’s test is flawed, because it can be passed by machines that obviously don’t think—for example, a computer that merely searches through a huge database of ready-made conversations, looking for matching responses to the judge’s questions. But Newman and Turing made it clear in the broadcast that brute-force searches like this might take the computer “thousands of millions of years.”\n\n The computer is “permitted all sorts of tricks so as to appear more man-like”\n\nDuring the broadcast, Braithwaite, Jefferson, and Newman obligingly drew Turing out on key points of his proposed test of a machine’s ability to think, including such questions as Is the computer allowed to lie? Turing said: The computer is “permitted all sorts of tricks so as to appear more man-like.” This even gives the machine the option of trying to evade snarly questions by pretending to be a foreigner, with a limited grasp of local culture and vocabulary. (The winner of a recent computer-imitates-human game, which feigned being “Eugene Goostman,” supposedly a 13-year-old Ukrainian boy, did just this—but even then the program did not pass the Turing test, despite much media hype to the contrary.)\nOther issues emerged during the discussion, such as What sort of thing is the judge permitted to ask? “Anything,” Turing said and added, “And the questions don’t really have to be questions, any more than questions in a law court are really questions.”\nWon’t a computer be easy to detect, since it is infallible? No, because, as Turing said, the computer can use tricks to avoid being spotted. In any case, his view was that “computing machines aren’t really infallible at all.” Turing knew very well that computers make mistakes.\nWhat kind of computer program could do well at this test? Turing’s idea, brilliantly innovative at this time, was that a computer set up in the right way could learn from its teacher and from its experiences, as a human child does. He called these “child-machines” and mentioned his own experiments along these lines.\nWon’t a computer stand out as particularly unemotional? Turing suggested that child-machines might even develop humanlike emotions, which he said are “likely to occur as a sort of by-product of genuine teaching.” If he was right about this, computers need not pretend in order to appear emotional.\nIsn’t an electronic brain very different from a human brain? The speakers agreed that there are indeed large differences, such as in the size of the memory store. But Turing challenged the idea that the electronic brain would have to be similar to the human brain in all respects to count as something that could think: “To take an extreme case, we are not interested in the fact that the brain has the consistency of cold porridge.” Indeed, his proposed test, where the machine is interviewed by teleprinter, filters out the many differences that are irrelevant to the issue of whether computers can think.\n\nRELATED: Mocking AI Panic \nDid listeners buy Turing’s arguments? Audience reaction was mixed, with comments ranging from “This was a pure gem” to “I think it sad to hear men of such learning wasting 45 minutes in such a fashion.” Some listeners raised exactly the same objections Turing anticipated and countered in his 1950 article in Mind. Thinking, some said, is “the God-given prerogative of man” and computers “will never be anything other than a cleverly constructed mass of metal.” Yet overall 54 percent of listeners polled by the BBC gave the broadcast an A or A+.\nIt seems that these people didn’t detect (or object) that these experts were reading previously prepared comments, as was standard practice in those days. Prior to airtime, all four departed from the original script, with Turing making the most changes. The final version—the one actually used—is, fortunately, preserved at the BBC Written Archives Centre, which holds a vast and only partly cataloged collection of old scripts and other historical papers.\nTuring’s biggest single change to the script is to his discussion of learning by analogy, such as when cosmologists explain the idea of the expanding universe using the analogy of an inflating balloon. Turing was interested in how an analogy can, as he said, “ring the bell” in the brain. Today’s skeptics of what is now called strong artificial intelligence say that a computer is incapable of these lightbulb moments. Turing, by contrast, thought that if only scientists could discover a mechanical explanation of how analogical thinking works in the human brain, they could program a computer to do the same.\nTuring’s fundamental message about thinking in his 1952 radio broadcast was that we shouldn’t set the bar any higher, or any differently, for computers than we do for people. We don’t decide that our fellow human beings think by putting their brains under a microscope—ordinary everyday interaction is enough. That was Turing’s astute observation. If you want to tell whether a machine thinks, try communicating with it.\nA.M. Turing’s and M.H.A. Newman’s words reproduced courtesy of, respectively, the copyright holder to Turing’s works and Damien Newman. BBC copyright material reproduced courtesy of the British Broadcasting Corporation. All rights reserved.\nAbout the Author\nDiane Proudfoot heads the department of philosophy at the University of Canterbury, in New Zealand. Her interest in artificial intelligence led her naturally to Alan Turing. For a talk several years ago, she wanted to replay excerpts of Turing’s BBC radio broadcasts, but no recordings existed, so she recorded actors reading from an original script. “This was my short-lived career as a theatrical producer,” says Proudfoot. Her study of Turing’s radio scripts became the basis for this article.\nTo Probe Further\nS. Barry Cooper and Jan van Leeuwen, eds., Alan Turing: His Work and Impact. Amsterdam: Elsevier, 2013.\nJack B. Copeland, “Why Eugene Goostman Did Not Pass the Turing Test,” Huffpost Tech, 10 June 2014.\nJack B. Copeland, Turing, Pioneer of the Information Age. Oxford: Oxford University Press, 2012.\nturing testsilicon revolutiontype:featureRobot AIAI\n\nDiane Proudfoot\n\nThe Conversation (0)\n\nRoboticsGuest Article\n\n The Ups and Downs of Robot Sounds\n \n11h\n4 min read\n\nAIRoboticsSponsored Article\n\n 28 Zero-Day Findings in Under Two Days. Is Robotics Security Keeping Pace?\n \n16 Nov 2026\n4 min read\n\nAIGuest Article\n\n Anthropic’s Claude Still Falls for Old Jailbreak Exploits\n \n04 Dec 2026\n3 min read",
+      "text": "What Turing Himself Said About the Imitation Game - IEEE Spectrum\n\nIEEE.orgIEEE XploreIEEE StandardsIEEE Job SiteMore Sites\n\nSign InJoin IEEE\n\nThe December issue of IEEE Spectrum is here!\n\nDownload PDF ↓\n Close bar\n\nWhat Turing Himself Said About the Imitation GameShare\n\nFOR THE TECHNOLOGY INSIDER\n\nSearch: \n\nExplore by topic\n\nAerospaceAIBiomedicalClimate TechComputingConsumer ElectronicsEnergyHistory of TechnologyRoboticsSemiconductorsTelecommunicationsTransportation\n\n IEEE Spectrum\n \nFOR THE TECHNOLOGY INSIDER\n\nTopics\nAerospaceAIBiomedicalClimate TechComputingConsumer ElectronicsEnergyHistory of TechnologyRoboticsSemiconductorsTelecommunicationsTransportation\n\nSections\nFeaturesNewsOpinionCareersDIYEngineering Resources\n\nMore\nNewslettersSpecial ReportsCollectionsExplainersTop Programming LanguagesRobots Guide ↗IEEE Job Site ↗\n\nFor IEEE Members\nCurrent IssueMagazine ArchiveThe InstituteThe Institute Archive\n\nFor IEEE Members\nCurrent IssueMagazine ArchiveThe InstituteThe Institute Archive\n\nIEEE Spectrum\nAbout UsContact UsReprints & Permissions ↗Advertising ↗\n\nFollow IEEE Spectrum\n\nSupport IEEE Spectrum\nIEEE Spectrum is the flagship publication of the IEEE — the world’s largest professional organization devoted to engineering and applied sciences. Our articles, videos, and infographics inform our readers about developments in technology, engineering, and science.\nSubscribe\n\nAbout IEEEContact & SupportAccessibilityNondiscrimination PolicyTermsIEEE Privacy PolicyCookie PreferencesAd Privacy Options\n© Copyright 2026 IEEE — All rights reserved. A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the benefit of humanity.\n\n Enjoy more free content and benefits by creating an account\n\n Saving articles to read later requires an IEEE Spectrum account\n\n The Institute content is only available for members\n\n Downloading full PDF issues is exclusive for IEEE Members\n\n Downloading this e-book is exclusive for IEEE Members\n\n Access to\n Spectrum\n 's Digital Edition is exclusive for IEEE Members\n\n Following topics is a feature exclusive for IEEE Members\n\n Adding your response to an article requires an IEEE Spectrum account\n\n Create an account to access more content and features on\n IEEE Spectrum\n , including the ability to save articles to read later, download Spectrum Collections, and participate in\n conversations with readers and editors. For more exclusive content and features, consider\n Joining IEEE\n .\n\n Join the world’s largest professional organization devoted to engineering and applied sciences and get access to\n all of Spectrum’s articles, archives, PDF downloads, and other benefits.\n Learn more about IEEE →\n\n Join the world’s largest professional organization devoted to engineering and applied sciences and get access to\n this e-book plus all of\n IEEE Spectrum’s\n articles, archives, PDF downloads, and other benefits.\n Learn more about IEEE →\n\nCREATE AN ACCOUNTSIGN IN\n\nJOIN IEEESIGN IN\n\nClose\nAccess Thousands of Articles — Completely Free\n\n Create an account and get exclusive content and features:\n Save articles, download collections,\n and\n post comments\n — all free! For full access and benefits,\n subscribe\n to\n Spectrum\n .\n\nCREATE AN ACCOUNTSIGN IN\n\nHistory of TechnologyFeature\n\n What Turing Himself Said About the Imitation Game\n \n\nThe mathematician and cryptanalyst explained his famous test of computer intelligence during two BBC radio broadcasts in the early 1950s\n\nDiane Proudfoot\n30 Jun 2015\n9 min read\n\n Photo: Archivio GBB/Contrasto/Redux; Photo-Illustration: Chad Hagen\n \n\nPhoto-Illustration: Chad Hagen; Photo: Archivio GBB/Contrasto/Redux\nThe Imitation Game, the recent biopic about Alan Turing’s efforts to decipher Nazi naval codes, was showered with award nominations. It even won the 2015 Academy Award for Best Adapted Screenplay. One thing it won’t win any awards for, though, is its portrayal of the “imitation game” itself—Turing’s proposed test of machine thinking, which hinges on whether a computer can convincingly imitate a person. The Turing test, as it is now called, doesn’t really feature in the film. (Given that the movie gets so much of the history wrong, perhaps that’s a good thing.)\nTuring described his now-famous test in a scholarly article, “Computing Machinery and Intelligence,” which was published in the quarterly journal Mind in 1950. But his last recorded statements on the topic were, in fact, aired on the radio in 1952, in a broadcast that very nearly didn’t happen. What he had to say to the British public, though little known today, reveals quite a bit about his thoughts on the topic.\nThe story goes like this: In 1950, a BBC producer named Archibald Clow, on the lookout for new talent, met Turing in Manchester. Clow was unimpressed. Writing to Christopher Holme, a top executive at the BBC, he stated, “He undoubtedly has a lively mind, but I am very doubtful about him as a speaker.” Clow reported that Turing seemed to have “a definite hesitation in his speech” and thus would not recommend him.\nWhat’s more, Clow grumbled, Turing “doesn’t seem keen to talk along the lines of his paper in Mind…. He would rather stick to the mechanico-factual side and I have a suspicion that the reaction to the Mind article may have been unfavourable and this at present is making him excessively cautious.”\n\nFortunately, Holme knew that Clow was not the best judge of broadcasters. The previous year, Clow had advised against using the astronomer Fred Hoyle on account of his strong Yorkshire accent. Hoyle turned out to be one of the BBC’s most successful broadcasters—it was actually in a BBC talk on the origin of the universe that Hoyle coined the term “big bang.”\nHolme took just as much notice of Clow’s reservations about Turing: “Turing, who is by training a mathematical logician rather than a scientist, should be given the fullest opportunity to develop his argument in the Programme even if it requires more than one talk,” he wrote back to Clow. While Holme took a more limited view of Turing’s aims in the Mind article than people do today—“Basically Turing does no more than declare his faith in what is in reach of practical achievement in the immediate future”—he nevertheless thought that the ideas in the article “could be made intelligible to a fairly wide audience.”\nHolme was right, and in the end Turing recorded two talks, both broadcast on a BBC radio network called the Third Programme, one in May 1951, the other in January 1952.\nThe Third was a network that couldn’t exist in today’s ratings-conscious climate. Born on the heels of World War II of what lofty BBC types called a “virtually insatiable demand for serious literature and drama, for good music and intelligent discussion,” it was (they said) a chance to “experiment boldly…without regard for…mass-appeal.” According to its first head, George Barnes, the Third’s goal was to provide the intellectual stimulation that had been so lacking during Britain’s many years of war.\nThe Third was demanding. It expected a listener to “meet the performer half-way by giving his whole attention to what is being broadcast.” This was exactly the kind of outlet Turing needed for his radio debut. And we should be grateful to the BBC executives who engineered the opportunity, because Turing’s radio talks—archived only in the form of transcripts, alas—provide a wonderful window into his thinking.\nPhoto-Illustration: Chad Hagen; Photo: Heritage Images/Getty Images\nTuring’s first broadcast, titled “Can Digital Computers Think?,” was one of a series of five radio talks by early pioneers of computing. The other speakers were Douglas Hartree and Max Newman, both mathematicians, and Maurice Wilkes and Freddie Williams, who were electronics experts.\nLike Turing, these men were scarcely household names. All had spent the recent war doing ultrasecret work that, if only they could have spoken about it, would have awed their listeners. The average person would have seen these scientists’ names only in newspaper articles or letters to London’s Times about the new “electronic brains.” Yet it’s no exaggeration to say that Turing and Newman (also one of the leaders in decrypting Nazi communications) contributed at least as much to the defeat of Hitler as any of Churchill’s celebrated generals.\n\nSo it was only fitting that these men had a chance to speak to the British public. And fortunately, Holme’s confidence in Turing as a broadcaster was justified. The producer of his first talk said that Turing spoke “quite naturally and unaffectedly.” The BBC then asked him to make a second broadcast, this time as a participant in a symposium titled “Can Automatic Calculating Machines Be Said to Think?” There were three other participants: Newman, philosopher Richard Braithwaite, and neurosurgeon Geoffrey Jefferson, whose views Turing had attacked in his Mind article.\nThe BBC recorded this symposium in London on 10 January 1952. The company paid Turing’s train fare and hotel expenses, plus a fee of 20 guineas, which is about US $800 in today’s money—probably quite a bit less than the movie’s lead actor, Benedict Cumberbatch, would receive for appearing on a British talk show.\nThe symposium first aired at 9:35 p.m. on Monday, 14 January, a prime evening slot. In line with the Third’s goal of “presenting the great classical repertoire,” the talk was preceded by French chamber music and followed by a Schubert piano sonata. The actual symposium lasted nearly 45 minutes—four scholarly voices against a background of crackle and hiss. (The Third wasn’t always easy to tune in to: Even the BBC acknowledged that there were “too many places where to hear it is physically impossible or where reception is so bad that listening to it is a penance.”)\nAlthough Turing’s audience was not huge by today’s standards, it was nevertheless large—approximately 100,000 people, according to BBC estimates. The folks who tuned in were likely a more diverse group than you might expect. About a third of them were “working class,” according to a report on the Third’s market. Some probably lived in continental Europe, where the Third was popular. Indeed, Turing would have been audible as far away as Switzerland, even though 30 percent of Britain wouldn’t have been able to hear him clearly or even at all.\nHow did all these people react to Turing’s radio talks? Mathematicians were as prone to caricature in the 1950s as they are today. “Mathematicians are queer folk,” said the president of the London Mathematical Society on BBC radio a year before Turing’s first broadcast. “Mathematicians live in intellectual isolation,” he told his listeners. “They are usually shy and reserved about their work, and in the company of other learned men they tend to feel isolated and to look upon their studies as an incommunicable and delightful secret.” In some respects, he could have been talking about Turing, who was undoubtedly shy.\nThe late Sarah Baring, Lord Mountbatten’s goddaughter and one of the female “slaves,” as Turing called the women who assisted the almost entirely male code breakers at the Government Code and Cypher School at Bletchley Park, said that “on the rare occasions when he was spotted like a protected species, he would be shambling down to the canteen in a curious sideways step, his eyes fixed to the ground.” Nevertheless, Turing seemed self-assured in his radio broadcasts, and he addressed his audience directly and in an accessible way.\nThe public still didn’t have a clue about Bletchley Park’s computing machines. But the postwar electronic brains being built by Turing, Wilkes, Williams, and others were well known, thanks to a blaze of publicity about these superfast machines in the national dailies and even the local papers.\nIn the growing debate about the possibility of computer intelligence, Turing was almost a lone voice on the side of the machines. His BBC broadcasts gave him a chance to get his viewpoint across to “the man in the street” (Turing’s words), and his scripts reveal him to be a good communicator—a man dedicated to explaining difficult ideas to the public and who did this rather well. The Imitation Game portrays Turing as unable to understand jokes, but his broadcasts display a nice, if dry, sense of humor.\nTuring’s 1952 broadcast shreds three modern myths about the Turing test, as my colleague Jack Copeland at the University of Canterbury, in Christchurch, New Zealand, has argued. First, according to many accounts—including Andrew Hodges’s biography of Turing, which inspired the screenplay of The Imitation Game —Turing’s aim was to provide an operational definition of thinking. In fact, he expressed the opposite intention, saying on the radio, “I don’t want to give a definition of thinking,” and adding, “I don’t really see that we need to agree on a definition at all.” Indeed, several listeners polled by the BBC complained that Turing and his fellow speakers had avoided giving a definition.\nThe second myth is that Turing predicted a machine would pass his test around the beginning of this century. What he actually said on the radio in 1952 was that it would be “at least 100 years” before a machine would stand any chance with (as Newman put it) “no questions barred.”\nThe third myth is that Turing’s test is flawed, because it can be passed by machines that obviously don’t think—for example, a computer that merely searches through a huge database of ready-made conversations, looking for matching responses to the judge’s questions. But Newman and Turing made it clear in the broadcast that brute-force searches like this might take the computer “thousands of millions of years.”\n\n The computer is “permitted all sorts of tricks so as to appear more man-like”\n\nDuring the broadcast, Braithwaite, Jefferson, and Newman obligingly drew Turing out on key points of his proposed test of a machine’s ability to think, including such questions as Is the computer allowed to lie? Turing said: The computer is “permitted all sorts of tricks so as to appear more man-like.” This even gives the machine the option of trying to evade snarly questions by pretending to be a foreigner, with a limited grasp of local culture and vocabulary. (The winner of a recent computer-imitates-human game, which feigned being “Eugene Goostman,” supposedly a 13-year-old Ukrainian boy, did just this—but even then the program did not pass the Turing test, despite much media hype to the contrary.)\nOther issues emerged during the discussion, such as What sort of thing is the judge permitted to ask? “Anything,” Turing said and added, “And the questions don’t really have to be questions, any more than questions in a law court are really questions.”\nWon’t a computer be easy to detect, since it is infallible? No, because, as Turing said, the computer can use tricks to avoid being spotted. In any case, his view was that “computing machines aren’t really infallible at all.” Turing knew very well that computers make mistakes.\nWhat kind of computer program could do well at this test? Turing’s idea, brilliantly innovative at this time, was that a computer set up in the right way could learn from its teacher and from its experiences, as a human child does. He called these “child-machines” and mentioned his own experiments along these lines.\nWon’t a computer stand out as particularly unemotional? Turing suggested that child-machines might even develop humanlike emotions, which he said are “likely to occur as a sort of by-product of genuine teaching.” If he was right about this, computers need not pretend in order to appear emotional.\nIsn’t an electronic brain very different from a human brain? The speakers agreed that there are indeed large differences, such as in the size of the memory store. But Turing challenged the idea that the electronic brain would have to be similar to the human brain in all respects to count as something that could think: “To take an extreme case, we are not interested in the fact that the brain has the consistency of cold porridge.” Indeed, his proposed test, where the machine is interviewed by teleprinter, filters out the many differences that are irrelevant to the issue of whether computers can think.\n\nRELATED: Mocking AI Panic \nDid listeners buy Turing’s arguments? Audience reaction was mixed, with comments ranging from “This was a pure gem” to “I think it sad to hear men of such learning wasting 45 minutes in such a fashion.” Some listeners raised exactly the same objections Turing anticipated and countered in his 1950 article in Mind. Thinking, some said, is “the God-given prerogative of man” and computers “will never be anything other than a cleverly constructed mass of metal.” Yet overall 54 percent of listeners polled by the BBC gave the broadcast an A or A+.\nIt seems that these people didn’t detect (or object) that these experts were reading previously prepared comments, as was standard practice in those days. Prior to airtime, all four departed from the original script, with Turing making the most changes. The final version—the one actually used—is, fortunately, preserved at the BBC Written Archives Centre, which holds a vast and only partly cataloged collection of old scripts and other historical papers.\nTuring’s biggest single change to the script is to his discussion of learning by analogy, such as when cosmologists explain the idea of the expanding universe using the analogy of an inflating balloon. Turing was interested in how an analogy can, as he said, “ring the bell” in the brain. Today’s skeptics of what is now called strong artificial intelligence say that a computer is incapable of these lightbulb moments. Turing, by contrast, thought that if only scientists could discover a mechanical explanation of how analogical thinking works in the human brain, they could program a computer to do the same.\nTuring’s fundamental message about thinking in his 1952 radio broadcast was that we shouldn’t set the bar any higher, or any differently, for computers than we do for people. We don’t decide that our fellow human beings think by putting their brains under a microscope—ordinary everyday interaction is enough. That was Turing’s astute observation. If you want to tell whether a machine thinks, try communicating with it.\nA.M. Turing’s and M.H.A. Newman’s words reproduced courtesy of, respectively, the copyright holder to Turing’s works and Damien Newman. BBC copyright material reproduced courtesy of the British Broadcasting Corporation. All rights reserved.\nAbout the Author\nDiane Proudfoot heads the department of philosophy at the University of Canterbury, in New Zealand. Her interest in artificial intelligence led her naturally to Alan Turing. For a talk several years ago, she wanted to replay excerpts of Turing’s BBC radio broadcasts, but no recordings existed, so she recorded actors reading from an original script. “This was my short-lived career as a theatrical producer,” says Proudfoot. Her study of Turing’s radio scripts became the basis for this article.\nTo Probe Further\nS. Barry Cooper and Jan van Leeuwen, eds., Alan Turing: His Work and Impact. Amsterdam: Elsevier, 2013.\nJack B. Copeland, “Why Eugene Goostman Did Not Pass the Turing Test,” Huffpost Tech, 10 June 2014.\nJack B. Copeland, Turing, Pioneer of the Information Age. Oxford: Oxford University Press, 2012.\nturing testsilicon revolutiontype:featureRobot AIAI\n\nDiane Proudfoot\n\nThe Conversation (0)\n\nRoboticsGuest Article\n\n The Ups and Downs of Robot Sounds\n \n7h\n4 min read\n\nAIRoboticsSponsored Article\n\n 28 Zero-Day Findings in Under Two Days. Is Robotics Security Keeping Pace?\n \n16 Nov 2026\n4 min read\n\nAIGuest Article\n\n Anthropic’s Claude Still Falls for Old Jailbreak Exploits\n \n04 Dec 2026\n3 min read",
       "text_extraction": "full-v1"
     }
   },
