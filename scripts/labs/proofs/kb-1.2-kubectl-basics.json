@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
-  "page_sha256": "f94393a5489a5de0b796c8da01d5f53b8ea238c1c847d385bae0dbeacb2088f9",
+  "page_sha256": "59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
