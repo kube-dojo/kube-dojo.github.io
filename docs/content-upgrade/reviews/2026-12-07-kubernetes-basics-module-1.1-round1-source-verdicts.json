@@ -1,0 +1,2906 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:7eddd92e15f2b3286c57b085122d9f76c6972bd091da7d14ddbb8e41edccf8a2",
+  "seed_digest": "sha256:bea82e0e6c15b13abd10363e6631d30b01446ec3aceb4e83cf0d86ea39360d4b",
+  "packet_digest": "sha256:59521a985718154c7beb6776b53e0558650288eb6c877b1deff0f61a2c977177",
+  "verifier": {
+    "identity": "gemini-4-neon-high",
+    "family": "google"
+  },
+  "coverage_complete": false,
+  "omissions": [
+    "Line 14: \"> **Complexity**: `[MEDIUM]`\" — Omitted module-level complexity rating (unverified by any seed claim, and contrasts with frontmatter `difficulty: \"beginner\"` in KB11-001).",
+    "Lines 93-96: \"| Context | Cluster entry | User entry | Default namespace |\" with rows \"| `kind-first` | `kind-first` | `kind-first` | `default` |\" (line 95) and \"| `kind-compare` | `kind-compare` | `kind-compare` | `default` |\" (line 96) — Omitted kubeconfig example table asserting `kind-<name>` context/cluster/user mappings and `default` as the default namespace.",
+    "Line 192: \"Work in a fresh Bash shell on a local Docker engine you control, using the tools above. Run each block in order in that shell. Stop at an unexpected error and keep the workspace until you have identified any resources that need cleanup.\" — Omitted unlabelled operational and cleanup-safety advice in the Hands-On Exercise Scenario paragraph.",
+    "Lines 379-382: \"[[ -d $lab_dir && $KUBECONFIG == \"$lab_dir/config\" ]] || exit 1\" / \"if [[ -f $KUBECONFIG ]]; then rm -- \"$KUBECONFIG\" || exit 1; fi\" / \"for record in \"$lab_dir/primary.id\" \"$lab_dir/compare.id\"; do if [[ -f $record ]]; then rm -- \"$record\" || exit 1; fi; done\" / \"rmdir -- \"$lab_dir\"\" — Omitted executable Bash workspace-cleanup code block in Task 4 Solutions (all other lab command blocks have seed claims)."
+  ],
+  "run": {
+    "identity": "turn-kd-32-kbrounds",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-32-kb11r1-b01",
+        "run_nonce": "6c48fd64bf3a42ceb13c9790269dd79b",
+        "timing": {
+          "started_at": "2026-12-07T09:29:37.318451+00:00",
+          "finished_at": "2026-12-07T09:38:39.150154+00:00",
+          "duration_s": 533.6
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "KB11-001",
+          "KB11-002",
+          "KB11-003",
+          "KB11-004",
+          "KB11-005",
+          "KB11-006",
+          "KB11-007",
+          "KB11-008",
+          "KB11-009",
+          "KB11-010",
+          "KB11-011",
+          "KB11-012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-32-kb11r1-b02-r2",
+        "run_nonce": "e3cf375de96e4353a7d6201158463fd5",
+        "timing": {
+          "started_at": "2026-12-07T09:52:09.599066+00:00",
+          "finished_at": "2026-12-07T10:03:30.568719+00:00",
+          "duration_s": 672.392
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "KB11-013",
+          "KB11-014",
+          "KB11-015",
+          "KB11-016",
+          "KB11-017",
+          "KB11-018",
+          "KB11-019",
+          "KB11-020",
+          "KB11-021",
+          "KB11-022",
+          "KB11-023",
+          "KB11-024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-32-kb11r1-b03",
+        "run_nonce": "75af5fce66ed44be8787deaa2ab3cae6",
+        "timing": {
+          "started_at": "2026-12-07T09:40:30.634489+00:00",
+          "finished_at": "2026-12-07T09:54:09.326131+00:00",
+          "duration_s": 810.627
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "KB11-025",
+          "KB11-026",
+          "KB11-027",
+          "KB11-028",
+          "KB11-029",
+          "KB11-030",
+          "KB11-031",
+          "KB11-032",
+          "KB11-033",
+          "KB11-034",
+          "KB11-035",
+          "KB11-036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-32-kb11r1-b04",
+        "run_nonce": "85085b3a7bfe47a38190e8d81c6aecfd",
+        "timing": {
+          "started_at": "2026-12-07T09:55:40.740270+00:00",
+          "finished_at": "2026-12-07T10:06:42.615357+00:00",
+          "duration_s": 653.977
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "KB11-037",
+          "KB11-038",
+          "KB11-039",
+          "KB11-040",
+          "KB11-041",
+          "KB11-042",
+          "KB11-043",
+          "KB11-044",
+          "KB11-045",
+          "KB11-046",
+          "KB11-047",
+          "KB11-048"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-32-kb11r1-b05",
+        "run_nonce": "a1aeb251d550443cbd805b55695dd5ad",
+        "timing": {
+          "started_at": "2026-12-07T10:05:24.806577+00:00",
+          "finished_at": "2026-12-07T10:14:27.219920+00:00",
+          "duration_s": 533.357
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "KB11-049",
+          "KB11-050",
+          "KB11-051",
+          "KB11-052",
+          "KB11-053",
+          "KB11-054",
+          "KB11-055",
+          "KB11-056",
+          "KB11-057",
+          "KB11-058",
+          "KB11-059",
+          "KB11-060"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-32-kb11r1-b06",
+        "run_nonce": "e9854801ce3f4c1688f7a9367467e383",
+        "timing": {
+          "started_at": "2026-12-07T10:08:40.653616+00:00",
+          "finished_at": "2026-12-07T10:18:15.932459+00:00",
+          "duration_s": 567.067
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "KB11-061",
+          "KB11-062",
+          "KB11-063",
+          "KB11-064",
+          "KB11-065",
+          "KB11-066",
+          "KB11-067",
+          "KB11-068",
+          "KB11-069",
+          "KB11-070",
+          "KB11-071",
+          "KB11-072"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "turn-kd-32-kb11r1-b07",
+        "run_nonce": "a5b60fae6831465287364488c9de9e1c",
+        "timing": {
+          "started_at": "2026-12-07T10:16:10.365940+00:00",
+          "finished_at": "2026-12-07T10:30:24.814827+00:00",
+          "duration_s": 846.09
+        },
+        "verifier": {
+          "identity": "gemini-4-neon-high",
+          "family": "google"
+        },
+        "claim_ids": [
+          "KB11-073",
+          "KB11-074",
+          "KB11-075",
+          "KB11-076",
+          "KB11-077",
+          "KB11-078",
+          "KB11-079",
+          "KB11-080",
+          "KB11-081",
+          "KB11-082"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "KB11-001",
+      "rationale": "The scenario manifest index.json confirms id prereq-k8s-1.1-first-cluster, time \"25 minutes\", and backend imageid \"kubernetes-kubeadm-1node\", and check_lab_urls.py plus dual-repo.md confirm the URL syntax convention. However, two material gaps remain: (1) no captured Killercoda page verifies hosted publication at https://killercoda.com/kubedojo/scenario/prereq-k8s-1.1-first-cluster, and dual-repo.md explicitly states that index.json only proves \"Scenario exists\" whereas \"Hosted publication\" requires the Killercoda page to show the real title; (2) difficulty \"beginner\" does not appear in index.json, and docs/labs-project-plan.md is an unchecked planning document assigning Beginner to a different planned ID (prereq-k8s-1-first-cluster) without captured step files to verify beginner calibration.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-002",
+      "rationale": "The sole candidate source (src/content/docs/prerequisites/kubernetes-basics/index.md) lists \"80–110 min\" in its module table (line 16), but explicitly states on line 25: \"These are planning estimates copied from the eight module headers, not measured learner completion times.\" Because the table value is copied from this module header itself, it is circular rather than independent evidence, and the lesson presents the range as \"Time to Complete\" without the index page's planning-estimate qualification.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-003",
+      "rationale": "Line 18 is labelled \"Prerequisites\", not lesson guidance, so it is evaluated as a factual claim. None of the four candidate sources substantiates the module's combined operational requirements (a Bash terminal, an authorized local Docker engine with registry pull access, and resources to run two local nodes at once): bash(1) only documents Bash itself, docker system info only documents querying daemon info, and kind Quick Start supports PowerShell and alternative runtimes (podman/nerdctl) without stating this module's two-node or Bash requirement. In addition, cloud-native-101/index.md line 23 directs CN101 module 1.3 learners to complete Your First Cluster \"if needed\" before finishing Cloud Native 101, which is in tension with an unqualified \"Complete Cloud Native 101\" prerequisite.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 30,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-004",
+      "premises": [
+        {
+          "additional_sources": [
+            {
+              "locator": "Creating a Cluster, line 524",
+              "quote": "Use the --name flag to assign the cluster a different context name.",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            },
+            {
+              "locator": "Deleting a Cluster, lines 580-581",
+              "quote": "If the flag --name is not specified, kind will use the default cluster\ncontext name kind and delete that cluster.",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            }
+          ],
+          "premise_id": "P1",
+          "premise_text": "kind provides disposable containerized nodes and supports creating and deleting them by name.",
+          "rationale": "kind Quick Start states that kind runs a local Kubernetes cluster using Docker containers as nodes and supports creating and deleting named clusters with --name for idempotent cleanup.",
+          "source": {
+            "locator": "Building Images, line 632",
+            "quote": "kind runs a local Kubernetes cluster by using Docker containers as “nodes”.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+            "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Kubeconfig selects a cluster and user, so a change can target a cluster that other people use.",
+          "rationale": "The kubeconfig documentation confirms that a context groups cluster, namespace, and user parameters and that kubectl uses the current context by default to communicate with the selected cluster.",
+          "source": {
+            "locator": "Context, lines 35-37",
+            "quote": "Each context has three parameters: cluster, namespace, and user.\nBy default, the kubectl command-line tool uses parameters from\nthe current context to communicate with the cluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Docker stops a named container or container ID.",
+          "rationale": "The captured docker container stop reference shows usage \"docker container stop [OPTIONS] CONTAINER [CONTAINER...]\" (line 449) and example \"$ docker stop my_container\" (line 468), supporting stopping a named container, but nowhere in the captured candidate sources does it state that docker stop accepts a container ID.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Creating a Cluster, lines 517-518",
+              "quote": "Using a different image allows you to change the Kubernetes version of the created\ncluster.",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            }
+          ],
+          "premise_id": "P4",
+          "premise_text": "kind allows selecting a cluster's Kubernetes version via its node container image.",
+          "rationale": "Implied by line 30's claim that you can reproduce a version-specific bug and record the version in a local kind cluster; both kind Configuration and Quick Start confirm selecting a Kubernetes version via the node container image.",
+          "source": {
+            "locator": "Per-Node Options > Kubernetes Version, line 722",
+            "quote": "You can set a specific Kubernetes version by setting the node’s container image.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 30 explicitly labels the disposable-cluster recommendation with \"**Lesson guidance.**\". Premises P1, P2, and implied premise P4 are supported by the captured kind and Kubernetes kubeconfig documentation, but author-declared premise P3 (\"Docker stops a named container or container ID.\") is UNSUPPORTED because the captured docker container stop reference never states that a container ID is accepted. Per policy, an unresolved premise blocks acceptance.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "index.json line 5, backend.imageid",
+          "quote": "\"imageid\": \"kubernetes-kubeadm-1node\"",
+          "retrieval_uri": "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-k8s-1.1-first-cluster/index.json",
+          "snapshot_digest": "sha256:fe74c532e25a56d28f8844998cc9da734e331263fa47719e683834c01b7b41a8"
+        }
+      ],
+      "claim_id": "KB11-005",
+      "rationale": "The scenario manifest index.json for prereq-k8s-1.1-first-cluster confirms a live single-node Kubernetes cluster backend (kubernetes-kubeadm-1node) whose exercise inspects nodes and discovers control-plane components. (Live Killercoda hosting of the top link is separately judged in KB11-001.)",
+      "source": {
+        "locator": "index.json line 3, description",
+        "quote": "\"description\": \"Explore a live Kubernetes cluster: inspect nodes, discover control plane components, and create your first namespace.\"",
+        "retrieval_uri": "https://raw.githubusercontent.com/kube-dojo/kubedojo-labs/f2249ec193c76249e7b4bf1ec921484af938ae0e/prereq-k8s-1.1-first-cluster/index.json",
+        "snapshot_digest": "sha256:fe74c532e25a56d28f8844998cc9da734e331263fa47719e683834c01b7b41a8"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Control Plane Components, line 14",
+          "quote": "Manage the overall state of the cluster:kube-apiserverThe core component server that exposes the Kubernetes HTTP API.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        },
+        {
+          "locator": "Node Components, line 16",
+          "quote": "Run on every node, maintaining running pods and providing the Kubernetes runtime environment:kubeletEnsures that Pods are running, including their containers.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        },
+        {
+          "locator": "Deployments overview, line 11",
+          "quote": "You describe a desired state in a Deployment, and the Deployment Controller changes the actual state to the desired state at a controlled rate.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+        },
+        {
+          "locator": "Nodes, lines 654-656",
+          "quote": "nodes:\n# one node hosting a control plane\n- role: control-plane",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        }
+      ],
+      "claim_id": "KB11-006",
+      "rationale": "Kubernetes Components confirms a cluster has a control plane managing overall state (with kube-apiserver exposing the Kubernetes HTTP API) and worker nodes running Pods; Deployments confirms you describe desired state in a Deployment; kind Configuration confirms a default local cluster runs on one control-plane node capable of hosting Pods on the single local machine.",
+      "source": {
+        "locator": "Core Components, line 11",
+        "quote": "A Kubernetes cluster consists of a control plane and one or more worker nodes.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-007",
+      "rationale": "The sole candidate source (Kubernetes Components) states only that kube-apiserver is \"The core component server that exposes the Kubernetes HTTP API.\" (line 14). While this supports \"Exposes the Kubernetes API.\", the captured overview page never mentions kubectl, clients, other control-plane components using the API server, or reading and writing objects.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-008",
+      "rationale": "Kubernetes Components directly states that etcd is the key-value store for all API server data.",
+      "source": {
+        "locator": "Control Plane Components, line 14",
+        "quote": "etcdConsistent and highly-available key value store for all API server data.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Scaling a ReplicaSet, lines 272-273",
+          "quote": "The ReplicaSet controller\nensures that a desired number of Pods with a matching label selector are available and operational.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+          "snapshot_digest": "sha256:ce5a21be57a05fdfc48511b6a43dd03071d31a80383b3468c1de1879295b749b"
+        },
+        {
+          "locator": "Control Plane Components, line 14",
+          "quote": "kube-controller-managerRuns controllers to implement Kubernetes API behavior.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        }
+      ],
+      "claim_id": "KB11-009",
+      "rationale": "Deployments, ReplicaSet, and Kubernetes Components confirm that controllers implement API behavior by reconciling actual state to desired state, that Deployments manage ReplicaSets, and that the ReplicaSet controller maintains the desired number of Pods.",
+      "source": {
+        "locator": "Deployments overview, line 11",
+        "quote": "You describe a desired state in a Deployment, and the Deployment Controller changes the actual state to the desired state at a controlled rate. You can define Deployments to create new ReplicaSets",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "kube-scheduler, lines 32-33",
+          "quote": "If none of the nodes are suitable, the pod\nremains unscheduled until the scheduler is able to place it.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "KB11-010",
+      "rationale": "Kubernetes Scheduler and Kubernetes Components confirm that the scheduler watches for newly created Pods without a Node assigned and selects a suitable feasible node when one is available.",
+      "source": {
+        "locator": "Scheduling overview, lines 11-13",
+        "quote": "A scheduler watches for newly created Pods that have no Node assigned. For\nevery Pod that the scheduler discovers, the scheduler becomes responsible\nfor finding the best Node for that Pod to run on.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Node Components, line 16",
+          "quote": "Run on every node, maintaining running pods and providing the Kubernetes runtime environment:kubeletEnsures that Pods are running, including their containers.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+          "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+        }
+      ],
+      "claim_id": "KB11-011",
+      "rationale": "Pod Lifecycle and Kubernetes Components confirm that kubelet runs on every node and, once the scheduler assigns a Pod to a node, creates and manages its containers using a container runtime.",
+      "source": {
+        "locator": "Container states, lines 118-120",
+        "quote": "Once the scheduler\nassigns a Pod to a Node, the kubelet starts creating containers for that Pod\nusing a container runtime.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+        "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 46,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-012",
+      "premises": [
+        {
+          "additional_sources": [
+            {
+              "locator": "Container states, lines 118-120",
+              "quote": "Once the scheduler\nassigns a Pod to a Node, the kubelet starts creating containers for that Pod\nusing a container runtime.",
+              "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+              "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+            }
+          ],
+          "premise_id": "P1",
+          "premise_text": "Pending includes a Pod that is already bound but is downloading images.",
+          "rationale": "Pod Lifecycle states that Pending includes both time waiting to be scheduled and time spent downloading container images, and container creation/image pulling proceeds after node assignment.",
+          "source": {
+            "locator": "Pod phase, line 87",
+            "quote": "PendingThe Pod has been accepted by the Kubernetes cluster, but one or more of the containers has not been set up and made ready to run. This includes time a Pod spends waiting to be scheduled as well as the time spent downloading container images over the network.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+            "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "The scheduler makes node assignments for unassigned Pods.",
+          "rationale": "Kubernetes Scheduler states that the scheduler watches for newly created Pods with no Node assigned and finds the best Node for each Pod.",
+          "source": {
+            "locator": "Scheduling overview, lines 11-13",
+            "quote": "A scheduler watches for newly created Pods that have no Node assigned. For\nevery Pod that the scheduler discovers, the scheduler becomes responsible\nfor finding the best Node for that Pod to run on.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+            "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Container states > Waiting, lines 128-131",
+              "quote": "A container in the Waiting state is still running the operations it requires in\norder to complete start up: for example, pulling the container image from a container\nimage registry, or applying Secret\ndata.",
+              "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+              "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+            }
+          ],
+          "premise_id": "P3",
+          "premise_text": "The kubelet and runtime handle startup after assignment.",
+          "rationale": "Pod Lifecycle confirms that once the scheduler assigns a Pod to a Node, the kubelet starts creating containers for that Pod using a container runtime, including image pulling during startup.",
+          "source": {
+            "locator": "Container states, lines 118-120",
+            "quote": "Once the scheduler\nassigns a Pod to a Node, the kubelet starts creating containers for that Pod\nusing a container runtime.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+            "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 46 explicitly labels the troubleshooting advice with \"**Lesson guidance.**\", and all three factual premises (P1–P3) are supported by the captured Kubernetes Pod Lifecycle and Scheduler documentation.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Use Case",
+          "quote": "Create a Deployment to rollout a ReplicaSet. The ReplicaSet creates Pods in the background.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2"
+        },
+        {
+          "locator": "Scheduling overview",
+          "quote": "A scheduler watches for newly created Pods that have no Node assigned.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "KB11-013",
+      "rationale": "API server/etcd store Deployments; controllers create Pods; kube-scheduler binds unassigned Pods (new Pods wait if it is down); kubelet keeps assigned Pods running.",
+      "source": {
+        "locator": "Core Components",
+        "quote": "kube-apiserverThe core component server that exposes the Kubernetes HTTP API.etcdConsistent and highly-available key value store for all API server data.kube-schedulerLooks for Pods not yet bound to a node, and assigns each Pod to a suitable node.kube-controller-managerRuns controllers to implement Kubernetes API behavior.cloud-controller-manager (optional)Integrates with underlying cloud provider(s).\nNode Components\nRun on every node, maintaining running pods and providing the Kubernetes runtime environment:kubeletEnsures that Pods are running, including their containers.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 59,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-014",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Kind nodes run in containers on the same host.",
+          "rationale": "kind runs local cluster nodes as Docker containers on the host.",
+          "source": {
+            "locator": "Building Images",
+            "quote": "kind runs a local Kubernetes cluster by using Docker containers as “nodes”.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+            "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Extra Port Mappings",
+              "quote": "An example http pod mapping host ports to a container port.",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+              "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "A default single node can run the control plane and workloads.",
+          "rationale": "kind defaults to one control-plane node and runs a Pod workload on it.",
+          "source": {
+            "locator": "Nodes",
+            "quote": "nodes:\n# one node hosting a control plane\n- role: control-plane",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Placement across worker nodes requires multiple eligible worker nodes.",
+          "rationale": "Node topology domains come from existing nodes, requiring multiple eligible workers.",
+          "source": {
+            "locator": "Known limitations",
+            "quote": "They are determined from the existing nodes in the\ncluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
+            "snapshot_digest": "sha256:9a25a163b8d7212d5221697d11213162a38bf2b6ce3168a5e85ab3410669deee"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Shutting down the shared host takes the whole local kind cluster offline.",
+          "rationale": "All local kind node containers share one host with limited isolation, so shutting it down takes the cluster offline.",
+          "source": {
+            "locator": "Nodes",
+            "quote": "# While these will not add more real compute capacity and\n# have limited isolation",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 59 labels advice with '**Lesson guidance.**'; P1-P3 and implied premise I1 are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 61,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-015",
+      "premises": [
+        {
+          "additional_sources": [
+            {
+              "locator": "Nodes",
+              "quote": "nodes:\n- role: control-plane\n- role: worker",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+              "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+            }
+          ],
+          "premise_id": "P1",
+          "premise_text": "kind represents nodes as containers and supports multiple configured node roles.",
+          "rationale": "kind runs nodes as Docker containers and configures control-plane and worker roles.",
+          "source": {
+            "locator": "Building Images",
+            "quote": "kind runs a local Kubernetes cluster by using Docker containers as “nodes”.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+            "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Checking placement across nodes requires multiple eligible nodes.",
+          "rationale": "Spreading Pods across nodes requires multiple eligible nodes.",
+          "source": {
+            "locator": "Motivation",
+            "quote": "When there are only two Pods, you'd prefer not to have both of those Pods run on the\nsame node",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
+            "snapshot_digest": "sha256:9a25a163b8d7212d5221697d11213162a38bf2b6ce3168a5e85ab3410669deee"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 63 sits under 'Lesson guidance' (line 61); both premises are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 61,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-016",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "minikube drivers offer different environments, including containers and virtual machines, with platform-specific support.",
+          "rationale": "minikube drivers support VM, container, and bare-metal deployments with OS-specific lists.",
+          "source": {
+            "locator": "Drivers",
+            "quote": "minikube can be deployed as a VM, a container, or bare-metal.\n\nHere is what’s supported:\n\nLinux",
+            "retrieval_uri": "https://minikube.sigs.k8s.io/docs/drivers/",
+            "snapshot_digest": "sha256:ede75172c5d9f3c5f65f78898a909a2a0bcdfe041c2d80f5f3590fbb807bdfec"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 64 sits under 'Lesson guidance' (line 61); P1 is supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 61,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-017",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "k3d runs K3s in Docker containers.",
+          "rationale": "k3d README confirms containerized k3s clusters running in Docker.",
+          "source": {
+            "locator": "README",
+            "quote": "k3d creates containerized k3s clusters. This means, that you can spin up a multi-node k3s cluster on a single machine using docker.",
+            "retrieval_uri": "https://github.com/k3d-io/k3d",
+            "snapshot_digest": "sha256:5557287be4a0fa33ac15a4f55bc61e0d140ae82a094ae2ae691a1d0e09ab5bbb"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "The resulting distribution is K3s.",
+          "rationale": "k3d runs K3s as the Kubernetes distribution.",
+          "source": {
+            "locator": "README",
+            "quote": "k3s is the lightweight Kubernetes distribution by Rancher: k3s-io/k3s",
+            "retrieval_uri": "https://github.com/k3d-io/k3d",
+            "snapshot_digest": "sha256:5557287be4a0fa33ac15a4f55bc61e0d140ae82a094ae2ae691a1d0e09ab5bbb"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 65 sits under 'Lesson guidance' (line 61); both premises are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "claim_id": "KB11-018",
+      "rationale": "kind Configuration confirms listing worker roles under nodes creates a multi-node cluster; lines 70-75 configure two workers.",
+      "source": {
+        "locator": "Nodes",
+        "quote": "You can create a multi node cluster with the following config:",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+        "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Nodes",
+          "quote": "nodes:\n- role: control-plane\n- role: worker\n- role: worker",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        }
+      ],
+      "claim_id": "KB11-019",
+      "rationale": "The YAML example conforms to kind's Cluster v1alpha4 schema with valid control-plane and worker node roles.",
+      "source": {
+        "locator": "Getting Started",
+        "quote": "kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+        "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 83,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-020",
+      "premises": [
+        {
+          "additional_sources": [
+            {
+              "locator": "Extra Port Mappings",
+              "quote": "An example http pod mapping host ports to a container port.",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+              "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+            }
+          ],
+          "premise_id": "P1",
+          "premise_text": "The default single-node kind cluster runs a control plane and workloads.",
+          "rationale": "kind defaults to one control-plane node and runs a Pod workload on it.",
+          "source": {
+            "locator": "Nodes",
+            "quote": "nodes:\n# one node hosting a control plane\n- role: control-plane",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Multiple eligible workers are required to place replicas across workers.",
+          "rationale": "Spreading replicas across workers requires multiple eligible worker nodes.",
+          "source": {
+            "locator": "Known limitations",
+            "quote": "They are determined from the existing nodes in the\ncluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
+            "snapshot_digest": "sha256:9a25a163b8d7212d5221697d11213162a38bf2b6ce3168a5e85ab3410669deee"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Adding nodes does not define a spread constraint or prove placement.",
+          "rationale": "Adding nodes sets no placement rule; built-in defaults allow maxSkew 3 with ScheduleAnyway.",
+          "source": {
+            "locator": "Built-in default constraints",
+            "quote": "defaultConstraints:\n - maxSkew: 3\n topologyKey: \"kubernetes.io/hostname\"\n whenUnsatisfiable: ScheduleAnyway",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
+            "snapshot_digest": "sha256:9a25a163b8d7212d5221697d11213162a38bf2b6ce3168a5e85ab3410669deee"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 83 labels advice with '**Lesson guidance.**'; P1-P3 are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Cluster",
+          "quote": "Server is the address of the kubernetes cluster (https://hostname:port).",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/config-api/kubeconfig.v1/",
+          "snapshot_digest": "sha256:8cde33e6bd09962fca657c3a66b254e2be7599be0c3629c9fa47f2f5fac9cb80"
+        },
+        {
+          "locator": "AuthInfo",
+          "quote": "AuthInfo contains information that describes identity information. This is use to tell the kubernetes cluster who you are.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/config-api/kubeconfig.v1/",
+          "snapshot_digest": "sha256:8cde33e6bd09962fca657c3a66b254e2be7599be0c3629c9fa47f2f5fac9cb80"
+        },
+        {
+          "locator": "Context",
+          "quote": "Namespace is the default namespace to use on unspecified requests",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/config-api/kubeconfig.v1/",
+          "snapshot_digest": "sha256:8cde33e6bd09962fca657c3a66b254e2be7599be0c3629c9fa47f2f5fac9cb80"
+        },
+        {
+          "locator": "Parent Options Inherited",
+          "quote": "--context string\n\nThe name of the kubeconfig context to use",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+          "snapshot_digest": "sha256:a847e6226c8622d3d00658c4192da4b3e9fc6b9597c8dc730c1f4a555acbdd50"
+        }
+      ],
+      "claim_id": "KB11-021",
+      "rationale": "kubeconfig concept, v1 API, and kubectl options docs confirm cluster (server/CA), user (credentials), context (cluster, user, optional default namespace), current-context default, and --context override.",
+      "source": {
+        "locator": "Merging kubeconfig files",
+        "quote": "Determine the context to use based on the first hit in this chain:\nUse the --context command-line flag if it exists.\nUse the current-context from the merged kubeconfig files.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+        "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 98,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-022",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The default request selects the server and credentials of the current context.",
+          "rationale": "kubectl uses the current context's server and credentials by default.",
+          "source": {
+            "locator": "Context",
+            "quote": "By default, the kubectl command-line tool uses parameters from\nthe current context to communicate with the cluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Changing the current context writes the kubeconfig selection.",
+          "rationale": "kubectl config use-context writes current-context into the kubeconfig file.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Set the current-context in a kubeconfig file.kubectl config use-context CONTEXT_NAME",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_use-context/",
+            "snapshot_digest": "sha256:5c872d58265a06ba9ec3a8f22a2c7786fe4fc72c9fa42c16591b8e141b14bb2c"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "A kubeconfig can hold credentials and may carry unsafe configuration from an untrusted source.",
+          "rationale": "kubeconfig files hold credentials and Kubernetes warns against untrusted configs.",
+          "source": {
+            "locator": "Organizing Cluster Access Using kubeconfig Files",
+            "quote": "Warning:Only use kubeconfig files from trusted sources. Using a specially-crafted kubeconfig file could result in malicious code execution or file exposure.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P4",
+          "premise_text": "An explicit private kubeconfig limits which file the command uses.",
+          "rationale": "Setting --kubeconfig limits commands to that single file without merging.",
+          "source": {
+            "locator": "Merging kubeconfig files",
+            "quote": "If the --kubeconfig flag is set, use only the specified file. Do not merge.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 98 labels advice with '**Lesson guidance.**'; P1-P4 are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Install Docker Desktop on Mac",
+          "quote": "Docker Desktop for Mac with Apple silicon\nDocker Desktop for Mac with Intel chip",
+          "retrieval_uri": "https://docs.docker.com/desktop/setup/install/mac-install/",
+          "snapshot_digest": "sha256:309b142f1e22ccb435e764042228fa35fa428b18da2c8ce9961b917e7fcbf80c"
+        },
+        {
+          "locator": "Install Docker Engine",
+          "quote": "This section describes how to install Docker Engine on Linux.",
+          "retrieval_uri": "https://docs.docker.com/engine/install/",
+          "snapshot_digest": "sha256:2209ec7162cb39d84171e0d0c97221627e55a87620ea6322ae117952568ab050"
+        },
+        {
+          "locator": "Default output",
+          "quote": "the Client section contains information about the Docker CLI and client\ncomponents, and the Server section contains information about the Docker\nEngine",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+          "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b"
+        }
+      ],
+      "claim_id": "KB11-023",
+      "rationale": "Prerequisite module has Installing Docker; Docker docs cover Apple silicon/Intel Mac install, Linux distro installs, and client-to-engine check via docker version.",
+      "source": {
+        "locator": "Installing Docker",
+        "quote": "## Installing Docker\n\nUse the [Docker Engine installation guide](https://docs.docker.com/engine/install/) or the [Docker Desktop guide](https://docs.docker.com/desktop/) to prepare a local practice engine for Linux containers.",
+        "retrieval_uri": "git-object://23e909722b1e834a7a1c01aa45366359d3e17f4f",
+        "snapshot_digest": "sha256:d002e5a0be1ee95929f442a4b2c7bac1eee45a4cc3d6d1d8c04588542c3aa177"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Installation",
+          "quote": "Stable tagged releases (currently v0.33.0) are generally strongly recommended for CI usage in particular.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "Validate the binary (optional)",
+          "quote": "Validate the kubectl binary against the checksum file:\necho \"$(cat kubectl.sha256) kubectl\" | shasum -a 256 --check",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-macos/",
+          "snapshot_digest": "sha256:94a4468f4fa08ce8a6a1e4d5aaa825f1d6bacd9a086f2b1099fe544809a0d826"
+        },
+        {
+          "locator": "Validate the binary (optional)",
+          "quote": "Validate the kubectl binary against the checksum file:\necho \"$(cat kubectl.sha256) kubectl\" | sha256sum --check",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
+          "snapshot_digest": "sha256:4a3a8b44925fb6b86d005b0be5300b03d9844dd5a3d14a1181dad44d8fb68e0d"
+        },
+        {
+          "locator": "Release header",
+          "quote": "v1.37.3",
+          "retrieval_uri": "https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3",
+          "snapshot_digest": "sha256:ef943e0de4776b5f06744c9f1d4aff2ebcaf62f1f0b750bf1f5a837e2cf77597"
+        }
+      ],
+      "claim_id": "KB11-024",
+      "rationale": "Upstream snapshots confirm kind v0.33.0 (exact v1.37.0 and v1.36.4 digests matching lines 213-214), Kubernetes v1.37.3, kind per-OS/arch installs, and macOS/Linux kubectl specific-version and SHA-256 checks.",
+      "source": {
+        "locator": "Images pre-built for this release",
+        "quote": "v1.37.0: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5\n\nv1.36.4: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed",
+        "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+        "snapshot_digest": "sha256:e31b02598f6c547d19eb0366fdf3bf943d6231d283ad281435817fccc17ff79a"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 110,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-025",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The kind node image sets the server version.",
+          "rationale": "Node container image sets the Kubernetes version.",
+          "source": {
+            "locator": "Kubernetes Version",
+            "quote": "set a specific Kubernetes version by setting the node’s container image.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "The client and server are separately versioned.",
+          "rationale": "kubectl version prints separate client and server versions.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Print the client and server version information for the current context.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+            "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Kubernetes supports kubectl within one minor version of the API server.",
+          "rationale": "Version Skew Policy states +/-1 minor version support.",
+          "source": {
+            "locator": "kubectl",
+            "quote": "kubectl is supported within one minor version (older or newer) of kube-apiserver.",
+            "retrieval_uri": "https://kubernetes.io/releases/version-skew-policy/",
+            "snapshot_digest": "sha256:78f537506b4352598db3dd033d6dca3a083dd1ae4f767fe1a592c4a25ab59168"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P4",
+          "premise_text": "Shell path order determines which installed kubectl executable is run.",
+          "rationale": "Install docs mention adding kubectl to PATH, but no candidate states shell PATH order resolves multiple installed kubectl binaries.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Images pre-built for this release",
+              "quote": "v1.37.0: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5\n\nv1.36.4: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed",
+              "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+              "snapshot_digest": "sha256:e31b02598f6c547d19eb0366fdf3bf943d6231d283ad281435817fccc17ff79a"
+            }
+          ],
+          "premise_id": "I1",
+          "premise_text": "A v1.37 kubectl client is within the supported skew for the lab servers (v1.37.0 and v1.36.4).",
+          "rationale": "kind v0.33.0 lists v1.37.0 and v1.36.4 lab images; v1.37 client supports both.",
+          "source": {
+            "locator": "Before you begin",
+            "quote": "a v1.37 client can communicate\nwith v1.36, v1.37,\nand v1.38 control planes.",
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-macos/",
+            "snapshot_digest": "sha256:94a4468f4fa08ce8a6a1e4d5aaa825f1d6bacd9a086f2b1099fe544809a0d826"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 110; P1-P3 and I1 are supported, but P4 is unsupported.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "claim_id": "KB11-026",
+      "rationale": "Line 135 has no advice label, so it is verified as factual. While kind Quick Start, Node Status, and kubeconfig docs support the first three factual sentences, \"Inspect the two signals separately.\" is unlabelled advice unsupported by any candidate source.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 137,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-027",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Docker reports separate Client and Server information.",
+          "rationale": "docker version splits output into Client and Server sections.",
+          "source": {
+            "locator": "Default output",
+            "quote": "the Client section contains information about the Docker CLI and client\ncomponents, and the Server section contains information about the Docker\nEngine",
+            "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+            "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "The context specifies the endpoint Docker uses for its engine.",
+          "rationale": "Contexts define the endpoints docker commands target.",
+          "source": {
+            "locator": "Use a different context",
+            "quote": "docker commands will now target endpoints defined in the docker-test context.",
+            "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+            "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 137; P1 and P2 are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 137,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-028",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Kind creation has distinct phases and supports exporting node logs.",
+          "rationale": "Candidates support kind export logs, but none document distinct cluster-creation phases/stages.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Docker image pulls depend on registry access and available storage.",
+          "rationale": "No candidate documents Docker image pull dependency on registry access and storage.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "NewCommand",
+              "quote": "retain nodes for debugging when cluster creation fails",
+              "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+              "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+            }
+          ],
+          "premise_id": "P3",
+          "premise_text": "A node removed during failure cleanup no longer supplies its local logs.",
+          "rationale": "Failed nodes are not retained by default; --retain is needed to preserve the container for kind export logs.",
+          "source": {
+            "locator": "Troubleshooting Kind",
+            "quote": "try again with the --retain option (preserving the failed container),\nthen run kind export logs to export the logs from the container",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/known-issues/",
+            "snapshot_digest": "sha256:71c5adb52aa4f3f405548d758672795e9be7d5ae6405f345094c78483635bd6a"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 137 and P3 is supported, but P1 and P2 are unsupported.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 137,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-029",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Kubeconfig sets the server address the request uses.",
+          "rationale": "kubectl obtains the server location from kubeconfig unless overridden.",
+          "source": {
+            "locator": "Merging kubeconfig files",
+            "quote": "If any cluster information attributes exist from the merged kubeconfig files, use them.\nIf there is no server location, fail.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "A kubectl version query distinguishes a server reply from the client version.",
+          "rationale": "kubectl version prints client and server versions separately.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Print the client and server version information for the current context.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+            "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Docker reports container-to-host port mappings independently of kubeconfig.",
+          "rationale": "docker container port queries Docker directly for port mappings.",
+          "source": {
+            "locator": "Description",
+            "quote": "List port mappings or a specific mapping for the container",
+            "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+            "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 137; P1-P3 are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 137,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-030",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A node has a readiness condition that Kubernetes reports separately from API reachability.",
+          "rationale": "Ready is a Node .status condition served by the API, separate from API reachability.",
+          "source": {
+            "locator": "Conditions",
+            "quote": "ReadyTrue if the node is healthy and ready to accept pods, False if the node is not healthy and is not accepting pods, and Unknown",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/node/node-status/",
+            "snapshot_digest": "sha256:ff117cd5e26cc535c1a427445838fdd781f2bbcfa509ac7abd653c705c51b43c"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Kubernetes exposes node status and events through its API.",
+          "rationale": "Candidates document Node .status via the API, but none document Kubernetes node Events (kubectl get only mentions --output-watch-events).",
+          "verdict": "UNSUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 137 and P1 is supported, but P2 is unsupported on node events.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 137,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-031",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A LoadBalancer Service needs an implementation to provision an external address.",
+          "rationale": "A cloud provider or load balancer implementation provisions the external load balancer.",
+          "source": {
+            "locator": "type: LoadBalancer",
+            "quote": "On cloud providers which support external load balancers, setting the type\nfield to LoadBalancer provisions a load balancer for your Service.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+            "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Plain kind needs a load balancer implementation for this Service type.",
+          "rationale": "kind requires a separate provider such as Cloud Provider KIND for type LoadBalancer.",
+          "source": {
+            "locator": "LoadBalancer",
+            "quote": "how to get service of type LoadBalancer working in a kind cluster using Cloud Provider KIND.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/loadbalancer/",
+            "snapshot_digest": "sha256:0f2f42d70d205d4a11d305c1d150c612dffa488b7f9bdd35c7bbe02f43cd1740"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Port-forward opens a local port to a Pod; a Service can select that Pod.",
+          "rationale": "Port-forward forwards a local port to a Pod and supports service/<name> to select a matching Pod.",
+          "source": {
+            "locator": "Forward a local port to a port on the Pod",
+            "quote": "kubectl port-forward allows using resource name, such as a pod name, to select a matching pod to port forward to.",
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/",
+            "snapshot_digest": "sha256:e7a8d16d06b036bd9604e4519a0fc9de92ac8dc8dede4eddddd86858ec75cb31"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 137; P1-P3 are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 145,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-032",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Kind binds its default IPv4 API endpoint to loopback and selects a free port.",
+          "rationale": "kind defaults to IPv4, 127.0.0.1 loopback, and a random open host port.",
+          "source": {
+            "locator": "API Server",
+            "quote": "apiServerAddress: \"127.0.0.1\"\n # By default the API server listens on a random open port.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Description",
+              "quote": "Stop one or more running containers",
+              "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+              "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "Stopping the node can make its API unreachable.",
+          "rationale": "The API server runs on the control-plane node container halted by docker stop.",
+          "source": {
+            "locator": "Nodes",
+            "quote": "# The API-server and other control plane components will be\n# on the control-plane node.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Kubeconfig and the selected context can direct a client to a different endpoint.",
+          "rationale": "Kubeconfig and current context determine which cluster API server kubectl contacts.",
+          "source": {
+            "locator": "Context",
+            "quote": "By default, the kubectl command-line tool uses parameters from\nthe current context to communicate with the cluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 145; P1-P3 are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 149,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-033",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Kind treats deletion of an absent cluster as successful.",
+          "rationale": "Deleting a non-existent cluster returns no error by design.",
+          "source": {
+            "locator": "Deleting a Cluster",
+            "quote": "requesting to delete a cluster that does not exist\nwill not return an error.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+            "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "The anatomy of a context",
+              "quote": "This means all docker commands run against this context,",
+              "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+              "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "Kind enumerates nodes on the active Docker endpoint.",
+          "rationale": "kind runs docker ps -a, which targets the active Docker context endpoint.",
+          "source": {
+            "locator": "ListNodes",
+            "quote": "func (p *provider) ListNodes(cluster string) ([]nodes.Node, error) {\n\tcmd := exec.Command(\"docker\",\n\t\t\"ps\",\n\t\t\"-a\", // show stopped nodes",
+            "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
+            "snapshot_digest": "sha256:41e8e28780fecd901eb2e55e6f607a67c3cbf0b85dd0cf051a3d2f5ab7de21b0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Docker inspect exposes a container's object ID.",
+          "rationale": "The captured docker inspect doc accepts ID or name as input and shows size/network/log/config examples, but never documents exposing a container object ID field (such as .Id).",
+          "verdict": "UNSUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 149 and P1-P2 are supported, but P3 is unsupported.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 153,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-034",
+      "premises": [
+        {
+          "additional_sources": [
+            {
+              "locator": "Creating a Cluster",
+              "quote": "block until the control plane\nreaches a ready status",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            },
+            {
+              "locator": "Control Plane Components",
+              "quote": "kube-apiserverThe core component server that exposes the Kubernetes HTTP API.",
+              "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+              "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+            }
+          ],
+          "premise_id": "P1",
+          "premise_text": "Creation completion, API reachability and node condition are distinct from workload success.",
+          "rationale": "Docs separate control-plane readiness, API exposure, and node eligibility from running workload Pods.",
+          "source": {
+            "locator": "Nodes",
+            "quote": "If the node is healthy (i.e. all necessary services are running),\nthen it is eligible to run a Pod.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+            "snapshot_digest": "sha256:bf96524dd3b7e14c6ffa7be5505f6f413319b6a490e0028584a82076ab16deaf"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Kubectl lists node and system Pod state.",
+          "rationale": "None of KB11-034's three candidate sources document listing nodes or system Pod state with kubectl.",
+          "verdict": "UNSUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 153 and P1 is supported, but P2 is unsupported.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 153,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-035",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Host images can be loaded explicitly into the kind nodes.",
+          "rationale": "kind load docker-image loads host Docker images into kind nodes.",
+          "source": {
+            "locator": "Loading an Image Into Your Cluster",
+            "quote": "You can load one or more images into your kind cluster:\n\nkind load docker-image my-app:latest",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+            "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Loading an Image Into Your Cluster",
+              "quote": "The Kubernetes default pull policy is IfNotPresent unless\nthe image tag is :latest",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "A Pod can pull images from a reachable registry if its configuration allows that.",
+          "rationale": "Containers pull images from a registry subject to imagePullPolicy.",
+          "source": {
+            "locator": "Waiting",
+            "quote": "pulling the container image from a container\nimage registry",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+            "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 153; P1 and P2 are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 153,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-036",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Selecting a context changes the API endpoint and credentials used by kubectl.",
+          "rationale": "A context groups cluster, namespace, and user parameters used by kubectl.",
+          "source": {
+            "locator": "Context",
+            "quote": "Each context has three parameters: cluster, namespace, and user.\nBy default, the kubectl command-line tool uses parameters from\nthe current context to communicate with the cluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "The client and server versions are reported separately.",
+          "rationale": "kubectl version prints client and server versions separately.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Print the client and server version information for the current context.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+            "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Switching context updates current-context in kubeconfig rather than changing the kubectl binary.",
+          "rationale": "kubectl config use-context only modifies current-context in kubeconfig.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Set the current-context in a kubeconfig file.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_use-context/",
+            "snapshot_digest": "sha256:5c872d58265a06ba9ec3a8f22a2c7786fe4fc72c9fa42c16591b8e141b14bb2c"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Label confirmed at line 153; P1, P2, and I1 are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 153,
+        "text": "Lesson guidance"
+      },
+      "claim_id": "KB11-037",
+      "premises": [
+        {
+          "additional_sources": [
+            {
+              "locator": "Deleting a Cluster",
+              "quote": "If the flag --name is not specified, kind will use the default cluster\ncontext name kind and delete that cluster.",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            },
+            {
+              "locator": "Creating a Cluster",
+              "quote": "KIND_EXPERIMENTAL_PROVIDER=docker",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            }
+          ],
+          "premise_id": "P1",
+          "premise_text": "Kind checks and deletes by a cluster name on a provider.",
+          "rationale": "kind selects a runtime provider via KIND_EXPERIMENTAL_PROVIDER, filters nodes by cluster name label, and deletes clusters by --name.",
+          "source": {
+            "locator": "ListNodes in docker/provider.go",
+            "quote": "\"--filter\", fmt.Sprintf(\"label=%s=%s\", clusterLabelKey, cluster),",
+            "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
+            "snapshot_digest": "sha256:41e8e28780fecd901eb2e55e6f607a67c3cbf0b85dd0cf051a3d2f5ab7de21b0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Provision in docker/provider.go",
+              "quote": "return errors.UntilErrorConcurrent(createContainerFuncs)",
+              "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
+              "snapshot_digest": "sha256:41e8e28780fecd901eb2e55e6f607a67c3cbf0b85dd0cf051a3d2f5ab7de21b0"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "A failed create operation can leave resources without completing all steps.",
+          "rationale": "createcluster.go documents --retain to keep nodes when cluster creation fails, and provider.go provisions images, network, and containers in steps that can fail mid-way.",
+          "source": {
+            "locator": "NewCommand in createcluster.go",
+            "quote": "\"retain nodes for debugging when cluster creation fails\"",
+            "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+            "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Docker container IDs distinguish objects that have used the same name.",
+          "rationale": "docker inspect docs note matching by ID or name and resolving same-name ambiguity across different object types with --type; no candidate states container IDs distinguish objects that reused a name.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Kind or Docker commands can target different Docker daemons whose identity can be confirmed before cleanup.",
+          "rationale": "Advising learners to confirm the daemon presupposes selectable daemons or an inspectable daemon ID, which none of KB11-037's four candidate sources documents.",
+          "verdict": "UNSUPPORTED"
+        }
+      ],
+      "rationale": "Labelled under 'Lesson guidance' (line 153) with P1-P2 supported, but P3 and implied premise I1 lack support in KB11-037's candidate sources.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Container states",
+          "quote": "Once the scheduler\nassigns a Pod to a Node, the kubelet starts creating containers for that Pod\nusing a container runtime.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+        },
+        {
+          "locator": "Scheduling overview",
+          "quote": "A scheduler watches for newly created Pods that have no Node assigned.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+          "snapshot_digest": "sha256:f9ee92cce1ee34dd3cf4234325ffcf36f691a59c017a6a6038e206294a35fead"
+        }
+      ],
+      "claim_id": "KB11-038",
+      "rationale": "kube-scheduler selects nodes for unassigned Pods; once bound, kubelet uses the container runtime to start containers; Pods are scheduled only once, so already running Pods need no new scheduling decision.",
+      "source": {
+        "locator": "Pod lifetime",
+        "quote": "Pods are only scheduled once in their lifetime;\nassigning a Pod to a specific node is called binding",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+        "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Multi-node clusters",
+          "quote": "# three node (two workers) cluster config\nkind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n- role: control-plane\n- role: worker\n- role: worker",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "Pod Topology Spread Constraints",
+          "quote": "You can use topology spread constraints to control how\nPods are spread across your cluster\namong failure-domains such as regions, zones, nodes",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
+          "snapshot_digest": "sha256:9a25a163b8d7212d5221697d11213162a38bf2b6ce3168a5e85ab3410669deee"
+        },
+        {
+          "locator": "Nodes",
+          "quote": "If unset this defaults to:\n\nnodes:\n# one node hosting a control plane\n- role: control-plane",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        }
+      ],
+      "claim_id": "KB11-039",
+      "rationale": "k3d runs containerized K3s clusters; kind supports multi-node worker configs and a default single control-plane node; topology spread constraints distribute Pods across eligible node domains.",
+      "source": {
+        "locator": "README - k3s in docker",
+        "quote": "k3d creates containerized k3s clusters.",
+        "retrieval_uri": "https://github.com/k3d-io/k3d",
+        "snapshot_digest": "sha256:5557287be4a0fa33ac15a4f55bc61e0d140ae82a094ae2ae691a1d0e09ab5bbb"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Synopsis",
+          "quote": "Print the client and server version information for the current context.",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+          "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365"
+        },
+        {
+          "locator": "Kubernetes Version",
+          "quote": "You can set a specific Kubernetes version by setting the node’s container image.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        },
+        {
+          "locator": "kubectl",
+          "quote": "kubectl is supported within one minor version (older or newer) of kube-apiserver.",
+          "retrieval_uri": "https://kubernetes.io/releases/version-skew-policy/",
+          "snapshot_digest": "sha256:78f537506b4352598db3dd033d6dca3a083dd1ae4f767fe1a592c4a25ab59168"
+        }
+      ],
+      "claim_id": "KB11-040",
+      "rationale": "kubectl resolves context from --context or current-context to select the cluster server, kubectl version reports client and server versions, kind node image digests pin cluster versions, and one kubectl binary supports servers within one minor version.",
+      "source": {
+        "locator": "Merging kubeconfig files",
+        "quote": "Use the --context command-line flag if it exists.\nUse the current-context from the merged kubeconfig files.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+        "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "The anatomy of a context",
+          "quote": "It's configured to talk to a daemon through the local /var/run/docker.sock Unix socket.",
+          "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+          "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+        },
+        {
+          "locator": "Building Images",
+          "quote": "kind runs a local Kubernetes cluster by using Docker containers as “nodes”.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        }
+      ],
+      "claim_id": "KB11-041",
+      "rationale": "Docker contexts select the local Unix-socket daemon, docker version separates Client (CLI) from Server (Docker Engine) output, and kind nodes run as Docker containers so no Kubernetes node or API exists before a node starts.",
+      "source": {
+        "locator": "Default output",
+        "quote": "the Client section contains information about the Docker CLI and client\ncomponents, and the Server section contains information about the Docker\nEngine",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/version/",
+        "snapshot_digest": "sha256:4ff90cebfe642da71b3023164b56ffe2c51000abd86d9ae866004dfb4176e24b"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-042",
+      "rationale": "Candidate sources cover nested bash isolation, DOCKER_HOST/Unix sockets, mktemp -d u+rwx dirs, and kind --kubeconfig/--name, but none of KB11-042's six candidates documents a Docker daemon ID (docker system info is missing from this claim's candidates).",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-043",
+      "rationale": "Script checks lack candidate-source support for: (1) 'docker context show'; (2) '--format' on 'docker context inspect'; (3) the literal 'kind version' output prefix 'kind v0.33.0 '; and (4) the two-space-indented 'gitVersion:' YAML schema matched against 'kubectl version --client -o yaml'.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 226,
+        "text": "### Hints"
+      },
+      "claim_id": "KB11-044",
+      "premises": [
+        {
+          "additional_sources": [
+            {
+              "locator": "Networking - IPv6 clusters",
+              "quote": "if the host that runs the docker containers support IPv6.",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+              "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+            }
+          ],
+          "premise_id": "P1",
+          "premise_text": "A kind node is a Docker container in this lab.",
+          "rationale": "kind Configuration states the node is a container created by kind running as a Docker container on the host.",
+          "source": {
+            "locator": "Kubeadm Config Patches",
+            "quote": "The node is a container created by\nkind.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Description",
+              "quote": "List port mappings or a specific mapping for the container",
+              "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+              "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d"
+            },
+            {
+              "locator": "Synopsis",
+              "quote": "Display addresses of the control plane and services with label kubernetes.io/cluster-service=true.",
+              "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cluster-info/",
+              "snapshot_digest": "sha256:cc7e80a07cc6466be43a69e769517116cf5d11e17dcf5e31ef01be31a5aab182"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "The host port published by Docker identifies the endpoint that kubectl must use.",
+          "rationale": "kind binds the API server on 127.0.0.1 and a random open host port, docker port lists container port mappings, and kubectl cluster-info displays the control plane address.",
+          "source": {
+            "locator": "Networking - API Server",
+            "quote": "apiServerAddress: \"127.0.0.1\"\n # By default the API server listens on a random open port.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Labelled under '### Hints' (line 226) and both factual premises (kind node runs as a Docker container; Docker's published host port identifies the API server endpoint kubectl uses) are supported.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 226,
+        "text": "### Hints"
+      },
+      "claim_id": "KB11-045",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A context selects the server for client requests.",
+          "rationale": "Kubeconfig contexts group cluster, namespace, and user parameters that kubectl uses to communicate with the cluster.",
+          "source": {
+            "locator": "Context",
+            "quote": "By default, the kubectl command-line tool uses parameters from\nthe current context to communicate with the cluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Context",
+              "quote": "To choose the current context:kubectl config use-context",
+              "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+              "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "Changing the current context changes the default destination.",
+          "rationale": "kubectl config use-context sets current-context, which supplies kubectl's default cluster selection.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Set the current-context in a kubeconfig file.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_use-context/",
+            "snapshot_digest": "sha256:5c872d58265a06ba9ec3a8f22a2c7786fe4fc72c9fa42c16591b8e141b14bb2c"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Kubectl version reports the selected server version.",
+          "rationale": "kubectl version prints client and server version information for the current context.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Print the client and server version information for the current context.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+            "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "kubectl version prints both client and server version information.",
+          "rationale": "The hint's 'both version lines' presupposes kubectl version outputs both client and server versions.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Print the client and server version information for the current context.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+            "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Labelled under '### Hints' (line 226) and all declared and implied factual premises (P1-P3 and I1) are supported by the captured Kubernetes docs.",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 226,
+        "text": "### Hints"
+      },
+      "claim_id": "KB11-046",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Docker can independently report whether its node container is running.",
+          "rationale": "docker inspect docs do not document a state/status field reporting whether a container is running, and no KB11-046 candidate establishes that a Kubernetes node runs as a Docker container.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Options",
+              "quote": "--context string\n\nThe name of the kubeconfig context to use",
+              "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+              "snapshot_digest": "sha256:a847e6226c8622d3d00658c4192da4b3e9fc6b9597c8dc730c1f4a555acbdd50"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "An explicit context selects the request destination.",
+          "rationale": "Kubeconfig resolution selects --context first when present, and kubectl options defines --context as the kubeconfig context to use.",
+          "source": {
+            "locator": "Merging kubeconfig files",
+            "quote": "Use the --context command-line flag if it exists.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "A failed connection can have more than one cause.",
+          "rationale": "None of KB11-046's four candidate sources discusses causes of failed API connections or multiple causes such as wrong context versus a stopped node.",
+          "verdict": "UNSUPPORTED"
+        }
+      ],
+      "rationale": "Labelled under '### Hints' (line 226) with P2 supported, but P1 and P3 lack support in KB11-046's candidate sources.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 226,
+        "text": "### Hints"
+      },
+      "claim_id": "KB11-047",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The Docker context selects the daemon.",
+          "rationale": "Docker contexts configure endpoints to manage multiple Docker daemons from a single client.",
+          "source": {
+            "locator": "Introduction",
+            "quote": "This guide shows how you can use contexts to manage Docker daemons from a single client.",
+            "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+            "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Docker container IDs disambiguate objects that have used the same name.",
+          "rationale": "docker inspect docs state only that it matches objects by ID or name and uses --type for same-name ambiguity across different object types; no candidate states container IDs disambiguate objects that reused a name.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Creating a Cluster",
+              "quote": "KIND_EXPERIMENTAL_PROVIDER=docker",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            }
+          ],
+          "premise_id": "P3",
+          "premise_text": "Kind lists clusters on its selected provider.",
+          "rationale": "kind selects a container runtime provider (auto-detected or via KIND_EXPERIMENTAL_PROVIDER) and lists clusters via 'kind get clusters'.",
+          "source": {
+            "locator": "Interacting With Your Cluster",
+            "quote": "To see all the clusters you have created, you can use the get clusters\ncommand.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+            "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Labelled under '### Hints' (line 226) with P1 and P3 supported, but P2 lacks support in KB11-047's candidate sources.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "claim_id": "KB11-048",
+      "rationale": "None of KB11-048's four unique candidates includes kind or establishes that a Kubernetes node runs in a Docker container with a published API port that changes across clusters/recreations, that a Docker ID distinguishes recreated nodes, or that a running container alone does not prove an API server is responding.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-049",
+      "rationale": "Line 284 carries no advice label on the page, so it is judged as factual. Its three candidate sources (kind Quick Start, createcluster.go, docker inspect) do not document checking for a cluster-name collision before creation, saving a node container ID after creation, keeping a workspace to inspect a failing stage, or treating an unrecorded node as unconfirmed; they also do not state that kind create cluster defaults to a single-node cluster (that default is in kind Configuration, not a candidate here).",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-050",
+      "rationale": "While kind get clusters, kind create cluster flags (--name, --kubeconfig, --wait, --image), the v1.37.0 node image digest, kubectl cluster-info/get commands, and docker port syntax are documented, three load-bearing details in the script lack support in its candidate sources: (1) docker inspect docs do not document the {{.Id}} template field; (2) no candidate source establishes kind's general <cluster-name>-control-plane container naming convention for a custom --name (Quick Start only cites 'e.g. kind-control-plane' for the default cluster); and (3) no candidate source establishes that kind's control-plane container exposes the API server on internal container port 6443/tcp (kind Configuration shows apiServerPort: 6443 only as an optional host port override).",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-051",
+      "rationale": "Although kind Configuration confirms the default single control-plane node and default 127.0.0.1 API server bind address, and Node Status defines Ready, none of the candidate sources (nor any source in the packet) establish that kube-apiserver runs as a Pod in the kube-system namespace or appears in the system Pod list (Kubernetes Components lists kube-apiserver as a control-plane component and notes deployment flexibility, and kind Configuration only shows a kube-controller-manager Pod patch example). In addition, kubeconfig.go is not a candidate for this claim, and provider.go shows that a desktop.docker.io/ports/<PORT>/tcp label can override .NetworkSettings.Ports with a non-127.0.0.1 address.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-052",
+      "rationale": "Line 305 has no advice label on the page, so it is judged as factual. While kind Quick Start and kind v0.33.0 release notes support creating a second cluster with an older image and kubeconfig.go comments that ContextForCluster's key is used for all list entries of kind clusters, none of the candidate sources support the operational advice to keep the redacted view local, nor does kubectl config view documentation state what remains visible without --raw (specifically that context names and server addresses remain present in default output).",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-053",
+      "rationale": "While kind get clusters, kind create cluster flags, the v1.36.4 image digest, and the kubectl config view/get-contexts/use-context and kubectl version commands are supported, line 311 (docker inspect --type container --format '{{.Id}}' \"$compare-control-plane\") has two material gaps in the candidate sources: docker inspect docs do not document the {{.Id}} template field, and no candidate source documents kind's general <cluster-name>-control-plane container naming convention for a custom --name.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-054",
+      "rationale": "Line 321 has no advice label on the page, so it is judged as factual. The troubleshooting instruction ('If the servers are reversed, compare the selected context names before changing any image pin') is unlabelled advice unsupported by any candidate source. In addition, KB11-054's candidate sources omit kind Quick Start and kubeconfig.go (needed to connect --image to the cluster's Kubernetes version and kind-<name> context bindings), and kubectl version docs do not specify the exact printed version string format.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-055",
+      "rationale": "Line 328 has no advice label on the page, so it is judged as factual. While kind Configuration and docker container stop support that stopping the sole control-plane node container stops that cluster's control plane, the procedural instructions to re-check the daemon ID, use the recorded container ID, and record which cluster answered are unsupported by the candidate sources (docker system info is not even a candidate here). Furthermore, none of KB11-055's candidate sources state that an unqualified kubectl read uses the kubeconfig current-context (Organizing Cluster Access Using kubeconfig Files is not in KB11-055's candidates).",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-056",
+      "rationale": "While docker info --format '{{.ID}}' (with ID shown in docker system info), docker stop, kubectl get nodes, kubectl config current-context, and kubectl config view --minify are supported by the candidate sources, line 334 (docker inspect --type container --format '{{.State.Status}}' \"$primary_id\") relies on the container inspect template path .State.Status, which is not documented in the captured docker inspect reference or any other candidate source.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Parent Options Inherited > --request-timeout",
+          "quote": "The length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h).",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+          "snapshot_digest": "sha256:a847e6226c8622d3d00658c4192da4b3e9fc6b9597c8dc730c1f4a555acbdd50"
+        },
+        {
+          "locator": "Nodes",
+          "quote": "If unset this defaults to:\n\nnodes:\n# one node hosting a control plane\n- role: control-plane",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        },
+        {
+          "locator": "Nodes",
+          "quote": "# The API-server and other control plane components will be\n# on the control-plane node.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        },
+        {
+          "locator": "Description",
+          "quote": "The main process inside the container will receive SIGTERM, and after a grace\nperiod, SIGKILL.",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+          "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597"
+        },
+        {
+          "locator": "Interacting With Your Cluster",
+          "quote": "In order to interact with a specific cluster, you only need to specify the\ncluster name as a context in kubectl:",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        }
+      ],
+      "claim_id": "KB11-057",
+      "rationale": "Judged as expected behavior in the Task 3 sequence: kubeconfig docs confirm unqualified kubectl commands use current-context (left on kind-$compare at the end of Task 2) while --context overrides it; kind Quick Start maps kind-<name> contexts to specific clusters; kind Configuration confirms a default cluster has a single control-plane node hosting the API server (and random API server ports for multiple clusters); docker stop terminates the targeted container's main process, making that cluster's API unreachable; and kubectl options confirms --request-timeout bounds how long kubectl waits on a single server request.",
+      "source": {
+        "locator": "Merging kubeconfig files",
+        "quote": "Use the --context command-line flag if it exists.\nUse the current-context from the merged kubeconfig files.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+        "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Parent Options Inherited > --context",
+          "quote": "--context string\n\nThe name of the kubeconfig context to use",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+          "snapshot_digest": "sha256:a847e6226c8622d3d00658c4192da4b3e9fc6b9597c8dc730c1f4a555acbdd50"
+        },
+        {
+          "locator": "Parent Options Inherited > --request-timeout",
+          "quote": "The length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h).",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+          "snapshot_digest": "sha256:a847e6226c8622d3d00658c4192da4b3e9fc6b9597c8dc730c1f4a555acbdd50"
+        },
+        {
+          "locator": "Management",
+          "quote": "Kubernetes creates a Node object internally (the representation).",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+          "snapshot_digest": "sha256:bf96524dd3b7e14c6ffa7be5505f6f413319b6a490e0028584a82076ab16deaf"
+        }
+      ],
+      "claim_id": "KB11-058",
+      "rationale": "The kubectl get reference and kubectl options reference document kubectl get for listing resources, the inherited --context string flag to select a kubeconfig context, and --request-timeout string with a time unit (such as 5s); the Kubernetes Nodes concept documents Node objects as the queried resource.",
+      "source": {
+        "locator": "Synopsis",
+        "quote": "Display one or many resources.",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "API Server",
+          "quote": "# Using a random port makes it easier to spin up multiple clusters.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        },
+        {
+          "locator": "GetAPIServerEndpoint",
+          "quote": "func (p *provider) GetAPIServerEndpoint(cluster string) (string, error) {\n\t// locate the node that hosts this\n\tallNodes, err := p.ListNodes(cluster)",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
+          "snapshot_digest": "sha256:41e8e28780fecd901eb2e55e6f607a67c3cbf0b85dd0cf051a3d2f5ab7de21b0"
+        },
+        {
+          "locator": "Description",
+          "quote": "Stop one or more running containers",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/stop/",
+          "snapshot_digest": "sha256:8a7752ef1c7c07ddf25223fba2407dc7ad38eda442d305ee40439f4a1b269597"
+        },
+        {
+          "locator": "Supporting multiple clusters, users, and authentication mechanisms",
+          "quote": "With kubeconfig files, you can organize your clusters, users, and namespaces.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+          "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+        },
+        {
+          "locator": "Conditions",
+          "quote": "ReadyTrue if the node is healthy and ready to accept pods",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/node/node-status/",
+          "snapshot_digest": "sha256:ff117cd5e26cc535c1a427445838fdd781f2bbcfa509ac7abd653c705c51b43c"
+        }
+      ],
+      "claim_id": "KB11-059",
+      "rationale": "Judged as expected behavior in the Task 3 diagnostic sequence: kind Configuration confirms each default cluster has one control-plane node and random open API server ports for multiple clusters; provider.go isolates each cluster's node containers and API server endpoint by cluster label; docker stop stops only the specified container; kubeconfig organizes multiple clusters selectable via --context; and Node Status defines Ready as True when a node is healthy and ready to accept pods.",
+      "source": {
+        "locator": "Nodes",
+        "quote": "If unset this defaults to:\n\nnodes:\n# one node hosting a control plane\n- role: control-plane",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+        "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Parent Options Inherited > --context",
+          "quote": "--context string\n\nThe name of the kubeconfig context to use",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+          "snapshot_digest": "sha256:a847e6226c8622d3d00658c4192da4b3e9fc6b9597c8dc730c1f4a555acbdd50"
+        },
+        {
+          "locator": "Parent Options Inherited > --request-timeout",
+          "quote": "The length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h).",
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+          "snapshot_digest": "sha256:a847e6226c8622d3d00658c4192da4b3e9fc6b9597c8dc730c1f4a555acbdd50"
+        },
+        {
+          "locator": "Management",
+          "quote": "Kubernetes creates a Node object internally (the representation).",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+          "snapshot_digest": "sha256:bf96524dd3b7e14c6ffa7be5505f6f413319b6a490e0028584a82076ab16deaf"
+        }
+      ],
+      "claim_id": "KB11-060",
+      "rationale": "The kubectl get reference and kubectl options reference document kubectl get for listing resources, the inherited --context string flag to select a kubeconfig context, and --request-timeout string with a time unit (such as 5s); the Kubernetes Nodes concept documents Node objects as the queried resource.",
+      "source": {
+        "locator": "Synopsis",
+        "quote": "Display one or many resources.",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 357,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-061",
+      "premises": [
+        {
+          "additional_sources": [
+            {
+              "locator": "NewCommand Long description",
+              "quote": "Creates a local Kubernetes cluster using Docker container 'nodes'",
+              "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+              "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+            }
+          ],
+          "premise_id": "P1",
+          "premise_text": "Docker object IDs identify the nodes independently of cluster names.",
+          "rationale": "kind creates clusters using Docker containers as nodes, and docker inspect matches any Docker object by either ID or name independently of kind cluster names.",
+          "source": {
+            "locator": "Specify target type (--type)",
+            "quote": "The docker inspect command matches any type of object by either ID or name.",
+            "retrieval_uri": "https://docs.docker.com/reference/cli/docker/inspect/",
+            "snapshot_digest": "sha256:38b36c6384140bba569aab45d7ada9e6cfc2064e3cc2b3b5d37e1a6d2a31080e"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Deleting a Cluster",
+              "quote": "Note: By design, requesting to delete a cluster that does not exist\nwill not return an error.",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "Kind deletion of an absent cluster succeeds.",
+          "rationale": "Both kind's deletecluster.go source and Quick Start state that deleting an already-absent cluster is idempotent and returns success without error.",
+          "source": {
+            "locator": "NewCommand Long description",
+            "quote": "If the cluster resources exist they will be deleted, and\nif the cluster is already gone it will just return success.",
+            "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+            "snapshot_digest": "sha256:f4fc4a61f80cda72eecde7afca32ebc30fd50fa9788788fd74734b9c894e91d2"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "The active Docker endpoint governs which containers kind sees.",
+          "rationale": "Docker contexts docs state that docker commands target the active context's endpoints, and kind docs state kind uses Docker containers and supports KIND_EXPERIMENTAL_PROVIDER=docker, but none of KB11-061's seven candidate sources states that kind invokes the docker CLI or honors the active Docker context/endpoint when discovering or deleting containers.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "premise_id": "P4",
+          "premise_text": "A child process receives exported environment settings.",
+          "rationale": "Bash's export builtin marks names for automatic export to the environment of subsequently executed commands, and executed commands inherit that environment.",
+          "source": {
+            "locator": "SHELL BUILTIN COMMANDS > export",
+            "quote": "The supplied names are marked for automatic export to the\n environment of subsequently executed commands.",
+            "retrieval_uri": "https://man7.org/linux/man-pages/man1/bash.1.html",
+            "snapshot_digest": "sha256:e35fa2966c44a4e9ee519760160f1aba14c670451a463177968ed2c4710bf846"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "The anatomy of a context",
+              "quote": "This means all docker commands run against this context,\nunless overridden with environment variables such as DOCKER_HOST and DOCKER_CONTEXT,\nor on the command-line with the --context and --host flags.",
+              "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+              "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+            }
+          ],
+          "premise_id": "P5",
+          "premise_text": "DOCKER_CONTEXT selects the recorded Docker daemon when no host override is set.",
+          "rationale": "Docker contexts docs state that each context holds the daemon connection information, DOCKER_CONTEXT sets the current context overriding docker context use, and DOCKER_HOST/--host are host overrides; thus when no host override is set, DOCKER_CONTEXT selects that context's daemon (though mutual precedence when both are set is not stated).",
+          "source": {
+            "locator": "Use a different context",
+            "quote": "You can also set the current context using the DOCKER_CONTEXT environment variable.\nThe environment variable overrides the context set with docker context use.",
+            "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+            "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P6",
+          "premise_text": "KUBECONFIG directs unqualified kubectl commands to the private file.",
+          "rationale": "None of KB11-061's seven candidate sources documents how kubectl resolves KUBECONFIG; kind Quick Start and createcluster.go/deletecluster.go describe only how kind writes, merges, or overrides kubeconfig paths, and the Kubernetes kubeconfig guide is absent from KB11-061's candidates.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "KIND_EXPERIMENTAL_PROVIDER=docker selects Docker as kind's runtime instead of auto-detection.",
+          "rationale": "kind Quick Start explicitly documents KIND_EXPERIMENTAL_PROVIDER=docker to disable runtime auto-detection and select Docker.",
+          "source": {
+            "locator": "Creating a Cluster",
+            "quote": "If you want to turn off the auto-detect, use the environment variable KIND_EXPERIMENTAL_PROVIDER=docker, KIND_EXPERIMENTAL_PROVIDER=podman or KIND_EXPERIMENTAL_PROVIDER=nerdctl to\nselect the runtime.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+            "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I2",
+          "premise_text": "kind provides a cluster inventory command to list existing clusters.",
+          "rationale": "kind Quick Start documents 'kind get clusters' to list all created clusters.",
+          "source": {
+            "locator": "Interacting With Your Cluster",
+            "quote": "To see all the clusters you have created, you can use the get clusters\ncommand.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+            "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I3",
+          "premise_text": "docker info reports a daemon ID.",
+          "rationale": "docker system info output includes a Server ID field identifying the Docker daemon.",
+          "source": {
+            "locator": "Examples > Show output",
+            "quote": "ID: c20f7230-59a2-4824-a2f4-fda71c982ee6",
+            "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+            "snapshot_digest": "sha256:b3cae10af5745f317b29aefa255ee332b26a41f62c51cb45b5d66a5db04c291f"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Line 357 is explicitly labelled '**Lesson guidance.**'. Premises P1, P2, P4, P5 and implied premises I1–I3 are supported by the captured candidates, but P3 and P6 are UNSUPPORTED: none of KB11-061's seven candidates states that kind uses the active Docker context/endpoint to discover containers (P3), and none documents how kubectl uses KUBECONFIG (P6; only kind's kubeconfig handling is documented, and the Kubernetes kubeconfig guide is absent from KB11-061's candidates).",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "claim_id": "KB11-062",
+      "rationale": "Supported parts: docker info alias, --format Go templates, and daemon ID field (docker/system/info); docker inspect --type container and --format (docker/inspect); kind get clusters (kind/quick-start); kind delete cluster --name and --kubeconfig (deletecluster.go). Unsupported parts: (1) docker/inspect never documents the case-sensitive '.Id' field name used in \"docker inspect --type container --format '{{.Id}}'\" (unlike docker info's uppercase 'ID'); (2) kind/quick-start illustrates 'kind-control-plane' only as an example for the default cluster named 'kind', without documenting a general '<cluster>-control-plane' container naming rule for arbitrary names; (3) Bash-specific syntax ('[[ ... ]]', '${!target}' indirect expansion, '${daemon_id:-}', '${lab_dir:?}', '<<<') and 'grep -Fxq -e' have no Bash or grep candidate sources attached to KB11-062.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Interacting With Your Cluster",
+          "quote": "To see all the clusters you have created, you can use the get clusters\ncommand.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "DESCRIPTION",
+          "quote": "Create a temporary file or directory, safely, and print its name.",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
+          "snapshot_digest": "sha256:74186433c4e851311ded2cc0f8b14acab913d1c9ba1a2ef9a436548a9c073266"
+        },
+        {
+          "locator": "DESCRIPTION",
+          "quote": "Files are created u+rw, and directories\n u+rwx, minus umask restrictions.",
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
+          "snapshot_digest": "sha256:74186433c4e851311ded2cc0f8b14acab913d1c9ba1a2ef9a436548a9c073266"
+        }
+      ],
+      "claim_id": "KB11-063",
+      "rationale": "Factual instruction following Task 4's cleanup script (line 376 has no advice label). kind Quick Start documents 'kind get clusters' for listing created clusters; mktemp(1) documents creating a temporary directory (-d) with user-only u+rwx permissions (minus umask) that persists as the private workspace until removed; and bash(1) documents that executing a separate command such as a nested bash shell runs in a separate execution environment that cannot affect the parent shell's execution environment, so closing it returns to the parent terminal's settings.",
+      "source": {
+        "locator": "COMMAND EXECUTION ENVIRONMENT",
+        "quote": "A command invoked in this separate environment cannot affect the\n shell's execution environment.",
+        "retrieval_uri": "https://man7.org/linux/man-pages/man1/bash.1.html",
+        "snapshot_digest": "sha256:e35fa2966c44a4e9ee519760160f1aba14c670451a463177968ed2c4710bf846"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-064",
+      "rationale": "The URL resolves to the official Kubernetes documentation page titled 'Kubernetes Components'.",
+      "source": {
+        "locator": "Page title and lead",
+        "quote": "Kubernetes Components\nAn overview of the key components that make up a Kubernetes cluster.",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/components/",
+        "snapshot_digest": "sha256:cde7925671507a785b670309820ad4ecb90e19962020a05a7691fc5c8b3caa56"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-065",
+      "rationale": "The URL resolves to the official Kubernetes documentation page titled 'Organizing Cluster Access Using kubeconfig Files'.",
+      "source": {
+        "locator": "Page title",
+        "quote": "Organizing Cluster Access Using kubeconfig Files",
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+        "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-066",
+      "rationale": "The URL resolves to the official Kubernetes Release History documentation page titled 'Version Skew Policy' describing supported version skew between Kubernetes components.",
+      "source": {
+        "locator": "Page title and lead",
+        "quote": "Version Skew Policy\nThe maximum version skew supported between various Kubernetes components.",
+        "retrieval_uri": "https://kubernetes.io/releases/version-skew-policy/",
+        "snapshot_digest": "sha256:78f537506b4352598db3dd033d6dca3a083dd1ae4f767fe1a592c4a25ab59168"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-067",
+      "rationale": "The URL resolves to the official kind documentation page titled 'kind – Quick Start'.",
+      "source": {
+        "locator": "Document title",
+        "quote": "kind – Quick Start",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-068",
+      "rationale": "The URL resolves to the official kind documentation page titled 'kind – Configuration'.",
+      "source": {
+        "locator": "Document title",
+        "quote": "kind – Configuration",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+        "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-069",
+      "rationale": "The URL resolves to the official Docker Engine documentation page titled 'Docker contexts'.",
+      "source": {
+        "locator": "Page title and subtitle",
+        "quote": "Docker contexts\nLearn about managing multiple daemons from a single client with contexts",
+        "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+        "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Section heading line 75",
+          "quote": "## Command Anatomy and Read-Only Inspection",
+          "retrieval_uri": "git-object://52c6b5a61b357f9ee86b0475298f34fa00e77128",
+          "snapshot_digest": "sha256:386b35f35608ee982ff46394fe8bc8e9a9264d34495eea6051486cb3de83cb1f"
+        },
+        {
+          "locator": "What You'll Be Able to Do line 25",
+          "quote": "After completing this module, you will be able to debug, compare, design, evaluate, and implement practical `kubectl` workflows against a Kubernetes 1.35+ cluster:",
+          "retrieval_uri": "git-object://52c6b5a61b357f9ee86b0475298f34fa00e77128",
+          "snapshot_digest": "sha256:386b35f35608ee982ff46394fe8bc8e9a9264d34495eea6051486cb3de83cb1f"
+        }
+      ],
+      "claim_id": "KB11-070",
+      "rationale": "The committed Module 1.2 page has title 'Module 1.2: kubectl Basics', slug 'prerequisites/kubernetes-basics/module-1.2-kubectl-basics' (sidebar order 3, following Module 1.1's order 2), and covers resource inspection and hands-on kubectl command-line practice.",
+      "source": {
+        "locator": "Frontmatter lines 3–6",
+        "quote": "title: \"Module 1.2: kubectl Basics\"\nslug: prerequisites/kubernetes-basics/module-1.2-kubectl-basics\nsidebar:\n  order: 3",
+        "retrieval_uri": "git-object://52c6b5a61b357f9ee86b0475298f34fa00e77128",
+        "snapshot_digest": "sha256:386b35f35608ee982ff46394fe8bc8e9a9264d34495eea6051486cb3de83cb1f"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Enable Docker in a WSL 2 distribution",
+          "quote": "However, enabling WSL integration for a distribution gives you direct access to docker commands from that distribution's terminal — which is useful for Linux-native development workflows.",
+          "retrieval_uri": "https://docs.docker.com/desktop/features/wsl/",
+          "snapshot_digest": "sha256:d936c1c452ddee7b6cd1805db86297d1d94c36cba22e983ea403ce8521252b9b"
+        },
+        {
+          "locator": "Installing From Release Binaries > On Linux",
+          "quote": "# For AMD64 / x86_64\n[ $(uname -m) = x86_64 ] && curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        },
+        {
+          "locator": "Install kubectl on Linux",
+          "quote": "Install kubectl binary with curl on Linux",
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
+          "snapshot_digest": "sha256:4a3a8b44925fb6b86d005b0be5300b03d9844dd5a3d14a1181dad44d8fb68e0d"
+        }
+      ],
+      "claim_id": "KB11-071",
+      "rationale": "kind's Using WSL2 guide documents running kind in a Linux distribution on WSL 2 on Windows, setting up Docker (with or without Docker Desktop), and moving to Quick Start. kind Quick Start and the Kubernetes Linux kubectl guide provide the Linux kind and kubectl binary downloads. Docker Desktop's WSL 2 documentation explains enabling WSL integration for a Linux distribution via Settings > Resources > WSL Integration for direct access to docker commands from that distribution's terminal.",
+      "source": {
+        "locator": "Using WSL2 introduction",
+        "quote": "Kind can run using Windows Subsystem for Linux 2 (WSL2) on Windows 10 May 2020 Update (build 19041).\n\nAll the tools needed to build or run kind work in WSL2",
+        "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/using-wsl2/",
+        "snapshot_digest": "sha256:1f1181f217fefd524a92af6176afd9f97d841f04b45e472b7d2ec1ff2148208a"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 226,
+        "text": "### Hints"
+      },
+      "claim_id": "KB11-072",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Docker reports the node container’s host port mapping.",
+          "rationale": "docker container port (alias docker port) lists port mappings or a specific host port mapping for a container.",
+          "source": {
+            "locator": "Aliases and Description",
+            "quote": "docker port\nDescription\nList port mappings or a specific mapping for the container",
+            "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+            "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Kubectl cluster-info reports the selected server endpoint.",
+          "rationale": "kubectl cluster-info displays addresses of the control plane and accepts --context/--cluster/--server to select the target endpoint.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Display addresses of the control plane and services with label kubernetes.io/cluster-service=true.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cluster-info/",
+            "snapshot_digest": "sha256:cc7e80a07cc6466be43a69e769517116cf5d11e17dcf5e31ef01be31a5aab182"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Node controller",
+              "quote": "In the case that a node becomes unreachable, updating the Ready condition\nin the Node's .status field. In this case the node controller sets the\nReady condition to Unknown.",
+              "retrieval_uri": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+              "snapshot_digest": "sha256:bf96524dd3b7e14c6ffa7be5505f6f413319b6a490e0028584a82076ab16deaf"
+            },
+            {
+              "locator": "Synopsis",
+              "quote": "Display addresses of the control plane and services with label kubernetes.io/cluster-service=true.",
+              "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cluster-info/",
+              "snapshot_digest": "sha256:cc7e80a07cc6466be43a69e769517116cf5d11e17dcf5e31ef01be31a5aab182"
+            }
+          ],
+          "premise_id": "P3",
+          "premise_text": "A node’s Ready condition and the API response provide separate evidence.",
+          "rationale": "A node's Ready condition is stored in the Node resource's .status in the Kubernetes API (True if healthy and ready to accept pods, False if unhealthy, Unknown if unreachable), while kubectl cluster-info queries and displays the control-plane address—providing separate evidence from node readiness.",
+          "source": {
+            "locator": "Conditions table",
+            "quote": "ReadyTrue if the node is healthy and ready to accept pods, False if the node is not healthy and is not accepting pods, and Unknown if the node controller has not heard from the node in the last node-monitor-grace-period (default is 50 seconds)",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/node/node-status/",
+            "snapshot_digest": "sha256:ff117cd5e26cc535c1a427445838fdd781f2bbcfa509ac7abd653c705c51b43c"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Kubernetes exposes readable events (in addition to status) for diagnosing a node that shows NotReady.",
+          "rationale": "Node Status and Nodes docs state that 'kubectl describe node <insert-node-name-here>' views a node's status and other details and list Addresses, Conditions, Capacity and Allocatable, Info, Declared Features, and Heartbeats, but none of the four candidate sources mentions Kubernetes events for a node (or the 'NotReady' display label).",
+          "verdict": "UNSUPPORTED"
+        }
+      ],
+      "rationale": "Line 236 sits inside the '### Hints' section (line 226) as a hint disclosure for Task 1. Author premises P1, P2, and P3 are supported by the captured Docker and Kubernetes docs. However, the advice also relies on an unstated factual premise (I1) that a Kubernetes node exposes readable events alongside its status for diagnosing a NotReady state; none of the four candidate sources mentions Kubernetes events on a node (nor the 'NotReady' table status string).",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 226,
+        "text": "### Hints"
+      },
+      "claim_id": "KB11-073",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Selecting a context changes the default destination.",
+          "rationale": "Candidate sources show use-context sets current-context, but none states that current-context determines kubectl's default API destination.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "The client and selected server have separately reported versions.",
+          "rationale": "No candidate source documents client/server version reporting; version-skew-policy only defines allowed minor-version skew.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Kind node images supply the server version.",
+          "rationale": "Kind configuration docs state setting the node container image sets the cluster Kubernetes version.",
+          "source": {
+            "locator": "Per-Node Options > Kubernetes Version",
+            "quote": "You can set a specific Kubernetes version by setting the node’s container image.",
+            "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+            "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "kubectl config get-contexts lists kubeconfig context entries.",
+          "rationale": "kubectl config lists get-contexts as describing one or many contexts.",
+          "source": {
+            "locator": "See Also",
+            "quote": "kubectl config get-contexts - Describe one or many contexts",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/",
+            "snapshot_digest": "sha256:b1a16312341dc5669df0c80c43ab53817f0bde67d192496703061e1d133ef6d5"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I2",
+          "premise_text": "kubectl config use-context selects the current-context in a kubeconfig file.",
+          "rationale": "kubectl config use-context sets current-context in a kubeconfig file.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Set the current-context in a kubeconfig file.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_use-context/",
+            "snapshot_digest": "sha256:5c872d58265a06ba9ec3a8f22a2c7786fe4fc72c9fa42c16591b8e141b14bb2c"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Labelled under ### Hints (line 226). P3, I1 and I2 are supported, but P1 and P2 lack support in KB11-073 candidate sources.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 226,
+        "text": "### Hints"
+      },
+      "claim_id": "KB11-074",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Kubeconfig’s current context selects the server for an unqualified request.",
+          "rationale": "Kubeconfig docs state kubectl uses parameters from the current context by default.",
+          "source": {
+            "locator": "Context",
+            "quote": "By default, the kubectl command-line tool uses parameters from\nthe current context to communicate with the cluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Docker can report the state of a container by ID.",
+          "rationale": "The captured docker inspect page states it returns low-level JSON info by ID or name (and mentions --size works on stopped containers), but never documents reporting container state/status fields.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "A connection to one API does not establish a connection to another.",
+          "rationale": "Kubeconfig docs establish that kubectl chooses one cluster and communicates with that cluster's API server.",
+          "source": {
+            "locator": "Organizing Cluster Access Using kubeconfig Files",
+            "quote": "The kubectl command-line tool uses kubeconfig files to\nfind the information it needs to choose a cluster and communicate with the API server\nof a cluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "kubectl config current-context displays the current context.",
+          "rationale": "kubectl config lists current-context as displaying the current-context.",
+          "source": {
+            "locator": "See Also",
+            "quote": "kubectl config current-context - Display the current-context",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/",
+            "snapshot_digest": "sha256:b1a16312341dc5669df0c80c43ab53817f0bde67d192496703061e1d133ef6d5"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Proxy",
+              "quote": "server: https://k8s.example.org/k8s/clusters/c-xxyyzz",
+              "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+              "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+            }
+          ],
+          "premise_id": "I2",
+          "premise_text": "kubectl config view --minify displays kubeconfig settings restricted to the current context, including its cluster server.",
+          "rationale": "kubectl config view --minify removes non-current-context settings, and kubeconfig stores the cluster server URL.",
+          "source": {
+            "locator": "Options > --minify",
+            "quote": "--minify\n\nRemove all information not used by current-context from the output",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_view/",
+            "snapshot_digest": "sha256:79c0791fbfdf338f29a8a91e5a5839acf3241b19adc2a2fdf61ba3ab6f801adc"
+          },
+          "verdict": "SUPPORTED"
+        }
+      ],
+      "rationale": "Labelled under ### Hints (line 226). P1, P3, I1 and I2 are supported, but P2 is unsupported because docker inspect does not document reporting container state.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "advice_label": {
+        "line": 226,
+        "text": "### Hints"
+      },
+      "claim_id": "KB11-075",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Docker targets the endpoint selected by its context.",
+          "rationale": "Docker contexts docs state docker commands target endpoints defined in the active context.",
+          "source": {
+            "locator": "Use a different context",
+            "quote": "docker commands will now target endpoints defined in the docker-test context.",
+            "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+            "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Docker object IDs distinguish containers independently of names.",
+          "rationale": "docker inspect only notes matching by ID or name and name ambiguity across different object types (e.g. container vs volume); no candidate source documents container ID uniqueness independently of reused names.",
+          "verdict": "UNSUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "The anatomy of a context",
+              "quote": "This means all docker commands run against this context,\nunless overridden with environment variables such as DOCKER_HOST and DOCKER_CONTEXT,\nor on the command-line with the --context and --host flags.",
+              "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+              "snapshot_digest": "sha256:34c8e74bb1ef3e4787c2ba756a21fd75f8c21e9df6e517f8354da746053c3374"
+            },
+            {
+              "locator": "Interacting With Your Cluster",
+              "quote": "To see all the clusters you have created, you can use the get clusters\ncommand.",
+              "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+              "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+            }
+          ],
+          "premise_id": "P3",
+          "premise_text": "Kind lists clusters on the selected daemon.",
+          "rationale": "Kind ListClusters runs docker ps -a filtered by clusterLabelKey against the active Docker context daemon, matching kind get clusters.",
+          "source": {
+            "locator": "ListClusters (lines 97-102)",
+            "quote": "func (p *provider) ListClusters() ([]string, error) {\n\tcmd := exec.Command(\"docker\",\n\t\t\"ps\",\n\t\t\"-a\", // show stopped nodes\n\t\t// filter for nodes with the cluster label\n\t\t\"--filter\", \"label=\"+clusterLabelKey,",
+            "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
+            "snapshot_digest": "sha256:41e8e28780fecd901eb2e55e6f607a67c3cbf0b85dd0cf051a3d2f5ab7de21b0"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "The cluster name alone cannot identify your original container.",
+          "rationale": "No candidate source documents container identity uniqueness or recreation under the same cluster name.",
+          "verdict": "UNSUPPORTED"
+        }
+      ],
+      "rationale": "Labelled under ### Hints (line 226). P1 and P3 are supported, but P2 and embedded factual claim I1 lack source support for container ID uniqueness relative to names.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "New Features",
+          "quote": "NOTE: You must use the @sha256 digest to guarantee an image built for this release, until such a time as we switch to a different tagging scheme. Even then we will highly encourage digest pinning for security and reproducibility reasons.",
+          "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+          "snapshot_digest": "sha256:e31b02598f6c547d19eb0366fdf3bf943d6231d283ad281435817fccc17ff79a"
+        },
+        {
+          "locator": "Creating a Cluster",
+          "quote": "Creating a Kubernetes cluster is as simple as kind create cluster.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        }
+      ],
+      "claim_id": "KB11-076",
+      "rationale": "Command and all flags (--name, --image with @sha256 digest, --kubeconfig, --wait with time unit) are attested by createcluster.go, v0.33.0 release notes, and Quick Start.",
+      "source": {
+        "locator": "NewCommand (lines 57-93)",
+        "quote": "\tcmd.Flags().StringVarP(\n\t\t&flags.Name,\n\t\t\"name\",\n\t\t\"n\",\n\t\t\"\",\n\t\t\"cluster name, overrides KIND_CLUSTER_NAME, config (default kind)\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.Config,\n\t\t\"config\",\n\t\t\"\",\n\t\t\"path to a kind config file\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.ImageName,\n\t\t\"image\",\n\t\t\"\",\n\t\t\"node docker image to use for booting the cluster\",\n\t)\n\tcmd.Flags().BoolVar(\n\t\t&flags.Retain,\n\t\t\"retain\",\n\t\tfalse,\n\t\t\"retain nodes for debugging when cluster creation fails\",\n\t)\n\tcmd.Flags().DurationVar(\n\t\t&flags.Wait,\n\t\t\"wait\",\n\t\ttime.Duration(0),\n\t\t\"The length of time to wait for control plane node to be ready (default 0s). Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h).\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.Kubeconfig,\n\t\t\"kubeconfig\",\n\t\t\"\",\n\t\t\"sets kubeconfig path instead of $KUBECONFIG or $HOME/.kube/config\",\n\t)",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+        "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "New Features",
+          "quote": "NOTE: You must use the @sha256 digest to guarantee an image built for this release, until such a time as we switch to a different tagging scheme. Even then we will highly encourage digest pinning for security and reproducibility reasons.",
+          "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+          "snapshot_digest": "sha256:e31b02598f6c547d19eb0366fdf3bf943d6231d283ad281435817fccc17ff79a"
+        },
+        {
+          "locator": "Interacting With Your Cluster",
+          "quote": "By default, the cluster access configuration is stored in ${HOME}/.kube/config\nif $KUBECONFIG environment variable is not set.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "snapshot_digest": "sha256:443fe8f133f94117bc1cd448b4bd7c221cb3d8515964df353e9d760568e3dce0"
+        }
+      ],
+      "claim_id": "KB11-077",
+      "rationale": "All four flag descriptions match createcluster.go, the v0.33.0 release notes (@sha256 digest pinning), and Quick Start (cluster access config location).",
+      "source": {
+        "locator": "NewCommand (lines 57-93)",
+        "quote": "\tcmd.Flags().StringVarP(\n\t\t&flags.Name,\n\t\t\"name\",\n\t\t\"n\",\n\t\t\"\",\n\t\t\"cluster name, overrides KIND_CLUSTER_NAME, config (default kind)\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.Config,\n\t\t\"config\",\n\t\t\"\",\n\t\t\"path to a kind config file\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.ImageName,\n\t\t\"image\",\n\t\t\"\",\n\t\t\"node docker image to use for booting the cluster\",\n\t)\n\tcmd.Flags().BoolVar(\n\t\t&flags.Retain,\n\t\t\"retain\",\n\t\tfalse,\n\t\t\"retain nodes for debugging when cluster creation fails\",\n\t)\n\tcmd.Flags().DurationVar(\n\t\t&flags.Wait,\n\t\t\"wait\",\n\t\ttime.Duration(0),\n\t\t\"The length of time to wait for control plane node to be ready (default 0s). Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h).\",\n\t)\n\tcmd.Flags().StringVar(\n\t\t&flags.Kubeconfig,\n\t\t\"kubeconfig\",\n\t\t\"\",\n\t\t\"sets kubeconfig path instead of $KUBECONFIG or $HOME/.kube/config\",\n\t)",
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+        "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "GetAPIServerEndpoint (lines 190-194)",
+          "quote": "// else, retrieve the specific port mapping via NetworkSettings.Ports\n\tcmd = exec.Command(\n\t\t\"docker\", \"inspect\",\n\t\t\"--format\", fmt.Sprintf(\n\t\t\t\"{{ with (index (index .NetworkSettings.Ports \\\"%d/tcp\\\") 0) }}{{ printf \\\"%%s\\t%%s\\\" .HostIp .HostPort }}{{ end }}\", common.APIServerInternalPort,",
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
+          "snapshot_digest": "sha256:41e8e28780fecd901eb2e55e6f607a67c3cbf0b85dd0cf051a3d2f5ab7de21b0"
+        },
+        {
+          "locator": "API Server",
+          "quote": "# By default the API server listens on a random open port.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        }
+      ],
+      "claim_id": "KB11-078",
+      "rationale": "In the hypothetical walkthrough scope, docker port lists container port mappings, and kind's Docker provider and config docs confirm the node maps the API server internal port to a host port.",
+      "source": {
+        "locator": "Aliases and Description",
+        "quote": "docker port\nDescription\nList port mappings or a specific mapping for the container",
+        "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+        "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "additional_sources": [
+        {
+          "locator": "Context",
+          "quote": "By default, the kubectl command-line tool uses parameters from\nthe current context to communicate with the cluster.",
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+          "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+        },
+        {
+          "locator": "API Server",
+          "quote": "apiServerAddress: \"127.0.0.1\"\n # By default the API server listens on a random open port.",
+          "retrieval_uri": "https://kind.sigs.k8s.io/docs/user/configuration/",
+          "snapshot_digest": "sha256:48c8442806adec92eaa9a348cb7739a4c6334b155647e06990bf8ccd067fa0f7"
+        },
+        {
+          "locator": "Description",
+          "quote": "List port mappings or a specific mapping for the container",
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/container/port/",
+          "snapshot_digest": "sha256:97d99efdd2addf9da2af9fcd038eef5cb566487a0da3c8fa7c3667ea3064241d"
+        }
+      ],
+      "claim_id": "KB11-079",
+      "rationale": "Within the hypothetical scope (line 122 supposes 127.0.0.1:49153), kubectl cluster-info prints control-plane addresses for the active kubeconfig context, matching kind's 127.0.0.1 host port mapping.",
+      "source": {
+        "locator": "Synopsis",
+        "quote": "Display addresses of the control plane and services with label kubernetes.io/cluster-service=true.",
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cluster-info/",
+        "snapshot_digest": "sha256:cc7e80a07cc6466be43a69e769517116cf5d11e17dcf5e31ef01be31a5aab182"
+      },
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-080",
+      "rationale": "Candidate sources confirm kubectl get prints a resource table, kind defaults to one control-plane node, and Nodes have a Ready condition, but none attests that kubectl get nodes displays node readiness (nodes and node-status only show kubectl describe node).",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "claim_id": "KB11-081",
+      "rationale": "Candidate sources cover kubectl get pods, --namespace, and kube-apiserver as a control-plane component, but none mentions kube-system, identifies it as the system Pod list, or states the API server runs as a Pod there.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual"
+    },
+    {
+      "advice_label": {
+        "line": 131,
+        "text": "**Lesson guidance.**"
+      },
+      "claim_id": "KB11-082",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A context selects the default API destination.",
+          "rationale": "Kubeconfig docs state kubectl uses the current context by default to communicate with the cluster.",
+          "source": {
+            "locator": "Context",
+            "quote": "By default, the kubectl command-line tool uses parameters from\nthe current context to communicate with the cluster.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Parent Options Inherited > --context",
+              "quote": "--context string\n\nThe name of the kubeconfig context to use",
+              "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/",
+              "snapshot_digest": "sha256:a847e6226c8622d3d00658c4192da4b3e9fc6b9597c8dc730c1f4a555acbdd50"
+            }
+          ],
+          "premise_id": "P2",
+          "premise_text": "An explicit context can override the default for one request.",
+          "rationale": "Kubeconfig precedence and kubectl options confirm --context overrides current-context for a request.",
+          "source": {
+            "locator": "Merging kubeconfig files",
+            "quote": "Determine the context to use based on the first hit in this chain:\nUse the --context command-line flag if it exists.\nUse the current-context from the merged kubeconfig files.",
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+            "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Kubectl version reports the separate client and server versions.",
+          "rationale": "kubectl version prints client and server version information for the current context.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Print the client and server version information for the current context.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+            "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "P4",
+          "premise_text": "Kind deletion uses the kubeconfig file specified for that command.",
+          "rationale": "deletecluster.go defines --kubeconfig and passes it to provider.Delete.",
+          "source": {
+            "locator": "NewCommand (lines 64-69)",
+            "quote": "\tcmd.Flags().StringVar(\n\t\t&flags.Kubeconfig,\n\t\t\"kubeconfig\",\n\t\t\"\",\n\t\t\"sets kubeconfig path instead of $KUBECONFIG or $HOME/.kube/config\",\n\t)",
+            "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+            "snapshot_digest": "sha256:f4fc4a61f80cda72eecde7afca32ebc30fd50fa9788788fd74734b9c894e91d2"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "additional_sources": [
+            {
+              "locator": "Context",
+              "quote": "By default, the kubectl command-line tool uses parameters from\nthe current context to communicate with the cluster.\nTo choose the current context:kubectl config use-context",
+              "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+              "snapshot_digest": "sha256:982236c48e2ab24ad2f7f7e5d8780403d3056fb7e3494173ed1da65b0d550954"
+            }
+          ],
+          "premise_id": "I1",
+          "premise_text": "kubectl config use-context changes the current-context in a kubeconfig file for later commands.",
+          "rationale": "kubectl config use-context sets current-context, which kubectl uses by default on later commands.",
+          "source": {
+            "locator": "Synopsis",
+            "quote": "Set the current-context in a kubeconfig file.",
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_use-context/",
+            "snapshot_digest": "sha256:5c872d58265a06ba9ec3a8f22a2c7786fe4fc72c9fa42c16591b8e141b14bb2c"
+          },
+          "verdict": "SUPPORTED"
+        },
+        {
+          "premise_id": "I2",
+          "premise_text": "Passing --kubeconfig FILE to kind delete cluster causes kind to update that kubeconfig file.",
+          "rationale": "deletecluster.go passes flags.Kubeconfig to provider.Delete and Quick Start mentions --kubeconfig only for cluster creation; neither documents that kind delete cluster modifies the specified kubeconfig file.",
+          "verdict": "UNSUPPORTED"
+        }
+      ],
+      "rationale": "Line 131 carries **Lesson guidance.** (its opening factual sentence precedes the label and is verified as I1). P1-P4 and I1 are supported, but I2 (that kind delete cluster --kubeconfig FILE updates the file) is unattested.",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance"
+    }
+  ],
+  "guidance_policy": "author-guidance-v1"
+}
