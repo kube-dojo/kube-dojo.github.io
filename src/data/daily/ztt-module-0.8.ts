@@ -176,7 +176,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-8-r2-which-key-goes-where-q1',
         prompt:
-          'A deployment server’s script logs in with BatchMode, and the database server accepts the matching public key once it is listed for the account. The deployment server already trusts the database server’s host key, its private key has no passphrase, the database server uses the default ~/.ssh/authorized_keys file and asks for no further step, and the account’s home directory, ~/.ssh directory and authorized_keys file there pass the server’s default permissions check. Which setup lets the script log in with nobody at a prompt?',
+          'A deployment server’s script logs in with BatchMode, and the database server allows key-pair logins for the account. The deployment server already trusts the database server’s host key, its private key has no passphrase, the database server uses the default ~/.ssh/authorized_keys file and asks for no further step, and the account’s home directory, ~/.ssh directory and authorized_keys file there pass the server’s default permissions check. Which setup lets the script log in with nobody at a prompt?',
         options: [
           {
             id: 'a',
