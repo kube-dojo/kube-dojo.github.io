@@ -30,7 +30,7 @@ lab:
 
 Hypothetical scenario. A teammate reports that the checkout page fails after an update. You have a terminal and a kubeconfig. Before choosing a repair, you need to know whether your command reached the intended cluster and which part of the rollout stopped.
 
-`kubectl` is a client of the Kubernetes API server. A kubeconfig context names a cluster, a user and, optionally, a default namespace. The client uses those settings when you select the context. `kubectl config current-context` prints the selected context name. `--context` selects a context for one invocation, and `-n` sets its namespace. An unscoped Pod listing uses the context's namespace, or `default` if the context supplies none.
+`kubectl` is a client of the Kubernetes API server. A kubeconfig context names a cluster, a user and, optionally, a default namespace. The client uses those settings when you select the context. `kubectl config current-context` prints the selected context name. `--context` selects a context for one invocation, and `-n` sets its namespace. Outside the cluster, a Pod listing without a namespace flag uses the context's namespace, or `default` if the context supplies none.
 
 A resource request must pass authentication and authorization. Admission control can validate or modify an authorized write before Kubernetes stores it. A Deployment write records the requested state. The Deployment controller manages a ReplicaSet, the ReplicaSet manages Pods, the scheduler assigns Pods to nodes, and kubelets start their containers.
 
@@ -94,7 +94,7 @@ Events:
 | The container runs, but the readiness condition stays false | Read the results of the readiness probe, the configured test of whether the container can accept traffic. Readiness affects eligibility for Service traffic. |
 | A container started and then restarted | Inspect the last termination state and try `kubectl logs checkout-abc -n shop --previous` for the preceding container instance. |
 
-`kubectl exec` runs a command inside a container. The executable must be present in the image. `kubectl port-forward` forwards a local port to a Pod. If you give it a Deployment or Service, kubectl selects a Pod. A successful request through the tunnel checks the selected Pod. A check of the usual Service or ingress route sends traffic through that route.
+`kubectl exec` runs a command inside a container. To open a shell with `kubectl exec`, the container needs that shell. `kubectl port-forward` forwards a local port to a Pod. If you give it a Deployment or Service, kubectl selects a Pod. A successful request through the tunnel checks the selected Pod.
 
 ## Choose a format
 
@@ -147,7 +147,7 @@ When a cluster serves a custom resource's schema, `kubectl explain` can show its
 
 | Mistake | Lesson advice |
 | --- | --- |
-| The default Pod listing is empty, so the cluster must be empty. | Check the selected namespace for that request. Use `-A` to inspect Pods in every namespace you can list. |
+| The default Pod listing is empty, so the cluster must be empty. | Check the selected namespace for that request. Use `-A` to request a list across all namespaces. |
 | The image update returned success, so the replacement is serving. | Read rollout status and readiness separately from the update response. |
 | A nonzero diff exit means the manifest failed validation. | Read the output and distinguish a difference (1) from an error (greater than 1). |
 
@@ -194,7 +194,7 @@ When a cluster serves a custom resource's schema, `kubectl explain` can show its
    <details>
    <summary>Check the two handoffs</summary>
 
-   **Lesson advice.** Read the scheduler events for the unassigned Pod. Read the waiting container's Events and the requested image for the assigned Pod. Both may be Pending, so the Pod phase alone cannot distinguish the two failures.
+   **Lesson advice.** Read the scheduler events for the unassigned Pod. For the assigned Pod, read its Events and check the image requested by the waiting container. Both may be Pending, so the Pod phase alone cannot distinguish the two failures.
 
    </details>
 
@@ -255,7 +255,7 @@ Find the client and server versions. Expect the server version to be `v1.37.0`. 
 <details>
 <summary>If setup stops early</summary>
 
-**Lesson advice.** Check the first failed command. Check the Docker endpoint if the daemon could not answer. Check the kind output for an image download or bootstrap failure. If the name was already in use, leave that cluster alone. If setup failed before it recorded the control-plane ID and a cluster with the printed name remains, keep the terminal and workspace and ask the person responsible for that Docker endpoint to identify it before deletion.
+**Lesson advice.** Read the error from the first failed command. If the name was already in use, leave that cluster alone. If setup stopped before recording the control-plane ID, keep the terminal and workspace. Ask the person responsible for the Docker endpoint to identify any remaining cluster with the printed name before deleting it.
 
 </details>
 
@@ -367,7 +367,7 @@ LAB_BROKEN_POD=$(labctl -n "$LAB_NAMESPACE" get pods -l app=web-direct \
 labctl -n "$LAB_NAMESPACE" describe pod "${LAB_BROKEN_POD:?Find the waiting Pod}"
 ```
 
-Look for `ErrImagePull` or `ImagePullBackOff` and the failed reference. A rollout timeout by itself leaves you several possible causes. Here the image evidence gives you the next change to try. The failed pull occurred before a container could start with this image and produce logs.
+Look for `ErrImagePull` or `ImagePullBackOff` and the failed reference. The timeout tells you the rollout check stopped waiting. The Pod's Events identify the failed image pull. The container could not start with that image, so it produced no application logs for that attempt.
 
 </details>
 
@@ -414,7 +414,7 @@ labctl -n "$LAB_NAMESPACE" exec "$LAB_POD" -- sh -c 'nginx -v && test -r /usr/sh
 
 </details>
 
-Match one name in the list to its placement and IP columns. The final command should print the nginx version and exit successfully after checking the readable index file inside the selected container.
+Match one name in the list to its placement and IP columns. Read the nginx version from the final command. If it prints the version, use the exit status to tell whether the readable-file test passed.
 
 ### Task 5. Check the same Pod through a local port
 
