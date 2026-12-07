@@ -55,6 +55,7 @@ jobs:
             --output "$RUNNER_TEMP/rebind-smoke-report.json"
 
       - name: Summarize rebind report
+        id: summary
         if: always() && !cancelled()
         run: |
           report="$RUNNER_TEMP/rebind-smoke-report.json"
@@ -71,12 +72,15 @@ jobs:
           jq -r 'select(.pages_run_id != null) | "Selected Pages run " + (.pages_run_id | tostring)' \
             "$report" >> "$GITHUB_STEP_SUMMARY"
           sha256sum "$report" | cut -d' ' -f1 | sed 's/^/Report SHA-256 /' >> "$GITHUB_STEP_SUMMARY"
+          if jq -e '.reconciled == true' "$report" > /dev/null; then
+            echo 'artifact_name=rebind-smoke-report' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload report
         if: always() && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: rebind-smoke-report
+          name: ${{ steps.summary.outputs.artifact_name || 'rebind-smoke-report-incomplete' }}
           path: ${{ runner.temp }}/rebind-smoke-report.json
           if-no-files-found: error
           retention-days: 30

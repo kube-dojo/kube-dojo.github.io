@@ -312,41 +312,37 @@ def download_artifact(repository: str, artifact: dict, archive) -> None:
     require(f"sha256:{actual}" == artifact["digest"], "pending_deployment_artifact_digest_mismatch")
 
 
-def previous_reports(repository: str, reporter_id: int) -> list:
-    """Recover the latest complete reconciliation from this workflow's main artifacts."""
-    for page in count(1):
-        runs = gh_json(
-            "api", f"repos/{repository}/actions/workflows/rebind-smoke-report.yml/runs"
-            f"?branch=main&event=schedule&status=completed&per_page=100&page={page}",
-        )["workflow_runs"]
-        require(isinstance(runs, list), "pending_deployment_report_run_list_invalid")
-        for run in runs:
-            require(type(run["id"]) is int and run["id"] > 0, "pending_deployment_report_run_id_invalid")
-            if run["id"] == reporter_id:
-                continue
-            require(
-                run["path"] == REPORT_WORKFLOW and run["head_branch"] == "main"
-                and run["event"] == "schedule" and run["status"] == "completed"
-                and run["head_repository"]["full_name"] == repository,
-                "pending_deployment_report_workflow_invalid",
-            )
-            artifacts = gh_json(
-                "api", f"repos/{repository}/actions/runs/{run['id']}/artifacts?name={REPORT_ARTIFACT}",
-            )["artifacts"]
-            require(isinstance(artifacts, list) and len(artifacts) <= 1, "pending_deployment_report_artifact_ambiguous")
-            if not artifacts or artifacts[0]["expired"]:
-                continue
-            artifact = artifacts[0]
-            require(artifact["name"] == REPORT_ARTIFACT, "pending_deployment_report_artifact_name_invalid")
-            with tempfile.TemporaryFile() as archive:
-                download_artifact(repository, artifact, archive)
-                with ZipFile(archive) as zipped:
-                    value = json.loads(zipped.read("rebind-smoke-report.json"), object_pairs_hook=unique_json_object)
-            if value.get("schema") == REPORT_SCHEMA and value.get("reconciled") is True:
-                require(isinstance(value["records"], list), "pending_deployment_report_records_invalid")
-                return value["records"]
-        if len(runs) < 100:
-            return []
+def previous_reports(repository: str, reporter_id: int, merged_at) -> list:
+    """Fetch one prior complete snapshot. Incomplete runs use another artifact name."""
+    artifacts = gh_json(
+        "api", f"repos/{repository}/actions/artifacts?name={REPORT_ARTIFACT}&per_page=100",
+    )["artifacts"]
+    require(isinstance(artifacts, list), "pending_deployment_report_artifact_list_invalid")
+    eligible = [
+        (utc_timestamp(artifact["created_at"]), artifact)
+        for artifact in artifacts if artifact["expired"] is False
+    ]
+    latest = max(eligible, key=lambda pair: (pair[0], pair[1]["id"]), default=None)
+    if latest is None or latest[0] < merged_at:
+        return []
+    _, artifact = latest
+    run_id = artifact["workflow_run"]["id"]
+    require(
+        artifact["name"] == REPORT_ARTIFACT and type(run_id) is int and run_id > 0 and run_id != reporter_id,
+        "pending_deployment_report_artifact_identity_invalid",
+    )
+    run = main_workflow_run(repository, run_id, REPORT_WORKFLOW)
+    require(run["event"] == "schedule" and run["status"] == "completed", "pending_deployment_report_workflow_invalid")
+    with tempfile.TemporaryFile() as archive:
+        download_artifact(repository, artifact, archive)
+        with ZipFile(archive) as zipped:
+            value = json.loads(zipped.read("rebind-smoke-report.json"), object_pairs_hook=unique_json_object)
+    require(
+        isinstance(value, dict) and value.get("schema") == REPORT_SCHEMA
+        and value.get("reconciled") is True and isinstance(value.get("records"), list),
+        "pending_deployment_report_records_invalid",
+    )
+    return value["records"]
 
 
 def latest_successful_pages_run(repository: str) -> int | None:
@@ -555,32 +551,28 @@ def report_pending(root: Path, revision: str, repository: str, run_id: int | Non
     rows = committed_rows(root, revision)
     report = {"schema": REPORT_SCHEMA, "revision": revision, "pages_run_id": run_id, "records": []}
     unresolved = unresolved_paths(root, revision, rows)
-    previous = []
-    history_error = None
     trustworthy_snapshot = True
-    if scheduled and unresolved:
-        try:
-            previous = previous_reports(repository, reporter_id)
-        except REPORT_ERRORS as exc:
-            history_error = refusal_reason(exc)
-            trustworthy_snapshot = False
     for path in sorted(unresolved):
         item = {"path": path, "status": "failure"}
         try:
             rebind = load_rebind(root, revision, path)
             spec = pending_spec(rebind)
             item["lead"] = spec["lead"]
+            if smoke_status(rows[path]) == "fail":
+                report["records"].append({**item, "reason": "pending_deployment_awaiting_reviewed_recovery"})
+                continue
             landed = reviewed_landing(root, path, repository, revision, rebind, spec)
             merged = utc_timestamp(landed["merged_at"])
             deadline = effective_deadline(spec, merged)
             item["effective_deadline"] = deadline.isoformat()
             require(merged <= utc_now(), "pending_deployment_landing_in_future")
-            require(smoke_status(rows[path]) == "pending", "pending_deployment_awaiting_reviewed_recovery")
-            if history_error is not None:
-                item["history_error"] = history_error
-                reason = "pending_deployment_overdue" if utc_now() >= deadline else "pending_deployment_previous_report_unavailable"
-                raise ValueError(reason)
             if scheduled:
+                try:
+                    previous = previous_reports(repository, reporter_id, merged)
+                except REPORT_ERRORS as exc:
+                    item["history_error"] = refusal_reason(exc)
+                    reason = "pending_deployment_overdue" if utc_now() >= deadline else "pending_deployment_previous_report_unavailable"
+                    raise ValueError(reason) from exc
                 report["records"].extend(reconcile_deployments(
                     root, revision, repository, rows[path], rebind, spec, landed,
                     deadline, reporter_id, previous, item,

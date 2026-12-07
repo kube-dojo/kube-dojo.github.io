@@ -939,15 +939,21 @@ def mock_schedule(monkeypatch, landed):
         endpoint = args[1]
         if "/workflows/deploy.yml/runs?" in endpoint:
             return {"workflow_runs": [run(state["deployments"][0][1])] if state["deployments"] else []}
-        if "/workflows/rebind-smoke-report.yml/runs?" in endpoint:
+        if endpoint == f"repos/{repo}/actions/artifacts?name=rebind-smoke-report&per_page=100":
             prior = [{
+                "id": 66, "name": "rebind-smoke-report", "expired": False,
+                "created_at": "2026-12-07T11:29:00Z", "workflow_run": {"id": 3011},
+            }, {
+                "id": 65, "name": "rebind-smoke-report", "expired": False,
+                "created_at": "2026-12-07T12:01:00Z", "workflow_run": {"id": 3013},
+            }] if state["previous"] else []
+            return {"artifacts": prior}
+        if endpoint == f"repos/{repo}/actions/runs/3013":
+            return {
                 "id": 3013, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": "schedule",
                 "head_branch": "main", "head_repository": {"full_name": repo},
                 "status": "completed", "conclusion": "failure",
-            }] if state["previous"] else []
-            return {"workflow_runs": prior}
-        if "/actions/runs/3013/artifacts?" in endpoint:
-            return {"artifacts": [{"id": 65, "name": "rebind-smoke-report", "expired": False}]}
+            }
         if "/actions/runs/" in endpoint:
             return run(int(endpoint.rsplit("/", 1)[-1]))
         pytest.fail(f"unexpected scheduled GitHub request: {args}")
@@ -1102,6 +1108,34 @@ def test_reporter_reports_overdue_pending_record_without_an_executor(tmp_path, m
         "reason": "pending_deployment_overdue",
         "status": "overdue",
     }
+
+    monkeypatch.setattr(record_deployed_smoke, "previous_reports", lambda *args: pytest.fail("unusable landing read report history"))
+
+    def unavailable_landing(*args):
+        raise OSError("GitHub landing unavailable")
+
+    monkeypatch.setattr(record_deployed_smoke, "reviewed_landing", unavailable_landing)
+    unknown = tmp_path / "unknown-landing"
+    unknown.mkdir()
+    code, records = run_reporter(site, unknown, "--scheduled")
+    assert code == 1 and records[0]["reason"] == "OSError"
+    assert not json.loads((unknown / "reporter.json").read_text())["reconciled"]
+
+    row = site.rows[ROLLOUT]
+    row["independent_statuses"]["deployed_smoke"] = "fail"
+    row["evidence_refs"].append("reviewed expiry incident")
+    site.write_ledger()
+    site.commit("record a reviewed failure for recovery")
+    recovery = tmp_path / "reviewed-recovery"
+    recovery.mkdir()
+    code, records = run_reporter(site, recovery, "--scheduled")
+    assert code == 1 and records == [{
+        "lead": "stream driver for epic:13636",
+        "path": ROLLOUT,
+        "reason": "pending_deployment_awaiting_reviewed_recovery",
+        "status": "failure",
+    }]
+    assert json.loads((recovery / "reporter.json").read_text())["reconciled"]
 
 
 def test_admission_stop_refuses_a_second_pending_record_while_reporting_continues(tmp_path, monkeypatch):

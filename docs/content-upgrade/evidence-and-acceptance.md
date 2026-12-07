@@ -187,8 +187,11 @@ the recorded transition. It compares live HTML for the page and its linked
 routes with HTML from the same Pages run's verified artifact. The workflow
 checks the deadline even when Pages has no qualifying deployment.
 
-The run publishes a `rebind-smoke-report` artifact and a job summary with the
-report digest. A failed or overdue record gives the lead and reason in the
+The run publishes a `rebind-smoke-report` artifact for a complete
+reconciliation and a job summary with the report digest. If the run could
+not complete the reconciliation, it uploads `rebind-smoke-report-incomplete`
+when a report exists. The next run retrieves only the latest complete
+snapshot. A failed or overdue record gives the lead and reason in the
 summary and fails the run. The owning stream and the CTO can track failures
 and missing scheduled runs in Actions or with these commands.
 
