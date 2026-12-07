@@ -110,7 +110,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-3-r2-request-path-q1',
         prompt:
-          'The API server and the worker nodes are reachable, but the scheduler has stopped. You create a new Pod with a valid, permitted request. Where does its progress stop?',
+          'The API server and the worker nodes are reachable, but the scheduler has stopped. You create a new Pod with a valid, permitted request, and the Pod does not name a node itself. Where does its progress stop?',
         options: [
           {
             id: 'a',
@@ -228,7 +228,7 @@ const units: readonly DailyUnit[] = [
             label: 'They stay Pending until the lost node comes back.',
             correct: false,
             explanation:
-              'Nothing waits for the lost node. Once the Pods are evicted, the ReplicaSet creates replacements, and the scheduler needs another eligible node with capacity, which this cluster has.',
+              'The replacements do not wait for the lost node. Once the Pods are evicted, the ReplicaSet creates replacements, and the scheduler needs another eligible node with capacity, which this cluster has.',
           },
           {
             id: 'b',
@@ -266,10 +266,10 @@ const units: readonly DailyUnit[] = [
       language: 'text',
       code:
         'Deployment web     new image accepted by the API\n' +
-        'New Pods           container Running, readiness probe failing\n' +
+        'New Pod web-7c9    container has not started\n' +
         'Rollout status     waiting for new replicas to become available',
       takeaway:
-        'The change was accepted and the containers run, but the new replicas are not ready, so the rollout is still waiting.',
+        'The API accepted the change, but a new replica has not started, so the rollout is still waiting: acceptance alone did not finish the release.',
     },
     checks: [
       {
@@ -314,7 +314,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You are choosing where your team’s production cluster will run. Start with who will operate the control plane and respond when it fails; the local cluster where you learn the API does not answer that. There are three common answers. In local practice you start and remove a test cluster on your own machine; a production cluster needs its own planning for availability and changing demand. In managed production the provider operates the control plane, while workload and access decisions stay with your team, and node and upgrade duties depend on the service and mode. In self-managed production your team operates the control plane and the nodes, and plans upgrades, backups of cluster data and recovery. With a managed mode, ask who handles upgrades, backups and outages in that mode.',
+      'You are choosing where your team’s production cluster will run. Start with who will operate the control plane and respond when it fails; the local cluster where you learn the API does not answer that. There are three common answers. In local practice you start and remove a test cluster on your own machine; a production cluster needs its own planning for availability and changing demand. In managed production the provider operates the control plane, while workload and access decisions stay with your team, and node and upgrade duties depend on the service and mode. In self-managed production your team operates the control plane and the nodes, and plans upgrades, backups of cluster data and recovery. So before you pick a managed mode, find out which of the operating duties it leaves with your team.',
     workedExample: {
       title: 'Three places a cluster can run',
       language: 'text',
@@ -384,21 +384,21 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-3-r2-need-orchestration-q1',
         prompt:
-          'An internal report runs on one server. If the server fails, the report can wait for an operator to restore it. What fits this workload?',
+          'A team’s results page runs from a container image on one server and changes a few times a year. If the server fails, people can wait until an operator restores it. What fits this workload?',
         options: [
           {
             id: 'a',
-            label: 'A Kubernetes cluster, since the report runs in a container image.',
+            label: 'A Kubernetes cluster, since the page runs from a container image.',
             correct: false,
             explanation:
-              'A working image does not create the need. Kubernetes helps with repeated coordination such as replacement on another host; this report can wait for an operator.',
+              'A working image does not create the need. Kubernetes helps with repeated coordination such as replacement on another host; this page can wait for an operator.',
           },
           {
             id: 'b',
             label: 'A VM or a managed application service may be enough.',
             correct: true,
             explanation:
-              'The report tolerates waiting for an operator, so the simpler environment covers its failure case without the operating effort of a cluster.',
+              'The page tolerates waiting for an operator, so the simpler environment covers its failure case without the operating effort of a cluster.',
           },
           {
             id: 'c',

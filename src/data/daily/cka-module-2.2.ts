@@ -126,7 +126,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You change the image of a three-replica Deployment and the new Pods never become Ready. Whether users notice depends on the update strategy. RollingUpdate is the default, and it replaces Pods gradually. Two settings set its budget: maxSurge limits how many extra Pods the controller can target above the desired count, and maxUnavailable sets how much availability it may give up during the rollout. Both default to 25%. The controller rounds surge up and unavailability down, so at three replicas the defaults allow one extra Pod and zero unavailable. Old Pods that the strategy keeps running still count as available, and Kubernetes does not undo the rollout for you: the decision to repair or undo stays yours.',
+      'You change the image of a three-replica Deployment and the new Pods never become Ready. Whether users notice depends on the update strategy. RollingUpdate is the default, and it replaces Pods gradually. Two settings set its budget: maxSurge limits how many extra non-terminating Pods the controller can target above the desired count, and maxUnavailable sets how much availability it may give up during the rollout. Both default to 25%. The controller rounds surge up and unavailability down, so at three replicas the defaults allow one extra Pod and zero unavailable. Old Pods that the strategy keeps running still count as available, and Kubernetes does not undo the rollout for you: the decision to repair or undo stays yours.',
     workedExample: {
       title: 'Work out the default budget',
       language: 'text',
@@ -142,28 +142,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-2-r2-rolling-update-budget-q1',
         prompt:
-          'A Deployment runs ten replicas with the default RollingUpdate settings, and you set a new image. What does the rollout allow?',
+          'A Deployment runs ten replicas with the default RollingUpdate settings, and you set a new image. How many non-terminating Pods can the controller target, and how many may be unavailable?',
         options: [
           {
             id: 'a',
-            label: 'Up to 13 Pods in total, with at most 2 unavailable.',
-            correct: true,
-            explanation:
-              'Both defaults are 25%, which is 2.5 at ten replicas. The controller rounds surge up to 3 extra Pods and unavailability down to 2.',
-          },
-          {
-            id: 'b',
-            label: 'Up to 12 Pods in total, with at most 3 unavailable.',
+            label: 'Up to 12 non-terminating Pods, with at most 3 unavailable.',
             correct: false,
             explanation:
               'This rounds the wrong way. The controller rounds surge up and unavailability down, so 2.5 becomes 3 extra Pods and 2 unavailable.',
           },
           {
+            id: 'b',
+            label: 'Up to 13 non-terminating Pods, with at most 2 unavailable.',
+            correct: true,
+            explanation:
+              'Both defaults are 25%, which is 2.5 at ten replicas. The controller rounds surge up to 3 extra non-terminating Pods above the ten, and unavailability down to 2.',
+          },
+          {
             id: 'c',
-            label: 'The 10 old Pods stop first, then the new ones start.',
+            label: 'Up to 12 non-terminating Pods, with at most 2 unavailable.',
             correct: false,
             explanation:
-              'Stopping old Pods before new ones start is what Recreate does. RollingUpdate replaces Pods gradually within the surge and unavailability budget.',
+              'Rounding both values down keeps unavailability right but shrinks the surge. The controller rounds surge up, so 2.5 extra Pods becomes 3, a target of 13.',
           },
         ],
       },
@@ -348,7 +348,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'During an image update, your kubectl rollout status command exits nonzero, and you have to decide whether the release has failed. The command waits for the latest rollout and exits nonzero when the wait fails, for two different reasons. With --timeout, your terminal stops waiting when its own time runs out, even while the controller is still working. Separately, the Deployment has a progress deadline, 600 seconds by default; when the controller reports Progressing=False with reason ProgressDeadlineExceeded, rollout status detects it and exits nonzero. Neither one deletes the Deployment or undoes it: Kubernetes keeps reconciling and leaves the repair or undo to you. The Available condition does not settle it either, because a Deployment can meet its minimum availability with old Pods while the update is stuck. Read the conditions, then the ReplicaSets, then the Pods.',
+      'During an image update, your kubectl rollout status command exits nonzero, and you have to decide whether the release has failed. The command waits for the latest rollout and exits nonzero when the wait fails, for two different reasons. With --timeout, your terminal stops waiting when its own time runs out; the controller may still be reconciling. Progressing=True can mean the rollout is making progress or has completed, so it does not tell you which. Separately, the Deployment has a progress deadline, 600 seconds by default; when the controller reports Progressing=False with reason ProgressDeadlineExceeded, rollout status detects it and exits nonzero. Neither one deletes the Deployment or undoes it: Kubernetes keeps reconciling and leaves the repair or undo to you. The Available condition does not settle it either, because a Deployment can meet its minimum availability with old Pods while the update is stuck. Read the conditions, then the ReplicaSets, then the Pods.',
     workedExample: {
       title: 'The controller reports a stall',
       language: 'text',
@@ -382,10 +382,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'Your terminal stopped waiting; the controller is still working.',
+            label: 'Your terminal stopped waiting; the rollout’s outcome is still open.',
             correct: true,
             explanation:
-              'The timeout ends the client’s wait, not the rollout, and Progressing=True means the controller has not reported a stall. Read the ReplicaSets and Pods to see how far the update got.',
+              'The timeout ends the client’s wait, not the rollout; the controller may still be reconciling. Progressing=True can mean progress or completion, so the condition reason and the ReplicaSets’ replica counts are the next evidence.',
           },
         ],
       },

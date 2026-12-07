@@ -67,28 +67,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-6-r2-stage-only-the-fix-q1',
         prompt:
-          'You fixed a bug in parser.py, and while searching you also added debug lines to main.py. How do you commit only the fix and keep the debug lines on disk?',
+          'You fixed a bug in parser.py and also added debug lines to main.py. You ran git add parser.py and then git commit. Where are the debug lines now?',
         options: [
           {
             id: 'a',
-            label: 'Stage everything with git add ., then commit and clean up later.',
+            label: 'In the commit, together with the fix in parser.py.',
             correct: false,
             explanation:
-              'Staging everything puts the debug lines into the commit too. Staging a named file lets the commit hold one change while other edits stay unstaged.',
+              'git commit without other arguments commits only staged changes. Only parser.py was staged, so the commit holds the fix alone.',
           },
           {
             id: 'b',
-            label: 'Stage only parser.py with git add parser.py, then commit it.',
+            label: 'Still on disk in main.py, outside the commit.',
             correct: true,
             explanation:
-              'The staging area holds what the next commit records. With only parser.py staged, the commit holds the fix and main.py keeps its edits on disk.',
+              'The staging area holds what the next commit records. With only parser.py staged, the commit holds the fix, and main.py keeps its edits in the working directory.',
           },
           {
             id: 'c',
-            label: 'Run git commit straight away, since it saves every edited file.',
+            label: 'Gone, since Git discards unstaged edits on commit.',
             correct: false,
             explanation:
-              'git commit without other arguments commits only staged changes. With nothing staged, it records nothing; you choose what goes in with git add.',
+              'Committing leaves unstaged edits alone. They stay in the working directory, where you can keep, stage or remove them later.',
           },
         ],
       },
@@ -123,28 +123,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-6-r2-read-git-status-q1',
         prompt:
-          'You run git add deploy.yaml, then edit deploy.yaml once more. If you commit now without staging again, what goes into the commit?',
+          'You ran git add deploy.yaml, then edited deploy.yaml again. You want the next commit to hold the latest version. What do you run before git commit?',
         options: [
           {
             id: 'a',
-            label: 'Both edits, because git add keeps following the file after staging.',
+            label: 'Nothing, since git add keeps following the file.',
             correct: false,
             explanation:
-              'git add stages the content as it is at that moment. A later edit stays in the working directory until you stage it too.',
+              'git add stages the content as it is at that moment; it does not follow later edits. The second edit stays unstaged until you add it again.',
           },
           {
             id: 'b',
-            label: 'Nothing, because the file changed after you staged it.',
+            label: 'git status, which stages the edit it lists.',
             correct: false,
             explanation:
-              'The staged copy is still there. The new edit only shows up as a separate change not staged, beside the staged one.',
+              'git status only reports which state each file is in; it stages nothing. git add is the command that stages content.',
           },
           {
             id: 'c',
-            label: 'The first edit only, as it was when you staged it.',
+            label: 'git add deploy.yaml again, to stage the new edit.',
             correct: true,
             explanation:
-              'The commit records the staged copy, which holds the file as it was at git add. The second edit stays unstaged until you add it.',
+              'git add stages the file as it is at that moment, so the later edit stays in the working directory until you stage it. Running git add again stages the latest content.',
           },
         ],
       },
@@ -175,28 +175,29 @@ const units: readonly DailyUnit[] = [
     checks: [
       {
         id: 'ztt-0-6-r2-diff-and-staged-diff-q1',
-        prompt: 'You staged all your edits, and now git diff prints nothing. What does that tell you about the next commit?',
+        prompt:
+          'git diff --staged prints nothing, while git diff shows your edit to service.yaml. If you run git commit now, what does it record from service.yaml?',
         options: [
           {
             id: 'a',
-            label: 'Nothing about it: run git diff --staged to see what it records.',
+            label: 'Nothing yet: the edit is still unstaged.',
             correct: true,
             explanation:
-              'Plain git diff compares the working files with the staging area. Once everything is staged they match, and git diff --staged shows what the next commit records.',
+              'git diff --staged compares the staging area with the last commit, and it shows nothing, so nothing is staged. The edit that git diff shows is unstaged, and git commit records only staged changes.',
           },
           {
             id: 'b',
-            label: 'It will be empty, since git diff found no changes to record.',
+            label: 'The edit, since git diff lists what will be committed.',
             correct: false,
             explanation:
-              'git diff prints nothing because the working files now match the staging area. The staged changes are still there for the next commit.',
+              'Plain git diff compares the working files with the staging area, so it shows unstaged changes. What the next commit records is what git diff --staged shows.',
           },
           {
             id: 'c',
-            label: 'It is already saved, since git diff lists uncommitted changes.',
+            label: 'The edit, since git commit saves edited files.',
             correct: false,
             explanation:
-              'Staging is not committing. git diff shows unstaged changes; the staged ones wait in the index until you run git commit.',
+              'git commit without other arguments commits only staged changes. Stage the edit with git add first.',
           },
         ],
       },
@@ -284,28 +285,29 @@ const units: readonly DailyUnit[] = [
     checks: [
       {
         id: 'ztt-0-6-r2-ignore-after-commit-q1',
-        prompt: '.env was committed to the repository last week. Today you add .env to .gitignore. What happens to .env?',
+        prompt:
+          'Last week you committed and pushed a file that holds a real credential. Today you add it to .gitignore, run git rm --cached on it and commit. What else must you do?',
         options: [
           {
             id: 'a',
-            label: 'Git stops tracking .env, but earlier commits still contain it.',
+            label: 'Nothing; the next commit removes it from history.',
             correct: false,
             explanation:
-              'An ignore pattern applies only to untracked files, so .env stays tracked. Stopping tracking takes git rm --cached and a commit.',
+              'Untracking a file with git rm --cached and committing leaves earlier commits intact, so the credential is still in the history that was pushed.',
           },
           {
             id: 'b',
-            label: '.env stays tracked, and earlier commits still contain it.',
+            label: 'Revoke or rotate the credential with its provider.',
             correct: true,
             explanation:
-              'Matching tracked files remain tracked, and an ignore rule changes no commit. git rm --cached stops tracking it; the history keeps the old copies.',
+              'Earlier commits still contain the file, and they were pushed. Ignoring and untracking change no commit, so the credential itself has to be revoked or rotated with its provider.',
           },
           {
             id: 'c',
-            label: 'Git stops tracking .env and removes it from earlier commits.',
+            label: 'Nothing; .gitignore keeps it off the remote now.',
             correct: false,
             explanation:
-              'This expects the ignore rule to rewrite history. It neither untracks the file nor changes earlier commits, which keep their copy of .env.',
+              'An ignore pattern applies only to untracked files and changes no commit. The pushed commits still hold the credential.',
           },
         ],
       },

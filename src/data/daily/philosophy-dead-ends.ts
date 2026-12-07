@@ -128,15 +128,16 @@ const units: readonly DailyUnit[] = [
     idea:
       'You are deciding whether to take on a system that someone describes as running on a retired project. Before that word changes your decision, read the record behind it. Apache Mesos was a two-level resource scheduler, and Marathon ran on it to orchestrate containers. When someone says Mesos is retired, they are pointing at a recorded fact with a date: the Apache Attic record shows that the Apache Mesos project was retired in August 2025, and that its move to the Attic was completed in October 2025. That record dates the end of the Apache project. It is not a complete support assessment of any one team’s Mesos installation: the distribution a team runs, the frameworks it uses and its maintenance arrangements are separate questions, answered by separate evidence.',
     workedExample: {
-      title: 'Read the record for what it says',
+      title: 'A headline and the record behind it',
       language: 'text',
       code:
-        'Record:        Apache Attic, Apache Mesos\n' +
-        'Retired:       August 2025\n' +
-        'Attic move:    completed October 2025\n' +
-        'Not covered:   one team’s distribution, frameworks and support arrangement',
+        'Headline:      "Mesos is dead"\n' +
+        'Record behind it:\n' +
+        '  Apache Attic, Apache Mesos\n' +
+        '  Retired:     August 2025\n' +
+        '  Attic move:  completed October 2025',
       takeaway:
-        'The record settles the status of the Apache project; it says nothing about how a particular team’s installation is supported.',
+        'The word “dead” rests on a dated record about the Apache project, which you can read for yourself before it changes a decision.',
     },
     checks: [
       {
@@ -197,7 +198,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'philosophy-1-4-r2-dockershim-q1',
         prompt:
-          'During a Kubernetes upgrade, a teammate says the team’s Dockerfiles must be rewritten because Kubernetes removed Docker. What did Kubernetes actually remove?',
+          'Your team builds its images from Dockerfiles, and its cluster is being upgraded past Kubernetes 1.24. A teammate warns that the image builds will break because Kubernetes removed Docker. What did Kubernetes remove?',
         options: [
           {
             id: 'a',

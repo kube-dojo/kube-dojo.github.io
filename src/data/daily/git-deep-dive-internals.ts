@@ -128,14 +128,15 @@ const units: readonly DailyUnit[] = [
     idea:
       'When `git cat-file -p` prints an object, you need to know which kind of object it is before the output is useful. Git’s objects form a chain. A commit points at one root tree and records history metadata: its parents, the author and committer, and the message. It does not hold the files inline. A tree lists directory entries: each line has a mode, a type, an object ID and a name, and points to a blob for a file or to another tree for a subdirectory. A blob holds only file content: no filename, no path and no commit message. That is why two paths with identical bytes can share one blob, and why you look at a tree when you need the path.',
     workedExample: {
-      title: 'Follow a commit down to the file',
+      title: 'Two paths, one blob',
       language: 'text',
       code:
-        'git cat-file -p HEAD        -> tree <tree-id>, author, committer, message\n' +
-        'git cat-file -p <tree-id>   -> 100644 blob <blob-id>  configmap.yaml\n' +
-        'git cat-file -p <blob-id>   -> the YAML content, with no filename',
+        'git cat-file -p HEAD        -> tree <tree-id>, parent, author, committer, message\n' +
+        'docs/a.txt and backup/a.txt hold identical bytes\n' +
+        '  their two directory entries point at the same blob <blob-id>\n' +
+        'git cat-file -p <blob-id>   -> the text, with no filename',
       takeaway:
-        'The commit leads to the tree, the tree supplies the name `configmap.yaml`, and only the blob holds the content; no single object tells the whole story.',
+        'The commit holds metadata and points at a tree, the names live in directory entries, and the blob holds only content, which is why two paths with identical bytes can share one blob.',
     },
     checks: [
       {
@@ -250,28 +251,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gitdd-1-r2-content-names-objects-q1',
         prompt:
-          'After a rebase, your commit has a new ID, but every file in it is byte-for-byte the same. Why did the ID change?',
+          'Two commits have the same parent and byte-for-byte identical files, but different commit messages. Do they have the same commit ID?',
         options: [
           {
             id: 'a',
-            label: 'A new parent, and the parent link is part of the commit.',
-            correct: true,
+            label: 'Yes: identical files give identical blob and tree IDs.',
+            correct: false,
             explanation:
-              'A commit’s ID covers its tree, parent IDs, author and committer data and message. A rebase replays it on a new parent, so the ID changes even though the files match.',
+              'Identical files do give the same blob and tree IDs, but a commit’s ID also covers its parent IDs, author and committer data and message, so different messages give different commit IDs.',
           },
           {
             id: 'b',
-            label: 'The rebase stored the commit as a new patch on the old one.',
-            correct: false,
+            label: 'No: the message is part of each commit’s content.',
+            correct: true,
             explanation:
-              'Git’s model is snapshots: a commit names a complete tree. Packfiles may store deltas to save space, but that is a storage detail, not how commits are named.',
+              'A commit object includes its message, and its ID is derived from its content, so two commits with identical files but different messages get different IDs.',
           },
           {
             id: 'c',
-            label: 'The rebase rewrote the file blobs, which gave them new IDs.',
+            label: 'Not yet: a server assigns each commit its ID on push.',
             correct: false,
             explanation:
-              'Blob IDs come from content, so identical bytes keep the same blob ID. The files did not change; the commit’s own content did.',
+              'Git derives object IDs from their content rather than having a server assign them, so each commit has its ID as soon as it is created.',
           },
         ],
       },

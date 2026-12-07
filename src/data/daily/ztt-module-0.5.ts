@@ -134,28 +134,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-5-r2-write-out-before-exit-q1',
         prompt:
-          'You fixed a typo in menu.txt in nano and left with Ctrl+X. When you print the file with cat menu.txt, the typo is still there. What is the most likely reason?',
+          'In nano you fix a typo in menu.txt, press Ctrl+O, see File Name to Write: menu.txt, press Enter, and then press Ctrl+X. What does cat menu.txt show now?',
         options: [
           {
             id: 'a',
-            label: 'cat reads nano’s buffer, and the buffer still held the old text.',
-            correct: false,
+            label: 'The fixed text, since Write Out wrote the buffer.',
+            correct: true,
             explanation:
-              'cat reads the file on disk and knows nothing about nano’s buffer. The fix was in the buffer; the file is what cat shows.',
+              'Write Out wrote the buffer to menu.txt, the name it asked for, so the file on disk holds the fix. cat reads the file on disk.',
           },
           {
             id: 'b',
-            label: 'Ctrl+X saved the fix, so the shell is showing an older copy.',
+            label: 'The old text, since Ctrl+X threw your changes away.',
             correct: false,
             explanation:
-              'Exit does not save. Saving and leaving are separate commands, and nano asks about unsaved changes before it exits; answering no keeps the file as it was.',
+              'Exit asks about unsaved changes, and here there were none: Write Out had already written the buffer to the file, so nothing was thrown away.',
           },
           {
             id: 'c',
-            label: 'You left without writing the buffer out, so the file never changed.',
-            correct: true,
+            label: 'The old text, since cat cannot read edited files.',
+            correct: false,
             explanation:
-              'Typed text stays in nano’s buffer until Write Out writes it to the file. Leaving without saving discards the buffer and leaves the file on disk unchanged.',
+              'cat reads the file on disk, edited or not. It cannot see nano’s unsaved buffer, but after Write Out the file on disk itself holds the fix.',
           },
         ],
       },
@@ -243,28 +243,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-5-r2-execute-bit-q1',
         prompt:
-          'Your practice script greet.sh fails with Permission denied when you run ./greet.sh, and ls -l shows -rw-rw-r--. What is the focused fix?',
+          './greet.sh fails with Permission denied, and ls -l shows -rw-rw-r--. You run chmod u+x greet.sh. What does ls -l show for the file now?',
         options: [
           {
             id: 'a',
-            label: 'Reopen it in nano and look for a quote without a partner.',
+            label: '-rwxrwxr-x',
             correct: false,
             explanation:
-              'An unbalanced quote gives a syntax error from Bash, which is a different layer. Here the file was never allowed to start, and the mode shows why.',
+              'This adds x for the owner, the group and others. chmod u+x changes only the owner’s triplet; the group and other triplets stay the same.',
           },
           {
             id: 'b',
-            label: 'Rewrite the commands inside, since they must be failing.',
-            correct: false,
+            label: '-rwxrw-r--',
+            correct: true,
             explanation:
-              'The commands never ran: the access error stopped the script before it started. Checking the commands comes after the file can be executed.',
+              'chmod u+x adds execute permission for the owner: the first triplet becomes rwx, and the group and other triplets stay the same.',
           },
           {
             id: 'c',
-            label: 'Run chmod u+x greet.sh, then try ./greet.sh again.',
-            correct: true,
+            label: '-rw-rwxr--',
+            correct: false,
             explanation:
-              'The owner’s triplet rw- has no x, so direct execution is refused. chmod u+x adds execute permission for the owner, and the script can then start.',
+              'This puts the x in the second triplet. The owner’s permissions are the first three characters after the file type, and u+x changes those.',
           },
         ],
       },

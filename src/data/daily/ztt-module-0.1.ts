@@ -160,28 +160,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-1-r2-what-survives-power-loss-q1',
         prompt:
-          'You open a photo that is saved on your desktop computer’s disk and edit it for an hour without saving; the app has no autosave. Then the power goes out. After the restart, what should you normally expect to find?',
+          'Your document app autosaves every 10 minutes. The last autosave ran at 10:20, you kept typing until 10:28, and the power went out at 10:29. After the restart, what should you normally expect to find?',
         options: [
           {
             id: 'a',
-            label: 'The photo as it was before the hour of edits.',
-            correct: true,
+            label: 'The document with everything typed up to 10:28.',
+            correct: false,
             explanation:
-              'The photo was on storage before you started editing, and storage keeps files without power. The hour of edits lived only in RAM, which loses its contents when the power goes.',
+              'This treats RAM like storage. The text typed after 10:20 was never saved, and RAM needs power to keep its contents, so it is at risk when the power goes.',
           },
           {
             id: 'b',
-            label: 'The photo with your edits, which the computer was holding.',
+            label: 'No document, since the power cut erased the disk.',
             correct: false,
             explanation:
-              'This treats RAM like storage. RAM needs power to keep its contents, so edits that were never saved are at risk when the power goes out.',
+              'Storage keeps files when the power is off, so the autosaved version should normally still be there. An interrupted save or a failing drive is the exception, which is why backups matter.',
           },
           {
             id: 'c',
-            label: 'Neither version, since the power cut also erased the disk.',
-            correct: false,
+            label: 'The document as it was at the 10:20 autosave.',
+            correct: true,
             explanation:
-              'Storage is the part that keeps files when the power is off. A file saved before the cut should normally still be there; an interrupted save or a failing drive is the exception, which is why backups matter.',
+              'The 10:20 autosave copied the work onto storage, which keeps files without power. What you typed after it existed only in RAM, which needs power to keep its contents.',
           },
         ],
       },

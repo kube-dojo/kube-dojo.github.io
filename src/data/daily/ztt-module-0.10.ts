@@ -237,7 +237,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Without Kubernetes, someone picks a server for each application, and when that server fails at 3 AM, a person has to move the work by hand. With Kubernetes you describe the desired state instead, for example "keep three copies of this application running". Kubernetes watches the actual state and acts when it drifts: its controllers create a replacement for a copy that is lost, and its scheduler places that replacement on a machine with room for it. Desired state does not create capacity. If no machine has room, the replacement waits until one does.',
+      'Without Kubernetes, someone picks a server for each application, and when that server fails at 3 AM, a person has to move the work by hand. With Kubernetes you describe the desired state instead, for example "keep three copies of this application running". Kubernetes watches the actual state and acts when it drifts: its controllers create a replacement for a copy that is lost, and its scheduler places that replacement on a suitable machine, one that fits the app’s placement needs and has room for it. Desired state does not create capacity. If no suitable machine has room, the replacement waits, not yet placed, until the scheduler can place it, for example after the failed server returns or a new machine joins.',
     workedExample: {
       title: 'One server fails at 3 AM',
       language: 'text',
@@ -245,37 +245,36 @@ const units: readonly DailyUnit[] = [
         'Desired: 3 copies on server-42, server-67, server-91\n' +
         '3 AM:    server-42 fails -> 2 copies running\n' +
         'Then:    a replacement copy is created\n' +
-        'Room on another server?  yes -> it starts there\n' +
-        '                         no  -> it waits until a server has room',
+        'server-67 is suitable and has room -> the replacement starts there',
       takeaway:
-        'Kubernetes restores the count by itself, but only where capacity exists, so spare room decides how quickly the third copy returns.',
+        'Kubernetes restored the count by itself, without anyone moving work by hand, because a suitable server had room for the replacement.',
     },
     checks: [
       {
         id: 'ztt-0-10-r2-replacement-needs-room-q1',
         prompt:
-          'An app should run four copies. One of its servers fails, and another server still has room for one more copy. What happens to the lost copy?',
+          'An app should run four copies. After one of its servers fails, the replacement copy is created but waits, not yet placed, because every remaining server suitable for the app is full. What lets the replacement start?',
         options: [
           {
             id: 'a',
-            label: 'A replacement is created on the server with room.',
+            label: 'A suitable server with room, such as a new one joining.',
             correct: true,
             explanation:
-              'Controllers create a replacement when actual state drifts from desired state, and the scheduler places it on a machine with room, here the server with space for it.',
+              'The scheduler places a replacement only on a machine with room for it. Until a suitable machine has room, for example after the failed server returns or a new machine joins, the replacement waits.',
           },
           {
             id: 'b',
-            label: 'It stays lost until an engineer moves it by hand.',
+            label: 'A higher desired count, so Kubernetes makes room for it.',
             correct: false,
             explanation:
-              'Moving work by hand is the situation Kubernetes replaces. It watches actual state and creates a replacement on its own.',
+              'Desired state does not create capacity. Asking for more copies adds work that also needs room; it does not free space on a full server.',
           },
           {
             id: 'c',
-            label: 'It waits until the failed server comes back.',
+            label: 'Placing it on a full server, since the count comes first.',
             correct: false,
             explanation:
-              'A replacement waits only when no machine has room. Here another server has room, so the scheduler can place it there.',
+              'Restoring the count does not override room: the scheduler can place the replacement only on a machine with room for it, so a full server is not an option.',
           },
         ],
       },

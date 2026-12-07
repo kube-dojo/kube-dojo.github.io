@@ -71,28 +71,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-4-r2-path-for-a-script-q1',
         prompt:
-          'On your shared machine, teammates start a script from different folders, and it must read `config.yaml` in the folder `/home/user/tools`. Which path should the script use?',
+          'A script reads `../data/prices.csv`. It works when you start it from `/home/user/shop/bin`, but it fails when a teammate starts it from `/home/user`. What explains the failure?',
         options: [
           {
             id: 'a',
-            label: '`../tools/config.yaml`',
+            label: '`..` means the folder above the script file itself.',
             correct: false,
             explanation:
-              'A relative path starts from the working directory. `../tools/config.yaml` reaches the file only when the script starts in a folder directly inside `/home/user`.',
+              'A relative path starts from the working directory, not from the script’s own folder. That is why the same script reaches different places when started from different folders.',
           },
           {
             id: 'b',
-            label: '`~/tools/config.yaml`',
+            label: 'The teammate’s `~` differs, so the path changes.',
             correct: false,
             explanation:
-              'Each shell expands `~` to its own user’s home directory, so a teammate running the script would look in their home, not in `/home/user`.',
+              'There is no `~` in this path. `~` adapts to each user’s home, but `../data/prices.csv` is relative: it starts from wherever the script is started.',
           },
           {
             id: 'c',
-            label: '`/home/user/tools/config.yaml`',
+            label: 'From `/home/user`, `..` leads to `/home`, a different place.',
             correct: true,
             explanation:
-              'An absolute path starts at `/` and identifies the same file regardless of where the script is started or which user runs it.',
+              'A relative path starts from the working directory, and `..` goes up one level. From `/home/user` the script looks for `/home/data/prices.csv`; an absolute path starting at `/` would name the same file from anywhere.',
           },
         ],
       },
@@ -125,7 +125,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-4-r2-read-the-right-end-q1',
         prompt:
-          'A web server adds one line to `access.log` for each request, always at the end, and the file is now very long. You want the most recent requests. Which command fits?',
+          '`head access.log` shows requests from last March, but you want this morning’s. The server adds each request at the end of the file, which is now very long. Which command fits?',
         options: [
           {
             id: 'a',
@@ -143,10 +143,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: '`head access.log`',
+            label: '`head -n 40 access.log`',
             correct: false,
             explanation:
-              '`head` shows the beginning of the file, the first ten lines by default, which in this log holds the oldest requests, not the newest.',
+              '`head` shows the beginning of the file, and `-n 40` only shows more of it. In this log the beginning holds the oldest requests, as the March entries showed.',
           },
         ],
       },

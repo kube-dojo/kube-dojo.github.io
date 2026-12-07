@@ -68,28 +68,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-11-r2-follow-the-request-q1',
         prompt:
-          'Your container publishes 127.0.0.1:8081 to port 80, and nginx listens on port 80 inside it. Which URL opens your page from a browser on the same machine?',
+          'A browser on your machine requests http://127.0.0.1:8080/menu.html, and Docker forwards host port 8080 to nginx on port 80 in the container. Which part of the request decides which file nginx sends back?',
         options: [
           {
             id: 'a',
-            label: 'http://127.0.0.1:80/index.html',
+            label: 'The port 8080, which Docker forwards to nginx’s port 80.',
             correct: false,
             explanation:
-              'Port 80 is the port inside the container. The browser reaches it only through the host side of the mapping, here 8081.',
+              'The host port and the mapping get the request to nginx on port 80; they do not pick a file. nginx picks the file from the URL path and its document root.',
           },
           {
             id: 'b',
-            label: 'http://127.0.0.1:8081/index.html',
+            label: 'The path /menu.html, which nginx adds to its document root.',
             correct: true,
             explanation:
-              'The port in the URL selects the host side of the mapping, and Docker forwards 8081 to port 80 in the container, where nginx listens.',
+              'For a static page, nginx adds the URL path to its configured document root, the base directory for served files, and sends that file back with an HTTP status.',
           },
           {
             id: 'c',
-            label: 'http://127.0.0.1:8080/index.html',
+            label: 'The address 127.0.0.1, which names this same machine.',
             correct: false,
             explanation:
-              'Port 8080 is not the host side of this mapping, so that URL does not reach this nginx. The URL must name the published host port.',
+              '127.0.0.1 tells the browser to connect to the same machine. The address and the port get the request to nginx; the path decides which file it serves.',
           },
         ],
       },
@@ -231,28 +231,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-11-r2-loopback-listener-q1',
         prompt:
-          'The VM’s socket list shows only 127.0.0.1:80, and a request inside the VM works. Would permitting TCP 80 in the provider firewall make a request to the public IP work?',
+          'After a teammate permits TCP 80 in the provider firewall, a request to the VM’s public IP still times out, while curl on the VM returns your page. The socket list shows only 127.0.0.1:80. What does that line tell you about the outside request?',
         options: [
           {
             id: 'a',
-            label: 'Yes; once TCP 80 is permitted, outside requests reach nginx.',
+            label: 'The firewall rule is wrong and should be checked again.',
             correct: false,
             explanation:
-              'A rule lets traffic through, but this socket accepts only loopback connections. An outside request still has no listener it can reach.',
+              'A rule alone does not change the listener. This socket accepts only loopback connections, so even a correct rule leaves an outside request with no listener to reach.',
           },
           {
             id: 'b',
-            label: 'No; the listener takes only loopback connections, so not yet.',
+            label: 'No listener accepts it; nginx takes loopback only.',
             correct: true,
             explanation:
-              'A rule alone does not change the listener. Decide with the owner whether nginx should serve an approved external address, then check the access rules.',
+              '127.0.0.1:80 means the socket accepts only IPv4 loopback connections, so a request from outside has no listener it can reach, whatever the rule permits.',
           },
           {
             id: 'c',
-            label: 'Yes; the inside test already shows the page works from anywhere.',
+            label: 'The page is missing from nginx’s document root.',
             correct: false,
             explanation:
-              'The inside request used loopback, on the VM itself. It is evidence about a different path from the external request.',
+              'curl on the VM returned your page, so it is there. The two requests travel different paths, and the socket line is about which connections nginx accepts, not which files it has.',
           },
         ],
       },

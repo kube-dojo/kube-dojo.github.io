@@ -56,10 +56,6 @@ const WINDOWS_TERMINAL_FAQ = {
   title: 'Microsoft Learn: Windows Terminal FAQ',
   url: 'https://learn.microsoft.com/en-us/windows/terminal/faq',
 };
-const WINDOWS_TERMINAL = {
-  title: 'Microsoft Learn: Windows Terminal',
-  url: 'https://learn.microsoft.com/en-us/windows/terminal/',
-};
 const WHOAMI_MAN = {
   title: 'whoami(1) manual page',
   url: 'https://man7.org/linux/man-pages/man1/whoami.1.html',
@@ -99,25 +95,26 @@ const units: readonly DailyUnit[] = [
     checks: [
       {
         id: 'ztt-0-2-r2-pick-the-interface-q1',
-        prompt: 'For which of these tasks is the terminal the better place to start?',
+        prompt:
+          'Your team has three jobs this week. For which one is the terminal the better place to start?',
         options: [
           {
             id: 'a',
-            label: 'Arranging shapes and spacing in a network diagram.',
+            label: 'Adjusting box spacing in a flowchart for slides.',
             correct: false,
             explanation:
-              'When shape, spacing and layout are the actual work, as in a diagram, a graphical tool fits better. The terminal is strong at precise, repeatable commands, not at drawing.',
+              'When shape, spacing and layout are the actual work, as in a flowchart, a graphical tool fits better. The terminal is strong at precise, repeatable commands, not at drawing.',
           },
           {
             id: 'b',
-            label: 'Repeating the same file operation on 200 files.',
+            label: 'Moving each of 150 log files into a dated folder.',
             correct: true,
             explanation:
-              'Repeating one file operation many times is where a command or script avoids repetitive clicking. A loop applies the same step to each file; check the targets before you run it.',
+              'Repeating the same file operation many times is where a command or script avoids repetitive clicking. One rule applied to each file does the job; check the targets before you run it.',
           },
           {
             id: 'c',
-            label: 'Seeing on a chart when traffic rose and fell today.',
+            label: 'Spotting the busiest hour on a dashboard chart.',
             correct: false,
             explanation:
               'A time-series chart in a graphical dashboard shows when traffic rises and falls. Here the picture carries the meaning, so the graphical view is the better start.',
@@ -153,28 +150,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-2-r2-prompt-cue-q1',
         prompt:
-          'A guide shows `$ whoami`. You pasted that line into your terminal exactly as shown, and the shell printed an error. What should you change?',
+          'A guide written on a Mac shows `% hostname`. Your terminal on Linux shows a prompt that ends in `$`. What do you type?',
         options: [
           {
             id: 'a',
-            label: 'Wrap the whole line in quotes, as `"$ whoami"`.',
+            label: 'The line with `$` in place of `%`.',
             correct: false,
             explanation:
-              'Quotes group text into one argument, so the shell would look for one command named `$ whoami`, prompt symbol included. The `$` has to go, not be wrapped.',
+              'Your own prompt symbol is not typed either: the shell shows it for you. Typing a `$` in front of the command can make the shell report an error.',
           },
           {
             id: 'b',
-            label: 'Type the command name in capitals, as `Whoami`.',
+            label: 'The whole line, `%` included.',
             correct: false,
             explanation:
-              'Bash looks up a command name exactly as typed, so `Whoami` is not the `whoami` command. Keep the name as shown and remove the leading `$`.',
+              'The `%` is the prompt cue of zsh on a Mac, not part of the command. Copying a prompt symbol in can make the shell report an error.',
           },
           {
             id: 'c',
-            label: 'Delete the leading `$` and the space after it.',
+            label: 'Only the command after the `%`.',
             correct: true,
             explanation:
-              'The `$` is a prompt cue, not part of the command. Copying it in can make the shell report an error, so type only `whoami`.',
+              'A `$` or `%` at the start of a guide’s line shows where the shell was ready for input. The command starts after it, so you type the command name alone.',
           },
         ],
       },
@@ -208,28 +205,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-2-r2-which-machine-q1',
         prompt:
-          'Your prompt shows `alex@lab-02`, and you are about to run a cleanup command meant only for that practice machine. What do you do first?',
+          'Your prompt reads `alex@lab-02`, but `hostname` in that window prints `alex-laptop`. Which machine will a command typed in this window run on?',
         options: [
           {
             id: 'a',
-            label: 'Run `whoami` and `hostname` and read what they print.',
-            correct: true,
+            label: '`lab-02`, which the prompt label shows.',
+            correct: false,
             explanation:
-              'They report the account and the machine name directly. A prompt label is a useful clue, but prompts can be customised, so confirm before you act.',
+              'Prompts can be customised, so a label is a clue rather than proof. `hostname` checks the session directly, and here it names a different machine.',
           },
           {
             id: 'b',
-            label: 'Go ahead, since the prompt already names `lab-02`.',
-            correct: false,
+            label: 'The laptop, which `hostname` reports.',
+            correct: true,
             explanation:
-              'Prompts can be customised, so a label is a clue rather than proof. Confirm the session with `whoami` and `hostname` before changing anything.',
+              '`hostname` prints the name of the machine this shell runs on. The prompt label can be customised, so when the two disagree, trust the command.',
           },
           {
             id: 'c',
-            label: 'Go ahead, since this window runs on your own laptop.',
+            label: 'Unknown until `whoami` names the machine.',
             correct: false,
             explanation:
-              'Different terminal windows or tabs can be connected to different local or remote machines. Check which session this one uses before you act.',
+              '`whoami` prints the user account running the shell, not the machine. `hostname` is the command that gives the machine name, and it has already answered.',
           },
         ],
       },
@@ -238,7 +235,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_INFO.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [WINDOWS_TERMINAL_FAQ, BASH_MAN, WHOAMI_MAN, HOSTNAME_MAN, WINDOWS_TERMINAL],
+    sources: [WINDOWS_TERMINAL_FAQ, BASH_MAN, WHOAMI_MAN, HOSTNAME_MAN],
   },
   {
     id: 'ztt-0-2-r2-unfinished-quote',
@@ -265,28 +262,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-2-r2-unfinished-quote-q1',
         prompt:
-          'In Bash you type `echo "Lunch is at noon` and press Enter. The terminal shows `>` instead of your normal prompt. What is going on?',
+          'In zsh you type `echo "Done` and press Enter. The terminal now shows `dquote>`, and you want to keep the command rather than retype it. What do you do?',
         options: [
           {
             id: 'a',
-            label: 'The command is still running and printing its output.',
+            label: 'Wait, because the command is still running.',
             correct: false,
             explanation:
-              'A running command keeps printing output without the prompt. Here the prompt changed to `>` right after an opening quote, so the shell is waiting for input.',
+              'A running command prints output without your prompt. `dquote>` is zsh’s continuation prompt: the shell is waiting for more input, not running anything.',
           },
           {
             id: 'b',
-            label: 'The `>` is an error, and the command has been lost.',
-            correct: false,
+            label: 'Type the missing `"` and press Enter.',
+            correct: true,
             explanation:
-              'The `>` signals unfinished input, not an error. You can still finish the quote and press Enter, or cancel with Ctrl+C.',
+              'An opening quote without its partner leaves the command unfinished, and zsh shows `dquote>` while it waits. Typing the closing quote finishes the line.',
           },
           {
             id: 'c',
-            label: 'The shell is waiting for the closing quote to finish the line.',
-            correct: true,
+            label: 'Press Ctrl+C, which finishes and runs the line.',
+            correct: false,
             explanation:
-              'An opening quote without its partner leaves the command unfinished, so Bash shows its continuation prompt `>`. Close the quote or press Ctrl+C with no text selected.',
+              'Ctrl+C, with no text selected, throws the unfinished line away instead of running it. Use it when you want to start over, not to keep the command.',
           },
         ],
       },

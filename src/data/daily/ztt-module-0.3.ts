@@ -82,28 +82,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-3-r2-where-am-i-q1',
         prompt:
-          'You ran `touch notes.txt`, it reported no error, and later `notes.txt` was not in the folder you expected. What explains it?',
+          '`pwd` prints `/home/yourname/Desktop`. You run `mkdir drafts` and then `touch todo.txt`. Where is `todo.txt`?',
         options: [
           {
             id: 'a',
-            label: '`touch` puts new files in your home directory by default.',
+            label: 'In your home directory, the default for new files.',
             correct: false,
             explanation:
-              'A relative name is resolved from the current working directory, not from your home directory. Run `pwd` first to see where the file will go.',
+              'A relative name is resolved from the current working directory, here Desktop, not from your home directory.',
           },
           {
             id: 'b',
-            label: 'An earlier `mkdir` had moved the shell into its new folder.',
-            correct: false,
+            label: 'In Desktop, where the shell is still standing.',
+            correct: true,
             explanation:
-              '`mkdir` only creates a folder; it does not move you into it. Only `cd` changes your location, and it does so silently.',
+              '`mkdir` only creates the folder; the shell stays in Desktop, so `touch` resolves the relative name `todo.txt` from there, in Desktop.',
           },
           {
             id: 'c',
-            label: '`touch` created it relative to where the shell was standing.',
-            correct: true,
+            label: 'In Desktop/drafts, the folder you just made.',
+            correct: false,
             explanation:
-              '`notes.txt` is a relative name, so `touch` created the empty file inside the current working directory. `pwd` shows that location before you create anything.',
+              '`mkdir` does not move you into the new folder. Only `cd` changes your location, so `todo.txt` was created where the shell already stood.',
           },
         ],
       },
@@ -135,28 +135,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-3-r2-copy-or-move-q1',
         prompt:
-          'The folder `archive/` exists. `notes.txt` must end up in `archive/`, with no copy left in the current folder. Which command does that?',
+          'Before a command, only the current folder held `draft.txt`. Afterwards, `ls` lists `draft.txt` here, and `ls backup/` lists `draft.txt` too. Which command ran?',
         options: [
           {
             id: 'a',
-            label: '`cp notes.txt archive/`',
-            correct: false,
+            label: '`cp draft.txt backup/`',
+            correct: true,
             explanation:
-              '`cp` creates a duplicate and leaves the original in place, so there would be two files. The task asks for one file in one final location.',
+              '`cp` creates a duplicate and leaves the original in place, and the source comes before the destination, so there are now two files.',
           },
           {
             id: 'b',
-            label: '`mv notes.txt archive/`',
-            correct: true,
+            label: '`mv draft.txt backup/`',
+            correct: false,
             explanation:
-              '`mv` changes the file’s location and leaves nothing behind, and the source comes before the destination, so `notes.txt` ends up only in `archive/`.',
+              '`mv` changes the file’s location and leaves nothing behind, so `draft.txt` would no longer be in the current folder.',
           },
           {
             id: 'c',
-            label: '`mv archive/ notes.txt`',
+            label: '`cp backup/ draft.txt`',
             correct: false,
             explanation:
-              'Both commands take the source first and the destination second. This line names `archive/` as the thing to move, the reverse of what the task needs.',
+              'Both commands take the source first and the destination second. This line names `backup/` as the thing to copy, the reverse of what happened.',
           },
         ],
       },
@@ -245,28 +245,29 @@ const units: readonly DailyUnit[] = [
     checks: [
       {
         id: 'ztt-0-3-r2-empty-pipe-output-q1',
-        prompt: '`cat menu.txt | grep "soup"` prints nothing and shows no error. What does that most likely mean?',
+        prompt:
+          '`cat orders.txt | grep "refund"` prints nothing and shows no error. Before you report the command as broken, what do you run next?',
         options: [
           {
             id: 'a',
-            label: 'No line in `menu.txt` contains the word `soup`.',
-            correct: true,
+            label: 'The same pipeline again, since the pipe likely failed.',
+            correct: false,
             explanation:
-              '`grep` keeps only matching lines, so empty output usually means no match. Run `cat menu.txt` alone or search a broader word to check.',
+              'Empty output is not a sign of failure. A filter such as `grep` prints nothing when no line matches, so rerunning the same line answers the same question again.',
           },
           {
             id: 'b',
-            label: 'The pipe failed, so `grep` received no text to search.',
+            label: 'A different file, since `cat` could not read this one.',
             correct: false,
             explanation:
-              'Empty output is not a sign of failure. The pipe passed the file’s text to `grep`, which found no line containing `soup`.',
+              'No error appeared, and empty output from a filter usually means no line matched. Look at what the input contains before you change it.',
           },
           {
             id: 'c',
-            label: '`grep` needs a file name, so it ignored the piped text.',
-            correct: false,
+            label: '`cat orders.txt` alone, to see the unfiltered text.',
+            correct: true,
             explanation:
-              'The pipe connects the left command’s output to the right command’s input, and `grep` reads that input when no file is named.',
+              'Inspecting the unfiltered output shows whether any line could match. If none mentions `refund`, the empty result was the right answer; a broader search word is the other check.',
           },
         ],
       },

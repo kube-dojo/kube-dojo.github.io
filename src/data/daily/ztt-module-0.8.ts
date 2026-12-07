@@ -122,28 +122,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-8-r2-read-the-ssh-command-q1',
         prompt:
-          'A runbook gives you the account deploy, the host 198.51.100.7, SSH port 2022 and the key file ~/.ssh/deploy_ed25519. Which command connects as described?',
+          'A runbook says the server 198.51.100.7 listens for SSH on port 2022. You run ssh -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7, and your client uses its default settings. Which port does it try?',
         options: [
           {
             id: 'a',
-            label: 'ssh -p 2022 -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7',
+            label: 'Port 22, because the command gives no -p option.',
             correct: true,
             explanation:
-              'The options come before the destination, -p picks port 2022, -i picks the key file, and deploy@198.51.100.7 puts the account before the @ and the host after it.',
+              'The client connects to port 22 unless you tell it otherwise, and this command does not: -i only picks the key file, so without -p 2022 the client tries 22.',
           },
           {
             id: 'b',
-            label: 'ssh -i ~/.ssh/deploy_ed25519 deploy@198.51.100.7',
+            label: 'Port 2022, because that is where the server listens.',
             correct: false,
             explanation:
-              'Without -p the client connects to port 22, not to the 2022 the runbook names, so it is not the server set-up you were given.',
+              'The client does not read the runbook. An administrator can make a server listen on another port, and you select that port with -p; this command has none.',
           },
           {
             id: 'c',
-            label: 'ssh 198.51.100.7@deploy -p 2022 -i ~/.ssh/deploy_ed25519',
+            label: 'The port the server announces when it answers.',
             correct: false,
             explanation:
-              'The account goes before the @ and the host after it, and the ssh manual lists the options before the destination, not after it.',
+              'The client chooses the port it connects to: 22 unless you tell it otherwise. It reaches the server on that port, so the server cannot name a different one first.',
           },
         ],
       },
@@ -161,7 +161,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 1,
     idea:
-      'A script on a deployment server must log in to a database server at night, when nobody is there to type a password. A password prompt needs a person at the keyboard, and OpenSSH’s BatchMode setting, meant for scripts, turns password prompts off. A key pair can work without a prompt, once the server accepts the public key and asks for no further step, and if the private key needs no passphrase at login. You keep the private key on the computer that logs in; the server lists the matching public key as allowed for the account, by default in ~/.ssh/authorized_keys, one key per line. At login the client sends a signature made with the private key, and the server checks it with the public key. The private key never travels, which is why the public key file can be shared while the private key file must be readable only by you.',
+      'A script on a deployment server must log in to a database server at night, when nobody is there to type a password. A password prompt needs a person at the keyboard, and OpenSSH’s BatchMode setting, meant for scripts, turns password prompts off. A key pair can work without a prompt, once the server accepts the public key and asks for no further step, and if the private key needs no passphrase at login. BatchMode also turns off the question of whether to trust a server’s host key, the key that identifies the server, so the client must already trust it, and sshd refuses to use an authorized_keys file that other users can write to. You keep the private key on the computer that logs in; the server lists the matching public key as allowed for the account, by default in ~/.ssh/authorized_keys, one key per line. At login the client sends a signature made with the private key, and the server checks it with the public key. The private key never travels, which is why the public key file can be shared while the private key file must be readable only by you.',
     workedExample: {
       title: 'Your laptop logs in to a web server',
       language: 'text',
@@ -176,7 +176,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-8-r2-which-key-goes-where-q1',
         prompt:
-          'The deployment server’s script must log in to the database server with nobody at a prompt. Which setup meets that requirement?',
+          'A deployment server already trusts the database server’s host key, its private key has no passphrase, the database server asks for no further step, and nobody else can write to the account’s ~/.ssh files there. Which setup lets the script log in with nobody at a prompt?',
         options: [
           {
             id: 'a',
@@ -197,7 +197,7 @@ const units: readonly DailyUnit[] = [
             label: 'List the deployment server’s public key in the account’s authorized_keys.',
             correct: true,
             explanation:
-              'The server lists allowed public keys in ~/.ssh/authorized_keys and checks the login signature with them, while the private key stays on the deployment server.',
+              'With those conditions in place, the server reads the account’s allowed public keys from ~/.ssh/authorized_keys and checks the login signature with them, while the private key stays on the deployment server.',
           },
         ],
       },

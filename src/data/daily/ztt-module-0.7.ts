@@ -24,6 +24,7 @@ const RFC1918 = { title: 'RFC 1918: Address Allocation for Private Internets', u
 const RFC3022 = { title: 'RFC 3022: Traditional IP Network Address Translator', url: 'https://www.rfc-editor.org/rfc/rfc3022' };
 const RFC6335 = { title: 'RFC 6335: Service Name and Port Number Procedures', url: 'https://www.rfc-editor.org/rfc/rfc6335' };
 const RFC3986 = { title: 'RFC 3986: URI Generic Syntax', url: 'https://www.rfc-editor.org/rfc/rfc3986.txt' };
+const RFC9293 = { title: 'RFC 9293: Transmission Control Protocol', url: 'https://www.rfc-editor.org/rfc/rfc9293' };
 const RFC792 = { title: 'RFC 792: Internet Control Message Protocol', url: 'https://www.rfc-editor.org/rfc/rfc792.html' };
 const RFC9110 = { title: 'RFC 9110: HTTP Semantics', url: 'https://www.rfc-editor.org/rfc/rfc9110.txt' };
 const RFC1034 = { title: 'RFC 1034: Domain Names, Concepts and Facilities', url: 'https://www.rfc-editor.org/rfc/rfc1034' };
@@ -100,7 +101,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Your app cannot reach its database, and the log names an address and a port. Read both before you change anything. An IP address gets traffic to a computer, but a computer runs many programs at once, so the connection also needs a port: a number that tells the receiver which service should get it. That is why you name both together, as address:port: "10.0.5.50:5432" is something a teammate can test, while "10.0.5.50" alone is incomplete. A TCP connection can be accepted, refused or time out. A refusal can mean that no program is listening on that port, or that a device actively rejected the attempt, so it does not tell you which device answered. When the port in the attempt differs from the port the service uses, check the port first.',
+      'Your app cannot reach its database, and the log names an address and a port. Read both before you change anything. An IP address gets traffic to a computer, but a computer runs many programs at once, so the connection also needs a port: a number that tells the receiver which service should get it. That is why you name both together, as address:port: "10.0.5.50:5432" is something a teammate can test, while "10.0.5.50" alone is incomplete. A TCP connection can be accepted, refused or time out. A refusal can mean that no program is listening on that port, or that a device actively rejected the attempt, so it does not tell you which device answered. A machine can also answer on one port while the service you need on another port is unavailable, for example when a device permits the address but rejects that service port. When the port in the attempt differs from the port the service uses, check the port first.',
     workedExample: {
       title: 'Read the log line',
       language: 'text',
@@ -114,28 +115,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-7-r2-wrong-port-q1',
         prompt:
-          'A dashboard was moved to a new port on the same machine. Since then, users’ connections to it are refused, and the links they use were not changed. What do you check first?',
+          'On the app server, a browser loads a page from 10.0.9.20:8080, but the app’s connection to its database at 10.0.9.20 on port 5432 is refused. What does this tell you?',
         options: [
           {
             id: 'a',
-            label: 'Whether the machine was switched off during the move.',
+            label: 'The address is wrong, since the connection was refused.',
             correct: false,
             explanation:
-              'A refusal can mean no program listens on that port or a device actively rejected the attempt; it does not show the machine is off. The links still name the old port, so compare ports first.',
+              'The same address served a page on port 8080, so traffic reaches it. An address and a port are separate parts of a destination, and the refusal belongs to port 5432.',
           },
           {
             id: 'b',
-            label: 'Whether the port in the links matches the dashboard’s new port.',
+            label: 'The machine is reachable; the problem is at port 5432.',
             correct: true,
             explanation:
-              'The links were not updated, so they still name the old port, where the dashboard no longer listens. Compare the port in the links with the listening port before changing anything else.',
+              'The port selects the service. A refusal on 5432 can mean that no program listens there or that a device rejects connections to that port, so look at port 5432 before touching the address.',
           },
           {
             id: 'c',
-            label: 'Whether the machine’s IP address changed in the move.',
+            label: 'The database is healthy, since the machine answered.',
             correct: false,
             explanation:
-              'The dashboard moved to a new port on the same machine, so the address part of the destination did not move. An address and a port are separate parts; check the one that changed.',
+              'A machine can answer on one port while the service you need on another port is unavailable. The page on 8080 says nothing about the database, and port 5432 refused the connection.',
           },
         ],
       },
@@ -144,7 +145,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_PORTS.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [RFC791, RFC6335, RFC3986, CONNECT_MAN, RFC9110],
+    sources: [RFC791, RFC6335, RFC3986, CONNECT_MAN, RFC9110, RFC792, RFC9293],
   },
   {
     id: 'ztt-0-7-r2-name-failure',
@@ -153,7 +154,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Your browser says it cannot find api.example.com, and a teammate suggests restarting the server. First ask whether your computer ever got an address. Before it can connect to a name, it needs an address, and the Domain Name System, DNS, answers "which IP address should I use for this name?" That gives two different kinds of failure. A name failure means the lookup did not produce an address: curl reports "Could not resolve host", or a resolver answers NXDOMAIN, meaning the name does not exist. Then no connection was made at all, so you have tested the name, not the server. An address failure comes later, when you have an address and cannot reach the service there. Telling the two apart decides whether you check DNS records or the server.',
+      'Your browser says it cannot find api.example.com, and a teammate suggests restarting the server. First ask whether your computer ever got an address. Before it can connect to a name, it needs an address, and the Domain Name System, DNS, answers "which IP address should I use for this name?" That gives two different kinds of failure. A name failure means the lookup did not produce an address: curl reports "Could not resolve host", or a resolver answers NXDOMAIN: that resolver reports that the name does not exist. Then your computer has no address to connect to, so you have tested the name and the resolver’s answer, not the application server. An address failure comes later, when you have an address and cannot reach the service there. Telling the two apart decides whether you check DNS records or the server.',
     workedExample: {
       title: 'The request that never left',
       language: 'text',
@@ -172,24 +173,24 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'The shop’s web server is down, so the restart fits.',
+            label: 'The shop’s web server is down, so the restart is the right fix.',
             correct: false,
             explanation:
-              'A name error does not show that the server is down. Without an address nothing was contacted, so a restart does not address the failure; check the name and its DNS records.',
+              'The only answer came from the resolver, and it was about the name. Without an address the web server was never contacted, so its state is untested; check the name and its DNS records.',
           },
           {
             id: 'b',
-            label: 'The web server answered that the page was not found.',
+            label: 'The web server answered that the page it was asked for is missing.',
             correct: false,
             explanation:
-              'A page-not-found answer is an HTTP response, which needs a connection. Here the lookup produced no address, so no server answered anything.',
+              'A page-not-found answer is an HTTP response, which needs a connection to the web server. Here the resolver, a DNS server, answered the lookup, and no address came back to connect to.',
           },
           {
             id: 'c',
-            label: 'The name does not exist, so no server was contacted.',
+            label: 'The resolver reports no such name; the server is untested.',
             correct: true,
             explanation:
-              'NXDOMAIN means the name does not exist, so the lookup produced no address and no connection to any server was made. Check the name and its DNS records.',
+              'NXDOMAIN is the resolver’s answer that the queried name does not exist. With no address there was nothing to connect to, so the lookup tested the name, not the web server. Check the name and its DNS records.',
           },
         ],
       },
@@ -223,7 +224,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'ztt-0-7-r2-ping-is-not-http-q1',
         prompt:
-          'A shop’s name resolves to the expected address and ping gets replies, but customers see errors. Which check shows what the website itself returns?',
+          'A shop’s name resolves to the expected address and ping gets replies, but customers see errors. Which check gives you evidence from an actual web request?',
         options: [
           {
             id: 'a',
@@ -237,7 +238,7 @@ const units: readonly DailyUnit[] = [
             label: 'curl -I on the shop’s URL, to read the HTTP status.',
             correct: true,
             explanation:
-              'curl makes a real HTTP request, and -I shows the status code and headers, which is the evidence about the website itself.',
+              'curl makes a real HTTP request, and -I shows the status code and headers of the response. That is HTTP evidence; the responder may be the web server or something in front of it.',
           },
           {
             id: 'c',

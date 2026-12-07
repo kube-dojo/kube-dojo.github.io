@@ -193,7 +193,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You run two copies of a service in containers on one Linux machine, both listening on port 8080, and nothing conflicts. The boundary behind this is a namespace. A Linux namespace gives a group of processes its own view of a system resource. A network namespace gives processes a separate view of network interfaces and port numbers, so two containers with separate network namespaces can each listen on port 8080. A PID namespace does the same for process IDs: the first process in a new PID namespace has PID 1 there, and the same process has another PID in the enclosing namespace. Each kind of namespace separates one kind of resource, so name the resource first, then the boundary.',
+      'You run two copies of a service in containers on one Linux machine, both listening on port 8080, and nothing conflicts. The boundary behind this is a namespace. A Linux namespace gives a group of processes its own view of a system resource. A network namespace gives processes a separate view of network interfaces and port numbers, so two containers with separate network namespaces can each listen on port 8080. A PID namespace does the same for process IDs: the first process in a new PID namespace has PID 1 there, and the same process has another PID in the enclosing namespace. Each namespace type gives a separate view of a particular resource, so name the resource first, then the boundary.',
     workedExample: {
       title: 'Two copies on one machine',
       language: 'text',
@@ -243,19 +243,20 @@ const units: readonly DailyUnit[] = [
   {
     id: 'cn101-1-1-r2-cpu-throttling',
     number: 4,
-    title: 'Slower Under Load Points to the CPU Limit',
+    title: 'Read the Symptom Before You Pick a Limit',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A service in a container keeps running but gets slower as requests rise. Before you guess, name the boundary that can cause that. Linux control groups, also called cgroups, organize processes so the kernel can account for and limit resources such as CPU time and memory. The two limits show up differently. When a container hits its CPU limit, the kernel can throttle it, which means limiting when it gets CPU time: the service stays up but slows down. When a container hits its memory limit, the kernel can kill a process: memory use climbs and the service then stops. So when the service stays up and slows down while its memory use stays steady, the CPU limit is the first thing to check.',
+      'A service in a container keeps running but gets slower as requests rise. Before you guess, name the boundary that can cause that. Linux control groups, also called cgroups, organize processes so the kernel can account for and limit resources such as CPU time and memory. The two limits show up differently. When a container hits its CPU limit, the kernel can throttle it, which means limiting when it gets CPU time: the service stays up but slows down. When a container hits its memory limit, the kernel can kill a process: memory use climbs and the service then stops. So read the symptom before you pick a limit: a slowdown while the service keeps running fits the CPU limit, and memory that climbs before the service stops fits the memory limit.',
     workedExample: {
-      title: 'Two symptoms, two limits',
+      title: 'A report service with a 512 MiB memory limit',
       language: 'text',
       code:
-        'stays up, slows under load, memory steady -> check the CPU limit first (throttling)\n' +
-        'memory climbs, then the service stops     -> check the memory limit (process killed)',
+        '10:00  memory 300 MiB, reports finish normally\n' +
+        '10:05  memory 450 MiB, reports finish normally\n' +
+        '10:07  memory reaches the limit, the process is killed, the service stops',
       takeaway:
-        'Throttling slows a process without stopping it, while hitting the memory limit can end a process, so the symptom tells you which limit to check first.',
+        'Memory that climbs to the limit and a service that then stops point to the memory limit; a CPU limit would have slowed the service while it kept running.',
     },
     checks: [
       {

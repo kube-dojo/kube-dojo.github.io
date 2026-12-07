@@ -87,7 +87,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You add a helper container to an application’s Pod, and you need to know how the two will reach each other and which ports each can use. The answer comes from what a Pod is: a group of one or more containers that share the Pod’s network namespace and its IP addresses. So two containers in the same Pod talk to each other through localhost, and localhost:8080 reaches the main container when its process is listening on that port. They also share ports: if the main application listens on the Pod’s address on TCP port 8080, a second container in that Pod cannot open the same listener; a helper uses a different port or connects to the existing one. Containers in separate Pods on the ordinary Pod network have their own addresses, so each of them can listen on 8080.',
+      'You add a helper container to an application’s Pod, and you need to know how the two will reach each other and which ports each can use. The answer comes from what a Pod is: a group of one or more containers that share the Pod’s network namespace and its IP addresses. So two containers in the same Pod talk to each other through localhost, and localhost:8080 reaches the main container when its process is actually listening on that port; a helper that starts first has to retry until the app listens. They also share ports: if the main application listens on the Pod’s address on TCP port 8080, a second container in that Pod cannot open the same listener; a helper uses a different port or connects to the existing one. Containers in separate Pods on the ordinary Pod network have their own addresses, so each of them can listen on 8080.',
     workedExample: {
       title: 'One Pod, two containers',
       language: 'text',
@@ -103,28 +103,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-1-r2-shared-network-q1',
         prompt:
-          'An app listens on TCP port 9090 on its Pod’s address and on localhost. You add a proxy helper to the same Pod. Which statement about the helper is true?',
+          'A helper container connects to localhost:8080 to reach the main app in its Pod, and its connections are refused, although both containers show as running. What do you check first?',
         options: [
           {
             id: 'a',
-            label: 'It gets its own IP address, so it can open its own 9090 listener.',
-            correct: false,
-            explanation:
-              'Containers in a Pod use the Pod’s addresses; separate Pods are what get their own. Because the helper shares the app’s network, port 9090 on the Pod’s address is already taken.',
-          },
-          {
-            id: 'b',
-            label: 'It must use the Pod’s IP address, since localhost stays inside each container.',
+            label: 'Whether to use the Pod’s IP, since localhost stays inside each container.',
             correct: false,
             explanation:
               'Containers in one Pod share a network namespace, so localhost is shared too. Two containers in the same Pod talk to each other through localhost.',
           },
           {
-            id: 'c',
-            label: 'It can use localhost:9090 but cannot listen on 9090 on the Pod’s address.',
+            id: 'b',
+            label: 'Whether the main app is listening on port 8080 yet.',
             correct: true,
             explanation:
-              'Both containers share the Pod’s network namespace and addresses. The app listens on localhost, so localhost:9090 reaches it, and the port on the shared Pod address is already in use.',
+              'localhost:8080 reaches the main container only when its process is actually listening there. Check whether the app bound a different port, binds only after its startup work, or crashed.',
+          },
+          {
+            id: 'c',
+            label: 'Whether the helper got its own IP, so localhost is not the app.',
+            correct: false,
+            explanation:
+              'Containers in a Pod use the Pod’s addresses; separate Pods are what get their own. The helper and the app share one network, so localhost is the right address.',
           },
         ],
       },
@@ -142,7 +142,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You read a container’s resources block and need to know which number decides where the Pod can run. The two settings do different jobs. A request is a scheduling promise: Kubernetes tries to place the Pod only on a node that can satisfy the requested CPU and memory. A limit is a runtime boundary: if the container goes over it, it may be throttled for CPU or killed for memory. Limits do not replace requests, because the scheduling decision is made before the container uses any memory or CPU. So ask which number the scheduler needs now and which one only applies once the container is running.',
+      'You read a container’s resources block and need to know which number decides where the Pod can run. The two settings do different jobs. A request is a scheduling promise: Kubernetes tries to place the Pod only on a node that can satisfy the requested CPU and memory. A limit is a runtime boundary: if the container goes over it, it may be throttled for CPU or killed for memory. Limits do not replace requests, because the scheduling decision is made before the container uses any memory or CPU, and the scheduler compares requests with the capacity not yet requested on a node, not with its current usage. So ask which number the scheduler needs now and which one only applies once the container is running.',
     workedExample: {
       title: 'Read the resources block',
       language: 'yaml',
@@ -161,28 +161,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-1-r2-requests-and-limits-q1',
         prompt:
-          'A container sets a memory request of 256Mi and a memory limit of 512Mi. Which value does the scheduler use when it picks a node for the Pod?',
+          'A node has 600Mi of memory not yet requested by other Pods, and its live memory use is low. Pod A requests 256Mi and Pod B requests 1Gi of memory; both set a 1Gi limit. Nothing else limits placement. Which Pod can the scheduler place there?',
         options: [
           {
             id: 'a',
-            label: 'The 256Mi request, since placement is decided before memory is used.',
-            correct: true,
+            label: 'Neither, since each Pod’s 1Gi limit is more than 600Mi.',
+            correct: false,
             explanation:
-              'A request is the scheduling promise: Kubernetes tries to place the Pod only on a node that can satisfy it. The decision is made before the container uses any memory.',
+              'Limits do not replace requests. A limit is a runtime boundary that applies once the container runs; placement is decided by the request.',
           },
           {
             id: 'b',
-            label: 'The 512Mi limit, since the Pod may need that much memory later.',
+            label: 'Both, since the node’s live memory use is low.',
             correct: false,
             explanation:
-              'Limits do not replace requests. A limit is a runtime boundary that applies once the container runs; it may be killed if it goes over 512Mi.',
+              'The scheduler places Pods by requests, not by current usage. A node that looks quiet can still be full for scheduling when its requested capacity is already committed, and 1Gi does not fit in 600Mi.',
           },
           {
             id: 'c',
-            label: 'Neither; it picks the node with the most free memory right now.',
-            correct: false,
+            label: 'Pod A, since its 256Mi request fits in the 600Mi.',
+            correct: true,
             explanation:
-              'The scheduler places Pods by requests, not by current usage. A node that looks quiet can still be full for scheduling when its requested capacity is already committed.',
+              'A request is the scheduling promise: Kubernetes tries to place the Pod only on a node that can satisfy it. Pod A’s 256Mi request fits in the unrequested 600Mi; Pod B’s 1Gi does not.',
           },
         ],
       },
@@ -308,7 +308,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You delete a Pod and it sits in Terminating for a while; that wait is the shutdown Kubernetes gives it. The API server records a deletion time and a grace period. The kubelet runs each container’s preStop hook if it has one, then sends the container its stop signal: the image’s STOPSIGNAL, or SIGTERM when the image sets none. At the same time, Services stop sending the Pod new connections. When the grace period runs out, the kubelet sends SIGKILL. The grace period is the whole shutdown budget, and a preStop hook counts against it. The default is 30 seconds, and kubectl delete pod --grace-period=5 sets a shorter one on purpose. A forced deletion is different again: the API server deletes the object without waiting for the kubelet to confirm that the containers stopped, so they can keep running on the node for a while.',
+      'You delete a Pod and it sits in Terminating for a while; that wait is the shutdown Kubernetes gives it. The API server records a deletion time and a grace period. The kubelet runs each container’s preStop hook if it has one, then sends the container its stop signal: the image’s STOPSIGNAL, or SIGTERM when the image sets none. At the same time, Services stop sending the Pod new connections. When the grace period runs out, the kubelet sends SIGKILL. A preStop hook counts against the same grace period; if the hook is still running when the period expires, the kubelet grants one extra 2 seconds. The default is 30 seconds, and kubectl delete pod --grace-period=5 sets a shorter one on purpose. A forced deletion is different again: the API server deletes the object without waiting for the kubelet to confirm that the containers stopped, so they can keep running on the node for a while.',
     workedExample: {
       title: 'A delete with the default grace period',
       language: 'text',
@@ -499,28 +499,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-1-r2-probe-consequences-q1',
         prompt:
-          'A service’s /health endpoint also checks that a downstream service it calls is answering, and that downstream service has short outages. Which probe should use /health?',
+          'An app sometimes deadlocks: its process keeps running but stops answering a cheap local /alive check, and only a restart clears it. Which probe should use /alive?',
         options: [
           {
             id: 'a',
-            label: 'Liveness, so the kubelet restarts the app until the dependency is back.',
+            label: 'Readiness, so the Pod stops getting traffic until it answers.',
             correct: false,
             explanation:
-              'This puts a dependency check in liveness. A restart cannot bring the downstream service back, and repeated cold starts drop in-flight work.',
+              'A failed readiness probe stops new traffic but restarts nothing. A deadlock that only a restart clears would leave the Pod out of traffic without recovering.',
           },
           {
             id: 'b',
-            label: 'Liveness with a longer timeout, so short outages still count as passing.',
-            correct: false,
+            label: 'Liveness, so the kubelet stops the stuck container.',
+            correct: true,
             explanation:
-              'A longer timeout still leaves liveness tied to the dependency: a long enough outage restarts the app anyway. Liveness should check the process itself.',
+              'When liveness fails, the kubelet stops the container and its restart policy decides whether it starts again. That suits a stuck process a restart can repair, such as a deadlock.',
           },
           {
             id: 'c',
-            label: 'Readiness, so the Pod stops receiving new traffic until the dependency is back.',
-            correct: true,
+            label: 'A startup probe, so it is checked until it answers again.',
+            correct: false,
             explanation:
-              'A failed readiness probe stops new traffic without restarting anything, which is the right response to a dependency that is temporarily unavailable.',
+              'A startup probe only holds back liveness and readiness until it first succeeds, to give a slow start its own budget. It does not keep watching a running app.',
           },
         ],
       },

@@ -102,7 +102,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-6-r2-selector-same-node-q1',
         prompt:
-          'A Pod selects `disk: ssd` and `pool: storage`. worker-1 has `disk=ssd`, worker-2 has `pool=storage`, and worker-3 has both labels. Which nodes can run the Pod?',
+          'A Pod selects `disk: ssd` and `pool: storage`. worker-1 has `disk=ssd`, worker-2 has `pool=storage`, and worker-3 has both labels. Nothing else limits placement. Which nodes can run the Pod?',
         options: [
           {
             id: 'a',
@@ -328,7 +328,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cka-2-6-r2-skew-after-placement-q1',
         prompt:
-          'A hard spread rule (`maxSkew: 1`, `DoNotSchedule`) counts web Pods by zone: zone-a has 2, zone-b has 2, zone-c has 1. Which zone can take the next web Pod?',
+          'A hard spread rule (`maxSkew: 1`, `DoNotSchedule`) counts web Pods by zone: zone-a has 2, zone-b has 2, zone-c has 1, and every zone passes the other filters. Which zone can take the next web Pod?',
         options: [
           {
             id: 'a',
