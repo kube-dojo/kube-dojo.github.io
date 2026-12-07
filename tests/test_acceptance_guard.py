@@ -730,7 +730,7 @@ def test_failed_or_overdue_smoke_keeps_acceptance_withheld_and_routes_recovery(
     tmp_path, monkeypatch, defect, capsys,
 ):
     """Failed or expired smoke is surfaced and cannot be adopted as a pass."""
-    site, _, record = pending_fixture(tmp_path, monkeypatch)
+    site, initial, record = pending_fixture(tmp_path, monkeypatch)
     commit_rebind(site, record)
     landed = site.commit()
     state, html, _, output, args = mock_pilot_live(site, landed, monkeypatch)
@@ -744,13 +744,55 @@ def test_failed_or_overdue_smoke_keeps_acceptance_withheld_and_routes_recovery(
     error = capsys.readouterr().err
     assert ("expired" if defect == "overdue" else "expected strings missing") in error
     assert "Keep acceptance withheld and route reviewed recovery to the pilot lead" in error
-    site.rows[PILOT]["independent_statuses"]["deployed_smoke"] = "fail"
-    site.rows[PILOT]["evidence_refs"].append(f"reviewed deployment incident: {defect}")
+    row = site.rows[PILOT]
+    row["independent_statuses"]["deployed_smoke"] = "fail"
+    row["evidence_refs"].append(f"reviewed deployment incident: {defect}")
     site.write_ledger()
-    code, result = run_guard(site, tmp_path, *pair(landed, site.commit()))
+    failed = site.commit("record deployment failure")
+    code, result = run_guard(site, tmp_path, *pair(landed, failed))
     assert code == 0 and result["result"]["head_accepted"] == 0
     pilot = next(page for page in build_coverage(site.root)["pages"] if page["path"] == PILOT)
     assert pilot["layers"]["deployed_smoke"] == "fail" and not pilot["acceptance_recorded"]
+
+    record_path = site.root / acceptance_guard.PILOT_RECORD
+    record_path.unlink()
+    row["independent_statuses"]["deployed_smoke"] = "pass"
+    site.write_ledger()
+    code, result = run_guard(site, tmp_path, *pair(failed, site.commit("attempt premature restoration")))
+    assert code == 1 and result["result"]["head_accepted"] == 0
+    assert result["result"]["deployment_errors"] == ["pending_deployment_failed_requires_reviewed_recovery"]
+
+    git(site.root, "checkout", "--detach", failed)
+    row["independent_statuses"]["deployed_smoke"] = "fail"
+    if defect == "failed":
+        site.page(PILOT, page_text("Recovered pilot"))
+    else:
+        site.page(PILOT, git(site.root, "show", f"{initial}:src/content/docs/{PILOT}") + "\n")
+        record_path.unlink()
+    recovered = site.commit("reviewed fix or revert with acceptance withheld")
+    code, result = run_guard(site, tmp_path, *pair(failed, recovered))
+    assert code == 0 and result["result"]["head_accepted"] == 0
+
+    if defect == "failed":
+        record_path.unlink()
+        retired = site.commit("retire failed pilot record while unaccepted")
+        code, result = run_guard(site, tmp_path, *pair(recovered, retired))
+        assert code == 0 and result["result"]["head_accepted"] == 0
+    else:
+        retired = recovered
+    state["head"] = retired
+    html[PILOT_ROUTE] = "<main>Use kubectl</main>"
+    recovery_proof = output.with_name("cn101-recovery-smoke.json")
+    assert record_deployed_smoke.main([
+        "--repo-root", str(site.root), "--page", f"src/content/docs/{PILOT}",
+        "--expect", "Use kubectl", "--output", str(recovery_proof),
+    ]) == 0
+    restored = site.receipt(PILOT, refs=["independent recovery review"])
+    restored["evidence_refs"].append(recovery_proof.relative_to(site.root).as_posix())
+    site.write_ledger()
+    code, result = run_guard(site, tmp_path, *pair(retired, site.commit("adopt recovered live evidence")))
+    assert code == 0 and result["result"]["gains"] == [PILOT]
+    assert result["result"]["deployment_promotions"] == []
 
 
 @pytest.mark.parametrize("defect", [None, "preview_receipt", "changed_row", "expired"])

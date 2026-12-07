@@ -179,10 +179,14 @@ The lead follows [section 4 of the receipt procedure](source-receipt-procedure.m
 to attest the actual Pages deployment and open the separate reviewed adoption
 PR. If the check fails or the deadline expires, the lead opens a reviewed data
 PR setting `deployed_smoke: fail` with an evidence reference to the failure or
-deadline, keeps acceptance withheld, and routes a reviewed fix or revert. The
-lead checks the recovery's live deployment and records the result on the pilot
-issue. Escalate expiry, failed recovery, or a decision to restore acceptance
-after recovery to the CTO. Preview builds and PR artifacts have no deployed-smoke credit.
+deadline. Route a reviewed fix or revert with acceptance withheld, even if the
+revert restores the original page bytes. Keep the failed smoke status while
+the pilot record remains in place. Retire the record in the reviewed recovery
+PR or a separate reviewed data PR that still withholds acceptance. The lead
+checks the recovery's live deployment and records the result on the pilot issue.
+Escalate expiry, failed recovery, or a decision to restore acceptance to the CTO.
+Any restoration uses a separate acceptance-adoption PR after live verification.
+Preview builds and PR artifacts have no deployed-smoke credit.
 
 ## Word-floor harmonization
 

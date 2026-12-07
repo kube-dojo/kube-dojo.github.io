@@ -685,6 +685,8 @@ in the destination HTML. It rechecks Pages deployment identity before writing
 the receipt. On refusal, save the named failure and follow the pilot's recovery
 steps. Smoke for a reviewed fix or revert uses the regular `--expect` command on
 its committed bytes, with a new named output and the relevant link and anchor checks.
+Retire the failed pilot record while acceptance is still withheld. To restore
+acceptance after recovery, use a separate reviewed data PR with the new live receipt.
 
 In the separate adoption PR, commit the named receipt. In the exact pending
 ledger row, change `independent_statuses.deployed_smoke` to `pass` and append

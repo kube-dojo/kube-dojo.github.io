@@ -566,8 +566,6 @@ def validate_adoption(
     repo: Path, base_sha: str, base_root: Path, head_root: Path,
     base_row: LedgerRow, head_row: LedgerRow | None,
 ) -> None:
-    if smoke_status(base_row) != "pending":
-        raise ValueError("pending_deployment_failed_requires_reviewed_recovery")
     if not head_row or not head_row.entry or not base_row.entry:
         raise ValueError("pending_deployment_adoption_row_missing")
     record = load_rebind(repo, base_sha, PILOT_PAGE)
@@ -614,7 +612,8 @@ def decide(
     base_acc, head_acc = _accepted(base), _accepted(head)
     losses, restamps, rebound, preserved, pending, promotions = [], [], [], [], [], []
     pilot_record = tree_entry(repo, base_sha, PILOT_RECORD)
-    pilot_record_changed = pilot_record != tree_entry(repo, head_sha, PILOT_RECORD)
+    head_pilot_record = tree_entry(repo, head_sha, PILOT_RECORD)
+    pilot_record_changed = pilot_record != head_pilot_record
     for path in sorted(base_acc):
         head_row = head_rows.get(path)
         before, after = (
@@ -653,7 +652,7 @@ def decide(
             preserved.append(path)
     pilot_errors = []
     base_pilot, head_pilot = base_rows.get(PILOT_PAGE), head_rows.get(PILOT_PAGE)
-    if pilot_record and smoke_status(base_pilot) in {"pending", "fail"}:
+    if pilot_record and smoke_status(base_pilot) == "pending":
         try:
             if pilot_record_changed:
                 raise ValueError("pending_deployment_record_changed_in_candidate")
@@ -663,9 +662,7 @@ def decide(
             elif smoke_status(head_pilot) == "fail":
                 refs = head_pilot.entry.get("evidence_refs")
                 current = head["pages"].get(PILOT_PAGE, {}).get("receipt_status") == "current"
-                if not current or (smoke_status(base_pilot) == "pending" and not any(
-                    ref not in base_pilot.entry["evidence_refs"] for ref in refs
-                )):
+                if not current or not any(ref not in base_pilot.entry["evidence_refs"] for ref in refs):
                     raise ValueError("pending_deployment_failure_evidence_missing")
             elif (
                 fingerprint(base_root, base_pilot, PILOT_PAGE) != fingerprint(head_root, head_pilot, PILOT_PAGE)
@@ -675,6 +672,14 @@ def decide(
         except ValueError as exc:
             pilot_errors.append(str(exc))
             head_acc.discard(PILOT_PAGE)
+    elif pilot_record and smoke_status(base_pilot) == "fail":
+        # A reviewed fix or revert may land with acceptance withheld. Retiring
+        # the failed record is a separate step from any later acceptance gain.
+        if PILOT_PAGE in head_acc:
+            pilot_errors.append("pending_deployment_failed_requires_reviewed_recovery")
+            head_acc.discard(PILOT_PAGE)
+        elif head_pilot_record and (pilot_record_changed or smoke_status(head_pilot) != "fail"):
+            pilot_errors.append("pending_deployment_recovery_requires_record_retirement")
     if PILOT_PAGE in base_acc and (base_root / PILOT_SMOKE).exists() and (
         _file_digest(base_root / PILOT_SMOKE) != _file_digest(head_root / PILOT_SMOKE)
     ):
