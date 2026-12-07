@@ -27,7 +27,7 @@ sidebar:
 
 ## Namespaces set the scope of API operations
 
-A namespace scopes namespaced object names. A Service named `redis` can exist in both `frontend` and `backend`. Within one namespace, two Services cannot share that name. Pods, Services, Deployments, ConfigMaps, Secrets, and Roles are namespaced. Nodes, PersistentVolumes, and ClusterRoles have cluster scope. A RoleBinding grants permissions within its own namespace, even when it references a ClusterRole.
+A namespace scopes namespaced object names. A Service named `redis` can exist in both `frontend` and `backend`. Within one namespace, two Services cannot share that name. Pods, Services, Deployments, ConfigMaps, Secrets, and Roles are namespaced. Nodes, PersistentVolumes, and ClusterRoles have cluster scope. A RoleBinding grants permissions within its own namespace, even when it references a ClusterRole. A ClusterRoleBinding grants permissions from a ClusterRole across the cluster.
 
 ```text
 Cluster-scoped: Node worker-1, PersistentVolume reports
