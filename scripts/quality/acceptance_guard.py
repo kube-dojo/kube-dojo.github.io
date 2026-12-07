@@ -8,7 +8,7 @@ base and fails when a base acceptance is lost or silently re-stamped:
   (``scripts/quality/content_coverage.py`` and its import closure), so a
   candidate cannot weaken the protected comparison by editing the builder.
 * LOSS: an English path accepted at base is not accepted in the candidate.
-  The CN101 pilot can report PENDING DEPLOYMENT when a base record covers the
+  The guard reports PENDING DEPLOYMENT when a base record covers the
   exact transition and deployed smoke is its only pending layer.
 * RE-STAMP: an English path accepted at base whose page bytes, citation seed
   bytes or ledger row changed, and which the builder still reports accepted.
@@ -49,15 +49,16 @@ REBIND_SCHEMA = "kubedojo.acceptance_rebind.v1"
 PILOT_REPOSITORY = "kube-dojo/kube-dojo.github.io"
 PILOT_PR = 4315
 PILOT_PAGE = "prerequisites/cloud-native-101/index.md"
-PILOT_SEED = f"{SEEDS}/{PILOT_PAGE.removesuffix('.md').replace('/', '-')}.json"
 PILOT_RECORD = f"{REBINDS}/{PILOT_PAGE}.json"
 PILOT_SMOKE = "docs/content-upgrade/reviews/cn101-pilot-deployed-smoke.json"
 PILOT_CUTOFF = datetime(2026, 12, 8, 18, tzinfo=UTC)
-PILOT_LINK = re.compile(r"(?:[a-z0-9][a-z0-9._-]*/)+(?:#[a-z0-9][a-z0-9_-]*)?")
+SMOKE_RECEIPTS = "docs/content-upgrade/reviews/rebind-smoke"
+PENDING_PAGE = re.compile(r"(?:[a-z0-9][a-z0-9._-]*/)*[a-z0-9][a-z0-9._-]*\.mdx?")
+SMOKE_LINK = re.compile(r"(?:[a-z0-9][a-z0-9._-]*/)+(?:#[a-z0-9][a-z0-9_-]*)?")
 SPLIT_REGISTRY = "src/data/split-modules.json"
 BUILDER_DIR = "scripts/quality"
 DATA_PATHS = (DOCS, SEEDS, LEDGER)
-OPTIONAL_DATA_PATHS = (SPLIT_REGISTRY, PILOT_SMOKE)
+OPTIONAL_DATA_PATHS = (SPLIT_REGISTRY, PILOT_SMOKE, SMOKE_RECEIPTS)
 INPUT_PATHS = (*DATA_PATHS, *OPTIONAL_DATA_PATHS, BUILDER_DIR)
 GUARD_FILE = "scripts/quality/acceptance_guard.py"
 WIRING_FILES = (".github/workflows/python-tests.yml", GUARD_FILE)
@@ -108,7 +109,11 @@ os.environ.pop("KUBEDOJO_UPGRADE_LEDGER", None)
 sys.path.insert(0, builder_dir)
 start = time.perf_counter()
 from quality.content_coverage import build_coverage
-report = build_coverage(Path(root))
+# This tree is an extracted PR candidate with no landing commit. The guard
+# checks transitions itself using the original repository and both revisions.
+from inspect import signature
+options = {"check_landed_rebinds": False} if "check_landed_rebinds" in signature(build_coverage).parameters else {}
+report = build_coverage(Path(root), **options)
 elapsed = time.perf_counter() - start
 modules = {name: getattr(mod, "__file__", None) for name, mod in sys.modules.items()
            if name == "quality" or name.startswith("quality.")}
@@ -365,12 +370,25 @@ def _file_digest(path: Path) -> str | None:
 
 
 def fingerprint(root: Path, row: LedgerRow | None, rel: str) -> dict[str, str | None]:
-    seed = Path(rel).with_suffix("").as_posix().replace("/", "-") + ".json"
     return {
         "page": _file_digest(root / DOCS / rel),
-        "seed": _file_digest(root / SEEDS / seed),
+        "seed": _file_digest(root / seed_path(rel)),
         "ledger_row": row.digest if row else None,
     }
+
+
+def seed_path(path: str) -> str:
+    return f"{SEEDS}/{Path(path).with_suffix('').as_posix().replace('/', '-')}.json"
+
+
+def rebind_path(path: str) -> str:
+    return f"{REBINDS}/{path}.json"
+
+
+def smoke_receipt_path(path: str, pull_request: int) -> str:
+    if path == PILOT_PAGE and pull_request == PILOT_PR:
+        return PILOT_SMOKE
+    return f"{SMOKE_RECEIPTS}/{path}/{pull_request}.json"
 
 
 def unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -381,7 +399,7 @@ def unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def load_rebind(repo: Path, base_sha: str, path: str) -> dict:
-    record_path = f"{REBINDS}/{path}.json"
+    record_path = rebind_path(path)
     listing = tree_entry(repo, base_sha, record_path)
     if not listing:
         raise ValueError(NO_REBIND_PROOF)
@@ -458,23 +476,27 @@ def utc_timestamp(value: Any) -> datetime:
 
 def pending_spec(record: dict) -> dict:
     spec = record.get("pending_deployment")
-    if record.get("path") != PILOT_PAGE:
-        raise ValueError("pending_deployment_outside_pilot")
+    path = record["path"]
+    if not PENDING_PAGE.fullmatch(path) or path.startswith("uk/"):
+        raise ValueError("pending_deployment_page_invalid")
     if not isinstance(spec, dict) or spec.keys() != {"pull_request", "lead", "deadline", "expect", "links"}:
         raise ValueError("pending_deployment_record_invalid")
-    if type(spec["pull_request"]) is not int or spec["pull_request"] != PILOT_PR:
+    if type(spec["pull_request"]) is not int or spec["pull_request"] <= 0:
         raise ValueError("pending_deployment_wrong_pr")
     if not isinstance(spec["lead"], str) or not spec["lead"].strip():
         raise ValueError("pending_deployment_lead_missing")
-    if utc_timestamp(spec["deadline"]) > PILOT_CUTOFF:
+    deadline = utc_timestamp(spec["deadline"])
+    if path == PILOT_PAGE and spec["pull_request"] == PILOT_PR and deadline > PILOT_CUTOFF:
         raise ValueError("pending_deployment_deadline_outside_pilot")
     for key in ("expect", "links"):
         values = spec[key]
-        if (not isinstance(values, list) or not values
+        if (not isinstance(values, list) or (key == "expect" and not values)
                 or any(not isinstance(value, str) or not value.strip() for value in values)
                 or len(set(values)) != len(values)):
             raise ValueError(f"pending_deployment_{key}_invalid")
-    if any(not PILOT_LINK.fullmatch(link) for link in spec["links"]) or not any("#" in link for link in spec["links"]):
+    if any(not SMOKE_LINK.fullmatch(link) for link in spec["links"]):
+        raise ValueError("pending_deployment_links_invalid")
+    if path == PILOT_PAGE and spec["pull_request"] == PILOT_PR and not any("#" in link for link in spec["links"]):
         raise ValueError("pending_deployment_links_invalid")
     return spec
 
@@ -482,6 +504,22 @@ def pending_spec(record: dict) -> dict:
 def smoke_status(row: LedgerRow | None) -> str | None:
     statuses = row.entry.get("independent_statuses") if row and row.entry else None
     return statuses.get("deployed_smoke") if isinstance(statuses, dict) else None
+
+
+def pending_paths(rows: dict[str, LedgerRow]) -> set[str]:
+    return {path for path, row in rows.items() if smoke_status(row) == "pending"}
+
+
+def unresolved_paths(repo: Path, revision: str, rows: dict[str, LedgerRow]) -> set[str]:
+    unresolved = pending_paths(rows)
+    for path, row in rows.items():
+        if (
+            smoke_status(row) == "fail"
+            and tree_entry(repo, revision, rebind_path(path))
+            and "pending_deployment" in load_rebind(repo, revision, path)
+        ):
+            unresolved.add(path)
+    return unresolved
 
 
 def effective_deadline(spec: dict, merged_at: datetime) -> datetime:
@@ -529,22 +567,102 @@ def pilot_smoke_error(value: Any, record: dict, now: datetime) -> str | None:
     return None
 
 
-def promoted_entry(entry: dict, smoke_bytes: bytes) -> dict:
+def smoke_reference(receipt_path: str, smoke_bytes: bytes) -> str:
+    return f"{receipt_path}#sha256:{hashlib.sha256(smoke_bytes).hexdigest()}"
+
+
+def adoption_reference(entry: dict) -> str | None:
+    refs = entry.get("evidence_refs")
+    if isinstance(refs, list):
+        return next((ref for ref in reversed(refs) if isinstance(ref, str) and ref.startswith(f"{SMOKE_RECEIPTS}/")), None)
+    return None
+
+
+def adoption_receipt_path(path: str, reference: str) -> str:
+    if not re.fullmatch(rf"{re.escape(SMOKE_RECEIPTS)}/{re.escape(path)}/[1-9][0-9]*\.json#sha256:[0-9a-f]{{64}}", reference):
+        raise ValueError("pending_deployment_adoption_reference_invalid")
+    return reference.partition("#")[0]
+
+
+def promoted_entry(entry: dict, smoke_bytes: bytes, receipt_path: str) -> dict:
     """The adoption changes only the smoke layer and cites the exact receipt bytes."""
-    reference = f"{PILOT_SMOKE}#sha256:{hashlib.sha256(smoke_bytes).hexdigest()}"
     return {
         **entry,
         "independent_statuses": {**entry["independent_statuses"], "deployed_smoke": "pass"},
-        "evidence_refs": [*entry["evidence_refs"], reference],
+        "evidence_refs": [*entry["evidence_refs"], smoke_reference(receipt_path, smoke_bytes)],
     }
+
+
+def smoke_receipt_error(value: Any, record: dict, record_hash: str, now: datetime) -> str | None:
+    """Validate the stored bindings. Review checks the immutable Actions report."""
+    spec = pending_spec(record)
+    if record["path"] == PILOT_PAGE and spec["pull_request"] == PILOT_PR:
+        return pilot_smoke_error(value, record, now)
+    try:
+        landed = value["landed"]
+        http = value["publication"]["http"]
+        deployment = http["deployment"]
+        artifact = http["pages_artifact"]
+        merged_at = utc_timestamp(landed["merged_at"])
+        completed_at = utc_timestamp(deployment["completed_at"])
+        retrieved = utc_timestamp(http["retrieved_at"])
+        deadline = effective_deadline(spec, merged_at)
+        if not merged_at <= completed_at <= retrieved <= now < deadline or utc_timestamp(value["effective_deadline"]) != deadline:
+            return "pending_deployment_expired_or_invalid_window"
+        if (
+            value["schema"] != "kubedojo.pending_deployment_smoke.v2"
+            or value["page"] != f"{DOCS}/{record['path']}"
+            or value["page_digest"] != f"sha256:{record['new']['page']}"
+            or value["transition"] != record["new"]
+            or value["record_sha256"] != record_hash
+            or landed["pull_request"] != spec["pull_request"]
+            or not SHA_RE.fullmatch(landed["merge_sha"])
+        ):
+            return "pending_deployment_receipt_transition_mismatch"
+        run_id = deployment["id"]
+        site = f"https://{PILOT_REPOSITORY.split('/')[1]}/"
+        route = http["url"].removeprefix(site)
+        if (
+            not SHA_RE.fullmatch(deployment["headSha"])
+            or http["served_revision"] != deployment["headSha"]
+            or deployment["conclusion"] != "success"
+            or deployment["status"] != "completed"
+            or type(run_id) is not int or run_id <= 0
+            or deployment["url"] != f"https://github.com/{PILOT_REPOSITORY}/actions/runs/{run_id}"
+            or any(type(num) is not int or num <= 0 for num in (http["deployment_id"], artifact["id"], value["reporter_run_id"]))
+            or not re.fullmatch(r"sha256:[0-9a-f]{64}", artifact["digest"])
+            or http["status"] != 200
+            or http["environment_url"] != site
+            or http["url"] != site + route
+            or (route and not re.fullmatch(r"(?:[a-z0-9][a-z0-9._-]*/)+", route))
+        ):
+            return "pending_deployment_receipt_publication_invalid"
+        for key, expected in (("checks", spec["expect"]), ("links", spec["links"])):
+            checks = http[key]
+            if not isinstance(checks, dict) or set(checks) != set(expected) or any(v is not True for v in checks.values()):
+                return "pending_deployment_receipt_checks_incomplete"
+        digests = http["served_html_sha256"]
+        routes = {route, *(link.split("#", 1)[0] for link in spec["links"])}
+        if (
+            not isinstance(digests, dict) or set(digests) != routes
+            or any(not re.fullmatch(r"[0-9a-f]{64}", digest) for digest in digests.values())
+            or http["html_sha256"] != digests[route]
+        ):
+            return "pending_deployment_receipt_served_html_mismatch"
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return "pending_deployment_receipt_invalid"
+    return None
 
 
 def validate_pending_loss(
     repo: Path, base_sha: str, head_sha: str, row: dict, head_row: LedgerRow,
-    before: dict, after: dict, base_rows: dict, head_rows: dict,
+    before: dict, after: dict, base_rows: dict, head_rows: dict, path: str,
+    pull_request: int | None,
 ) -> dict:
-    record = load_rebind(repo, base_sha, PILOT_PAGE)
+    record = load_rebind(repo, base_sha, path)
     spec = pending_spec(record)
+    if pull_request != spec["pull_request"]:
+        raise ValueError("pending_deployment_wrong_pr")
     if utc_now() >= utc_timestamp(spec["deadline"]):
         raise ValueError("pending_deployment_deadline_expired")
     if not row["smoke_only_pending"]:
@@ -553,10 +671,10 @@ def validate_pending_loss(
     if before["page"] == after["page"]:
         raise ValueError("pending_deployment_requires_changed_page")
     paths = git(repo, "diff", "--name-only", "--no-renames", "-z", base_sha, head_sha, "--", DOCS, SEEDS, SPLIT_REGISTRY)
-    allowed = {f"{DOCS}/{PILOT_PAGE}".encode(), PILOT_SEED.encode(), b""}
+    allowed = {f"{DOCS}/{path}".encode(), seed_path(path).encode(), b""}
     if set(paths.split(b"\0")) - allowed or any(
         base_rows.get(path) != head_rows.get(path)
-        for path in (base_rows.keys() | head_rows.keys()) - {PILOT_PAGE}
+        for path in (base_rows.keys() | head_rows.keys()) - {path}
     ):
         raise ValueError("pending_deployment_additional_affected_path")
     return spec
@@ -564,27 +682,135 @@ def validate_pending_loss(
 
 def validate_adoption(
     repo: Path, base_sha: str, base_root: Path, head_root: Path,
-    base_row: LedgerRow, head_row: LedgerRow | None,
+    base_row: LedgerRow, head_row: LedgerRow | None, path: str,
 ) -> None:
     if not head_row or not head_row.entry or not base_row.entry:
         raise ValueError("pending_deployment_adoption_row_missing")
-    record = load_rebind(repo, base_sha, PILOT_PAGE)
-    before = fingerprint(base_root, base_row, PILOT_PAGE)
-    after = fingerprint(head_root, head_row, PILOT_PAGE)
+    record = load_rebind(repo, base_sha, path)
+    spec = pending_spec(record)
+    receipt_path = smoke_receipt_path(path, spec["pull_request"])
+    before = fingerprint(base_root, base_row, path)
+    after = fingerprint(head_root, head_row, path)
     if record.get("new") != before:
         raise ValueError("pending_deployment_base_transition_mismatch")
     if any(before[key] != after[key] for key in ("page", "seed")):
         raise ValueError("pending_deployment_adoption_page_or_seed_changed")
     try:
-        smoke_bytes = (head_root / PILOT_SMOKE).read_bytes()
+        if (base_root / receipt_path).exists():
+            raise ValueError("pending_deployment_receipt_already_exists")
+        smoke_bytes = (head_root / receipt_path).read_bytes()
         value = json.loads(smoke_bytes, object_pairs_hook=unique_json_object)
     except (OSError, ValueError, RecursionError) as exc:
         raise ValueError("pending_deployment_live_receipt_missing_or_invalid") from exc
-    error = pilot_smoke_error(value, record, utc_now())
+    record_hash = hashlib.sha256(git(repo, "show", f"{base_sha}:{rebind_path(path)}")).hexdigest()
+    error = smoke_receipt_error(value, record, record_hash, utc_now())
     if error:
         raise ValueError(error)
-    if canonical_json(head_row.entry) != canonical_json(promoted_entry(base_row.entry, smoke_bytes)):
+    if value["schema"].endswith(".v2") and smoke_bytes != canonical_json(value) + b"\n":
+        raise ValueError("pending_deployment_receipt_bytes_noncanonical")
+    if canonical_json(head_row.entry) != canonical_json(promoted_entry(base_row.entry, smoke_bytes, receipt_path)):
         raise ValueError("pending_deployment_adoption_row_mismatch")
+
+
+def committed_rows(repo: Path, revision: str) -> dict[str, LedgerRow]:
+    payload = json.loads(git(repo, "show", f"{revision}:{LEDGER}"), object_pairs_hook=unique_json_object)
+    if not isinstance(payload, dict) or not isinstance(payload.get("pages"), (dict, list)):
+        raise Refusal("pending_deployment_ledger_invalid", "expected a pages list or object")
+    rows = parse_ledger_rows(payload)
+    if any(row.entry is None for row in rows.values()):
+        raise ValueError("pending_deployment_duplicate_ledger_row")
+    return rows
+
+
+def committed_inputs(repo: Path, revision: str, path: str, row: LedgerRow) -> dict:
+    return {
+        "page": hashlib.sha256(git(repo, "show", f"{revision}:{DOCS}/{path}")).hexdigest(),
+        "seed": hashlib.sha256(git(repo, "show", f"{revision}:{seed_path(path)}")).hexdigest(),
+        "ledger_row": row.digest,
+    }
+
+
+def validate_landed_transition(repo: Path, landing: str, record: dict) -> None:
+    """Prove that the actual landing applied the independently approved transition."""
+    path = record["path"]
+    previous = f"{landing}^1"
+    record_path = rebind_path(path)
+    if tree_entry(repo, previous, record_path) != tree_entry(repo, landing, record_path):
+        raise ValueError("pending_deployment_record_changed_at_landing")
+    before = committed_rows(repo, previous)
+    if unresolved_paths(repo, previous, before):
+        raise ValueError("pending_deployment_admission_stop")
+    landed = committed_rows(repo, landing)
+    if pending_paths(landed) != {path}:
+        raise ValueError("pending_deployment_landing_count_invalid")
+    row = landed[path]
+    old_inputs = committed_inputs(repo, previous, path, before[path])
+    new_inputs = committed_inputs(repo, landing, path, row)
+    if old_inputs["page"] == new_inputs["page"]:
+        raise ValueError("pending_deployment_requires_changed_page")
+    validate_rebind(record, old_inputs, new_inputs, row.source_acceptance)
+
+
+def landed_adoption_error(repo: Path, revision: str, path: str, reference: str) -> str | None:
+    """Recheck the adoption against the real first-parent tree and its committer time."""
+    try:
+        relative = adoption_receipt_path(path, reference)
+        commit = git(repo, "log", "--first-parent", "--diff-filter=A", "--no-renames", "-1",
+                     "--format=%H", revision, "--", relative).decode().strip()
+        if not SHA_RE.fullmatch(commit):
+            return "pending_deployment_adoption_landing_unavailable"
+        previous = f"{commit}^1"
+        adopted_at = utc_timestamp(git(repo, "show", "-s", "--format=%cI", commit).decode().strip())
+        before_rows = committed_rows(repo, previous)
+        if unresolved_paths(repo, previous, before_rows) != {path} or smoke_status(before_rows[path]) != "pending":
+            return "pending_deployment_adoption_base_not_pending"
+        record = load_rebind(repo, previous, path)
+        record_path = rebind_path(path)
+        if tree_entry(repo, previous, record_path) != tree_entry(repo, commit, record_path):
+            return "pending_deployment_record_changed_in_candidate"
+        if tree_entry(repo, commit, relative) != tree_entry(repo, revision, relative):
+            return "pending_deployment_live_receipt_changed_after_adoption"
+        listing = tree_entry(repo, commit, relative).partition(b"\t")[0].split()
+        if not listing or listing[0].decode() not in REGULAR_MODES:
+            return "pending_deployment_adoption_receipt_not_regular"
+        blob = git(repo, "show", f"{commit}:{relative}")
+        if smoke_reference(relative, blob) != reference:
+            return "pending_deployment_adoption_receipt_digest_mismatch"
+        value = json.loads(blob, object_pairs_hook=unique_json_object)
+        if blob != canonical_json(value) + b"\n" or relative != smoke_receipt_path(path, pending_spec(record)["pull_request"]):
+            return "pending_deployment_adoption_reference_invalid"
+        record_hash = hashlib.sha256(git(repo, "show", f"{previous}:{record_path}")).hexdigest()
+        if error := smoke_receipt_error(value, record, record_hash, adopted_at):
+            return error
+        if committed_inputs(repo, previous, path, before_rows[path]) != record["new"]:
+            return "pending_deployment_base_transition_mismatch"
+        after = committed_rows(repo, commit)[path]
+        adopted = committed_inputs(repo, commit, path, after)
+        if promoted_entry(before_rows[path].entry, blob, relative) != after.entry or (
+            adopted["page"], adopted["seed"]
+        ) != (record["new"]["page"], record["new"]["seed"]):
+            return "pending_deployment_adoption_row_mismatch"
+        landing = value["landed"]["merge_sha"]
+        served = value["publication"]["http"]["served_revision"]
+        if (
+            git(repo, "merge-base", landing, served).decode().strip() != landing
+            or git(repo, "merge-base", served, previous).decode().strip() != served
+        ):
+            return "pending_deployment_receipt_transition_mismatch"
+        validate_landed_transition(repo, landing, record)
+        served_row = committed_rows(repo, served)[path]
+        if committed_inputs(repo, served, path, served_row) != record["new"] or any(
+            tree_entry(repo, sha, record_path) != tree_entry(repo, previous, record_path) for sha in (landing, served)
+        ):
+            return "pending_deployment_receipt_transition_mismatch"
+    except Refusal:
+        return "pending_deployment_adoption_landing_unavailable"
+    except ValueError as exc:
+        reason = str(exc)
+        return reason if reason.startswith(("pending_deployment_", "rebind_")) else "pending_deployment_receipt_invalid"
+    except (AttributeError, KeyError, TypeError):
+        return "pending_deployment_receipt_invalid"
+    return None
 
 
 def _accepted(report: dict[str, Any]) -> set[str]:
@@ -611,9 +837,12 @@ def decide(
     )
     base_acc, head_acc = _accepted(base), _accepted(head)
     losses, restamps, rebound, preserved, pending, promotions = [], [], [], [], [], []
-    pilot_record = tree_entry(repo, base_sha, PILOT_RECORD)
-    head_pilot_record = tree_entry(repo, head_sha, PILOT_RECORD)
-    pilot_record_changed = pilot_record != head_pilot_record
+    base_unresolved = unresolved_paths(repo, base_sha, base_rows)
+    head_pending = pending_paths(head_rows)
+    new_pending = head_pending - base_unresolved
+    deployment_errors = []
+    if new_pending and (base_unresolved or len(new_pending) > 1):
+        deployment_errors.append("pending_deployment_admission_stop")
     for path in sorted(base_acc):
         head_row = head_rows.get(path)
         before, after = (
@@ -624,16 +853,19 @@ def decide(
         row = head["pages"].get(path)
         if path not in head_acc:
             reasons = row["reasons"] if row else ["page removed from the candidate"]
-            if path == PILOT_PAGE and row and smoke_status(head_row) == "pending":
+            if path in new_pending and row:
                 try:
-                    if pull_request != PILOT_PR:
-                        raise ValueError("pending_deployment_wrong_pr")
-                    if any((table["pages"].get(path, {}).get("split") or {}).get("role") == "overview"
-                           for table in (base, head)):
+                    if deployment_errors:
+                        raise ValueError("pending_deployment_admission_stop")
+                    if any(table["pages"].get(path, {}).get("split") for table in (base, head)):
                         raise ValueError("pending_deployment_split_parent")
-                    if pilot_record_changed:
+                    record_path = rebind_path(path)
+                    base_record = tree_entry(repo, base_sha, record_path)
+                    if not base_record or base_record != tree_entry(repo, head_sha, record_path):
                         raise ValueError("pending_deployment_record_changed_in_candidate")
-                    spec = validate_pending_loss(repo, base_sha, head_sha, row, head_row, before, after, base_rows, head_rows)
+                    spec = validate_pending_loss(
+                        repo, base_sha, head_sha, row, head_row, before, after, base_rows, head_rows, path, pull_request,
+                    )
                     pending.append({"path": path, "lead": spec["lead"], "deadline": spec["deadline"]})
                     continue
                 except (TypeError, ValueError) as exc:
@@ -650,40 +882,54 @@ def decide(
                 restamps.append({"path": path, "changed": changed, "detail": str(exc)})
         else:
             preserved.append(path)
-    pilot_errors = []
-    base_pilot, head_pilot = base_rows.get(PILOT_PAGE), head_rows.get(PILOT_PAGE)
-    if pilot_record and smoke_status(base_pilot) == "pending":
+    if new_pending - base_acc:
+        deployment_errors.append("pending_deployment_requires_previously_accepted_page")
+    for path in sorted(base_unresolved):
+        base_row, head_row = base_rows[path], head_rows.get(path)
+        base_record = tree_entry(repo, base_sha, rebind_path(path))
+        head_record = tree_entry(repo, head_sha, rebind_path(path))
         try:
-            if pilot_record_changed:
+            if smoke_status(base_row) == "fail":
+                if path in head_acc:
+                    raise ValueError("pending_deployment_failed_requires_reviewed_recovery")
+                if head_record and (head_record != base_record or smoke_status(head_row) != "fail"):
+                    raise ValueError("pending_deployment_recovery_requires_record_retirement")
+                continue
+            if not base_record or base_record != head_record:
                 raise ValueError("pending_deployment_record_changed_in_candidate")
-            if PILOT_PAGE in head_acc:
-                validate_adoption(repo, base_sha, base_root, head_root, base_pilot, head_pilot)
-                promotions.append(PILOT_PAGE)
-            elif smoke_status(head_pilot) == "fail":
-                refs = head_pilot.entry.get("evidence_refs")
-                current = head["pages"].get(PILOT_PAGE, {}).get("receipt_status") == "current"
-                if not current or not any(ref not in base_pilot.entry["evidence_refs"] for ref in refs):
+            if path in head_acc:
+                if len(base_unresolved) != 1:
+                    raise ValueError("pending_deployment_admission_stop")
+                validate_adoption(repo, base_sha, base_root, head_root, base_row, head_row, path)
+                promotions.append(path)
+            elif smoke_status(head_row) == "fail":
+                refs = head_row.entry.get("evidence_refs")
+                current = head["pages"].get(path, {}).get("receipt_status") == "current"
+                if not current or not isinstance(refs, list) or not any(ref not in base_row.entry["evidence_refs"] for ref in refs):
                     raise ValueError("pending_deployment_failure_evidence_missing")
             elif (
-                fingerprint(base_root, base_pilot, PILOT_PAGE) != fingerprint(head_root, head_pilot, PILOT_PAGE)
-                or not head["pages"].get(PILOT_PAGE, {}).get("smoke_only_pending")
+                fingerprint(base_root, base_row, path) != fingerprint(head_root, head_row, path)
+                or not head["pages"].get(path, {}).get("smoke_only_pending")
+                or head["pages"].get(path, {}).get("split")
             ):
                 raise ValueError("pending_deployment_changed_before_receipt_or_recovery")
         except ValueError as exc:
-            pilot_errors.append(str(exc))
-            head_acc.discard(PILOT_PAGE)
-    elif pilot_record and smoke_status(base_pilot) == "fail":
-        # A reviewed fix or revert may land with acceptance withheld. Retiring
-        # the failed record is a separate step from any later acceptance gain.
-        if PILOT_PAGE in head_acc:
-            pilot_errors.append("pending_deployment_failed_requires_reviewed_recovery")
-            head_acc.discard(PILOT_PAGE)
-        elif head_pilot_record and (pilot_record_changed or smoke_status(head_pilot) != "fail"):
-            pilot_errors.append("pending_deployment_recovery_requires_record_retirement")
-    if PILOT_PAGE in base_acc and (base_root / PILOT_SMOKE).exists() and (
-        _file_digest(base_root / PILOT_SMOKE) != _file_digest(head_root / PILOT_SMOKE)
-    ):
-        pilot_errors.append("pending_deployment_live_receipt_changed_after_adoption")
+            deployment_errors.append(str(exc))
+            head_acc.discard(path)
+    for path in sorted(base_acc):
+        row = base_rows.get(path)
+        reference = adoption_reference(row.entry) if row and row.entry else None
+        try:
+            receipt_path = adoption_receipt_path(path, reference) if reference else None
+            if not receipt_path and path == PILOT_PAGE:
+                receipt_path = PILOT_SMOKE
+        except ValueError as exc:
+            deployment_errors.append(str(exc))
+            continue
+        if receipt_path and (base_root / receipt_path).exists() and (
+            _file_digest(base_root / receipt_path) != _file_digest(head_root / receipt_path)
+        ):
+            deployment_errors.append("pending_deployment_live_receipt_changed_after_adoption")
     stale = sorted(
         p
         for p, row in head["pages"].items()
@@ -701,7 +947,7 @@ def decide(
         "rebound": rebound,
         "pending_deployment": pending,
         "deployment_promotions": promotions,
-        "deployment_errors": pilot_errors,
+        "deployment_errors": deployment_errors,
         "preserved": preserved,
         "newly_stale": stale,
         "stale_total": sum(
@@ -712,7 +958,7 @@ def decide(
         "candidate_invalid": head["errors"] if candidate_invalid else [],
         "builder_reclassified": [],
         "builder_gains": [],
-        "fail": bool(losses or restamps or candidate_invalid or pilot_errors),
+        "fail": bool(losses or restamps or candidate_invalid or deployment_errors),
     }
 
 
@@ -747,7 +993,7 @@ def check(
     ids = {
         rev: {
             **{path: object_id(repo, pair[rev], path) for path in (*DATA_PATHS, BUILDER_DIR)},
-            **{path: tree_entry(repo, pair[rev], path) for path in (*OPTIONAL_DATA_PATHS, PILOT_RECORD)},
+            **{path: tree_entry(repo, pair[rev], path) for path in (*OPTIONAL_DATA_PATHS, REBINDS)},
         }
         for rev in ("base", "head")
     }
@@ -756,7 +1002,13 @@ def check(
             raise Refusal(
                 "baseline_unavailable", f"{path} is absent at base {pair['base'][:12]}"
             )
-    if ids["base"] == ids["head"]:
+    unchanged_coverage = all(
+        ids["base"][path] == ids["head"][path] for path in ids["base"] if path != REBINDS
+    )
+    if unchanged_coverage and (
+        ids["base"][REBINDS] == ids["head"][REBINDS]
+        or not unresolved_paths(repo, pair["base"], committed_rows(repo, pair["base"]))
+    ):
         report.update(fast_path=True, result={"fail": False}, outcome="pass")
         timings["total_s"] = round(time.perf_counter() - start, 3)
         return report
@@ -808,9 +1060,9 @@ def check(
             runs[name] = run
             dropped |= base_acc - _accepted(run)
             gained |= _accepted(run) - base_acc
-            pilot = base_eval if name == "base_data_head_builder" else head_eval
-            if (PILOT_PAGE in _accepted(run) - _accepted(pilot)
-                    and ids["base"][PILOT_RECORD]):
+            trusted = base_eval if name == "base_data_head_builder" else head_eval
+            rows = ledger_rows(data_root / LEDGER)
+            if (_accepted(run) - _accepted(trusted)) & pending_paths(rows):
                 result["deployment_errors"].append(f"pending_deployment_builder_promotes:{name}")
             if run["status"] == "unavailable":
                 result["candidate_invalid"] += [
@@ -957,7 +1209,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         report.update(pair)
         with tempfile.TemporaryDirectory(prefix="acceptance-guard-") as scratch:
-            report = check(args.repo, pair, sys.executable, Path(scratch))
+            report = check(args.repo, pair, str(Path(sys.prefix) / "bin/python"), Path(scratch))
     except Refusal as refusal:
         report.update(
             outcome="refused", refusal={"code": refusal.code, "detail": refusal.detail}
