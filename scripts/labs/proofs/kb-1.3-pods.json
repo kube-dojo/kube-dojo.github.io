@@ -1,0 +1,108 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.3-pods.md",
+  "page_sha256": "815c51cb09f4c1f78d5b243b158b22c2312b7331d4a0beb2b714f1c21ae71030",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 390,
+      "lang": "bash",
+      "sha256": "77043a79dd3cf3dc3dab5dd95dfe8e8a4ff069bd142265ce40f15afc8a74774e",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Declarative Multi-Container Creation",
+      "line": 427,
+      "lang": "yaml",
+      "sha256": "53429a105c36e80be5184fb0cb73321ffe401c525988db980202da139f877c93",
+      "run": "skip",
+      "reason": "The baseline asks the learner to write this YAML by hand. This fence cannot create the file in the hosted shell."
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Apply and Verify the Architecture",
+      "line": 470,
+      "lang": "bash",
+      "sha256": "6d3b8508eecdcb241dec3052759ee6413be5952ba2c77a9125238d67082d6f3e",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Apply and Verify the Architecture",
+      "line": 480,
+      "lang": "bash",
+      "sha256": "626558fe7c46612f46c4e88961268d95f8ed5aed978857bb7672c0985df55e8c",
+      "run": "skip",
+      "reason": "The baseline needs a foreground forwarding process and port substitution in a second terminal."
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Apply and Verify the Architecture",
+      "line": 486,
+      "lang": "bash",
+      "sha256": "ba9b57e103d18ace65ce800c1a252516e045e53b0c5636eb70fc3495f732aae5",
+      "run": "skip",
+      "reason": "The baseline needs a foreground forwarding process and port substitution in a second terminal."
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Interactive Namespace Exploration",
+      "line": 512,
+      "lang": "bash",
+      "sha256": "1f84f65e8772aaf1456a6026aa6377f6af5d7e23345e109281394cbb3cbabcd9",
+      "run": "skip",
+      "reason": "The baseline opens a TTY, then asks the learner to enter this block inside the container."
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Interactive Namespace Exploration",
+      "line": 519,
+      "lang": "bash",
+      "sha256": "205713cb6bc77323decd873a2dbe3ef8420f411a64c95814a8220bc86d159efa",
+      "run": "skip",
+      "reason": "The baseline opens a TTY, then asks the learner to enter this block inside the container."
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Intentionally Triggering an OOMKilled Event",
+      "line": 551,
+      "lang": "yaml",
+      "sha256": "a336170223bda913d84699de7d94e0ab47e79f594005c0f4db02cbab515d59f0",
+      "run": "skip",
+      "reason": "The baseline asks the learner to write this YAML by hand. This fence cannot create the file in the hosted shell."
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Intentionally Triggering an OOMKilled Event",
+      "line": 566,
+      "lang": "bash",
+      "sha256": "2ef3cd5ea57556ed2aaaa6cc6948cc5409fa3b99ac6901e75a5549bd6e2ffd48",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Forensically Diagnosing the Death",
+      "line": 596,
+      "lang": "bash",
+      "sha256": "c3863129c0565685a9545f9098edf343602e8f17632cf874047acfcacca41538",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Task 6: Systematic Clean Up",
+      "line": 622,
+      "lang": "bash",
+      "sha256": "9ae5ff89143e331ed731a6455c4c98b571ca7b783e4f296f3c0e9e6044aee9f0",
+      "statements": 2,
+      "run": "required"
+    }
+  ]
+}
