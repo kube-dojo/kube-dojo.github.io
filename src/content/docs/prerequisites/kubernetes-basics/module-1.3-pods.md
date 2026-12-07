@@ -201,8 +201,8 @@ The security context controls how a container runs. `runAsNonRoot` rejects an at
 | Signal | What it tells you | Lesson advice for the next check |
 | --- | --- | --- |
 | `Pending` with `PodScheduled=False` | The Pod is still waiting for a node. | Read the scheduling Events for resource or placement constraints. |
-| `ErrImagePull` or `ImagePullBackOff` | The kubelet failed to pull the image. Backoff delays another attempt. | Read the pull error for the repository, tag or authentication problem. |
-| `CreateContainerConfigError` | The kubelet hit a configuration error while preparing a container. | Check the named configuration object or reference in Events. A missing required ConfigMap key can prevent startup. |
+| `ErrImagePull` or `ImagePullBackOff` | The kubelet failed to pull the image. Backoff delays another attempt. | Read the pull error. Check the image name and tag, and check the pull credentials if the registry is private. |
+| `CreateContainerConfigError` | The kubelet hit a configuration error while preparing a container. | Check the named configuration object or reference in Events. A missing key in a required ConfigMap environment reference can prevent startup. |
 | `CrashLoopBackOff` | A container is repeatedly failing and Kubernetes is delaying another restart. | Read the last state. Use `kubectl logs <pod-name> --previous` to read the last terminated instance if it emitted logs. Add `-c <container-name>` for the affected container. |
 | `OOMKilled` | The runtime reports an out-of-memory termination. | Compare the termination reason and exit code with the configured limit and available memory evidence. Exit code 137 alone is consistent with termination by `SIGKILL`. The reported reason is the stronger clue. |
 
@@ -301,7 +301,7 @@ The API allows image updates on an existing Pod. It restricts most other spec ch
 <details>
 <summary>9. Three Pods show <code>ImagePullBackOff</code>, <code>CreateContainerConfigError</code> and <code>CrashLoopBackOff</code>. When is a previous container log the best lead? What do you check first for the other two?</summary>
 
-**Answer.** **Lesson advice.** Use the previous log for the Pod that had a container run and fail. For the image pull, read Events for the image name and registry error. For container configuration, read Events for the failed reference, such as a required ConfigMap key. These failures can occur before the app produces any logs.
+**Answer.** **Lesson advice.** Use the previous log for the Pod that had a container run and fail. For the image pull, read Events for the image name and pull error. For container configuration, read Events for the failed reference, such as a missing ConfigMap key used for an environment variable. These failures can occur before the app produces any logs.
 
 </details>
 
@@ -529,12 +529,12 @@ pods_tunnel
 
 </details>
 
-Expect `Forwarding from 127.0.0.1:` with a local port chosen by kubectl, `Forwarded response:` with the same cluster name and `Port-forward stopped.` The tunnel checks this Pod from your terminal. It does not go through a Service.
+Read the local port on the `Forwarding from 127.0.0.1:` line. Compare the `Forwarded response:` value with your cluster name and check for `Port-forward stopped.` The tunnel checks this Pod from your terminal. It does not go through a Service.
 
 <details>
 <summary>If the page is still unavailable</summary>
 
-**Lesson advice.** Check the Pod's readiness and Events. If the file exists but the loopback request fails, check whether nginx is listening and mounting the intended directory. If loopback succeeded but forwarding failed, read the bind or connection error before retrying. The forwarding block shuts down its own process when it exits.
+**Lesson advice.** Check the Pod's readiness and Events. If the file exists but the loopback request fails, check whether nginx is listening and mounting the intended directory. If loopback succeeded but forwarding failed, check the forward log for a bind or connection error before retrying. The block uses a Bash exit trap to stop the process it started.
 
 </details>
 
@@ -619,7 +619,7 @@ podctl -n "$PODS_NS" describe pod queue-worker
 podctl -n "$PODS_NS" logs queue-worker --previous
 ```
 
-Look for reason `Error`, exit code `1` and a previous log naming `/config/worker-queue` as missing. **Lesson advice.** Check the container's file path and how it should get its configuration. If there are no previous logs because the image pull failed, inspect the Events first.
+**Lesson advice.** Read the last termination reason and exit code. Check the previous log for `/config/worker-queue`, then trace how the container should get that file. If the image pull failed, inspect the Events first.
 
 </details>
 
@@ -667,7 +667,7 @@ pods_cleanup() {
 pods_cleanup
 ```
 
-On a normal run, look for the namespace, cluster and workspace confirmations. Close the dedicated terminal after cleanup.
+Check for `Practice namespace absent.`, `Lab cluster absent.` and `Private workspace removed.` before you close the dedicated terminal.
 
 ### Transfer check. Explain a blank page after replacement
 
