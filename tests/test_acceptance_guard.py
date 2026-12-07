@@ -1069,6 +1069,59 @@ def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
     assert state["foreign_artifact_queries"] == 0
 
 
+def test_previous_reports_refuses_cut_off_history_after_landing(monkeypatch):
+    """Defect class: reusing a stale rebind report snapshot when a trusted-trigger run
+    list is cut off and every listed run was created after the landing, so an unlisted
+    run may hold a newer report; includes an empty list whose total_count is above zero."""
+    repo = acceptance_guard.PILOT_REPOSITORY
+    landed_at = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
+    trusted = "b" * 40
+
+    def stamp(minutes):
+        return (landed_at + timedelta(minutes=minutes)).isoformat().replace("+00:00", "Z")
+
+    def listed(run_id, minutes):
+        return {
+            "id": run_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": "schedule",
+            "head_branch": "main", "head_repository": {"full_name": repo}, "head_sha": trusted,
+            "status": "completed", "created_at": stamp(minutes), "updated_at": stamp(minutes),
+        }
+
+    pages = {"workflow_dispatch": {"workflow_runs": [], "total_count": 0}}
+
+    def github(*args):
+        endpoint = args[1]
+        for event, page in pages.items():
+            if f"&event={event}&" in endpoint:
+                return page
+        assert endpoint.endswith("/artifacts?name=rebind-smoke-report"), endpoint
+        return {"artifacts": [{"id": 7, "name": "rebind-smoke-report", "expired": False, "created_at": stamp(1)}]}
+
+    def download(repository, artifact, archive):
+        with ZipFile(archive, "w") as archive_zip:
+            archive_zip.writestr("rebind-smoke-report.json", json.dumps({
+                "schema": record_deployed_smoke.REPORT_SCHEMA, "reconciled": True, "records": [{"path": "reused"}],
+            }))
+
+    monkeypatch.setattr(record_deployed_smoke, "gh_json", github)
+    monkeypatch.setattr(record_deployed_smoke, "download_artifact", download)
+    monkeypatch.setattr(record_deployed_smoke, "main_first_parents", lambda root, revision: {trusted})
+
+    def previous():
+        return record_deployed_smoke.previous_reports(None, "HEAD", repo, 1, landed_at)
+
+    # Every listed run was created after the landing; a complete list reuses the newest report.
+    pages["schedule"] = {"workflow_runs": [listed(200 - i, 100 - i) for i in range(100)], "total_count": 100}
+    assert previous() == [{"path": "reused"}]
+    # One unlisted run, possibly rerun since, may hold a newer report.
+    pages["schedule"]["total_count"] = 101
+    with pytest.raises(record_deployed_smoke.REPORT_ERRORS, match="previous_report_history_incomplete"):
+        previous()
+    pages["schedule"] = {"workflow_runs": [], "total_count": 5}
+    with pytest.raises(record_deployed_smoke.REPORT_ERRORS, match="previous_report_history_incomplete"):
+        previous()
+
+
 def test_adoption_refuses_modified_smoke_receipt(tmp_path, monkeypatch):
     """Changing recorded bytes after the row binds them invalidates the transition."""
     site, landed = landed_rollout(tmp_path, monkeypatch)
