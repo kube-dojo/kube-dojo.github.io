@@ -13,7 +13,7 @@ The builder on main reproduced packet `88d65948b1ddfd08f029d6b9a26a26599fbb2c128
 Gemini 4 Neon High supplied all eight AGY replies at unpublished pin `b256c2b0877b5ba6b0fdfd2446e3691b755d6b85`. Concurrency peaked at two. Each reply passed the model, packet, claim coverage, and literal quote checks.
 
 | Batch | Run nonce | Supported | Unsupported | Contradicted | Unreadable | Omissions |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 | `0d156c4009644e10af7975a0547c2f97` | 11 | 1 | 0 | 0 | 0 |
 | 2 | `3c2014962a624a3f854c5dabb58936e1` | 12 | 0 | 0 | 0 | 0 |
 | 3 | `56e87d05e9c046079d1d9a54b881815d` | 12 | 0 | 0 | 0 | 0 |
