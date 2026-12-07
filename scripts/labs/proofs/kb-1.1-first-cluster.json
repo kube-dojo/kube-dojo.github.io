@@ -1,90 +1,152 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.1-first-cluster.md",
-  "page_sha256": "99351c962d8e6e8f5f99a98ffe56f601b61bda95f75c0bf3920c6685a49ffbb2",
+  "page_sha256": "85e711859c5ba68493c5c6ee4adb1f490817bc8fb0fb9fdb68a43f68d1d1592c",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 720,
   "blocks": [
     {
       "n": 1,
-      "heading": "Solutions",
-      "line": 620,
+      "heading": "Setup",
+      "line": 178,
       "lang": "bash",
-      "sha256": "fe905d4a9e6f2d032da554e125e45e56760700a352ac1da0d6e158eadd695cdf",
-      "statements": 1,
-      "run": "required"
+      "sha256": "ff2c46b1c5af626e3d210a1b08ad2c1ead3160900cd015029aa3fd96d34f4570",
+      "statements": 16,
+      "run": "required",
+      "expect_output": [
+        "Docker context: ",
+        "Docker daemon ID: ",
+        "Workspace: ",
+        "Clusters: kb11-"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$lab_dir/config\" && -d $lab_dir && ! -e $KUBECONFIG ]]",
+        "[[ $primary =~ ^kb11-[a-z0-9]+$ && $compare == \"$primary-compare\" ]]"
+      ]
     },
     {
       "n": 2,
       "heading": "Solutions",
-      "line": 627,
+      "line": 264,
       "lang": "bash",
-      "sha256": "0e2fcaa541a4762ced77a9f21f08b0875d53ebae8bd60cc427bffd80e96e0818",
-      "statements": 2,
-      "run": "required"
+      "sha256": "0cc7d3a3730343fc1537297c8ade8e76f5744e0f42dc5827c97b00e659e9d9b5",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "Kubernetes control plane is running at https://127.0.0.1:",
+        "127.0.0.1:",
+        " Ready ",
+        "kube-apiserver-kb11-"
+      ],
+      "verify": [
+        "[[ $primary_id =~ ^[0-9a-f]{64}$ && $(cat \"$lab_dir/primary.id\") == \"$primary_id\" ]]",
+        "endpoint=$(docker port \"$primary_id\" 6443/tcp) && [[ $endpoint =~ ^127[.]0[.]0[.]1:[0-9]+$ ]] && [[ $(kubectl --context \"kind-$primary\" config view --minify -o jsonpath='{.clusters[0].cluster.server}') == \"https://$endpoint\" ]]",
+        "[[ $(kubectl --context \"kind-$primary\" get nodes -o name) == \"node/$primary-control-plane\" ]]",
+        "[[ $(kubectl --context \"kind-$primary\" get node \"$primary-control-plane\" -o 'jsonpath={.status.conditions[?(@.type==\"Ready\")].status}') == True ]]",
+        "[[ $(kubectl --context \"kind-$primary\" -n kube-system get pod \"kube-apiserver-$primary-control-plane\" -o jsonpath='{.status.phase}') == Running ]]"
+      ]
     },
     {
       "n": 3,
       "heading": "Solutions",
-      "line": 643,
+      "line": 285,
       "lang": "bash",
-      "sha256": "461be52450c18da30e5064aa96335505f6c9f04c815a07d9cef8a84ae0281f2e",
-      "statements": 1,
-      "run": "required"
+      "sha256": "42b1b48729656816533b7f66db03feba8d8de8f089152702a1fb1dd133eb80f4",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "Client Version: v1.37.",
+        "Server Version: v1.37.0",
+        "Server Version: v1.36.4",
+        "REDACTED"
+      ],
+      "verify": [
+        "[[ $compare_id =~ ^[0-9a-f]{64}$ && $(cat \"$lab_dir/compare.id\") == \"$compare_id\" && $primary_id != \"$compare_id\" ]]",
+        "[[ $(kubectl config current-context) == \"kind-$compare\" ]]",
+        "for cluster in \"$primary\" \"$compare\"; do [[ $(kubectl --context \"kind-$cluster\" config view --minify -o jsonpath='{.contexts[0].context.cluster} {.contexts[0].context.user}') == \"kind-$cluster kind-$cluster\" ]] || exit 1; done",
+        "[[ $(kubectl --context \"kind-$primary\" version -o yaml | sed -n '/^serverVersion:/,$s/^  gitVersion: //p') == v1.37.0 ]]",
+        "[[ $(kubectl version -o yaml | sed -n '/^serverVersion:/,$s/^  gitVersion: //p') == v1.36.4 ]]"
+      ]
     },
     {
       "n": 4,
       "heading": "Solutions",
-      "line": 658,
+      "line": 308,
       "lang": "bash",
-      "sha256": "011395556ba5a91ebdc6e8cd26f0eadb482c1d2fd81ab08b5a0e3d29cd11197e",
-      "statements": 1,
-      "run": "required"
+      "sha256": "81e02530a7aabf270c1d631f9a72bc5b02441be71bfec2983930264fe93a8bc0",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "exited",
+        " Ready ",
+        "kind-kb11-",
+        "server: https://127.0.0.1:"
+      ],
+      "verify": [
+        "[[ $(docker inspect --type container --format '{{.State.Running}}' \"$primary_id\") == false ]]",
+        "[[ $(kubectl config current-context) == \"kind-$compare\" && $(kubectl get nodes -o name) == \"node/$compare-control-plane\" ]]"
+      ]
     },
     {
       "n": 5,
       "heading": "Solutions",
-      "line": 673,
+      "line": 320,
       "lang": "bash",
-      "sha256": "465419ce64da2005c6eee054ba17ad298d86a46550e044845cb592a5a12a889f",
-      "statements": 7,
-      "run": "required"
+      "sha256": "c8568148137190e176b2d6ae6589faa9d71aaf2ea3e397745842a689556eb89f",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "127.0.0.1:"
+          ]
+        }
+      ]
     },
     {
       "n": 6,
       "heading": "Solutions",
-      "line": 703,
+      "line": 326,
       "lang": "bash",
-      "sha256": "fb21895677d392072e3130514291b692c86de80ddf6c5cc58608d5f7338b4e18",
+      "sha256": "b4e54ca89b1d0b6e7b0d44d8945e9cec9e5240c2163257909e64246eab0171f3",
       "statements": 1,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        " Ready "
+      ],
+      "verify": [
+        "[[ $(kubectl --context \"kind-$compare\" get nodes -o name) == \"node/$compare-control-plane\" ]]"
+      ]
     },
     {
       "n": 7,
       "heading": "Solutions",
-      "line": 716,
+      "line": 337,
       "lang": "bash",
-      "sha256": "34141bf30586b6b0bc4d74d2956ca0bf04c143a5f98fcc9fdaa77baa0c307b8f",
-      "statements": 3,
-      "run": "required"
+      "sha256": "81ec43d8af2afb195a9dcae72388a52bb4ad9bf0b832fbd016f3a5a41113a5f5",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "Deleted lesson clusters: kb11-"
+      ],
+      "verify": [
+        "[[ $(docker info --format '{{.ID}}') == \"$daemon_id\" ]]",
+        "[[ -z $(docker ps --all --filter \"id=$primary_id\" --filter \"id=$compare_id\" --format '{{.ID}}') ]]",
+        "contexts=$(kubectl config get-contexts -o name) && ! grep -Fxq -e \"kind-$primary\" -e \"kind-$compare\" <<< \"$contexts\""
+      ]
     },
     {
       "n": 8,
       "heading": "Solutions",
-      "line": 733,
+      "line": 356,
       "lang": "bash",
-      "sha256": "441c55dbf4003442b2654b1e110b06007247cb00b645983952efcc23b8e30122",
+      "sha256": "f34bcda7843354c9f03101891e502611e6f79cdfdfe3d80d4b9d515e83fde901",
       "statements": 4,
-      "run": "required"
-    },
-    {
-      "n": 9,
-      "heading": "Solutions",
-      "line": 762,
-      "lang": "bash",
-      "sha256": "079a362cc34454feb65e585f222d7221c101ea0f1fb6127d7988b8bfe96de007",
-      "statements": 1,
-      "run": "required"
+      "run": "required",
+      "verify": [
+        "[[ ! -e $lab_dir ]]"
+      ]
     }
   ]
 }
