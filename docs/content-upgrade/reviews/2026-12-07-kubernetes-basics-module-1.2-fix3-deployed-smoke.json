@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
+  "page_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/kubernetes-basics/module-1.2-kubectl-basics/",
+      "status": 200,
+      "retrieved_at": "2026-12-07T17:00:13.882282+00:00",
+      "html_sha256": "8248973d238f924c59d01fc6db694f0557c1f0238a07d479a2a3a41a48d64ddc",
+      "checks": {
+        "Module 1.2: kubectl Basics": true,
+        "Module 1.1: Your First Cluster": true,
+        "Use a local Docker endpoint under your exclusive control for this exercise.": true,
+        "Create a namespace and preview a manifest": true,
+        "Diagnose and repair a failed rollout": true,
+        "Port-forward stopped.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "0e03366654b09a1fa1f96694a587200ae44ed878",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47870878253"
+      }
+    }
+  }
+}
