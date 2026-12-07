@@ -9,6 +9,7 @@ import argparse
 import base64
 import binascii
 import hashlib
+import io
 import json
 import os
 import re
@@ -21,6 +22,7 @@ from difflib import SequenceMatcher
 from html import unescape
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
+from zipfile import BadZipFile, ZipFile
 
 from scripts import fetch_citation
 from scripts.check_site_health import (
@@ -35,19 +37,31 @@ from scripts.quality.source_acceptance import (
     FACTUAL_CLASS,
     GUIDANCE_CLASS,
     GUIDANCE_POLICY,
+    LAB_PREFIX,
+    LAB_PROOF,
+    LAB_REPOSITORY,
+    LAB_SCOPES,
     SCHEMA,
     GuidanceRefusal,
+    LabRunRefusal,
     advice_label_matches,
     author_class,
     bind_page,
     bind_source_acceptance,
     family,
     guidance_bindings,
+    is_lab_reference,
+    lab_api,
+    lab_bindings,
+    lab_judgment,
+    lab_sources,
     marker,
+    require_lab,
     unredacted_stretches,
     validate_guidance_judgment,
     validate_positive_evidence,
     verifier_class,
+    verify_lab_runs,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,6 +84,12 @@ GUIDANCE_INSTRUCTIONS = (
     "Give each premise its own verdict and rationale, and cite captured source, literal quote and locator "
     "for each SUPPORTED premise. An unresolved premise blocks acceptance. If none exist, return an explicit "
     "empty premises list."
+)
+LAB_INSTRUCTIONS = (
+    " For a lab_run claim use the record only for that execution and statement. Confirm lab_observation "
+    "as stdout, stderr or state. Copy the candidate's locator and snapshot_digest. Quote only the "
+    "selected stream, or quote the whole recorded verification command for state or cleanup and "
+    "explain how it checks the stated result. General command semantics need upstream evidence."
 )
 EXTERNAL_FIELDS = ("retrieval_uri", "final_url", "retrieved_at", "content_type", "snapshot_digest", "capture_method")
 # Verdict polarity for flip detection; UNREADABLE is not a judgment and never flips.
@@ -444,11 +464,89 @@ def validate_capture(source: dict) -> str:
     return text
 
 
+def refuse_proof_spec(raw: bytes, *paths: str) -> None:
+    require_lab(not any(re.search(r"(?:^|/)scripts/labs/(?:proofs|fixtures)/[^/]+\.json$", path) for path in paths),
+                "proof_spec_candidate", "a lab-proof specification cannot be a claim candidate")
+    try:
+        value = json.loads(raw)
+    except (ValueError, RecursionError):
+        return
+    require_lab(not isinstance(value, dict) or value.get("schema") != "kubedojo-lab-proof/1",
+                "proof_spec_candidate", "a lab-proof specification cannot be a claim candidate")
+
+
+def _download_lab_archive(artifact: int) -> bytes:
+    try:
+        return subprocess.run(
+            ["gh", "api", f"repos/{LAB_REPOSITORY}/actions/artifacts/{artifact}/zip"],
+            check=True, capture_output=True, timeout=60,
+        ).stdout
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise LabRunRefusal("artifact_missing", "cannot download the hosted record with authenticated gh") from exc
+
+
+def _lab_archive_entry(archive: ZipFile, path: str) -> bytes:
+    try:
+        item = archive.getinfo(path)
+        require_lab(item.file_size <= 2 * 1024 * 1024, "bindings_invalid", "hosted record member exceeds 2 MiB")
+        return archive.read(item)
+    except KeyError as exc:
+        raise LabRunRefusal("statement_mismatch", "hosted record member is missing") from exc
+
+
+def _lab_candidate(candidate: dict, scope: str, runs: dict, archives: dict) -> dict:
+    require_lab(isinstance(candidate, dict) and set(candidate) == {"artifact_id", "proof", "block", "statement"},
+                "bindings_invalid", "lab_run candidate needs artifact_id, proof, block and statement")
+    artifact, proof, block, number = (candidate[field] for field in ("artifact_id", "proof", "block", "statement"))
+    require_lab(all(type(i) is int and i > 0 for i in (artifact, block, number)) and isinstance(proof, str),
+                "bindings_invalid", "expected a proof path and positive artifact, block and statement IDs")
+    name = LAB_PROOF.fullmatch(proof)
+    require_lab(name is not None, "proof_mismatch", "expected a committed scripts/labs/proofs JSON file")
+    if artifact not in archives:
+        metadata = lab_api(f"actions/artifacts/{artifact}")
+        require_lab(metadata.get("expired") is False, "artifact_expired", "GitHub no longer retains the hosted record")
+        require_lab(0 < metadata["size_in_bytes"] <= 32 * 1024 * 1024,
+                    "bindings_invalid", "hosted artifact exceeds 32 MiB or is empty")
+        raw = _download_lab_archive(artifact)
+        require_lab(digest(raw) == metadata.get("digest"), "unverified", "download differs from GitHub's artifact digest")
+        archives[artifact] = raw
+    with ZipFile(io.BytesIO(archives[artifact])) as archive:
+        run = runs.setdefault(str(artifact), {"manifest": _lab_archive_entry(archive, "manifest.sha256").decode(), "proofs": {}})
+        directory = name[1]
+        if proof not in run["proofs"]:
+            run["proofs"][proof] = json.loads(_lab_archive_entry(archive, f"{directory}/index.json"))
+        statement = f"b{block}{'v' if scope == 'state' else 's'}{number}"
+        index = run["proofs"][proof]
+        status = index["blocks"].get(str(block))
+        require_lab(status not in ("SKIPPED", "NOT RUN"), "statement_skipped", "lab block was skipped or did not run")
+        require_lab(status != "FAIL", "statement_failed", "lab block failed")
+        raw = _lab_archive_entry(archive, f"{directory}/{statement}.json")
+    return {
+        "retrieval_uri": f"{LAB_PREFIX}{artifact}/{proof}/{statement}/{scope}",
+        "snapshot_digest": digest(raw),
+        "lab_run": {"artifact_id": artifact, "proof": proof, "statement": statement, "scope": scope},
+        "observation": json.loads(raw),
+    }
+
+
+def _check_lab_proofs(root: Path, lab: dict) -> None:
+    for source in lab.values():
+        path, wanted = source["run"]["proof"], source["run"]["proof_sha256"]
+        try:
+            body = git(root, "show", f"HEAD:{path}")
+            local = (root / path).read_bytes()
+        except (OSError, subprocess.CalledProcessError):
+            raise LabRunRefusal("proof_mismatch", "recorded lab proof is missing from this checkout") from None
+        require_lab(digest(body) == "sha256:" + wanted and local == body,
+                    "proof_mismatch", "recorded lab proof differs from this checkout")
+
+
 def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = None, parent_seed: Path | None = None) -> dict:
     raw, blob = committed_page(root, page)
     author = identity(proposals["author"])
     require(bool(author.get("evidence_ref")), "author identity needs a work-record evidence_ref")
     claims, sources = [], {}
+    lab_runs, lab_archives = {}, {}
     policy = any(author_class(proposal) == GUIDANCE_CLASS for proposal in proposals["claims"])
     lines = raw.decode().splitlines()
     for proposal in proposals["claims"]:
@@ -459,24 +557,36 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         require(type(start) is int and type(end) is int and 1 <= start <= end <= len(lines), "invalid claim span")
         quote = proposal["claim_text"]
         require(isinstance(quote, str) and bool(quote.strip()) and quote in "\n".join(lines[start - 1:end]), "claim text does not match its page span")
-        require(proposal["kind"] in {"internal", "external", "mixed"}, "claim kind must be internal, external or mixed")
+        kind = proposal["kind"]
+        require(kind in {"internal", "external", "mixed", "lab_run"}, "claim kind must be internal, external, mixed or lab_run")
+        scope = proposal.get("lab_observation")
+        if kind == "lab_run":
+            require_lab(scope in LAB_SCOPES and declared == FACTUAL_CLASS,
+                        "scope_mismatch", "lab_run needs a factual stdout, stderr or state claim")
         refs = []
         for candidate in proposal["candidate_sources"]:
-            require(isinstance(candidate, dict) and set(candidate) in ({"path"}, {"capture"}), "candidate must contain exactly path or capture")
-            if "path" in candidate:
-                require(proposal["kind"] in {"internal", "mixed"}, "source kind mismatch")
+            require(isinstance(candidate, dict) and set(candidate) in ({"path"}, {"capture"}, {"lab_run"}),
+                    "candidate must contain exactly path, capture or lab_run")
+            if "lab_run" in candidate:
+                require_lab(kind == "lab_run", "scope_mismatch", "lab_run candidate needs a lab_run claim")
+                source = _lab_candidate(candidate["lab_run"], scope, lab_runs, lab_archives)
+            elif "path" in candidate:
+                require(kind in {"internal", "mixed"}, "source kind mismatch")
                 path = repo_path(candidate["path"])
                 source_blob = git(root, "rev-parse", f"HEAD:{path}").decode().strip()
                 source_raw = git(root, "cat-file", "blob", source_blob)
+                refuse_proof_spec(source_raw, path)
                 source = {"retrieval_uri": f"git-object://{source_blob}", "snapshot_digest": digest(source_raw), "path": path}
                 if policy:
                     # The acceptance guard replays archived page and seed bytes without Git objects.
                     source["text"] = source_raw.decode()
             else:
-                require(proposal["kind"] in {"external", "mixed"}, "source kind mismatch")
+                require(kind in {"external", "mixed"}, "source kind mismatch")
                 require(captures_dir is not None, "external sources require --captures-dir outside the committed seed")
                 captured = read_json(Path(candidate["capture"]))
                 source = compact_source(captured)
+                refuse_proof_spec(base64.b64decode(captured["body_base64"]),
+                                  *(unquote(urlsplit(captured[key]).path) for key in ("retrieval_uri", "final_url")))
                 captures_dir.mkdir(parents=True, exist_ok=True)
                 retained = capture_path(captures_dir, source)
                 if retained.exists():
@@ -491,6 +601,8 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         if proposal["kind"] == "mixed":
             require(any(ref.startswith("git-object://") for ref in refs) and any(ref.startswith("https://") for ref in refs), "mixed claim requires both internal and external sources")
         claim = {"claim_id": cid, "claim_text": quote, "line_start": start, "line_end": end, "kind": proposal["kind"], "candidate_source_refs": refs}
+        if kind == "lab_run":
+            claim["lab_observation"] = scope
         if declared == GUIDANCE_CLASS:
             claim.update(claim_class=GUIDANCE_CLASS, premises=proposal["premises"])
         claims.append(claim)
@@ -507,6 +619,10 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     }
     if policy:
         result["guidance_policy"] = GUIDANCE_POLICY
+    if lab_runs:
+        result["lab_runs"] = lab_runs
+        _check_lab_proofs(root, lab_sources(result, digest(raw)))
+        verify_lab_runs(result)
     if "coverage_waivers" in proposals:
         result["coverage_waivers"] = coverage_waivers(proposals["coverage_waivers"], set(ids))
     if parent_seed is not None:
@@ -523,7 +639,15 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
     """Return the verifier packet without lineage, the seed and the committed page bytes."""
     seed_raw = seed_path.read_bytes()
     data = json.loads(seed_raw)
-    raw, blob = committed_page(root, data["module_path"])
+    try:
+        raw, blob = committed_page(root, data["module_path"])
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        if "lab_runs" in data:
+            raise LabRunRefusal("page_mismatch", "reviewed page is not the committed page") from exc
+        raise
+    if "lab_runs" in data:
+        require_lab(digest(raw) == "sha256:" + data["page_sha256"] and blob == data["page_blob"],
+                    "page_mismatch", "reviewed page differs from the lab seed page")
     require(digest(raw) == "sha256:" + data["page_sha256"] and blob == data["page_blob"], "page digest is stale")
     claims = data["claims"]
     ids = [c["claim_id"] for c in claims]
@@ -532,6 +656,8 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
     policy = data.get("guidance_policy")
     if GUIDANCE_CLASS in classes or "guidance_policy" in data:
         require(policy == GUIDANCE_POLICY and GUIDANCE_CLASS in classes, "guidance seed policy is missing, stale or has no guidance claim")
+    lab = lab_sources(data, digest(raw))
+    _check_lab_proofs(root, lab)
     sources = {}
     for key, source in data["sources"].items():
         require(key == source["retrieval_uri"], "source reference mismatch")
@@ -543,6 +669,8 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
             if policy:
                 require(source.get("text") == body.decode(), "seed source text differs from the committed snapshot")
             sources[key] = {**source, "text": body.decode()}
+        elif is_lab_reference(key):
+            sources[key] = lab[key]
         else:
             validate_compact_source(source)
             sources[key] = source
@@ -551,12 +679,18 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
         lines = raw.decode().splitlines()
         require(type(start) is int and type(end) is int and 1 <= start <= end <= len(lines), "invalid claim span")
         require(bool(claim["claim_text"].strip()) and claim["claim_text"] in "\n".join(lines[start - 1:end]), "claim text does not match page span")
-        require(claim["kind"] in {"internal", "external", "mixed"}, "invalid claim kind")
+        require(claim["kind"] in {"internal", "external", "mixed", "lab_run"}, "invalid claim kind")
         refs = claim["candidate_source_refs"]
         require((bool(refs) or (declared == GUIDANCE_CLASS and not claim["premises"]))
                 and all(ref in sources for ref in refs), "missing candidate source")
-        prefixes = {"internal": ("git-object://",), "external": ("https://",), "mixed": ("git-object://", "https://")}
+        prefixes = {"internal": ("git-object://",), "external": ("https://",),
+                    "mixed": ("git-object://", "https://"), "lab_run": (LAB_PREFIX,)}
         require(all(ref.startswith(prefixes[claim["kind"]]) for ref in refs), "source kind mismatch")
+        if claim["kind"] == "lab_run":
+            scope = claim.get("lab_observation")
+            require_lab(scope in LAB_SCOPES and declared == FACTUAL_CLASS
+                        and all(lab[ref]["lab_run"]["scope"] == scope for ref in refs),
+                        "scope_mismatch", "lab claim and candidate observation scopes differ")
         if claim["kind"] == "mixed":
             require(any(ref.startswith("git-object://") for ref in refs) and any(ref.startswith("https://") for ref in refs), "mixed claim requires both internal and external sources")
     current = {
@@ -572,6 +706,8 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
     if policy:
         current["guidance_policy"] = policy
         current["instructions"] += GUIDANCE_INSTRUCTIONS + GUIDANCE_CENSUS
+    if lab:
+        current["instructions"] += LAB_INSTRUCTIONS
     return current, data, raw
 
 
@@ -591,6 +727,7 @@ def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
                 "seed declares a parent inventory; pass --prior-seed and the parent's committed --prior-verdicts")
         current["lineage"] = lineage(root, data, raw, prior_seed, prior_verdicts, requested, full_census)
     if check_coverage:
+        verify_lab_runs(data)
         refuse_coverage_gaps(current)
     return current
 
@@ -790,6 +927,8 @@ def link_identity(target: str, page_route: str) -> str:
 
 
 def source_link_identities(source: dict) -> set[str]:
+    if "lab_run" in source:
+        return set()
     if "path" not in source:
         return {link_identity(source[field], "") for field in ("retrieval_uri", "final_url")}
     path = source["path"]
@@ -815,7 +954,10 @@ def coverage_gaps(current: dict) -> list[tuple[str, str, str]]:
     for claim in current["claims"]:
         for ref in claim["candidate_source_refs"]:
             if ref not in texts:
-                texts[ref] = [normalized(stretch) for stretch in unredacted_stretches(current["sources"][ref])]
+                source = current["sources"][ref]
+                texts[ref] = [normalized(stretch) for stretch in unredacted_stretches(source)]
+                if "lab_run" in source:
+                    texts[ref].append(normalized(source["observation"]["command"]))
         candidates = [text for ref in claim["candidate_source_refs"] for text in texts[ref]]
         for literal, field in code_literals(claim, lines, fenced, heredoc, programs):
             declarations = [declaration.format(field=re.escape(field)) for declaration in FIELD_DECLARATIONS] if field else []
@@ -911,6 +1053,8 @@ def claim_bindings(data: dict, page: bytes) -> dict[str, dict]:
         }
         if author_class(claim) == GUIDANCE_CLASS:
             bound.update(claim_class=GUIDANCE_CLASS, premises=claim["premises"])
+        if claim["kind"] == "lab_run":
+            bound.update(lab_observation=claim["lab_observation"])
         result[claim["claim_id"]] = {
             "bound": bound, "span": (start, end),
             "claim_digest": digest(json.dumps(bound, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()),
@@ -1154,7 +1298,8 @@ def _batch_packet(current: dict, packet_digest: str, parent_task: str, batch: in
             f"the selected claims; assess each in full page context. {census_text} "
             "Keep quotes, locators and rationales concise but sufficient. Reply in at most "
             f"{MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
-        ) + (GUIDANCE_INSTRUCTIONS if guidance else "") + guidance_census,
+        ) + (GUIDANCE_INSTRUCTIONS if guidance else "") + guidance_census
+        + (LAB_INSTRUCTIONS if any(claim["kind"] == "lab_run" for claim in selected) else ""),
     }
 
 
@@ -1176,7 +1321,8 @@ def _adjudication_packet(current: dict, packet_digest: str, parent_task: str, cl
             "JSON object with the documented batch verdict schema, batch 0, the adjudicate "
             "claim ID copied, exactly one judgment and an empty omissions array. Reply in at "
             f"most {MAX_BATCH_REPLY_BYTES} UTF-8 bytes. Never infer support from matching text."
-        ) + (GUIDANCE_INSTRUCTIONS if "guidance_policy" in current else ""),
+        ) + (GUIDANCE_INSTRUCTIONS if "guidance_policy" in current else "")
+        + (LAB_INSTRUCTIONS if selected[0]["kind"] == "lab_run" else ""),
     }
 
 
@@ -1236,11 +1382,15 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
                 or not isinstance(row.get("rationale"), str) or not row["rationale"].strip()):
             raise BatchRefusal("invalid_reply_schema", f"{label} has a malformed judgment")
         try:
-            kind = verifier_class(row, author_class(declarations[row["claim_id"]]), expected.get("guidance_policy"))
+            declaration = declarations[row["claim_id"]]
+            kind = verifier_class(row, author_class(declaration), expected.get("guidance_policy"))
             if kind == GUIDANCE_CLASS:
-                validate_guidance_judgment(declarations[row["claim_id"]], row, expected["sources"],
+                require_lab(declaration["kind"] != "lab_run", "scope_mismatch", "lab_run cannot be reclassified as guidance")
+                validate_guidance_judgment(declaration, row, expected["sources"],
                                            expected["page_digest"], expected["page_text"], accepting=False)
-        except GuidanceRefusal as exc:
+            elif declaration["kind"] == "lab_run" and row["verdict"] == "SUPPORTED":
+                lab_judgment(declaration, row, expected["sources"])
+        except (GuidanceRefusal, LabRunRefusal) as exc:
             raise BatchRefusal(exc.code, f"{label}: {exc}") from exc
     omissions = reply.get("omissions")
     if (not isinstance(omissions, list) or any(not isinstance(item, str) or not item.strip() for item in omissions)
@@ -1378,10 +1528,14 @@ def validate_judgments(current: dict, judgments: list) -> None:
                 retryable=judgment.get("verdict") == "UNREADABLE",
             )
         try:
-            declared = author_class(wanted[judgment["claim_id"]])
-            if verifier_class(judgment, declared, current.get("guidance_policy")) == FACTUAL_CLASS:
-                validate_positive_evidence(judgment, wanted[judgment["claim_id"]]["candidate_source_refs"], current["sources"])
-        except GuidanceRefusal:
+            claim = wanted[judgment["claim_id"]]
+            kind = verifier_class(judgment, author_class(claim), current.get("guidance_policy"))
+            if claim["kind"] == "lab_run":
+                require_lab(kind == FACTUAL_CLASS, "scope_mismatch", "lab_run cannot be reclassified as guidance")
+                lab_judgment(claim, judgment, current["sources"])
+            elif kind == FACTUAL_CLASS:
+                validate_positive_evidence(judgment, claim["candidate_source_refs"], current["sources"])
+        except (GuidanceRefusal, LabRunRefusal):
             raise
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             raise BatchRefusal("invalid_claim_evidence", f"claim {judgment['claim_id']}: {exc}") from exc
@@ -1393,7 +1547,7 @@ def verify_retained(sources: dict, captures_dir: Path | None) -> None:
     The redaction record is trusted only after the pinned scanner, run on the text extracted from
     the raw bytes, reports exactly the recorded spans; seed offsets alone never authorize an edit.
     """
-    external = {uri: source for uri, source in sources.items() if not uri.startswith("git-object://")}
+    external = {uri: source for uri, source in sources.items() if uri.startswith("https://")}
     if not external:
         return
     require(captures_dir is not None, "raw-byte verification requires retained capture --captures-dir")
@@ -1454,7 +1608,13 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
             result["editorial"] = editorial
     if "lineage" in result and "guidance_policy_transition" in recorded_lineage:
         result["lineage"] = {**recorded_lineage, "guidance": bindings}
+    seed_data = read_json(seed_path)
+    if "lab_runs" in seed_data:
+        result["lab_run"] = lab_bindings(seed_data, judgments, current["page_digest"])
     evaluation = bind_source_acceptance(result, page_bytes=current["page_text"].encode(), seed_bytes=seed_path.read_bytes())
+    if not evaluation["accepted"] and evaluation["reasons"][0].startswith("lab_run_"):
+        reason = evaluation["reasons"][0].removeprefix("lab_run_")
+        raise LabRunRefusal(reason, "receipt lab evidence could not be rebound")
     require(evaluation["accepted"], ", ".join(evaluation["reasons"]))
     return result
 
@@ -1496,6 +1656,8 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
         "performed against the retained captures, including redaction re-derivation" if captures_dir is not None
         else "not performed; requires retained capture files and receipt rebuild with --captures-dir"
     )
+    if "lab_runs" in data and result["accepted"]:
+        result["lab_run_verification"] = "verified against the GitHub workflow run, attempt, job and retained observation"
     return result
 
 
@@ -1581,9 +1743,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except BatchRefusal as exc:
         parser.exit(1, json.dumps({"status": exc.code, "retryable": exc.retryable, "detail": str(exc)}) + "\n")
-    except GuidanceRefusal as exc:
+    except (GuidanceRefusal, LabRunRefusal) as exc:
         parser.exit(1, json.dumps({"status": exc.code, "retryable": False, "detail": str(exc)}) + "\n")
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, binascii.Error, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, binascii.Error, BadZipFile, subprocess.SubprocessError) as exc:
         parser.exit(1, f"refused: {exc}\n")
 
 

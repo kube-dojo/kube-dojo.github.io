@@ -153,6 +153,74 @@ writing. New captures record both; non-200 or truncated captures are refused.
   --output docs/content-upgrade/reviews/kb-packet.json
 ```
 
+### Observations from a hosted lab
+
+Use `kind: "lab_run"` for a factual claim about one hosted execution.
+Declare `lab_observation` as `stdout`, `stderr`, or `state`. Split an
+assertion about the observed result from a general claim about the tool.
+Use upstream evidence for general semantics. A proof specification lists
+what should happen and is ineligible as a candidate, including through an
+external capture or a copy of the JSON.
+
+Use the **Lab proofs on kind** workflow, with no control selected, on the
+exact committed checkout you will seed. The job reports the tested checkout
+and uploads one `lab-run-v1-...` artifact. Get its numeric artifact ID
+from the run's artifact link. An authenticated `gh` downloads the ZIP during
+`seed`. You can inspect the proof's `index.json` in the archive to find the
+block and statement numbers. `b4s5.json` is block 4, statement 5.
+`b5v1.json` is block 5, verification statement 1. Indexes contain the
+repository, workflow path and revision, run, attempt and job IDs, tested
+checkout, tool versions, proof and page SHA-256 digests, block status and
+statement digests. Each statement record has the command, exit status, and
+separate retained stdout and stderr with their SHA-256 digests. The runner
+decodes text as UTF-8 and replaces invalid bytes.
+
+For example, the CN101 Docker Fundamentals lab expects `Hello, Docker!`
+after a host request. Copy the exact words and line span from the page into
+the proposal, set `kind: "lab_run"` and `lab_observation: "stdout"`, and
+use this candidate shape with the ID of your workflow artifact.
+
+```json
+{
+  "lab_run": {
+    "artifact_id": 123456,
+    "proof": "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json",
+    "block": 4,
+    "statement": 5
+  }
+}
+```
+
+Run `seed`, `packet`, and the ordinary verifier steps. The packet gives
+the verifier the statement's evidence, locator, digest and run bindings.
+For a `SUPPORTED` verdict, the verifier confirms the observation scope in
+`lab_observation`, copies the candidate URI and digest into `source`, and
+uses the recorded locator, here `block 4 statement 5 stdout`. It quotes
+`Hello, Docker!` only if those words occur in the recorded stdout and
+explains how the recorded request demonstrates the limited claim. For a
+cleanup claim select `state` and the verification statement by its
+one-based index in that block. Quote the full verification command and
+explain what its successful execution verifies.
+
+The ZIP digest checks the download during seeding. The artifact name seals
+the manifest digest and identifies the attempt and job. The manifest binds
+each proof index, and each index binds its statement records. `receipt`,
+`check`, and downstream source acceptance verify the retained bindings
+against GitHub's public API. The verifier can read the retained observation
+without downloading the ZIP. Keep the approved producer blob tuples in
+`source_acceptance.py` when a reviewed change updates the workflow or
+harness. Those tuples let existing evidence verify against the revision
+that produced it.
+
+| Refusal | Meaning |
+| --- | --- |
+| `lab_run_proof_spec_candidate` | A new seed cited a proof specification file. |
+| `lab_run_bindings_missing`, `lab_run_bindings_invalid` | The seed, statement, or receipt lacks the required bindings. |
+| `lab_run_artifact_missing`, `lab_run_artifact_expired`, `lab_run_unverified` | GitHub could not establish the hosted record for the exact run attempt and job, or the download did not match. Use a retained record from an approved producer. |
+| `lab_run_page_mismatch`, `lab_run_proof_mismatch`, `lab_run_checkout_mismatch` | The evidence describes different page bytes, proof bytes or tested revision. Reseed from the matching run. |
+| `lab_run_statement_mismatch`, `lab_run_statement_skipped`, `lab_run_statement_failed` | The selected statement, locator or digest differs, the block did not run, or the execution failed. |
+| `lab_run_scope_mismatch`, `lab_run_quote_mismatch`, `lab_run_verification_statement_required` | The scope changed, the quote is outside that statement's selected stream, or a state claim lacks a verification statement. |
+
 ### Candidate coverage check
 
 Before any verifier batch is spent, `packet` checks both the links in each
