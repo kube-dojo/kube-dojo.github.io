@@ -12,6 +12,7 @@ import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -24,6 +25,7 @@ from scripts.quality import record_deployed_smoke
 
 BUILDER = (
     "__init__.py",
+    "acceptance_guard.py",
     "content_coverage.py",
     "content_inventory.py",
     "source_acceptance.py",
@@ -360,8 +362,6 @@ def json_sha(value):
 
 def rebind_fixture(tmp_path, path="hub/index.md"):
     site = Site(tmp_path / "repo")
-    guard = "scripts/quality/acceptance_guard.py"
-    shutil.copyfile(REPO / guard, site.root / guard)
 
     def digests():
         return {
@@ -540,15 +540,15 @@ PILOT_EXPECT = "Reviewed pilot content"
 PILOT_LINKS = [PILOT_ROUTE + "module-1.1/", PILOT_TARGET + "#set-up"]
 
 
-def pending_fixture(tmp_path, monkeypatch):
-    site, initial, record = rebind_fixture(tmp_path, PILOT)
+def pending_fixture(tmp_path, monkeypatch, path=PILOT):
+    site, initial, record = rebind_fixture(tmp_path, path)
     monkeypatch.setattr(acceptance_guard, "utc_now", lambda: PILOT_NOW)
     monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: PILOT_NOW)
-    site.rows[PILOT]["independent_statuses"]["deployed_smoke"] = "pending"
-    record["new"]["ledger_row"] = json_sha(site.rows[PILOT])
+    site.rows[path]["independent_statuses"]["deployed_smoke"] = "pending"
+    record["new"]["ledger_row"] = json_sha(site.rows[path])
     record["pending_deployment"] = {
-        "pull_request": 4315, "lead": "stream driver for epic:13636",
-        "deadline": "2026-12-08T18:00:00Z", "expect": [PILOT_EXPECT], "links": PILOT_LINKS,
+        "pull_request": 4315 if path == PILOT else 5000, "lead": "stream driver for epic:13636",
+        "deadline": "2026-12-08T18:00:00Z", "expect": [PILOT_EXPECT], "links": PILOT_LINKS if path == PILOT else [],
     }
     site.write_ledger()
     return site, initial, record
@@ -831,6 +831,357 @@ def test_live_receipt_promotes_exact_transition_once(tmp_path, monkeypatch, defe
         code, replay = run_guard(site, tmp_path, *pair(adoption, site.commit()))
         assert code == 1 and replay["result"]["deployment_promotions"] == []
         assert replay["result"]["deployment_errors"] == ["pending_deployment_live_receipt_changed_after_adoption"]
+
+
+ROLLOUT = "next/index.md"
+ROLLOUT_RUN = 923
+ROLLOUT_SITE = "https://kube-dojo.github.io/"
+ROLLOUT_HTML = f"<main>{PILOT_EXPECT}</main>".encode()
+
+
+def mock_reporter(site, monkeypatch, landed, *, merge_time="2026-12-07T11:30:00Z"):
+    repo = acceptance_guard.PILOT_REPOSITORY
+    run_url = f"https://github.com/{repo}/actions/runs/{ROLLOUT_RUN}"
+    run = {"headSha": landed, "conclusion": "success", "status": "completed", "url": run_url}
+    calls = []
+
+    def public(endpoint):
+        if "/pulls/" in endpoint:
+            return {"merged": True, "base": {"ref": "main"}, "merge_commit_sha": landed, "merged_at": merge_time}
+        if "/deployments?" in endpoint:
+            return [{"id": 82, "sha": landed}]
+        if endpoint.endswith("/statuses"):
+            return [{"state": "success", "log_url": run_url, "environment_url": ROLLOUT_SITE}]
+        pytest.fail(f"unexpected public request: {endpoint}")
+
+    def github(*args):
+        if args[:2] == ("run", "view"):
+            return run
+        if args == ("api", f"repos/{repo}/actions/runs/{ROLLOUT_RUN}"):
+            return {
+                "id": ROLLOUT_RUN, "path": ".github/workflows/deploy.yml",
+                "head_branch": "main", "head_repository": {"full_name": repo},
+                "head_sha": landed, "status": "completed", "conclusion": "success",
+                "html_url": run_url, "updated_at": "2026-12-07T11:40:00Z",
+            }
+        pytest.fail(f"unexpected GitHub request: {args}")
+
+    def artifact(repository, run_id, routes):
+        assert repository == repo and run_id == ROLLOUT_RUN and routes == {"next/"}
+        calls.append("artifact")
+        return {"id": 52, "digest": "sha256:" + "a" * 64}, {"next/": ROLLOUT_HTML}
+
+    def live(url):
+        calls.append(url)
+        assert url == ROLLOUT_SITE + "next/"
+        return ROLLOUT_HTML
+
+    monkeypatch.setattr(record_deployed_smoke, "public_json", public)
+    monkeypatch.setattr(record_deployed_smoke, "gh_json", github)
+    monkeypatch.setattr(record_deployed_smoke, "artifact_html", artifact)
+    monkeypatch.setattr(record_deployed_smoke, "live_html", live)
+    monkeypatch.setenv("GITHUB_RUN_ID", "3013")
+    return calls
+
+
+def landed_rollout(tmp_path, monkeypatch):
+    site, _, record = pending_fixture(tmp_path, monkeypatch, ROLLOUT)
+    commit_rebind(site, record)
+    with monkeypatch.context() as dated:
+        dated.setenv("GIT_COMMITTER_DATE", "2026-12-07T11:30:00Z")
+        landed = site.commit("pending rollout landed")
+    mock_reporter(site, monkeypatch, landed)
+    return site, landed
+
+
+def run_reporter(site, tmp_path, *args):
+    output = tmp_path / "reporter.json"
+    code = record_deployed_smoke.main([
+        "report", "--repo-root", str(site.root), "--output", str(output), *args,
+    ])
+    return code, json.loads(output.read_text())["records"]
+
+
+def stage_reported_receipt(site, report):
+    receipt = report["receipt"]
+    relative = acceptance_guard.smoke_receipt_path(ROLLOUT, 5000)
+    output = site.root / relative
+    output.parent.mkdir(parents=True)
+    output.write_bytes(acceptance_guard.canonical_json(receipt) + b"\n")
+    assert digest(output.read_bytes()) == report["receipt_sha256"]
+    row = site.rows[ROLLOUT]
+    row["independent_statuses"]["deployed_smoke"] = "pass"
+    row["evidence_refs"].append(f"{relative}#{report['receipt_sha256']}")
+    site.write_ledger()
+    return output
+
+
+def mock_schedule(monkeypatch, landed):
+    repo = acceptance_guard.PILOT_REPOSITORY
+    state = {"deployments": [], "previous": None, "foreign_artifact_queries": 0}
+    old_public = record_deployed_smoke.public_json
+    queried = []
+
+    def run(run_id):
+        created = next(created for _, number, created in state["deployments"] if number == run_id)
+        completed = (acceptance_guard.utc_timestamp(created) + timedelta(minutes=2)).isoformat()
+        return {
+            "id": run_id, "path": ".github/workflows/deploy.yml", "head_sha": landed,
+            "head_branch": "main", "head_repository": {"full_name": repo},
+            "status": "completed", "conclusion": "success", "updated_at": completed,
+            "html_url": f"https://github.com/{repo}/actions/runs/{run_id}",
+        }
+
+    def github(*args):
+        if args[:2] == ("run", "view"):
+            metadata = run(int(args[2]))
+            return {"headSha": landed, "conclusion": "success", "status": "completed", "url": metadata["html_url"]}
+        endpoint = args[1]
+        if "/workflows/deploy.yml/runs?" in endpoint:
+            return {"workflow_runs": [run(state["deployments"][0][1])] if state["deployments"] else []}
+        if endpoint.startswith(f"repos/{repo}/actions/artifacts?"):
+            state["foreign_artifact_queries"] += 1
+            return {"artifacts": [{
+                "id": 66, "name": "rebind-smoke-report", "expired": False,
+                "created_at": "2026-12-07T12:21:00Z", "workflow_run": {"id": 3012},
+            }]}
+        if endpoint == (f"repos/{repo}/actions/workflows/rebind-smoke-report.yml/runs"
+                        "?branch=main&event=schedule&status=completed&per_page=100"):
+            prior = [{
+                "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": "schedule",
+                "head_branch": "main", "head_repository": {"full_name": repo},
+                "status": "completed", "conclusion": "failure", "updated_at": updated,
+            } for prior_id, updated in ((3014, "2026-12-07T12:17:00Z"), (3013, "2026-12-07T12:01:00Z"))] if state["previous"] else []
+            return {"workflow_runs": prior, "total_count": len(prior)}
+        if endpoint == f"repos/{repo}/actions/runs/3014/artifacts?name=rebind-smoke-report":
+            return {"artifacts": []}
+        if endpoint == f"repos/{repo}/actions/runs/3013/artifacts?name=rebind-smoke-report":
+            return {"artifacts": [{
+                "id": 65, "name": "rebind-smoke-report", "expired": False,
+                "created_at": "2026-12-07T12:01:00Z", "workflow_run": {"id": 3013},
+            }]}
+        if "/actions/runs/" in endpoint:
+            return run(int(endpoint.rsplit("/", 1)[-1]))
+        pytest.fail(f"unexpected scheduled GitHub request: {args}")
+
+    def public(endpoint):
+        if "/deployments?" in endpoint:
+            return [{"id": deployment_id, "sha": landed, "created_at": created}
+                    for deployment_id, _, created in state["deployments"]]
+        if endpoint.endswith("/statuses"):
+            deployment_id = int(endpoint.split("/")[-2])
+            queried.append(deployment_id)
+            for index, (candidate, run_id, _) in enumerate(state["deployments"]):
+                if candidate == deployment_id:
+                    success = {
+                        "state": "success", "environment_url": ROLLOUT_SITE,
+                        "created_at": run(run_id)["updated_at"], "log_url": run(run_id)["html_url"],
+                    }
+                    return [{"state": "inactive"}, success] if index else [success]
+            pytest.fail(f"unknown deployment: {deployment_id}")
+        return old_public(endpoint)
+
+    def download(repository, artifact, archive):
+        assert repository == repo and artifact["id"] == 65
+        with ZipFile(archive, "w") as archive_zip:
+            archive_zip.writestr("rebind-smoke-report.json", json.dumps(state["previous"]))
+
+    def artifact(repository, run_id, routes):
+        assert repository == repo and run_id == state["deployments"][0][1] and routes == {"next/"}
+        return {"id": 52, "digest": "sha256:" + "a" * 64}, {"next/": ROLLOUT_HTML}
+
+    monkeypatch.setattr(record_deployed_smoke, "gh_json", github)
+    monkeypatch.setattr(record_deployed_smoke, "public_json", public)
+    monkeypatch.setattr(record_deployed_smoke, "download_artifact", download)
+    monkeypatch.setattr(record_deployed_smoke, "artifact_html", artifact)
+    return state, queried
+
+
+def test_smoke_report_refuses_stale_html_that_still_contains_expected_strings(tmp_path, monkeypatch):
+    """A cached HTML response can contain every expected string and still be the wrong bytes."""
+    site, _ = landed_rollout(tmp_path, monkeypatch)
+    monkeypatch.setattr(record_deployed_smoke, "live_html", lambda _: ROLLOUT_HTML + b"<!-- old layout -->")
+    code, records = run_reporter(site, tmp_path, "--deployment-run", str(ROLLOUT_RUN))
+    assert code == 1 and len(records) == 1
+    assert records[0]["reason"] == "pending_deployment_served_html_mismatch: next/"
+    assert "receipt" not in records[0]
+
+
+def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
+    """A delayed completion event must not mint a receipt for a run that Pages replaced."""
+    site, landed = landed_rollout(tmp_path, monkeypatch)
+    calls = mock_reporter(site, monkeypatch, landed)
+    code, records = run_reporter(site, tmp_path, "--deployment-run", "911")
+    assert code == 1 and len(records) == 1 and calls == []
+    assert records[0]["reason"] == "pending_deployment_superseded_pages_run"
+
+    state, queried = mock_schedule(monkeypatch, landed)
+    state["deployments"] = [
+        (82, 923, "2026-12-07T11:38:00Z"),
+        (81, 922, "2026-12-07T11:33:00Z"),
+    ]
+    first = tmp_path / "first-schedule"
+    first.mkdir()
+    code, records = run_reporter(site, first, "--scheduled")
+    assert code == 1 and len(records) == 2
+    by_id = {item["deployment_id"]: item for item in records}
+    assert by_id[81]["reason"] == "pending_deployment_superseded_before_verification"
+    assert by_id[81]["pages_run_id"] == 922 and by_id[82]["status"] == "pass"
+
+    # The next scheduled run was missed. The following run retains the old
+    # verified receipt and accounts for both deployments since that artifact.
+    state["previous"] = json.loads((first / "reporter.json").read_text())
+    state["deployments"][:0] = [
+        (84, 925, "2026-12-07T12:15:00Z"),
+        (83, 924, "2026-12-07T12:05:00Z"),
+    ]
+    queried.clear()
+    monkeypatch.setenv("GITHUB_RUN_ID", "3016")
+    monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: PILOT_NOW + timedelta(minutes=46))
+    after_gap = tmp_path / "after-missed-schedule"
+    after_gap.mkdir()
+    code, records = run_reporter(site, after_gap, "--scheduled")
+    assert code == 1 and len(records) == 4
+    outcomes = {item["deployment_id"]: item for item in records}
+    assert outcomes[81] == by_id[81] and outcomes[82] == by_id[82]
+    assert outcomes[83]["reason"] == "pending_deployment_superseded_before_verification"
+    assert outcomes[84]["receipt"]["reporter_run_id"] == 3016
+    assert 81 not in queried and 82 not in queried
+    assert state["foreign_artifact_queries"] == 0
+
+
+def test_adoption_refuses_modified_smoke_receipt(tmp_path, monkeypatch):
+    """Changing recorded bytes after the row binds them invalidates the transition."""
+    site, landed = landed_rollout(tmp_path, monkeypatch)
+    code, records = run_reporter(site, tmp_path, "--deployment-run", str(ROLLOUT_RUN))
+    assert code == 0 and len(records) == 1 and records[0]["status"] == "pass"
+    output = stage_reported_receipt(site, records[0])
+    modified = json.loads(output.read_bytes())
+    modified["publication"]["http"]["deployment_id"] += 1
+    output.write_bytes(acceptance_guard.canonical_json(modified) + b"\n")
+    code, report = run_guard(site, tmp_path, *pair(landed, site.commit()))
+    assert code == 1 and report["result"]["deployment_promotions"] == []
+    assert report["result"]["deployment_errors"] == ["pending_deployment_adoption_row_mismatch"]
+
+
+def test_adoption_after_effective_deadline_is_refused_despite_green_ci(tmp_path, monkeypatch):
+    """The real landing time can invalidate an adoption approved by earlier PR CI."""
+    site, landed = landed_rollout(tmp_path, monkeypatch)
+    code, records = run_reporter(site, tmp_path)
+    assert code == 0
+    stage_reported_receipt(site, records[0])
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2026-12-07T12:05:00Z")
+    on_time = site.commit("on-time adoption")
+    code, report = run_guard(site, tmp_path, *pair(landed, on_time))
+    assert code == 0 and report["result"]["deployment_promotions"] == [ROLLOUT]
+    assert build_coverage(site.root)["locales"]["en"]["acceptance_recorded"] == 1
+    git(site.root, "reset", "--soft", landed)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2026-12-08T11:30:00Z")
+    late = site.commit("same adoption landed at expiry")
+    assert git(site.root, "rev-parse", f"{late}^{{tree}}") == git(site.root, "rev-parse", f"{on_time}^{{tree}}")
+    coverage = build_coverage(site.root)
+    assert coverage["locales"]["en"]["acceptance_recorded"] == 0
+    assert "pending_deployment_expired_or_invalid_window" in coverage["pages"][0]["reasons"]
+    report = record_deployed_smoke.report_pending(site.root, late, acceptance_guard.PILOT_REPOSITORY, None, 3013)
+    assert report["records"][0]["status"] == "failure"
+    assert report["records"][0]["reason"] == "pending_deployment_expired_or_invalid_window"
+
+
+@pytest.mark.parametrize(("recorded", "expected"), [
+    ("2026-12-08T11:29:59Z", "2026-12-08T11:29:59Z"),
+    ("2026-12-08T11:30:01Z", "2026-12-08T11:30:00Z"),
+])
+def test_effective_deadline_is_earlier_of_recorded_and_landing_plus_24h(recorded, expected):
+    """Moving either deadline later must leave the other as the hard cutoff."""
+    merged = acceptance_guard.utc_timestamp("2026-12-07T11:30:00Z")
+    assert acceptance_guard.effective_deadline({"deadline": recorded}, merged) == acceptance_guard.utc_timestamp(expected)
+
+
+def test_reporter_reports_overdue_pending_record_without_an_executor(tmp_path, monkeypatch):
+    """Scheduled reporting detects expiry even when the branch and deployment stay still."""
+    site, landed = landed_rollout(tmp_path, monkeypatch)
+    state, _ = mock_schedule(monkeypatch, landed)
+    assert state["deployments"] == []
+    timestamp = acceptance_guard.utc_timestamp("2026-12-08T11:30:00Z")
+    monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: timestamp)
+    monkeypatch.setattr(record_deployed_smoke, "active_deployment", lambda *a, **k: pytest.fail("overdue record reached Pages"))
+    code, records = run_reporter(site, tmp_path, "--scheduled")
+    assert code == 1 and len(records) == 1
+    assert records[0]["landing_sha"] == landed
+    assert {key: records[0][key] for key in ("effective_deadline", "lead", "path", "reason", "status")} == {
+        "effective_deadline": timestamp.isoformat(),
+        "lead": "stream driver for epic:13636",
+        "path": ROLLOUT,
+        "reason": "pending_deployment_overdue",
+        "status": "overdue",
+    }
+
+    monkeypatch.setattr(record_deployed_smoke, "previous_reports", lambda *args: pytest.fail("unusable landing read report history"))
+
+    def unavailable_landing(*args):
+        raise OSError("GitHub landing unavailable")
+
+    monkeypatch.setattr(record_deployed_smoke, "reviewed_landing", unavailable_landing)
+    unknown = tmp_path / "unknown-landing"
+    unknown.mkdir()
+    code, records = run_reporter(site, unknown, "--scheduled")
+    assert code == 1 and records[0]["reason"] == "OSError"
+    assert not json.loads((unknown / "reporter.json").read_text())["reconciled"]
+
+    row = site.rows[ROLLOUT]
+    row["independent_statuses"]["deployed_smoke"] = "fail"
+    row["evidence_refs"].append("reviewed expiry incident")
+    site.write_ledger()
+    site.commit("record a reviewed failure for recovery")
+    recovery = tmp_path / "reviewed-recovery"
+    recovery.mkdir()
+    code, records = run_reporter(site, recovery, "--scheduled")
+    assert code == 1 and records == [{
+        "lead": "stream driver for epic:13636",
+        "path": ROLLOUT,
+        "reason": "pending_deployment_awaiting_reviewed_recovery",
+        "status": "failure",
+    }]
+    assert json.loads((recovery / "reporter.json").read_text())["reconciled"]
+
+
+def test_admission_stop_refuses_a_second_pending_record_while_reporting_continues(tmp_path, monkeypatch):
+    """An existing overdue record still occupies the program's pending slot."""
+    site, landed = landed_rollout(tmp_path, monkeypatch)
+    other = "other/index.md"
+    site.add(other)
+    site.write_ledger()
+    site.commit("another accepted page")
+    before = acceptance_guard.fingerprint(site.root, acceptance_guard.ledger_rows(site.ledger)[other], other)
+    presentation_edit(site.page_path(other))
+    row = site.receipt(other)
+    row["independent_statuses"]["deployed_smoke"] = "pending"
+    site.write_ledger()
+    record = {
+        "schema": acceptance_guard.REBIND_SCHEMA, "path": other, "old": before,
+        "new": acceptance_guard.fingerprint(site.root, acceptance_guard.ledger_rows(site.ledger)[other], other),
+        "review": {"identity": "r", "family": "anthropic", "reference": "review:r",
+                   "verdict": "APPROVE", "receipt_sha256": json_sha(row["source_acceptance"])},
+        "pending_deployment": {"pull_request": 5001, "lead": "review lead", "expect": ["second"],
+                               "links": [], "deadline": "2026-12-09T12:00:00Z"},
+    }
+    base = commit_rebind(site, record)
+    candidate = site.commit("another pending page")
+    after_expiry = acceptance_guard.utc_timestamp("2026-12-08T11:30:00Z")
+    monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: after_expiry)
+    monkeypatch.setattr(acceptance_guard, "utc_now", lambda: after_expiry)
+    tree = git(site.root, "rev-parse", f"{candidate}^{{tree}}")
+    merge = git(site.root, "commit-tree", tree, "-p", base, "-p", candidate, "-m", "GitHub merge candidate")
+    git(site.root, "checkout", "--detach", merge)
+    event = tmp_path / "second-admission.json"
+    event.write_text(json.dumps({"pull_request": {"number": 5001, "head": {"sha": candidate}}}))
+    code, guard = run_guard(site, tmp_path, "--event-name", "pull_request", "--event-path", str(event))
+    assert code == 1 and guard["result"]["pending_deployment"] == []
+    assert guard["result"]["deployment_errors"] == ["pending_deployment_admission_stop"]
+    git(site.root, "checkout", "--detach", base)
+    code, records = run_reporter(site, tmp_path)
+    assert code == 1 and [(r["path"], r["status"]) for r in records] == [(ROLLOUT, "overdue")]
+    assert git(site.root, "merge-base", landed, base) == landed
 
 
 def test_new_base_acceptance_after_branch_point_is_protected(tmp_path):

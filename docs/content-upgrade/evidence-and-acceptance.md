@@ -128,22 +128,21 @@ with sorted keys, unescaped non-ASCII characters, comma and colon separators
 without spaces, and no trailing newline. In Python this is
 `json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")`.
 
-### Pilot for pending deployed smoke on #4315
+### Admit one pending deployment rebind
 
-Assign the KubeDojo stream driver for `epic:13636` as lead before landing. The
-current driver is `turn-kd-32`. Its successor inherits ownership through the
-lane handoff. Keep one pilot executor task active through #4315's landing, live
-smoke, and adoption or recovery. Finish by the earlier of 24 hours after #4315
-lands and `2026-12-08T18:00:00Z`. The CTO owns escalation.
+Assign the owning stream's driver as lead. The lead's successor takes over
+through the stream handoff. Admit at most one unresolved pending page across
+the program. An overdue page or a failed page whose record is still present
+occupies the slot. The admission stop leaves reporting and reviewed recovery
+available. Use the ordinary reviewed rebind route for seed-only or ledger-only
+changes. Pending rebinds exclude split overviews, lessons, and supporting pages.
 
-Review the changed CN101 hub table against the linked modules. Prepare the
-hub's exact candidate row with `independent_statuses.deployed_smoke` set to
+Prepare the page's exact candidate row with `independent_statuses.deployed_smoke` set to
 `pending` and every other applicable layer passing. Retain the source receipt
-and lead acceptance references for those exact page and seed bytes. Use the
-same `schema`, `path`, `old`, `new`, and `review` fields above, with
-`new.ledger_row` hashing the row while its smoke status is `pending`. Add this
-`pending_deployment` object at the top level and include it in the independent
-review of the record.
+and lead acceptance references for those exact page and seed bytes. Hash the
+pending row as `new.ledger_row`. Add a `pending_deployment` object to the
+record and include it in the independent review. The example uses the CN101
+pilot's PR and deadline.
 
 ```json
 {
@@ -163,30 +162,83 @@ review of the record.
 }
 ```
 
-Use the reviewed final text in `expect` and list the affected destinations and
-the tools anchor in `links`. Use paths relative to the published site root,
-including each route's trailing slash before any fragment. The absolute UTC
-deadline goes in the record. The recorder applies the 24-hour limit using
-GitHub's actual merge timestamp.
+Use reviewed text from the changed HTML in `expect`. List the affected
+destinations and anchors in `links`. Use paths relative to the published site
+root, with a trailing slash before each fragment. Record an absolute UTC
+deadline. Once the PR lands, the effective deadline is the earlier of that
+deadline and GitHub's merge timestamp plus 24 hours.
 
-Merge the independently reviewed record first. Add the exact row to #4315,
-rerun its required checks, and land it after approval. The guard lists the hub under **PENDING
-DEPLOYMENT** and leaves it out of the accepted count. It rejects a second
-affected page, any affected split parent, or a mismatch in the reviewed inputs.
-Coverage on main shows `deployed_smoke: pending` and withholds acceptance.
+Merge the independently reviewed record first. Then land the exact page,
+seed, and pending row in the PR named by the record. The guard reports
+**PENDING DEPLOYMENT**. Coverage withholds acceptance until a separate reviewed
+PR adopts the passing smoke receipt.
 
-The lead follows [section 4 of the receipt procedure](source-receipt-procedure.md#4-lead-records-live-deployed-smoke-then-adopts-the-evidence)
-to attest the actual Pages deployment and open the separate reviewed adoption
-PR. If the check fails or the deadline expires, the lead opens a reviewed data
-PR setting `deployed_smoke: fail` with an evidence reference to the failure or
-deadline. Route a reviewed fix or revert with acceptance withheld, even if the
-revert restores the original page bytes. Keep the failed smoke status while
-the pilot record remains in place. Retire the record in the reviewed recovery
-PR or a separate reviewed data PR that still withholds acceptance. The lead
-checks the recovery's live deployment and records the result on the pilot issue.
-Escalate expiry, failed recovery, or a decision to restore acceptance to the CTO.
-Any restoration uses a separate acceptance-adoption PR after live verification.
-Preview builds and PR artifacts have no deployed-smoke credit.
+### Find the report and adopt passing evidence
+
+The **Pending rebind smoke report** workflow runs every 15 minutes, at
+minutes 13, 28, 43, and 58 UTC each hour. It reads unresolved records from
+`main` and checks each successful Pages deployment since the corresponding
+rebind landed. The workflow resumes from the previous report artifact and
+checks the deployment history across missed runs. Each superseded deployment
+that lacked live verification gets a failure with its own deployment ID.
+
+For the active qualifying deployment, the workflow checks the landing and
+the recorded transition. It compares live HTML for the page and its linked
+routes with HTML from the same Pages run's verified artifact. The workflow
+checks the deadline even when Pages has no qualifying deployment.
+
+The run publishes a `rebind-smoke-report` artifact for a complete
+reconciliation and a job summary with the report digest. If the run could
+not complete the reconciliation, it uploads `rebind-smoke-report-incomplete`
+when a report exists. The next run looks for a complete snapshot among a
+bounded list of this workflow's completed schedules on `main`. A failed or
+overdue record gives the lead and reason in the summary and fails the run.
+The owning stream and the CTO can track failures and missing scheduled runs
+in Actions or with these commands.
+
+```bash
+gh run list --workflow rebind-smoke-report.yml --limit 10
+gh run list --workflow rebind-smoke-report.yml --event schedule --limit 5
+```
+
+Check the latest successful Pages run against the ID in the next scheduled
+report. Escalate a missing report or deployment ID to the CTO. An empty
+successful report says **No unresolved pending records** and gives the selected
+Pages run ID.
+
+For adoption, verify the reporter run on GitHub and download its artifact
+into scratch space. Confirm the run used trusted `main` and the receipt came
+from the expected workflow. Check the receipt's deployment ID, successful
+Pages run, served revision, record digest, and effective deadline. Confirm
+that Pages still identifies the deployment as active. Use the recorded
+`receipt_sha256` to verify the exact bytes you place at
+`docs/content-upgrade/reviews/rebind-smoke/<page-path>/<landing-pr>.json`.
+Set `page` to the ledger path and `deployment` to the active deployment ID.
+Set `report` to the downloaded report and `receipt` to a new scratch file.
+Extract the receipt and compare the hash.
+
+```bash
+jq -cS --arg page "$page" --argjson deployment "$deployment" \
+  '.records[] | select(.path == $page and .deployment_id == $deployment and .status == "pass") | .receipt' \
+  "$report" > "$receipt"
+sha256sum "$receipt"
+```
+
+In the separate adoption PR, set only `deployed_smoke` to `pass` and
+append `<receipt-path>#sha256:<digest>` to `evidence_refs`. Have the
+resolver-selected independent reviewer verify the Actions artifact and the
+exact adoption head before landing. CI checks the stored bindings offline.
+After landing, coverage checks the first-parent adoption commit and its
+GitHub-written committer timestamp. If the actual base already held
+another unresolved page, or the adoption timestamp reached the deadline,
+coverage withholds acceptance and the reporter flags the record. Branch
+protection can still accept a merge whose earlier CI passed.
+
+If smoke fails or the deadline expires, record the failure or expiry in a
+reviewed PR and set `deployed_smoke` to `fail`. Keep acceptance withheld
+through the fix or revert. Retire the failed record in a reviewed recovery
+PR and check the recovery's live deployment before proposing a separate
+acceptance PR. Escalate expiry or failed recovery to the CTO.
 
 ## Word-floor harmonization
 

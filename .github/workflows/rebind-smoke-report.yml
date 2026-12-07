@@ -1,0 +1,86 @@
+name: Pending rebind smoke report
+
+on:
+  schedule:
+    - cron: '13,28,43,58 * * * *'
+
+permissions: {}
+
+concurrency:
+  group: rebind-smoke-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check out trusted main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "0.13.9"
+          checksum: "a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5"
+          enable-cache: false
+
+      - name: Install locked runtime dependencies
+        env:
+          UV_PYTHON_DOWNLOADS: never
+        run: |
+          uv export --locked --no-dev --no-emit-project --format requirements.txt \
+            --output-file "$RUNNER_TEMP/rebind-requirements.txt"
+          uv venv --python "$(cat .python-version)" .venv
+          uv pip sync --python .venv/bin/python --require-hashes --no-build \
+            "$RUNNER_TEMP/rebind-requirements.txt"
+
+      - name: Report pending rebinds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .venv/bin/python -B -m scripts.quality.record_deployed_smoke report --scheduled \
+            --output "$RUNNER_TEMP/rebind-smoke-report.json"
+
+      - name: Summarize rebind report
+        id: summary
+        if: always() && !cancelled()
+        run: |
+          report="$RUNNER_TEMP/rebind-smoke-report.json"
+          if [[ ! -s "$report" ]]; then
+            echo 'Pending rebind report missing. Inspect this run for the failing step.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [[ "$(jq '.records | length' "$report")" -eq 0 ]]; then
+            echo 'No unresolved pending records' >> "$GITHUB_STEP_SUMMARY"
+          else
+            jq -r '.records[] | [.status, .path, .lead, .effective_deadline, .deployment_id, .pages_run_id, .reason, .receipt_sha256] | map(. // "-") | @tsv' \
+              "$report" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          jq -r 'select(.pages_run_id != null) | "Selected Pages run " + (.pages_run_id | tostring)' \
+            "$report" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$report" | cut -d' ' -f1 | sed 's/^/Report SHA-256 /' >> "$GITHUB_STEP_SUMMARY"
+          if jq -e '.reconciled == true' "$report" > /dev/null; then
+            echo 'artifact_name=rebind-smoke-report' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload report
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ${{ steps.summary.outputs.artifact_name || 'rebind-smoke-report-incomplete' }}
+          path: ${{ runner.temp }}/rebind-smoke-report.json
+          if-no-files-found: error
+          retention-days: 30

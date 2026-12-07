@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+from .acceptance_guard import adoption_reference, landed_adoption_error, smoke_reference
 from .content_inventory import _load_receipts, build_inventory
 
 FIELDS = (
@@ -267,7 +268,7 @@ def split_rollup(inventory: dict, accepted: dict[str, bool]) -> tuple[dict, dict
     return block, denied
 
 
-def build_coverage(repo_root: Path) -> dict:
+def build_coverage(repo_root: Path, *, check_landed_rebinds: bool = True) -> dict:
     """Aggregate the canonical inventory, preserving independent source validation."""
     evidence_path = coverage_ledger(repo_root)
     errors = []
@@ -304,6 +305,24 @@ def build_coverage(repo_root: Path) -> dict:
         page["path"]: _page_accepted(page, receipts.get(page["path"]) or {})
         for page in inventory["pages"]
     }
+    rebind_errors = {}
+    if check_landed_rebinds:
+        for path, accepted in own_accepted.items():
+            ref = adoption_reference(receipts.get(path) or {}) if accepted else None
+            if not ref:
+                continue
+            receipt_path = ref.partition("#")[0]
+            error = landed_adoption_error(repo_root, "HEAD", path, ref)
+            if not error:
+                try:
+                    current = (repo_root / receipt_path).read_bytes()
+                    if smoke_reference(receipt_path, current) != ref:
+                        error = "pending_deployment_adoption_receipt_digest_mismatch"
+                except OSError:
+                    error = "pending_deployment_adoption_receipt_missing"
+            if error:
+                own_accepted[path] = False
+                rebind_errors[path] = error
     split, denied = split_rollup(inventory, own_accepted)
     for page in inventory["pages"]:
         locale, section, evidence = page["locale"], page["section"], page["evidence"]
@@ -373,6 +392,8 @@ def build_coverage(repo_root: Path) -> dict:
         if statuses["lab_execution"] not in {"pass", "not_applicable"}:
             reasons.append(f"lab_execution: {statuses['lab_execution']}")
         reasons += denied.get(page["path"], [])
+        if error := rebind_errors.get(page["path"]):
+            reasons.append(error)
         pages.append(
             {
                 "path": page["path"],
