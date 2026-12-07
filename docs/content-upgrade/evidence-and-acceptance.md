@@ -191,13 +191,16 @@ checks the deadline even when Pages has no qualifying deployment.
 The run publishes a `rebind-smoke-report` artifact for a complete
 reconciliation and a job summary with the report digest. If the run could
 not complete the reconciliation, it uploads `rebind-smoke-report-incomplete`
-when a report exists. The next run looks for a complete snapshot among a
-bounded list of this repository's completed `schedule` and `workflow_dispatch`
-runs for this workflow on `main`. The run's commit must be in `main`'s
-first-parent history. A run whose commit is not is ignored, because a
-dispatch from a tag named `main` also reports the branch name `main`. A manual
-dispatch from any other ref skips the report job. A failed or overdue record
-gives the lead and reason in the summary and fails the run.
+when a report exists. The next run looks for a complete snapshot in two
+bounded lists of this repository's completed runs of this workflow on `main`,
+one for `schedule` and one for `workflow_dispatch`. It ignores a run whose
+commit is not in `main`'s first-parent history, because a dispatch from a tag
+named `main` also shows the branch name `main`. If a list is too long to read
+back to the landing, the run fails rather than reuse an older snapshot.
+The report job checks that the dispatched ref is `refs/heads/main`. GitHub
+runs the workflow file from the dispatched ref, so that check is a convenience
+and proves nothing about a run. A failed or overdue record gives the lead and
+reason in the summary and fails the run.
 The owning stream and the CTO can track failures and missing scheduled runs
 in Actions or with these commands.
 
@@ -207,14 +210,26 @@ gh run list --workflow rebind-smoke-report.yml --event schedule --limit 5
 gh workflow run rebind-smoke-report.yml --ref main
 ```
 
-Check the latest successful Pages run against the ID in the next report.
+Check the latest successful Pages run against the ID in the next report. The
+report selects the newest successful Pages run of a commit in `main`'s
+first-parent history.
 Escalate a missing report or deployment ID to the CTO. An empty
 successful report says **No unresolved pending records** and gives the selected
 Pages run ID.
 
 For adoption, verify the reporter run on GitHub and download its artifact
-into scratch space. Confirm the run used trusted `main` and the receipt came
-from the expected workflow. Check the receipt's deployment ID, successful
+into scratch space. Confirm the receipt came from the expected workflow and
+the run's event is `schedule` or `workflow_dispatch`. Do not trust the branch
+name the run shows. Set `run` to the reporter run ID and confirm that its
+commit is in `main`'s first-parent history:
+
+```bash
+head_sha=$(gh run view "$run" --json headSha --jq .headSha)
+git fetch origin main
+git rev-list --first-parent origin/main | grep -qx "$head_sha" && echo trusted-main
+```
+
+Check the receipt's deployment ID, successful
 Pages run, served revision, record digest, and effective deadline. Confirm
 that Pages still identifies the deployment as active. Use the recorded
 `receipt_sha256` to verify the exact bytes you place at

@@ -926,7 +926,7 @@ def mock_schedule(monkeypatch, landed):
         created = next(created for _, number, created in state["deployments"] if number == run_id)
         completed = (acceptance_guard.utc_timestamp(created) + timedelta(minutes=2)).isoformat()
         return {
-            "id": run_id, "path": ".github/workflows/deploy.yml", "head_sha": landed,
+            "id": run_id, "path": ".github/workflows/deploy.yml", "head_sha": landed, "event": "push",
             "head_branch": "main", "head_repository": {"full_name": repo},
             "status": "completed", "conclusion": "success", "updated_at": completed,
             "html_url": f"https://github.com/{repo}/actions/runs/{run_id}",
@@ -938,15 +938,25 @@ def mock_schedule(monkeypatch, landed):
             return {"headSha": landed, "conclusion": "success", "status": "completed", "url": metadata["html_url"]}
         endpoint = args[1]
         if "/workflows/deploy.yml/runs?" in endpoint:
-            return {"workflow_runs": [run(state["deployments"][0][1])] if state["deployments"] else []}
+            if not state["deployments"]:
+                return {"workflow_runs": []}
+            trusted = run(state["deployments"][0][1])
+            # Newer untrusted runs listed under branch main: a tag named main and a fork pull request.
+            return {"workflow_runs": [
+                {**trusted, "id": 990, "event": "workflow_dispatch", "head_sha": "a" * 40},
+                {**trusted, "id": 991, "event": "pull_request", "head_repository": {"full_name": "fork/site"}},
+                trusted,
+            ]}
         if endpoint.startswith(f"repos/{repo}/actions/artifacts?"):
             state["foreign_artifact_queries"] += 1
             return {"artifacts": [{
                 "id": 66, "name": "rebind-smoke-report", "expired": False,
                 "created_at": "2026-12-07T12:21:00Z", "workflow_run": {"id": 3012},
             }]}
-        if endpoint == (f"repos/{repo}/actions/workflows/rebind-smoke-report.yml/runs"
-                        "?branch=main&status=completed&per_page=100"):
+        history = f"repos/{repo}/actions/workflows/rebind-smoke-report.yml/runs?branch=main&event="
+        if endpoint.startswith(history) and endpoint.endswith("&status=completed&per_page=100"):
+            event = endpoint.removeprefix(history).split("&", 1)[0]
+            assert event in {"schedule", "workflow_dispatch"}
             prior = [{
                 "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": state["previous_event"],
                 "head_branch": "main", "head_repository": {"full_name": repo}, "head_sha": landed,
@@ -955,6 +965,7 @@ def mock_schedule(monkeypatch, landed):
             if prior:
                 prior.insert(0, {**prior[0], "id": 3015, "event": "workflow_dispatch",
                                  "head_sha": "a" * 40, "updated_at": "2026-12-07T12:18:00Z"})
+            prior = [item for item in prior if item["event"] == event]
             return {"workflow_runs": prior, "total_count": len(prior)}
         if endpoint == f"repos/{repo}/actions/runs/3015/artifacts?name=rebind-smoke-report":
             pytest.fail("looked up an artifact for a run outside main history")
@@ -1032,6 +1043,7 @@ def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
     by_id = {item["deployment_id"]: item for item in records}
     assert by_id[81]["reason"] == "pending_deployment_superseded_before_verification"
     assert by_id[81]["pages_run_id"] == 922 and by_id[82]["status"] == "pass"
+    assert json.loads((first / "reporter.json").read_text())["pages_run_id"] == 923
 
     # The next scheduled run was missed. The following run retains the old
     # verified receipt and accounts for both deployments since that artifact.

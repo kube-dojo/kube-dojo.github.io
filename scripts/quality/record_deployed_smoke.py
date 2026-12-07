@@ -238,6 +238,9 @@ def record(root: Path, page: str, checks: list[str], repository: str, *, pending
 REPORT_SCHEMA = "kubedojo.pending_deployment_report.v1"
 REPORT_WORKFLOW = ".github/workflows/rebind-smoke-report.yml"
 REPORT_ARTIFACT = "rebind-smoke-report"
+# Trusted triggers: this workflow's and deploy.yml's own `on:` events.
+REPORT_EVENTS = ("schedule", "workflow_dispatch")
+PAGES_EVENTS = frozenset({"push", "workflow_dispatch"})
 MAX_HTML_BYTES = 4 * 1024 * 1024
 REPORT_ERRORS = (
     OSError, ValueError, KeyError, TypeError, AttributeError, Refusal,
@@ -312,19 +315,33 @@ def download_artifact(repository: str, artifact: dict, archive) -> None:
     require(f"sha256:{actual}" == artifact["digest"], "pending_deployment_artifact_digest_mismatch")
 
 
+def main_first_parents(root: Path, revision: str) -> set[str]:
+    """Commits that were tips of trusted main; a run's short ref name alone proves nothing."""
+    return set(git(root, "rev-list", "--first-parent", revision).decode().splitlines())
+
+
 def previous_reports(root: Path, revision: str, repository: str, reporter_id: int, merged_at) -> list:
-    """Fetch at most one snapshot from a bounded page of this workflow's main runs."""
-    history = gh_json(
-        "api", f"repos/{repository}/actions/workflows/rebind-smoke-report.yml/runs"
-        "?branch=main&status=completed&per_page=100",
-    )
-    runs = history["workflow_runs"]
-    require(isinstance(runs, list) and len(runs) <= 100, "pending_deployment_report_run_list_invalid")
-    eligible = [
-        (utc_timestamp(run["updated_at"]), run) for run in runs
-        if utc_timestamp(run["updated_at"]) >= merged_at and run["id"] != reporter_id
-    ]
-    main_history = set(git(root, "rev-list", "--first-parent", revision).decode().splitlines())
+    """Fetch at most one snapshot from bounded pages of this workflow's trusted main runs."""
+    # One server-filtered page per trusted trigger, so runs of any other event
+    # (a fork pull request, a tag push) never reach the checks below.
+    cutoff, truncated, eligible = merged_at, False, []
+    for event in REPORT_EVENTS:
+        history = gh_json(
+            "api", f"repos/{repository}/actions/workflows/rebind-smoke-report.yml/runs"
+            f"?branch=main&event={event}&status=completed&per_page=100",
+        )
+        runs = history["workflow_runs"]
+        require(isinstance(runs, list) and len(runs) <= 100, "pending_deployment_report_run_list_invalid")
+        stamped = [(utc_timestamp(run["updated_at"]), run) for run in runs]
+        oldest = min((stamp for stamp, _ in stamped), default=None)
+        if history["total_count"] > len(runs) and (oldest is None or oldest >= merged_at):
+            # Unlisted runs of this trigger are older than its oldest listed run
+            # and may hold a newer report than any run older than that one.
+            truncated = True
+            cutoff = max(cutoff, oldest or cutoff)
+        eligible.extend(stamped)
+    eligible = [(stamp, run) for stamp, run in eligible if stamp >= cutoff and run["id"] != reporter_id]
+    main_history = main_first_parents(root, revision)
     for _, run in sorted(eligible, key=lambda pair: (pair[0], pair[1]["id"]), reverse=True):
         run_id = run["id"]
         head = run["head_sha"]
@@ -332,11 +349,11 @@ def previous_reports(root: Path, revision: str, repository: str, reporter_id: in
             type(run_id) is int and run_id > 0
             and run["path"] == REPORT_WORKFLOW and run["head_branch"] == "main"
             and run["head_repository"]["full_name"] == repository
-            and run["event"] in {"schedule", "workflow_dispatch"} and run["status"] == "completed"
+            and run["event"] in REPORT_EVENTS and run["status"] == "completed"
             and isinstance(head, str) and SHA_RE.fullmatch(head) is not None,
             "pending_deployment_report_workflow_invalid",
         )
-        # A run's short ref name alone does not establish protected-main provenance.
+        # A dispatch from a tag named main also reports head_branch "main".
         if head not in main_history:
             continue
         artifacts = gh_json(
@@ -357,28 +374,30 @@ def previous_reports(root: Path, revision: str, repository: str, reporter_id: in
             "pending_deployment_report_records_invalid",
         )
         return value["records"]
-    require(
-        history["total_count"] <= len(runs) or len(eligible) < len(runs),
-        "pending_deployment_previous_report_history_incomplete",
-    )
+    require(not truncated, "pending_deployment_previous_report_history_incomplete")
     return []
 
 
-def latest_successful_pages_run(repository: str) -> int | None:
+def latest_successful_pages_run(root: Path, revision: str, repository: str) -> int | None:
+    """Return the newest successful Pages workflow run that built a trusted main commit."""
     runs = gh_json(
-        "api", f"repos/{repository}/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=1",
+        "api", f"repos/{repository}/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=20",
     )["workflow_runs"]
-    require(isinstance(runs, list), "pending_deployment_pages_run_list_invalid")
-    if not runs:
-        return None
-    require(
-        runs[0]["path"] == ".github/workflows/deploy.yml" and runs[0]["status"] == "completed"
-        and runs[0]["conclusion"] == "success" and runs[0]["head_branch"] == "main"
-        and runs[0]["head_repository"]["full_name"] == repository
-        and type(runs[0]["id"]) is int and runs[0]["id"] > 0,
-        "pending_deployment_wrong_pages_run",
-    )
-    return runs[0]["id"]
+    require(isinstance(runs, list) and len(runs) <= 20, "pending_deployment_pages_run_list_invalid")
+    main_history = main_first_parents(root, revision)
+    for run in runs:
+        require(
+            run["path"] == ".github/workflows/deploy.yml" and run["status"] == "completed"
+            and run["conclusion"] == "success" and run["head_branch"] == "main"
+            and type(run["id"]) is int and run["id"] > 0,
+            "pending_deployment_wrong_pages_run",
+        )
+        # Skip a fork pull request, a tag named main, or any other untrusted run.
+        if (run["head_repository"]["full_name"] == repository and run["event"] in PAGES_EVENTS
+                and run["head_sha"] in main_history):
+            return run["id"]
+    require(not runs, "pending_deployment_pages_run_not_on_main")
+    return None
 
 
 def successful_deployments(repository: str, merged_at, reported: set[int]):
@@ -618,7 +637,7 @@ def report_pending(root: Path, revision: str, repository: str, run_id: int | Non
     if scheduled:
         report["reconciled"] = trustworthy_snapshot
         try:
-            report["pages_run_id"] = latest_successful_pages_run(repository)
+            report["pages_run_id"] = latest_successful_pages_run(root, revision, repository)
         except REPORT_ERRORS as exc:
             report["records"].append({"status": "failure", "reason": refusal_reason(exc)})
     return report
