@@ -1,90 +1,176 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
-  "page_sha256": "386b35f35608ee982ff46394fe8bc8e9a9264d34495eea6051486cb3de83cb1f",
+  "page_sha256": "55e0a0c11c1d9bd9e4db41e8b90959bccc71f910e2302b4c6c1323124e899065",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
-      "heading": "",
-      "line": 652,
+      "heading": "Setup",
+      "line": 217,
       "lang": "bash",
-      "sha256": "d036670b0a8b9175eb957219fc048e70202ee0dfe78525d93e4eb75cf4eb8a27",
-      "statements": 2,
-      "run": "required"
+      "sha256": "073c150ce1367f30f3fb5687a1fa399ebdadee0ba2f7a4fec2e31680a222d4b8",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Lab cluster: kubectl-basics-",
+        "Client Version:",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ -s $LAB_KUBECONFIG && $LAB_NODE =~ ^[0-9a-f]{64}$ ]]",
+        "[[ $(labctl config current-context) = \"kind-$LAB_CLUSTER\" ]]"
+      ]
     },
     {
       "n": 2,
-      "heading": "Step 1: Create and record a practice namespace",
-      "line": 664,
+      "heading": "Task 1. Create a namespace and preview a manifest",
+      "line": 277,
       "lang": "bash",
-      "sha256": "681dc6514cc2ae59b8329b4ca8fad9e8649883ec0c90e87f56b613e4b16241fe",
-      "statements": 2,
-      "run": "required"
+      "sha256": "81c08e895435b9ae37ea84155ce97407470d199879765e65362b3ece7d73432d",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "replicas: 2",
+        "server dry run",
+        "replicas"
+      ],
+      "verify": [
+        "[[ -n $LAB_NAMESPACE_UID && $(labctl get namespace \"$LAB_NAMESPACE\" -o jsonpath='{.metadata.uid}') = \"$LAB_NAMESPACE_UID\" ]]",
+        "preview=$(labctl -n \"$LAB_NAMESPACE\" get deployment web-declared --ignore-not-found -o name) && [[ -z $preview ]]"
+      ]
     },
     {
       "n": 3,
-      "heading": "Step 2: Deploy two workloads, one imperatively and one declaratively",
-      "line": 683,
+      "heading": "Task 2. Deploy both workloads and find their owners",
+      "line": 313,
       "lang": "bash",
-      "sha256": "6c6cb61b17e8f2f2a51cfbcee9e016279e2604903736ddbce313f8c0491bbd78",
-      "statements": 2,
-      "run": "required"
+      "sha256": "7d3830304c44f72494ca7bbc0e38b76bf5422e4b35cb74d6d6bf6de82d1c7b1f",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "deployment \"web-direct\" successfully rolled out",
+        "deployment \"web-declared\" successfully rolled out",
+        "OWNER"
+      ],
+      "verify": [
+        "rows=$(labctl -n \"$LAB_NAMESPACE\" get deployments,replicasets,pods -o name) && [[ $(grep -c \"^deployment.apps/\" <<<\"$rows\") = 2 && $(grep -c \"^replicaset.apps/\" <<<\"$rows\") = 2 && $(grep -c \"^pod/\" <<<\"$rows\") = 4 ]]",
+        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployments web-direct web-declared -o jsonpath='{range .items[*]}{.status.readyReplicas}{end}') = 22 ]]",
+        "owners=$(labctl -n \"$LAB_NAMESPACE\" get pods -l app=web-direct -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].kind}{\"\\n\"}{end}') && [[ $(grep -c '^ReplicaSet$' <<<\"$owners\") = 2 ]]"
+      ]
     },
     {
       "n": 4,
-      "heading": "Step 3: Break something on purpose, then debug it",
-      "line": 709,
+      "heading": "Task 3. Diagnose and repair a failed rollout",
+      "line": 343,
       "lang": "bash",
-      "sha256": "6019997336737e55d8a19851d4fcdb60664d448e7bdc7532cdaadad2f58fb918",
-      "statements": 6,
-      "run": "required"
+      "sha256": "61a16d39446232cfae997d53262eaacd75b19c771cbb9ca220889dcade15f8b2",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "timed out"
+          ]
+        }
+      ],
+      "verify": [
+        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployment web-direct -o jsonpath='{.spec.template.spec.containers[0].image}') = registry.invalid/nginx:broken ]]"
+      ]
     },
     {
       "n": 5,
-      "heading": "Step 4: Practice information extraction",
-      "line": 734,
+      "heading": "Task 3. Diagnose and repair a failed rollout",
+      "line": 365,
       "lang": "bash",
-      "sha256": "63ffd5933010b4d9363d309d64a9920bfad1fcc32735c90b192f699c10d314b7",
-      "statements": 3,
-      "run": "required"
+      "sha256": "5f474ee3511e8214998f7375e6ad50a1295666576d58854efa8da0d6150b37dc",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "registry.invalid/nginx:broken",
+        "Failed to pull image"
+      ],
+      "verify": [
+        "reason=$(labctl -n \"$LAB_NAMESPACE\" get pod \"$LAB_BROKEN_POD\" -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && [[ $reason = ErrImagePull || $reason = ImagePullBackOff ]]"
+      ]
     },
     {
       "n": 6,
-      "heading": "Step 5: Exec into a pod and confirm internal state",
-      "line": 753,
+      "heading": "Task 3. Diagnose and repair a failed rollout",
+      "line": 380,
       "lang": "bash",
-      "sha256": "cd842393ca83c1ca5a9c8b78900eb2485f2c17e446e2341bb68efd3dfb82d1bb",
-      "statements": 2,
-      "run": "required"
+      "sha256": "29b1adbf682640c80c5427be5276571bdb00b5f1eac8e8ab71e148945722bdad",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "deployment \"web-direct\" successfully rolled out"
+      ],
+      "verify": [
+        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployment web-direct -o jsonpath='{.status.readyReplicas}') = 2 ]]",
+        "[[ $(labctl -n \"$LAB_NAMESPACE\" get deployment web-direct -o jsonpath='{.spec.template.spec.containers[0].image}') = \"$LAB_IMAGE\" ]]"
+      ]
     },
     {
       "n": 7,
-      "heading": "Step 6: Port-forward and verify connectivity on the same host",
-      "line": 771,
+      "heading": "Task 4. Extract fields and check one Pod from inside",
+      "line": 404,
       "lang": "bash",
-      "sha256": "121fc86e0cfc1e8eb9322ec493a928f44d5b2ce8768b2ec1b5c8ec6d9cfcbcf8",
-      "statements": 1,
-      "run": "required"
+      "sha256": "e59f92e4c0f1fc83d460c3221d0e508973acf53c0b07393ddd38257312b98bfc",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "IP",
+        "NODE",
+        "condition met",
+        "nginx version: nginx/1.30.8"
+      ],
+      "verify": [
+        "[[ -n $LAB_POD && $(labctl -n \"$LAB_NAMESPACE\" get pod \"$LAB_POD\" -o 'jsonpath={.status.conditions[?(@.type==\"Ready\")].status}') = True ]]"
+      ]
     },
     {
       "n": 8,
-      "heading": "Step 6: Port-forward and verify connectivity on the same host",
-      "line": 782,
+      "heading": "Task 5. Check the same Pod through a local port",
+      "line": 427,
       "lang": "bash",
-      "sha256": "a44a69f915710c8dd133379b1eed7d1eb405ebe85623af0c1691cf97126b666a",
+      "sha256": "657989e19a0349e2167e52306c96b022ec8a2929fd0398a12856414be4a56fd7",
       "statements": 3,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "Forwarding from 127.0.0.1:",
+        "Verified lesson response: kubectl-basics-",
+        "Port-forward stopped."
+      ]
     },
     {
       "n": 9,
-      "heading": "Step 7: Clean up",
-      "line": 801,
+      "heading": "Cleanup",
+      "line": 473,
       "lang": "bash",
-      "sha256": "8aa038adad72b890733620460e62a340bb584b119c03a1d8a5ccb71fc61d40c0",
+      "sha256": "d3cdda2b340e51cc1e42a9c9f5d204b75f96149ee031f3228424c72188188a0d",
       "statements": 2,
-      "run": "required"
+      "run": "required",
+      "expect_output": [
+        "Practice namespace absent.",
+        "Lab cluster absent."
+      ],
+      "verify": [
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq -- \"$LAB_CLUSTER\" <<<\"$clusters\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Cleanup",
+      "line": 505,
+      "lang": "bash",
+      "sha256": "3e268f6948df9f8577736055d79b8b3bd9407938ffdc33188639f6f268af2723",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "[[ ! -e $LAB_DIR ]]"
+      ]
     }
   ]
 }
