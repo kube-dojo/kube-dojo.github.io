@@ -24,48 +24,48 @@ sidebar:
 
 Hypothetical scenario. A retailer runs catalog, checkout, and image processing in one application. Catalog imports generate image previews and use enough CPU to slow checkout. The team can add copies of the entire application or move image processing into a service that can run more copies independently. Before choosing, compare what would change in the release process and on a busy day.
 
-A monolith ships as one deployable application. A modular monolith keeps that single release while giving internal modules clear interfaces. An interface describes what a caller can ask a module to do and what it returns. A catalog fix can stay within the catalog module, while shipping the fix still means releasing the whole application.
+A monolith ships as one deployable application. The retailer uses a modular monolith: catalog and image processing live in separate modules of that one application. In C#, for example, an interface can list the methods that code implementing it must provide. The catalog could call one of the image module's methods with an image identifier and get back a smaller image. A catalog fix can stay within the catalog module, while shipping the fix still means releasing the whole application.
 
-A microservice implements a business capability and can be deployed independently. Its callers use a contract, which specifies the requests or messages the service accepts and what they mean. Teams can release a service on its own when changes preserve the contracts its callers depend on.
+A microservice implements a business capability and can be deployed independently. Its API is a contract with callers. For example, an HTTP API can define the request URLs and the formats for requests and responses. A messaging API can define the message types. Teams can release a service on its own when changes preserve the contracts its callers depend on.
 
 | Decision | Modular monolith | Independently deployable services |
 | --- | --- | --- |
 | What ships together? | Release the whole application. | Release the changed service if its contracts remain compatible. |
 | What gets more copies? | Replicate the application when it needs more capacity. | Replicate the service under pressure. |
 | Who controls the data? | Modules can use a shared database. | Give the owning service control of its data. Other services use its interface. |
-| How do you follow a request? | Follow the calls inside the application. | Pass a shared trace ID, an identifier for the request's path, between services and match their log entries by that ID. |
+| How do you follow a request? | Record the calls you want to follow as steps in one trace. | Pass a shared trace ID, an identifier for the request's path, between services and match their log entries by that ID. |
 
-If two services change the same database tables, a schema change can force both teams to coordinate their releases. Separate processes can still have tightly coupled releases. One way to test a proposed boundary is to ask what else must change when one team updates its code or data.
+If two services change the same database tables, a schema change can force both teams to coordinate their releases. Separate processes can still have tightly coupled releases. If the catalog team changes how it stores image records, what other code or data would need to change?
 
 **Diagnose a slowdown.** Consider a second possible cause for the retailer's checkout slowdown. Catalog imports and checkout use the same database. Suppose an import consumes the database's available CPU. What would you check first if checkout becomes slow at the same time?
 
 <details>
 <summary>Check the shared-database prediction</summary>
 
-Check whether checkout is waiting for its own database queries. The import and checkout share the database's CPU, so saturation can slow both even when their modules never call each other.
+Compare how long checkout waits for its database queries during an import with how long it usually waits. The import and checkout share the database's CPU, so saturation can slow both even when their modules never call each other.
 
 </details>
 
 ## Work through one extraction
 
-Keep work with unclear boundaries inside the modular monolith. Consider an extraction when you can name a workload that needs independent scaling or a capability that repeatedly needs its own release. Compare that benefit with the cost of operating a separate service, including its network calls, logs, and data contract.
+Independent services can scale separately. They also add network calls and make it harder to follow a request across logs. Which part of the retailer's application needs extra capacity or a release on its own? If you cannot point to one, what would you gain from a split?
 
-In the retailer scenario, measure which work is consuming CPU before splitting anything. Suppose the team confirms that generating image previews is the expensive step. Give the preview service one job. Have it generate a smaller image for the catalog. Leave checkout and catalog editing in the monolith.
+What would you measure to tell whether preview generation or catalog editing drives the CPU spike? Suppose the retailer confirms that generating previews is the expensive step. In the worked design, the team extracts the job of making a smaller image for the catalog. Checkout and catalog editing stay in the monolith.
 
 Adding whole-application copies can spread the import load if there is spare CPU and imports can run on those copies. Each new copy also runs checkout and catalog. Scaling only the preview service concentrates the extra capacity on the work that needs it. Compare that benefit with the work of operating a separate service.
 
-1. **Define the boundary.** Catalog owns product records. Let the preview service own preview status and output. Catalog can request a preview using an image identifier and ask whether it is ready at a status endpoint, an address for those requests.
-2. **Choose the response.** Shoppers can browse the catalog while previews are generated. Put the preview request in a queue that holds it until a worker can take it. Confirm that the request was accepted and show the preview as pending while the worker generates it.
-3. **Try the new path.** Route only new preview requests for a pilot group to the new service. Measure checkout response time during imports and how long accepted images wait for their previews.
-4. **Plan the return path.** Agree on a checkout latency or preview-wait limit up front. If the pilot exceeds that limit, send new preview requests back to the monolith. Keep the pilot workers and status endpoint running until they finish jobs already in the pilot queue. Those jobs still have a status at the preview service, so users can keep checking there.
+1. **Define the boundary.** Catalog owns product records. The preview service owns preview status and output. Catalog submits an image identifier and gets a URL for the job's status endpoint, which it can query to find out whether the preview is ready.
+2. **Choose the response.** The preview service puts the request in a queue for a worker and acknowledges acceptance. While the worker generates the preview, the status endpoint can report that the job is pending. Shoppers can keep browsing.
+3. **Try the new path.** During an incremental migration, a routing layer can direct requests to either the old or the new implementation. In this pilot, only the group's new preview requests take the new path. The team runs the same import load on both paths and compares checkout response time and time from preview acceptance to completion.
+4. **Plan the return path.** Before the pilot, the team agrees on the longest wait it will accept for a preview. Suppose previews exceed that limit and the monolith can still take requests. The team sends new requests back to the monolith. For jobs already accepted, the preview worker can finish its queue and catalog can keep checking the status URLs it received.
 
-Keep the data boundary in the plan even if the first test uses very little traffic. If the preview service owns status, ask it for that status through its interface. Reading or writing its tables directly ties callers to its table layout.
+Reading or writing another service's tables directly ties callers to its table layout. Even for a small pilot, what would catalog need to change if it read preview status from those tables and the preview team changed their layout? What would change if catalog used the status endpoint instead and its response stayed compatible?
 
 ## Choose where the caller waits
 
-A synchronous call waits for a response. Use that approach when the caller needs an answer to take its next step. If checkout requests a price before submitting an order, a slow price service can delay checkout. Give the call a timeout, which sets how long the caller will wait, and decide what checkout will show when it cannot obtain a price.
+A synchronous call waits for a response. Use that approach when the caller needs an answer to take its next step. If checkout requests a price before submitting an order, a slow price service can delay checkout. A request timeout puts a time limit on waiting for a response. If the time limit expires before checkout gets a price, the retailer could show “Price unavailable. Try again.” and leave the order unsubmitted.
 
-An asynchronous workflow lets a worker handle a message after the caller has handed off the work. In the preview example, a queue holds accepted requests until a worker can process them. When workers fall behind, the queue can grow while uploads continue to be accepted. A pending status tells a user which step has completed. Monitor how long work waits in the queue.
+An asynchronous workflow lets a worker handle a message after the caller has handed off the work. In the preview example, a queue holds accepted requests until a worker can process them. When workers fall behind, the queue can grow while uploads continue to be accepted. A pending status means the job has been accepted and its result is still outstanding. If that continues for several imports, what would a growing queue tell you?
 
 When a call times out, the caller may be unsure whether the original request succeeded. Use the same job identifier on a retry so the worker can recognize a duplicate. This is an example of idempotency, where repeating the operation has the same intended effect as doing it once.
 
@@ -84,15 +84,15 @@ A Pod groups one or more containers that run together. A replica is one copy of 
 
 A readiness failure affects traffic eligibility. A liveness failure can cause a restart. Choose what each probe checks by asking whether the process should wait before accepting traffic or whether restarting it could fix the problem.
 
-Define who owns preview status and what to show while a preview is pending in the application design. Use the Deployment, Service, and probes to run that design.
+The application returns the job's pending or completed status. The Deployment runs the Pods, the Service gives callers an address for them, and readiness controls which Pods receive regular Service traffic. If a Pod is ready, what would you ask the application to find out whether a particular preview is ready?
 
 ## Compare a gateway, a sidecar, and a mesh
 
 | Pattern | Where it acts | Decision and cost |
 | --- | --- | --- |
-| API gateway | At the entry point for client requests. | Use it to route requests to backends behind a stable external interface, such as a single public address. Include the gateway when tracing client failures. |
+| API gateway | At the entry point for client requests. | Use it to route requests to backends behind a stable external interface, such as a single public address. A gateway can assign a request identifier that services include in logs to help locate a failure. |
 | Sidecar | Beside an application, for example as a helper container in the same Pod. | Use a sidecar for a helper that needs to run alongside that application, such as a log collector. Include its CPU and memory in the workload plan. |
-| Service mesh | Across traffic between services. | A mesh can use proxies to handle traffic on behalf of the services and apply shared policy. For example, mutual TLS encrypts a connection and lets both peers verify each other's identities. Plan for configuring traffic policy and investigating proxy or certificate problems. |
+| Service mesh | Across traffic between services. | A mesh can use proxies to handle traffic on behalf of the services and apply shared policy. For example, mutual TLS encrypts a connection and lets both peers verify each other's identities. Configuring the mesh adds work. In a mesh such as Istio, you can inspect the proxy's certificates when an encrypted connection fails. |
 
 **Place a helper.** Each preview Pod writes a local log file. It can share storage with a log collector that needs access to that file. Where would you run the collector, and how many copies would you plan for as the preview workload grows?
 
@@ -105,11 +105,11 @@ Put a log-collector sidecar in each preview Pod and give both containers access 
 
 ## Decision framework
 
-1. List which changes ship together and which work needs capacity at a different time from the rest of the application.
-2. Keep the modular monolith when the same team can release the work together and you cannot identify a worthwhile split.
-3. When you can name one bottleneck, sketch a single extraction. Name its owner and what callers need from it.
-4. Draw the normal request path and one failure path. Check which work finishes during the request and which work can finish later.
-5. State what you will measure, when you would stop the pilot, and how you would handle accepted work.
+1. **Release and load.** Which changes ship together? Which work needs more capacity while the rest of the application does not?
+2. **Keep or split.** If the same team releases the work together, what would a split improve enough to justify running another service?
+3. **One boundary.** If you can name one bottleneck, what would you extract? Who would own its data, and what would callers need from it?
+4. **Two request paths.** Sketch a successful request and one failure. In each path, what does the caller wait for? What can finish later?
+5. **Pilot and return.** What will you measure, what result would make you stop the pilot, and how would you handle work the pilot has already accepted?
 
 ## Did you know?
 
@@ -134,9 +134,9 @@ Look for a billing change that preserves checkout's contract and ships by itself
 </details>
 
 <details>
-<summary>Several uploads return accepted while their previews are still pending. What observation tells you whether preview work is falling behind?</summary>
+<summary>The upload workflow returns an acceptance response while previews are still pending. What observation tells you whether preview work is falling behind?</summary>
 
-Measure how long the queued jobs wait and check whether completed previews are keeping pace with accepted requests. The acknowledgement covers acceptance. The worker completes the preview later.
+Check whether the queue is growing and whether completed previews are keeping pace with accepted requests. The acknowledgement covers acceptance. The worker completes the preview later.
 
 </details>
 
@@ -150,7 +150,7 @@ Put the size setting in a ConfigMap. Use a Deployment to roll out Pods with the 
 <details>
 <summary>A team wants one public URL for catalog requests and one policy for encrypted connections between internal services. Which pattern handles each need? What extra work would the team take on with a mesh?</summary>
 
-Use an API gateway for the public entry and routing. A mesh can apply the connection policy between services. The mesh also needs configuration and troubleshooting when a proxy or certificate fails.
+Use an API gateway for the public entry and routing. A mesh can apply the connection policy between services. The team takes on mesh configuration. With Istio, checking which certificates a proxy has loaded can help diagnose a mutual TLS failure.
 
 </details>
 
@@ -201,7 +201,7 @@ Wait for confirmation before telling the patient that the slot is booked. On tim
 <details>
 <summary>Compare your reasoning with a sample review</summary>
 
-The portal has one release. Try adding portal copies first if the cluster has spare CPU and report work can use those copies. That keeps the existing release and data boundaries. Choose a separate report service if the test shows a need to add capacity for reports independently, and account for its extra queue and status endpoint. Leave editing and search together because the scenario gives no separate load or release problem for them. The portal owns ticket records and the report service owns job status, so use the portal's interface to get ticket data. Follow the call within the monolith before the split. After the split, match the request's trace ID in portal and report service logs.
+The portal has one release. Try adding portal copies first if the cluster has spare CPU and report work can use those copies. That keeps the existing release and data boundaries. Choose a separate report service if the test shows a need to add capacity for reports independently, and account for its extra queue and status endpoint. Leave editing and search together because the scenario gives no separate load or release problem for them. The portal owns ticket records and the report service owns job status, so use the portal's interface to get ticket data. Before the split, look for the report call in the portal's trace. After the split, match the request's trace ID in portal and report service logs.
 
 Wait for the result of saving a ticket because the agent needs confirmation before moving on. Acknowledge a report request after acceptance because the agent can continue their other work. If the report takes longer than usual, show that it is still pending and give the agent a way to check its status. In the runtime plan, pair each object or check with an observation.
 
@@ -212,7 +212,7 @@ Wait for the result of saving a ticket because the agent needs confirmation befo
 - ConfigMap. Check that the worker uses the specified report format.
 - Secret. Check that the workload can use its credential to read ticket data.
 
-Compare ticket edit response time and report wait time under the same test load. If the pilot exceeds your limit, route new report requests back to the portal. Keep the report service processing its existing queue and answering status requests until those jobs finish. The report service already owns their status.
+The pilot compares ticket edit response time and time from report acceptance to completion at the same test load. If edits stay as slow as before or reports exceed the agreed wait limit, the team sends new requests back to the portal. The report worker finishes the jobs the pilot already accepted. Agents continue to check the status URL they received for each job.
 
 </details>
 
@@ -238,6 +238,13 @@ Compare ticket edit response time and report wait time under the same test load.
 - [Istio security and mutual TLS](https://istio.io/latest/docs/concepts/security/)
 - [Kubernetes sidecar containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)
 - [OpenTelemetry context propagation and log correlation](https://opentelemetry.io/docs/concepts/context-propagation/)
+- [Microsoft .NET architecture guide on deploying modules together](https://learn.microsoft.com/en-us/dotnet/architecture/cloud-native/leverage-containers-orchestrators)
+- [C# documentation on interfaces](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/interfaces)
+- [Microsoft .NET architecture guide on API contracts](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/maintain-microservice-apis)
+- [Azure Architecture Center on asynchronous request and status](https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply)
+- [Azure Architecture Center on request timeouts](https://learn.microsoft.com/en-us/azure/architecture/best-practices/transient-faults)
+- [Istio documentation on proxy certificates](https://istio.io/latest/docs/ops/common-problems/security-issues/)
+- [OpenTelemetry documentation on traces](https://opentelemetry.io/docs/concepts/signals/traces/)
 
 ## Next Module
 
