@@ -30,4 +30,22 @@ Idea 1 is the simplest credible option and nothing yet shows it fails, so it is 
 
 ## Candidate
 
-Commit `eba30ea3d` changes only the lesson body and rebinds the lab proof. The proof's eight block digests and statement counts are unchanged; only `page_sha256` and block line numbers moved.
+The final page has SHA-256 `ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50` (661 lines), first committed at `639af21bc` and judged at PR #4391 head `ee5fa9cf060e0a35a27dc82789c2cd2e3e53a849`. Only the lesson body changed. The lab proof's eight block digests and statement counts are unchanged; only `page_sha256` and block line numbers moved.
+
+## Gates on the final page bytes
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Quality floors | Pass | Editorial round 2 (`gemini-4-neon-high`, google): APPROVE, 37/40 and 23/25, every dimension at least 4, 35 of 35 guidance spans approved. Round 1 asked for changes to two spans at 36/40 and 23/25. [Editorial record](2026-12-07-kubernetes-basics-module-1.5-moonshot-editorial-round-2.md) |
+| Source round | Pass | Fix round 1 supported 49 of 52 reopened claims (KB15-107, KB15-108 and KB15-124 failed). Fix round 2 supported all 17 reopened claims with zero omissions. The receipt supports 129 of 129 claims. [Round 1](2026-12-07-kubernetes-basics-module-1.5-moonshot-round-1-source-verdicts.json) · [Round 2](2026-12-07-kubernetes-basics-module-1.5-moonshot-round-2-source-verdicts.json) · [Receipt](2026-12-07-kubernetes-basics-module-1.5-moonshot-round-2-source-acceptance.json) |
+| Lab proofs on kind | Pass | Run 47904352588 on `639af21bc`: 8 of 8 blocks, 42 of 42 statements. |
+| Astro build | Pass | Run 47908036676 on `ee5fa9cf0`. |
+| Acceptance guard | Fails by construction | The ledger row on `main` binds the accepted page. The landing route resolves it. |
+
+## Blind comparison
+
+The coordinator ran 10 fresh `gemini-4-neon-high` sessions on 5 held-out tasks in both orders, with neutral labels and identical frontmatter stripped. The candidate won 4 of 5 pairs. In the fifth pair one order preferred the candidate and the other was a tie, so it is not a win. The frozen threshold is met as a judge-preference result. It makes no claim about learner speed or error rate. The author never received the held-out tasks.
+
+## Landing and residuals
+
+The coordinator approved landing in principle through the landing route only: a reviewed rebind record first, then the page, seed, ledger row and the KB 1.5 Daily pack re-ground in one change, with the review of record on that PR, when the program-wide rebind slot is free. The KubeDojo lead stages it. The Ukrainian mirror of this lesson will drift from the English page at landing; claude-cto owns that residual on #2291.
