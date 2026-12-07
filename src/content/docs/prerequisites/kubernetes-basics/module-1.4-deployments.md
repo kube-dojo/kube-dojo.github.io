@@ -225,7 +225,7 @@ dlab create namespace deploy-lab
 
 </details>
 
-Find the server and client versions in the result. Expect the server to match the snapshot. **Lesson advice.** If the Docker check fails, check the selected context and endpoint. If kind fails before it records the node ID, keep the printed names and ask the Docker endpoint owner to identify any remaining cluster before deletion.
+Find the server and client versions in the result. Expect the server to match the snapshot. **Lesson advice.** If the Docker check fails, check the selected context and endpoint. If Setup stops and you have no recorded node ID, keep any names that Setup printed. Ask the Docker endpoint owner to identify any remaining cluster before deletion.
 
 ### Task 1. Create a baseline
 
@@ -453,7 +453,7 @@ dlab_cleanup
 
 </details>
 
-**Lesson advice.** If cleanup reports a daemon or node mismatch, keep the recorded identifiers and inspect the original endpoint. If the cluster is gone and the directory contains an extra file, inspect that file before removing it. Close the lab terminal after recording your checks.
+**Lesson advice.** If the daemon or node ID differs from the one you recorded, keep the original identifiers and inspect the Docker endpoint you used for Setup. If the cluster is gone and the directory contains an extra file, inspect that file before removing it. Close the lab terminal after recording your checks.
 
 ### Transfer: choose the next check
 
