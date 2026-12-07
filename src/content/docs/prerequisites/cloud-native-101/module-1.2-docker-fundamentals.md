@@ -87,7 +87,7 @@ A file added in one image layer can still take up space after a later layer dele
 
 The `docker` client sends requests to a Docker daemon. A Docker context tells the client which daemon to use. Check the endpoint before changing Docker state. The local port checks in this lesson assume the daemon belongs to your practice machine.
 
-`docker run` creates and starts a container. You can also use `docker create` and `docker start` as separate commands. Creating first gives you the new container ID before it starts. Keep that ID for inspection and cleanup. Use a named container to make it easier to recognize in a listing.
+`docker run` creates and starts a container. You can also use `docker create` and `docker start` as separate commands. Creating first gives you the new container ID before it starts. **Lesson advice.** Keep that ID for inspection and cleanup. Use a named container to make it easier to recognize in a listing.
 
 When the container starts, follow the request. With `-p 127.0.0.1:18082:8000`, the client on your machine contacts host port 18082. Docker forwards to port 8000 in the container. The app must listen on that container port.
 
