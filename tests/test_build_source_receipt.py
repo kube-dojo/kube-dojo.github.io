@@ -141,30 +141,28 @@ def lab_bundle(bundle, monkeypatch):
                     "commit", "-qm", "add lab proof"], check=True, timeout=15)
     sha = builder.git(root, "rev-parse", "HEAD").decode().strip()
     repo = {"full_name": acceptance.LAB_REPOSITORY}
-    workflow_blob, harness_blob, parser_blob = "a" * 40, "b" * 40, "c" * 40
-    monkeypatch.setattr(acceptance, "LAB_PRODUCERS", {(workflow_blob, harness_blob, parser_blob)})
     run = {"id": 123, "run_attempt": 2, "path": acceptance.LAB_WORKFLOW, "event": "push",
-           "head_sha": sha, "repository": repo, "head_repository": repo,
+           "head_branch": "main", "head_sha": sha, "repository": repo, "head_repository": repo,
            "status": "completed", "conclusion": "success"}
     job = {"id": 456, "run_id": 123, "run_attempt": 2, "head_sha": sha, "name": "Lab proofs on kind",
            "runner_group_name": "GitHub Actions", "status": "completed", "conclusion": "success",
            "steps": [{"name": name, "conclusion": "success"}
                      for name in ("Run the lab proofs", "Upload lab observations")]}
+    files = {
+        acceptance.LAB_WORKFLOW: b"fixture workflow",
+        "scripts/labs/lab_proof.py": b"fixture harness",
+        LAB_PROOF: proof.read_bytes(), PAGE: (root / PAGE).read_bytes(),
+    }
     api = {
         LAB_API_RUN: run, f"{LAB_API_RUN}/jobs": {"jobs": [job]},
-        f"contents/{acceptance.LAB_WORKFLOW}?ref={sha}": {"sha": workflow_blob},
-        f"contents/scripts/labs?ref={sha}": [
-            {"name": "lab_proof.py", "sha": harness_blob, "type": "file"},
-            {"name": "extract_lab_blocks.py", "sha": parser_blob, "type": "file"},
-        ],
-        f"contents/{LAB_PROOF}?ref={sha}": {"encoding": "base64", "content": base64.b64encode(proof.read_bytes()).decode()},
+        **{f"contents/{path}?ref={sha}": {"path": path, "type": "file", "encoding": "base64",
+                                        "content": base64.b64encode(data).decode()} for path, data in files.items()},
     }
-    monkeypatch.setattr(acceptance, "lab_api", api.__getitem__)
     monkeypatch.setattr(builder, "lab_api", api.__getitem__)
     index = {
         "schema": "kubedojo.lab_run.v1", "repository": acceptance.LAB_REPOSITORY,
         "workflow_path": acceptance.LAB_WORKFLOW, "workflow_revision": sha, "checkout": sha,
-        "run_id": 123, "run_attempt": 2, "job_id": 456,
+        "run_id": 123, "run_attempt": 2, "job_id": 456, "ref": "refs/heads/main", "event": "push",
         "proof": LAB_PROOF, "proof_sha256": builder.digest(proof.read_bytes())[7:],
         "page": PAGE, "page_sha256": builder.digest((root / PAGE).read_bytes())[7:],
         "blocks": {"1": "PASS"},
@@ -261,6 +259,10 @@ def test_lab_run_evidence_not_verified_against_run_and_job_is_refused(lab_bundle
         builder.receipt(root, seed_path, packet_path, verdicts)
     assert error.value.code == f"lab_run_{reason}"
     assert builder.check(root, seed_path, receipt)["reasons"] == [f"lab_run_{reason}"]
+    # The acceptance guard replays the already-issued bindings without querying GitHub.
+    assert acceptance.bind_source_acceptance(
+        receipt, page_bytes=(root / PAGE).read_bytes(), seed_bytes=seed_path.read_bytes(),
+    )["accepted"] is True
 
 
 @pytest.mark.parametrize(("defect", "reason"), [

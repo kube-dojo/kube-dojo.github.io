@@ -715,6 +715,10 @@ def test_source_acceptance_refuses_lab_run_receipt_without_bindings(tmp_path, pr
         observation[name] = {"text": body, "sha256": digest(body.encode())[7:]}
     row_digest = source_acceptance.canonical_digest(observation)
     index = {
+        "schema": "kubedojo.lab_run.v1", "repository": source_acceptance.LAB_REPOSITORY,
+        "workflow_path": source_acceptance.LAB_WORKFLOW, "workflow_revision": checkout,
+        "ref": "refs/heads/main", "event": "push", "run_id": 123, "run_attempt": 1, "job_id": 456,
+        "tools": {name: "fixture 1.0" for name in ("bash", "kind", "kubectl", "docker", "buildx", "compose", "git", "curl", "image")},
         "page": f"src/content/docs/{rel}", "page_sha256": digest(page.read_bytes())[7:],
         "checkout": "2" * 40 if problem == "stale checkout" else checkout,
         "proof": proof, "proof_sha256": "3" * 64, "blocks": {"1": "PASS"},
@@ -728,6 +732,7 @@ def test_source_acceptance_refuses_lab_run_receipt_without_bindings(tmp_path, pr
             "lab_run": {"artifact_id": 789, "proof": proof, "statement": "b1s1", "scope": "stdout"},
         }},
         "lab_runs": {"789": {"manifest": f"{source_acceptance.canonical_digest(index)[7:]}  pilot/index.json\n",
+                             "archive_digest": SNAP,
                              "proofs": {proof: index}}},
     }))
     receipt = site.receipt(rel)["source_acceptance"]

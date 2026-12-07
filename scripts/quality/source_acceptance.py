@@ -9,16 +9,12 @@ against exact PR-head page bytes; a stale digest cannot accept.
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import re
 from collections.abc import Sequence
-from functools import cache
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError
-from urllib.request import urlopen
 
 from .content_inventory import _normalise_digest
 
@@ -34,18 +30,14 @@ EVIDENCE_LEDGER = Path("docs/content-upgrade/page-reviews.json")
 SEEDS_DIR = Path("docs/citation-seeds")
 LAB_REPOSITORY = "kube-dojo/kube-dojo.github.io"
 LAB_WORKFLOW = ".github/workflows/lab-pilot.yml"
+LAB_MAIN = "refs/heads/main"
+LAB_EVENTS = ("push", "workflow_dispatch")
 LAB_PREFIX = "lab-run://"
 LAB_SCOPES = ("stdout", "stderr", "state")
 LAB_PROOF = re.compile(r"scripts/labs/proofs/([a-z0-9][a-z0-9.-]*)\.json")
 LAB_STATEMENT = re.compile(r"b([1-9][0-9]*)([sv])([1-9][0-9]*)")
 LAB_SHA = re.compile(r"[0-9a-f]{40}")
 LAB_DIGEST = re.compile(r"[0-9a-f]{64}")
-# Authorized producer Git blobs, in workflow / harness / parser order. Keep
-# the approved tuples when updating the producer so older evidence can replay.
-LAB_PRODUCERS = {
-    ("1bc2fea87011b674d47250b3297b8e020a7e37c1", "5655bb43703b596e9925ece06af58222611f91bb",
-     "f1b6fe2e6b5f09efbcddaa725dc3101ec75c7a67"),
-}
 
 
 def _digest(data: bytes) -> str:
@@ -92,74 +84,23 @@ def require_lab(condition: bool, code: str, detail: str) -> None:
         raise LabRunRefusal(code, detail)
 
 
-def lab_api(path: str) -> Any:
-    # Public metadata also works in the acceptance guard's token-free replay.
-    # All endpoint paths are assembled from validated IDs and repository paths.
-    try:
-        with urlopen(f"https://api.github.com/repos/{LAB_REPOSITORY}/{path}", timeout=15) as response:
-            return json.load(response)
-    except HTTPError as exc:
-        if path.startswith("actions/artifacts/") and exc.code in (404, 410):
-            raise LabRunRefusal("artifact_missing", "GitHub does not retain the requested lab artifact") from exc
-        raise LabRunRefusal("unverified", "GitHub Actions evidence lookup failed") from exc
-    except (OSError, ValueError) as exc:
-        raise LabRunRefusal("unverified", "GitHub Actions evidence lookup failed") from exc
-
-
-def verify_lab_artifact(api, artifact_id: int, manifest: str, index: dict) -> dict:
-    """Verify the manifest seal, exact workflow run attempt and hosting job."""
-    run_id, attempt, job_id = (index.get(key) for key in ("run_id", "run_attempt", "job_id"))
-    require_lab(all(type(i) is int and i > 0 for i in (artifact_id, run_id, attempt, job_id)),
+def validate_lab_index(index: dict, artifact_id: int) -> None:
+    ids = [artifact_id, *(index.get(key) for key in ("run_id", "run_attempt", "job_id"))]
+    require_lab(all(type(i) is int and i > 0 for i in ids),
                 "bindings_invalid", "expected positive artifact, run, attempt and job IDs")
-    checkout, workflow_rev = index.get("checkout", ""), index.get("workflow_revision", "")
+    checkout = index.get("checkout")
     require_lab(index.get("schema") == "kubedojo.lab_run.v1"
                 and index.get("repository") == LAB_REPOSITORY and index.get("workflow_path") == LAB_WORKFLOW
-                and LAB_SHA.fullmatch(checkout) is not None and LAB_SHA.fullmatch(workflow_rev) is not None,
+                and isinstance(checkout, str) and LAB_SHA.fullmatch(checkout) is not None,
                 "bindings_invalid", "missing or invalid repository, workflow or revision")
+    require_lab(index.get("ref") == LAB_MAIN and index.get("event") in LAB_EVENTS,
+                "ineligible_ref", "lab_run evidence requires a push or manual workflow run on main")
+    require_lab(index.get("workflow_revision") == checkout, "checkout_mismatch",
+                "the workflow revision and the tested main checkout must agree")
     tools = index.get("tools")
     require_lab(isinstance(tools, dict) and
                 {"bash", "kind", "kubectl", "docker", "buildx", "compose", "git", "curl", "image"} <= tools.keys()
                 and all(_text(v) for v in tools.values()), "bindings_invalid", "missing tool versions")
-    run_path = f"actions/runs/{run_id}/attempts/{attempt}"
-    run = api(run_path)
-    event = run.get("event")
-    require_lab(run.get("id") == run_id and run.get("run_attempt") == attempt
-                and run.get("path") == LAB_WORKFLOW and run.get("head_sha") == checkout
-                and run["repository"]["full_name"] == run["head_repository"]["full_name"] == LAB_REPOSITORY
-                and event in ("pull_request", "workflow_dispatch", "push")
-                and run.get("status") == "completed" and run.get("conclusion") == "success",
-                "unverified", "GitHub did not report a successful run of the expected workflow at the tested checkout")
-    jobs = api(f"{run_path}/jobs")["jobs"]
-    job = next((row for row in jobs if row.get("id") == job_id), {})
-    steps = {step["name"]: step["conclusion"] for step in job.get("steps", [])}
-    require_lab(job.get("run_id") == run_id and job.get("run_attempt") == attempt
-                and job.get("head_sha") == checkout and job.get("name") == "Lab proofs on kind"
-                and job.get("runner_group_name") == "GitHub Actions"
-                and job.get("status") == "completed" and job.get("conclusion") == "success"
-                and steps.get("Run the lab proofs") == steps.get("Upload lab observations") == "success",
-                "unverified", "GitHub did not report the expected successful hosted lab job and upload")
-    if event == "pull_request" and workflow_rev != checkout:
-        parents = api(f"git/commits/{workflow_rev}")["parents"]
-        require_lab(len(parents) == 2 and parents[1]["sha"] == checkout,
-                    "unverified", "workflow revision is not a PR merge commit for the tested head")
-    else:
-        require_lab(workflow_rev == checkout, "unverified", "workflow revision differs from the tested head")
-    workflow_blob = api(f"contents/{LAB_WORKFLOW}?ref={workflow_rev}")["sha"]
-    checkout_workflow = api(f"contents/{LAB_WORKFLOW}?ref={checkout}")["sha"]
-    lab_files = api(f"contents/scripts/labs?ref={checkout}")
-    blobs = {entry["name"]: entry["sha"] for entry in lab_files if entry.get("type") == "file"}
-    require_lab(workflow_blob == checkout_workflow and
-                (workflow_blob, blobs.get("lab_proof.py"), blobs.get("extract_lab_blocks.py")) in LAB_PRODUCERS,
-                "unverified", "workflow or harness revision is outside the approved observation producers")
-    artifact = api(f"actions/artifacts/{artifact_id}")
-    artifact_run = artifact.get("workflow_run") or {}
-    manifest_digest = _digest(manifest.encode()).removeprefix("sha256:")
-    require_lab(artifact.get("id") == artifact_id
-                and artifact.get("name") == f"lab-run-v1-{attempt}-{job_id}-{manifest_digest}"
-                and artifact_run.get("id") == run_id and artifact_run.get("head_sha") == checkout,
-                "unverified", "GitHub artifact does not bind the manifest to this run attempt and job")
-    require_lab(artifact.get("expired") is False, "artifact_expired", "GitHub no longer retains the hosted record")
-    return artifact
 
 
 def lab_source_view(uri: str, source: dict, inventory: dict, page_digest: str) -> dict:
@@ -177,6 +118,7 @@ def lab_source_view(uri: str, source: dict, inventory: dict, page_digest: str) -
                 "state and cleanup claims require a recorded verification statement")
     run = inventory["lab_runs"][str(artifact_id)]
     index = run["proofs"][proof]
+    validate_lab_index(index, artifact_id)
     require_lab(index.get("page") == inventory.get("module_path")
                 and "sha256:" + index.get("page_sha256", "") == page_digest,
                 "page_mismatch", "hosted record binds a different page or page digest")
@@ -186,6 +128,9 @@ def lab_source_view(uri: str, source: dict, inventory: dict, page_digest: str) -
     require_lab(index.get("proof") == proof and manifest_row in run["manifest"].splitlines()
                 and LAB_DIGEST.fullmatch(index.get("proof_sha256", "")) is not None,
                 "proof_mismatch", "hosted manifest does not bind the named proof")
+    archive_digest = run.get("archive_digest", "")
+    require_lab(archive_digest.startswith("sha256:") and LAB_DIGEST.fullmatch(archive_digest[7:]) is not None,
+                "bindings_invalid", "hosted archive digest is missing or malformed")
     status = index["blocks"].get(block)
     require_lab(status not in ("SKIPPED", "NOT RUN"), "statement_skipped", "lab block was skipped or did not run")
     require_lab(status != "FAIL", "statement_failed", "lab block failed")
@@ -207,19 +152,10 @@ def lab_source_view(uri: str, source: dict, inventory: dict, page_digest: str) -
     return {
         **source, "text": row["command"] if scope == "state" else row[scope]["text"],
         "locator": f"block {block} {label} {number} {scope}",
+        "archive_digest": archive_digest,
+        "manifest_digest": _digest(run["manifest"].encode()),
         "run": {key: value for key, value in index.items() if key not in ("blocks", "statements")},
     }
-
-
-def verify_lab_runs(inventory: dict) -> None:
-    api = cache(lab_api)
-    for artifact, run in inventory.get("lab_runs", {}).items():
-        for proof, index in run["proofs"].items():
-            verify_lab_artifact(api, int(artifact), run["manifest"], index)
-            remote = api(f"contents/{proof}?ref={index['checkout']}")
-            require_lab(remote.get("encoding") == "base64"
-                        and _digest(base64.b64decode(remote["content"])) == "sha256:" + index["proof_sha256"],
-                        "proof_mismatch", "tested checkout's proof bytes differ from the recorded proof")
 
 
 def is_lab_reference(value: Any) -> bool:
@@ -257,7 +193,7 @@ def _mentions_lab(judgment: dict) -> bool:
     return isinstance(premises, list) and any(isinstance(row, dict) and _mentions_lab(row) for row in premises)
 
 
-def lab_judgment(claim: dict, judgment: dict, sources: dict) -> list[str]:
+def lab_judgment(claim: dict, judgment: dict, sources: dict) -> list[dict]:
     scope = claim.get("lab_observation")
     require_lab(scope in LAB_SCOPES and judgment.get("lab_observation") == scope,
                 "scope_mismatch", "verifier must confirm the same observation scope as the claim")
@@ -265,7 +201,9 @@ def lab_judgment(claim: dict, judgment: dict, sources: dict) -> list[str]:
     require_lab(isinstance(additional, list) and _text(judgment.get("rationale")),
                 "bindings_invalid", "lab verdict requires sources and a verifier rationale")
     chosen = []
-    for supplied in [judgment["source"], *additional]:
+    for supplied in [judgment.get("source"), *additional]:
+        require_lab(isinstance(supplied, dict) and _text(supplied.get("retrieval_uri")),
+                    "bindings_invalid", "each lab citation needs a source object with a retrieval URI")
         uri = supplied["retrieval_uri"]
         require_lab(uri in claim["candidate_source_refs"] and uri in sources, "statement_mismatch",
                     "verifier selected a statement outside the claim's candidates")
@@ -278,7 +216,12 @@ def lab_judgment(claim: dict, judgment: dict, sources: dict) -> list[str]:
         quote = supplied.get("quote")
         require_lab(_text(quote) and (quote == observed["text"] if scope == "state" else quote in observed["text"]),
                     "quote_mismatch", "quote does not match the recorded stream or verification statement")
-        chosen.append(canonical_digest(observed))
+        chosen.append({
+            "run": observed["run"], "source": uri, "artifact_id": observed["lab_run"]["artifact_id"],
+            "archive_digest": observed["archive_digest"], "manifest_digest": observed["manifest_digest"],
+            "statement_digest": observed["snapshot_digest"],
+            "observation_digest": canonical_digest(observed),
+        })
     return chosen
 
 
@@ -732,7 +675,6 @@ def evaluate_source_acceptance(
                 return _reject("lab_run_bindings_invalid")
             if family(verifier_f) == family(author_f):
                 return _reject("reviewer_not_independent")
-            verify_lab_runs(inventory)
         except LabRunRefusal as exc:
             return _reject(exc.code)
         except (ValueError, KeyError, TypeError, AttributeError, OSError):

@@ -19,9 +19,10 @@ import subprocess
 import tempfile
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
+from functools import cache
 from html import unescape
 from pathlib import Path
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 from zipfile import BadZipFile, ZipFile
 
 from scripts import fetch_citation
@@ -37,10 +38,13 @@ from scripts.quality.source_acceptance import (
     FACTUAL_CLASS,
     GUIDANCE_CLASS,
     GUIDANCE_POLICY,
+    LAB_EVENTS,
+    LAB_MAIN,
     LAB_PREFIX,
     LAB_PROOF,
     LAB_REPOSITORY,
     LAB_SCOPES,
+    LAB_WORKFLOW,
     SCHEMA,
     GuidanceRefusal,
     LabRunRefusal,
@@ -51,7 +55,6 @@ from scripts.quality.source_acceptance import (
     family,
     guidance_bindings,
     is_lab_reference,
-    lab_api,
     lab_bindings,
     lab_judgment,
     lab_sources,
@@ -59,9 +62,9 @@ from scripts.quality.source_acceptance import (
     require_lab,
     unredacted_stretches,
     validate_guidance_judgment,
+    validate_lab_index,
     validate_positive_evidence,
     verifier_class,
-    verify_lab_runs,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -503,7 +506,76 @@ def _read_lab_json(raw: bytes) -> dict:
     return value
 
 
-def _lab_candidate(candidate: dict, scope: str, runs: dict, archives: dict) -> dict:
+def lab_api(path: str) -> dict:
+    """Make an authenticated GitHub lookup on the receipt builder's machine."""
+    try:
+        result = subprocess.run(
+            ["gh", "api", f"repos/{LAB_REPOSITORY}/{path}"], check=True, capture_output=True, timeout=30,
+        )
+    except subprocess.CalledProcessError as exc:
+        if path.startswith("actions/artifacts/") and re.search(rb"HTTP (404|410)\b", exc.stderr or b""):
+            raise LabRunRefusal("artifact_missing", "GitHub does not retain the requested lab artifact") from exc
+        raise LabRunRefusal("unverified", "authenticated GitHub evidence lookup failed") from exc
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise LabRunRefusal("unverified", "authenticated GitHub evidence lookup failed") from exc
+    return _read_lab_json(result.stdout)
+
+
+def _github_bytes(api, path: str, checkout: str) -> bytes:
+    entry = api(f"contents/{quote(path)}?ref={checkout}")
+    require_lab(entry.get("path") == path and entry.get("type") == "file" and entry.get("encoding") == "base64",
+                "unverified", "GitHub did not return the file at the tested main checkout")
+    try:
+        return base64.b64decode("".join(entry["content"].splitlines()), validate=True)
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise LabRunRefusal("unverified", "GitHub did not return readable file bytes") from exc
+
+
+def verify_lab_runs(inventory: dict, api=None) -> None:
+    """Recheck each validated lab record against the hosted run before issuing a verdict."""
+    api = api if api is not None else cache(lab_api)
+    for artifact_id, entry in inventory.get("lab_runs", {}).items():
+        artifact = api(f"actions/artifacts/{artifact_id}")
+        require_lab(artifact.get("expired") is False, "artifact_expired", "GitHub no longer retains the hosted record")
+        require_lab(artifact.get("digest") == entry["archive_digest"], "unverified",
+                    "GitHub artifact digest differs from the retained archive binding")
+        manifest_digest = digest(entry["manifest"].encode()).removeprefix("sha256:")
+        for proof, index in entry["proofs"].items():
+            run_id, attempt, job_id, checkout = (index[key] for key in ("run_id", "run_attempt", "job_id", "checkout"))
+            run_path = f"actions/runs/{run_id}/attempts/{attempt}"
+            run = api(run_path)
+            require_lab(run.get("head_branch") == LAB_MAIN.removeprefix("refs/heads/") and run.get("event") in LAB_EVENTS,
+                        "ineligible_ref", "GitHub did not report a push or manual workflow run on main")
+            require_lab(run.get("id") == run_id and run.get("run_attempt") == attempt
+                        and run.get("path") == LAB_WORKFLOW and run.get("head_sha") == checkout
+                        and run.get("event") == index["event"] and run.get("status") == "completed"
+                        and run.get("conclusion") == "success"
+                        and run["repository"]["full_name"] == run["head_repository"]["full_name"] == LAB_REPOSITORY,
+                        "unverified", "GitHub did not report a successful run of the expected workflow at the tested checkout")
+            jobs = api(f"{run_path}/jobs")["jobs"]
+            job = next((row for row in jobs if row.get("id") == job_id), {})
+            steps = {step["name"]: step["conclusion"] for step in job.get("steps", [])}
+            require_lab(job.get("run_id") == run_id and job.get("run_attempt") == attempt
+                        and job.get("head_sha") == checkout and job.get("name") == "Lab proofs on kind"
+                        and job.get("runner_group_name") == "GitHub Actions"
+                        and job.get("status") == "completed" and job.get("conclusion") == "success"
+                        and steps.get("Run the lab proofs") == steps.get("Upload lab observations") == "success",
+                        "unverified", "GitHub did not report a successful hosted lab job and upload")
+            artifact_run = artifact.get("workflow_run") or {}
+            require_lab(artifact.get("id") == int(artifact_id) and artifact_run.get("id") == run_id
+                        and artifact_run.get("head_sha") == checkout
+                        and artifact.get("name") == f"lab-run-v1-{attempt}-{job_id}-{manifest_digest}",
+                        "unverified", "GitHub artifact does not bind the manifest to this run attempt and job")
+            for path in (LAB_WORKFLOW, "scripts/labs/lab_proof.py"):
+                require_lab(bool(_github_bytes(api, path, checkout)), "unverified",
+                            "hosted producer file is empty at the tested main checkout")
+            for path, key, reason in ((proof, "proof_sha256", "proof_mismatch"),
+                                      (index["page"], "page_sha256", "page_mismatch")):
+                require_lab(digest(_github_bytes(api, path, checkout)) == "sha256:" + index[key],
+                            reason, "tested checkout's file bytes differ from the recorded digest")
+
+
+def _lab_candidate(candidate: dict, scope: str, runs: dict, archives: dict, api) -> dict:
     require_lab(isinstance(candidate, dict) and set(candidate) == {"artifact_id", "proof", "block", "statement"},
                 "bindings_invalid", "lab_run candidate needs artifact_id, proof, block and statement")
     artifact, proof, block, number = (candidate[field] for field in ("artifact_id", "proof", "block", "statement"))
@@ -511,8 +583,8 @@ def _lab_candidate(candidate: dict, scope: str, runs: dict, archives: dict) -> d
                 "bindings_invalid", "expected a proof path and positive artifact, block and statement IDs")
     name = LAB_PROOF.fullmatch(proof)
     require_lab(name is not None, "proof_mismatch", "expected a committed scripts/labs/proofs JSON file")
+    metadata = api(f"actions/artifacts/{artifact}")
     if artifact not in archives:
-        metadata = lab_api(f"actions/artifacts/{artifact}")
         require_lab(metadata.get("expired") is False, "artifact_expired", "GitHub no longer retains the hosted record")
         require_lab(0 < metadata["size_in_bytes"] <= 32 * 1024 * 1024,
                     "bindings_invalid", "hosted artifact exceeds 32 MiB or is empty")
@@ -520,12 +592,16 @@ def _lab_candidate(candidate: dict, scope: str, runs: dict, archives: dict) -> d
         require_lab(digest(raw) == metadata.get("digest"), "unverified", "download differs from GitHub's artifact digest")
         archives[artifact] = raw
     with ZipFile(io.BytesIO(archives[artifact])) as archive:
-        run = runs.setdefault(str(artifact), {"manifest": _lab_archive_entry(archive, "manifest.sha256").decode(), "proofs": {}})
+        run = runs.setdefault(str(artifact), {
+            "manifest": _lab_archive_entry(archive, "manifest.sha256").decode(),
+            "archive_digest": metadata["digest"], "proofs": {},
+        })
         directory = name[1]
         if proof not in run["proofs"]:
             run["proofs"][proof] = _read_lab_json(_lab_archive_entry(archive, f"{directory}/index.json"))
         statement = f"b{block}{'v' if scope == 'state' else 's'}{number}"
         index = run["proofs"][proof]
+        validate_lab_index(index, artifact)
         status = index["blocks"].get(str(block))
         require_lab(status not in ("SKIPPED", "NOT RUN"), "statement_skipped", "lab block was skipped or did not run")
         require_lab(status != "FAIL", "statement_failed", "lab block failed")
@@ -559,6 +635,7 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     require(bool(author.get("evidence_ref")), "author identity needs a work-record evidence_ref")
     claims, sources = [], {}
     lab_runs, lab_archives = {}, {}
+    api = cache(lab_api)
     policy = any(author_class(proposal) == GUIDANCE_CLASS for proposal in proposals["claims"])
     lines = raw.decode().splitlines()
     for proposal in proposals["claims"]:
@@ -581,7 +658,7 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
                     "candidate must contain exactly path, capture or lab_run")
             if "lab_run" in candidate:
                 require_lab(kind == "lab_run", "scope_mismatch", "lab_run candidate needs a lab_run claim")
-                source = _lab_candidate(candidate["lab_run"], scope, lab_runs, lab_archives)
+                source = _lab_candidate(candidate["lab_run"], scope, lab_runs, lab_archives, api)
             elif "path" in candidate:
                 require(kind in {"internal", "mixed"}, "source kind mismatch")
                 path = repo_path(candidate["path"])
@@ -634,7 +711,7 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     if lab_runs:
         result["lab_runs"] = lab_runs
         _check_lab_proofs(root, lab_sources(result, digest(raw)))
-        verify_lab_runs(result)
+        verify_lab_runs(result, api)
     if "coverage_waivers" in proposals:
         result["coverage_waivers"] = coverage_waivers(proposals["coverage_waivers"], set(ids))
     if parent_seed is not None:
@@ -1620,10 +1697,13 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
             result["editorial"] = editorial
     if "lineage" in result and "guidance_policy_transition" in recorded_lineage:
         result["lineage"] = {**recorded_lineage, "guidance": bindings}
-    seed_data = read_json(seed_path)
+    seed_raw = seed_path.read_bytes()
+    seed_data = json.loads(seed_raw)
     if "lab_runs" in seed_data:
+        require_lab(digest(seed_raw) == current["seed_digest"], "bindings_invalid", "seed changed before hosted verification")
         result["lab_run"] = lab_bindings(seed_data, judgments, current["page_digest"])
-    evaluation = bind_source_acceptance(result, page_bytes=current["page_text"].encode(), seed_bytes=seed_path.read_bytes())
+        verify_lab_runs(seed_data)
+    evaluation = bind_source_acceptance(result, page_bytes=current["page_text"].encode(), seed_bytes=seed_raw)
     if not evaluation["accepted"] and evaluation["reasons"][0].startswith("lab_run_"):
         reason = evaluation["reasons"][0].removeprefix("lab_run_")
         raise LabRunRefusal(reason, "receipt lab evidence could not be rebound")
@@ -1636,7 +1716,8 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
 
     Redacted source text is accepted only after re-derivation from the retained raw captures.
     """
-    data = read_json(seed_path)
+    seed_raw = seed_path.read_bytes()
+    data = json.loads(seed_raw)
     current = _inventory(root, seed_path)[0]
     redacted = any("redactions" in source for source in current["sources"].values())
     require(captures_dir is not None or not redacted,
@@ -1644,6 +1725,12 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
     if captures_dir is not None:
         verify_retained(current["sources"], captures_dir)
     validate_judgments(current, candidate["claims"])
+    if "lab_runs" in data:
+        require_lab(digest(seed_raw) == current["seed_digest"], "bindings_invalid", "seed changed before hosted verification")
+        try:
+            verify_lab_runs(data)
+        except LabRunRefusal as exc:
+            return {"schema": SCHEMA, "accepted": False, "reasons": [exc.code]}
     require(identity(candidate["author"]) == current["author"], "receipt author differs from seed")
     require(identity(candidate["verifier"])["family"] != current["author"]["family"], "verifier family equals author family")
     page = data["module_path"]
@@ -1661,7 +1748,7 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
         (overlay / "docs/citation-seeds").mkdir()
         (overlay / "docs/content-upgrade/page-reviews.json").write_text(json.dumps(ledger))
         name = Path(relative).with_suffix("").as_posix().replace("/", "-") + ".json"
-        (overlay / "docs/citation-seeds" / name).write_bytes(seed_path.read_bytes())
+        (overlay / "docs/citation-seeds" / name).write_bytes(seed_raw)
         result = bind_page(overlay, relative, raw)
     result["live_ledger_digest"] = digest(ledger_raw)
     result["raw_byte_verification"] = (

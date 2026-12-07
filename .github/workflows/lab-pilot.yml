@@ -174,6 +174,8 @@ jobs:
             jq -n \
               --arg repository "$GITHUB_REPOSITORY" \
               --arg workflow_revision "$GITHUB_WORKFLOW_SHA" \
+              --arg ref "$GITHUB_REF" \
+              --arg event "$GITHUB_EVENT_NAME" \
               --arg checkout "$(git rev-parse HEAD)" \
               --arg bash "$BASH_VERSION" \
               --arg kind "$(kind version)" \
@@ -188,7 +190,7 @@ jobs:
               --argjson run_attempt "$GITHUB_RUN_ATTEMPT" \
               --argjson job_id "$PROOF_JOB_ID" \
               '{ $repository, workflow_path: ".github/workflows/lab-pilot.yml", $workflow_revision,
-                 $checkout, $run_id, $run_attempt, $job_id,
+                 $ref, $event, $checkout, $run_id, $run_attempt, $job_id,
                  tools: { $bash, $kind, $kubectl, $docker, $buildx, $compose, $git, $curl, $image } }' \
               > "$RUNNER_TEMP/lab-context.json"
             context=(--record-context "$RUNNER_TEMP/lab-context.json")

@@ -162,14 +162,16 @@ Use upstream evidence for general semantics. A proof specification lists
 what should happen and is ineligible as a candidate, including through an
 external capture or a copy of the JSON.
 
-Use the **Lab proofs on kind** workflow, with no control selected, on the
-exact committed checkout you will seed. The job reports the tested checkout
-and uploads one `lab-run-v1-...` artifact. Get its numeric artifact ID
+Use the **Lab proofs on kind** workflow on the exact `main` commit you will
+seed. Choose the run triggered by a push to `main`, or dispatch the workflow
+on `main` with no control selected. The job reports the tested checkout and
+uploads one `lab-run-v1-...` artifact. Pull request artifacts demonstrate
+the record format and are ineligible as source evidence. Get the numeric ID
 from the run's artifact link. An authenticated `gh` downloads the ZIP during
 `seed`. You can inspect the proof's `index.json` in the archive to find the
 block and statement numbers. `b4s5.json` is block 4, statement 5.
 `b5v1.json` is block 5, verification statement 1. Indexes contain the
-repository, workflow path and revision, run, attempt and job IDs, tested
+repository, event, ref, workflow path and revision, run, attempt and job IDs, tested
 checkout, tool versions, proof and page SHA-256 digests, block status and
 statement digests. Each statement record has the command, exit status, and
 separate retained stdout and stderr with their SHA-256 digests. The runner
@@ -204,18 +206,19 @@ explain what its successful execution verifies.
 
 The ZIP digest checks the download during seeding. The artifact name seals
 the manifest digest and identifies the attempt and job. The manifest binds
-each proof index, and each index binds its statement records. `receipt`,
-`check`, and downstream source acceptance verify the retained bindings
-against GitHub's public API. The verifier can read the retained observation
-without downloading the ZIP. Keep the approved producer blob tuples in
-`source_acceptance.py` when a reviewed change updates the workflow or
-harness. Those tuples let existing evidence verify against the revision
-that produced it.
+each proof index, and each index binds its statement records. `receipt` and
+`check` use authenticated `gh` to verify the exact run, attempt, job,
+artifact and committed producer files. The receipt stores the verified
+identities and digests. Source acceptance and the CI acceptance guard match
+those stored bindings to the seed and judgment offline. The verifier reads
+the observation in its packet. To build or check a receipt after the artifact
+expires, use a fresh eligible run of the committed inputs.
 
 | Refusal | Meaning |
 | --- | --- |
 | `lab_run_proof_spec_candidate` | A new seed cited a proof specification file. |
 | `lab_run_bindings_missing`, `lab_run_bindings_invalid` | The seed, statement, or receipt lacks the required bindings. |
+| `lab_run_ineligible_ref` | The workflow ran on a pull request or another ref outside `main`. |
 | `lab_run_artifact_missing`, `lab_run_artifact_expired`, `lab_run_unverified` | GitHub could not establish the hosted record for the exact run attempt and job, or the download did not match. Use a retained record from an approved producer. |
 | `lab_run_page_mismatch`, `lab_run_proof_mismatch`, `lab_run_checkout_mismatch` | The evidence describes different page bytes, proof bytes or tested revision. Reseed from the matching run. |
 | `lab_run_statement_mismatch`, `lab_run_statement_skipped`, `lab_run_statement_failed` | The selected statement, locator or digest differs, the block did not run, or the execution failed. |
