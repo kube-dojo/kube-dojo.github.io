@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
+  "page_digest": "sha256:c87addd040a5edd589086a5ce612f46b0391876fcd39c97ad8b1e0b7dbecfc74",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-3-interactive-rebasing/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T02:29:35.462460+00:00",
+      "html_sha256": "2d79799fb3410b84b0c57e2c50a242d63e21df9fe16c21a849315d74d52faece",
+      "checks": {
+        "Task 1. Prepare two commits for review": true,
+        "Task 2. Resolve two conflicts in order": true,
+        "Task 3. Transplant the API change after a squash merge": true,
+        "Transfer. Split one change and fold a later correction": true,
+        "href=\"/prerequisites/git-deep-dive/module-4-undo-recovery/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "319405667f761f3a27ca3225fc0779356c1597be",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47968943760"
+      }
+    }
+  }
+}
