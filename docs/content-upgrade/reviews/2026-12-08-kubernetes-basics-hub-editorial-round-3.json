@@ -1,0 +1,41 @@
+{
+  "schema": "kubedojo.editorial_review_record.v1",
+  "page": "src/content/docs/prerequisites/kubernetes-basics/index.md",
+  "editorial_round": 3,
+  "candidate_commit": "b9fbf26bed28806963858db9b317e3f5000d5eb1",
+  "hub_sha256": "6ad26a2e2f7c6ceebd8e7f5774251c5e6163bf9f1ea3d2fe8e552dc2f7fbd59a",
+  "review_task": "turn-kd-35-kbhub-edit3",
+  "run_nonce": "f3932655e9d742d598d0d4e4e16726a0",
+  "parent_task": "turn-kd-35-kbhub",
+  "reviewer": {
+    "model": "gpt-6.2-sol",
+    "family": "openai",
+    "harness": "codex"
+  },
+  "author": {
+    "model": "claude-opus-5-5",
+    "family": "anthropic",
+    "harness": "claude-code"
+  },
+  "started_at": "2026-12-08T00:41:51.813385+00:00",
+  "finished_at": "2026-12-08T00:44:21.827656+00:00",
+  "rubric": "docs/quality-rubric.md D1-D8; navigation hub rated proportionately per docs/review-contract.md; L1-L5 not applicable (no exercise on the hub)",
+  "verdict": "NEEDS_CHANGES",
+  "scores": {
+    "D1": 4,
+    "D2": 3,
+    "D3": 4,
+    "D4": 4,
+    "D5": 4,
+    "D6": 5,
+    "D7": 4,
+    "D8": 4
+  },
+  "rubric_total": 32,
+  "rubric_floor": 4,
+  "rubric_total_floor": 33,
+  "floors_met": false,
+  "accepted": false,
+  "reply_sha256": "1e43bc2dec1749b8f2cfa44e7a3a68215044c62bb64f974ff1c2317ceee45c82",
+  "reply": "{\n  \"head\": \"b9fbf26bed28806963858db9b317e3f5000d5eb1\",\n  \"page_digest\": \"6ad26a2e2f7c6ceebd8e7f5774251c5e6163bf9f1ea3d2fe8e552dc2f7fbd59a\",\n  \"path\": \"src/content/docs/prerequisites/kubernetes-basics/index.md\",\n  \"page_kind\": \"navigation_hub\",\n  \"reviewed_at_utc\": \"2026-12-08T00:43:45Z\",\n  \"verdict\": \"NEEDS_CHANGES\",\n  \"dimensions\": {\n    \"D1\": {\n      \"label\": \"Learning Outcomes\",\n      \"score\": 4,\n      \"evidence\": \"Line 10 promises observable practice deploying, inspecting, updating and cleaning up workloads. The kubectl exercise deploys and repairs workloads, the Deployments exercise scales and rolls back a revision, and both verify cleanup.\"\n    },\n    \"D2\": {\n      \"label\": \"Scaffolding & Structure\",\n      \"score\": 3,\n      \"evidence\": \"The audience and sequence fit the Prerequisites and Cloud Native 101 routes. The table follows the module prerequisite chain from cluster setup through the YAML exercise. Line 6 gives an incomplete Bash requirement. Module 1.5 uses a Bash 4 expansion during setup.\"\n    },\n    \"D3\": {\n      \"label\": \"Active Learning\",\n      \"score\": 4,\n      \"evidence\": \"Scored proportionately for a navigation hub. The practice preview leads to exercises that ask learners to diagnose a failed rollout, investigate a Pod restart and restore traffic after a Service selector change.\"\n    },\n    \"D4\": {\n      \"label\": \"Real-World Connection\",\n      \"score\": 4,\n      \"evidence\": \"Scored proportionately for a navigation hub. Lines 8–10 explain why stable Service endpoints matter as Pods change and why Secret access and storage protections matter. Modules 1.5 and 1.6 substantiate those claims.\"\n    },\n    \"D5\": {\n      \"label\": \"Assessment Alignment\",\n      \"score\": 4,\n      \"evidence\": \"Scored proportionately for a navigation hub. The linked exercises assess the actions promised on line 10. Their success criteria include identifying a failed image from Pod events, verifying recovery after rollback and confirming that practice resources are gone.\"\n    },\n    \"D6\": {\n      \"label\": \"Cognitive Load Management\",\n      \"score\": 5,\n      \"evidence\": \"The opening puts readiness and setup guidance before the topic preview. The ordered table keeps each lesson's title, link, scope and effort together, and the final line gives the section-wide planning range.\"\n    },\n    \"D7\": {\n      \"label\": \"Engagement & Motivation\",\n      \"score\": 4,\n      \"evidence\": \"The prose speaks directly to learners with container experience and gives them a concrete destination. They will create a local cluster and use it to manage example workloads. The overview is brief enough to scan before choosing a module.\"\n    },\n    \"D8\": {\n      \"label\": \"Practitioner Depth\",\n      \"score\": 4,\n      \"evidence\": \"Scored proportionately for a navigation hub. The overview explains the purpose of Deployments, Services and external configuration, and bounds the practice to a disposable cluster. The linked lessons carry the implementation and troubleshooting detail.\"\n    }\n  },\n  \"total\": 32,\n  \"floors_met\": false,\n  \"lab_execution\": \"not_applicable\",\n  \"lab_execution_rationale\": \"The hub contains no exercise of its own. L1–L5 do not apply. Linked exercises were inspected in source for alignment.\",\n  \"checks\": [\n    \"git status --short --branch, git rev-parse HEAD, sha256sum src/content/docs/prerequisites/kubernetes-basics/index.md and date -u +%Y-%m-%dT%H:%M:%SZ confirmed a clean worktree, the requested commit and digest, and the recorded UTC timestamp.\",\n    \"git diff origin/main -- src/content/docs/prerequisites/kubernetes-basics/index.md and nl -ba on the hub showed revised setup guidance, a tighter opening, five changed time ranges and the revised total. Reviewed all 25 lines. git diff --check origin/main -- on the page produced no output.\",\n    \"Read docs/quality-rubric.md and docs/review-contract.md. Applied the eight dimension floors and the navigation-hub allowance for theory, quizzes and labs, with audience, route and link checks.\",\n    \"A read-only node --input-type=module check matched all eight row labels to frontmatter titles after removing their Module 1.x prefixes, all eight targets to frontmatter slugs and all eight times to the Time to Complete headers. In order, the ranges were 80–110, 75–105, 65–90, 75–105, 70–100, 60–90, 65–95 and 60–90 minutes. Summing the endpoints gave 550–785 minutes, or 9 hours 10 minutes–13 hours 5 minutes, matching line 25.\",\n    \"Read the eight module outcomes and exercise sections. Each row gives a faithful title-level summary of its module, covering local cluster setup, kubectl use, Pod management, replicas and rollouts, Service networking, runtime configuration, resource grouping and selection, and declarative YAML. Exercise tasks and success criteria support the introduction's practice promise.\",\n    \"Read src/content/docs/prerequisites/index.md, src/content/docs/prerequisites/cloud-native-101/index.md, src/content/docs/prerequisites/philosophy-design/index.md, astro.config.mjs and src/content.config.ts. The beginner route leads from Cloud Native 101 through Kubernetes Basics to Philosophy & Design. Static source checks matched all ten outbound hub links, including the Module 1.1 tool setup heading, and both upstream links into the hub.\",\n    \"Read all eight prerequisite and setup passages and searched for Bash version constraints, case-modifying expansions and curl. Bash, local Docker, kind and kubectl match the exercises. Host curl is required in Modules 1.2 and 1.3. The Bash release notes at /usr/share/doc/bash/NEWS.gz identify the lowercase expansion used in Module 1.5 as a Bash 4.0 addition. Module 1.1's linked setup covers Docker, kind and kubectl.\"\n  ],\n  \"mandatory_fixes\": [\n    {\n      \"id\": \"bash-version-range\",\n      \"severity\": \"blocking\",\n      \"path\": \"src/content/docs/prerequisites/kubernetes-basics/index.md\",\n      \"line\": 6,\n      \"quote\": \"Modules 1.2–1.4 need Bash 4 or later\",\n      \"why\": \"Module 1.5 uses ${suffix,,} to build the cluster name in its required setup at module-1.5-services.md:253. Bash 3.2 cannot evaluate that expansion, so the hub currently understates the shell requirement for the Services exercise.\",\n      \"fix\": \"Extend the Bash 4 or later requirement to Modules 1.2–1.5.\"\n    }\n  ],\n  \"optional_notes\": [\n    \"On line 8, consider introducing Pods as the smallest deployable units. That matches Module 1.3's explanation and is clearer for a first-time learner than “atomic units.”\"\n  ]\n}"
+}
