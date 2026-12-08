@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md",
-  "page_sha256": "6e6d698cbb81470473f56fa705757bd271686652ceb2164584684220626a73b6",
+  "page_sha256": "9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -151,7 +151,7 @@
     {
       "n": 8,
       "heading": "Cleanup",
-      "line": 591,
+      "line": 593,
       "lang": "bash",
       "sha256": "f6ce529fd42894f35995e83cc88bc10462ec0aacf09aab71806be9ac163fcb57",
       "statements": 2,
