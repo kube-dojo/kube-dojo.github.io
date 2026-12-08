@@ -663,4 +663,4 @@ A matching endpoint can still be marked unready. Server dry run leaves those out
 
 ## Next Module
 
-Continue to [Why Kubernetes Won](/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/) to see how declarative APIs and controller reconciliation shaped Kubernetes.
+Continue to [Module 1.1: Kubernetes Origins and Orchestration Tradeoffs](/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/).
