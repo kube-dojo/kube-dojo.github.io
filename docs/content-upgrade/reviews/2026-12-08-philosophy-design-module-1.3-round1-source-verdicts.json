@@ -1,0 +1,1089 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:0305ff741cfdd26ee2a0b6dc3b9226d1996595e0ff5b499e181a94bfa24fb0af",
+  "seed_digest": "sha256:eb2c08704e287fed9779c4f7ba9fc27185d1caeec114161d3bb21251f5517c29",
+  "packet_digest": "sha256:6c3f160a9fbc45c1d059e73f81974c8efe194fa9351cd82d1ba1bc45b5437c5d",
+  "verifier": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic"
+  },
+  "coverage_complete": false,
+  "omissions": [
+    "Lines 34-41: the mermaid decision flowchart (activity -> \"Practises a named objective?\" -> Exam scope; else \"Needed to explain a named task?\" -> Supporting context or Separate learning goal) is unlabelled classification advice. No seed or census claim covers it; PD13-G03 covers only table lines 45-47.",
+    "Lines 16-22: the Learning Outcomes assert what the module enables (e.g. line 18 evaluating materials by separating exam scope from specialization; line 20 a time-boxed plan that \"protects core Kubernetes practice from scope creep\"). These are material curricular claims with no seed claim.",
+    "Line 82: \"These illustrative commands show how to distinguish three resource tasks by the question each answers. Use the descriptions when planning your practice.\" This is unlabelled advice plus a framing claim about lines 86-88 that PD13-008..011 do not cover.",
+    "Line 137: unlabelled advice \"If you select a real resource, inspect its exercise before classifying it.\" and the assertion that the starter-backlog resources are fictional. No seed claim.",
+    "Line 143: the starter-backlog activity embeds an implied technical premise: a networking plugin acts \"when a Pod joins the network\", and an interface has a defined role there (CNI plugin invocation during Pod network setup). Lines 147-148 likewise imply that Pod-to-Pod encryption can be verified and that a mesh routes requests. No seed or census claim covers these."
+  ],
+  "run": {
+    "identity": "turn-kd-35-pdrounds1",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-35-pd13r1-b01",
+        "run_nonce": "547d371868cb439aba44c36bef542b20",
+        "timing": {
+          "started_at": "2026-12-08T00:28:44.714146+00:00",
+          "finished_at": "2026-12-08T00:34:20.542651+00:00",
+          "duration_s": 326.773
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PD13-001",
+          "PD13-002",
+          "PD13-G01",
+          "PD13-003",
+          "PD13-G02",
+          "PD13-G03",
+          "PD13-G04",
+          "PD13-004",
+          "PD13-005",
+          "PD13-G05",
+          "PD13-006",
+          "PD13-G06"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-35-pd13r1-b02",
+        "run_nonce": "3b3a8dbb1bb04dc68cb329ee13996876",
+        "timing": {
+          "started_at": "2026-12-08T00:35:48.436895+00:00",
+          "finished_at": "2026-12-08T00:39:06.123114+00:00",
+          "duration_s": 186.537
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PD13-007",
+          "PD13-G07",
+          "PD13-G08",
+          "PD13-G09",
+          "PD13-G10",
+          "PD13-008",
+          "PD13-009",
+          "PD13-010",
+          "PD13-011",
+          "PD13-G11",
+          "PD13-G12",
+          "PD13-012"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-35-pd13r1-b03",
+        "run_nonce": "4c39c05490e94772bbf9b407b038b6f9",
+        "timing": {
+          "started_at": "2026-12-08T00:40:43.780381+00:00",
+          "finished_at": "2026-12-08T00:43:46.310665+00:00",
+          "duration_s": 172.588
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PD13-013",
+          "PD13-014",
+          "PD13-015",
+          "PD13-G13",
+          "PD13-G14",
+          "PD13-G15",
+          "PD13-G16",
+          "PD13-G17",
+          "PD13-G18",
+          "PD13-G19",
+          "PD13-016",
+          "PD13-017"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "PD13-001",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Frontmatter is self-describing site configuration. The section index independently lists the same title linked to the same slug, placed after Module 1.2 and before 1.4, consistent with sidebar order 4. The committed page object carries the exact sidebar order and revision_pending values; that flag is a workflow field with no external referent.",
+      "source": {
+        "retrieval_uri": "git-object://0354dc1510812456abd714e3cdc2498d8af202aa",
+        "snapshot_digest": "sha256:f73ba35d403fd92d1fdacb3ec6cb8e6cb24761f5dfce1a64e67f65131465ed9c",
+        "quote": "[Module 1.3: Plan Study Scope by Goal](module-1.3-what-we-dont-cover/)",
+        "locator": "index.md, Modules table row 1.3"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://3f59519a050c1f97082472bbc12b697b07b4cf6a",
+          "snapshot_digest": "sha256:0305ff741cfdd26ee2a0b6dc3b9226d1996595e0ff5b499e181a94bfa24fb0af",
+          "quote": "sidebar:\n  order: 4\nrevision_pending: false",
+          "locator": "page frontmatter lines 4-6"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-002",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The marker uses the rubric's canonical backticked tier from the controlled vocabulary. The rubric describes MEDIUM as applied techniques for intermediate practitioners, which fits a module whose work is evaluating resources and planning checked practice (lines 32-104, 135-189). Tier choice is a rubric fit, not an external fact.",
+      "source": {
+        "retrieval_uri": "git-object://b46a29ae8a439d997b844857a933c0271df5fb43",
+        "snapshot_digest": "sha256:4659adf319468a728c7883fda3aababb8bed331bf523bd88cd91460df09da04e",
+        "quote": "- **Controlled vocabulary — five tiers only:** `[QUICK]`, `[MEDIUM]`, `[COMPLEX]`,",
+        "locator": "quality-rubric.md, Complexity Marker Convention"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://b46a29ae8a439d997b844857a933c0271df5fb43",
+          "snapshot_digest": "sha256:4659adf319468a728c7883fda3aababb8bed331bf523bd88cd91460df09da04e",
+          "quote": "**For `[MEDIUM]` modules** (applied techniques, intermediate practitioners):",
+          "locator": "quality-rubric.md, MEDIUM scoring band"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G01",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Class: line 10 is labelled a \"planning estimate\", not the lesson's advice, so it is a factual estimate. The claim has no candidate source, so nothing supports 45-60 minutes or the 15/30-45 split. Conflicting packet evidence: index.md (a PD13-001 candidate) lists \"80–110 min\" for Module 1.3 and says its times are \"planning estimates copied from the four module headers\". That index is derivative, so it shows an inconsistency rather than establishing the true duration."
+    },
+    {
+      "claim_id": "PD13-003",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Both link texts match the captured titles exactly, and the relative paths ../module-1.1-why-kubernetes-won/ and ../module-1.2-declarative-vs-imperative/ match the sibling slugs. Requiring 1.1 and 1.2 before 1.3 matches the section order.",
+      "source": {
+        "retrieval_uri": "git-object://bb78997cf3ca8861339108db76b828c1c1570e76",
+        "snapshot_digest": "sha256:4eefb18bbcb0bea0e7ecdcf478083a71bd0eed21f966232ddd9be4b586e1ea4d",
+        "quote": "title: \"Module 1.1: Why Kubernetes Won\"",
+        "locator": "module-1.1 frontmatter line 2"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://ff4ee5b52721921022bebe687ac0ce6a86702601",
+          "snapshot_digest": "sha256:90448594fa4d4d32cbcca22bcff8616ddb1a469ea30382cf35f46d0595c9be7d",
+          "quote": "title: \"Module 1.2: Declarative vs Imperative - The Philosophy\"",
+          "locator": "module-1.2 frontmatter line 2"
+        },
+        {
+          "retrieval_uri": "git-object://ff4ee5b52721921022bebe687ac0ce6a86702601",
+          "snapshot_digest": "sha256:90448594fa4d4d32cbcca22bcff8616ddb1a469ea30382cf35f46d0595c9be7d",
+          "quote": "slug: prerequisites/philosophy-design/module-1.2-declarative-vs-imperative",
+          "locator": "module-1.2 frontmatter line 3"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G02",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "rationale": "The paragraph carries the explicit run-in label. The advice is procedural. Its factual basis (that published objectives exist and use different action depths) is supported by the captured LF outlines, so every premise is SUPPORTED.",
+      "advice_label": {
+        "text": "Study advice.",
+        "line": 32
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The published objectives specify activities at different depths, including understanding interfaces and implementing particular configurations.",
+          "verdict": "SUPPORTED",
+          "rationale": "The CKA outline has both an \"Understand\" interface objective and an \"Implement and configure\" objective.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+            "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+            "quote": "Understand extension interfaces (CNI, CSI, CRI, etc.)",
+            "locator": "CKA Domains & Competencies, Cluster Architecture, Installation & Configuration"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+              "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+              "quote": "Implement and configure a highly-available control plane",
+              "locator": "CKA Domains & Competencies, Cluster Architecture, Installation & Configuration"
+            }
+          ]
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Each exam has a published list of objectives that a learner can open before planning.",
+          "verdict": "SUPPORTED",
+          "rationale": "Each LF exam page publishes a Domains & Competencies list; shown for CKA, CKAD and CKS.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+            "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+            "quote": "Domains & Competencies",
+            "locator": "CKA page, Domains & Competencies heading"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
+              "snapshot_digest": "sha256:9602a126319d8f9bbad24a11ae6af703a549d5d17241e9d106c5e8955b77c24c",
+              "quote": "Domains & Competencies",
+              "locator": "CKAD page, Domains & Competencies heading"
+            },
+            {
+              "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/",
+              "snapshot_digest": "sha256:884911ac0a6f0f9a617d75983efb83e3bbc51804cee0e6be710db328733e800e",
+              "quote": "Domains & Competencies",
+              "locator": "CKS page, Domains & Competencies heading"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G03",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Class: no advice label covers lines 43-47. The \"Study advice.\" run-in label at line 32 heads a separate paragraph, the mermaid diagram intervenes, and the table header (line 43) has no advice label. As factual content, the table states classification rules (exam scope = matches action and depth of a named objective; separate goal needs a revisit condition or deadline) with no candidate source in the packet, so it has no evidence."
+    },
+    {
+      "claim_id": "PD13-G04",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "rationale": "Explicitly labelled reveal. The advice is conditional on the hypothetical at line 49, which stipulates that the learner has already marked Service troubleshooting for practice. It asserts no external fact about providers, exams or Kubernetes behaviour, so no material premise needs source support.",
+      "advice_label": {
+        "text": "Study advice for the provider guide",
+        "line": 52
+      },
+      "premises": []
+    },
+    {
+      "claim_id": "PD13-004",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The FAQ capture lists v1.37 for all three exams, and its retrieval timestamp is 2026-12-07T23:49:40Z, matching \"Checked 2026-12-07\". The FAQ says environments realign to new minor versions within weeks, and the repository README calls itself the latest curriculum, so the recheck instruction is grounded. The pinned tree capture is at ref f5ab45e and holds v1.37 CKA/CKAD/CKS curricula. LF outlines state the exams are based on v1.37, so the outlines correspond. Limit: the pinned capture lists files only, not PDF contents.",
+      "source": {
+        "retrieval_uri": "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment",
+        "snapshot_digest": "sha256:cb34d98f43ac721d3942dc7ae196ab08bb2b5e5d08de300e94b4a404ade9b90f",
+        "quote": "The CKA exam environment is currently running Kubernetes v1.37",
+        "locator": "FAQ, What application version is running in the Exam Environment?"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment",
+          "snapshot_digest": "sha256:cb34d98f43ac721d3942dc7ae196ab08bb2b5e5d08de300e94b4a404ade9b90f",
+          "quote": "The CKAD exam environment is currently running Kubernetes v1.37",
+          "locator": "FAQ, same answer"
+        },
+        {
+          "retrieval_uri": "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment",
+          "snapshot_digest": "sha256:cb34d98f43ac721d3942dc7ae196ab08bb2b5e5d08de300e94b4a404ade9b90f",
+          "quote": "The CKS exam environment is currently running Kubernetes v1.37",
+          "locator": "FAQ, same answer"
+        },
+        {
+          "retrieval_uri": "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment",
+          "snapshot_digest": "sha256:cb34d98f43ac721d3942dc7ae196ab08bb2b5e5d08de300e94b4a404ade9b90f",
+          "quote": "will be aligned with the most recent K8s minor version within approximately 4 to 8 weeks of the K8s release date.",
+          "locator": "FAQ, same answer"
+        },
+        {
+          "retrieval_uri": "https://github.com/cncf/curriculum",
+          "snapshot_digest": "sha256:cba163eed9e59bad77a1d26a89a22838c51d2f2591eb66ed207098cf7313e50c",
+          "quote": "This is the latest version of the curriculum for the following CNCF exams:",
+          "locator": "cncf/curriculum README"
+        },
+        {
+          "retrieval_uri": "https://github.com/cncf/curriculum/tree/f5ab45e0ed85cb38a23252a71eb05891e513da66",
+          "snapshot_digest": "sha256:6dbea3157ebc18d6787ea9d05b8b0922cc0af8e8515d8405b269e8ac74ba31d9",
+          "quote": "CKA_Curriculum_v1.37.pdf",
+          "locator": "tree f5ab45e file list"
+        },
+        {
+          "retrieval_uri": "https://github.com/cncf/curriculum/tree/f5ab45e0ed85cb38a23252a71eb05891e513da66",
+          "snapshot_digest": "sha256:6dbea3157ebc18d6787ea9d05b8b0922cc0af8e8515d8405b269e8ac74ba31d9",
+          "quote": "CKAD_Curriculum_v1.37.pdf",
+          "locator": "tree f5ab45e file list"
+        },
+        {
+          "retrieval_uri": "https://github.com/cncf/curriculum/tree/f5ab45e0ed85cb38a23252a71eb05891e513da66",
+          "snapshot_digest": "sha256:6dbea3157ebc18d6787ea9d05b8b0922cc0af8e8515d8405b269e8ac74ba31d9",
+          "quote": "CKS_Curriculum v1.37.pdf",
+          "locator": "tree f5ab45e file list"
+        },
+        {
+          "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+          "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+          "quote": "The exam is based on Kubernetes v1.37.",
+          "locator": "CKA page, Exam Details & Resources"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-005",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The CKA domain lists the three objectives under Cluster Architecture, Installation & Configuration. \"Configuring a highly available control plane\" paraphrases \"Implement and configure\". The Helm docs call Helm a package manager that installs chart archives. The Kubernetes Kustomize docs say it customizes Kubernetes configurations (\"adapts manifests\"). The CNI README describes a specification for plugins that configure container network interfaces and handle connectivity. The pinned curriculum capture does not hold the objective text, so the wording rests on the LF outline, which line 59 also names.",
+      "source": {
+        "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+        "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+        "quote": "Implement and configure a highly-available control plane",
+        "locator": "CKA Domains & Competencies, Cluster Architecture, Installation & Configuration"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+          "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+          "quote": "Use Helm and Kustomize to install cluster components",
+          "locator": "CKA Domains & Competencies, Cluster Architecture, Installation & Configuration"
+        },
+        {
+          "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+          "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+          "quote": "Understand extension interfaces (CNI, CSI, CRI, etc.)",
+          "locator": "CKA Domains & Competencies, Cluster Architecture, Installation & Configuration"
+        },
+        {
+          "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+          "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+          "quote": "Cluster Architecture, Installation & Configuration",
+          "locator": "CKA Domains & Competencies, domain heading"
+        },
+        {
+          "retrieval_uri": "https://helm.sh/docs/helm/helm_install/",
+          "snapshot_digest": "sha256:d7e4107f738bdffd31e9281e05bde533f405dd7170503ba26a38ef6e356009f8",
+          "quote": "helm - The Helm package manager for Kubernetes.",
+          "locator": "helm install, SEE ALSO"
+        },
+        {
+          "retrieval_uri": "https://helm.sh/docs/helm/helm_install/",
+          "snapshot_digest": "sha256:d7e4107f738bdffd31e9281e05bde533f405dd7170503ba26a38ef6e356009f8",
+          "quote": "This command installs a chart archive.",
+          "locator": "helm install, Synopsis"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
+          "snapshot_digest": "sha256:ad216494ed6fca54bc82c26c7c7fde6d7db6f0349209198f08663aa15a15eafa",
+          "quote": "Kustomize is a tool for customizing Kubernetes configurations.",
+          "locator": "Overview of Kustomize"
+        },
+        {
+          "retrieval_uri": "https://github.com/containernetworking/cni",
+          "snapshot_digest": "sha256:b905ddbef7381487b87b4e282181b9f77e156f8b662f1ba7d8aeec7ccc581b51",
+          "quote": "consists of a specification and libraries for writing plugins to configure network interfaces in Linux containers",
+          "locator": "README, What is CNI?"
+        },
+        {
+          "retrieval_uri": "https://github.com/containernetworking/cni",
+          "snapshot_digest": "sha256:b905ddbef7381487b87b4e282181b9f77e156f8b662f1ba7d8aeec7ccc581b51",
+          "quote": "CNI concerns itself only with network connectivity of containers",
+          "locator": "README, What is CNI?"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G05",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "rationale": "The cell sits in the column explicitly headed as study advice. Declared premises and two implied ones (the objective verb for HA, and failure tolerance behind \"availability under a stated failure\") are each supported by captured CKA, CNI and kubeadm HA text.",
+      "advice_label": {
+        "text": "Study advice for selecting practice",
+        "line": 61
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "CKA lists understanding example extension interfaces as an objective.",
+          "verdict": "SUPPORTED",
+          "rationale": "Literal CKA objective.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+            "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+            "quote": "Understand extension interfaces (CNI, CSI, CRI, etc.)",
+            "locator": "CKA Domains & Competencies, Cluster Architecture, Installation & Configuration"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "CNI specifies a protocol for networking plugins.",
+          "verdict": "SUPPORTED",
+          "rationale": "CNI is a specification defining a common interface between network plugins and container execution. Writing plugins is a separate activity with its own template.",
+          "source": {
+            "retrieval_uri": "https://github.com/containernetworking/cni",
+            "snapshot_digest": "sha256:b905ddbef7381487b87b4e282181b9f77e156f8b662f1ba7d8aeec7ccc581b51",
+            "quote": "define a common interface between the network plugins and container execution",
+            "locator": "README, Why develop CNI?"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://github.com/containernetworking/cni",
+              "snapshot_digest": "sha256:b905ddbef7381487b87b4e282181b9f77e156f8b662f1ba7d8aeec7ccc581b51",
+              "quote": "A separate repository contains reference plugins and a template for making new plugins.",
+              "locator": "README, What is CNI?"
+            }
+          ]
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "A highly available control plane uses multiple control-plane machines.",
+          "verdict": "SUPPORTED",
+          "rationale": "Both kubeadm HA topologies require three or more control-plane machines.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/",
+            "snapshot_digest": "sha256:f3709cb90ac2be06cd90cdba163083f02d8f0f481042959cb48aa67f745a2c29",
+            "quote": "Three or more machines that meet kubeadm's minimum requirements for\nthe control-plane nodes.",
+            "locator": "kubeadm HA, Before you begin"
+          }
+        },
+        {
+          "premise_id": "P4",
+          "premise_text": "A highly available control plane is designed to keep operating when a control-plane machine fails.",
+          "verdict": "SUPPORTED",
+          "rationale": "The HA guide sizes control-plane nodes for leader selection when a machine or zone fails, which is the failure a check would exercise.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/",
+            "snapshot_digest": "sha256:f3709cb90ac2be06cd90cdba163083f02d8f0f481042959cb48aa67f745a2c29",
+            "quote": "with leader selection in the case of machine or zone failure.",
+            "locator": "kubeadm HA, Before you begin"
+          }
+        },
+        {
+          "premise_id": "P5",
+          "premise_text": "The CKA HA objective asks the candidate to implement and configure, not only understand, a highly available control plane.",
+          "verdict": "SUPPORTED",
+          "rationale": "Literal CKA objective verb.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+            "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+            "quote": "Implement and configure a highly-available control plane",
+            "locator": "CKA Domains & Competencies, Cluster Architecture, Installation & Configuration"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-006",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Both objectives appear literally in the CKAD outline under the named domains. The NetworkPolicy description matches the Kubernetes docs: rules for traffic flow, with selectors naming traffic allowed to and from Pods.",
+      "source": {
+        "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
+        "snapshot_digest": "sha256:9602a126319d8f9bbad24a11ae6af703a549d5d17241e9d106c5e8955b77c24c",
+        "quote": "Use the Helm package manager to deploy existing packages",
+        "locator": "CKAD Domains & Competencies, Application Deployment"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
+          "snapshot_digest": "sha256:9602a126319d8f9bbad24a11ae6af703a549d5d17241e9d106c5e8955b77c24c",
+          "quote": "Application Deployment",
+          "locator": "CKAD Domains & Competencies, domain heading"
+        },
+        {
+          "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
+          "snapshot_digest": "sha256:9602a126319d8f9bbad24a11ae6af703a549d5d17241e9d106c5e8955b77c24c",
+          "quote": "Demonstrate basic understanding of NetworkPolicies",
+          "locator": "CKAD Domains & Competencies, Services and Networking"
+        },
+        {
+          "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
+          "snapshot_digest": "sha256:9602a126319d8f9bbad24a11ae6af703a549d5d17241e9d106c5e8955b77c24c",
+          "quote": "Services and Networking",
+          "locator": "CKAD Domains & Competencies, domain heading"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+          "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d",
+          "quote": "selector to specify what traffic is allowed to\nand from the Pod(s) that match the selector.",
+          "locator": "Network Policies, introduction"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G06",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "rationale": "The cell is in the column labelled as study advice. Helm documents installing a chart separately from a chart-authoring guide. NetworkPolicies specify allowed traffic. The implied premise that the CKAD Helm objective is scoped to existing packages is literal outline text.",
+      "advice_label": {
+        "text": "Study advice for selecting practice",
+        "line": 61
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Helm documents separate installation and chart-authoring workflows.",
+          "verdict": "SUPPORTED",
+          "rationale": "helm install installs a chart archive. The Chart Template Guide is a separate walkthrough that creates a chart and refers to day-to-day chart authoring.",
+          "source": {
+            "retrieval_uri": "https://helm.sh/docs/helm/helm_install/",
+            "snapshot_digest": "sha256:d7e4107f738bdffd31e9281e05bde533f405dd7170503ba26a38ef6e356009f8",
+            "quote": "This command installs a chart archive.",
+            "locator": "helm install, Synopsis"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://helm.sh/docs/chart_template_guide/getting_started/",
+              "snapshot_digest": "sha256:7f13f90eec3cc33a91f3d79dbfc9cd382ce722701a2d7a6e1f72bdc485385790",
+              "quote": "So in your day-to-day chart authoring, you probably",
+              "locator": "Chart Template Guide, Getting Started"
+            }
+          ]
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Kubernetes NetworkPolicies control traffic between pods or with the outside world.",
+          "verdict": "SUPPORTED",
+          "rationale": "Literal docs statement.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+            "snapshot_digest": "sha256:202c7f63e7df07d5d8b10b74a307b4aada96e5a5ffdd76e1ceaba00c9b9c851d",
+            "quote": "NetworkPolicies allow you to specify rules for traffic flow within your cluster, and also between Pods and the outside world.",
+            "locator": "Network Policies, introduction"
+          }
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "The CKAD Helm objective is scoped to deploying existing packages.",
+          "verdict": "SUPPORTED",
+          "rationale": "Literal CKAD objective.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
+            "snapshot_digest": "sha256:9602a126319d8f9bbad24a11ae6af703a549d5d17241e9d106c5e8955b77c24c",
+            "quote": "Use the Helm package manager to deploy existing packages",
+            "locator": "CKAD Domains & Competencies, Application Deployment"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-007",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The captured CKS outline lists, under the Minimize Microservice Vulnerabilities domain, the objective 'Implement Pod-to-Pod encryption (Cilium, Istio)', so the domain's Pod-to-Pod encryption objective names both Cilium and Istio as the row states. The pinned curriculum tree capture only lists file names (e.g. 'CKS_Curriculum v1.37.pdf') and was not needed.",
+      "source": {
+        "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/",
+        "snapshot_digest": "sha256:884911ac0a6f0f9a617d75983efb83e3bbc51804cee0e6be710db328733e800e",
+        "quote": "Implement Pod-to-Pod encryption (Cilium, Istio)",
+        "locator": "CKS page, Domains & Competencies, Minimize Microservice Vulnerabilities list"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/",
+          "snapshot_digest": "sha256:884911ac0a6f0f9a617d75983efb83e3bbc51804cee0e6be710db328733e800e",
+          "quote": "Minimize Microservice Vulnerabilities20%",
+          "locator": "CKS page, Domains & Competencies, domain heading preceding the encryption objective"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G07",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "Study advice for selecting practice",
+        "line": 61
+      },
+      "rationale": "Line 65's third cell sits in the column labelled 'Study advice for selecting practice' (line 61), so it is labelled guidance. P1 is supported by the CKS outline. P2 is only half-supported: the Istio mTLS migration task configures STRICT mutual TLS and verifies encrypted traffic, but the Cilium capture is a README feature summary that says encryption exists. It has no configuration or verification procedure. The unresolved declared premise blocks support for the advice as written.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The CKS outline names implementing Pod-to-Pod encryption.",
+          "verdict": "SUPPORTED",
+          "rationale": "The CKS outline lists the objective verbatim with the action verb 'Implement'.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/",
+            "snapshot_digest": "sha256:884911ac0a6f0f9a617d75983efb83e3bbc51804cee0e6be710db328733e800e",
+            "quote": "Implement Pod-to-Pod encryption (Cilium, Istio)",
+            "locator": "CKS page, Minimize Microservice Vulnerabilities list"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Cilium and Istio document configuring or verifying encryption for workload communication.",
+          "verdict": "UNSUPPORTED",
+          "rationale": "Istio part supported: the mtls-migration task says it 'shows how to ensure your workloads only communicate using mutual TLS' and gives a tcpdump check to verify that traffic is encrypted. Cilium part unsupported: the only encryption text in the Cilium README capture is the feature statement 'Transparent encryption secures traffic between workloads using IPsec, WireGuard, or ztunnel.' The capture has no steps for configuring or verifying encryption, so the conjunctive premise is not established by the retained evidence."
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G08",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "**Study advice.**",
+        "line": 67
+      },
+      "rationale": "Line 67 is explicitly labelled '**Study advice.**'. Its factual premises are supported: the CKA outline uses the action verbs Understand, Use and Implement and names tools and interfaces (Helm, Kustomize, CNI) inside objectives. The rest of the line is the author's study method, not a factual assertion.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The outlines use different action verbs, including understand, use, and implement.",
+          "verdict": "SUPPORTED",
+          "rationale": "The CKA outline alone has consecutive objectives beginning 'Implement', 'Use' and 'Understand'. The CKAD and CKS outlines also use 'Use', 'Understand' and 'Implement'.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+            "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+            "quote": "Implement and configure a highly-available control plane\n\nUse Helm and Kustomize to install cluster components\n\nUnderstand extension interfaces (CNI, CSI, CRI, etc.)",
+            "locator": "CKA page, Cluster Architecture, Installation & Configuration list"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/",
+              "snapshot_digest": "sha256:884911ac0a6f0f9a617d75983efb83e3bbc51804cee0e6be710db328733e800e",
+              "quote": "Understand and implement isolation techniques (multi-tenancy, sandboxed containers, etc.)",
+              "locator": "CKS page, Minimize Microservice Vulnerabilities list"
+            }
+          ]
+        },
+        {
+          "premise_id": "P2-implied",
+          "premise_text": "Exam objectives name specific tools or interfaces as part of the objective text, so a named tool has a stated objective depth.",
+          "verdict": "SUPPORTED",
+          "rationale": "CKA objectives name Helm and Kustomize with the action 'Use ... to install cluster components' and CNI with 'Understand extension interfaces'.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+            "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+            "quote": "Use Helm and Kustomize to install cluster components",
+            "locator": "CKA page, Cluster Architecture, Installation & Configuration list"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G09",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "Worked study advice",
+        "line": 73
+      },
+      "rationale": "Rows 75-78 fall under the column header 'Worked study advice' (line 73) in a hypothetical scenario, so they are labelled guidance. The declared premise matches the CKAD objective. The implied Helm premises match the Helm docs: chart values can be overridden at install, and templates render the values into what Helm sends to Kubernetes. Chart authoring as a separate goal follows from the objective naming only deployment of existing packages.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The cited CKAD objective specifies using Helm to deploy an existing package.",
+          "verdict": "SUPPORTED",
+          "rationale": "The CKAD Application Deployment list contains this objective verbatim. It names deploying existing packages, not writing charts.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
+            "snapshot_digest": "sha256:9602a126319d8f9bbad24a11ae6af703a549d5d17241e9d106c5e8955b77c24c",
+            "quote": "Use the Helm package manager to deploy existing packages",
+            "locator": "CKAD page, Application Deployment list"
+          }
+        },
+        {
+          "premise_id": "P2-implied",
+          "premise_text": "When deploying an existing Helm chart, a user can change a supplied setting by overriding chart values at install time.",
+          "verdict": "SUPPORTED",
+          "rationale": "helm install documents --values and --set for overriding chart values.",
+          "source": {
+            "retrieval_uri": "https://helm.sh/docs/helm/helm_install/",
+            "snapshot_digest": "sha256:d7e4107f738bdffd31e9281e05bde533f405dd7170503ba26a38ef6e356009f8",
+            "quote": "To override values in a chart, use either the '--values' flag and pass in a file",
+            "locator": "helm install, Synopsis"
+          }
+        },
+        {
+          "premise_id": "P3-implied",
+          "premise_text": "A chart setting reaches the workload because Helm renders templates using chart values and sends the results to Kubernetes.",
+          "verdict": "SUPPORTED",
+          "rationale": "The chart template guide states that templates are rendered and sent to Kubernetes, and that values.yaml supplies template defaults that users may override during install.",
+          "source": {
+            "retrieval_uri": "https://helm.sh/docs/chart_template_guide/getting_started/",
+            "snapshot_digest": "sha256:7f13f90eec3cc33a91f3d79dbfc9cd382ce722701a2d7a6e1f72bdc485385790",
+            "quote": "it will send all of the files in the templates/ directory through the template\nrendering engine. It then collects the results of those templates and sends them\non to Kubernetes.",
+            "locator": "Chart Template Guide, Getting Started, Charts section"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://helm.sh/docs/chart_template_guide/getting_started/",
+              "snapshot_digest": "sha256:7f13f90eec3cc33a91f3d79dbfc9cd382ce722701a2d7a6e1f72bdc485385790",
+              "quote": "The values.yaml file is also important to templates. This file contains the\ndefault values for a chart. These values may be overridden by users during\nhelm install or helm upgrade.",
+              "locator": "Chart Template Guide, Getting Started, Charts section"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G10",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "**Study advice.**",
+        "line": 80
+      },
+      "rationale": "Line 80 is explicitly labelled '**Study advice.**'. It is a scheduling plan for the hypothetical at line 71, which gives two half-hour sessions for this objective. Monday and Wednesday serve that objective and Friday is reserved for another objective, so the plan is internally consistent. It makes no external factual assertion and no material implied factual premise needing a source.",
+      "premises": []
+    },
+    {
+      "claim_id": "PD13-008",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The kubectl version reference documents --client as showing only the client version without needing a server. That matches the question 'Which version of the client am I using?'.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+        "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365",
+        "quote": "If true, shows client version only (no server required).",
+        "locator": "kubectl version reference, Options, --client"
+      }
+    },
+    {
+      "claim_id": "PD13-009",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The kubectl get reference gives this exact command as listing pods in all namespaces and defines --all-namespaces as listing the requested objects across all namespaces. The question about which Pods the list shows across namespaces is accurate.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039",
+        "quote": "If present, list the requested object(s) across all namespaces.",
+        "locator": "kubectl get reference, Options, -A/--all-namespaces"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039",
+          "quote": "# List all pods existing in all namespaces\n kubectl get pods --all-namespaces",
+          "locator": "kubectl get reference, Examples"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-010",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "kubectl auth can-i checks whether an action is allowed, and --all-namespaces checks the action in all namespaces. The Authorization page says the command uses SelfSubjectAccessReview to determine whether the current user can perform an action. Together these support 'Does the current identity have authorization to list Pods across namespaces?'.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/",
+        "snapshot_digest": "sha256:fdc1cbb2746c66150cf2e5e91035a1d4442bc7a24df2f639a030101b6dcd1eee",
+        "quote": "If true, check the specified action in all namespaces.",
+        "locator": "kubectl auth can-i reference, Options, -A/--all-namespaces"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/authorization/",
+          "snapshot_digest": "sha256:47d7ccd198155b83a39334140a94a0db310a6dc9ac44af3b69fd2f6bfd669d2f",
+          "quote": "The command uses the SelfSubjectAccessReview API to determine if the current user can perform",
+          "locator": "Authorization page, Checking API access"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-011",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "First: --client shows only the client version, with no server required. Second: kubectl get lists the requested objects, and by default the server returns the table output; authorization of API requests takes place within the API server, so the list is requested from the API server. Third: can-i queries the API authorization layer. The closing sentence frames these as setup, inspection and permission checks. That framing follows from the three supported behaviours and adds no separate factual claim.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+        "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365",
+        "quote": "If true, shows client version only (no server required).",
+        "locator": "kubectl version reference, Options, --client"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039",
+          "quote": "If true, have the server return the appropriate table output.",
+          "locator": "kubectl get reference, Options, --server-print"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/authorization/",
+          "snapshot_digest": "sha256:47d7ccd198155b83a39334140a94a0db310a6dc9ac44af3b69fd2f6bfd669d2f",
+          "quote": "Kubernetes authorization of API requests takes place within the API server.",
+          "locator": "Authorization page, Authorization verdicts"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/access-authn-authz/authorization/",
+          "snapshot_digest": "sha256:47d7ccd198155b83a39334140a94a0db310a6dc9ac44af3b69fd2f6bfd669d2f",
+          "quote": "kubectl provides the auth can-i subcommand for quickly querying the API authorization layer.",
+          "locator": "Authorization page, Checking API access"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G11",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "<summary>Study advice for the lost block</summary>",
+        "line": 99
+      },
+      "rationale": "Line 101 sits inside a details block whose summary is 'Study advice for the lost block' (line 99), so it is labelled guidance for the hypothetical at line 94. Its one factual premise is supported by the Debug Services task, which separates checking the Service selector against Pod labels from checking the Service port and targetPort. The rescheduling content is planning advice, not a factual claim.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Service troubleshooting can distinguish problems in Service/Pod selectors from problems in ports.",
+          "verdict": "SUPPORTED",
+          "rationale": "Debug Services gives an EndpointSlice check for selector mismatches and a separate spec.ports/targetPort check.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/",
+            "snapshot_digest": "sha256:4675634e5c081a9fa7ae57515e17f38b50b3fed77627d600bf41ee2f6e9f3e30",
+            "quote": "If the ENDPOINTS column is <none>, you should check that\nthe spec.selector field of your Service actually selects for\nmetadata.labels values on your Pods.",
+            "locator": "Debug Services, Does the Service have any EndpointSlices?"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/",
+              "snapshot_digest": "sha256:4675634e5c081a9fa7ae57515e17f38b50b3fed77627d600bf41ee2f6e9f3e30",
+              "quote": "Is the targetPort correct for your Pods (some Pods use a different port than the Service)?",
+              "locator": "Debug Services, Is the Service defined correctly? checklist"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G12",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "**Study advice.**",
+        "line": 104
+      },
+      "rationale": "Line 104 is explicitly labelled '**Study advice.**'. It recommends a boundary-note format, and its example matches the hypothetical at lines 94-101. It makes no external factual assertion and has no material implied factual premise.",
+      "premises": []
+    },
+    {
+      "claim_id": "PD13-012",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The pinned git object at src/content/docs/cloud/eks-deep-dive/module-5.1-eks-architecture.md has the exact link title and a slug matching the link route /cloud/eks-deep-dive/module-5.1-eks-architecture/.",
+      "source": {
+        "retrieval_uri": "git-object://93488289ff5eb601d81ae5688a5cafc75ce934f6",
+        "snapshot_digest": "sha256:642c0e67bccf380a9d70aefe04b1cee34065026935e3a31fd7d696c875d7849a",
+        "quote": "title: \"Module 5.1: EKS Architecture & Control Plane\"\nslug: cloud/eks-deep-dive/module-5.1-eks-architecture",
+        "locator": "git object frontmatter, lines 2-3"
+      }
+    },
+    {
+      "claim_id": "PD13-013",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Line 109 links /platform/toolkits/infrastructure-networking/networking/module-5.2-service-mesh/ with the label 'Module 5.2: Service Mesh'. The retained blob's front matter has that exact title and slug, so the link resolves to the named lesson.",
+      "source": {
+        "retrieval_uri": "git-object://982c513764b1e5816ab2066929125779b449db02",
+        "snapshot_digest": "sha256:0bf1a74a04130169aa0d5fc4d9cc9baec78a38fad475483356f2e33b7016639d",
+        "quote": "title: \"Module 5.2: Service Mesh\"\nslug: platform/toolkits/infrastructure-networking/networking/module-5.2-service-mesh",
+        "locator": "Front matter, title and slug of src/content/docs/platform/toolkits/infrastructure-networking/networking/module-5.2-service-mesh.md"
+      }
+    },
+    {
+      "claim_id": "PD13-014",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Line 110 links /k8s/cka/part3-services-networking/module-3.7-cni/ with the label 'Module 3.7: CNI & Cluster Networking'. The retained blob's title and slug match the label and path exactly.",
+      "source": {
+        "retrieval_uri": "git-object://446ed05dda637b5744a5a1b37be05fee12fc7c52",
+        "snapshot_digest": "sha256:16d841dcec2592e9139b318f654fda85b2e7c5f9e8e86307cdf7c0fece639fc4",
+        "quote": "title: \"Module 3.7: CNI & Cluster Networking\"\nslug: k8s/cka/part3-services-networking/module-3.7-cni",
+        "locator": "Front matter, title and slug of src/content/docs/k8s/cka/part3-services-networking/module-3.7-cni.md"
+      }
+    },
+    {
+      "claim_id": "PD13-015",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Line 111 links /cloud/advanced-operations/module-8.5-disaster-recovery/ with the label 'Module 8.5: Disaster Recovery: RTO/RPO for Kubernetes'. The retained blob's title and slug match the label and path exactly.",
+      "source": {
+        "retrieval_uri": "git-object://5fdb98b65129b0fdbf3b3895f7e9519f2e8e6e48",
+        "snapshot_digest": "sha256:868673af3fb2054dca329ff8c3340c300c4743a9f660c4f1a8e01f338a1f4ec4",
+        "quote": "title: \"Module 8.5: Disaster Recovery: RTO/RPO for Kubernetes\"\nslug: cloud/advanced-operations/module-8.5-disaster-recovery",
+        "locator": "Front matter, title and slug of src/content/docs/cloud/advanced-operations/module-8.5-disaster-recovery.md"
+      }
+    },
+    {
+      "claim_id": "PD13-G13",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "Compare your answers with the study advice in the reveals.",
+        "line": 115
+      },
+      "rationale": "Line 120 is the reveal of the first Quiz item. Line 115 labels the Quiz reveals as the lesson's study advice. The advice to compare a resource's task and depth with the objective is the lesson's own method. Its factual basis is that chart authoring and installing an existing package are different Helm activities, and the CKAD objective concerns existing packages. Both premises are supported by the retained captures.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Chart authoring and installing an existing package are distinct Helm tasks.",
+          "verdict": "SUPPORTED",
+          "rationale": "The Helm Chart Template Guide walks the reader through creating a chart and adding templates. Separately, helm install takes an existing chart reference or archive and installs it. These are different activities that both use Helm.",
+          "source": {
+            "retrieval_uri": "https://helm.sh/docs/chart_template_guide/getting_started/",
+            "snapshot_digest": "sha256:7f13f90eec3cc33a91f3d79dbfc9cd382ce722701a2d7a6e1f72bdc485385790",
+            "quote": "we'll create a chart and then add a first",
+            "locator": "Chart Template Guide > Getting Started, opening paragraph"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://helm.sh/docs/helm/helm_install/",
+              "snapshot_digest": "sha256:d7e4107f738bdffd31e9281e05bde533f405dd7170503ba26a38ef6e356009f8",
+              "quote": "This command installs a chart archive.",
+              "locator": "helm install > Synopsis"
+            }
+          ]
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "The published CKAD objective that this example targets is deploying existing packages with Helm, not authoring charts.",
+          "verdict": "SUPPORTED",
+          "rationale": "The example implicitly contrasts a chart-authoring course with the objective. The CKAD outline names Helm for deploying existing packages.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
+            "snapshot_digest": "sha256:9602a126319d8f9bbad24a11ae6af703a549d5d17241e9d106c5e8955b77c24c",
+            "quote": "Use the Helm package manager to deploy existing packages",
+            "locator": "CKAD exam domains, Application Deployment"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G14",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "Compare your answers with the study advice in the reveals.",
+        "line": 115
+      },
+      "rationale": "Line 126 is the reveal of the second Quiz item. Line 115 labels the reveals as study advice. The advice rests on two facts: the CKA objective is a highly available control plane, and high availability means redundant control-plane nodes behind a load balancer that routes around an unhealthy node. As a result, a healthy single control plane cannot show availability under failure. Both premises are supported.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The CKA outline names a highly available control plane, and the Kubernetes guide describes redundant control-plane nodes.",
+          "verdict": "SUPPORTED",
+          "rationale": "The CKA outline lists implementing a highly-available control plane. The kubeadm HA guide requires three or more control-plane machines and mentions machine or zone failure.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+            "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+            "quote": "Implement and configure a highly-available control plane",
+            "locator": "CKA exam domains, Cluster Architecture, Installation & Configuration"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/",
+              "snapshot_digest": "sha256:f3709cb90ac2be06cd90cdba163083f02d8f0f481042959cb48aa67f745a2c29",
+              "quote": "Three or more machines that meet kubeadm's minimum requirements for\nthe control-plane nodes. Having an odd number of control plane nodes can help\nwith leader selection in the case of machine or zone failure.",
+              "locator": "Creating Highly Available Clusters with kubeadm > Before you begin, Stacked etcd"
+            }
+          ]
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "In an HA control plane, API traffic reaches the remaining healthy control-plane nodes when one is unavailable, so availability can be tested only when there is more than one node.",
+          "verdict": "SUPPORTED",
+          "rationale": "The guide places control-plane nodes behind a load balancer that sends traffic only to healthy nodes. This supports the claim that the API stays reachable when a node fails, which a single node cannot demonstrate.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/",
+            "snapshot_digest": "sha256:f3709cb90ac2be06cd90cdba163083f02d8f0f481042959cb48aa67f745a2c29",
+            "quote": "forwarding load balancer. This load balancer distributes traffic to all\nhealthy control plane nodes in its target list.",
+            "locator": "Creating Highly Available Clusters with kubeadm > Create load balancer for kube-apiserver"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G15",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "Compare your answers with the study advice in the reveals.",
+        "line": 115
+      },
+      "premises": [],
+      "rationale": "Line 132 is the reveal of the third Quiz item. Line 115 labels the reveals as study advice. The sentences tell the learner how to record a missed drill, rebook it and give the talk its own purpose. They make no claims about Kubernetes, exams or tools, so the advice has no material factual premise."
+    },
+    {
+      "claim_id": "PD13-G16",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "Hint 1: Compare the verbs",
+        "line": 159
+      },
+      "rationale": "Line 161 is the body of a hint for the exercise. The summary on line 159 explicitly presents it as a hint, which is the lesson's guidance. The advice depends on the contrast between an objective to understand an interface and a guide to implementing one. The declared premise is supported.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The CKA outline names understanding extension interfaces; the CNI specification separately defines requirements to implement a plugin.",
+          "verdict": "SUPPORTED",
+          "rationale": "The CKA outline uses the verb 'Understand' for extension interfaces, including CNI. The CNI project describes itself as a specification with libraries for writing plugins, which is separate implementation work.",
+          "source": {
+            "retrieval_uri": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+            "snapshot_digest": "sha256:b6e8255e3702a6e5353739c4f3fcbf42072966d77ebe4651deb5e10e20eb388c",
+            "quote": "Understand extension interfaces (CNI, CSI, CRI, etc.)",
+            "locator": "CKA exam domains, Cluster Architecture, Installation & Configuration"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://github.com/containernetworking/cni",
+              "snapshot_digest": "sha256:b905ddbef7381487b87b4e282181b9f77e156f8b662f1ba7d8aeec7ccc581b51",
+              "quote": "consists of a specification and libraries for writing plugins to configure network interfaces in Linux containers",
+              "locator": "README, What is CNI?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-G17",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "Hint 2: Make each block checkable",
+        "line": 165
+      },
+      "premises": [],
+      "rationale": "Line 167 is the body of an exercise hint, and line 165 labels it as a hint. It tells the learner how to structure a calendar, with columns and a block naming an activity, symptom or question and what to inspect. It makes no factual claim about Kubernetes, exams or tools."
+    },
+    {
+      "claim_id": "PD13-G18",
+      "verdict": "SUPPORTED",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "Hint 3: Recover from a lost block",
+        "line": 171
+      },
+      "premises": [],
+      "rationale": "Line 173 is the body of an exercise hint, and line 171 labels it as a hint. It is planning advice about keeping a displaced task in a gap list with a rescheduling trigger. It has no material factual premise."
+    },
+    {
+      "claim_id": "PD13-G19",
+      "verdict": "UNSUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Line 186 sits in a reveal summarized as 'Check a sample calendar and compare your decisions' (line 184). Neither that summary nor the surrounding block calls it study advice, hint or lesson advice. Line 115's label covers only the Quiz reveals. I therefore judge it as factual. The candidates support its factual parts: CKAD names 'Use the Helm package manager to deploy existing packages' and 'Demonstrate basic understanding of NetworkPolicies'. helm upgrade documents overriding values with '--set'. The NetworkPolicy concept page says policies 'allow you to specify how a' pod is allowed to communicate. However, most of the line is a prescriptive schedule: block 1 reserves time, block 2 repeats the task with a changed value, if a deadline takes block 1 move the deployment, if both blocks are lost record an open gap, and keep chart authoring on a separate list. No candidate source states any of that, and the page does not label it as advice. As a factual claim, the line remains unsupported."
+    },
+    {
+      "claim_id": "PD13-016",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Line 193 lists three kubectl command reference pages. Each retained capture is the generated kubectl reference page for the named command: kubectl version, kubectl get and kubectl auth can-i. The pages also document the flags used in the command table on lines 86-88: --client and --all-namespaces.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+        "snapshot_digest": "sha256:ed6bfe4b6f2acd391b825f7c1c01aad93c0dc84fd05fbfe7e1779afcbe41c365",
+        "quote": "Print the client and server version information",
+        "locator": "kubectl version > Synopsis"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039",
+          "quote": "Display one or many resources",
+          "locator": "kubectl get > Synopsis"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/",
+          "snapshot_digest": "sha256:fdc1cbb2746c66150cf2e5e91035a1d4442bc7a24df2f639a030101b6dcd1eee",
+          "quote": "Check whether an action is allowed",
+          "locator": "kubectl auth can-i > Synopsis"
+        }
+      ]
+    },
+    {
+      "claim_id": "PD13-017",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Line 197 links ../module-1.4-dead-ends/ relative to prerequisites/philosophy-design/module-1.3-what-we-dont-cover, which resolves to prerequisites/philosophy-design/module-1.4-dead-ends. The retained blob has that slug and the exact title 'Module 1.4: Dead Ends - Technologies We Skip'. Its sidebar order is 5, and this page's order is 4, which is consistent with 'Next Module'.",
+      "source": {
+        "retrieval_uri": "git-object://93cc7ce37511de73e0c1852bf61ac7600d31bf3c",
+        "snapshot_digest": "sha256:a80f36e05df3486b39943837d458d6b9677180a01823549d639bdfd661d42ca7",
+        "quote": "title: \"Module 1.4: Dead Ends - Technologies We Skip\"\nslug: prerequisites/philosophy-design/module-1.4-dead-ends",
+        "locator": "Front matter, title and slug of src/content/docs/prerequisites/philosophy-design/module-1.4-dead-ends.md"
+      }
+    }
+  ],
+  "guidance_policy": "author-guidance-v1"
+}
