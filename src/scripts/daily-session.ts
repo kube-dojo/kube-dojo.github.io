@@ -67,6 +67,10 @@ export interface ActiveUnitSession {
   promptedEmpty: Record<string, boolean>;
   /** Milliseconds from showing each check to its first answer, for the display-only statistics. */
   answerMs: Record<string, number>;
+  /** When each check was first shown (a clock in milliseconds). */
+  shownAt: Record<string, number>;
+  /** First answers that missed, with the visit's answered-item count at each miss (rule R7). */
+  misses: Array<{ checkId: string; answeredAtMiss: number }>;
   recorded: boolean;
   recordedOutcome: SessionOutcome | null;
   /** The saved due date after this session, or null when nothing was saved for the unit. */
@@ -104,6 +108,8 @@ export function createUnitSession(unitId: string, view: UnitView, reaskCheckId: 
     pendingOption: {},
     promptedEmpty: {},
     answerMs: {},
+    shownAt: {},
+    misses: [],
     recorded: false,
     recordedOutcome: null,
     nextReviewAt: null,

@@ -1538,7 +1538,9 @@ describe('Daily Dojo closed-book review on pack pages (#4417 card DD-3)', () => 
     const sample = items[0];
     const days = ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'];
     expect(new Set(days.map((day) => ids(optionOrder(sample, day, 0)))).size).toBeGreaterThan(1);
-    expect(new Set(days.map((day) => ids(optionOrder(sample, day, 0)) + ids(optionOrder(sample, day, 1)))).size).toBeGreaterThan(1);
+    // The attempt is part of the seed: on one day, most items' re-ask order differs from the first.
+    const reordered = items.filter((item) => ids(optionOrder(item, '2026-12-08', 0)) !== ids(optionOrder(item, '2026-12-08', 1)));
+    expect(reordered.length).toBeGreaterThan(items.length / 2);
 
     // fixedOrder keeps the authored order, and the build refuses one without a written reason.
     const fixed = { ...sample, fixedOrder: 'Lines of a manifest stay in file order.' };
@@ -1606,6 +1608,35 @@ describe('Daily Dojo closed-book review on pack pages (#4417 card DD-3)', () => 
     expect(JSON.parse(fresh.stats()!)).toMatchObject({ version: 1, since: '2026-12-02', firstTry: { '1-2': [0, 1] }, lapses: { [U1]: 1 } });
     expect(resetDailyState(fresh.storage).ok).toBe(true);
     expect([fresh.raw(), fresh.stats()]).toEqual([null, null]);
+
+    // Reopening an answered unit resumes it: its first answer still counts and a later one is not
+    // scored. A re-ask comes only after two other questions, opens with an empty live region, and a
+    // reset made meanwhile in another tab leaves both keys empty.
+    const shortPack: DailyPack = { ...FIXTURE_PACK, units: FIXTURE_UNITS.map((unit) => ({ ...unit, reviewMinutes: 1 })) };
+    const [S1, S2, S3] = shortPack.units.map((unit) => unit.id);
+    const visit = memoryStorage(JSON.stringify({ ...JSON.parse(record), units: { [S1]: learned('2026-12-02'), [S2]: learned('2026-12-02'), [S3]: learned('2026-12-02') } }));
+    const visitPage = shell();
+    document.body.appendChild(visitPage);
+    mountDailyPlayer(visitPage, { pack: shortPack, storage: visit.storage, now: day });
+    answer(visitPage, false);
+    const afterMiss = visit.raw();
+    visitPage.querySelector<HTMLButtonElement>(`[data-unit-select="${S2}"]`)!.click();
+    visitPage.querySelector<HTMLButtonElement>(`[data-unit-select="${S1}"]`)!.click();
+    expect(visitPage.querySelector('[data-unit-result]')?.getAttribute('data-unit-result')).toBe('missed');
+    answer(visitPage, true);
+    expect(visitPage.querySelector('[data-unit-result]')?.getAttribute('data-unit-result')).toBe('missed');
+    expect(visit.raw()).toBe(afterMiss);
+    for (const next of [S2, S3]) {
+      expect(visitPage.querySelector('[data-next-reask]')).toBeNull();
+      visitPage.querySelector<HTMLButtonElement>(`[data-unit-select="${next}"]`)!.click();
+      answer(visitPage, true);
+    }
+    visitPage.querySelector<HTMLButtonElement>('[data-next-reask]')!.click();
+    expect(visitPage.querySelector('[data-unit-view]')?.getAttribute('data-unit-view')).toBe('reask');
+    expect(visitPage.querySelector('[data-daily-live]')?.textContent).toBe('');
+    expect(resetDailyState(visit.storage).ok).toBe(true);
+    answer(visitPage, true);
+    expect([visit.raw(), visit.stats()]).toEqual([null, null]);
 
     // Once the page showed its reading because the player was late, every view is practice.
     document.documentElement.dataset.ddGate = 'fallback';

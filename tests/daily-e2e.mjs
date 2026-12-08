@@ -641,6 +641,13 @@ async function main({ timezoneId, firstInstant, nextInstant, today, tomorrow, re
     assert.match(await text(cdp, sessionId, '.dd-result-text'), /^Not learned yet/);
     assert.equal(await evalValue(cdp, sessionId, '[...document.querySelectorAll("button")].some((b) => /Retry/.test(b.textContent))'), false);
     if (axe) await assertNoSeriousAxe(cdp, sessionId, 'answered wrong');
+    // Opening another unit and coming back resumes the missed attempt; a right answer now is not scored.
+    await evalValue(cdp, sessionId, `document.querySelector('[data-unit-select="${unit1.id}"]').click()`);
+    await evalValue(cdp, sessionId, `document.querySelector('[data-unit-select="${unit2.id}"]').click()`);
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-unit-result]")?.dataset.unitResult'), 'missed');
+    await evalValue(cdp, sessionId, answerExpression(true));
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-unit-result]")?.dataset.unitResult'), 'missed');
+    assert.deepEqual(await savedRecord(cdp, sessionId), afterUnit1);
     await reloadPack(cdp, sessionId);
     assert.deepEqual(await savedRecord(cdp, sessionId), afterUnit1);
     assert.equal(await text(cdp, sessionId, `[data-unit-select="${unit2.id}"] .dd-pill-badge`), 'New');
@@ -670,8 +677,8 @@ async function main({ timezoneId, firstInstant, nextInstant, today, tomorrow, re
     assert.match(await text(cdp, sessionId, '.dd-feedback-hint'), new RegExp(`^Not scored: only your first answer counts\\. Next review: ${reviewDate}\\.$`));
     assert.deepEqual(await savedRecord(cdp, sessionId), afterReview);
 
-    // The reviewed unit is no longer due, so opening it again is practice and saves nothing (R10).
-    await evalValue(cdp, sessionId, `document.querySelector('[data-unit-select="${unit2.id}"]').click()`);
+    // On a later visit the reviewed unit is not due, so opening it is practice and saves nothing (R10).
+    await reloadPack(cdp, sessionId);
     await evalValue(cdp, sessionId, `document.querySelector('[data-unit-select="${unit1.id}"]').click()`);
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-unit-view]")?.dataset.unitView'), 'practice');
     await evalValue(cdp, sessionId, answerExpression(false));
@@ -883,8 +890,17 @@ async function closedBook() {
     assert.equal(await evalValue(cdp, sessionId, 'document.activeElement?.dataset.checkQuestion'), staticUnit.checks[0].id, 'focus on the question at load');
     const record = await evalValue(cdp, sessionId, storedKeys);
     await assertNoSeriousAxe(cdp, sessionId, 'closed-book question');
+    // On a short phone screen, so the feedback starts below the button that was pressed.
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 460, deviceScaleFactor: 1, mobile: true }, sessionId);
     await keyboardAnswerWrong(cdp, sessionId, staticUnit.checks[0]);
     assert.equal(await evalValue(cdp, sessionId, 'document.activeElement?.dataset.feedbackFor'), staticUnit.checks[0].id, 'focus on the feedback after answering');
+    // The scroll may be animated, so wait for the feedback's top to settle below the sticky header.
+    await waitForCondition(cdp, sessionId, `(() => {
+      const box = document.activeElement.getBoundingClientRect();
+      const header = document.querySelector('.dd-site-header').getBoundingClientRect();
+      return box.top >= header.bottom && box.top < window.innerHeight;
+    })()`, 'the focused feedback is scrolled into view, below the sticky header', 3000);
+    await cdp.send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
     // Screen reader: the verdict and the right answer are announced through the live region.
     const right = staticUnit.checks[0].options.find((o) => o.correct);
     const said = await evalValue(cdp, sessionId, 'window.ddLive.at(-1)');
@@ -902,12 +918,26 @@ async function closedBook() {
     // neither storage key changes. A held player released late treats the page as practice.
     for (const mode of ['abort', 'throw', 'hold']) {
       moduleMode = mode;
+      // For a failed load the page's deadline timer is held, never run, so only the module error
+      // listener can show the reading; the other modes need the deadline.
+      const holdDeadline = mode === 'abort'
+        ? (await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+          source: `(() => {
+            const realSetTimeout = window.setTimeout;
+            window.setTimeout = function (callback, delay, ...rest) {
+              if (delay === ${DEADLINE_MS}) { window.ddHeldDeadline = callback; return 0; }
+              return realSetTimeout.call(this, callback, delay, ...rest);
+            };
+          })();`,
+        }, sessionId)).identifier
+        : null;
       const seeded = dueRecord([staticUnit.id]);
       await openSeeded(first.id, seeded, { wait: 'parsed' });
-      const started = Date.now();
       await waitForCondition(cdp, sessionId, 'document.documentElement.dataset.ddGate === "fallback"', `${mode}: fallback shown`, DEADLINE_MS + 10000);
-      // The error listener makes the common case immediate: well inside half the deadline.
-      if (mode === 'abort') assert(Date.now() - started < DEADLINE_MS / 2, `a failed module load shows the reading without waiting for the deadline (${Date.now() - started} ms)`);
+      if (holdDeadline) {
+        await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: holdDeadline }, sessionId);
+        assert.equal(await evalValue(cdp, sessionId, 'typeof window.ddHeldDeadline'), 'function', 'abort: the deadline was held, so the error listener showed the reading');
+      }
       assert.equal(await evalValue(cdp, sessionId, isVisible('.dd-idea')), true, `${mode}: idea visible`);
       assert.equal(await evalValue(cdp, sessionId, isVisible('.dd-code')), true, `${mode}: example visible`);
       assert.equal(await evalValue(cdp, sessionId, isVisible('[data-daily-fallback-notice]')), true, `${mode}: notice visible`);
@@ -1028,13 +1058,15 @@ async function closedBook() {
     await evalValue(cdp, sessionId, 'document.querySelector("[data-next-reask]").click()');
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-unit-view]")?.dataset.unitView'), 'reask');
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector(".dd-idea")'), null, 'a re-ask is closed-book');
+    assert.equal(await text(cdp, sessionId, '[data-daily-live]'), '', 'a re-ask opens with nothing left in the live region');
     await assertNoSeriousAxe(cdp, sessionId, 're-ask');
     await evalValue(cdp, sessionId, answerUnitExpression(true));
     assert.match(await text(cdp, sessionId, '.dd-result-text'), /^Right this time\. Asking again never changes the review schedule\.$/);
     assert.equal(await evalValue(cdp, sessionId, 'localStorage.getItem("kubedojo-daily-v1")'), beforeReask, 'a re-ask writes no progress');
     assert.deepEqual(JSON.parse(await evalValue(cdp, sessionId, 'localStorage.getItem("kubedojo-daily-stats-v1")')).reasked, [1, 1]);
 
-    // Practice (R10): opening the reviewed unit again shows it open-book and writes neither key.
+    // Practice (R10): on a later visit the reviewed unit opens open-book and writes neither key.
+    await reloadAt(cdp, sessionId);
     await evalValue(cdp, sessionId, `document.querySelector('[data-unit-select="${rb.id}"]').click()`);
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-unit-view]")?.dataset.unitView'), 'practice');
     const beforePractice = await evalValue(cdp, sessionId, storedKeys);
@@ -1049,6 +1081,14 @@ async function closedBook() {
     await evalValue(cdp, sessionId, answerUnitExpression(false));
     assert.equal(await evalValue(cdp, sessionId, 'localStorage.getItem("kubedojo-daily-v1")'), otherTab, 'another tab\'s save is kept byte for byte');
     assert.match(await text(cdp, sessionId, '.dd-result-text'), /^Another tab already saved this unit/);
+
+    // R10 when a unit opens: another tab saves a due review before this tab opens that unit, so it
+    // opens as practice, reading included, never as a closed-book review.
+    await openSeeded(reaskPack.id, dueRecord([ra.id, rb.id]));
+    const rbSaved = JSON.stringify({ ...JSON.parse(dueRecord([ra.id, rb.id])), units: { ...JSON.parse(dueRecord([ra.id, rb.id])).units, [rb.id]: { completedAt: '2026-12-09', lastReviewedAt: REVIEW_DAY, nextReviewAt: '2026-12-13', intervalIndex: 1, reviewCount: 2, lastOutcome: 'correct' } } });
+    await evalValue(cdp, sessionId, `localStorage.setItem("kubedojo-daily-v1", ${JSON.stringify(rbSaved)})`);
+    await evalValue(cdp, sessionId, `document.querySelector('[data-unit-select="${rb.id}"]').click()`);
+    assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-unit-view]")?.dataset.unitView'), 'practice', 'the view follows the record as saved now');
 
     console.log('Part 3: closed-book review, reading fallback (aborted, throwing, late and failed-render player), two-question verdicts, shuffle, re-ask, practice and R10 proofs passed; axe clean on the new states.');
   } finally {
@@ -1088,6 +1128,8 @@ async function keyboardAnswerWrong(cdp, sessionId, check) {
   assert.equal(await evalValue(cdp, sessionId, 'document.activeElement?.checked'), true, 'Space selects the option');
   await key('Tab', 'Tab', 9);
   assert.equal(await evalValue(cdp, sessionId, 'document.activeElement?.dataset.checkSubmit'), check.id, 'keyboard reaches Check answer');
+  // The button sits at the bottom of the screen, so its feedback appears below the fold.
+  await evalValue(cdp, sessionId, 'document.activeElement.scrollIntoView({ block: "end" })');
   await key('Enter', 'Enter', 13, { text: '\r' });
   await waitForCondition(cdp, sessionId, `document.querySelector('[data-feedback-for="${check.id}"]')`, 'keyboard answer checked');
 }
