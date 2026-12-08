@@ -147,7 +147,7 @@ const units: readonly DailyUnit[] = [
             label: 'Rebase the branch onto main, push with a lease.',
             correct: false,
             explanation:
-              'A lease does not move your teammate’s local work to the new history, which still depends on the old commits.',
+              'A lease does not move your teammate’s local work to the new history; their work still depends on the old commits.',
           },
         ],
       },
@@ -491,7 +491,7 @@ const units: readonly DailyUnit[] = [
             label: 'git rebase main dependent, without --onto',
             correct: false,
             explanation:
-              'Main does not have D1 and D2 as ancestors, so without an explicit old boundary they stay in your range along with P.',
+              'Main lacks D1 and D2 as ancestors, so without an explicit old boundary they stay in your range along with P.',
           },
           {
             id: 'b',
@@ -519,7 +519,7 @@ const units: readonly DailyUnit[] = [
             label: 'D2, the parent of your first commit P',
             correct: true,
             explanation:
-              'The old upstream is the parent of your first dependent commit in the original history, which keeps D1 and D2 out of the replay.',
+              'The old upstream is the parent of your first dependent commit in the original history; choosing it keeps D1 and D2 out of the replay.',
           },
           {
             id: 'b',
