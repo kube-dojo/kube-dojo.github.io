@@ -41,9 +41,8 @@ Before writing, the writer builds the pack's **term list** and keeps every unit 
 
 ## 3. Unit shape
 
-The existing `DailyPack` and `DailyUnit` types in `src/data/daily/types.ts` are enough. **No type change is
-needed.** The claim map lives in the pack PR body (§5), not in the data, so learner-facing data stays free of
-review metadata (V4).
+Pack and unit fields are defined in `src/data/daily/types.ts`. The claim map lives in the pack PR body (§5)
+to keep review metadata out of the learner-facing data (V4).
 
 | Field | Rule |
 |---|---|
@@ -52,18 +51,18 @@ review metadata (V4).
 | `title` | Names the idea in plain words the learner already knows (L3). |
 | `idea` | One idea (V2), at the lesson's level (§2). 60 to 150 words is typical. |
 | `workedExample` | One concrete example of the idea; `language: 'text'` unless the lesson shows the command or file. `takeaway` follows V5. |
-| `checks` | 1 or 2 checks per unit (current test limit), each following §4. |
+| `checks` | 2 to 4 items per unit and at least 2 items in each variant group (Q9). Each variant uses `variantOf` to name an original item in the same unit. The build rejects chains. Packs awaiting the DD-5 backfill are temporarily exempt from the minimums. A choice item can include a plain-text `code` block shown with its stem (P1). |
 | `parentAnchor` / `parentSectionTitle` | The heading of the section that **teaches** the unit's idea and correct answer (S5). |
 | `labId` / `labUrl` | The lesson's hands-on exercise heading. |
 | `sources` | §5, rule S4. |
-| Length | 120 to 450 words per unit, as counted by `countUnitWords` (the test enforces both limits). `estimatedMinutes` 3 to 5; `reviewMinutes` 1 to 2. |
+| Length | The first pass has 120 to 450 words, as counted by `countUnitWords`. It includes the title, idea, worked example, and first item of each group. Each item has at most 200 words, including code, options, and explanations. `estimatedMinutes` is 3 to 5 and `reviewMinutes` is 1 to 2. |
 
 ## 4. Quiz rules
 
 | ID | Rule |
 |---|---|
 | Q1 | The correct option **directly answers the stem**. If the stem asks "what does X tell you", the answer states what X tells you. |
-| Q2 | Every check has **exactly three options**: one correct and two distractors. A fourth option is allowed only when a fourth distinct misconception from Q3's sources exists. Two-option checks are not allowed. (Three plausible options measure as well as more: Rodriguez, 2005, *Educational Measurement: Issues and Practice* 24(2).) |
+| Q2 | A choice item has **exactly three options** with one correct answer and two distractors. A fourth option is allowed only when a fourth distinct misconception from Q3's sources exists. Two-option choices are not allowed. Three plausible options measure as well as more (Rodriguez, 2005, *Educational Measurement: Issues and Practice* 24(2)). |
 | Q3 | Each distractor is a real misconception: taken from the lesson's Common Mistakes table, a wrong path its quiz or "Pause and predict" blocks discuss, or a claim the lesson explicitly contradicts. Name the source in the PR claim map. Joke options and options that are wrong because of grammar or scope are not allowed. |
 | Q4 | Every option is something a learner at this level could believe (L3 applies to options). |
 | Q5 | Options have similar length (no option more than about 1.5 times the length of another), the same grammatical form, and no "all/none of the above". Absolute words (only, any, always, never) do not appear in distractors unless the correct option uses them too. The correct option is not always the longest one. Options never refer to each other or to a position ("both of the above", "the first option"), because the player shuffles them (§10, R3). An item keeps its authored order only with `fixedOrder` set to a written reason (for example, lines of a file that must stay in file order); the build fails on an empty reason. The stem does not name the answer or rule out a distractor (a stem that says "disk full" answers a storage question), and every distractor responds to the stem's situation. |
@@ -71,11 +70,13 @@ review metadata (V4).
 | Q7 | The unit's `idea` and worked example alone are enough to answer the check. No check needs a fact the unit has not taught. |
 | Q7a | Each stem is self-contained, because reviews hide the idea: it restates its situation and never refers to the example, to "above", or to another item ("that cluster"). Q7 stays as an authoring rule. Enforcement: `tests/daily-state.test.ts` flags the back-references a pattern can find; the writer and the reviewer read every stem with the idea and example hidden, because only a reading catches a stem that leans on a fact only the idea or example states (#4424). |
 | Q8 | The stem is a situation the learner might meet (apply, predict, diagnose), not a recall of a definition, where the lesson's outcome allows it. |
+| Q9 | A variant (`variantOf`) tests **the same idea sentence(s) in a different situation**. A paraphrase, a renamed entity, or reordered options does not qualify. An item answered from a different sentence of the idea or from a different branch stays in its own group. Each claim-map row names the idea sentence the item tests. The reviewer checks that variants name the same sentence(s). |
+| P1 | Code and outputs come from the lesson or from claims with a `SUPPORTED` verdict (S3, L4). |
 
 **Reviewer checklist, applied to every check.** Any "no" fails the check.
 
 - [ ] Does the correct option answer the exact question in the stem? (Q1)
-- [ ] Are there three options (or four with a named fourth misconception)? (Q2)
+- [ ] Does the choice item have three options (or four with a named fourth misconception)? (Q2)
 - [ ] Can you name the Common Mistake, quiz wrong path or contradicted claim behind each distractor? (Q3)
 - [ ] Would a learner who skipped the unit find each distractor tempting? (Q3, Q4)
 - [ ] Are all terms in the stem and options on the pack's term list? (L3, Q4)
@@ -83,6 +84,8 @@ review metadata (V4).
 - [ ] Does each explanation teach something, including why the distractor is wrong? (Q6)
 - [ ] Does the unit's idea teach what is needed to answer? (Q7)
 - [ ] With the idea and example hidden, does the stem still state every fact its answer and distractors depend on, with no reference to the example, "above" or another item? (Q7a)
+- [ ] Does each variant test the same idea sentence in a different situation, as recorded in the claim map? (Q9, S2)
+- [ ] Does every code block and output come from the lesson or a `SUPPORTED` claim? (P1)
 - [ ] Is the correct answer backed by SUPPORTED, qualifying claim IDs in the PR claim map? (S1, S4)
 
 ## 5. Sources and claims
@@ -90,7 +93,7 @@ review metadata (V4).
 | ID | Rule |
 |---|---|
 | S1 | Every idea, worked example, correct option and distractor explanation rests on claim IDs with verdict `SUPPORTED` in the lesson's **current accepted** claim set: the seed under `docs/citation-seeds/` whose digest matches `source_acceptance.seed_digest` in `docs/content-upgrade/page-reviews.json`, and that record's verdicts. Claims from superseded rounds do not count. |
-| S2 | The pack PR body carries the claim map: one row per unit with columns Idea, Worked example, Check (correct option), Distractors (misconception source). The PR also states the page digest and seed digest the map was made against. Precedent for the format: #4245, #4249, #4258, #4265. |
+| S2 | The pack PR body carries the claim map with one row per item. Each row names the idea sentence the item tests and includes the Idea, Worked example, Check (correct option), and Distractors (misconception source) columns. The PR also states the page digest and seed digest the map was made against. Precedent for the claim columns includes #4245, #4249, #4258, and #4265. |
 | S3 | Nothing in the unit goes beyond its claims: no extra numbers, product names, versions or facts. Values in a hypothetical scenario (a time, a file name) are allowed only when they assert no fact about the world. |
 | S4 | A claim **qualifies** for a pack only when its recorded source (`source.retrieval_uri` in the accepted verdicts) is an official or standards source: vendor or project documentation, man pages, RFCs, NIST. Encyclopedia and internal `git-object://` sources do not qualify. Every claim a unit uses, in its idea, example, correct option or explanations, qualifies; otherwise choose another SUPPORTED claim or drop the unit. `sources` lists exactly the recorded sources of the unit's claims. A source that does not support the unit's claims is never added, for example to satisfy a test allowlist. (The withdrawn ZTT 0.1 pack cited Kubernetes node-pressure docs for a lesson about RAM and storage.) When a recorded source path is not on the test allowlist, the pack PR adds that exact path. |
 | S5 | `parentAnchor` resolves to a heading on the lesson (the test checks this) **and** that section is where the unit's idea and correct answer are explained. Pointing at a nearby or related section fails (#4266: a hybrid-deployment unit linked to the Build Versus Rent section instead of the section that explains hybrid deployment). |
@@ -152,15 +155,16 @@ when the player ships it; later cards extend this section. Write every item so i
 | R1 | **First pass is open-book.** A new unit shows its idea and worked example, then its questions, each with feedback right after its answer. |
 | R2 | **Every review is closed-book.** Only the question and its options show; the idea and example stay hidden until the unit is answered or the learner presses **"I don't remember"**, which counts as a miss and shows the answer. Without JavaScript, or when the player fails to start, the page shows the first unit's reading with a notice that nothing is saved. |
 | R3 | **Options are shuffled** on every showing, first pass included, with a seed of the item, the local date and the attempt, so a reload keeps the order. `fixedOrder`, with a written reason, keeps the authored order (Q5). |
-| R4 | **Feedback.** Each answer gets its verdict at once and is locked. In a unit with one question, the full feedback follows: the chosen option's explanation and, after a miss, the right answer with its explanation. In a review of a unit with two questions, each answer shows and announces only its verdict (or "Marked as missed"); the full feedback for both appears after the last one. This delay keeps one question's explanations from answering the next. |
+| R4 | **Feedback.** Each answer gets its verdict at once and is locked. In a unit with one question, the full feedback follows: the chosen option's explanation and, after a miss, the right answer with its explanation. In a review with multiple questions, each answer shows and announces only its verdict (or "Marked as missed"). Full feedback appears after the last answer. This delay keeps one question's explanations from answering the next. |
 | R5 | **After a review's feedback**: a right unit's idea and example sit in a closed "Re-read the idea"; after a miss the idea is open and the example closed. |
+| R6 | **A review asks one item from each variant group.** The first item is the original, followed by its variants in their written order. The first pass shows each original. A scored review selects `items[reviewCount % groupSize]` using the saved count when the review opens. A group with one item is asked every review. A review is correct when every item asked is right on the first try. |
 | R7 | **A missed question is asked again later in the visit**, closed-book and reshuffled, once two other questions have come between and the 5-minute practice still has room for it. Asking again never changes the schedule; a missed review is already due tomorrow. A new unit is learned when each question was right first time or on its re-ask. There is no immediate "Retry this unit". |
 | R8 | **Only the first answer counts.** Once the full feedback shows, other options can be checked; their explanations are marked "Not scored". |
 | R10 | **A saved unit that is not due is practice**: it shows open-book and its questions can be answered, but nothing is saved. Due-ness is judged on the saved record re-read at the moment of saving, so a review another tab already recorded saves nothing. |
 | R14 | **Streak** (unchanged): a day counts when a unit is saved right that day. Whether a right re-ask counts is an open owner decision. |
 
-Every unit still asks every question, since no question has a variant yet. A review's results also go to a
-separate display-only statistics key in the browser, which never affects the schedule.
+A review's results also go to a separate display-only statistics key in the browser, which never affects
+the schedule.
 
 ## Hand-off to the pack-building task
 
