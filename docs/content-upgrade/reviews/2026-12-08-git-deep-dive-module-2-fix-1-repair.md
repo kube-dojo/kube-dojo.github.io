@@ -80,6 +80,25 @@ Census scope is `page`. The 40 carried claims are GDD2-001, 008, 086, 088, 117 t
 
 There are 16 batches in claim order, at most 12 claims each; batch 1 holds the whole-page census. Batches 1 to 15 hold 12 claims each and batch 16 holds 7. Boundaries: 1 GDD2-002 to 014, 2 015 to 027, 3 028 to 039, 4 040 to 051, 5 052 to 063, 6 064 to 075, 7 076 to 089, 8 090 to 101, 9 102 to 113, 10 114 to 128, 11 129 to 140, 12 141 to 152, 13 153 to 164, 14 165 to 209, 15 210 to 221, 16 222 to 228. The verifier is GPT-6.2 Sol, the round 1 identity.
 
+## Editorial
+
+Gemini 4 Neon High reviewed the page read-only on AGY twice. The floors are every D at least 4 with a sum of at least 33/40, and every L at least 4 with a sum of at least 21/25.
+
+| Call | Task, head | D | L | Guidance | Verdict | Reply SHA-256 |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| 1 | `turn-kd-36-gdd2fix1-ed1`, `e55c4c8cdc69f91503e7d25f07b6c9f7535457c9` | 36/40 | 22/25 | 35 of 35 approved | NEEDS_CHANGES | `7e0d40779024d0cb6d461d0be9262c3ccaa97fc11c5697e79b9041ce3a0fe4d1` |
+| 2 | `turn-kd-36-gdd2fix1-ed2`, `6a7b9d382de13f095efe6525e4a6f05822e747e5` | 37/40 | 22/25 | 35 of 35 approved | APPROVE | `e699a57cd2842d4993d25383f8ac6f2237a214e50b9cc8d2d9f9776dce17c65e` |
+
+Call 1 raised one material finding. EDF1-01: the Quiz 1 answer repeated two points after its first sentence had absorbed them. Commit `dca20e49a` deleted the two repeated sentences. That commit also moved the advice label of resolution steps 3 and 4 into their bold headings (nit EDF1-02). Call 2 confirmed both changes and scored D1 5, D2 5, D3 5, D4 4, D5 5, D6 5, D7 4, D8 4 and L1 4, L2 5, L3 5, L4 4, L5 4. Its three nits are left as they are:
+
+| Nit | Disposition |
+| --- | --- |
+| EDF2-01: advice-label density in Patterns and Decision Framework | The source-verification contract judges each advice sentence by a visible label, so each advice paragraph keeps one. |
+| EDF2-02: GitFlow keeps **Tradeoff:** while GitHub flow and trunk-based development carry advice labels | No captured source states the earlier GitHub flow or trunk-based downsides, so those bullets are labelled advice. |
+| EDF2-03: an unsupported `kc_platform` runs `curl` and `shasum` before the mismatch message | The block still refuses, prints the message and returns 1 without extracting anything. |
+
+The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-1-guidance-editorial.json) lists the 35 approved guidance claim IDs for page digest `sha256:b67d393af3b5a263bcf2d1d11eddfcb3dce33959103aebda4c680d9b8d482c71`.
+
 ## Lab
 
 The lab proof binds the repaired page. Only block 2, the kubeconform setup, changed: 5 statements now, with `verify` requiring a known digest, a matching archive and the installed binary on the practice path. Outside the hosted harness, the block ran twice in a clean Bash. With the real v0.8.0 download it printed `v0.8.0` and installed the binary. With a stand-in `curl` that wrote a wrong archive, it printed the mismatch message, returned 1 and created no `bin` directory, so extraction never ran.
