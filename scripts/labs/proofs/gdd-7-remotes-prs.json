@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "b08586cd00651cc00979c840e9617b8aa5dabec87655b260854cde8fd52d48d7",
+  "page_sha256": "45a3a70fa74b2a3b3919f50cb514d2ed7633ab40fee5eb50190af710725ed233",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 391,
+      "line": 388,
       "lang": "bash",
       "sha256": "07102bf69ebcc9da1c08f0e2cfabe4410dc01e0f5dfe08dba090d5cb595bb3df",
       "statements": 23,
@@ -36,7 +36,7 @@
     {
       "n": 2,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 428,
+      "line": 425,
       "lang": "bash",
       "sha256": "fe1952f171aca5e2ebe1081f6eec65ab6c9b6352678d6c8de81d2f8656c8a8e7",
       "statements": 6,
@@ -51,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 456,
+      "line": 453,
       "lang": "bash",
       "sha256": "3240b389b8be1a74eb3570d287c7c4ba086c85bf2bee0a21db14a8d31e34fa17",
       "statements": 5,
@@ -73,7 +73,7 @@
     {
       "n": 4,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 477,
+      "line": 474,
       "lang": "bash",
       "sha256": "e111ff767d0accdd86ca2356c1fe1d4fa829a06f9bad6390bdb767d656bd157c",
       "statements": 3,
@@ -90,7 +90,7 @@
     {
       "n": 5,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 495,
+      "line": 492,
       "lang": "bash",
       "sha256": "71cb42d9540d5facd2b5bac1e45a62b5f284320e00cff5f97b62f50dea915004",
       "statements": 13,
@@ -114,7 +114,7 @@
     {
       "n": 6,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 524,
+      "line": 521,
       "lang": "bash",
       "sha256": "4dcc6ee7670277ab92169c4070464eee04f81dcd38437c9c0ef11742292785aa",
       "statements": 15,
@@ -134,7 +134,7 @@
     {
       "n": 7,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 565,
+      "line": 562,
       "lang": "bash",
       "sha256": "0d9d2c2dbe9682777cdc1b40c04ff262fa3cb53deb1cd1d06d514a19aef26169",
       "statements": 6,
@@ -158,7 +158,7 @@
     {
       "n": 8,
       "heading": "Task 4. Squash-merge as the maintainer",
-      "line": 597,
+      "line": 594,
       "lang": "bash",
       "sha256": "3799d5d59798d1817ecc54b771b813fc3c60ddaaed16c234d29165ac460f5373",
       "statements": 6,
@@ -180,7 +180,7 @@
     {
       "n": 9,
       "heading": "Task 5. Sync and clean up the branch",
-      "line": 629,
+      "line": 626,
       "lang": "bash",
       "sha256": "d3b26bb8bc37e57734daccd759efcf372dd6ad6803f1433cdd0f5b8554d56323",
       "statements": 10,
@@ -203,7 +203,7 @@
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 678,
+      "line": 675,
       "lang": "bash",
       "sha256": "7a5796b9b42a165fa575f4ba9ab88905c9f9d2e7c65f2bc4078e7528fe701ba8",
       "statements": 1,

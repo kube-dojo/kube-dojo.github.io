@@ -211,7 +211,7 @@ git push "--force-with-lease=refs/heads/feature/helm-migration:$expected" origin
 
 `git rev-parse --verify` prints the commit ID or fails. `HEAD.."$expected"` lists commits reachable from the saved tip that your branch does not contain. An empty list means your branch already contains every commit of the saved tip.
 
-When the remote branch no longer equals the saved tip, Git does not update it. If the branch differs from the commit you push, Git reports it as rejected with `stale info`; if it already points to that commit, Git reports it as up to date. **Lesson advice.** Do not switch to `--force`. Fetch, check that the branch still exists on `origin` (`git ls-remote --exit-code origin refs/heads/<branch>` exits with status 2 when it does not), save the new tip, inspect `HEAD.."$expected"`, and bring any commits you lack into your branch. Then retry with the new saved tip. If the push is refused again, repeat the loop.
+When the remote branch no longer equals the saved tip, Git does not update it. If the branch differs from the commit you push, Git reports it as rejected with `stale info`; if it already points to that commit, Git reports it as up to date. **Lesson advice.** Do not switch to `--force`. Fetch, save the tip of the remote-tracking branch again, inspect `HEAD.."$expected"`, and bring any commits you lack into your branch. Then retry with that saved tip.
 
 `--force-if-includes` adds another check to the forms without `<expect>`. It forces the update only if the tip of the remote-tracking branch has been integrated locally. It has no effect when you give an explicit `<expect>`.
 
@@ -226,7 +226,7 @@ Without a value, Git compares the remote branch with your remote-tracking branch
 
 ## 5. Atomic Commits and Reviewable Pull Requests
 
-**Lesson advice.** Give each commit one purpose and keep the files in a usable state at every commit. A reviewer can then read one change at a time. Stage by path when files map to separate changes, and use `git add -p` when one file holds changes with different purposes.
+**Lesson advice.** Give each commit one purpose and keep the files in a usable state at every commit. Stage by path when files map to separate changes, and use `git add -p` when one file holds changes with different purposes.
 
 `git revert` records a new commit that reverses the changes an earlier commit introduced. `git add -p` lets you choose hunks of the difference between the index and the working tree. For each hunk Git prompts for an answer, such as `y` to stage it, `n` to leave it unstaged or `q` to stop.
 
@@ -289,10 +289,8 @@ The `%G?` placeholder prints `G` for a good signature and `N` for no signature. 
 ```mermaid
 flowchart TD
     S["Does origin already have your checked-out branch?"] -->|No: first push| I
-    S -->|Yes| A
-    A["Do you need origin's current state?"] -->|Yes| B["git fetch origin"]
-    A -->|No| C["Integrate fetched commits"]
-    B --> C
+    S -->|Yes| B["git fetch origin"]
+    B --> C["Integrate fetched commits"]
     C -->|No local commits| D["git merge --ff-only origin/branch"]
     C -->|Local commits too| E["Inspect branch..origin/branch"]
     E --> K["Save and inspect the tip of origin/branch"]
@@ -301,7 +299,6 @@ flowchart TD
     L -->|No| F["Rebase unshared commits or merge"]
     M --> F
     F --> G["Was the pushed branch rewritten?"]
-    D --> G
     G -->|Yes| H["Push with an explicit lease for the saved tip"]
     G -->|No| I["git push origin refs/heads/branch:refs/heads/branch"]
     H --> J["Open or update the pull request"]
@@ -310,12 +307,12 @@ flowchart TD
 
 | Goal | Command | Main effect |
 | --- | --- | --- |
-| See what the remote has now | `git ls-remote origin` | Prints the remote's references and changes nothing locally |
+| See what the remote has now | `git ls-remote origin` | Prints the remote's references and their commit IDs |
 | Update your record of the remote | `git fetch origin` | Updates remote-tracking branches |
-| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Can fast-forward the current branch, which should be local `main`, and refuses when a fast-forward is not possible |
+| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Can fast-forward the current branch, which should be local `main`, and refuses when the two histories have diverged |
 | Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` and the remote-tracking branch that the fetch configuration maps it to |
 | Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |
-| Compare two versions of a series | `git range-diff` | Prints a comparison and changes nothing |
+| Compare two versions of a series | `git range-diff <base> <old-tip> <new-tip>` | Compares the commit ranges `<base>..<old-tip>` and `<base>..<new-tip>` |
 
 ## Did You Know?
 
@@ -338,7 +335,7 @@ flowchart TD
 ## Quiz
 
 <details>
-<summary>Question 1: <code>git status</code> says your branch is up to date with <code>origin/main</code>, but a teammate says they pushed ten minutes ago. Which command shows what <code>origin</code> has now without changing anything locally, and why can both messages be true?</summary>
+<summary>Question 1: <code>git status</code> says your branch is up to date with <code>origin/main</code>, but a teammate says they pushed ten minutes ago. Which command shows what <code>origin</code> has now, and why can both messages be true?</summary>
 
 Answer: `git ls-remote origin refs/heads/main` lists the remote's current commit for `main`. `git status` compares with `origin/main`, your record from the last fetch or push, so it can report "up to date" after the remote has moved. A fetch would update `origin/main`.
 
@@ -445,7 +442,7 @@ Your goal: refresh your record of `upstream`, list the commits that arrived, mov
 <details>
 <summary>Hint</summary>
 
-Section 2 shows how to list what arrived with a two-dot range. Section 3 shows the fork sync with `--ff-only`.
+`git log <rev1>..<rev2>` lists the commits reachable from `<rev2>` but not from `<rev1>`. `git merge --ff-only` resolves the merge as a fast-forward when possible.
 
 </details>
 
@@ -484,7 +481,7 @@ Your goal: configure SSH signing for this repository only, using the private key
 <details>
 <summary>Hint</summary>
 
-Section 6 lists the three settings, `git commit -S` signs one commit, and `%G?` shows each commit's signature status. Stage each file on its own.
+Set `gpg.format`, `user.signingKey` and `gpg.ssh.allowedSignersFile` with `git config`. `git commit -S` signs one commit, and `%G?` shows each commit's signature status. Stage each file on its own.
 
 </details>
 
@@ -549,7 +546,7 @@ The first `git log` prints nothing, because at that moment the remote branch hol
 
 </details>
 
-Your goal: follow the recovery loop from Section 4. Fetch, save the new tip, list the commits it has that your branch lacks, bring the teammate's work into your branch and push again with the new saved tip as the lease.
+Your goal: fetch, save the new tip, list the commits it has that your branch lacks, bring the teammate's work into your branch and push again with the new saved tip as the lease.
 
 <details>
 <summary>Hint</summary>
@@ -618,7 +615,7 @@ Your goal: bring local `main` and your fork's `main` up to date with the project
 <details>
 <summary>Hint</summary>
 
-Reuse the sync from Task 1. `git diff --quiet main feat/web-tier` exits with status 0 only when the two commits' files match. `git push origin --delete <branch>` removes that branch on `origin`.
+Run the fork sync on `main`: fetch `upstream`, run `git merge --ff-only upstream/main`, check `upstream/main..main` for local-only commits and push `main` to `origin`. `git diff --quiet main feat/web-tier` exits with status 0 only when the two commits' files match. `git push origin --delete <branch>` removes that branch on `origin`.
 
 </details>
 
