@@ -156,7 +156,7 @@ const units: readonly DailyUnit[] = [
       code:
         'web container      listens on port 80\n' +
         'helper container   requests http://localhost:80  ->  answered by the web container\n' +
-        'helper container   tries to listen on port 80    ->  address-in-use error',
+        'helper container   listens on the same address and port 80, no socket sharing  ->  address-in-use error',
       takeaway:
         'Both containers use one network namespace, so loopback reaches the neighbour, and the helper\'s bind on the web server\'s port fails.',
     },
@@ -203,7 +203,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Your web Pod shows Running, and you need to know whether it gets traffic and whether anything will restart it. Conditions give the detail the phase omits: a Pod can be Running with Ready=False while a web application opens its database connections and fails its readiness probe. A liveness probe detects a condition that restarting can fix, such as a deadlocked server; when it reaches its failure threshold, the container is killed and the restart policy applies. A readiness probe asks whether the container can serve traffic now; for ordinary Services, a Pod that becomes unready ceases to be an eligible backend for new traffic. A dependency check in a liveness probe can restart a healthy process that is waiting for that dependency.',
+      'Your web Pod shows Running, and you need to know whether it gets traffic and whether anything will restart it. Conditions give the detail the phase omits: a Pod can be Running with Ready=False while a web application opens its database connections and fails its readiness probe. A liveness probe detects a condition that restarting can fix; when it reaches its failure threshold, the container is killed and the restart policy applies. A readiness probe asks whether the container can serve traffic now; for ordinary Services, a Pod that becomes unready ceases to be an eligible backend for new traffic.',
     workedExample: {
       title: 'A web Pod during a database migration',
       language: 'text',
@@ -218,7 +218,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-3-r1-running-is-not-ready-q1',
         prompt:
-          'Your web Pod is Running. During a database migration, its liveness probe succeeds while its readiness probe fails. What happens to the container and to new traffic from an ordinary Service?',
+          'Your web Pod is Running. During a database migration, its liveness probe succeeds while its readiness probe reaches its failure threshold. What happens to the container and to new traffic from an ordinary Service?',
         options: [
           {
             id: 'a',
@@ -246,28 +246,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-3-r1-running-is-not-ready-q2',
         prompt:
-          'Your liveness probe tests the database connection. When the database is unavailable for a while, the process stays healthy and waits for it. Which probe fits the database check?',
+          'An ordinary Service sends traffic to your Pod, and the app needs its database to handle requests. When the database is unavailable for a while, the process stays healthy and waits for it. Which probe should test the database connection?',
         options: [
           {
             id: 'a',
-            label: 'Readiness, so new Service traffic stops without a restart',
+            label: 'Readiness, which asks if it can serve now',
             correct: true,
             explanation:
-              'A readiness failure makes the Pod ineligible for new traffic from an ordinary Service and by itself leaves the existing container running, which suits a healthy process waiting for a dependency.',
+              'The app needs its database to handle requests, and readiness asks whether the container can serve traffic now. A readiness failure makes the Pod ineligible for new traffic from the ordinary Service and by itself leaves the container running.',
           },
           {
             id: 'b',
-            label: 'Liveness, so a restart reconnects the process to the database',
+            label: 'Liveness, which asks if a restart would fix it',
             correct: false,
             explanation:
-              'A failed liveness probe can restart a healthy process that is waiting for a dependency. Liveness fits faults a restart can fix, such as a deadlocked server.',
+              'If a liveness probe tests the database and reaches its failure threshold, the container is killed and the restart policy applies, although the healthy process was waiting for a dependency. Liveness fits faults a restart can fix.',
           },
           {
             id: 'c',
-            label: 'Both, so traffic stops and the process restarts',
+            label: 'Both, so each probe watches the database',
             correct: false,
             explanation:
-              'A database check in liveness can still restart the healthy process while it waits. The dependency fits readiness, and liveness stays on faults a restart can fix.',
+              'With the database check in liveness as well, reaching the liveness failure threshold can still restart the healthy process while it waits. The dependency fits readiness.',
           },
         ],
       },
@@ -408,7 +408,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-3-r1-how-long-files-last-q1',
         prompt:
-          'A Deployment runs your web Pod, which has one container. The page it serves was written once, and it needs to be served again after a node loss, when the Deployment creates a replacement Pod. Where should the page be stored?',
+          'A Deployment runs your web Pod, which has one container. The page it serves was written once, and after a node loss the replacement Pod that the Deployment creates has to serve it again. Storage that does not depend on the lost node stays reachable. Where should the page be stored?',
         options: [
           {
             id: 'a',
@@ -422,7 +422,7 @@ const units: readonly DailyUnit[] = [
             label: 'In a PersistentVolume the Pod mounts',
             correct: true,
             explanation:
-              'A PersistentVolume has a lifecycle independent of an individual Pod, so a file that has to survive Pod replacement fits there.',
+              'A PersistentVolume has a lifecycle independent of an individual Pod, so a page that has to survive Pod replacement fits there while its storage stays reachable.',
           },
           {
             id: 'c',
@@ -474,10 +474,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: "The image pull error recorded in the Pod's Events",
+            label: "The Pod's Events, for an image pull failure",
             correct: false,
             explanation:
-              'The last state shows that a process ran and exited, and it left a log. A failed pull would leave no logs from that start, with its error in the Events.',
+              'The last state shows that a process ran and exited, and it left a log. A failed pull would leave no logs from that start, and the Events would hold its pull error.',
           },
           {
             id: 'c',
