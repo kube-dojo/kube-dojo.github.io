@@ -54,7 +54,7 @@ graph LR
 | `--mixed` (default) | Moves to the target | Updated to match the target, so nothing is staged | Unchanged |
 | `--hard` | Moves to the target | Updated to match the target | Tracked files overwritten to match the target; tracked files absent from the target are removed; untracked files may be overwritten |
 
-**Soft reset.** `git reset --soft HEAD~1` leaves the index unchanged. If you staged nothing after making the last commit, the index still matches that removed commit, so the changes it introduced show as staged against the new tip. The reset manual gives a related example: with no staged changes, `git reset --soft HEAD~5` followed by `git commit` combines the last five commits into one. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
+**Soft reset.** `git reset --soft HEAD~1` leaves the index unchanged. If nothing was staged before the reset, the index matched the last commit, so the changes that commit introduced now show as staged against the new tip. The reset manual gives a related example: with no staged changes, `git reset --soft HEAD~5` followed by `git commit` combines the last five commits into one. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
 
 ```bash
 # Illustrative: uncommit the last commit and keep its changes staged
@@ -63,12 +63,12 @@ git add configmap.yaml
 git commit -m "Deploy backend with its configuration"
 ```
 
-**Pause and predict:** You commit a change and stage nothing more. Then you run `git reset --soft HEAD~1` and `git commit -m "Same thing"`. How does the new commit compare with the one you removed?
+**Pause and predict:** Your last commit changed some files, and nothing is staged now. You run `git reset --soft HEAD~1` and then `git commit -m "Same thing"`. How does the new commit compare with the one you removed?
 
 <details>
 <summary>Check your prediction</summary>
 
-It records the same tree. Nothing was staged after the original commit, so the index matched it, and the soft reset left the index unchanged. Its commit ID differs whenever any commit metadata differs, such as the message or the commit timestamp. A commit object stores its tree, parent, author, committer and message, so a change to any of them produces a different object. [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)
+It records the same tree. With nothing staged, the index matched the removed commit, and the soft reset left the index unchanged. Its commit ID differs whenever any commit metadata differs, such as the message or the commit timestamp. A commit object stores its tree, parent, author, committer and message, so a change to any of them produces a different object. [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)
 
 </details>
 
@@ -350,7 +350,7 @@ Possibly. The branch's own reflog was deleted with the branch, but the `HEAD` re
 
 ### Setup
 
-Use Bash and Git; Git 2.56.1 is the reference release. Open a fresh Bash session and run the setup in full. Stop if a command fails. In this session, the setup first unsets the Git environment variables that `git rev-parse --local-env-vars` lists as local to a repository, such as `GIT_DIR`, so an inherited value cannot point Git at another repository. It then ignores your global and system Git settings and creates the practice repository in a new temporary directory.
+Use Bash and Git; Git 2.56.1 is the reference release. Open a fresh Bash session and run the setup in full. Stop if a command fails. In this session, the setup first unsets each Git environment variable that `git rev-parse --local-env-vars` lists as local to a repository, so that an inherited `GIT_DIR` or `GIT_WORK_TREE` cannot point Git at another repository. It then ignores your global and system Git settings and creates the practice repository in a new temporary directory.
 
 ```bash
 if ! git_local_env=$(git rev-parse --local-env-vars); then

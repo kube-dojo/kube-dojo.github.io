@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md",
-  "page_sha256": "8cfa7121925c780ab35628154df0681a52da92ec8e4b7fe1d94cb3670206ea77",
+  "page_sha256": "bb4f1896257715261c2d331afe429796c5bb1f917fbbf4ca178f20f549ee3cd6",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 120,
   "blocks": [
