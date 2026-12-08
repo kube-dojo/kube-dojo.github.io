@@ -1,8 +1,8 @@
 {
  "schema": "kubedojo.source_editorial.v1",
- "page_digest": "sha256:9b858f73eeabdb1dcc043214b74243126c595a9d60e597c4298c12dfab93c604",
+ "page_digest": "sha256:b33975dd3ca2921a549e87059872edc1743d8c02abbf767336f5fb50f7b467d2",
  "reviewer": {
-  "identity": "turn-kd-36-gdd2fix3-ed1",
+  "identity": "turn-kd-36-gdd2fix3-ed2",
   "family": "google",
   "evidence_ref": "docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-2-fix-3-repair.md#editorial"
  },
@@ -40,13 +40,11 @@
   "GDD2-219",
   "GDD2-220",
   "GDD2-221",
-  "GDD2-222",
   "GDD2-223",
   "GDD2-224",
   "GDD2-225",
   "GDD2-226",
   "GDD2-228",
-  "GDD2-232",
   "GDD2-233"
  ]
 }

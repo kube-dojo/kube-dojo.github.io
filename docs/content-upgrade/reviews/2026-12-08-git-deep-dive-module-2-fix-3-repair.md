@@ -117,19 +117,25 @@ Review round 2 (GPT-6.2 Sol, task `turn-kd-36-gdd2fix3-rv2`, head `db33a3ae`) re
 
 ## Editorial
 
-Gemini 4 Neon High (Google) on AGY made one read-only call on the page bytes above: task `turn-kd-36-gdd2fix3-ed1`, run nonce `0896b032e61a44c29d82a5938941e3eb`, pinned head `f86bb6fd8904bbec3250872751e094e57aa232b7`, reply SHA-256 `0556f67559480cba189ec9876f39d798839674c5d61f5d16e7ceab95e75802e2`. The route attested `gemini-4-neon-high` at high effort.
+Gemini 4 Neon High (Google) on AGY made two read-only calls. The route attested `gemini-4-neon-high` at high effort both times.
 
-It approved with D 36/40 (D1 5, D2 4, D3 5, D4 4, D5 5, D6 5, D7 4, D8 4) and L 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4). Every score is at least 4, and it found no material finding. It approved all 41 guidance claims. It also approved all 33 contingent advice decisions on factual claims that share a line with an advice label: GDD2-013, 036, 037, 039, 047, 048, 049, 058, 059, 063, 065, 071, 072, 077, 078, 086, 088, 098, 103, 104, 105, 108, 110, 111, 113, 127, 130, 131, 132, 134, 167, 227 and 229.
+| Call | Task, run nonce | Pinned head | Page SHA-256 | Reply SHA-256 | Result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `turn-kd-36-gdd2fix3-ed1`, `0896b032e61a44c29d82a5938941e3eb` | `f86bb6fd8904bbec3250872751e094e57aa232b7` | `9b858f73...` (superseded) | `0556f67559480cba189ec9876f39d798839674c5d61f5d16e7ceab95e75802e2` | APPROVE; 41 of 41 then-seeded guidance claims and 33 of 33 contingent decisions approved; five nits |
+| 2 (review round 2) | `turn-kd-36-gdd2fix3-ed2`, `649e32cce87a4f36ad48641e558d5d05` | `aaeb3224ff7cb09d74d9596130b54dcaa5b2640c` | `b33975dd3ca2921a549e87059872edc1743d8c02abbf767336f5fb50f7b467d2` | `552d93e4fb28c924152dd95c37d3472faa838d0f65d924ae5d93ddf7a1b6664a` | APPROVE; 39 of 39 guidance claims and 31 of 31 contingent decisions approved; six nits |
 
-The five nits stay as they are, because each fix would add claim surface or reopen bound bytes:
+Both calls scored D 36/40 (D1 5, D2 4, D3 5, D4 4, D5 5, D6 5, D7 4, D8 4) and L 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4). Every score is at least 4, and neither call found a material finding. Call 2 binds the final bytes. Its 31 contingent advice decisions on factual claims that share a line with an advice label are GDD2-013, 036, 037, 039, 047, 048, 049, 058, 059, 063, 065, 071, 072, 077, 078, 086, 088, 098, 103, 104, 105, 108, 110, 111, 113, 127, 130, 131, 132, 167 and 229.
 
-- **Advice-label density in lines 407-449.** The labels mark each advice sentence for the source verifier, so merging them would hide that boundary.
+Call 2's six nits stay as they are, because each fix would add claim surface or reopen bound bytes:
+
+- **Advice-label density in lines 407-449, and line 411 as a one-sentence paragraph.** The labels mark each advice sentence for the source verifier; line 411 stands alone so that the factual claims on line 413 do not share a line that opens with a label.
 - **The transition into the audit of a recorded merge on line 293.** A new subheading would start a new block and reopen every claim under it.
+- **Line 434 moves from fast-forward ancestry to stale branches.** The diverged-history case stays in the decision table on lines 440-447; a new bridging sentence would be a new claim.
 - **The GitFlow Tradeoff bullet's form.** A parallel bullet for each model would add advice claims with new implied premises.
-- **The reason for one Bash session and the `shasum` dependency on line 517.** The reason was the block-dependency sentence that the verifier could not source; each block shows the commands it runs.
-- **An unsupported `kc_platform` still downloads before the digest check refuses it.** The block still fails closed, and the lab blocks stay unchanged so the proof's statement digests hold.
+- **Line 521 gives no reason for one Bash session; an unsupported `kc_platform` still downloads before the digest check refuses it; `shasum` may be missing on minimal systems.** A stated reason is the block-dependency premise that the verifier could not source. The block still fails closed, and the lab blocks stay unchanged so the proof's statement digests hold.
+- **The octopus diagram's arrow direction on lines 301-316.** The direction sentence was the census omission cut in this repair; restating it would need a source for the diagram convention.
 
-The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-3-guidance-editorial.json) binds the page digest and names the 41 seeded guidance claim IDs.
+The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-3-guidance-editorial.json) comes from call 2. It binds the final page digest and names the 39 seeded guidance claim IDs.
 
 ## Lab
 
