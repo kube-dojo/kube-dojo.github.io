@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "9abe769579517d1e205044fe49e885b18d13a7f94ed28f729d75214081b528f5",
+  "page_sha256": "5ade46e95b3c01cf0e43539f9df99216a9829ffb75acee6f11fd9bed732ed590",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "Setup",
       "line": 389,
       "lang": "bash",
-      "sha256": "8c1f185b936f6c697d21ac57d1971f28cd798e0810baf45ba1b319868466d509",
-      "statements": 21,
+      "sha256": "07102bf69ebcc9da1c08f0e2cfabe4410dc01e0f5dfe08dba090d5cb595bb3df",
+      "statements": 23,
       "run": "required",
       "expect_output": [
         "origin\t",
@@ -19,6 +19,8 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
+        "test \"$(cd \"$(git rev-parse --absolute-git-dir)\" && pwd -P)\" = \"$lab_root/work/.git\"",
+        "test -z \"${GIT_DIR+set}${GIT_WORK_TREE+set}${GIT_INDEX_FILE+set}\"",
         "test \"$(git rev-parse --is-bare-repository)\" = false",
         "test \"$(git -C \"$lab_root/upstream.git\" rev-parse --is-bare-repository)\" = true",
         "test \"$(git -C \"$lab_root/fork.git\" rev-parse --is-bare-repository)\" = true",
@@ -34,7 +36,7 @@
     {
       "n": 2,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 422,
+      "line": 426,
       "lang": "bash",
       "sha256": "fe1952f171aca5e2ebe1081f6eec65ab6c9b6352678d6c8de81d2f8656c8a8e7",
       "statements": 6,
@@ -49,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 450,
+      "line": 454,
       "lang": "bash",
       "sha256": "d09442bd21c7c9bff31e5a02fba3dea40851b61e616c9450dce66eeda1e1a1bc",
       "statements": 5,
@@ -71,22 +73,24 @@
     {
       "n": 4,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 471,
+      "line": 475,
       "lang": "bash",
-      "sha256": "28e82cc9b789f7417f0a0a2cbe69b368749e594d0dd6d0747d5189c4ddcc32dc",
-      "statements": 2,
+      "sha256": "e111ff767d0accdd86ca2356c1fe1d4fa829a06f9bad6390bdb767d656bd157c",
+      "statements": 3,
       "run": "required",
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
         "test -s \"$lab_root/signing_key\"",
         "test -s \"$lab_root/signing_key.pub\"",
-        "grep -q \"^learner@example.invalid namespaces=.git. ssh-ed25519 \" \"$lab_root/allowed_signers\""
+        "grep -q \"^learner@example.invalid namespaces=.git. ssh-ed25519 \" \"$lab_root/allowed_signers\"",
+        "test \"$(wc -w < \"$lab_root/allowed_signers\")\" = 4",
+        "test \"$(cut -d \" \" -f 3,4 \"$lab_root/allowed_signers\")\" = \"$(cut -d \" \" -f 1,2 \"$lab_root/signing_key.pub\")\""
       ]
     },
     {
       "n": 5,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 488,
+      "line": 493,
       "lang": "bash",
       "sha256": "a358ca6bc0247ef34039083ea08cf276b27db8821c9bf77bdd54a00241cd1e78",
       "statements": 13,
@@ -110,7 +114,7 @@
     {
       "n": 6,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 517,
+      "line": 522,
       "lang": "bash",
       "sha256": "db8ff4e413ee8928ee604126ab3f93bf23f8e040d1c62a1f571885c09d030866",
       "statements": 15,
@@ -130,7 +134,7 @@
     {
       "n": 7,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 558,
+      "line": 563,
       "lang": "bash",
       "sha256": "6a3ea373f917107e182d98cd88773f89b78732fa7ad19ccf42edde2c669e940c",
       "statements": 6,
@@ -154,7 +158,7 @@
     {
       "n": 8,
       "heading": "Task 4. Squash-merge as the maintainer",
-      "line": 590,
+      "line": 595,
       "lang": "bash",
       "sha256": "3799d5d59798d1817ecc54b771b813fc3c60ddaaed16c234d29165ac460f5373",
       "statements": 6,
@@ -176,7 +180,7 @@
     {
       "n": 9,
       "heading": "Task 5. Sync and clean up the branch",
-      "line": 622,
+      "line": 627,
       "lang": "bash",
       "sha256": "0fefaa140ac8f3b615fa41f1c3b0616721c84db6470f9547a5db5cc7f6fa6656",
       "statements": 10,
@@ -199,9 +203,9 @@
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 671,
+      "line": 676,
       "lang": "bash",
-      "sha256": "5f9e33ce53c4fd4968960051cac0c94dea982fc8b469a8cc158569d2f5e6355b",
+      "sha256": "7a5796b9b42a165fa575f4ba9ab88905c9f9d2e7c65f2bc4078e7528fe701ba8",
       "statements": 1,
       "run": "required",
       "preconditions": [
