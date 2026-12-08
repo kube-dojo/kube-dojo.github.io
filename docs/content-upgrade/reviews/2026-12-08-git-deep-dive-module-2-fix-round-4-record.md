@@ -45,7 +45,7 @@ The combined verdicts have SHA-256 `26f78841f52c18bb009603a2181561975845078e7308
 | --- | --- | --- |
 | Tool named in labelled advice without a premise for it | The census found a factual assertion hidden in labelled advice that no claim or premise covers. The patterns table's layered-validation row (line 422, part of GDD2-107) lists Helm output among the inputs that rendering, a schema check and server-side checks handle, but GDD2-107's rendering premise and candidates cover only Kustomize. Nothing establishes that Helm output is Kubernetes manifests the same checks can consume. The phrase predates every source round of this lesson, and fix round 3's whole-page census did not report it. | `Omission 1` |
 
-Line 422 is the only place the lesson names Helm. Every repaired negative of fix round 3 is now supported: GDD2-070, GDD2-107 with its premises, GDD2-113 and GDD2-233 with its premises, and GDD2-021 with the narrowed P1.
+Line 422 is the only place the lesson names Helm. Every negative of fix round 3 is now supported: GDD2-070, GDD2-107 with its premises, GDD2-113, and GDD2-233 with its premises. GDD2-021, which fix round 3 decided SUPPORTED after adjudication and which the repair narrowed (P1), is supported again.
 
 ## Verifier rationales
 
