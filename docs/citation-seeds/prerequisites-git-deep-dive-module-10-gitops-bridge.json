@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
   "module_key": "prerequisites/git-deep-dive/module-10-gitops-bridge",
-  "page_sha256": "56687d9441da2893d3d0730f842cde4b486d69e01da44a0df0d7b74c4a092818",
-  "page_commit": "a0dca5804346a996c91046797a7e031da26c1f1f",
-  "page_blob": "613bdcec11fb8c6af4dcd0424bc4c4b62f0fcf6d",
+  "page_sha256": "1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0",
+  "page_commit": "d640a40b3f3cbb06f02a67840e84c431fa40ae9a",
+  "page_blob": "b6f483fa3b2c8fdc8ad20416e26a6c6cf75b464a",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -1678,7 +1678,7 @@
     },
     {
       "claim_id": "GDD10-113",
-      "claim_text": "The setup removes the session's aliases, clears Git's repository variables and the variables that change how `cd` and Git's diffs behave, makes Git ignore your global and system settings and attribute files, and works in a new temporary directory. These changes last until you close the session.",
+      "claim_text": "The setup removes the session's aliases and any shell functions named `git`, `kubectl` or `ssh-keygen`, clears Git's repository variables and the variables that change how `cd`, `git init` and Git's diffs behave, makes Git ignore your global and system settings and attribute files, and works in a new temporary directory. These changes last until you close the session.",
       "line_start": 390,
       "line_end": 390,
       "kind": "external",
@@ -1709,9 +1709,9 @@
     },
     {
       "claim_id": "GDD10-115",
-      "claim_text": "git_local_env=$(git rev-parse --local-env-vars) || exit\nwhile IFS= read -r variable; do\n  unset \"$variable\" || exit\ndone <<< \"$git_local_env\"\nunalias -a\nunset CDPATH GIT_EXTERNAL_DIFF GIT_DIFF_OPTS\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 LC_ALL=C\nlab_parent=$(pwd -P) || exit\nlab_root=$(mktemp -d) || exit\nexport XDG_CONFIG_HOME=\"$lab_root/xdg-config\"\ngit init -q -b main \"$lab_root/infra\"\ncd -- \"$lab_root/infra\" || exit\ngit config user.name 'Lab Learner'\ngit config user.email learner@example.invalid\nkubectl version --client",
+      "claim_text": "unalias -a\nunset -f git kubectl ssh-keygen\ngit_local_env=$(git rev-parse --local-env-vars) || exit\nwhile IFS= read -r variable; do\n  unset \"$variable\" || exit\ndone <<< \"$git_local_env\"\nunset CDPATH GIT_EXTERNAL_DIFF GIT_DIFF_OPTS GIT_TEMPLATE_DIR\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 LC_ALL=C\nlab_parent=$(pwd -P) || exit\nlab_root=$(mktemp -d) || exit\nexport XDG_CONFIG_HOME=\"$lab_root/xdg-config\"\ngit init -q -b main \"$lab_root/infra\"\ncd -- \"$lab_root/infra\" || exit\ngit config user.name 'Lab Learner'\ngit config user.email learner@example.invalid\nkubectl version --client",
       "line_start": 393,
-      "line_end": 407,
+      "line_end": 408,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
@@ -1730,8 +1730,8 @@
     {
       "claim_id": "GDD10-116",
       "claim_text": "Your goal: create `catalog-api/base` with a Deployment of one replica, the image `registry.example.com/catalog-api:1.4.0` and container port 8080, plus a `kustomization.yaml` that lists the Deployment as a resource. Render the base and show its replica and image lines. Write your plan before you open the hint or solution.",
-      "line_start": 412,
-      "line_end": 412,
+      "line_start": 413,
+      "line_end": 413,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://4885c36142d22d05490360b71e3f126da7895f20",
@@ -1742,8 +1742,8 @@
     {
       "claim_id": "GDD10-117",
       "claim_text": "A base needs only its resources and a `kustomization.yaml` with a `resources` list. `kubectl kustomize <dir>` prints the rendered YAML.",
-      "line_start": 417,
-      "line_end": 417,
+      "line_start": 418,
+      "line_end": 418,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -1753,8 +1753,8 @@
     {
       "claim_id": "GDD10-118",
       "claim_text": "mkdir -p catalog-api/base catalog-api/overlays/staging catalog-api/overlays/prod\ncat > catalog-api/base/deployment.yaml <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catalog-api\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: catalog-api\n  template:\n    metadata:\n      labels:\n        app: catalog-api\n    spec:\n      containers:\n      - name: api\n        image: registry.example.com/catalog-api:1.4.0\n        ports:\n        - containerPort: 8080\nEOF\ncat > catalog-api/base/kustomization.yaml <<'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n- deployment.yaml\nEOF\nkubectl kustomize catalog-api/base | grep -E 'replicas|image'",
-      "line_start": 425,
-      "line_end": 453,
+      "line_start": 426,
+      "line_end": 454,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -1771,8 +1771,8 @@
     {
       "claim_id": "GDD10-119",
       "claim_text": "The last command prints `replicas: 1` and `- image: registry.example.com/catalog-api:1.4.0`.",
-      "line_start": 461,
-      "line_end": 461,
+      "line_start": 462,
+      "line_end": 462,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
@@ -1783,8 +1783,8 @@
     {
       "claim_id": "GDD10-120",
       "claim_text": "Your goal: the staging overlay adds the environment variable `ENV_NAME=staging` to the `api` container; the production overlay sets three replicas and a CPU limit of `500m`. Neither overlay copies the base Deployment. Render both overlays into files outside the repository and check that staging has the variable and one replica, and that production has three replicas, the CPU limit and no variable. Predict each render before you run it.",
-      "line_start": 467,
-      "line_end": 467,
+      "line_start": 468,
+      "line_end": 468,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://4885c36142d22d05490360b71e3f126da7895f20",
@@ -1795,8 +1795,8 @@
     {
       "claim_id": "GDD10-121",
       "claim_text": "Each overlay's `kustomization.yaml` lists `../../base` under `resources` and its patch file under `patches`. A patch names the Deployment and the container and sets only the fields that change.",
-      "line_start": 472,
-      "line_end": 472,
+      "line_start": 473,
+      "line_end": 473,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -1806,8 +1806,8 @@
     {
       "claim_id": "GDD10-122",
       "claim_text": "cat > catalog-api/overlays/staging/patch-env.yaml <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catalog-api\nspec:\n  template:\n    spec:\n      containers:\n      - name: api\n        env:\n        - name: ENV_NAME\n          value: staging\nEOF\ncat > catalog-api/overlays/staging/kustomization.yaml <<'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n- ../../base\npatches:\n- path: patch-env.yaml\nEOF\ncat > catalog-api/overlays/prod/patch-production.yaml <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catalog-api\nspec:\n  replicas: 3\n  template:\n    spec:\n      containers:\n      - name: api\n        resources:\n          limits:\n            cpu: 500m\nEOF\ncat > catalog-api/overlays/prod/kustomization.yaml <<'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n- ../../base\npatches:\n- path: patch-production.yaml\nEOF\nkubectl kustomize catalog-api/overlays/staging > \"$lab_root/staging.yaml\"\nkubectl kustomize catalog-api/overlays/prod > \"$lab_root/prod.yaml\"\ngrep -E 'replicas|ENV_NAME|value:' \"$lab_root/staging.yaml\"\ngrep -E 'replicas|cpu' \"$lab_root/prod.yaml\"\ngrep -c ENV_NAME \"$lab_root/prod.yaml\" || true",
-      "line_start": 480,
-      "line_end": 529,
+      "line_start": 481,
+      "line_end": 530,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -1824,8 +1824,8 @@
     {
       "claim_id": "GDD10-123",
       "claim_text": "The staging render shows `replicas: 1`, `name: ENV_NAME` and `value: staging`. The production render shows `replicas: 3` and `cpu: 500m`, and the count of `ENV_NAME` lines in it is `0`.",
-      "line_start": 537,
-      "line_end": 537,
+      "line_start": 538,
+      "line_end": 538,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
@@ -1837,8 +1837,8 @@
     {
       "claim_id": "GDD10-124",
       "claim_text": "`grep -c` exits with status 1 when it finds no line, so `|| true` keeps that expected result from stopping the block.",
-      "line_start": 537,
-      "line_end": 537,
+      "line_start": 538,
+      "line_end": 538,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/grep.1.html",
@@ -1848,8 +1848,8 @@
     {
       "claim_id": "GDD10-125",
       "claim_text": "Your goal: commit the base and overlays on `main`, create the annotated tag `v1.0.0` on that commit, and show that the tag is a tag object that points at `HEAD`.",
-      "line_start": 543,
-      "line_end": 543,
+      "line_start": 544,
+      "line_end": 544,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://4885c36142d22d05490360b71e3f126da7895f20",
@@ -1860,8 +1860,8 @@
     {
       "claim_id": "GDD10-126",
       "claim_text": "`git tag -a` creates a tag object; `git cat-file -t` prints an object's type, and `<tag>^{commit}` names the commit a tag points at.",
-      "line_start": 548,
-      "line_end": 548,
+      "line_start": 549,
+      "line_end": 549,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc",
@@ -1872,8 +1872,8 @@
     {
       "claim_id": "GDD10-127",
       "claim_text": "git add catalog-api\ngit commit -q -m 'Add catalog-api base and overlays'\ngit tag -a v1.0.0 -m 'catalog-api 1.0.0'\ngit cat-file -t v1.0.0\ntest \"$(git rev-parse 'v1.0.0^{commit}')\" = \"$(git rev-parse HEAD)\" && echo 'v1.0.0 points at HEAD'",
-      "line_start": 556,
-      "line_end": 560,
+      "line_start": 557,
+      "line_end": 561,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
@@ -1889,8 +1889,8 @@
     {
       "claim_id": "GDD10-128",
       "claim_text": "`git cat-file -t` prints `tag`, and the last command prints `v1.0.0 points at HEAD`.",
-      "line_start": 568,
-      "line_end": 568,
+      "line_start": 569,
+      "line_end": 569,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cat-file.adoc",
@@ -1902,8 +1902,8 @@
     {
       "claim_id": "GDD10-129",
       "claim_text": "An unvalidated image change now lands on `main`: the base `kustomization.yaml` gains an `images` entry that sets the tag `1.5.0`. Your goal: commit it, then render production at `v1.0.0` and at `main` and compare the two renders. Predict which lines differ before you run the comparison.",
-      "line_start": 574,
-      "line_end": 574,
+      "line_start": 575,
+      "line_end": 575,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://4885c36142d22d05490360b71e3f126da7895f20",
@@ -1914,8 +1914,8 @@
     {
       "claim_id": "GDD10-130",
       "claim_text": "`git worktree add --detach <path> <tag>` checks out the tag in a separate directory without moving `main`. `diff` exits with status 0 when the inputs are the same, 1 when they differ and 2 on trouble.",
-      "line_start": 579,
-      "line_end": 579,
+      "line_start": 580,
+      "line_end": 580,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
@@ -1925,8 +1925,8 @@
     {
       "claim_id": "GDD10-131",
       "claim_text": "cat > catalog-api/base/kustomization.yaml <<'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n- deployment.yaml\nimages:\n- name: registry.example.com/catalog-api\n  newTag: 1.5.0\nEOF\ngit commit -q -am 'Move catalog-api to image 1.5.0'\ngit worktree add -q --detach \"$lab_root/release\" v1.0.0\nkubectl kustomize \"$lab_root/release/catalog-api/overlays/prod\" > \"$lab_root/prod-v1.0.0.yaml\"\nkubectl kustomize catalog-api/overlays/prod > \"$lab_root/prod-main.yaml\"\ndiff \"$lab_root/prod-v1.0.0.yaml\" \"$lab_root/prod-main.yaml\" || test $? -eq 1",
-      "line_start": 587,
-      "line_end": 600,
+      "line_start": 588,
+      "line_end": 601,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -1945,8 +1945,8 @@
     {
       "claim_id": "GDD10-132",
       "claim_text": "`diff` prints one change: the line `- image: registry.example.com/catalog-api:1.4.0` from the release, marked `<`, and the same line with `1.5.0` from `main`, marked `>`.",
-      "line_start": 608,
-      "line_end": 608,
+      "line_start": 609,
+      "line_end": 609,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/diff.1.html",
@@ -1957,8 +1957,8 @@
     {
       "claim_id": "GDD10-133",
       "claim_text": "A controller that tracks `v1.0.0` keeps applying the first render; one that tracks `main` applies the second.",
-      "line_start": 608,
-      "line_end": 608,
+      "line_start": 609,
+      "line_end": 609,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md"
@@ -1967,8 +1967,8 @@
     {
       "claim_id": "GDD10-134",
       "claim_text": "Production needs a memory limit of `512Mi` now, without the image change on `main`. Your goal: create the branch `hotfix-1.0.1` from `v1.0.0`, add the limit to the production patch and commit. Then create a practice SSH key, sign the tag `v1.0.1` with it and verify the signature. Show that `v1.0.1` is one commit after `v1.0.0`, does not contain `main`, and still renders image `1.4.0`.",
-      "line_start": 614,
-      "line_end": 614,
+      "line_start": 615,
+      "line_end": 615,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://4885c36142d22d05490360b71e3f126da7895f20",
@@ -1980,8 +1980,8 @@
     {
       "claim_id": "GDD10-135",
       "claim_text": "`git switch -c <branch> <start-point>` creates a branch at a tag. `ssh-keygen -t ed25519 -N '' -f <file>` creates a key pair without a passphrase. An allowed-signers line is a principal followed by the key type and key from the `.pub` file.",
-      "line_start": 619,
-      "line_end": 619,
+      "line_start": 620,
+      "line_end": 620,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc",
@@ -1992,8 +1992,8 @@
     {
       "claim_id": "GDD10-136",
       "claim_text": "`git tag -s` signs a tag, and `git tag -v` verifies it. `git rev-list --count A..B` counts the commits reachable from `B` but not from `A`, and `git merge-base --is-ancestor X Y` exits with status 0 only when `X` is an ancestor of `Y`.",
-      "line_start": 619,
-      "line_end": 619,
+      "line_start": 620,
+      "line_end": 620,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc",
@@ -2006,8 +2006,8 @@
     {
       "claim_id": "GDD10-137",
       "claim_text": "git switch -q -c hotfix-1.0.1 v1.0.0\ncat > catalog-api/overlays/prod/patch-production.yaml <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catalog-api\nspec:\n  replicas: 3\n  template:\n    spec:\n      containers:\n      - name: api\n        resources:\n          limits:\n            cpu: 500m\n            memory: 512Mi\nEOF\ngit commit -q -am 'Add a memory limit to production'\nssh-keygen -q -t ed25519 -N '' -C learner@example.invalid -f \"$lab_root/signing-key\"\nprintf 'learner@example.invalid %s\\n' \"$(cut -d ' ' -f 1,2 \"$lab_root/signing-key.pub\")\" > \"$lab_root/allowed-signers\"\ngit config gpg.format ssh\ngit config user.signingKey \"$lab_root/signing-key\"\ngit config gpg.ssh.allowedSignersFile \"$lab_root/allowed-signers\"\ngit tag -s v1.0.1 -m 'catalog-api 1.0.1'\ngit tag -v v1.0.1\ngit rev-list --count v1.0.0..v1.0.1\ngit merge-base --is-ancestor main v1.0.1 || echo 'main is not in v1.0.1'\nkubectl kustomize catalog-api/overlays/prod | grep -E 'image|memory'",
-      "line_start": 627,
-      "line_end": 654,
+      "line_start": 628,
+      "line_end": 655,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc",
@@ -2032,8 +2032,8 @@
     {
       "claim_id": "GDD10-138",
       "claim_text": "`git tag -v` prints the tag and reports a good `git` signature for `learner@example.invalid`.",
-      "line_start": 662,
-      "line_end": 662,
+      "line_start": 663,
+      "line_end": 663,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc",
@@ -2044,8 +2044,8 @@
     {
       "claim_id": "GDD10-139",
       "claim_text": "`git rev-list --count` prints `1`, the next command prints `main is not in v1.0.1`, and the render shows `- image: registry.example.com/catalog-api:1.4.0` and `memory: 512Mi`.",
-      "line_start": 662,
-      "line_end": 662,
+      "line_start": 663,
+      "line_end": 663,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-list.adoc",
@@ -2058,8 +2058,8 @@
     {
       "claim_id": "GDD10-G29",
       "claim_text": "**Lesson advice.** Move production to this tag by a reviewed change to its tracked revision.",
-      "line_start": 662,
-      "line_end": 662,
+      "line_start": 663,
+      "line_end": 663,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md",
@@ -2074,8 +2074,8 @@
     {
       "claim_id": "GDD10-140",
       "claim_text": "cd -- \"$lab_parent\" || exit\nrm -rf -- \"$lab_root\"\ntest ! -e \"$lab_root\" && echo 'practice directory removed'",
-      "line_start": 669,
-      "line_end": 671,
+      "line_start": 670,
+      "line_end": 672,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -2086,8 +2086,8 @@
     {
       "claim_id": "GDD10-141",
       "claim_text": "Without running anything, write the change to the production Argo CD Application from this lesson that would promote `v1.0.1`, and list the repository controls that should approve that change before it merges.",
-      "line_start": 676,
-      "line_end": 676,
+      "line_start": 677,
+      "line_end": 677,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/application.yaml",
@@ -2098,8 +2098,8 @@
     {
       "claim_id": "GDD10-142",
       "claim_text": "- [ ] The base holds the only copy of the container image and port, and each overlay contains only its patch and `kustomization.yaml`.",
-      "line_start": 680,
-      "line_end": 680,
+      "line_start": 681,
+      "line_end": 681,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -2109,8 +2109,8 @@
     {
       "claim_id": "GDD10-143",
       "claim_text": "- [ ] The staging render has `ENV_NAME` and one replica; the production render has three replicas, the CPU limit and no `ENV_NAME`.",
-      "line_start": 681,
-      "line_end": 681,
+      "line_start": 682,
+      "line_end": 682,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -2121,8 +2121,8 @@
     {
       "claim_id": "GDD10-144",
       "claim_text": "- [ ] `v1.0.0` is an annotated tag on the commit that added the base and overlays.",
-      "line_start": 682,
-      "line_end": 682,
+      "line_start": 683,
+      "line_end": 683,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc",
@@ -2132,8 +2132,8 @@
     {
       "claim_id": "GDD10-145",
       "claim_text": "- [ ] The production renders at `v1.0.0` and at `main` differ only in the image tag.",
-      "line_start": 683,
-      "line_end": 683,
+      "line_start": 684,
+      "line_end": 684,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
@@ -2144,8 +2144,8 @@
     {
       "claim_id": "GDD10-146",
       "claim_text": "- [ ] `v1.0.1` is a signed tag that `git tag -v` verifies; it is one commit after `v1.0.0`, does not contain `main`, and renders image `1.4.0` with the memory limit.",
-      "line_start": 684,
-      "line_end": 684,
+      "line_start": 685,
+      "line_end": 685,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc",
@@ -2157,8 +2157,8 @@
     {
       "claim_id": "GDD10-147",
       "claim_text": "- [ ] The practice directory is removed.",
-      "line_start": 685,
-      "line_end": 685,
+      "line_start": 686,
+      "line_end": 686,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/rm.1.html",
@@ -2169,8 +2169,8 @@
     {
       "claim_id": "GDD10-148",
       "claim_text": "- [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)",
-      "line_start": 689,
-      "line_end": 689,
+      "line_start": 690,
+      "line_end": 690,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md"
@@ -2179,8 +2179,8 @@
     {
       "claim_id": "GDD10-149",
       "claim_text": "- [OpenGitOps glossary v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/GLOSSARY.md)",
-      "line_start": 690,
-      "line_end": 690,
+      "line_start": 691,
+      "line_end": 691,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/GLOSSARY.md"
@@ -2189,8 +2189,8 @@
     {
       "claim_id": "GDD10-150",
       "claim_text": "- [Argo CD v3.6.4: overview](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/index.md)",
-      "line_start": 691,
-      "line_end": 691,
+      "line_start": 692,
+      "line_end": 692,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/index.md"
@@ -2199,8 +2199,8 @@
     {
       "claim_id": "GDD10-151",
       "claim_text": "- [Argo CD v3.6.4: core concepts](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/core_concepts.md)",
-      "line_start": 692,
-      "line_end": 692,
+      "line_start": 693,
+      "line_end": 693,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/core_concepts.md"
@@ -2209,8 +2209,8 @@
     {
       "claim_id": "GDD10-152",
       "claim_text": "- [Argo CD v3.6.4: automated sync policy](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md)",
-      "line_start": 693,
-      "line_end": 693,
+      "line_start": 694,
+      "line_end": 694,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md"
@@ -2219,8 +2219,8 @@
     {
       "claim_id": "GDD10-153",
       "claim_text": "- [Argo CD v3.6.4: tracking and deployment strategies](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md)",
-      "line_start": 694,
-      "line_end": 694,
+      "line_start": 695,
+      "line_end": 695,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md"
@@ -2229,8 +2229,8 @@
     {
       "claim_id": "GDD10-154",
       "claim_text": "- [Argo CD v3.6.4: example Application spec](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/application.yaml)",
-      "line_start": 695,
-      "line_end": 695,
+      "line_start": 696,
+      "line_end": 696,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/application.yaml"
@@ -2239,8 +2239,8 @@
     {
       "claim_id": "GDD10-155",
       "claim_text": "- [Argo CD v3.6.4: Applications in any namespace](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/app-any-namespace.md)",
-      "line_start": 696,
-      "line_end": 696,
+      "line_start": 697,
+      "line_end": 697,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/app-any-namespace.md"
@@ -2249,8 +2249,8 @@
     {
       "claim_id": "GDD10-156",
       "claim_text": "- [Argo CD v3.6.4: cluster bootstrapping](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/cluster-bootstrapping.md)",
-      "line_start": 697,
-      "line_end": 697,
+      "line_start": 698,
+      "line_end": 698,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/cluster-bootstrapping.md"
@@ -2259,8 +2259,8 @@
     {
       "claim_id": "GDD10-157",
       "claim_text": "- [Argo CD v3.6.4: diffing customization](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/diffing.md)",
-      "line_start": 698,
-      "line_end": 698,
+      "line_start": 699,
+      "line_end": 699,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/diffing.md"
@@ -2269,8 +2269,8 @@
     {
       "claim_id": "GDD10-158",
       "claim_text": "- [Argo CD v3.6.4: sync options](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/sync-options.md)",
-      "line_start": 699,
-      "line_end": 699,
+      "line_start": 700,
+      "line_end": 700,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/sync-options.md"
@@ -2279,8 +2279,8 @@
     {
       "claim_id": "GDD10-159",
       "claim_text": "- [Argo CD v3.6.4: best practices](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/best_practices.md)",
-      "line_start": 700,
-      "line_end": 700,
+      "line_start": 701,
+      "line_end": 701,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/best_practices.md"
@@ -2289,8 +2289,8 @@
     {
       "claim_id": "GDD10-160",
       "claim_text": "- [Argo CD v3.6.4: webhook configuration](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/webhook.md)",
-      "line_start": 701,
-      "line_end": 701,
+      "line_start": 702,
+      "line_end": 702,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/webhook.md"
@@ -2299,8 +2299,8 @@
     {
       "claim_id": "GDD10-161",
       "claim_text": "- [Flux kustomize-controller v1.10.2: Kustomization](https://raw.githubusercontent.com/fluxcd/kustomize-controller/v1.10.2/docs/spec/v1/kustomizations.md)",
-      "line_start": 702,
-      "line_end": 702,
+      "line_start": 703,
+      "line_end": 703,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/fluxcd/kustomize-controller/v1.10.2/docs/spec/v1/kustomizations.md"
@@ -2309,8 +2309,8 @@
     {
       "claim_id": "GDD10-162",
       "claim_text": "- [Flux source-controller v1.10.2: GitRepository](https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md)",
-      "line_start": 703,
-      "line_end": 703,
+      "line_start": 704,
+      "line_end": 704,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md"
@@ -2319,8 +2319,8 @@
     {
       "claim_id": "GDD10-163",
       "claim_text": "- [Kubernetes: declarative management of objects using Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)",
-      "line_start": 704,
-      "line_end": 704,
+      "line_start": 705,
+      "line_end": 705,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
@@ -2329,8 +2329,8 @@
     {
       "claim_id": "GDD10-164",
       "claim_text": "- [Kubernetes: update API objects in place using kubectl patch](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/)",
-      "line_start": 705,
-      "line_end": 705,
+      "line_start": 706,
+      "line_end": 706,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/"
@@ -2339,8 +2339,8 @@
     {
       "claim_id": "GDD10-165",
       "claim_text": "- [Kubernetes: horizontal Pod autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)",
-      "line_start": 706,
-      "line_end": 706,
+      "line_start": 707,
+      "line_end": 707,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/"
@@ -2349,8 +2349,8 @@
     {
       "claim_id": "GDD10-166",
       "claim_text": "- [Kubernetes: images](https://kubernetes.io/docs/concepts/containers/images/)",
-      "line_start": 707,
-      "line_end": 707,
+      "line_start": 708,
+      "line_end": 708,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/containers/images/"
@@ -2359,8 +2359,8 @@
     {
       "claim_id": "GDD10-167",
       "claim_text": "- [Kubernetes: good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)",
-      "line_start": 708,
-      "line_end": 708,
+      "line_start": 709,
+      "line_end": 709,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
@@ -2369,8 +2369,8 @@
     {
       "claim_id": "GDD10-168",
       "claim_text": "- [Git 2.56.1: tag](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc)",
-      "line_start": 709,
-      "line_end": 709,
+      "line_start": 710,
+      "line_end": 710,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc"
@@ -2379,8 +2379,8 @@
     {
       "claim_id": "GDD10-169",
       "claim_text": "- [Git 2.56.1: glossary](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/glossary-content.adoc)",
-      "line_start": 710,
-      "line_end": 710,
+      "line_start": 711,
+      "line_end": 711,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/glossary-content.adoc"
@@ -2389,8 +2389,8 @@
     {
       "claim_id": "GDD10-170",
       "claim_text": "- [Git 2.56.1: gpg configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc)",
-      "line_start": 711,
-      "line_end": 711,
+      "line_start": 712,
+      "line_end": 712,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc"
@@ -2399,8 +2399,8 @@
     {
       "claim_id": "GDD10-171",
       "claim_text": "- [Semantic Versioning 2.0.0](https://raw.githubusercontent.com/semver/semver/v2.0.0/semver.md)",
-      "line_start": 712,
-      "line_end": 712,
+      "line_start": 713,
+      "line_end": 713,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/semver/semver/v2.0.0/semver.md"
@@ -2409,8 +2409,8 @@
     {
       "claim_id": "GDD10-172",
       "claim_text": "- [SOPS v3.13.3 README](https://raw.githubusercontent.com/getsops/sops/v3.13.3/README.rst)",
-      "line_start": 713,
-      "line_end": 713,
+      "line_start": 714,
+      "line_end": 714,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/getsops/sops/v3.13.3/README.rst"
@@ -2419,8 +2419,8 @@
     {
       "claim_id": "GDD10-173",
       "claim_text": "- [GitHub: about protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)",
-      "line_start": 714,
-      "line_end": 714,
+      "line_start": 715,
+      "line_end": 715,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
@@ -2429,8 +2429,8 @@
     {
       "claim_id": "GDD10-174",
       "claim_text": "- [GitHub: about code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)",
-      "line_start": 715,
-      "line_end": 715,
+      "line_start": 716,
+      "line_end": 716,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
@@ -2439,8 +2439,8 @@
     {
       "claim_id": "GDD10-175",
       "claim_text": "- [GitHub: about rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)",
-      "line_start": 716,
-      "line_end": 716,
+      "line_start": 717,
+      "line_end": 717,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets"
@@ -2449,8 +2449,8 @@
     {
       "claim_id": "GDD10-176",
       "claim_text": "- [GitHub: about commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)",
-      "line_start": 717,
-      "line_end": 717,
+      "line_start": 718,
+      "line_end": 718,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification"
@@ -2459,8 +2459,8 @@
     {
       "claim_id": "GDD10-177",
       "claim_text": "- [CNCF: Argo project](https://www.cncf.io/projects/argo/)",
-      "line_start": 718,
-      "line_end": 718,
+      "line_start": 719,
+      "line_end": 719,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cncf.io/projects/argo/"
@@ -2469,8 +2469,8 @@
     {
       "claim_id": "GDD10-178",
       "claim_text": "- [CNCF: Flux project](https://www.cncf.io/projects/flux/)",
-      "line_start": 719,
-      "line_end": 719,
+      "line_start": 720,
+      "line_end": 720,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cncf.io/projects/flux/"
@@ -2479,8 +2479,8 @@
     {
       "claim_id": "GDD10-179",
       "claim_text": "[Module 1.1: Infrastructure as Code](../../modern-devops/module-1.1-infrastructure-as-code/)",
-      "line_start": 723,
-      "line_end": 723,
+      "line_start": 724,
+      "line_end": 724,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
