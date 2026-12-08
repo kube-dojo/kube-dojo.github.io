@@ -101,7 +101,7 @@ The table summarizes the per-file outcomes from the comparison with the base.
 | File modified | Modified (Line 10) | Modified (Line 50) | Often both apply; inspect the result |
 | File modified | Different change (Line 20) | Different change (Line 20) | Conflict; identical changes merge |
 
-When Git stops on a text conflict, it writes markers into the file. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides.
+When Git stops on a text conflict, it writes markers into the file; if `rerere` cleanly reuses a recorded resolution, the file holds that resolution instead. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides.
 
 ```text
 <<<<<<< HEAD
@@ -159,7 +159,7 @@ The `resolve` strategy does not handle file renames; `ort` can detect them. `git
 
 #### The Resolution Process
 
-This workflow covers a text conflict. In a modify/delete conflict, Git instead leaves the modified side's version of the file in the working tree, without inline markers.
+This workflow covers a text conflict without a reused `rerere` resolution. In a modify/delete conflict, Git instead leaves the modified side's version of the file in the working tree, without inline markers.
 
 1. **Identify the Conflict:** Git stops the merge and marks the files as conflicted in the index. Run `git status` to see the list of files that need attention.
 2. **Locate the Markers:** For a text conflict, inspect `<<<<<<<`, `=======`, and `>>>>>>>` in the file. For markerless conflicts, use `git status` and `git ls-files -u` to inspect the unmerged paths and stages.
@@ -292,7 +292,7 @@ Hypothetical scenario: a platform engineer resolves the Deployment by hand, then
 
 By default, `git show <merge-commit-hash>` uses a dense combined diff for a merge. A combined diff lists files modified from all parents; the dense form also omits hunks where the parents have only two variants and the result picks one of them unchanged. It is therefore not a complete list of changes. `--diff-merges=separate` shows the diff against each parent in turn. `--remerge-diff` handles a two-parent merge differently: it re-creates the merge in a temporary tree, which can contain conflict markers, and compares that tree with the recorded result, so it shows how conflicts were resolved and any other changes made in the merge commit. Neither view records who made an edit or why.
 
-`git mergetool` invokes an external merge tool, selected by configuration or from Git's available defaults. For a custom `mergetool.<tool>.cmd`, Git sets `BASE` (the common base, when available), `LOCAL`, `REMOTE` and `MERGED`. Git's `merge.conflictStyle` controls text markers: `diff3` includes the base, while `zdiff3` also moves lines that match on both sides out of the conflict region.
+`git mergetool` invokes an external merge tool, selected by configuration or from Git's available defaults. For a custom `mergetool.<tool>.cmd`, Git sets `BASE` (the common base, when available), `LOCAL`, `REMOTE` and `MERGED`. Git's `merge.conflictStyle` controls text markers: `diff3` includes the base, while `zdiff3` also removes matching lines on the two sides from the conflict region when those lines appear near its beginning or end.
 
 Git's `rerere` records and reuses conflict resolutions when enabled with `rerere.enabled`; an existing `rr-cache` directory also enables it by default. Its cache belongs to that repository's Git directory. **Lesson advice.** Reuse is not validation: inspect the result, stage the resolved files if needed, and complete the merge. `rerere.autoUpdate` decides whether a reused resolution is also staged.
 
@@ -418,7 +418,7 @@ Git combines text, `kubectl kustomize` renders resources, and [kubeconform valid
 
 | Pattern | Use When | Why It Works | Scaling Consideration |
 | :--- | :--- | :--- | :--- |
-| **Short-lived review branches** | Engineers want frequent integration with review before merge. | Limits accumulated divergence without guaranteeing conflict-free merges. | Use a build server to check commits on review branches and after they land in the trunk. |
+| **Short-lived review branches** | Engineers want frequent integration with review before merge. | Limits accumulated divergence. | Use a build server to check commits on review branches and after they land in the trunk. |
 | **Layered conflict validation** | The merge touches Kubernetes YAML, Helm output or Kustomize overlays. | Rendering builds the final objects, a schema check validates each object's shape, and server-side checks cover rules the schema does not. | Record versions and schema sources; run the same checks locally and in CI. |
 | **Reviewable merge commits** | A three-way merge needed synthesis. | Parent-specific and remerge comparisons provide complementary views of the result. | Record intent and validation alongside the merge. |
 | **Recorded recurring resolutions** | The same branch family repeatedly conflicts during release preparation. | `rerere` can reuse a previously recorded resolution, reducing repeated manual work. | The cache is local to each repository; review every reused result. |
@@ -433,7 +433,7 @@ Git combines text, `kubectl kustomize` renders resources, and [kubeconform valid
 
 If your current branch tip is an ancestor of the incoming branch tip, a fast-forward moves the pointer without a merge commit. **Lesson advice.** If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
 
-A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
+A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new SHAs. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
 
 **Lesson advice.** The table pairs common situations with a starting move and the validation to run on the result.
 
