@@ -7,13 +7,13 @@ revision_pending: false
 ---
 > **Complexity**: `[MEDIUM]` - Evaluate resources and plan practice
 >
-> **Time to Complete**: 45–60 minutes (planning estimate: 15 minutes reading, 30–45 planning)
+> **Time to Complete**: **Study advice.** Set aside 45–60 minutes. Allow about 15 minutes to read the lesson and answer the quiz, then 30–45 minutes to evaluate four resources and revise your calendar.
 >
 > **Prerequisites**: [Module 1.1: Why Kubernetes Won](../module-1.1-why-kubernetes-won/) and [Module 1.2: Declarative vs Imperative - The Philosophy](../module-1.2-declarative-vs-imperative/)
 
 ## Learning Outcomes
 
-After this module, you will be able to:
+In this module, you will practise how to:
 
 - **Evaluate** certification study materials by separating exam scope from post-exam specialization.
 - **Compare** a resource's task and depth with the chosen exam's objectives, including named tools and interfaces.
@@ -31,6 +31,8 @@ Hypothetical scenario: three engineers share a certification study plan. Their t
 
 **Study advice.** Choose one exam and open its published objectives before setting a study calendar. For each resource, write what it asks you to do, the objective it serves, and the result you could check. If the objective asks for an explanation, record the distinction you should be able to explain. If it asks for an implementation, plan a check that distinguishes a working result from a failed one. If you have only read the resource's title, mark the mapping uncertain and inspect the task before reserving time.
 
+**Study advice for classifying resources.** Use the flowchart to pick a category and the table to decide what evidence to keep.
+
 ```mermaid
 flowchart LR
     Topic[Activity in the resource] --> Match{Practises a named objective?}
@@ -40,7 +42,7 @@ flowchart LR
     Context -->|No| Separate[Separate learning goal]
 ```
 
-| Category | What to keep in your plan | What to check |
+| Category | Study advice for your plan | What to check |
 | --- | --- | --- |
 | Exam scope | An activity that matches the action and depth of a named objective | A result you could explain, inspect or reproduce |
 | Supporting context | The part of a resource that helps you reason about a named task | An explanation that lets you return to the task |
@@ -62,7 +64,7 @@ If the diagram helps you explain where to start when investigating the Service, 
 | --- | --- | --- |
 | [Certified Kubernetes Administrator (CKA)](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/) | Cluster Architecture, Installation & Configuration includes configuring a highly available control plane, using Helm and Kustomize to install cluster components, and understanding extension interfaces such as the Container Network Interface (CNI). Helm installs packages. Kustomize adapts manifests. CNI defines how networking plugins connect containers to a network. | An activity that explains where the Container Network Interface (CNI) fits serves a different purpose from writing a plugin. Configuring an available control plane calls for a check of availability under a stated failure. |
 | [Certified Kubernetes Application Developer (CKAD)](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/) | Application Deployment includes using Helm to deploy existing packages. Services and Networking includes basic understanding of NetworkPolicies, which describe allowed connections to and from Pods. | An existing-package deployment and chart authoring ask for different work. A traffic-policy exercise can check whether you can explain which connections to allow. |
-| [Certified Kubernetes Security Specialist (CKS)](https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/) | Minimize Microservice Vulnerabilities names Cilium and Istio in its Pod-to-Pod encryption objective. | A general routing tutorial has a different aim from a task that sets up and checks encryption between Pods. |
+| [Certified Kubernetes Security Specialist (CKS)](https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/) | Minimize Microservice Vulnerabilities names Cilium and Istio in its Pod-to-Pod encryption objective. | For the Istio part of this objective, choose a task that configures mutual TLS and checks traffic encryption. Give a general routing tutorial its own goal. |
 
 **Study advice.** Keep the named tool or interface at the depth the objective specifies. An exam objective and a work activity can share a tool while requiring different evidence. When the outline gives an action such as *understand*, *use* or *implement*, keep the verb in your own notes so you can explain why a resource fits.
 
@@ -79,7 +81,7 @@ Hypothetical scenario: you have two half-hour sessions for the application-deplo
 
 **Study advice.** Build a weekly plan around the checks. In a 30-minute Monday block, use up to 5 minutes to trace the setting through the workload, then reserve the rest for deploying the package and checking the result. In Wednesday's 30-minute block, diagnose a failed check or repeat the exercise. Keep Friday's 30-minute block for another named objective or to recover displaced practice. If work takes Monday, put the deployment first on Wednesday and record which follow-up will move. Each block has a stopping point you can carry into the revised calendar.
 
-These illustrative commands show how to distinguish three resource tasks by the question each answers. Use the descriptions when planning your practice.
+**Study advice.** Use the question each illustrative command answers to decide which task belongs in a practice block.
 
 | Illustrative command | Question it answers |
 | --- | --- |
@@ -134,18 +136,22 @@ Record the policy task and its planned result as an open gap, then assign it a n
 
 ## Hands-On Exercise: Audit Your Study Materials
 
-A study group has three 30-minute blocks next week and several resources that might fit. On paper or in a document, make a short decision record and a calendar for one certification. Use bookmarks you already have or start with the resource tasks in the worked example. Other options are in the starter backlog below. These are fictional resources. For this exercise, classify the described activities and plan their checks in your record. If you select a real resource, inspect its exercise before classifying it.
+**Fictional exercise premise.** A study group has three 30-minute blocks next week. The starter backlog lists fictional resources for the group to classify.
+
+On paper or in a document, make a short decision record and a calendar for one certification. Use bookmarks you already have, tasks from the worked example, or the starter backlog. Classify the activities and plan their checks in your record.
+
+**Study advice.** If you select a real resource, inspect its exercise before classifying it.
 
 ### Starter backlog
 
 | Resource | Activity described |
 | --- | --- |
-| Networking interface explainer | Draw where a plugin fits when a Pod joins the network and explain the role of the interface. |
+| Networking interface explainer | Draw where a CNI plugin fits in setting up Pod networking and explain the role of the interface. |
 | Plugin authoring guide | A tutorial on writing a new networking plugin. |
 | Control-plane exercise | Plan how to check the cluster API while one control-plane instance is unavailable. |
 | Traffic policy worksheet | Predict which Pods can connect from a set of allowed connections and compare with supplied results. |
-| Encryption exercise | A lab that sets up encryption between Pods and checks whether traffic is encrypted. |
-| Mesh routing tour | Trace how requests would be routed by a mesh. |
+| Encryption exercise | A lab that configures mutual TLS in Istio and checks whether traffic between workloads is encrypted. |
+| Mesh routing tour | Trace how an Istio routing rule matches a request and chooses its destination. |
 | Workplace onboarding guide | Document who is responsible for a managed networking change and how to ask for it. |
 
 ### Tasks
@@ -181,7 +187,7 @@ If the revised calendar has no room for a displaced task, keep the task and its 
 - [ ] You diagnosed scope creep under team pressure. Your revised calendar and boundary identify the displaced activity, its disposition and a condition for revisiting deferred work.
 
 <details>
-<summary>Check a sample calendar and compare your decisions</summary>
+<summary>Study advice from a sample calendar</summary>
 
 A resource that deploys an existing package can serve the application-deployment objective in the snapshot. The expected evidence is the application responding differently after a documented setting change. In the new calendar, block 1 reserves time for that activity and check. Block 2 repeats the task with a supplied value changed and explains what to inspect if the result differs. Block 3 uses the policy task in the snapshot. Write which traffic should be allowed and how you would check an allowed connection and a blocked one. If a work deadline takes block 1, move the initial deployment to block 2 and schedule the repeat when time returns. If both early blocks are lost, record the deployment and its expected check as an open gap. A chart-authoring tour can stay in a separate list until the team needs a chart.
 </details>
