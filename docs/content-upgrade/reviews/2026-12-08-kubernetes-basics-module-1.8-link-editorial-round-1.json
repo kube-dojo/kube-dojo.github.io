@@ -1,0 +1,193 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:22bff2918931caccec29982c9fda5ba8bacf399c34fcf20f7e1faaf2155502c3",
+  "reviewer": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic",
+    "evidence_ref": "dispatch:turn-kd-37-kb18link-ed1"
+  },
+  "approved_claim_ids": [
+    "KB18-015",
+    "KB18-017",
+    "KB18-023",
+    "KB18-048",
+    "KB18-054",
+    "KB18-056",
+    "KB18-058",
+    "KB18-061",
+    "KB18-063",
+    "KB18-066",
+    "KB18-080",
+    "KB18-090",
+    "KB18-100",
+    "KB18-106",
+    "KB18-113"
+  ],
+  "provenance": {
+    "task_id": "turn-kd-37-kb18link-ed1",
+    "run_nonce": "eb94206ac0094ab3a91bd85538263e42",
+    "head_sha": "6e7962b3101af1360a4ad9d1937caa04655c1921",
+    "reply_sha256": "d850fbf19e93efc406660f8e778a107e9174ac3b463e57bf09315b41087154b4",
+    "harness": "Claude Code"
+  },
+  "lead_carry_ruling": {
+    "message_id": "message_b9448a0a54924968b029ae4253353a7a",
+    "content_sha256": "1dbe9176bb676c8b169fa169dfc0991a27e2f9803796eb8f34faf26ab755de3d",
+    "read_at": "2026-12-08T16:38:06Z",
+    "outcome": "historical scores and guidance carry; fresh editorial required for new page digest under the current builder"
+  },
+  "report": {
+    "page_digest": "sha256:22bff2918931caccec29982c9fda5ba8bacf399c34fcf20f7e1faaf2155502c3",
+    "head_sha": "6e7962b3101af1360a4ad9d1937caa04655c1921",
+    "verdict": "APPROVE_WITH_NITS",
+    "navigation_check": {
+      "page_diff_vs_57deaa6df": "Only one line changed, line 666. The Next Module sentence now reads 'Continue to [Module 1.1: Kubernetes Origins and Orchestration Tradeoffs](/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/).' The old trailing clause about declarative APIs was removed.",
+      "label_route": "The label matches the linked lesson's frontmatter title exactly: 'Module 1.1: Kubernetes Origins and Orchestration Tradeoffs'. The route matches its slug, prerequisites/philosophy-design/module-1.1-why-kubernetes-won. The blob is 1bd0cf33bfcfd1c1e07c21da5f085d53ff1e468d, the same blob the seed source for KB18-127 points to.",
+      "seed_diff": "A structural JSON diff shows changes only to page_sha256, page_commit, page_blob, author.evidence_ref, parent.seed_digest, the KB18-127 claim_text and source ref, and a swap of the sources key from bb78997c to 1bd0cf33. No other claim, premise or guidance entry changed.",
+      "lab_proof_diff": "In scripts/labs/proofs/kb-1.8-yaml-kubernetes.json, only page_sha256 changed. The exercise blocks are unchanged."
+    },
+    "teaching": {
+      "D1": {
+        "score": 5,
+        "evidence": "Lines 22-26 give five testable outcomes at Bloom's apply level and above: Construct, Deconstruct, Diagnose, Design and Compare. Each one is practised. Construct and Design are practised in Lab Task 4 with the literal scalar, multiple documents, env, volumes and selector. Diagnose is practised in Tasks 1-2 and quiz lines 254-276. Compare is practised in the section 6 table, quiz line 279 and Task 5."
+      },
+      "D2": {
+        "score": 4,
+        "evidence": "The sections build in order: YAML primitives, then manifest anatomy, then kubectl explain, then K8s patterns, then multi-document files, then validation layers. Line 119 links the section 2 fragment to the exercise, and line 12 references prior modules. The bridges between sections are brief. The new line 666 is a bare link with no conceptual bridge to Module 1.1."
+      },
+      "D3": {
+        "score": 5,
+        "evidence": "There are four Pause-and-predict prompts with closed reveals (lines 70, 95, 134, 149). All five quiz items are scenarios (lines 253-294). Every lab task opens with a prediction (lines 375, 429, 458, 490, 565), followed by a transfer check (line 631)."
+      },
+      "D4": {
+        "score": 4,
+        "evidence": "The page uses concrete failure modes with consequences. A args list is replaced by a mapping (line 30). Folding a PEM block breaks the consumer (lines 95-102). An admission policy rejects what a client dry run missed (line 279). Ordering causes partial failure (line 233). A selector mismatch passes validation (line 225). The opening scenario is explicitly hypothetical rather than drawn from a real incident."
+      },
+      "D5": {
+        "score": 4,
+        "evidence": "The quiz tests diagnosis and scope at Bloom's analyse level and above, and the exercise requires diagnosis. Some answers are terse. Line 290 never says 'No' outright and does not mention that the kubelet keeps retrying until the ConfigMap exists. Line 636 does not spell out which observation separates a selector mismatch from a failing readiness check."
+      },
+      "D6": {
+        "score": 4,
+        "evidence": "The page is chunked into sections with a worked example before each pattern and comparison tables at lines 108 and 241. The prose is dense and there are no diagrams. The 15 bold 'Lesson advice.' labels break up the reading flow slightly."
+      },
+      "D7": {
+        "score": 4,
+        "evidence": "The tone is precise, authoritative and restrained, with useful emphasis. Some sentences are clipped. For example, lines 100 and 290 read as a list of facts rather than an explanation."
+      },
+      "D8": {
+        "score": 4,
+        "evidence": "For a MEDIUM module, the page covers patterns, anti-patterns and a decision guide. The patterns are quoting typed scalars, using `|` for PEM and putting inputs first. The anti-patterns are tab indentation, folded PEM, a missing item marker and duplicate keys. The decision guide is the client, server and diff table at lines 241-245 plus line 249. These are spread through the page rather than placed in dedicated pattern and anti-pattern sections."
+      },
+      "sum": 34
+    },
+    "lab": {
+      "L1": {
+        "score": 4,
+        "evidence": "The teammate's manifest starts broken: the apiVersion pairing is wrong, the scalar type is wrong and the Service selector does not match. The learner predicts before revealing each fix, and line 371 allows the edits to be made in a text editor. The repair commands sit in the same reveal, so the exercise can still be done by copying and pasting."
+      },
+      "L2": {
+        "score": 5,
+        "evidence": "The difficulty rises steadily. Task 1 is a discovery error. Task 2 compares type, shape and parse errors. Task 3 adds a document with a selector mismatch. Task 4 brings everything together in an integration bundle. Task 5 compares the previews. The transfer check works as a what-if extension."
+      },
+      "L3": {
+        "score": 4,
+        "evidence": "The learner predicts at every task. Task 2 asks what changes if the quotes or the item marker are removed. Task 5 asks why a diff can succeed with exit status 1. The checklist at lines 644-647 asks the learner to distinguish layers of failure. The learner checks the results by reading the output, and no automated check confirms that they understood."
+      },
+      "L4": {
+        "score": 5,
+        "evidence": "Each task has two hints that move from the concept to its location (lines 431-432 and 460-461). Lines 452 and 559 give adaptive 'if the error names X, check Y' feedback. Line 387 points back to the section 2 teaching."
+      },
+      "L5": {
+        "score": 4,
+        "evidence": "The transfer check at line 631 sets a related problem with a readiness probe and a selector that is open-ended. The model answer is short, and the line 638 advice carries most of the method."
+      },
+      "sum": 22
+    },
+    "guidance": [
+      {
+        "claim_id": "KB18-015",
+        "approved": true,
+        "reason": "This is a sound, low-risk editor habit. It follows directly from line 62's rule that indentation uses spaces and determines ownership."
+      },
+      {
+        "claim_id": "KB18-017",
+        "approved": true,
+        "reason": "It is correct for Kubernetes string fields such as env values, labels and annotations. Line 66 sets up the premises about core-schema quoting and the converter reading yes/no as booleans. The guidance is conditioned on the field expecting a string."
+      },
+      {
+        "claim_id": "KB18-023",
+        "approved": true,
+        "reason": "A literal scalar preserves the PEM line structure. The fallback step, comparing the decoded value with the intended input, is a practical way to diagnose a rejection. It sits after a closed prediction reveal."
+      },
+      {
+        "claim_id": "KB18-048",
+        "approved": true,
+        "reason": "It follows from line 233: documents are applied separately in order and reconciled asynchronously. Checking which objects were accepted after a partial failure is the right recovery habit. The phrase 'in small bundles' is slightly ambiguous but does not mislead."
+      },
+      {
+        "claim_id": "KB18-054",
+        "approved": true,
+        "reason": "The escalation is well ordered: client dry run, then server dry run against the target admission, then diff, then runtime inspection. It matches the section 6 table and the lab. It correctly separates preview evidence from runtime evidence."
+      },
+      {
+        "claim_id": "KB18-056",
+        "approved": true,
+        "reason": "The quiz answer explains that the reported line may not be the cause, which justifies the advice. It is fit for learners debugging parse errors."
+      },
+      {
+        "claim_id": "KB18-058",
+        "approved": true,
+        "reason": "Both kubectl explain paths are valid Pod field paths and show the two readOnly scopes the quiz contrasts. The advice builds the habit of checking the schema."
+      },
+      {
+        "claim_id": "KB18-061",
+        "approved": true,
+        "reason": "It directly answers the quiz's admission miss. Line 244 already warns that webhooks which cannot handle dry run may fail, so the advice is properly bounded."
+      },
+      {
+        "claim_id": "KB18-063",
+        "approved": true,
+        "reason": "It is hedged: it says the order gives the input 'a chance to exist' and does not promise ordering semantics. It is consistent with line 233 and Lab Task 4, which puts the ConfigMap first."
+      },
+      {
+        "claim_id": "KB18-066",
+        "approved": true,
+        "reason": "It is appropriate for a snapshot dated December 2026 with pinned kind and kubectl. Stopping at the step that fails matches the guarded setup functions."
+      },
+      {
+        "claim_id": "KB18-080",
+        "approved": true,
+        "reason": "It is a good second-tier hint: it points to the section 2 teaching without stating the answer. The section 2 fragment is byte-identical in the candidate."
+      },
+      {
+        "claim_id": "KB18-090",
+        "approved": true,
+        "reason": "It maps the two error signatures the learner will see to their causes, which supports learning to diagnose from the error message. The premises are consistent with the replicas integer type and the containers array type."
+      },
+      {
+        "claim_id": "KB18-100",
+        "approved": true,
+        "reason": "It gives a correct, targeted diagnostic for the volumeMount-to-volume name link taught at line 207 and practised in Task 4."
+      },
+      {
+        "claim_id": "KB18-106",
+        "approved": true,
+        "reason": "It has no factual premise. It is prudent advice for a guarded cleanup that refuses on a changed daemon or node, and it discourages reaching for a forced removal."
+      },
+      {
+        "claim_id": "KB18-113",
+        "approved": true,
+        "reason": "It gives the correct observation sequence for the transfer scenario: probe schema, selector against actual labels, EndpointSlices, then Pod readiness. It uses a valid kubectl explain path."
+      }
+    ],
+    "required_changes": [],
+    "optional_nits": [
+      "Line 666: the navigation-only edit removed the old one-clause bridge. A short reason to continue to Module 1.1 would restore the narrative link (D2).",
+      "Line 290: state the answer outright ('No') and add that the kubelet retries, so ordering affects startup delay rather than eventual success.",
+      "Line 636: say explicitly that a missing endpoint means the selector does not match, while an endpoint with ready=false means the readiness check is failing. This would let the model answer stand without relying on the advice line.",
+      "Lines 64-638: the 15 bold 'Lesson advice.' labels are repeated often enough to break up the reading flow. A lighter visual treatment, if the guidance procedure allows it, would help D6 and D7.",
+      "Seed KB18-080: its internal candidate ref points to the base page blob 57e0917c rather than the candidate blob 392328b5. Section 2 is unchanged, so the citation still holds, but the source reviewer may want the ref refreshed."
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md",
-  "page_sha256": "9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+  "page_sha256": "22bff2918931caccec29982c9fda5ba8bacf399c34fcf20f7e1faaf2155502c3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
