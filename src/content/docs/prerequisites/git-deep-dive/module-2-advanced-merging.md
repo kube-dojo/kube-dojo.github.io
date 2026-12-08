@@ -163,8 +163,8 @@ When Git cannot combine changes automatically, inspect the index and decide how 
 
 1. **Identify the Conflict:** Git stops the merge and marks the files as conflicted in the index. Run `git status` to see the list of files that need attention.
 2. **Locate the Markers:** For a text conflict, inspect `<<<<<<<`, `=======`, and `>>>>>>>` in the file. For markerless conflicts, use `git status` and `git ls-files -u` to inspect the unmerged paths and stages.
-3. **Analyze the Divergence:** **Lesson advice.** Read the lines within the markers. Work out what the `HEAD` version was trying to accomplish and what the incoming branch was attempting to do.
-4. **Synthesize the Intent:** **Lesson advice.** Remove the markers and edit the file to preserve the intended changes. Validate syntax and behavior separately.
+3. **Analyze the Divergence (lesson advice):** Read the lines within the markers. Work out what the `HEAD` version was trying to accomplish and what the incoming branch was attempting to do.
+4. **Synthesize the Intent (lesson advice):** Remove the markers and edit the file to preserve the intended changes. Validate syntax and behavior separately.
 5. **Record the Resolution:** Run `git add <file>` to stage the resolved file, check for remaining unmerged paths, and use `git commit` to record the merge. Staging records a choice; validation must establish whether it meets the intended requirements.
 
 ### Conflict Resolution in Infrastructure-as-Code: Multi-File Complexity
@@ -469,7 +469,7 @@ The next decision is whether history shape or review shape matters more. A merge
 <details>
 <summary>Question 1: Your team practices trunk-based development. You have worked on a new Kubernetes network policy for about 4 hours on a local branch. When you push to main, Git rejects it because the remote contains work you do not have. What is the safest sequence of actions?</summary>
 
-**Lesson advice.** Check which branch you are on, whether the worktree is clean and whether anyone shares the commits you would rewrite; a branch that others share may need a merge instead, and every route still goes through the required review. For unpublished local work under a rebase policy, `git pull --rebase origin main` fetches the remote commits and replays your local commits on top; resolve any conflicts deliberately, then review and validate the result. Submit through the required review path. A shared branch may instead need a merge.
+**Lesson advice.** Check which branch you are on, whether the worktree is clean and whether anyone shares the commits you would rewrite; a branch that others share may need a merge instead, and every route still goes through the required review. For unpublished local work under a rebase policy, `git pull --rebase origin main` fetches the remote commits and replays your local commits on top; resolve any conflicts deliberately, then review and validate the result.
 
 </details>
 
