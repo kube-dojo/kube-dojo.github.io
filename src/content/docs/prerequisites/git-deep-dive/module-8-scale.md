@@ -189,18 +189,18 @@ git commit -m "Track chart archives with Git LFS"
 
 For the pattern `*.tgz`, the line Git LFS writes is `*.tgz filter=lfs diff=lfs merge=lfs -text`. The rule reaches other clones only through the committed `.gitattributes` file; a clone without it adds matching files as ordinary blobs. Everyone who needs the real content needs Git LFS installed. A clone made without it has the pointer text in place of the file.
 
-A tracking rule applies to files you add from then on. Versions committed earlier stay in history as ordinary blobs. `git lfs migrate import` converts them by rewriting history; the git-lfs manual calls the `import` and `export` modes "generally 'destructive' in the sense that they rewrite your Git history, changing commits and generating new commit SHAs." By default it works only on the checked-out branch and only on files added in commits that do not exist on any remote, so for history you have already pushed, name the branches with `--include-ref` or pass `--everything`. It changes only your local repository, so you must force-push every rewritten branch afterwards.
+A tracking rule applies to files you add from then on. Versions committed earlier stay in history as ordinary blobs. `git lfs migrate import` converts them by rewriting history; the git-lfs manual calls the `import` and `export` modes "generally 'destructive' in the sense that they rewrite your Git history, changing commits and generating new commit SHAs." By default it works only on the checked-out branch and only on files added in commits that do not exist on any remote, so for history you have already pushed, name the branches with `--include-ref` or pass `--everything`. Pass the file pattern with `--include`, such as `--include="*.tgz"`, so that only matching files are converted. It changes only your local repository, so you must force-push every rewritten branch afterwards.
 
 **Pause and predict:** You run `git log -p` on a file tracked by Git LFS. What does the patch show?
 
 <details>
 <summary>Check your prediction</summary>
 
-The pointer text. Git history contains the pointer file, so a change shows up as different `oid` and `size` lines, not as a change to the binary content.
+The pointer text. Git history contains the pointer file, so a change to the content shows up as a new `oid` line, and as a new `size` line only when the byte count changes too, not as a change to the binary content.
 
 </details>
 
-**Lesson advice.** Decide which file types go through LFS before the first one is committed, and keep build outputs that can be rebuilt from source in an artifact registry rather than in the repository. A pull request that changes a pointer shows only the new `oid` and `size`, so ask for a checksum or the producing build with every binary change.
+**Lesson advice.** Decide which file types go through LFS before the first one is committed, and keep build outputs that can be rebuilt from source in an artifact registry rather than in the repository. A pull request that changes a pointer shows only changed pointer lines, such as a new `oid`, so ask for a checksum or the producing build with every binary change.
 
 ## Core Content: Submodules and Subtrees
 
@@ -295,7 +295,7 @@ git maintenance start
 
 * **Depth implies one branch:** `git clone --depth` implies `--single-branch` unless you pass `--no-single-branch`, so by default a `--depth` clone fetches the history of one branch.
 * **Pointer size limit:** The Git LFS specification requires pointer files to be less than 1024 bytes, including any extension lines.
-* **Missing objects are visible:** `git rev-list --objects --missing=print HEAD` lists the objects reachable from `HEAD` and prefixes each one that a partial clone has not downloaded yet with `?`. The exercise counts those lines.
+* **Missing blobs are visible:** in a blobless partial clone, which has every commit and tree, `git rev-list --objects --missing=print HEAD` prints each blob reachable from `HEAD` that is not downloaded yet with a leading `?`. The exercise counts those lines.
 
 ## Common Mistakes
 
@@ -331,7 +331,7 @@ Answer: Yes. The merge result contains the change, because sparse checkout limit
 
 <details><summary>Question 4: A chart archive was committed normally six months ago and updated several times. Today the team adds git lfs track "*.tgz". Why do fresh clones stay large?</summary>
 
-Answer: The rule affects files added from now on. The earlier versions stay in history as ordinary blobs, and a full clone transfers them. Converting them takes `git lfs migrate import` with `--everything` or `--include-ref`, because by default it skips commits that already exist on a remote. It rewrites history, so force-pushes and new clones for everyone follow.
+Answer: The rule affects files added from now on. The earlier versions stay in history as ordinary blobs, and a full clone transfers them. Converting them takes `git lfs migrate import --include="*.tgz"` with `--everything` or `--include-ref`: `--include` limits the conversion to the archives, and the ref option is needed because by default the command skips commits that already exist on a remote. It rewrites history, so force-pushes and new clones for everyone follow.
 
 </details>
 
@@ -355,16 +355,19 @@ You need Bash, Git and Git LFS. The setup ends with `git lfs version`; if that c
 
 ### Setup
 
-Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup clears Git's repository variables in this session, ignores your global and system Git settings and works in a new temporary directory. It creates `seed` with two commits, then `remote.git`, a bare copy that stands in for the server. Setting `uploadpack.allowFilter` to `true` lets `remote.git` serve filtered clones.
+Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup removes the session's aliases, clears Git's repository variables and the variables that change how `cd` and `git diff` behave, makes Git ignore your global and system settings and attribute files, and works in a new temporary directory. These changes last until you close the session. It creates `seed` with two commits, then `remote.git`, a bare copy that stands in for the server. Setting `uploadpack.allowFilter` to `true` lets `remote.git` serve filtered clones.
 
 ```bash
 git_local_env=$(git rev-parse --local-env-vars) || exit
 while IFS= read -r variable; do
   unset "$variable" || exit
 done <<< "$git_local_env"
-export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C
+unalias -a
+unset CDPATH GIT_EXTERNAL_DIFF GIT_DIFF_OPTS
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 LC_ALL=C
 lab_parent=$(pwd -P) || exit
 lab_root=$(mktemp -d) || exit
+export XDG_CONFIG_HOME="$lab_root/xdg-config"
 cd -- "$lab_root" || exit
 git init -q -b main seed
 git -C seed config user.name 'Lab Learner'
@@ -399,7 +402,7 @@ Use `git clone --sparse`, then `git sparse-checkout set` with two directories. `
 
 ```bash
 git clone -q --sparse "$lab_root/remote.git" mono
-cd mono
+cd -- "$lab_root/mono"
 ls
 git sparse-checkout set services/service-4 services/service-12
 git sparse-checkout list
@@ -418,7 +421,7 @@ The first `ls` shows only `README.md`. `git sparse-checkout list` prints `servic
 
 ### Task 2. Compare a shallow and a partial clone
 
-This block makes a shallow clone and a blobless partial clone, both through a `file://` URL. `--no-checkout` skips the checkout. `git rev-list --objects --missing=print HEAD` lists the objects reachable from `HEAD` and prints each missing one with a leading `?`; `grep '^?'` keeps those lines and `wc -l` counts them. Predict the two commit counts and whether the partial clone can show the change to `service-7`.
+This block makes a shallow clone and a blobless partial clone, both through a `file://` URL. `--no-checkout` skips the checkout. In this blobless clone, `git rev-list --objects --missing=print HEAD` lists the objects reachable from `HEAD` and prints each missing blob with a leading `?`; `grep '^?'` keeps those lines and `wc -l` counts them. Predict the two commit counts and whether the partial clone can show the change to `service-7`.
 
 ```bash
 cd -- "$lab_root"
