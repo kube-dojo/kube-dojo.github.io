@@ -99,7 +99,7 @@ Only `main` moves. `git commit` points the current branch at the new commit. `or
 | --- | --- | --- |
 | `git pull --ff-only` | Fast-forward only | Fails. This is the default when no method is configured. |
 | `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch. It drops a commit that matches an upstream commit's change exactly, and it stops at a commit that conflicts. |
-| `git pull --no-rebase` | Runs `git merge` | Creates a merge commit with both histories as parents. |
+| `git pull --no-rebase` | Runs `git merge` | Creates a merge commit with both histories as parents, or stops at a conflict for you to resolve. |
 | `git pull --squash` | Runs `git merge --squash` | Stages the combined changes without committing. |
 
 The configuration variables `pull.rebase`, `pull.squash` and `pull.ff` set a preferred method. Without one, a pull on a branch that has diverged fails rather than creating a merge commit.
@@ -118,7 +118,7 @@ sequenceDiagram
     LB-->>WT: Update files on disk
 ```
 
-A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge records a new commit with two parents.
+A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge records a new commit with two parents, after you resolve any conflict that stops it.
 
 ```mermaid
 flowchart LR
@@ -136,7 +136,7 @@ flowchart LR
     end
 ```
 
-**Lesson advice.** When the remote may have moved, fetch first and read what arrived, for example with `git log --oneline main..origin/main`. Then choose a fast-forward, a rebase or a merge. A rebase can give your commits new IDs, so use it on commits that nobody else has built on.
+**Lesson advice.** When the remote may have moved, fetch first and read what arrived, for example with `git log --oneline main..origin/main` when you are on `main`. Then choose a fast-forward, a rebase or a merge. A rebase can give your commits new IDs, so use it on commits that nobody else has built on.
 
 **Pause and predict.** Your working tree has uncommitted edits and you run `git fetch origin`. What happens to the edited files?
 
