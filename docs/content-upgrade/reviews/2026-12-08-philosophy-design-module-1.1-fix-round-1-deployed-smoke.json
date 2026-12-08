@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.1-why-kubernetes-won.md",
+  "page_digest": "sha256:1eda0264ef9aed98d24b2c63f360ced061f7aa0b1f203012e732a8680da50c4e",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T03:19:11.379382+00:00",
+      "html_sha256": "b076cd26c2d810f8bff1e02f067c600c1895f01209ae17c0d39b92e3f25f8de7",
+      "checks": {
+        "Kubernetes Origins and Orchestration Tradeoffs": true,
+        "The node controller notices when a node goes down.": true,
+        "the Pod stays unscheduled": true,
+        "Two of them are Pods and labels": true,
+        "Google Kubernetes Engine release notes archive": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "bad6f043f00783f1793497bf075065a2a52e18af",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47976048611"
+      }
+    }
+  }
+}
