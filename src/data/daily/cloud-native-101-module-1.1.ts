@@ -101,7 +101,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-1-r2-image-and-settings-q1',
         prompt:
-          'After you add the missing library to the image, the service starts on the test server but connects to the wrong database address. What do you change?',
+          'Your service fails on a test server because its image lacks a library. After you add that library to the image, the service starts there but connects to the wrong database address. What do you change?',
         options: [
           {
             id: 'a',
