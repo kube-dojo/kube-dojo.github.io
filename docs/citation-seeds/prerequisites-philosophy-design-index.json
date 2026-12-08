@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/philosophy-design/index.md",
   "module_key": "prerequisites/philosophy-design/index",
   "page_sha256": "a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842",
-  "page_commit": "8936b57b7676790251efdc8e3b2f75054ce8480a",
+  "page_commit": "101d710caf7d2807f3e26a3756a9e1b659b0acf0",
   "page_blob": "3e659ec2a0c05a0acbffda2e6700944cb35c5d09",
   "author": {
     "identity": "Anthropic/Claude Code claude-opus-5-5; turn-kd-36-pdhub",
@@ -32,7 +32,8 @@
         "git-object://1bd0cf33bfcfd1c1e07c21da5f085d53ff1e468d",
         "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "git-object://a1f3378370300c5206c1d66d9cc94b574087b56f",
-        "git-object://93cc7ce37511de73e0c1852bf61ac7600d31bf3c"
+        "git-object://93cc7ce37511de73e0c1852bf61ac7600d31bf3c",
+        "git-object://b4bd46c0fb33dac8b613d96a78fe32af040a7d32"
       ]
     },
     {
@@ -285,6 +286,11 @@
       "snapshot_digest": "sha256:a80f36e05df3486b39943837d458d6b9677180a01823549d639bdfd661d42ca7",
       "path": "src/content/docs/prerequisites/philosophy-design/module-1.4-dead-ends.md"
     },
+    "git-object://b4bd46c0fb33dac8b613d96a78fe32af040a7d32": {
+      "retrieval_uri": "git-object://b4bd46c0fb33dac8b613d96a78fe32af040a7d32",
+      "snapshot_digest": "sha256:e646178b849af22df8c65ffb6f927f4c7176705584d63f8d006695dd802c950e",
+      "path": "astro.config.mjs"
+    },
     "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435": {
       "retrieval_uri": "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435",
       "snapshot_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
@@ -331,5 +337,9 @@
       "path": "src/content/docs/prerequisites/git-deep-dive/index.md"
     }
   },
-  "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims."
+  "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
+  "parent": {
+    "seed_digest": "sha256:e05b399676ccd6db912849e704645a38e74a0df57bf917d73ac8780f109a1d14",
+    "page_digest": "sha256:a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842"
+  }
 }
