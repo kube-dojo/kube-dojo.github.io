@@ -1,0 +1,1498 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+  "seed_digest": "sha256:d6957d65ab3f747fd6464f6b89916cb85d14c94fba3a7726d58ada40b9124f29",
+  "packet_digest": "sha256:fda51f83eaa589b7b5ca8d2a1ffa4f2a4ff277358e0a0e0c56ef075931c1d641",
+  "verifier": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai"
+  },
+  "coverage_complete": true,
+  "omissions": [],
+  "run": {
+    "identity": "turn-kd-35-kbhubfix",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-35-kbhubfix-r4b1",
+        "run_nonce": "a6f7babca1554d7fb1e69b2eb9340da2",
+        "timing": {
+          "started_at": "2026-12-08T03:11:16.347574+00:00",
+          "finished_at": "2026-12-08T03:16:16.502834+00:00",
+          "duration_s": 291.511
+        },
+        "verifier": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai"
+        },
+        "claim_ids": [
+          "KB005",
+          "KB010",
+          "KB020",
+          "KB025",
+          "KB029",
+          "KB030",
+          "KB036",
+          "KB040",
+          "KB042"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "KB001",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "1. Create a version-pinned local Kubernetes cluster with kind and verify its API, node, and system Pods.",
+        "locator": "Lines 2–3, 16 and 22"
+      },
+      "rationale": "The title after the Module 1.1 prefix and the slug match the row, and the header gives 80–110 minutes. The lesson teaches creating a local cluster and inspecting its API, node and system Pods."
+    },
+    {
+      "claim_id": "KB002",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+        "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+        "quote": "- Verify the cluster and namespace before a change, and preview what the API server would accept.\n- Trace a workload failure from inventory to a specific Pod, then choose the next check for a scheduling, image pull, readiness, or restart problem.",
+        "locator": "Lines 2–3, 17, 23–27 and 58–67"
+      },
+      "rationale": "The title after the Module 1.2 prefix and the slug match the row, and the header gives 75–105 minutes. The lesson teaches commands for checking contexts, working with resources and querying the API."
+    },
+    {
+      "claim_id": "KB003",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+        "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+        "quote": "A Pod is the smallest deployable unit in Kubernetes.",
+        "locator": "Lines 2–3, 16, 23–27 and 33"
+      },
+      "rationale": "The title after the Module 1.3 prefix and the slug match the row, and the header gives 65–90 minutes. The lesson defines Pods as the smallest deployable units and teaches writing and diagnosing them."
+    },
+    {
+      "claim_id": "KB004",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+        "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+        "quote": "- **Scale** a Deployment and diagnose how ReplicaSets create, replace, and balance Pods underneath it.\n- **Evaluate** rolling update settings, rollback behavior, and rollout progress when a release becomes unhealthy.",
+        "locator": "Lines 3–4, 16 and 26–28"
+      },
+      "rationale": "The title after the Module 1.4 prefix and the slug match the row, and the header gives 75–105 minutes. The lesson teaches scaling, ReplicaSet reconciliation, rolling updates and rollback."
+    },
+    {
+      "claim_id": "KB005",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+        "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+        "quote": "title: \"Module 1.5: Services - Stable Networking\"\nslug: prerequisites/kubernetes-basics/module-1.5-services",
+        "locator": "Lines 3–4"
+      },
+      "rationale": "The row's separately numbered link label matches the module title, and its relative target resolves to the declared slug. The header gives 70–100 minutes. The lesson shows a stable Service IP and DNS name with changing Pods and explains backend selection per connection."
+    },
+    {
+      "claim_id": "KB006",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+        "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+        "quote": "A ConfigMap is for ordinary configuration such as log levels or text settings files. A Secret holds sensitive values such as a password, token, or private key.",
+        "locator": "Lines 2–3, 11, 17–20 and 28"
+      },
+      "rationale": "The title after the Module 1.6 prefix and the slug match the row, and the header gives 60–90 minutes. The lesson teaches supplying settings and credentials to running workloads through Kubernetes objects."
+    },
+    {
+      "claim_id": "KB007",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+        "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+        "quote": "- Segment workloads into namespaces and identify which resources remain cluster-scoped.\n- Design labels that let Services, Deployments, and operational tools select the intended Pods.\n- Compare equality-based and set-based selectors and use them to inspect Pods before cleanup.",
+        "locator": "Lines 2–3, 10, 18–20 and 64–66"
+      },
+      "rationale": "The title after the Module 1.7 prefix and the slug match the row, and the header gives 65–95 minutes. The lesson teaches namespace scoping and using labels and selectors to group and query resources."
+    },
+    {
+      "claim_id": "KB008",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+        "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+        "quote": "1. **Construct** structurally sound Kubernetes manifests using YAML scalars, mappings, sequences, multi-line strings, and multi-document files.\n2. **Deconstruct** common Kubernetes manifest fields (`apiVersion`, `kind`, and `metadata`) and resource-specific payloads such as Deployment `spec` or ConfigMap `data`, so you can explain how documents become API objects.",
+        "locator": "Lines 2–3, 10, 22–25 and 106–113"
+      },
+      "rationale": "The title after the Module 1.8 prefix and the slug match the row, and the header gives 60–90 minutes. The lesson teaches writing structured YAML manifests and reading how their fields declare Kubernetes objects."
+    },
+    {
+      "claim_id": "KB009",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a",
+        "quote": "### [Kubernetes Basics](kubernetes-basics/) — 8 modules",
+        "locator": "Core Sections, line 56"
+      },
+      "rationale": "The committed prerequisites index names this destination Kubernetes Basics and links to the hub."
+    },
+    {
+      "claim_id": "KB010",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a",
+        "quote": "### [Kubernetes Basics](kubernetes-basics/) — 8 modules\nThe practical Kubernetes starter path with `kubectl`, Pods, Deployments, Services, config, and YAML.",
+        "locator": "Lines 56–57"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435",
+          "snapshot_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+          "quote": "Then continue to [Kubernetes Basics](../kubernetes-basics/) after Cloud Native 101.",
+          "locator": "Line 23"
+        },
+        {
+          "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+          "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+          "quote": "> **Lesson guidance.** Review [Cloud Native 101](/prerequisites/cloud-native-101/) as needed. For the hands-on exercise, use Bash and a local Docker engine you control. Allow room to pull the node images and run two clusters side by side.",
+          "locator": "Line 18"
+        },
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "- Create a namespace, deploy and inspect two workloads, repair one broken rollout, check one Pod through a temporary tunnel, and verify cleanup.",
+          "locator": "Line 27"
+        },
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "- Implement declarative Pod manifests with labels, annotations, volumes, probes, `securityContext` and service accounts.",
+          "locator": "Line 26"
+        },
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "- **Implement** Deployments imperatively and declaratively while preserving selector and template alignment.",
+          "locator": "Line 26"
+        },
+        {
+          "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+          "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+          "quote": "- **Design** Services that hide Pod IP churn behind stable cluster DNS names and virtual IPs.",
+          "locator": "Line 22"
+        },
+        {
+          "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+          "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+          "quote": "- Design a workload that supplies environment-specific settings and credentials without rebuilding the container image.",
+          "locator": "Line 17"
+        },
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "- Segment workloads into namespaces and identify which resources remain cluster-scoped.",
+          "locator": "Line 18"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "1. **Construct** structurally sound Kubernetes manifests using YAML scalars, mappings, sequences, multi-line strings, and multi-document files.",
+          "locator": "Line 22"
+        }
+      ],
+      "rationale": "The Prerequisites hub calls this the practical Kubernetes starter path, and Cloud Native 101 teaches containers before directing readers here. Module 1.1 points learners back to that foundation as needed. Across the eight lessons, learners build and use a cluster, work with Pods, Deployments, Services and configuration, and organize resources and write manifests."
+    },
+    {
+      "claim_id": "KB011",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "1. Create a version-pinned local Kubernetes cluster with kind and verify its API, node, and system Pods.",
+        "locator": "What You'll Be Able to Do, line 22, and Next Module, line 398"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "`kubectl` is a client of the Kubernetes API server.",
+          "locator": "Prerequisites and Why this module matters, lines 19 and 33, plus command examples at lines 60–67"
+        }
+      ],
+      "rationale": "Module 1.1 starts with creating and verifying a local kind cluster. It sends learners to Module 1.2, which teaches using kubectl at the command line to query and work with the cluster API."
+    },
+    {
+      "claim_id": "KB012",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/",
+        "snapshot_digest": "sha256:1dabd57bf9554d7d05b0c40f493a5d16e951a7de8bfd4251cf32d1e51e614bd5",
+        "quote": "Kubernetes provides a command line tool for communicating with a Kubernetes cluster's\ncontrol plane,\nusing the Kubernetes API.\nThis tool is named kubectl.",
+        "locator": "Command line tool (kubectl), lines 6–9"
+      },
+      "rationale": "Kubernetes identifies kubectl as the command-line tool it provides for communicating with the control plane through the Kubernetes API."
+    },
+    {
+      "claim_id": "KB013",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+        "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904",
+        "quote": "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes.",
+        "locator": "Pods, line 7"
+      },
+      "rationale": "In the hub, “atomic” refers to the smallest deployable units. The documentation identifies Pods as those units."
+    },
+    {
+      "claim_id": "KB014",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+        "quote": "Run kubectl get rs to see that the Deployment updated the Pods by creating a new ReplicaSet and scaling it\nup to 3 replicas, as well as scaling down the old ReplicaSet to 0 replicas.",
+        "locator": "Updating a Deployment, lines 170–171"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+          "quote": "For example, consider a stateless image-processing backend which is running with\n3 replicas. Those replicas are fungible—frontends do not care which backend\nthey use. While the actual Pods that compose the backend set may change, the\nfrontend clients should not need to be aware of that, nor should they need to keep\ntrack of the set of backends themselves.\nThe Service abstraction enables this decoupling.",
+          "locator": "Services in Kubernetes, lines 34–39"
+        }
+      ],
+      "rationale": "The Deployment documentation describes reconciliation to the configured replica count through ReplicaSets and controlled Pod replacement during a rollout. The Service documentation describes a client-facing endpoint that stays usable as the backend Pod set changes."
+    },
+    {
+      "claim_id": "KB015",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+        "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+        "quote": "### Worked example: Move a log level and password out of the image\n\nThe service reads the scalar `LOG_LEVEL` and `DB_PASSWORD` at startup. The ConfigMap holds `LOG_LEVEL`, while the Secret's stable key is `DB_PASS`. This container fragment imports the ConfigMap and maps the one Secret key to the name the process expects.",
+        "locator": "Worked example: Move a log level and password out of the image, lines 112–114"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "- Segment workloads into namespaces and identify which resources remain cluster-scoped.\n- Design labels that let Services, Deployments, and operational tools select the intended Pods.\n- Compare equality-based and set-based selectors and use them to inspect Pods before cleanup.",
+          "locator": "What You'll Be Able to Do, lines 18–20"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "1. **Construct** structurally sound Kubernetes manifests using YAML scalars, mappings, sequences, multi-line strings, and multi-document files.\n2. **Deconstruct** common Kubernetes manifest fields (`apiVersion`, `kind`, and `metadata`) and resource-specific payloads such as Deployment `spec` or ConfigMap `data`, so you can explain how documents become API objects.",
+          "locator": "What You'll Be Able to Do, lines 22–23"
+        }
+      ],
+      "rationale": "The three modules teach supplying settings and credentials outside the image, organizing and selecting resources with namespaces and labels, and declaring Kubernetes object specifications in YAML."
+    },
+    {
+      "claim_id": "KB016",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+        "snapshot_digest": "sha256:16bd2df4a051d05bce6124035c7f21e512abf077cf52009dff1ae8c34283ddc8",
+        "quote": "A ConfigMap is an API object used to store non-confidential data in key-value pairs.\nPods can consume ConfigMaps as\nenvironment variables, command-line arguments, or as configuration files in a\nvolume.\nA ConfigMap allows you to decouple environment-specific configuration from your container images, so that your applications are easily portable.",
+        "locator": "ConfigMaps, lines 8–12"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+          "snapshot_digest": "sha256:faf0cf4082a3f59be756b5dd63edb610b8becec13454474f1f233add06c2f491",
+          "quote": "A Pod can reference the Secret in\na variety of ways, such as in a volume mount or as an environment variable.\nSecrets are designed for confidential data and\nConfigMaps are\ndesigned for non-confidential data.",
+          "locator": "Good practices for Kubernetes Secrets, lines 14–18"
+        }
+      ],
+      "rationale": "ConfigMaps keep environment-specific settings separate from container images. Secrets hold confidential inputs and can supply them to Pods at runtime through a volume mount or environment variable."
+    },
+    {
+      "claim_id": "KB017",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+        "snapshot_digest": "sha256:4f028c814be632106c64f016c78dc957c22404299875bfa0a95a8bcb66f9ad7c",
+        "quote": "In Kubernetes, namespaces provide a mechanism for isolating groups of resources within a single cluster. Names of resources need to be unique within a namespace, but not across namespaces. Namespace-based scoping is applicable only for namespaced objects (e.g. Deployments, Services, etc.) and not for cluster-wide objects (e.g. StorageClass, Nodes, PersistentVolumes, etc.).",
+        "locator": "Namespaces, line 8"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/",
+          "snapshot_digest": "sha256:6591218885e7ce48f3055ae944215f27ce8370a831d9a6e48404d0c1ee2be7ac",
+          "quote": "to the core system. Labels can be used to organize and to select subsets of\nobjects. Labels can be attached to objects at creation time and subsequently",
+          "locator": "Labels and Selectors, lines 12–13"
+        }
+      ],
+      "rationale": "Namespaces group and scope namespaced resources within a cluster. Labels organize objects and let users select subsets."
+    },
+    {
+      "claim_id": "KB018",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/",
+        "snapshot_digest": "sha256:133fb9006565cb2b608bbca1f42c759a8ceb35989ef8d44cc416e9a14271ec13",
+        "quote": "When you create an object in Kubernetes, you must provide the object spec that describes its\ndesired state, as well as some basic information about the object (such as a name). When you use\nthe Kubernetes API to create the object (either directly or via kubectl), that API request must\ninclude that information as JSON in the request body.\nMost often, you provide the information to kubectl in a file known as a manifest.\nBy convention, manifests are YAML (you could also use JSON format).",
+        "locator": "Describing a Kubernetes object, lines 48–53"
+      },
+      "rationale": "The object spec records the desired state, and the documentation identifies YAML manifests as the conventional way to provide the spec to kubectl."
+    },
+    {
+      "claim_id": "KB019",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+        "snapshot_digest": "sha256:faf0cf4082a3f59be756b5dd63edb610b8becec13454474f1f233add06c2f491",
+        "quote": "Configure encryption at rest\nBy default, Secret objects are stored unencrypted in etcd. You should configure encryption of your Secret\ndata in etcd. For instructions, refer to\nEncrypt Secret Data at Rest.\nConfigure least-privilege access to Secrets",
+        "locator": "Cluster administrators, lines 26–30"
+      },
+      "rationale": "Secret values are stored unencrypted by default. The guidance calls for encryption at rest and least-privilege access controls as separate protections."
+    },
+    {
+      "claim_id": "KB020",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+        "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+        "quote": "You are checking a checkout rollout on a disposable cluster. Deploy a workload directly and another from a file. When the first rollout fails, use Pod evidence to choose the repair. Finish by checking that one ready Pod responds and removing the resources you own.",
+        "locator": "Line 203"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+          "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+          "quote": "5. Compare two clusters through a private kubeconfig and clean up the clusters you created.",
+          "locator": "Line 26"
+        },
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "### Task 1. Create a Pod with a shared directory",
+          "locator": "Line 383"
+        },
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "### Task 3. Diagnose a failed revision",
+          "locator": "Line 357"
+        },
+        {
+          "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+          "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+          "quote": "### Task 5. Diagnose a selector change and verify recovery\n\nIntroduce a selector typo by changing the required label value. Predict whether the Service IP or DNS answer changes. Gather evidence to distinguish the backend problem from a name lookup problem before restoring the selector.",
+          "locator": "Lines 517–519"
+        },
+        {
+          "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+          "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+          "quote": "- [ ] The missing `MODE` key is diagnosed from the Event and the ConfigMap, and the same Pod becomes Ready after repair.\n- [ ] The API log level changes while the existing environment variable in the running container remains unchanged.\n- [ ] The replacement Pod sees the ConfigMap file, and a same-Pod observation distinguishes file delivery from application reload.",
+          "locator": "Lines 626–628"
+        },
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "### Task 2. Deploy and inspect the stable release",
+          "locator": "Line 376"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "- [ ] Compare client-side validation, server-side validation and diff. Confirm those previews left the application objects absent.\n- [ ] Confirm the lab cluster and its workspace were removed.",
+          "locator": "Lines 646–647"
+        }
+      ],
+      "rationale": "Module 1.1 creates and removes practice clusters. Modules 1.2–1.5 deploy, inspect and revise workloads or their routing. Modules 1.6–1.8 add configuration updates, namespaced workloads and manifest previews. All eight local exercises include cleanup of their dedicated clusters. The YAML module previews application changes, while earlier labs apply them."
+    },
+    {
+      "claim_id": "KB021",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "1. Create a version-pinned local Kubernetes cluster with kind and verify its API, node, and system Pods.",
+        "locator": "What You'll Be Able to Do, line 22"
+      },
+      "rationale": "The module has learners create a local kind cluster and explore it by checking its API, node, and system Pods."
+    },
+    {
+      "claim_id": "KB022",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+        "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+        "quote": "| What is in this namespace? | `kubectl get pods -n shop` | Read the summary table. Use `-A` when you need Pods across all namespaces. |\n| What happened to this Pod? | `kubectl describe pod checkout-abc -n shop` | Inspect node placement, container state, and Events. |\n| What can the server describe? | `kubectl explain pod.spec.containers` | Read the field descriptions from the cluster's OpenAPI schema. |\n| Which resource types does the server expose? | `kubectl api-resources` | Check the supported resource names, short names and namespaced scope. |",
+        "locator": "Read the workload in stages, lines 64–67"
+      },
+      "rationale": "The module teaches kubectl commands to query workload and API state. Its exercise uses kubectl to deploy and repair workloads."
+    },
+    {
+      "claim_id": "KB023",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+        "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+        "quote": "A Pod is the smallest deployable unit in Kubernetes. The scheduler places the whole Pod on one node, the kubelet starts and watches its containers, and workload controllers create replacement Pods when their desired state calls for them. The placement and replacement boundary explains why some processes belong together and others need separate Pods.",
+        "locator": "Why This Module Matters, line 33"
+      },
+      "rationale": "The module defines Pods as the smallest deployable units and teaches how they run. Its hands-on exercise has learners create, inspect, troubleshoot, and clean up a Pod."
+    },
+    {
+      "claim_id": "KB024",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+        "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+        "quote": "- **Scale** a Deployment and diagnose how ReplicaSets create, replace, and balance Pods underneath it.\n- **Evaluate** rolling update settings, rollback behavior, and rollout progress when a release becomes unhealthy.",
+        "locator": "What You'll Be Able to Do, lines 27–28"
+      },
+      "rationale": "The module teaches scaling and Pod replacement, along with rolling updates, rollback, and rollout diagnosis."
+    },
+    {
+      "claim_id": "KB025",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+        "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+        "quote": "DNS returns the Service address. When the client connects to that address and port, the Service data plane picks a backend for the connection.",
+        "locator": "Line 46"
+      },
+      "rationale": "The lesson explains how a Service keeps its IP and DNS name while selected Pods change. Its diagram and explanation show different connections reaching ready backends through that address, and it compares external load-balancer integration."
+    },
+    {
+      "claim_id": "KB026",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+        "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+        "quote": "Rotate the credential at its issuer, update the Secret, and roll the consuming Pods. An existing container keeps the environment it received at startup. The new Pods can run the same image.",
+        "locator": "Module 1.6, Why This Module Matters, line 37"
+      },
+      "rationale": "The lesson shows how to inject settings without rebuilding images and how to update a Secret-backed credential while reusing the same image."
+    },
+    {
+      "claim_id": "KB027",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+        "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+        "quote": "- Segment workloads into namespaces and identify which resources remain cluster-scoped.\n- Design labels that let Services, Deployments, and operational tools select the intended Pods.\n- Compare equality-based and set-based selectors and use them to inspect Pods before cleanup.",
+        "locator": "Module 1.7, What You'll Be Able to Do, lines 18–20"
+      },
+      "rationale": "The lesson teaches partitioning workloads with namespaces and grouping and selecting objects with labels and selectors."
+    },
+    {
+      "claim_id": "KB028",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+        "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+        "quote": "1. **Construct** structurally sound Kubernetes manifests using YAML scalars, mappings, sequences, multi-line strings, and multi-document files.\n2. **Deconstruct** common Kubernetes manifest fields (`apiVersion`, `kind`, and `metadata`) and resource-specific payloads such as Deployment `spec` or ConfigMap `data`, so you can explain how documents become API objects.",
+        "locator": "Module 1.8, What You'll Be Able to Do, lines 22–23"
+      },
+      "rationale": "The learning objectives cover writing and structuring manifests, interpreting their fields, and explaining how Kubernetes turns declarative YAML into API objects."
+    },
+    {
+      "claim_id": "KB029",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "> **Time to Complete**: 80–110 minutes (planning estimate). Allow 30–40 minutes for reading and the quiz and 50–70 minutes for setup and hands-on practice.",
+        "locator": "Line 16"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "> **Time to Complete**: 75–105 minutes (30–40 for reading and quiz, 45–65 for setup and practice)",
+          "locator": "Line 17"
+        },
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "> **Time to Complete**: 65–90 minutes (reading, quiz and local practice)",
+          "locator": "Line 16"
+        },
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "> **Time to Complete**: 75–105 minutes (reading, quiz and local exercise).",
+          "locator": "Line 16"
+        },
+        {
+          "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+          "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+          "quote": "> **Time to Complete**: 70–100 minutes (planning estimate for reading, quiz and local practice).",
+          "locator": "Line 16"
+        },
+        {
+          "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+          "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+          "quote": "> **Time to Complete**: 60–90 minutes (planning estimate)",
+          "locator": "Line 11"
+        },
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "> **Time to Complete**: 65–95 minutes (planning estimate)",
+          "locator": "Line 10"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "> **Time to Complete**: 60–90 minutes, including the exercise",
+          "locator": "Line 10"
+        }
+      ],
+      "rationale": "The eight table ranges match their Time to Complete headers. Summing lower and upper endpoints separately gives 550 and 785 minutes, or 9 h 10 min and 13 h 5 min. The headers budget reading, setup or practice time as ranges, with several explicitly labelled planning estimates."
+    },
+    {
+      "claim_id": "KB030",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/withastro/starlight/afe57bbbc254b957b969d581d0f861925035bdcf/docs/src/content/docs/reference/frontmatter.md",
+        "snapshot_digest": "sha256:0571ffb3fa9c5f82a4f5389a8f762b9fde65b34586374296c788ffab18656e5d",
+        "quote": "**type:** `number`\n\nControl the order of this page when sorting an autogenerated group of links.\nLower numbers are displayed higher up in the link group.",
+        "locator": "Lines 325–328"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+          "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+          "quote": "sidebar:\n  order: 2",
+          "locator": "Lines 5–6"
+        },
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "sidebar:\n  order: 3",
+          "locator": "Lines 4–5"
+        },
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "sidebar:\n  order: 4",
+          "locator": "Lines 5–6"
+        },
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "sidebar:\n  order: 5",
+          "locator": "Lines 5–6"
+        },
+        {
+          "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+          "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+          "quote": "sidebar:\n  order: 6",
+          "locator": "Lines 5–6"
+        },
+        {
+          "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+          "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+          "quote": "sidebar:\n  order: 7",
+          "locator": "Lines 5–6"
+        },
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "sidebar:\n  order: 8",
+          "locator": "Lines 5–6"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "sidebar:\n  order: 9",
+          "locator": "Lines 4–5"
+        },
+        {
+          "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+          "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a",
+          "quote": "sidebar:\n  order: 1",
+          "locator": "Lines 3–4"
+        }
+      ],
+      "rationale": "Starlight defines a numeric order and places lower values higher within an autogenerated link group. The hub's 0 precedes the modules' 2–9 and the Prerequisites index's 1 when compared within that group."
+    },
+    {
+      "claim_id": "KB031",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435",
+        "snapshot_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+        "quote": "Module 1.1 requires no prior container knowledge. You will learn to explain containers, Docker images, what Kubernetes adds, and when microservices are worth their cost.",
+        "locator": "Cloud Native 101, introduction, line 9"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+          "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+          "quote": "Review [Cloud Native 101](/prerequisites/cloud-native-101/) as needed.",
+          "locator": "Module 1.1, lesson guidance, line 18"
+        }
+      ],
+      "rationale": "The link resolves to the Cloud Native 101 hub, which introduces containers without requiring prior knowledge. The first Kubernetes Basics module directs learners to review it as needed."
+    },
+    {
+      "claim_id": "KB032",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+        "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+        "quote": "A Pod is the smallest deployable unit in Kubernetes.",
+        "locator": "Module 1.3, Why This Module Matters, line 33"
+      },
+      "rationale": "The Pods lesson lists the kubectl lesson as a prerequisite and defines a Pod as Kubernetes' smallest deployable unit."
+    },
+    {
+      "claim_id": "KB033",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/",
+        "snapshot_digest": "sha256:1dabd57bf9554d7d05b0c40f493a5d16e951a7de8bfd4251cf32d1e51e614bd5",
+        "quote": "command: Specifies the operation that you want to perform on one or more resources,\nfor example create, get, describe, delete.",
+        "locator": "Command line tool (kubectl), Syntax, lines 28–29"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "- Create a namespace, deploy and inspect two workloads, repair one broken rollout, check one Pod through a temporary tunnel, and verify cleanup.",
+          "locator": "Module 1.2, What you'll be able to do, line 27"
+        }
+      ],
+      "rationale": "The reference identifies create, get, describe, and delete as resource operations. The lesson teaches how to create and deploy resources and query them through inspection and field extraction."
+    },
+    {
+      "claim_id": "KB034",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+        "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904",
+        "quote": "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes.",
+        "locator": "Pods, introduction, line 7"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "- Implement declarative Pod manifests with labels, annotations, volumes, probes, `securityContext` and service accounts.\n- Compare naked Pods and imperative commands with controller-managed, Git-backed declarative workflows, and justify when a temporary Pod is useful versus when a Deployment or Job is required.",
+          "locator": "Module 1.3, What You'll Be Able to Do, lines 26–27"
+        }
+      ],
+      "rationale": "Upstream defines Pods as the smallest deployable units. The lesson teaches building Pod manifests and choosing how to manage Pods through direct commands or workload controllers."
+    },
+    {
+      "claim_id": "KB035",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+        "quote": "A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet",
+        "locator": "Deployments, Use Case, line 17"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "- **Scale** a Deployment and diagnose how ReplicaSets create, replace, and balance Pods underneath it.\n- **Evaluate** rolling update settings, rollback behavior, and rollout progress when a release becomes unhealthy.",
+          "locator": "Module 1.4, What You'll Be Able to Do, lines 27–28"
+        }
+      ],
+      "rationale": "The lesson teaches replica scaling, replacement, rollout monitoring and rollback. Upstream describes a Deployment rolling out a new ReplicaSet by scaling it up as the old one scales down."
+    },
+    {
+      "claim_id": "KB036",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+        "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+        "quote": "Kubernetes updates the EndpointSlices for a Service\nwhenever the set of Pods in a Service changes.\nFor non-native applications, Kubernetes offers ways to place a network port or load\nbalancer in between your application and the backend Pods.",
+        "locator": "Lines 61–64"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+          "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+          "quote": "A Service with a cluster IP gives clients a virtual IP and a DNS name while its selected Pods can change.",
+          "locator": "Line 35"
+        }
+      ],
+      "rationale": "The module teaches a stable client address and backend selection as Pods change. The upstream Service reference confirms that EndpointSlices track the changing Pod set and describes a load balancer between the application and its backend Pods."
+    },
+    {
+      "claim_id": "KB037",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+        "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+        "quote": "### Worked example: Move a log level and password out of the image\n\nThe service reads the scalar `LOG_LEVEL` and `DB_PASSWORD` at startup. The ConfigMap holds `LOG_LEVEL`, while the Secret's stable key is `DB_PASS`. This container fragment imports the ConfigMap and maps the one Secret key to the name the process expects.",
+        "locator": "Worked example, lines 112–114"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+          "snapshot_digest": "sha256:16bd2df4a051d05bce6124035c7f21e512abf077cf52009dff1ae8c34283ddc8",
+          "quote": "A ConfigMap allows you to decouple environment-specific configuration from your container images, so that your applications are easily portable.",
+          "locator": "ConfigMaps, line 12"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+          "snapshot_digest": "sha256:faf0cf4082a3f59be756b5dd63edb610b8becec13454474f1f233add06c2f491",
+          "quote": "In Kubernetes, a Secret is an object that stores sensitive information, such as passwords, OAuth tokens, and SSH keys.",
+          "locator": "Good practices for Kubernetes Secrets, line 9"
+        }
+      ],
+      "rationale": "The lesson moves a log level and password out of the image and supplies them at startup. The upstream captures describe ConfigMaps for external configuration and Secrets for sensitive values."
+    },
+    {
+      "claim_id": "KB038",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+        "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+        "quote": "- Segment workloads into namespaces and identify which resources remain cluster-scoped.\n- Design labels that let Services, Deployments, and operational tools select the intended Pods.\n- Compare equality-based and set-based selectors and use them to inspect Pods before cleanup.",
+        "locator": "What You'll Be Able to Do, lines 18–20"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+          "snapshot_digest": "sha256:4f028c814be632106c64f016c78dc957c22404299875bfa0a95a8bcb66f9ad7c",
+          "quote": "In Kubernetes, namespaces provide a mechanism for isolating groups of resources within a single cluster.",
+          "locator": "Namespaces, line 8"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/",
+          "snapshot_digest": "sha256:6591218885e7ce48f3055ae944215f27ce8370a831d9a6e48404d0c1ee2be7ac",
+          "quote": "Labels can be used to organize and to select subsets of\nobjects.",
+          "locator": "Labels and Selectors, lines 12–13"
+        }
+      ],
+      "rationale": "The lesson teaches namespace scoping and label-based selection. The upstream captures confirm that namespaces group resources within one cluster and labels select subsets of objects."
+    },
+    {
+      "claim_id": "KB039",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+        "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+        "quote": "1. **Construct** structurally sound Kubernetes manifests using YAML scalars, mappings, sequences, multi-line strings, and multi-document files.\n2. **Deconstruct** common Kubernetes manifest fields (`apiVersion`, `kind`, and `metadata`) and resource-specific payloads such as Deployment `spec` or ConfigMap `data`, so you can explain how documents become API objects.",
+        "locator": "What You'll Be Able to Do, lines 22–23"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/",
+          "snapshot_digest": "sha256:133fb9006565cb2b608bbca1f42c759a8ceb35989ef8d44cc416e9a14271ec13",
+          "quote": "In the manifest (YAML or JSON file) for the Kubernetes object you want to create, you'll need to set values for\nthe following fields:\napiVersion - Which version of the Kubernetes API you're using to create this object\nkind - What kind of object you want to create\nmetadata - Data that helps uniquely identify the object, including a name string, UID, and optional namespace\nspec - What state you desire for the object",
+          "locator": "Required fields, lines 89–94"
+        }
+      ],
+      "rationale": "The lesson teaches learners to construct YAML manifests and interpret their structure. The upstream reference explains how a manifest supplies an object's desired state."
+    },
+    {
+      "claim_id": "KB040",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "For the hands-on exercise, use Bash and a local Docker engine you control.",
+        "locator": "Line 18"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "The local exercise needs Bash 4 or later, kind, a local Docker Engine for Linux containers, kubectl, and curl.",
+          "locator": "Line 19"
+        },
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "For the local exercise, have Bash 4 or later, kind, a local Docker engine, kubectl and curl.",
+          "locator": "Line 18"
+        },
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "For the exercise, bring Bash 4 or newer, kind, kubectl and a local Docker Engine under your control, with access to pull the lab images.",
+          "locator": "Line 18"
+        },
+        {
+          "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+          "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+          "quote": "For local practice, have Bash, kind, kubectl, and a local Docker Engine with access to pull the lab images.",
+          "locator": "Line 18"
+        },
+        {
+          "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+          "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+          "quote": "It requires Bash, Docker, kind v0.33.0, and a v1.37 kubectl client.",
+          "locator": "Line 239"
+        },
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "This exercise uses Bash, local Docker, kind v0.33.0, and a Kubernetes v1.37 kubectl client.",
+          "locator": "Line 259"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "The exercise uses Bash, Docker, kind and kubectl.",
+          "locator": "Line 14"
+        }
+      ],
+      "rationale": "Each of the eight modules specifies or uses Bash, local Docker, kind and kubectl in its local exercise. Module 1.1 names Bash and local Docker and supplies kind and kubectl under platform setup. Modules 1.6 and 1.8 explicitly use a local Docker endpoint in setup."
+    },
+    {
+      "claim_id": "KB041",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "On Windows, open Bash in [WSL 2](https://kind.sigs.k8s.io/docs/user/using-wsl2/) and use the Linux kind and kubectl downloads. If you use Docker Desktop, [enable Docker integration](https://docs.docker.com/desktop/features/wsl/) for that WSL distribution.",
+        "locator": "Frontmatter lines 2–3 and Set up the tools for your platform, lines 102–108"
+      },
+      "rationale": "The link resolves to the slug of Module 1.1, Your First Cluster, and the fragment matches its setup heading. That section covers Docker installation or integration and kind and kubectl downloads."
+    },
+    {
+      "claim_id": "KB042",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+        "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+        "quote": "The local exercise needs Bash 4 or later, kind, a local Docker Engine for Linux containers, kubectl, and curl.",
+        "locator": "Line 19"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "For the local exercise, have Bash 4 or later, kind, a local Docker engine, kubectl and curl.",
+          "locator": "Line 18"
+        },
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "For the exercise, bring Bash 4 or newer, kind, kubectl and a local Docker Engine under your control, with access to pull the lab images.",
+          "locator": "Line 18"
+        }
+      ],
+      "rationale": "Modules 1.2, 1.3 and 1.4 explicitly require Bash 4 or later. Modules 1.2 and 1.3 also list curl and use it in their local exercises."
+    }
+  ],
+  "lineage": {
+    "parent_seed_digest": "sha256:dda3f5e68cf9bb31dedc3893ebd0651dfec3cda020b1b8cfff8050ddff1793c7",
+    "parent_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+    "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+    "census_scope": "changed",
+    "changed_ranges": [],
+    "removed_claim_ids": [],
+    "requested": [],
+    "reverified": [
+      {
+        "claim_id": "KB005",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "KB010",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "KB020",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "KB025",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "KB029",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "KB030",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "KB036",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "KB040",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "KB042",
+        "reason": "source_changed"
+      }
+    ],
+    "carried": [
+      {
+        "claim_id": "KB001",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:2140fd8afbc1b683a198596374c142496123b54253b1028f81dc755921653a3f",
+        "claim_digest": "sha256:2140fd8afbc1b683a198596374c142496123b54253b1028f81dc755921653a3f",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB002",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:601bd91d41cf2cfe2ef999c0a5069b52d94a8ff199c342c9817e10acd32777f2",
+        "claim_digest": "sha256:601bd91d41cf2cfe2ef999c0a5069b52d94a8ff199c342c9817e10acd32777f2",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB003",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:ec9810f5544db75cbca5f7fdd8736c39158b6af7f0fc75e7b51dc980127c6a96",
+        "claim_digest": "sha256:ec9810f5544db75cbca5f7fdd8736c39158b6af7f0fc75e7b51dc980127c6a96",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB004",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:7cb52985ac157fcf205bf755646c016037efd66b9f0130b4e7c42ac858f14103",
+        "claim_digest": "sha256:7cb52985ac157fcf205bf755646c016037efd66b9f0130b4e7c42ac858f14103",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB006",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:2a52b9ca6fa147ca1bb0b1d1770e7aebb8aaf498bfa26a3dbd307097ccf5f743",
+        "claim_digest": "sha256:2a52b9ca6fa147ca1bb0b1d1770e7aebb8aaf498bfa26a3dbd307097ccf5f743",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB007",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:d75a6293c6d56a286bf39bc3977f4a26a53b9150dcb93b2c501fe94bd348a9e8",
+        "claim_digest": "sha256:d75a6293c6d56a286bf39bc3977f4a26a53b9150dcb93b2c501fe94bd348a9e8",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB008",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:f8cf5a6fba303e084a37661a1893c8fecc083055764f44d8ad5014ae1505b558",
+        "claim_digest": "sha256:f8cf5a6fba303e084a37661a1893c8fecc083055764f44d8ad5014ae1505b558",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB009",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:d7712e9cd3e554fd40c2f84be98da155df9420092d536ce8bc81a2ce4e18dd63",
+        "claim_digest": "sha256:d7712e9cd3e554fd40c2f84be98da155df9420092d536ce8bc81a2ce4e18dd63",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB011",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:829d1c95df0c012fdf7832da1a8e9927f7e3738e7b0ce31d71e8017cb520f885",
+        "claim_digest": "sha256:829d1c95df0c012fdf7832da1a8e9927f7e3738e7b0ce31d71e8017cb520f885",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB012",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:3b55e9896335eeb87b73f0c68cb70a2d5e908a55717580f49b061dd616e318f8",
+        "claim_digest": "sha256:3b55e9896335eeb87b73f0c68cb70a2d5e908a55717580f49b061dd616e318f8",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b1",
+          "run_nonce": "af52a413831540c685474bfdb1af0bbf"
+        }
+      },
+      {
+        "claim_id": "KB013",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:32db402b3878671d92670bbb52ba329e68b1d30feaae24bde4c7c4232c70b987",
+        "claim_digest": "sha256:32db402b3878671d92670bbb52ba329e68b1d30feaae24bde4c7c4232c70b987",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB014",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:47e31fe5bfa874fe17198677ac5fba3c21d3674ffd474909569602a195bd94a8",
+        "claim_digest": "sha256:47e31fe5bfa874fe17198677ac5fba3c21d3674ffd474909569602a195bd94a8",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB015",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:481032c3b840b446416c5840bb02f4ef05c2ebfff2708853b75933c48a3a6db9",
+        "claim_digest": "sha256:481032c3b840b446416c5840bb02f4ef05c2ebfff2708853b75933c48a3a6db9",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB016",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:20eefff1669b6f83dd595d7c9a77f08ef0505e7b10ba97bc116b6edba32a4fef",
+        "claim_digest": "sha256:20eefff1669b6f83dd595d7c9a77f08ef0505e7b10ba97bc116b6edba32a4fef",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB017",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:0eb08c852918d41d744a087b0bb93da0f14f9d4b3290e1d5dfde2f386267a2db",
+        "claim_digest": "sha256:0eb08c852918d41d744a087b0bb93da0f14f9d4b3290e1d5dfde2f386267a2db",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB018",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:7a1812bece70ab944202a3a8bd7bdc53698a09ccc5f61fde3d6bba5b95bce921",
+        "claim_digest": "sha256:7a1812bece70ab944202a3a8bd7bdc53698a09ccc5f61fde3d6bba5b95bce921",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB019",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:5b3d27713fe0d50afde82bde39de4a055564e6856501d2264aec34a1210433bf",
+        "claim_digest": "sha256:5b3d27713fe0d50afde82bde39de4a055564e6856501d2264aec34a1210433bf",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB021",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:07d57748f1e739cf30d1b809f4e778cac633748ab27c979ef75bcf561b569f40",
+        "claim_digest": "sha256:07d57748f1e739cf30d1b809f4e778cac633748ab27c979ef75bcf561b569f40",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB022",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:35d64c7138338a8ce403cf5ebc70ef4a88918ad9c8a76977520934ea3fc7952f",
+        "claim_digest": "sha256:35d64c7138338a8ce403cf5ebc70ef4a88918ad9c8a76977520934ea3fc7952f",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB023",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:a4bd8adc01da33ea75af3a68d9b9050b099fd13001e1d928c35dc48265eff62d",
+        "claim_digest": "sha256:a4bd8adc01da33ea75af3a68d9b9050b099fd13001e1d928c35dc48265eff62d",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB024",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:74388759f47c9f13f5dcc82ac4e63d12a8d265a8cb1412a29e5054890a1005ec",
+        "claim_digest": "sha256:74388759f47c9f13f5dcc82ac4e63d12a8d265a8cb1412a29e5054890a1005ec",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b2",
+          "run_nonce": "f1aeeaaba27443f79660870a7cee9d2b"
+        }
+      },
+      {
+        "claim_id": "KB026",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:3d66610c98d98ad379cca50d7ceabadde5e2726298eb3c36381b75cf406d7304",
+        "claim_digest": "sha256:3d66610c98d98ad379cca50d7ceabadde5e2726298eb3c36381b75cf406d7304",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b3",
+          "run_nonce": "64c603299722444f983f9a5172dd2a8c"
+        }
+      },
+      {
+        "claim_id": "KB027",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:03ed07b70030e3b69ad305a4cb47a6adb9bf703809971eff402f61c6368d1af5",
+        "claim_digest": "sha256:03ed07b70030e3b69ad305a4cb47a6adb9bf703809971eff402f61c6368d1af5",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b3",
+          "run_nonce": "64c603299722444f983f9a5172dd2a8c"
+        }
+      },
+      {
+        "claim_id": "KB028",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:e7bad6a989c5f9be91453231a0a16eed8510101c1492b0c6e199b6a061df6b87",
+        "claim_digest": "sha256:e7bad6a989c5f9be91453231a0a16eed8510101c1492b0c6e199b6a061df6b87",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b3",
+          "run_nonce": "64c603299722444f983f9a5172dd2a8c"
+        }
+      },
+      {
+        "claim_id": "KB031",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:1102a84e0c930cfaa5c5027579e175d25cc075cbfb5ca1b95dd757e46f91595b",
+        "claim_digest": "sha256:1102a84e0c930cfaa5c5027579e175d25cc075cbfb5ca1b95dd757e46f91595b",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b3",
+          "run_nonce": "64c603299722444f983f9a5172dd2a8c"
+        }
+      },
+      {
+        "claim_id": "KB032",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:3179d7ebb0d4a801f516b8bdf1b5d3563687ac2e9497615270eee725136910c9",
+        "claim_digest": "sha256:3179d7ebb0d4a801f516b8bdf1b5d3563687ac2e9497615270eee725136910c9",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b3",
+          "run_nonce": "64c603299722444f983f9a5172dd2a8c"
+        }
+      },
+      {
+        "claim_id": "KB033",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:b1fabee13f9989b4fb82acbc9374a9eb0d43649fd8a5435850e68eb978a8219c",
+        "claim_digest": "sha256:b1fabee13f9989b4fb82acbc9374a9eb0d43649fd8a5435850e68eb978a8219c",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b3",
+          "run_nonce": "64c603299722444f983f9a5172dd2a8c"
+        }
+      },
+      {
+        "claim_id": "KB034",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:53581a3a859d04c06876d05f8c2344ce265e11678c5afe7af7f4f1501dd9bf40",
+        "claim_digest": "sha256:53581a3a859d04c06876d05f8c2344ce265e11678c5afe7af7f4f1501dd9bf40",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b3",
+          "run_nonce": "64c603299722444f983f9a5172dd2a8c"
+        }
+      },
+      {
+        "claim_id": "KB035",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:c8362192f814a94ad8a3ee422275b368d298cb6d96b65789adcd0ef6d73b1f9d",
+        "claim_digest": "sha256:c8362192f814a94ad8a3ee422275b368d298cb6d96b65789adcd0ef6d73b1f9d",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b3",
+          "run_nonce": "64c603299722444f983f9a5172dd2a8c"
+        }
+      },
+      {
+        "claim_id": "KB037",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:9dd8172f981f497d44bf93678b1a6757d71100835f99bce7a4e2a13e12510ffb",
+        "claim_digest": "sha256:9dd8172f981f497d44bf93678b1a6757d71100835f99bce7a4e2a13e12510ffb",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b4",
+          "run_nonce": "db08e7f647d740f1ba21bf2ba60eff49"
+        }
+      },
+      {
+        "claim_id": "KB038",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:01441ec06705f6d1bd921deaf93f097e39c5d6858c67826732f95dc418941cf5",
+        "claim_digest": "sha256:01441ec06705f6d1bd921deaf93f097e39c5d6858c67826732f95dc418941cf5",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b4",
+          "run_nonce": "db08e7f647d740f1ba21bf2ba60eff49"
+        }
+      },
+      {
+        "claim_id": "KB039",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:8fac39f81a8a71a35f7b777969c47fde9565811c5ac58d9054a1888ef6289244",
+        "claim_digest": "sha256:8fac39f81a8a71a35f7b777969c47fde9565811c5ac58d9054a1888ef6289244",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b4",
+          "run_nonce": "db08e7f647d740f1ba21bf2ba60eff49"
+        }
+      },
+      {
+        "claim_id": "KB041",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:14f7ba537818984478b260b6295eb3edeb39b5762007735840ca8a64aa0d4b4b",
+        "prior_run": "turn-kd-35-kbhub",
+        "prior_claim_digest": "sha256:ce8a3d28b0fb9b86bdb046234e35b89b838f1a8e998218189153053a4738bd11",
+        "claim_digest": "sha256:ce8a3d28b0fb9b86bdb046234e35b89b838f1a8e998218189153053a4738bd11",
+        "prior_page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "judged_by": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai",
+          "run": "turn-kd-35-kbhub",
+          "task": "turn-kd-35-kbhub-r3b4",
+          "run_nonce": "db08e7f647d740f1ba21bf2ba60eff49"
+        }
+      }
+    ],
+    "adjudications": []
+  }
+}
