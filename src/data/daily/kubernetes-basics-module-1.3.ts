@@ -203,7 +203,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Your web Pod shows Running, and you need to know whether it gets traffic and whether anything will restart it. Running means the Pod is bound to a node, its containers have been created, and at least one is running or starting or restarting. Conditions give the detail the phase omits: a Pod can be Running with Ready=False while a web application opens its database connections and fails its readiness probe. A liveness probe detects a condition that restarting can fix, such as a deadlocked server; when it reaches its failure threshold, the container is killed and the restart policy applies. A readiness probe asks whether the container can serve traffic now; for ordinary Services, a Pod that becomes unready ceases to be an eligible backend for new traffic.',
+      'Your web Pod shows Running, and you need to know whether it gets traffic and whether anything will restart it. Conditions give the detail the phase omits: a Pod can be Running with Ready=False while a web application opens its database connections and fails its readiness probe. A liveness probe detects a condition that restarting can fix, such as a deadlocked server; when it reaches its failure threshold, the container is killed and the restart policy applies. A readiness probe asks whether the container can serve traffic now; for ordinary Services, a Pod that becomes unready ceases to be an eligible backend for new traffic. A dependency check in a liveness probe can restart a healthy process that is waiting for that dependency.',
     workedExample: {
       title: 'A web Pod during a database migration',
       language: 'text',
@@ -246,28 +246,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-3-r1-running-is-not-ready-q2',
         prompt:
-          'Your application finished starting long ago, and its liveness probe tests the database connection. The process is healthy but waits for the database, and the liveness probe reaches its failure threshold. What happens?',
+          'Your liveness probe tests the database connection. When the database is unavailable for a while, the process stays healthy and waits for it. Which probe fits the database check?',
         options: [
           {
             id: 'a',
-            label: 'The container is killed, and the restart policy applies',
+            label: 'Readiness, so new Service traffic stops without a restart',
             correct: true,
             explanation:
-              'A failed liveness probe can restart a healthy process that is waiting for a dependency, which is why a dependency check fits readiness.',
+              'A readiness failure makes the Pod ineligible for new traffic from an ordinary Service and by itself leaves the existing container running, which suits a healthy process waiting for a dependency.',
           },
           {
             id: 'b',
-            label: 'The Pod is marked unready, and the container keeps running',
+            label: 'Liveness, so a restart reconnects the process to the database',
             correct: false,
             explanation:
-              'Marking the container unready is what a failing readiness probe does. When a liveness probe reaches its failure threshold, the container is killed and the restart policy applies.',
+              'A failed liveness probe can restart a healthy process that is waiting for a dependency. Liveness fits faults a restart can fix, such as a deadlocked server.',
           },
           {
             id: 'c',
-            label: 'The probe passes, because the process itself is healthy',
+            label: 'Both, so traffic stops and the process restarts',
             correct: false,
             explanation:
-              'The probe tests the database, so a healthy process waiting for it can still fail the probe, and a failed liveness probe can restart it.',
+              'A database check in liveness can still restart the healthy process while it waits. The dependency fits readiness, and liveness stays on faults a restart can fix.',
           },
         ],
       },
@@ -339,7 +339,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Your new Pod stays Pending although the cluster seems to have room, and you want to know why. Scheduling checks each eligible node against the Pod\'s requested resources and placement rules. It accounts for requests on each node: a Pod requesting more memory than any eligible node can fit stays unscheduled, even if the cluster has enough capacity in aggregate, and a lightly used node can still lack room for the new request. The scheduler places Pods from requests, even when actual use is lower. Under a hard Pod anti-affinity rule, a replica can stay unscheduled if too few hosts qualify, while a preference lets the scheduler consider an occupied host.',
+      'Your new Pod stays Pending although the cluster seems to have room, and you want to know why. Scheduling checks each eligible node against the Pod\'s requested resources and placement rules. It accounts for requests on each node: a Pod requesting more memory than any eligible node can fit stays unscheduled, even if the cluster has enough capacity in aggregate, and a lightly used node can still lack room for the new request. The scheduler places Pods from requests, even when actual use is lower.',
     workedExample: {
       title: 'Memory spread across three nodes',
       language: 'text',
@@ -359,17 +359,17 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'It is placed, as 9 GiB are unrequested in total',
-            correct: false,
-            explanation:
-              'The scheduler accounts for requests on each node, so the Pod stays unscheduled even though the cluster has enough capacity in aggregate.',
-          },
-          {
-            id: 'b',
             label: 'It stays Pending, as no single node has room',
             correct: true,
             explanation:
               'Each node has 3 GiB unrequested, and the scheduler needs one eligible node that can fit the whole 4 GiB request.',
+          },
+          {
+            id: 'b',
+            label: 'It is placed, as 9 GiB are unrequested in total',
+            correct: false,
+            explanation:
+              'The scheduler accounts for requests on each node, so the Pod stays unscheduled even though the cluster has enough capacity in aggregate.',
           },
           {
             id: 'c',
@@ -380,40 +380,12 @@ const units: readonly DailyUnit[] = [
           },
         ],
       },
-      {
-        id: 'k8s-basics-1-3-r1-one-node-must-fit-q2',
-        prompt:
-          'A Deployment asks for three web replicas. Exactly two nodes are eligible, and a hard Pod anti-affinity rule permits one matching replica per host. What happens to the third replica?',
-        options: [
-          {
-            id: 'a',
-            label: 'It stays Pending, as no qualifying host is left',
-            correct: true,
-            explanation:
-              'Each eligible host already runs one matching replica, and the hard rule permits one per host, so the third Pod stays unscheduled.',
-          },
-          {
-            id: 'b',
-            label: 'It shares a host with one of the other two replicas',
-            correct: false,
-            explanation:
-              'Considering an occupied host is what a preference allows. Under the hard rule, the third Pod stays unscheduled.',
-          },
-          {
-            id: 'c',
-            label: 'It runs on the host with the lowest actual use',
-            correct: false,
-            explanation:
-              'The scheduler places Pods from requests, even when actual use is lower, and the hard rule rules out both occupied hosts.',
-          },
-        ],
-      },
     ],
     parentAnchor: SECTION_SCHEDULING.anchor,
     parentSectionTitle: SECTION_SCHEDULING.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [RESOURCES, ASSIGN_POD_NODE, DEPLOYMENT, DEBUG_RUNNING_POD],
+    sources: [RESOURCES, ASSIGN_POD_NODE, DEBUG_RUNNING_POD],
   },
   {
     id: 'k8s-basics-1-3-r1-how-long-files-last',
@@ -436,28 +408,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-3-r1-how-long-files-last-q1',
         prompt:
-          'A Deployment runs your web Pod. The page it serves was written once, and it needs to be served again after a node loss, when the Deployment creates a replacement Pod. Where should the page be stored?',
+          'A Deployment runs your web Pod, which has one container. The page it serves was written once, and it needs to be served again after a node loss, when the Deployment creates a replacement Pod. Where should the page be stored?',
         options: [
           {
             id: 'a',
-            label: "In an emptyDir shared by the Pod's containers",
+            label: 'In an emptyDir volume the Pod mounts',
             correct: false,
             explanation:
               'An emptyDir survives a container restart and goes away when Kubernetes removes the Pod from its node. The replacement Pod starts with a fresh volume.',
           },
           {
             id: 'b',
-            label: 'In a PersistentVolume the containers mount',
+            label: 'In a PersistentVolume the Pod mounts',
             correct: true,
             explanation:
               'A PersistentVolume has a lifecycle independent of an individual Pod, so a file that has to survive Pod replacement fits there.',
           },
           {
             id: 'c',
-            label: "In the writer container's own writable layer",
+            label: "In the container's own writable layer",
             correct: false,
             explanation:
-              'A fresh container has a fresh writable layer, so the file would not carry over to the containers of the replacement Pod.',
+              'A fresh container has a fresh writable layer, so the page would not carry over to the container of the replacement Pod.',
           },
         ],
       },
@@ -491,7 +463,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-3-r1-last-step-that-ran-q1',
         prompt:
-          "A container restarts repeatedly. Its last state is Terminated with reason Error and exit code 1, and its previous log reads: cat: can't open '/config/queue': No such file or directory. What should you check first?",
+          "A container restarts repeatedly. Its last state is Terminated with reason Error and exit code 1, and its previous log reads: cat: can't open '/config/queue': No such file or directory. That file is meant to come from a volume. What should you check first?",
         options: [
           {
             id: 'a',
