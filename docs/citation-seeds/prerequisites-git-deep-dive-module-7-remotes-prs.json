@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
   "page_sha256": "45a3a70fa74b2a3b3919f50cb514d2ed7633ab40fee5eb50190af710725ed233",
-  "page_commit": "096e2f9cf7762ad35d09ac433051d22c4fa9d2fe",
+  "page_commit": "b9235dccac3fb47a18565a63db17bbc74314af44",
   "page_blob": "920465fcde537e72d1fcf54147b2245cb0913684",
   "author": {
     "identity": "claude-opus-5-5",
@@ -976,9 +976,9 @@
     },
     {
       "claim_id": "GDD7-079",
-      "claim_text": "```mermaid\nflowchart TD\n    subgraph LocalRepo [Your repository]\n        direction TB\n        subgraph LocalBranches [Local branches refs/heads/]\n            L_main[\"main\"]\n            L_feat[\"feature/add-redis\"]\n        end\n        subgraph TrackingBranches [Remote-tracking branches refs/remotes/origin/]\n            T_main[\"origin/main\"]\n            T_feat[\"origin/feature/add-redis\"]\n        end\n        TrackingBranches -- \"git merge or git rebase\" --> LocalBranches\n    end\n\n    subgraph RemoteRepo [Remote repository origin]\n        R_main[\"main\"]\n        R_feat[\"feature/add-redis\"]\n    end\n\n    RemoteRepo -- \"git fetch\" --> TrackingBranches\n    LocalBranches -- \"git push\" --> RemoteRepo\n    LocalBranches -.->|\"a push can also record the pushed tip\"| TrackingBranches\n```",
-      "line_start": 36,
-      "line_end": 59,
+      "claim_text": "```mermaid\nflowchart TD\n    S[\"Does origin already have your checked-out branch?\"] -->|No: first push| I\n    S -->|Yes| B[\"git fetch origin\"]\n    B --> C[\"Integrate fetched commits\"]\n    C -->|No local commits| D[\"git merge --ff-only origin/branch\"]\n    C -->|Local commits too| E[\"Inspect branch..origin/branch\"]\n    E --> K[\"Save and inspect the tip of origin/branch\"]\n    K --> L[\"Does the saved tip have commits you lack?\"]\n    L -->|Yes| M[\"Integrate their changes or agree with their author\"]\n    L -->|No| F[\"Rebase unshared commits or merge\"]\n    M --> F\n    F --> G[\"Was the pushed branch rewritten?\"]\n    G -->|Yes| H[\"Push with an explicit lease for the saved tip\"]\n    G -->|No| I[\"git push origin refs/heads/branch:refs/heads/branch\"]\n    H --> J[\"Open or update the pull request\"]\n    I --> J\n```",
+      "line_start": 289,
+      "line_end": 306,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-remote.adoc",
