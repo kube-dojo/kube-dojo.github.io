@@ -47,7 +47,7 @@ A container [image packages application files and dependencies](https://docs.doc
 <details>
 <summary>Check the rollout coordination problem</summary>
 
-**Lesson advice.** One answer is rollout coordination. If the two sets of notes name different versions, check the intended version in the shared Deployment manifest's Pod template. You can also identify another failure point and explain what information would help the team act.
+**Lesson advice.** One answer is rollout coordination. Suppose two people updating containers by hand follow separate notes that name different versions. They could start different versions after the same failure. Ask what shared record would tell them which version to start. When the team manages the service with a Kubernetes Deployment, check the container image in the shared manifest's Pod template. You can also identify another failure point and explain what information would help the team act.
 
 </details>
 
@@ -89,7 +89,7 @@ Imperative: Start one replacement on host B now.
 Declarative: Maintain three replicas of this version of the service.
 ```
 
-In Kubernetes, the [API server exposes the API, and etcd holds cluster data](https://kubernetes.io/docs/concepts/architecture/). A Deployment controller manages ReplicaSets, and the ReplicaSet controller maintains the requested Pod count. When a replacement Pod exists without an assigned node, the scheduler selects a feasible node. The kubelet on that node works to run its containers.
+In Kubernetes, the [API server exposes the API, and etcd holds cluster data](https://kubernetes.io/docs/concepts/architecture/). The node controller notices when a node goes down. A Deployment controller manages ReplicaSets, and the ReplicaSet controller maintains the requested Pod count. When a replacement Pod exists without an assigned node, the scheduler selects a feasible node. The kubelet on that node works to run its containers.
 
 **Pause and predict:** if a Deployment declares three replicas and someone manually deletes two matching pods, what should a declarative system do after it observes the mismatch? Write the controller's next action and one condition that might stop it.
 
@@ -348,6 +348,7 @@ Practise diagnosing the operating risk of a manual change. During a different in
 - [Kubernetes role-based access control](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
 - [Docker's account of the DockerCon announcement](https://www.docker.com/blog/10-years-since-kubernetes-launched-at-dockercon/)
 - [Mesos 0.20.0 release notes](https://mesos.apache.org/blog/mesos-0-20-0-released/)
+- [Google Kubernetes Engine release notes archive](https://docs.cloud.google.com/kubernetes-engine/docs/release-notes-archive)
 - [Kubernetes project history of Google Kubernetes Engine (GKE)](https://kubernetes.io/blog/2019/05/17/kubernetes-cloud-native-and-the-future-of-software/)
 - [CNCF founding announcement](https://www.cncf.io/announcements/2015/06/21/new-cloud-native-computing-foundation-to-drive-alignment-among-container-technologies/)
 - [Nomad v0.1.0 commit](https://github.com/hashicorp/nomad/commit/520763c0715ee88b6571db840e62fab186d7fe59)
