@@ -63,3 +63,15 @@ The 2026-12-08 UTC `scripts/labs/lab_proof.py inventory` returned an empty block
 ## Hub and follow-up
 
 The Philosophy & Design hub still shows “Module 1.1: Why Kubernetes Won” and 80–110 minutes. The lesson now shows the title and estimate above. The slug and the hub description “Historical context and adoption factors” still fit. The Prerequisites lead owns the hub reconciliation. The lead also owns the applicability ruling and the first independent source round. [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)
+
+## Frozen inventory
+
+The main builder produced the canonical seed and the scratch packet at the repaired page bytes. The seed contains 135 claims, including 23 labelled advice claims, and 57 sources, including six committed repository sources. All 366 lines are accounted for in the author census. The packet reported zero uncovered literals and links with zero waivers. The first independent batch will review the whole-page census. The remaining batches will check their assigned claims, with at most 12 claims per batch across 12 batches.
+
+| Repaired lines | Census focus |
+| --- | --- |
+| 1–31 | Each title, route, sidebar, timing, level and setup assertion has a repository candidate. Outcomes and scenario parameters are local teaching decisions. |
+| 35–133 | The operating model, contender descriptions and capability table, control loop, history, governance, and integrations bind to the relevant first-party documentation. The illustrative fence states the two stipulated instructions. |
+| 137–166 | Every retained milestone has a primary source. The prediction answer distinguishes provider availability, project acceptance, and the adoption case. |
+| 168–305 | Decision advice, worked example, quiz questions and answers, and reflection feedback bind their factual premises. Scenario stipulations, prompts, and facilitation instructions are identified in the line census. |
+| 309–366 | Each source-list link identifies a retained capture. The next-module link names the exact committed target. |
