@@ -9,6 +9,7 @@ import {
   dailyIndexEntry,
   findDailyPackByModulePath,
   serializeForScript,
+  validatePacks,
 } from '../src/data/daily/packs';
 import { DAILY_WITHDRAWN_PACKS } from '../src/data/daily/withdrawn';
 import { hasLegacyInlineDailyBanner } from '../src/components/daily-banner';
@@ -763,7 +764,7 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
         expect(words, `unit ${unit.id} is unexpectedly short (${words})`).toBeGreaterThanOrEqual(120);
 
         expect(unit.checks.length).toBeGreaterThanOrEqual(1);
-        expect(unit.checks.length).toBeLessThanOrEqual(2);
+        expect(unit.checks.length).toBeLessThanOrEqual(4);
         for (const check of unit.checks) {
           // pack-spec Q2: three options (a fourth only for a fourth named misconception), one correct.
           expect(check.options.length, `${check.id} options`).toBeGreaterThanOrEqual(3);
@@ -1544,6 +1545,71 @@ describe('Daily Dojo saved progress shared by old and new player code (#4417 des
     expect(counts.s7Skips).toBeGreaterThan(0);
     expect(counts.dd1NotDueMisses).toBeGreaterThan(0);
   });
+});
+
+it('validates and renders choice fixtures (defect classes: extra or missing questions, lost code, invalid variant links, item count or word limits)', () => {
+  const [unit] = FIXTURE_UNITS;
+  const [original] = unit.checks;
+  const variant = { ...original, id: 'alternate', variantOf: original.id, prompt: 'Alternate situation?' };
+  const code = 'printf "<tag> & value"\n';
+  const rows: { name: string; changes: Partial<DailyUnit>; expected: object }[] = [
+    {
+      name: 'choice with variantOf: alternate incorrectly shown or counted on the first pass',
+      changes: {
+        idea: 'idea '.repeat(365),
+        checks: [original, { ...variant, prompt: 'situation '.repeat(120) }],
+      },
+      expected: { items: [original.id], code: null },
+    },
+    {
+      name: 'choice with code: whitespace or literal markup lost',
+      changes: { checks: [{ ...original, kind: 'choice', code }, variant], idea: 'idea '.repeat(100) },
+      expected: { items: [original.id], code },
+    },
+    {
+      name: 'invalid variantOf: chain accepted',
+      changes: { checks: [original, variant, { ...variant, id: 'chain', variantOf: variant.id }] },
+      expected: { error: expect.stringMatching(/item "chain" variantOf "alternate" must name an original item/) },
+    },
+    {
+      name: 'five-item unit: item-count cap ignored',
+      changes: { checks: [original, ...Array.from({ length: 4 }, (_, i) => ({ ...variant, id: `variant-${i}` }))] },
+      expected: { error: expect.stringMatching(/must have 2–4 items \(found 5\)/) },
+    },
+    {
+      name: 'large alternate: per-item cap ignores code or non-first items',
+      changes: { checks: [original, { ...variant, code: 'code '.repeat(201) }] },
+      expected: { error: expect.stringMatching(/item "alternate" exceeds 200 words/) },
+    },
+    {
+      name: 'large first pass: unit cap ignored',
+      changes: { idea: 'idea '.repeat(451), checks: [original, variant] },
+      expected: { error: expect.stringMatching(/must have 120–450 first-pass words/) },
+    },
+  ];
+
+  for (const { name, changes, expected } of rows) {
+    const pack = { ...FIXTURE_PACK, units: [{ ...unit, ...changes }] };
+    const page = document.createElement('main');
+    page.innerHTML = '<div data-daily-stats></div><div data-daily-notice></div><div data-daily-plan></div><nav data-daily-nav></nav><section data-daily-unit></section>';
+    const run = () => {
+      try {
+        validatePacks([pack]);
+      } catch (error) {
+        return { error: error instanceof Error ? error.message : String(error) };
+      }
+      const { destroy } = mountDailyPlayer(page, { pack, storage: memoryStorage().storage });
+      try {
+        return {
+          items: Array.from(page.querySelectorAll('[data-check-id]'), (node) => node.getAttribute('data-check-id')),
+          code: page.querySelector('[data-check-id] pre code')?.textContent ?? null,
+        };
+      } finally {
+        destroy();
+      }
+    };
+    expect(run(), name).toEqual(expected);
+  }
 });
 
 describe('Daily Dojo closed-book review on pack pages (#4417 card DD-3)', () => {

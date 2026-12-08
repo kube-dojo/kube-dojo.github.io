@@ -5,7 +5,7 @@
  * (daily-player.ts) renders what this module decides and writes through daily-state.ts.
  */
 
-import type { DailyCheck, DailyUnit } from '../data/daily/types';
+import { dailyCheckGroups, type DailyCheck, type DailyUnit } from '../data/daily/types';
 import {
   DAILY_SETTINGS,
   SESSION_BUDGET_MINUTES,
@@ -57,6 +57,8 @@ export interface ActiveUnitSession {
   view: UnitView;
   /** Local date the session was opened; an answered session is resumed only on that date. */
   date: string;
+  /** Saved review count when this session opened, fixing its item choices through scoring. */
+  reviewCount: number;
   /** In a re-ask, the queued miss it serves: its one item, and the entry it consumes. */
   reask: PendingReask | null;
   /** First submitted option per check (or DONT_REMEMBER): the only attempt that counts. */
@@ -110,11 +112,18 @@ export interface PendingReask {
   savedReview: { completedAt: string; reviewCount: number; lastReviewedAt: string } | null;
 }
 
-export function createUnitSession(unitId: string, view: UnitView, date: string, reask: PendingReask | null = null): ActiveUnitSession {
+export function createUnitSession(
+  unitId: string,
+  view: UnitView,
+  date: string,
+  reviewCount: number,
+  reask: PendingReask | null = null,
+): ActiveUnitSession {
   return {
     unitId,
     view,
     date,
+    reviewCount,
     reask,
     firstOption: {},
     selectedOption: {},
@@ -138,10 +147,11 @@ export function unitView(state: DailyProgressState, unitId: string, today: strin
   return state.units[unitId].nextReviewAt <= today ? 'review' : 'practice';
 }
 
-/** The checks asked in this view: every check of the unit, or the one re-asked check. */
-export function askedChecks(unit: Pick<DailyUnit, 'checks'>, session: Pick<ActiveUnitSession, 'view' | 'reask'>): readonly DailyCheck[] {
-  if (session.view !== 'reask') return unit.checks;
-  return unit.checks.filter((check) => check.id === session.reask?.checkId);
+/** Pick one item per group (R6), or repeat the exact missed item in a re-ask (R7). */
+export function askedChecks(unit: Pick<DailyUnit, 'checks'>, session: Pick<ActiveUnitSession, 'view' | 'reviewCount' | 'reask'>): readonly DailyCheck[] {
+  if (session.view === 'reask') return unit.checks.filter((check) => check.id === session.reask?.checkId);
+  const index = session.view === 'review' ? session.reviewCount : 0;
+  return dailyCheckGroups(unit.checks).map((group) => group[index % group.length]);
 }
 
 /**
@@ -242,7 +252,7 @@ export function visitMinutes(unit: Pick<DailyUnit, 'id' | 'estimatedMinutes' | '
 const words = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 
 /**
- * Modelled seconds to answer one item (#4417 design §1.3): its stem and options read at the set
+ * Modelled seconds to answer one item (#4417 design §1.3): its stem, code, and options read at the set
  * reading speed, the decide time, and the correct option's explanation.
  */
 export function itemSeconds(
@@ -250,7 +260,8 @@ export function itemSeconds(
   settings: Pick<DailySettings, 'readingWordsPerMinute' | 'decideSeconds'> = DAILY_SETTINGS,
 ): number {
   const correct = check.options.find((o) => o.correct);
-  const read = words(check.prompt) + check.options.reduce((sum, o) => sum + words(o.label), 0) + (correct ? words(correct.explanation) : 0);
+  const read = words(check.prompt) + words(check.code ?? '') +
+    check.options.reduce((sum, o) => sum + words(o.label), 0) + (correct ? words(correct.explanation) : 0);
   return Math.round((read * 60) / settings.readingWordsPerMinute + settings.decideSeconds);
 }
 
