@@ -3,7 +3,7 @@ title: "Kubernetes Basics"
 sidebar:
   order: 0
 ---
-This section teaches Kubernetes concepts and practical skills for people who know containers and want to learn Kubernetes. If you need that container foundation first, start with [Cloud Native 101](../cloud-native-101/). The hands-on exercises use Bash, a local Docker engine, kind and kubectl; Modules 1.2–1.4 need Bash 4 or later, and Modules 1.2 and 1.3 also need curl. [Module 1.1's tool setup](module-1.1-first-cluster/#set-up-the-tools-for-your-platform) covers Docker, kind and kubectl.
+This section teaches Kubernetes concepts and practical skills for people who know containers and want to learn Kubernetes. If you need that container foundation first, start with [Cloud Native 101](../cloud-native-101/). The hands-on exercises use Bash, a local Docker engine, kind and kubectl. Several exercises need Bash 4 or later and some also need curl, so have both ready before you start. [Module 1.1's tool setup](module-1.1-first-cluster/#set-up-the-tools-for-your-platform) covers Docker, kind and kubectl.
 
 We will start by creating and inspecting a local practice cluster and learning how to interact with it using the standard command-line tool, kubectl. From there, we will explore the atomic units of Kubernetes, known as Pods. Deployments maintain the desired number of Pod replicas and manage rollouts, while Services provide a stable endpoint as backing Pods change.
 
