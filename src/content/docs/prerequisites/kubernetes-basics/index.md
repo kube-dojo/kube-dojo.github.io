@@ -3,9 +3,9 @@ title: "Kubernetes Basics"
 sidebar:
   order: 0
 ---
-This section teaches Kubernetes concepts and practical skills for people who know containers and want to learn Kubernetes. Before starting, have Docker installed and complete Cloud Native 101.
+This section teaches Kubernetes concepts and practical skills for people who know containers and want to learn Kubernetes. If you need that container foundation first, start with [Cloud Native 101](../cloud-native-101/). The hands-on exercises use Bash and a local Docker engine; [Module 1.1's tool setup](module-1.1-first-cluster/#set-up-the-tools-for-your-platform) covers Docker, kind and kubectl.
 
-We will start from the ground up by setting up your first local cluster and learning how to interact with it using the standard command-line tool, kubectl. From there, we will explore the atomic units of Kubernetes, known as Pods. Deployments maintain the desired number of Pod replicas and manage rollouts, while Services provide a stable endpoint as backing Pods change.
+We will start from the ground up by creating and inspecting a local practice cluster and learning how to interact with it using the standard command-line tool, kubectl. From there, we will explore the atomic units of Kubernetes, known as Pods. Deployments maintain the desired number of Pod replicas and manage rollouts, while Services provide a stable endpoint as backing Pods change.
 
 Finally, you will separate application configuration from container images using ConfigMaps and Secrets, organize resources using Namespaces and Labels, and describe desired state using YAML manifests. Secrets require additional access controls and storage protections; creating a Secret alone does not secure sensitive data. By the end of this section, you will have practiced deploying, inspecting, updating, and cleaning up example workloads in a disposable cluster.
 
