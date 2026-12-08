@@ -40,11 +40,6 @@ const GIT_BLAME_OPTIONS = {
   url: `${GIT_SOURCE}/Documentation/blame-options.adoc`,
 };
 const GIT_BLAME_SOURCE = { title: 'Git 2.56.1 source: builtin/blame.c', url: `${GIT_SOURCE}/builtin/blame.c` };
-const GIT_LINE_RANGE = {
-  title: 'Git 2.56.1 documentation: line range format',
-  url: `${GIT_SOURCE}/Documentation/line-range-format.adoc`,
-};
-const GIT_LINE_RANGE_SOURCE = { title: 'Git 2.56.1 source: line-range.c', url: `${GIT_SOURCE}/line-range.c` };
 const GIT_SHOW = { title: 'Git 2.56.1 documentation: git-show', url: `${GIT_SOURCE}/Documentation/git-show.adoc` };
 const GIT_DIFFCORE = {
   title: 'Git 2.56.1 documentation: gitdiffcore',
@@ -173,10 +168,10 @@ const units: readonly DailyUnit[] = [
       title: 'Plain blame and -w on one line',
       language: 'text',
       code:
-        'commit A   adds the line timeout=5000 to prod.env\n' +
+        'commit A   adds timeout=5000 as line 2 of prod.env\n' +
         'commit B   indents all lines of prod.env\n' +
-        "git blame -L '/timeout/',+1 -- prod.env      names commit B\n" +
-        "git blame -w -L '/timeout/',+1 -- prod.env   names commit A",
+        'git blame -L 2,2 -- prod.env      names commit B\n' +
+        'git blame -w -L 2,2 -- prod.env   names commit A',
       takeaway:
         'Because commit B changed the line’s whitespace and nothing else, blame with -w passes over it and names commit A, the last commit that changed the line’s text.',
     },
@@ -184,25 +179,25 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-6-r1-trace-a-line-behind-an-edit-q1',
         prompt:
-          'In your prod.env, one commit added the new line timeout=5000, typed there rather than copied from another file, and a later commit indented all lines of the file and changed nothing else. No other commit changed that line. Plain git blame on it names the indenting commit. Which command names the commit that added the line?',
+          'In your prod.env, one commit added the new line timeout=5000 as line 2, typed there rather than copied from another file, and a later commit indented all lines of the file and changed nothing else. No other commit changed that line, and it is still line 2. Plain git blame -L 2,2 names the indenting commit. Which command names the commit that added the line?',
         options: [
           {
             id: 'a',
-            label: "git blame -M -L '/timeout/',+1 -- prod.env",
+            label: 'git blame -M -L 2,2 -- prod.env',
             correct: false,
             explanation:
               '-M looks for lines moved or copied within your file, but the line stayed where it was and the later commit changed its indentation, not its text, so ignoring whitespace is what passes over that commit.',
           },
           {
             id: 'b',
-            label: "git blame -w -L '/timeout/',+1 -- prod.env",
+            label: 'git blame -w -L 2,2 -- prod.env',
             correct: true,
             explanation:
               'With -w, blame ignores whitespace differences between a parent’s version and a child’s, so the indenting commit no longer counts as modifying your line and the adding commit is named.',
           },
           {
             id: 'c',
-            label: "git blame -C -L '/timeout/',+1 -- prod.env",
+            label: 'git blame -C -L 2,2 -- prod.env',
             correct: false,
             explanation:
               '-C looks for lines moved or copied from other files modified in the same commit, but your line came from no other file, and the later commit changed its indentation, not its text.',
@@ -213,25 +208,25 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-6-r1-trace-a-line-behind-an-edit-q2',
         variantOf: 'gdd-6-r1-trace-a-line-behind-an-edit-q1',
         prompt:
-          'In your deployment.yaml, one commit set the line image: web:1.2 by editing it in place, a later formatter commit changed the indentation of all lines and nothing else, and after that other commits edited different lines. No other commit changed the image line’s text. Plain git blame on the image line names the formatter commit. Which command names the commit that set the image?',
+          'In your deployment.yaml, one commit set line 14 to image: web:1.2 by editing it in place, a later formatter commit changed the indentation of all lines and nothing else, and after that other commits edited different lines. No other commit changed that line’s text, and it is still line 14. Plain git blame -L 14,14 names the formatter commit. Which command names the commit that set the image?',
         options: [
           {
             id: 'a',
-            label: "git blame -w -L '/image:/',+1 -- deployment.yaml",
+            label: 'git blame -w -L 14,14 -- deployment.yaml',
             correct: true,
             explanation:
               'With -w, blame ignores whitespace differences between a parent’s version and a child’s, so the formatter commit no longer counts as modifying your line, and the later commits did not touch it.',
           },
           {
             id: 'b',
-            label: "git blame -C -L '/image:/',+1 -- deployment.yaml",
+            label: 'git blame -C -L 14,14 -- deployment.yaml',
             correct: false,
             explanation:
               '-C looks for lines moved or copied from other files modified in the same commit, but your image line came from no other file, and the formatter changed its indentation, not its text.',
           },
           {
             id: 'c',
-            label: "git blame -M -L '/image:/',+1 -- deployment.yaml",
+            label: 'git blame -M -L 14,14 -- deployment.yaml',
             correct: false,
             explanation:
               '-M looks for lines moved or copied within your file, but the image line stayed where it was and the formatter changed its indentation, not its text, so ignoring whitespace is what passes over that commit.',
@@ -243,7 +238,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_BLAME.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [GIT_BLAME, GIT_BLAME_OPTIONS, GIT_BLAME_SOURCE, GIT_LINE_RANGE, GIT_LINE_RANGE_SOURCE, GIT_SHOW],
+    sources: [GIT_BLAME, GIT_BLAME_OPTIONS, GIT_BLAME_SOURCE, GIT_SHOW],
   },
   {
     id: 'gdd-6-r1-find-a-changed-value',
@@ -268,21 +263,21 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-6-r1-find-a-changed-value-q1',
         prompt:
-          'In app.env on your current branch, one commit changed the line timeout=5 to timeout=8, and you want that commit. The file has exactly one timeout= line in all its revisions. Which query selects the commit?',
+          'In app.env on your current branch, one regular, non-merge commit changed the line timeout=5 to timeout=8, and no other commit changed that line. The file has kept its name, and the string timeout= occurs exactly once in it in all its revisions. Which query selects the commit?',
         options: [
           {
             id: 'a',
             label: "git log -S'timeout=' -- app.env",
             correct: false,
             explanation:
-              '-S selects changes that alter how many times the string occurs, and your file has one timeout= line before and after the change, so the count does not change.',
+              '-S selects changes that alter how many times the string occurs, and timeout= occurs once in your file before and after the change, so the count does not change.',
           },
           {
             id: 'b',
             label: "git grep -n 'timeout=8' HEAD -- app.env",
             correct: false,
             explanation:
-              'git grep searches the snapshot you name, so it shows that your HEAD contains timeout=8, not which commit introduced it.',
+              'git grep searches the snapshot you name, so it can tell you whether your HEAD contains timeout=8, not which commit introduced it.',
           },
           {
             id: 'c',
@@ -297,7 +292,7 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-6-r1-find-a-changed-value-q2',
         variantOf: 'gdd-6-r1-find-a-changed-value-q1',
         prompt:
-          'All revisions of deployment.yaml since the v1.0 tag have exactly one containerPort line. One commit after v1.0 changed its value, and all you know is that the value is 8080 now. Which query selects that commit?',
+          'Since the v1.0 tag, deployment.yaml has kept its name, and the string containerPort occurs exactly once in it in all its revisions, in a line such as - containerPort: 80 with one space after the colon. One regular, non-merge commit after v1.0 changed that value, no other commit changed the line, and all you know is that the value is 8080 now. Which query selects that commit?',
         options: [
           {
             id: 'a',
@@ -311,14 +306,14 @@ const units: readonly DailyUnit[] = [
             label: "git log -ScontainerPort v1.0..HEAD -- deployment.yaml",
             correct: false,
             explanation:
-              '-S selects changes that alter how many times the string occurs, and your file has one containerPort line before and after the change, so the count does not change.',
+              '-S selects changes that alter how many times the string occurs, and containerPort occurs once in your file before and after the change, so the count does not change.',
           },
           {
             id: 'c',
             label: "git grep -n 'containerPort: 8080' HEAD -- deployment.yaml",
             correct: false,
             explanation:
-              'git grep searches the snapshot you name, so it shows that your HEAD contains the 8080 line, not which commit introduced it.',
+              'git grep searches the snapshot you name, so it can tell you whether your HEAD contains the 8080 line, not which commit introduced it.',
           },
         ],
       },
@@ -351,7 +346,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-6-r1-check-a-commit-against-the-window-q1',
         prompt:
-          'Your git log audit of deployment.yaml uses date limits for January 4 to January 6, 2025, UTC, and checks all commits in its range. One commit in that range changed deployment.yaml and has an author date of January 5 and a committer date of January 9. Does your query list it?',
+          'Your git log audit of deployment.yaml checks all commits in its range. Without date limits it lists one regular, non-merge commit that changed deployment.yaml, with an author date of January 5, 2025 and a committer date of January 9, 2025, both in UTC. You add date limits for January 4 to January 6, 2025, UTC. Does your query list that commit now?',
         options: [
           {
             id: 'a',
@@ -380,7 +375,7 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-6-r1-check-a-commit-against-the-window-q2',
         variantOf: 'gdd-6-r1-check-a-commit-against-the-window-q1',
         prompt:
-          'Your git log audit of deployment.yaml uses date limits for January 4 to January 6, 2025, UTC, and checks all commits in its range. One commit in that range changed deployment.yaml and has an author date of January 1 and a committer date of January 5. Does your query list it?',
+          'Your git log audit of deployment.yaml checks all commits in its range. Without date limits it lists one regular, non-merge commit that changed deployment.yaml, with an author date of January 1, 2025 and a committer date of January 5, 2025, both in UTC. You add date limits for January 4 to January 6, 2025, UTC. Does your query list that commit now?',
         options: [
           {
             id: 'a',
