@@ -16,7 +16,7 @@ The lesson returned HTTP 200 on the deployed head `8f4bfb597a9a07da986092444c79a
 
 ## Validated batches
 
-All batches used `gpt-6.2-sol` (OpenAI) through Codex at high effort, read-only, as attested by each dispatch record. The verifier family is outside the author's family. At most two batches ran at once. Batches ran from 08:47Z to 09:33Z on 2026-12-08. The runner validated packet bindings, assigned claim IDs, the attested model and pin, and every cited source before counting each reply: candidate URI, snapshot digest equal to the packet, literal quote and locator, for positive and negative judgments and premises alike. Every batch passed on its first attempt.
+All batches used `gpt-6.2-sol` (OpenAI) through Codex at high effort, read-only, as attested by each dispatch record. The verifier family is outside the author's family. At most two batches ran at once. The first batch started at 08:47Z and the last finished at 09:32Z on 2026-12-08. The runner validated packet bindings, assigned claim IDs, the attested model and pin, and every cited source before counting each reply: candidate URI, snapshot digest equal to the packet, literal quote and locator, for positive and negative judgments and premises alike. Every batch passed on its first attempt.
 
 | Batch | Task | Run nonce | Seconds | Supported | Unsupported | Contradicted | Omissions |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
