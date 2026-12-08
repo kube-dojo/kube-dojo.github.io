@@ -113,6 +113,16 @@ The builder's plan is fixed: claim order, at most 12 claims per batch, 12 batche
 | 11 | GDD2-207 to GDD2-219 |
 | 12 | GDD2-220 to GDD2-231 (11 claims) |
 
+## Editorial
+
+Gemini 4 Neon High (Google) on AGY, read-only task `turn-kd-36-gdd2fix2-ed1` (run nonce `c55de0fee0f0449786258a29feb10d43`), pinned to head `5fdd0c60b258276ea0788a80c6d716a26619d8dd`, approved the page bytes above. The route attested `gemini-4-neon-high`, and the reply has SHA-256 `fb95d841b8ed4c6200a44e64aacac2510c061bd658a3827774a1d8b20a1bf18d`. It scored D 37/40 (D1 5, D2 5, D3 5, D4 4, D5 5, D6 5, D7 4, D8 4) and L 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4), with every score at least 4. It approved all 35 guidance claims and found no material finding. Its three nits carry from the fix-1 editorial and stay as they are:
+
+- **Advice-label density in lines 407-447.** The labels mark each advice sentence for the source verifier, so merging them would hide that boundary.
+- **The GitFlow Tradeoff bullet's form.** Adding an advice bullet would add an advice claim with new implied premises.
+- **An unsupported `kc_platform` still downloads before the digest check refuses it.** The block still fails closed, and the lab blocks stay unchanged so the proof's statement digests hold.
+
+The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-2-guidance-editorial.json) binds the page digest and names the 35 approved claim IDs.
+
 ## Lab
 
 No lab block changed; the proof's `page_sha256` is rebound to the new page digest. Main-push run `48019053279` binds the parent bytes only. Fix round 2 may cite only a successful main-push **Lab proofs on kind** run on the landed page and proof bytes.
