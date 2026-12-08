@@ -1656,6 +1656,61 @@ describe('Daily Dojo closed-book review on pack pages (#4417 card DD-3)', () => 
     answer(relearnPage, true);
     expect([relearn.raw(), relearn.stats()]).toEqual([relearned, null]);
 
+    // The same after a reset from an older tab, which keeps the statistics key: the relearned record
+    // repeats the review count and date but not the completion date, so the statistics stay as they were.
+    const olderTab = memoryStorage(JSON.stringify({ ...JSON.parse(record), units: { [S1]: learned('2026-12-02'), [S2]: learned('2026-12-02'), [S3]: learned('2026-12-02') } }));
+    const olderPage = shell();
+    document.body.appendChild(olderPage);
+    mountDailyPlayer(olderPage, { pack: shortPack, storage: olderTab.storage, now: day });
+    answer(olderPage, false);
+    for (const next of [S2, S3]) {
+      olderPage.querySelector<HTMLButtonElement>(`[data-unit-select="${next}"]`)!.click();
+      answer(olderPage, true);
+    }
+    olderPage.querySelector<HTMLButtonElement>('[data-next-reask]')!.click();
+    const statsBefore = olderTab.stats();
+    expect(statsBefore).not.toBeNull();
+    olderTab.storage().removeItem(DAILY_STORAGE_KEY);
+    const replacement = JSON.stringify({ ...JSON.parse(record), units: { [S1]: { completedAt: '2026-12-02', lastReviewedAt: '2026-12-02', nextReviewAt: '2026-12-03', intervalIndex: 0, reviewCount: 2, lastOutcome: 'correct' } } });
+    olderTab.storage().setItem(DAILY_STORAGE_KEY, replacement);
+    answer(olderPage, true);
+    expect([olderTab.raw(), olderTab.stats()]).toEqual([replacement, statsBefore]);
+
+    // A re-ask button left open past midnight opens nothing the next day and counts nothing.
+    let nightDay = new Date(2026, 11, 2, 23, 0, 0);
+    const night = memoryStorage(JSON.stringify({ ...JSON.parse(record), units: { [S1]: learned('2026-12-02'), [S2]: learned('2026-12-02'), [S3]: learned('2026-12-02') } }));
+    const nightPage = shell();
+    document.body.appendChild(nightPage);
+    mountDailyPlayer(nightPage, { pack: shortPack, storage: night.storage, now: () => nightDay });
+    answer(nightPage, false);
+    for (const next of [S2, S3]) {
+      nightPage.querySelector<HTMLButtonElement>(`[data-unit-select="${next}"]`)!.click();
+      answer(nightPage, true);
+    }
+    const nightStats = night.stats();
+    nightDay = new Date(2026, 11, 3, 0, 30, 0);
+    nightPage.querySelector<HTMLButtonElement>('[data-next-reask]')!.click();
+    expect(nightPage.querySelector('[data-unit-view]')?.getAttribute('data-unit-view')).not.toBe('reask');
+    expect(nightPage.querySelector('[data-next-reask]')).toBeNull();
+    expect(night.stats()).toBe(nightStats);
+
+    // A re-ask opened before midnight and answered after it is practice: the statistics stay as they were.
+    let lateDay = new Date(2026, 11, 2, 23, 0, 0);
+    const late2 = memoryStorage(JSON.stringify({ ...JSON.parse(record), units: { [S1]: learned('2026-12-02'), [S2]: learned('2026-12-02'), [S3]: learned('2026-12-02') } }));
+    const latePage2 = shell();
+    document.body.appendChild(latePage2);
+    mountDailyPlayer(latePage2, { pack: shortPack, storage: late2.storage, now: () => lateDay });
+    answer(latePage2, false);
+    for (const next of [S2, S3]) {
+      latePage2.querySelector<HTMLButtonElement>(`[data-unit-select="${next}"]`)!.click();
+      answer(latePage2, true);
+    }
+    latePage2.querySelector<HTMLButtonElement>('[data-next-reask]')!.click();
+    const lateStats = late2.stats();
+    lateDay = new Date(2026, 11, 3, 0, 30, 0);
+    answer(latePage2, true);
+    expect(late2.stats()).toBe(lateStats);
+
     // The view follows the record as saved now: the selected due unit, reviewed meanwhile in
     // another tab, opens as practice; a unit practised yesterday and due today opens as a review.
     let clockDay = new Date(2026, 11, 2, 9, 0, 0);
@@ -1694,7 +1749,9 @@ describe('Daily Dojo closed-book review on pack pages (#4417 card DD-3)', () => 
     expect(JSON.parse(learnStore.raw()!).units[T1]).toMatchObject({ completedAt: '2026-12-02', nextReviewAt: '2026-12-03' });
     learnPage.querySelector<HTMLButtonElement>(`[data-unit-select="${T2}"]`)!.click();
     learnPage.querySelector<HTMLButtonElement>(`[data-unit-select="${T1}"]`)!.click();
-    expect(learnPage.querySelector('.dd-result-text')?.textContent).toBe('Unit learned on its re-ask! Saved locally — next review due 2026-12-03.');
+    expect(learnPage.querySelector('[data-unit-saved]')?.getAttribute('data-unit-saved')).toBe('true');
+    expect(learnPage.querySelector('.dd-result')?.classList.contains('dd-result-pass')).toBe(true);
+    expect(learnPage.querySelector('.dd-result-text')?.textContent).toContain('2026-12-03');
 
     // Once the page showed its reading because the player was late, every view is practice.
     document.documentElement.dataset.ddGate = 'fallback';

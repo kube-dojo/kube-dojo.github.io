@@ -381,16 +381,29 @@ export function mountDailyPlayer(
     clearLive();
   }
 
-  /** Ask one missed item again (rule R7): closed-book, and its own option order (attempt 1). */
-  function openReask(unitId: string, checkId: string): void {
+  /**
+   * Ask one queued miss again (rule R7): closed-book, and its own option order (attempt 1). A
+   * button left open past the day of the miss, or for a re-ask already taken, opens nothing.
+   */
+  function openReask(entry: PendingReask): void {
     chosenPlanTrack = null;
-    startSession(unitId, 'reask', checkId);
+    if (!reaskStillServable(entry)) {
+      announce('That question is no longer offered for today.');
+      render();
+      return;
+    }
+    startSession(entry.unitId, 'reask', entry);
     render({ kind: 'lesson' });
   }
 
-  function startSession(unitId: string, unitViewMode: UnitView, reaskCheckId: string | null = null): void {
+  /** A queued re-ask counts only while it is still queued and its miss was today. */
+  function reaskStillServable(entry: PendingReask): boolean {
+    return pendingReasks.includes(entry) && entry.date === getToday();
+  }
+
+  function startSession(unitId: string, unitViewMode: UnitView, reask: PendingReask | null = null): void {
     activeUnitId = unitId;
-    session = createUnitSession(unitId, unitViewMode, getToday(), reaskCheckId);
+    session = createUnitSession(unitId, unitViewMode, getToday(), reask);
     if (unitViewMode !== 'reask') sessions.set(unitId, session);
     clearLive();
   }
@@ -489,10 +502,14 @@ export function mountDailyPlayer(
     const saved = saveScored(unit.id, outcome, today, session.view);
     const savedReview =
       saved && session.view === 'review'
-        ? { reviewCount: state.units[unit.id].reviewCount, lastReviewedAt: state.units[unit.id].lastReviewedAt }
+        ? {
+            completedAt: state.units[unit.id].completedAt,
+            reviewCount: state.units[unit.id].reviewCount,
+            lastReviewedAt: state.units[unit.id].lastReviewedAt,
+          }
         : null;
     for (const miss of session.misses) {
-      if (!reasked.has(`${unit.id}\u0000${miss.checkId}`)) {
+      if (!reasked.has(`${today}\u0000${unit.id}\u0000${miss.checkId}`)) {
         pendingReasks.push({
           unitId: unit.id,
           checkId: miss.checkId,
@@ -567,10 +584,14 @@ export function mountDailyPlayer(
   }
 
   function finishReask(unit: DailyUnit, check: DailyCheck, outcome: SessionOutcome, today: string): void {
-    const key = `${unit.id}\u0000${check.id}`;
-    const entry = pendingReasks.find((p) => p.unitId === unit.id && p.checkId === check.id);
-    reasked.add(key);
-    pendingReasks = pendingReasks.filter((p) => p !== entry);
+    // The entry this session opened, and only while it is still today's: a re-ask answered after
+    // its day, or already answered, is practice and counts for nothing.
+    const opened = session.reask;
+    const entry = opened && reaskStillServable(opened) ? opened : null;
+    if (opened) {
+      reasked.add(`${opened.date}\u0000${opened.unitId}\u0000${opened.checkId}`);
+      pendingReasks = pendingReasks.filter((p) => p !== opened);
+    }
     secondsThisVisit += itemSeconds(check);
     // Statistics count a re-ask only while the saved record still shows the very review that
     // queued it, and only into statistics that review started: after a reset (rule S-4), a relearn
@@ -578,7 +599,12 @@ export function mountDailyPlayer(
     if (storageBlockedReason === null && entry?.savedReview) {
       const fresh = readDailyState(storage);
       const now = fresh.ok && Object.hasOwn(fresh.state.units, unit.id) ? fresh.state.units[unit.id] : null;
-      if (now && now.reviewCount === entry.savedReview.reviewCount && now.lastReviewedAt === entry.savedReview.lastReviewedAt) {
+      const same =
+        now !== null &&
+        now.completedAt === entry.savedReview.completedAt &&
+        now.reviewCount === entry.savedReview.reviewCount &&
+        now.lastReviewedAt === entry.savedReview.lastReviewedAt;
+      if (same) {
         recordStatsEvent(storage, { kind: 'reask', correct: outcome === 'correct' }, today, { onlyIfPresent: true });
       }
     }
@@ -770,7 +796,7 @@ export function mountDailyPlayer(
   }
 
   function takeStep(step: NextStep): void {
-    if (step.track === 'reask' && step.checkId) openReask(step.target.id, step.checkId);
+    if (step.track === 'reask' && step.reask) openReask(step.reask);
     else openUnit(step.target.id, step.track === 'reask' ? null : step.track);
   }
 
@@ -997,7 +1023,7 @@ export function mountDailyPlayer(
     const btn = el('button', className, `${prefix}${label} (~${stepMinutes(step.seconds)} min)`);
     btn.type = 'button';
     btn.dataset.nextUnit = step.target.id;
-    if (step.track === 'reask') btn.dataset.nextReask = step.checkId ?? '';
+    if (step.track === 'reask') btn.dataset.nextReask = step.reask?.checkId ?? '';
     btn.addEventListener('click', () => takeStep(step));
     return btn;
   }

@@ -57,8 +57,8 @@ export interface ActiveUnitSession {
   view: UnitView;
   /** Local date the session was opened; an answered session is resumed only on that date. */
   date: string;
-  /** In a re-ask, the one item asked. */
-  reaskCheckId: string | null;
+  /** In a re-ask, the queued miss it serves: its one item, and the entry it consumes. */
+  reask: PendingReask | null;
   /** First submitted option per check (or DONT_REMEMBER): the only attempt that counts. */
   firstOption: Record<string, string>;
   /** Last submitted ("Check answer") option per check; its explanation is shown. */
@@ -88,8 +88,8 @@ export interface NextStep {
   target: DailyUnitSummary;
   seconds: number;
   track: 'reask' | 'review' | 'new';
-  /** For a re-ask, the item asked again. */
-  checkId?: string;
+  /** For a re-ask, the queued miss it serves. */
+  reask?: PendingReask;
 }
 
 /** A missed item waiting for its re-ask (rule R7). */
@@ -103,18 +103,19 @@ export interface PendingReask {
   /** Local date of the miss: a re-ask is served only on that date. */
   date: string;
   /**
-   * The saved review that queued this re-ask, as written (review count and date). Its statistics
-   * count only while the saved record still shows that same review; null when nothing was saved.
+   * The saved review that queued this re-ask, as written (first completion, review count and
+   * date). Its statistics count only while the saved record still shows that same review; a
+   * reset and relearn gives the unit a new completion date. Null when nothing was saved.
    */
-  savedReview: { reviewCount: number; lastReviewedAt: string } | null;
+  savedReview: { completedAt: string; reviewCount: number; lastReviewedAt: string } | null;
 }
 
-export function createUnitSession(unitId: string, view: UnitView, date: string, reaskCheckId: string | null = null): ActiveUnitSession {
+export function createUnitSession(unitId: string, view: UnitView, date: string, reask: PendingReask | null = null): ActiveUnitSession {
   return {
     unitId,
     view,
     date,
-    reaskCheckId,
+    reask,
     firstOption: {},
     selectedOption: {},
     pendingOption: {},
@@ -138,9 +139,9 @@ export function unitView(state: DailyProgressState, unitId: string, today: strin
 }
 
 /** The checks asked in this view: every check of the unit, or the one re-asked check. */
-export function askedChecks(unit: Pick<DailyUnit, 'checks'>, session: Pick<ActiveUnitSession, 'view' | 'reaskCheckId'>): readonly DailyCheck[] {
+export function askedChecks(unit: Pick<DailyUnit, 'checks'>, session: Pick<ActiveUnitSession, 'view' | 'reask'>): readonly DailyCheck[] {
   if (session.view !== 'reask') return unit.checks;
-  return unit.checks.filter((check) => check.id === session.reaskCheckId);
+  return unit.checks.filter((check) => check.id === session.reask?.checkId);
 }
 
 /**
@@ -309,7 +310,7 @@ export function servableReask(
     if (!unit || !check) continue;
     const seconds = itemSeconds(check, settings);
     if (secondsThisVisit + seconds > settings.budgetSeconds) continue;
-    return { target: unit, seconds, track: 'reask', checkId: check.id };
+    return { target: unit, seconds, track: 'reask', reask: entry };
   }
   return null;
 }
