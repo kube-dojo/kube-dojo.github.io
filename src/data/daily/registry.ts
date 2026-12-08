@@ -44,6 +44,7 @@ export { PHILOSOPHY_WHY_KUBERNETES_WON_PACK } from './philosophy-design-module-1
 export { PHILOSOPHY_STUDY_SCOPE_PACK } from './philosophy-design-module-1.3';
 export { PHILOSOPHY_DEAD_ENDS_PACK } from './philosophy-dead-ends';
 export { GIT_DEEP_DIVE_INTERNALS_PACK } from './git-deep-dive-internals';
+export { GIT_DEEP_DIVE_INTERACTIVE_REBASING_PACK } from './git-deep-dive-interactive-rebasing';
 export { CKA_MODULE_2_1_PACK } from './cka-module-2.1';
 export { CKA_MODULE_2_2_PACK } from './cka-module-2.2';
 export { CKA_MODULE_2_6_PACK } from './cka-module-2.6';
