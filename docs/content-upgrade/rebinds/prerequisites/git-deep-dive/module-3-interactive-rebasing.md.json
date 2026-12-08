@@ -1,0 +1,37 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
+  "old": {
+    "page": "259bfae303ce44d77f8e3e34ca231cb28249c40a736d41c6916ff0ed82547495",
+    "seed": "24911c5099bc847a98dc1cc90f9693a2fbadfd7122280535f29fdaed0701292e",
+    "ledger_row": "6ab0cc3d6800e1c328c96d6c99c78cca8221a1436ee78c45445328a552efe0b7"
+  },
+  "new": {
+    "page": "8a7b78f9c6e77cb68f3e91de25b953d914ef85a21491c0ed4fbdd768ae0ff8f6",
+    "seed": "aedff85af116a69dd70c9f2962cfb7ea20dfee4053c09d219c561e099489af92",
+    "ledger_row": "bbe5cfb1fda8897c2729f67fa2f31505a2a201209cca60cbef0561936534a4d6"
+  },
+  "review": {
+    "identity": "gemini-4-neon-high",
+    "family": "google",
+    "reference": "dispatch:turn-kd-37-gdd3rec-review",
+    "verdict": "APPROVE",
+    "receipt_sha256": "3efef858d3088224b7b48250e2ce6f9bf3a1adaeaf8d7572956d9096f3ec4e5f"
+  },
+  "pending_deployment": {
+    "pull_request": 4515,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2026-12-10T18:00:00Z",
+    "expect": [
+      "git_local_env=$(git rev-parse --local-env-vars) || exit",
+      "while IFS= read -r variable; do",
+      "  unset &#x22;$variable&#x22; || exit",
+      "done <<< &#x22;$git_local_env&#x22;"
+    ],
+    "links": [
+      "prerequisites/git-deep-dive/",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/",
+      "prerequisites/git-deep-dive/module-4-undo-recovery/"
+    ]
+  }
+}
