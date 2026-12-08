@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "7207508ef5132477d55def0e41c697f1956743d81ffe633359f1ac7e0ff51cfa",
+  "page_sha256": "132b53586374e5371e74fbb04093dcaa6ce013cf0cba936aab81ee497983f791",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 384,
+      "line": 389,
       "lang": "bash",
       "sha256": "8c1f185b936f6c697d21ac57d1971f28cd798e0810baf45ba1b319868466d509",
       "statements": 21,
@@ -34,7 +34,7 @@
     {
       "n": 2,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 417,
+      "line": 422,
       "lang": "bash",
       "sha256": "fe1952f171aca5e2ebe1081f6eec65ab6c9b6352678d6c8de81d2f8656c8a8e7",
       "statements": 6,
@@ -49,10 +49,10 @@
     {
       "n": 3,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 445,
+      "line": 450,
       "lang": "bash",
-      "sha256": "976558d1aa6f56113b9aa95c828636ba1396ddca387a3ba76838d8d9284dc163",
-      "statements": 4,
+      "sha256": "d09442bd21c7c9bff31e5a02fba3dea40851b61e616c9450dce66eeda1e1a1bc",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "docs: describe the settings",
@@ -64,13 +64,14 @@
         "test \"$(git rev-parse main)\" = \"$(git -C \"$lab_root/maintainer\" rev-parse main)\"",
         "test \"$(git -C \"$lab_root/fork.git\" rev-parse main)\" = \"$(git rev-parse main)\"",
         "test \"$(git rev-list --count main)\" = 2",
-        "test \"$(git rev-list --merges --count main)\" = 0"
+        "test \"$(git rev-list --merges --count main)\" = 0",
+        "test -z \"$(git log --oneline upstream/main..main)\""
       ]
     },
     {
       "n": 4,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 465,
+      "line": 471,
       "lang": "bash",
       "sha256": "28e82cc9b789f7417f0a0a2cbe69b368749e594d0dd6d0747d5189c4ddcc32dc",
       "statements": 2,
@@ -85,7 +86,7 @@
     {
       "n": 5,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 482,
+      "line": 488,
       "lang": "bash",
       "sha256": "a358ca6bc0247ef34039083ea08cf276b27db8821c9bf77bdd54a00241cd1e78",
       "statements": 13,
@@ -109,7 +110,7 @@
     {
       "n": 6,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 511,
+      "line": 517,
       "lang": "bash",
       "sha256": "db8ff4e413ee8928ee604126ab3f93bf23f8e040d1c62a1f571885c09d030866",
       "statements": 15,
@@ -129,7 +130,7 @@
     {
       "n": 7,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 552,
+      "line": 558,
       "lang": "bash",
       "sha256": "6a3ea373f917107e182d98cd88773f89b78732fa7ad19ccf42edde2c669e940c",
       "statements": 6,
@@ -145,13 +146,15 @@
         "test \"$(git log --format=%G? main..HEAD | tr -d '\\n')\" = NGG",
         "test \"$(git log --format=%an main..HEAD | sed -n 1p)\" = \"Team Mate\"",
         "test -f NOTES.md",
+        "test \"$(git show HEAD:NOTES.md)\" = \"$(git show \"$expected\":NOTES.md)\"",
+        "! git merge-base --is-ancestor \"$expected\" HEAD",
         "test \"$(git show HEAD:deployment.yaml)\" = \"$(printf '%s\\n' 'name: web' 'replicas: 3' 'namespace: web-tier')\""
       ]
     },
     {
       "n": 8,
       "heading": "Task 4. Squash-merge as the maintainer",
-      "line": 584,
+      "line": 590,
       "lang": "bash",
       "sha256": "3799d5d59798d1817ecc54b771b813fc3c60ddaaed16c234d29165ac460f5373",
       "statements": 6,
@@ -166,22 +169,21 @@
         "test \"$(git -C \"$lab_root/maintainer\" rev-list --parents -n 1 main | wc -w)\" = 2",
         "test \"$(git -C \"$lab_root/upstream.git\" rev-parse main)\" = \"$(git -C \"$lab_root/maintainer\" rev-parse main)\"",
         "test \"$(git -C \"$lab_root/maintainer\" log -1 --format=%B main | sed -n 3p)\" = \"Refs: #1\"",
+        "test \"$(git -C \"$lab_root/maintainer\" rev-parse \"main^{tree}\")\" = \"$(git -C \"$lab_root/fork.git\" rev-parse \"refs/heads/feat/web-tier^{tree}\")\"",
         "test -z \"$(git -C \"$lab_root/maintainer\" status --porcelain --untracked-files=all)\""
       ]
     },
     {
       "n": 9,
       "heading": "Task 5. Sync and clean up the branch",
-      "line": 616,
+      "line": 622,
       "lang": "bash",
-      "sha256": "e9fb3fd17934c2f93a8aed148616ea9b8ca8f14d856cfa5ed5478a9ea40b3812",
-      "statements": 9,
+      "sha256": "0fefaa140ac8f3b615fa41f1c3b0616721c84db6470f9547a5db5cc7f6fa6656",
+      "statements": 10,
       "run": "required",
       "expect_output": [
         "not fully merged",
         "Refused: the squash commit does not contain the branch tip.",
-        "replicas: 3",
-        "namespace: web-tier",
         "[deleted]"
       ],
       "verify": [
@@ -197,7 +199,7 @@
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 664,
+      "line": 671,
       "lang": "bash",
       "sha256": "5f9e33ce53c4fd4968960051cac0c94dea982fc8b469a8cc158569d2f5e6355b",
       "statements": 1,

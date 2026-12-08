@@ -27,11 +27,11 @@ sidebar:
 
 **Hypothetical scenario.** A contributor rebases a review branch, sees a rejected push and retries with `--force`. A teammate had pushed a fix to the same branch an hour earlier, and the forced update removes it from the branch tip. Nothing in that story requires an unusual Git failure. The contributor trusted an old record of the remote and used a push that skips Git's checks.
 
-Collaboration in Git involves several repositories, each with its own references. Your clone keeps a record of where another repository's branches pointed the last time it fetched. The other repository changes whenever someone pushes to it. This module teaches you to inspect that record, refresh it deliberately and choose commands that change only the layer you intend to change.
+Collaboration in Git involves several repositories, each with its own references. Your clone keeps a record of where another repository's branches pointed the last time it communicated with that repository. The other repository changes whenever someone pushes to it. This module teaches you to inspect that record, refresh it deliberately and choose commands that change only the layer you intend to change.
 
 ## 1. Remote-Tracking Branches Are a Local Record
 
-A remote-tracking branch is a ref that follows changes from another repository. It typically looks like `refs/remotes/origin/main`, which Git usually shortens to `origin/main`. `git fetch` updates remote-tracking branches. Committing on local `main` does not move `origin/main`, because a commit updates the current branch.
+A remote-tracking branch is a ref that follows changes from another repository. It typically looks like `refs/remotes/origin/main`, which Git usually shortens to `origin/main`. `git fetch` updates remote-tracking branches, and a successful `git push` updates the remote-tracking branch for each branch it pushed. Committing on local `main` does not move `origin/main`, because a commit updates the current branch.
 
 ```mermaid
 flowchart TD
@@ -55,6 +55,7 @@ flowchart TD
 
     RemoteRepo -- "git fetch" --> TrackingBranches
     LocalBranches -- "git push" --> RemoteRepo
+    LocalBranches -.->|"a successful git push also records the pushed tip"| TrackingBranches
 ```
 
 The fetch configuration of a remote says which branches to copy and where to record them. `git clone` creates a configuration like this one:
@@ -75,14 +76,14 @@ git ls-remote origin refs/heads/main
 git rev-parse origin/main
 ```
 
-`git remote -v` prints each remote's name with its fetch and push URLs. If the commit IDs from the last two commands differ, the remote has moved since your last fetch.
+`git remote -v` prints each remote's name with its fetch and push URLs. If the commit IDs from the last two commands differ, the remote has moved since your repository last recorded it.
 
 **Pause and predict.** You are on local `main` and run `git commit`. Which of `main` and `origin/main` moves?
 
 <details>
 <summary>Check your prediction</summary>
 
-Only `main` moves. `git commit` points the current branch at the new commit. `origin/main` stays at the commit your repository last fetched from `origin`.
+Only `main` moves. `git commit` points the current branch at the new commit. `origin/main` stays at the commit your repository last recorded for `origin`, during a fetch or a successful push.
 
 </details>
 
@@ -165,10 +166,11 @@ To bring your fork's `main` up to date, fetch from `upstream`, integrate into lo
 git fetch upstream
 git switch main
 git merge --ff-only upstream/main
+git log --oneline upstream/main..main
 git push origin main
 ```
 
-**Lesson advice.** Use `--ff-only` when your fork's `main` should only follow the project. It updates `main` when it can fast-forward and refuses otherwise, which exposes a commit you made on `main` by mistake.
+**Lesson advice.** Use `--ff-only` when your fork's `main` should only follow the project, and check for local-only commits before you push. `--ff-only` refuses when the two histories have diverged. When `upstream/main` is already an ancestor of `main`, Git reports "Already up to date." and exits successfully, even if `main` has a commit you made by mistake. `git log --oneline upstream/main..main` lists such commits, and an empty list means `main` has nothing the project lacks.
 
 **Pause and predict.** You run `git push upstream main` with an SSH key whose GitHub account has no write access to the project. What do you expect?
 
@@ -292,7 +294,10 @@ flowchart TD
     C -->|No local commits| D["git merge --ff-only"]
     C -->|Local commits too| E["Inspect main..origin/main"]
     E --> K["Save and inspect the remote tip of your pushed branch"]
-    K --> F["Rebase unshared commits or merge"]
+    K --> L["Does the saved tip have commits you lack?"]
+    L -->|Yes| M["Integrate their changes or agree with their author"]
+    L -->|No| F["Rebase unshared commits or merge"]
+    M --> F
     F --> G["Was the pushed branch rewritten?"]
     D --> G
     G -->|Yes| H["Push with an explicit lease for the saved tip"]
@@ -306,7 +311,7 @@ flowchart TD
 | See what the remote has now | `git ls-remote origin` | Nothing locally |
 | Update your record of the remote | `git fetch origin` | Remote-tracking branches |
 | Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Local `main`, only by fast-forward |
-| Publish new commits | `git push origin <branch>` | The branch on `origin` |
+| Publish new commits | `git push origin <branch>` | The branch on `origin` and its remote-tracking branch |
 | Replace a rewritten branch | `git push --force-with-lease=<ref>:<expect>` | The branch on `origin`, only if it still equals `<expect>` |
 | Compare two versions of a series | `git range-diff` | Nothing |
 
@@ -320,20 +325,20 @@ flowchart TD
 
 | Mistake | What goes wrong | Lesson advice |
 | --- | --- | --- |
-| Treating `origin/main` as the remote's current state | It reflects your last fetch. | Fetch, or check with `git ls-remote`, before deciding. |
+| Treating `origin/main` as the remote's current state | It reflects your last fetch or push. | Fetch, or check with `git ls-remote`, before deciding. |
 | Expecting `git pull` to merge diverged branches | Without a configured method, the default fast-forward-only pull fails. | Fetch, inspect, then rebase or merge deliberately, or configure `pull.rebase` or `pull.ff`. |
 | Pushing a rewritten branch with `--force` | It skips the lease check and can drop commits someone else pushed. | Use `--force-with-lease=<ref>:<expect>` with a saved, inspected tip. |
 | Retrying a refused lease with `--force` | The refusal means the branch moved. | Fetch, inspect the new tip and integrate before retrying. |
-| Committing on your fork's `main` | Later syncs cannot fast-forward. | Keep `main` following `upstream` and work on feature branches. |
+| Committing on your fork's `main` | A later sync refuses if the project has moved too. If it has not, the sync reports "Already up to date." and the next push publishes your commit. | Keep `main` following `upstream` and work on feature branches. |
 | Setting up SSH signing without an allowed signers file | `git verify-commit` cannot verify the signature. | Set `gpg.ssh.allowedSignersFile` to a file listing your principal and public key. |
-| Expecting `git branch -d` to accept a squash-merged branch that has no upstream | `-d` then checks the branch against `HEAD`, and the squash commit does not contain the branch tip, so `-d` refuses. | Confirm the squashed content is on `main`, then use `git branch -D`. |
+| Expecting `git branch -d` to accept a squash-merged branch that has no upstream | `-d` then checks the branch against `HEAD`, and the squash commit does not contain the branch tip, so `-d` refuses. | Confirm with `git diff --quiet main <branch>` that `main` has the branch tip's files, then use `git branch -D`. |
 
 ## Quiz
 
 <details>
 <summary>Question 1: <code>git status</code> says your branch is up to date with <code>origin/main</code>, but a teammate says they pushed ten minutes ago. Which command shows what <code>origin</code> has now without changing anything locally, and why can both messages be true?</summary>
 
-Answer: `git ls-remote origin refs/heads/main` lists the remote's current commit for `main`. `git status` compares with `origin/main`, your record from the last fetch, so it can report "up to date" after the remote has moved. A fetch would update `origin/main`.
+Answer: `git ls-remote origin refs/heads/main` lists the remote's current commit for `main`. `git status` compares with `origin/main`, your record from the last fetch or push, so it can report "up to date" after the remote has moved. A fetch would update `origin/main`.
 
 </details>
 
@@ -347,7 +352,7 @@ Answer: The pull fetches and then fails, because the default integration is fast
 <details>
 <summary>Question 3: You saved <code>expected</code> from <code>origin/feat/web-tier</code>, amended your commit, and the lease push is refused with <code>stale info</code>. After you fetch and save the new tip as <code>expected</code>, <code>git log --oneline HEAD.."$expected"</code> shows two commits: your pre-amend commit and a teammate's commit. What do you do?</summary>
 
-Answer: The pre-amend commit is the old version of your own work, which the amend replaces. The teammate's commit is new work you lack. **Lesson advice.** Integrate it, for example with `git cherry-pick`, then push again with the newly saved `expected` as the lease value.
+Answer: The pre-amend commit is the old version of your own work, which the amend replaces. The teammate's commit is new work you lack. **Lesson advice.** Integrate its change, for example with `git cherry-pick`, which applies it as a new commit, then push again with the newly saved `expected` as the lease value.
 
 </details>
 
@@ -425,11 +430,11 @@ git ls-remote upstream refs/heads/main
 <details>
 <summary>Check your prediction</summary>
 
-`git rev-parse upstream/main` prints the old commit, your record from the last fetch. `git ls-remote` asks the remote and prints the maintainer's new commit.
+`git rev-parse upstream/main` prints the old commit, your record from the fetch in Setup. `git ls-remote` asks the remote and prints the maintainer's new commit.
 
 </details>
 
-Your goal: refresh your record of `upstream`, list the commits that arrived, move local `main` forward without a merge commit and update `main` on your fork. Write your commands before you open the hint or solution.
+Your goal: refresh your record of `upstream`, list the commits that arrived, move local `main` forward without a merge commit, confirm that `main` has no local-only commits and update `main` on your fork. Write your commands before you open the hint or solution.
 
 <details>
 <summary>Hint</summary>
@@ -445,6 +450,7 @@ Section 2 shows how to list what arrived with a two-dot range. Section 3 shows t
 git fetch upstream
 git log --oneline main..upstream/main
 git merge --ff-only upstream/main
+git log --oneline upstream/main..main
 git push origin main
 ```
 
@@ -453,7 +459,7 @@ git push origin main
 <details>
 <summary>Check your result</summary>
 
-`git log` lists `docs: describe the settings`, the fast-forward moves `main` to it, and the push updates `main` on your fork.
+The first `git log` lists `docs: describe the settings`, and the fast-forward moves `main` to it. The second `git log` prints nothing, so `main` has no local-only commits, and the push updates `main` on your fork.
 
 </details>
 
@@ -562,7 +568,7 @@ git log --format='%h %G? %an %s' main..HEAD
 <details>
 <summary>Check your result</summary>
 
-The inspection lists the teammate's `docs: add rollout notes` and your pre-amend commit. After the cherry-pick, the second push succeeds. The final log shows your two commits with `G` and the teammate's commit with `N`, because you did not sign the cherry-picked copy. A GitHub branch that requires signed commits would refuse that unsigned commit.
+The inspection lists the teammate's `docs: add rollout notes` and your pre-amend commit. The cherry-pick applies the teammate's change as a new commit on your branch, and the second push succeeds. The final log shows your two commits with `G` and the new copy of the teammate's commit with `N`, because you did not sign it. A GitHub branch that requires signed commits would refuse that unsigned commit.
 
 </details>
 
@@ -600,12 +606,12 @@ git -C "$lab_root/maintainer" log --format='%h %p %s' -1
 
 ### Task 5. Sync and clean up the branch
 
-Your goal: bring local `main` and your fork's `main` up to date with the project. Then try `git branch -d feat/web-tier` and predict whether it succeeds. Confirm that the squashed content is on `main`, then delete the branch locally and on your fork, and list the fork's branches.
+Your goal: bring local `main` and your fork's `main` up to date with the project. Then try `git branch -d feat/web-tier` and predict whether it succeeds. Confirm that `main` has the same files as the branch tip, then delete the branch locally and on your fork, and list the fork's branches.
 
 <details>
 <summary>Hint</summary>
 
-Reuse the sync from Task 1. `git show main:deployment.yaml` prints the file as committed on `main`. `git push origin --delete` removes a branch on a remote.
+Reuse the sync from Task 1. `git diff --quiet main feat/web-tier` exits with status 0 only when the two commits' files match. `git push origin --delete` removes a branch on a remote.
 
 </details>
 
@@ -616,13 +622,14 @@ Reuse the sync from Task 1. `git show main:deployment.yaml` prints the file as c
 git fetch upstream
 git switch main
 git merge --ff-only upstream/main
+git log --oneline upstream/main..main
 git push origin main
 if git branch -d feat/web-tier; then
   printf '%s\n' 'Unexpected: the branch was deleted.'
 else
   printf '%s\n' 'Refused: the squash commit does not contain the branch tip.'
 fi
-git show main:deployment.yaml
+git diff --quiet main feat/web-tier
 git branch -D feat/web-tier
 git push origin --delete feat/web-tier
 git ls-remote --heads origin
@@ -633,7 +640,7 @@ git ls-remote --heads origin
 <details>
 <summary>Check your result</summary>
 
-You pushed `feat/web-tier` without `-u`, so it has no upstream, and `git branch -d` checks it against `HEAD`. The squash commit does not contain the branch tip, so `-d` refuses. `git show` prints `replicas: 3` and `namespace: web-tier`, so the squashed content is on `main`, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.
+You pushed `feat/web-tier` without `-u`, so it has no upstream, and `git branch -d` checks it against `HEAD`. The squash commit does not contain the branch tip, so `-d` refuses. `git diff --quiet` exits with status 0, so `main` has every file of the branch tip, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.
 
 </details>
 
@@ -642,7 +649,7 @@ You pushed `feat/web-tier` without `-u`, so it has no upstream, and `git branch 
 - [ ] In Task 1 you can explain why `git rev-parse upstream/main` and `git ls-remote` printed different commits before the fetch.
 - [ ] Your fork's `main` followed the project by fast-forward in Tasks 1 and 5.
 - [ ] Task 2 produced two single-purpose commits with Conventional Commits messages, and both verified with `G`.
-- [ ] In Task 3 the stale lease was refused, and the retry with the newly saved tip kept the teammate's commit.
+- [ ] In Task 3 the stale lease was refused, and after the retry with the newly saved tip your branch holds the teammate's change in a new commit.
 - [ ] You can explain why `git branch -d` refused after the squash merge in Task 5 and what the squash merge lost.
 
 ### Transfer Challenge
@@ -652,7 +659,7 @@ Your editor fetches in the background every few minutes. A teammate sometimes pu
 <details>
 <summary>Check your reasoning</summary>
 
-**Lesson advice.** Fetch, save the branch's tip with `git rev-parse --verify`, and inspect `HEAD.."$expected"` before you rebase. Push with `--force-with-lease=<refname>:<expect>`, because a background fetch can move your remote-tracking branch but not the value you saved. On GitHub, a branch protection rule disables force pushes to the matching branches by default.
+**Lesson advice.** Fetch, save the branch's tip with `git rev-parse --verify`, and inspect `HEAD.."$expected"` before you rebase. If the saved tip has teammate commits that your branch lacks, bring their changes into your branch or agree with the teammate first, as in Task 3. The lease only checks that the remote still has the saved tip; it does not check that your branch keeps that tip's changes. Then push with `--force-with-lease=<refname>:<expect>`, because a background fetch can move your remote-tracking branch but not the value you saved. On GitHub, a branch protection rule disables force pushes to the matching branches by default.
 
 </details>
 
