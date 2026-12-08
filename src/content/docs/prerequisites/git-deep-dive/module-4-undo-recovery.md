@@ -227,7 +227,7 @@ git switch main
 git cherry-pick <fix-commit>
 ```
 
-When a change does not apply cleanly, cherry-pick stops. The branch stays at the last commit it made, `CHERRY_PICK_HEAD` names the commit being applied, clean paths are updated, and conflicting paths contain conflict markers. You resolve and stage the files, then run `git cherry-pick --continue`. `git cherry-pick --abort` returns to the state before the operation. If a commit's changes are already in the current history, the pick stops by default so you can examine it. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc) · [Git 2.56.1: sequencer options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/sequencer.adoc)
+When a change does not apply cleanly, cherry-pick stops. The branch stays at the last commit it made, `CHERRY_PICK_HEAD` names the commit being applied, clean paths are updated, and conflicting paths contain conflict markers. You resolve and stage the files, then run `git cherry-pick --continue`. `git cherry-pick --abort` returns to the state before the operation. If applying a commit that changes files would leave the current branch's files unchanged, the pick stops by default so you can examine it. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc) · [Git 2.56.1: sequencer options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/sequencer.adoc)
 
 ```bash
 # Illustrative: after resolving a conflict in deployment.yaml
@@ -288,7 +288,7 @@ Need to undo or recover?
 | Running `git reset --hard` to "clean up" uncommitted work | Uncommitted changes to tracked files are discarded, and untracked files can be overwritten. | Inspect `git status`, `git status --ignored` and `git diff` first. Keep work with `git stash --include-untracked` or a commit, and use `git stash --all` for a valuable ignored file. |
 | Resetting a branch that others have based work on | Rewriting it forces them to fix their history by hand. | Use `git revert` on shared branches. |
 | Assuming a deleted branch is gone | `git branch -D` deletes the branch and its reflog, but the `HEAD` reflog can still list its commits. | Search `git reflog` for the old tip and recreate the branch with `git branch <name> <commit>`. |
-| Cherry-picking a change the target already has | The pick stops because the commit's changes are already in the current history. | Compare first with `git log --left-right --cherry-mark <target>...<source>`. |
+| Cherry-picking a change the target's files already contain | By default the pick stops, because applying the commit would leave the files unchanged. | Compare first with `git log --left-right --cherry-mark <target>...<source>`. |
 | Treating the reflog as a backup | A reflog records updates in the local repository, and its entries expire. | Commit the work you need to keep and push it to a remote repository; a push sends commits, not uncommitted or untracked files. |
 | Running `git checkout <name>` to restore a file | When the name is ambiguous, Git treats it as a branch or commit. | Use `git restore`, or put `--` before the path. |
 | Running `git revert -m 1` without checking parents | The command reverses the change relative to the parent you name. | Inspect `<merge>^1` and `<merge>^2` before choosing. |
