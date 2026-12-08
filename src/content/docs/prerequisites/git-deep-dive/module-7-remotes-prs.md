@@ -20,18 +20,18 @@ sidebar:
 1. **Diagnose** differences between a local branch, its remote-tracking branch and the branch the remote currently has before you integrate or rewrite work.
 2. **Implement** a fork-and-pull workflow with an `origin` remote for your fork and an `upstream` remote for the project.
 3. **Evaluate** when to replace a pushed branch with `--force-with-lease` and a saved expected tip, and recover when Git refuses the push.
-4. **Design** a pull request from commits that each make one change, and explain what a squash merge keeps and loses.
+4. **Split** a pull request's work into commits by staging paths or hunks, and explain what a squash merge keeps and loses.
 5. **Implement** Conventional Commits messages and SSH-signed commits that Git can verify locally.
 
 ## Why This Module Matters
 
 **Hypothetical scenario.** A contributor rebases a review branch, sees a rejected push and retries with `--force`. A teammate had pushed a fix to the same branch an hour earlier, and the forced update removes it from the branch tip. Nothing in that story requires an unusual Git failure. The contributor trusted an old record of the remote and used a push that skips Git's checks.
 
-Collaboration in Git involves several repositories, each with its own references. Your clone keeps a record of where another repository's branches pointed the last time it communicated with that repository. The other repository changes whenever someone pushes to it. This module teaches you to inspect that record, refresh it deliberately and choose commands that change only the layer you intend to change.
+Collaboration in Git involves several repositories, each with its own references. Your clone keeps a record of where another repository's branches pointed the last time it communicated with that repository. The other repository's branches can move after that, for example when someone pushes to it.
 
 ## 1. Remote-Tracking Branches Are a Local Record
 
-A remote-tracking branch is a ref that follows changes from another repository. It typically looks like `refs/remotes/origin/main`, which Git usually shortens to `origin/main`. `git fetch` updates remote-tracking branches, and a successful `git push` updates the remote-tracking branch for each branch it pushed. Committing on local `main` does not move `origin/main`, because a commit updates the current branch.
+A remote-tracking branch is a ref that follows changes from another repository. It typically looks like `refs/remotes/origin/main`, which Git usually shortens to `origin/main`. `git fetch` updates remote-tracking branches. When a push updates a branch on the remote and the remote's fetch configuration maps that branch to a remote-tracking branch, Git updates that remote-tracking branch too. Committing on local `main` does not move `origin/main`, because a commit updates the current branch.
 
 ```mermaid
 flowchart TD
@@ -55,7 +55,7 @@ flowchart TD
 
     RemoteRepo -- "git fetch" --> TrackingBranches
     LocalBranches -- "git push" --> RemoteRepo
-    LocalBranches -.->|"a successful git push also records the pushed tip"| TrackingBranches
+    LocalBranches -.->|"a push can also record the pushed tip"| TrackingBranches
 ```
 
 The fetch configuration of a remote says which branches to copy and where to record them. `git clone` creates a configuration like this one:
@@ -66,9 +66,9 @@ The fetch configuration of a remote says which branches to copy and where to rec
 	fetch = +refs/heads/*:refs/remotes/origin/*
 ```
 
-The left side, `refs/heads/*`, matches every branch on the remote. The right side records each one under `refs/remotes/origin/`. The leading `+` lets fetch update a remote-tracking branch even when the update is not a fast-forward, which is what happens after someone rewrites a branch on the remote.
+The left side, `refs/heads/*`, matches every branch on the remote. The right side records each one under `refs/remotes/origin/`. A leading `+` lets fetch update a ref even when the update is not a fast-forward.
 
-To ask the remote directly, run `git ls-remote`. It lists the remote's references and their commit IDs without changing your remote-tracking branches.
+To ask the remote directly, run `git ls-remote`. It lists references available in the remote repository with their IDs; for a branch, that ID is the branch's commit. It does not change your remote-tracking branches.
 
 ```bash
 git remote -v
@@ -97,10 +97,10 @@ Only `main` moves. `git commit` points the current branch at the new commit. `or
 
 | Command | Integration | Result when both sides have new commits |
 | --- | --- | --- |
-| `git pull --ff-only` | Fast-forward only | Fails. This is the default when no method is configured. |
-| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch. |
-| `git pull --no-rebase` | Runs `git merge` | Creates a merge commit with both histories as parents. |
-| `git pull --squash` | Runs `git merge --squash` | Stages the combined changes without committing. |
+| `git pull --ff-only` | Fast-forward only | Refuses to merge. This is the default when no method is configured. |
+| `git pull --rebase` | Runs `git rebase` | Can replay your local commits on the fetched branch. It can skip a commit whose change the fetched branch already has, and it stops if a commit conflicts. |
+| `git pull --no-rebase` | Runs `git merge` | When the merge succeeds, creates a merge commit with both histories as parents. The merge can stop instead, for example at a conflict. |
+| `git pull --squash` | Runs `git merge --squash` | When the merge succeeds, stages the combined changes without committing. |
 
 The configuration variables `pull.rebase`, `pull.squash` and `pull.ff` set a preferred method. Without one, a pull on a branch that has diverged fails rather than creating a merge commit.
 
@@ -118,7 +118,7 @@ sequenceDiagram
     LB-->>WT: Update files on disk
 ```
 
-A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge records a new commit with two parents.
+A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, a merge can move the branch to that existing commit. When both sides have new commits, `git merge` can record the result in a new commit with both tips as parents.
 
 ```mermaid
 flowchart LR
@@ -136,7 +136,7 @@ flowchart LR
     end
 ```
 
-**Lesson advice.** When the remote may have moved, fetch first and read what arrived, for example with `git log --oneline main..origin/main`. Then choose a fast-forward, a rebase or a merge. A rebase gives your commits new IDs, so use it on commits that nobody else has built on.
+**Lesson advice.** When the remote may have moved, fetch first and read what arrived, for example with `git log --oneline main..origin/main` when you are on `main`. Then choose a fast-forward, a rebase or a merge. A rebase can give your commits new IDs, so use it on commits that nobody else has built on.
 
 **Pause and predict.** Your working tree has uncommitted edits and you run `git fetch origin`. What happens to the edited files?
 
@@ -149,9 +149,9 @@ Nothing. Fetch updates remote-tracking branches and does not modify the working 
 
 ## 3. Fork-and-Pull Workflows
 
-Git has its own form of pull request. `git request-pull` prints a request that asks an upstream project to pull changes, summarizes them and says where they can be pulled from. The rest of this section uses GitHub as the worked example, and its statements describe GitHub only.
+Git has its own form of pull request. `git request-pull` prints a request that asks an upstream project to pull changes, summarizes them and says where they can be pulled from.
 
-On GitHub, a pull request is a proposal to merge code changes into a project. In GitHub's fork and pull model, anyone with read access can fork a repository if its owner allows it. You do not need permission from the upstream repository to push to a fork you created. A fork is a separate repository with its own branches, issues and pull requests.
+On GitHub, a pull request is a proposal to merge code changes into a project. In GitHub's fork and pull model, you can fork a repository if you have read access and its owner allows it, although GitHub documents account restrictions that can still prevent a fork. You do not need permission from the upstream repository to push to a fork you created. A fork is a separate repository with its own branches, issues and pull requests.
 
 GitHub's documentation for configuring a fork uses these remote names: `origin` points to your fork and `upstream` points to the original repository.
 
@@ -167,17 +167,17 @@ git fetch upstream
 git switch main
 git merge --ff-only upstream/main
 git log --oneline upstream/main..main
-git push origin main
+git push origin refs/heads/main:refs/heads/main
 ```
 
-**Lesson advice.** Use `--ff-only` when your fork's `main` should only follow the project, and check for local-only commits before you push. `--ff-only` refuses when the two histories have diverged. When `upstream/main` is already an ancestor of `main`, Git reports "Already up to date." and exits successfully, even if `main` has a commit you made by mistake. `git log --oneline upstream/main..main` lists such commits, and an empty list means `main` has nothing the project lacks.
+**Lesson advice.** Use `--ff-only` when your fork's `main` should only follow the project, and check for local-only commits before you push, because a `git push origin refs/heads/main:refs/heads/main` that your fork accepts sets its `main` to your local `main`, local-only commits included. `--ff-only` refuses when the two histories have diverged. When `upstream/main` is already an ancestor of `main`, Git reports "Already up to date." and exits successfully, even if `main` has a commit you made by mistake. `git log --oneline upstream/main..main` lists such commits, and an empty list means `main` has nothing the project lacks.
 
-**Pause and predict.** You run `git push upstream main` with an SSH key whose GitHub account has no write access to the project. What do you expect?
+**Pause and predict.** Your `upstream` remote uses an SSH URL for the project, and your SSH key belongs to a GitHub account with no write access to it. You run `git push upstream main`. What do you expect?
 
 <details>
 <summary>Check your prediction</summary>
 
-GitHub refuses the push. Its documentation describes the error "Permission to user/repo denied to other-user" for a key attached to an account that does not have access to the repository. **Lesson advice.** Push to your fork and open a pull request instead.
+GitHub refuses the push. Its documentation describes the error "Permission to user/repo denied to other-user" for a key attached to an account that does not have access to the repository. **Lesson advice.** If you have a fork of the project, push to it and open a pull request instead.
 
 </details>
 
@@ -185,9 +185,9 @@ GitHub can also protect a branch. By default, a branch protection rule disables 
 
 ## 4. Replace a Pushed Branch With a Lease
 
-Usually, `git push` refuses to update a remote branch that is not an ancestor of the commit being pushed. After an amend or a rebase, your branch no longer contains the commit the remote has, so an ordinary push is refused.
+Usually, `git push` refuses to update a remote branch that is not an ancestor of the commit being pushed. If an amend or a rebase replaced the commit that the remote branch points to, your branch no longer contains that commit, so Git usually refuses an ordinary push.
 
-`--force` disables that check and the checks in `--force-with-lease`. Git's documentation warns that it can cause the remote repository to lose commits. If someone built on your published history while you rebased, a forced push loses their work.
+`--force` disables that check and the checks in `--force-with-lease`. Git's documentation warns that it can cause the remote repository to lose commits. If someone built on your published history while you rebased, a forced push can lose their work.
 
 `--force-with-lease` replaces the remote branch only if its current value is the value you expect. There are two forms:
 
@@ -206,12 +206,12 @@ expected=$(git rev-parse --verify 'refs/remotes/origin/feature/helm-migration^{c
 git log --oneline "$expected"
 git log --oneline HEAD.."$expected"
 # After agreeing that this tip may be replaced, rewrite your branch, then:
-git push "--force-with-lease=refs/heads/feature/helm-migration:$expected" origin feature/helm-migration:feature/helm-migration
+git push "--force-with-lease=refs/heads/feature/helm-migration:$expected" origin refs/heads/feature/helm-migration:refs/heads/feature/helm-migration
 ```
 
 `git rev-parse --verify` prints the commit ID or fails. `HEAD.."$expected"` lists commits reachable from the saved tip that your branch does not contain. An empty list means your branch already contains every commit of the saved tip.
 
-When the remote branch has moved, Git refuses the update and reports the branch as rejected with `stale info`. **Lesson advice.** Do not switch to `--force`. Fetch, save the new tip, inspect `HEAD.."$expected"`, and bring any commits you lack into your branch. Then retry with the new saved tip. If the push is refused again, repeat the loop.
+When the remote branch no longer equals the saved tip, Git does not update it. If the branch differs from the commit you push, Git reports it as rejected with `stale info`; if it already points to that commit, Git reports it as up to date. **Lesson advice.** Do not switch to `--force`. Fetch, check that the branch still exists on `origin` (`git ls-remote --exit-code origin refs/heads/<branch>` exits with status 2 when it does not), save the new tip, inspect `HEAD.."$expected"`, and bring any commits you lack into your branch. Then retry with the new saved tip. If the push is refused again, repeat the loop.
 
 `--force-if-includes` adds another check to the forms without `<expect>`. It forces the update only if the tip of the remote-tracking branch has been integrated locally. It has no effect when you give an explicit `<expect>`.
 
@@ -220,13 +220,13 @@ When the remote branch has moved, Git refuses the update and reports the branch 
 <details>
 <summary>Check your prediction</summary>
 
-Without a value, Git compares the remote branch with your remote-tracking branch, which a background fetch can move. With `<expect>`, Git compares with the commit you saved and inspected. In both cases a different remote value refuses the push.
+Without a value, Git compares the remote branch with your remote-tracking branch, which a background fetch can move. With `<expect>`, Git compares with the commit you saved and inspected. In both cases Git does not update a remote branch whose value differs from the expected one.
 
 </details>
 
 ## 5. Atomic Commits and Reviewable Pull Requests
 
-**Lesson advice.** Give each commit one purpose and keep the files in a usable state at every commit. A reviewer can then read one change at a time, and `git revert` can reverse one change without touching others. Stage by path when files map to separate changes, and use `git add -p` when one file holds changes with different purposes.
+**Lesson advice.** Give each commit one purpose and keep the files in a usable state at every commit. A reviewer can then read one change at a time. Stage by path when files map to separate changes, and use `git add -p` when one file holds changes with different purposes.
 
 `git revert` records a new commit that reverses the changes an earlier commit introduced. `git add -p` lets you choose hunks of the difference between the index and the working tree. For each hunk Git prompts for an answer, such as `y` to stage it, `n` to leave it unstaged or `q` to stop.
 
@@ -240,9 +240,9 @@ After you rewrite a branch in review, `git range-diff` shows the differences bet
 git range-diff main old-tip new-tip
 ```
 
-On GitHub, the merge method decides which commits reach the base branch. **Squash and merge** combines the pull request's commits into one commit. GitHub notes that you lose information about when specific changes were originally made and who authored the squashed commits. GitHub's default **Merge pull request** option instead adds all of the branch's commits to the base branch in a merge commit, and **Rebase and merge** adds them individually without a merge commit.
+On GitHub, the merge method decides which commits reach the base branch. **Squash and merge** combines the pull request's commits into one commit. GitHub notes that you lose information about when specific changes were originally made and who authored the squashed commits. GitHub's default **Merge pull request** option instead adds all of the branch's commits to the base branch in a merge commit, and **Rebase and merge** adds them individually without a merge commit, dropping any commit that was empty to begin with.
 
-In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history. When the branch has no upstream, `git branch -d` checks it against `HEAD`, so it refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, and reverting that commit reverses all of it.
+In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history. When the branch has no upstream, `git branch -d` checks it against `HEAD`, so it refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, so `git revert` of that commit reverts the changes of the whole pull request.
 
 ## 6. Conventional and Signed Commits
 
@@ -288,12 +288,14 @@ The `%G?` placeholder prints `G` for a good signature and `N` for no signature. 
 
 ```mermaid
 flowchart TD
-    A["Do you need the remote's current state?"] -->|Yes| B["git fetch remote"]
+    S["Does origin already have your checked-out branch?"] -->|No: first push| I
+    S -->|Yes| A
+    A["Do you need origin's current state?"] -->|Yes| B["git fetch origin"]
     A -->|No| C["Integrate fetched commits"]
     B --> C
-    C -->|No local commits| D["git merge --ff-only"]
-    C -->|Local commits too| E["Inspect main..origin/main"]
-    E --> K["Save and inspect the remote tip of your pushed branch"]
+    C -->|No local commits| D["git merge --ff-only origin/branch"]
+    C -->|Local commits too| E["Inspect branch..origin/branch"]
+    E --> K["Save and inspect the tip of origin/branch"]
     K --> L["Does the saved tip have commits you lack?"]
     L -->|Yes| M["Integrate their changes or agree with their author"]
     L -->|No| F["Rebase unshared commits or merge"]
@@ -301,24 +303,24 @@ flowchart TD
     F --> G["Was the pushed branch rewritten?"]
     D --> G
     G -->|Yes| H["Push with an explicit lease for the saved tip"]
-    G -->|No| I["git push origin branch"]
+    G -->|No| I["git push origin refs/heads/branch:refs/heads/branch"]
     H --> J["Open or update the pull request"]
     I --> J
 ```
 
-| Goal | Command | What it changes |
+| Goal | Command | Main effect |
 | --- | --- | --- |
-| See what the remote has now | `git ls-remote origin` | Nothing locally |
-| Update your record of the remote | `git fetch origin` | Remote-tracking branches |
-| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Local `main`, only by fast-forward |
-| Publish new commits | `git push origin <branch>` | The branch on `origin` and its remote-tracking branch |
-| Replace a rewritten branch | `git push --force-with-lease=<ref>:<expect>` | The branch on `origin` and its remote-tracking branch, only if the branch on `origin` still equals `<expect>` |
-| Compare two versions of a series | `git range-diff` | Nothing |
+| See what the remote has now | `git ls-remote origin` | Prints the remote's references and changes nothing locally |
+| Update your record of the remote | `git fetch origin` | Updates remote-tracking branches |
+| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Can fast-forward the current branch, which should be local `main`, and refuses when a fast-forward is not possible |
+| Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` and the remote-tracking branch that the fetch configuration maps it to |
+| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |
+| Compare two versions of a series | `git range-diff` | Prints a comparison and changes nothing |
 
 ## Did You Know?
 
 1. When you open a pull request, GitHub creates temporary Git references that point to the pull request's head branch and, when possible, to a simulated merge result.
-2. If the `<expect>` value of `--force-with-lease=<refname>:<expect>` is the empty string, the push succeeds only if the named ref does not exist yet.
+2. If the `<expect>` value of `--force-with-lease=<refname>:<expect>` is the empty string, Git updates the named ref only if it does not exist yet.
 3. A refspec that starts with `^` is a negative refspec. It excludes matching refs from a pattern instead of fetching them.
 
 ## Common Mistakes
@@ -328,8 +330,8 @@ flowchart TD
 | Treating `origin/main` as the remote's current state | It reflects your last fetch or push. | Fetch, or check with `git ls-remote`, before deciding. |
 | Expecting `git pull` to merge diverged branches | Without a configured method, the default fast-forward-only pull fails. | Fetch, inspect, then rebase or merge deliberately, or configure `pull.rebase` or `pull.ff`. |
 | Pushing a rewritten branch with `--force` | It skips the lease check and can drop commits someone else pushed. | Use `--force-with-lease=<ref>:<expect>` with a saved, inspected tip. |
-| Retrying a refused lease with `--force` | The refusal means the branch moved. | Fetch, inspect the new tip and integrate before retrying. |
-| Committing on your fork's `main` | A later sync refuses if the project has moved too. If it has not, the sync reports "Already up to date." and the next push publishes your commit. | Keep `main` following `upstream` and work on feature branches. |
+| Retrying a refused lease with `--force` | The refusal means the remote branch no longer equals the expected tip; it may have moved or been deleted. | Fetch, confirm the branch still exists on `origin`, inspect the new tip and integrate before retrying. |
+| Committing on your fork's `main` | On `main`, a later `git merge --ff-only upstream/main` refuses once `upstream/main` has commits yours lacks while yours has a commit it lacks. While `upstream/main` has nothing yours lacks, it reports "Already up to date." and a `git push origin refs/heads/main:refs/heads/main` that your fork accepts publishes your commit. | Keep `main` following `upstream` and work on feature branches. |
 | Setting up SSH signing without an allowed signers file | `git verify-commit` cannot verify the signature. | Set `gpg.ssh.allowedSignersFile` to a file listing your principal and public key. |
 | Expecting `git branch -d` to accept a squash-merged branch that has no upstream | `-d` then checks the branch against `HEAD`, and the squash commit does not contain the branch tip, so `-d` refuses. | Confirm with `git diff --quiet main <branch>` that `main` has the branch tip's files, then use `git branch -D`. |
 
@@ -343,23 +345,23 @@ Answer: `git ls-remote origin refs/heads/main` lists the remote's current commit
 </details>
 
 <details>
-<summary>Question 2: Local <code>main</code> has one commit that <code>upstream/main</code> lacks, and <code>upstream/main</code> has three that you lack. Nothing in your configuration sets a pull method. What does <code>git pull upstream main</code> do, and what are your options?</summary>
+<summary>Question 2: Local <code>main</code> has one commit that <code>main</code> on the <code>upstream</code> remote lacks, and that branch has three commits you lack. Nothing in your configuration sets a pull method. What does <code>git pull upstream main</code> do, and what are your options?</summary>
 
-Answer: The pull fetches and then fails, because the default integration is fast-forward only and the branches have diverged. You can choose `git pull --rebase`, which replays your commit on the fetched branch, or `git pull --no-rebase`, which creates a merge commit.
+Answer: The pull fetches `main` from `upstream` and then fails, because the default integration is fast-forward only and the branches have diverged. You can rerun it as `git pull --rebase upstream main`, which rebases your local work onto the fetched branch (it can skip your commit if upstream already has its change, and it stops if the commit conflicts), or as `git pull --no-rebase upstream main`, which runs `git merge` and, when the merge succeeds, records a merge commit that joins the two histories.
 
 </details>
 
 <details>
 <summary>Question 3: You saved <code>expected</code> from <code>origin/feat/web-tier</code>, amended your commit, and the lease push is refused with <code>stale info</code>. After you fetch and save the new tip as <code>expected</code>, <code>git log --oneline HEAD.."$expected"</code> shows two commits: your pre-amend commit and a teammate's commit. What do you do?</summary>
 
-Answer: The pre-amend commit is the old version of your own work, which the amend replaces. The teammate's commit is new work you lack. **Lesson advice.** Integrate its change, for example with `git cherry-pick`, which applies it as a new commit, then push again with the newly saved `expected` as the lease value.
+Answer: The pre-amend commit is the old version of your own work, which the amend replaces. The teammate's commit is not in your branch's history, although your branch could already hold an equivalent change. **Lesson advice.** Bring its change into your branch, for example with `git cherry-pick`, which applies it as a new commit. If your branch already has that change, the cherry-pick stops instead; run `git cherry-pick --skip` to skip that commit. Then rerun the same lease push with the newly saved `expected` as the lease value.
 
 </details>
 
 <details>
-<summary>Question 4: A reviewer asks you to split a pull request whose single commit changes a namespace file, a deployment file and a typo in the README. How do you restructure it, and what does the project's merge method change?</summary>
+<summary>Question 4: A reviewer asks you to split a pull request whose single commit adds a namespace file and changes a deployment file and a typo in the README. How do you restructure it, and what reaches the base branch if the project uses GitHub's Squash and merge?</summary>
 
-Answer: **Lesson advice.** Undo the commit while keeping its changes in the working tree (for example with `git reset HEAD~1`), then stage and commit each purpose separately by path, using `git add -p` if a file mixes purposes. Each commit can then be reviewed and reverted on its own. If the project squash-merges, `main` still receives one commit, so the split helps review but not later reverts.
+Answer: **Lesson advice.** Undo the commit while keeping its changes in the working tree with `git reset -N HEAD~1`. The `-N` marks the namespace file, which the commit added, as intent-to-add, so its contents show as unstaged changes that `git add -p` can stage. Then stage and commit each purpose separately by path, using `git add -p` if a file mixes purposes. Each purpose then has its own commit for review. With Squash and merge, the base branch still receives one commit for the whole pull request.
 
 </details>
 
@@ -371,21 +373,25 @@ Answer: `chore` has no implicit effect on the version. The `!` marks a breaking 
 </details>
 
 <details>
-<summary>Question 6: You configured <code>gpg.format ssh</code> and <code>user.signingKey</code> and signed a commit, but <code>git verify-commit HEAD</code> fails. What is missing?</summary>
+<summary>Question 6: You configured <code>gpg.format ssh</code> and <code>user.signingKey</code> and signed a commit, but you never set <code>gpg.ssh.allowedSignersFile</code>, and <code>git verify-commit HEAD</code> fails. What is missing?</summary>
 
-Answer: An allowed signers file. **Lesson advice.** Set `gpg.ssh.allowedSignersFile` to a file with a line listing your principal, such as your email address, followed by your public key. Without it, Git cannot treat the key as trusted, and verification fails.
+Answer: A file of allowed signers that lists your public key. When the signing key is not in the file named by `gpg.ssh.allowedSignersFile`, the trust level is `undefined` and `git verify-commit` fails. **Lesson advice.** Set `gpg.ssh.allowedSignersFile` to a file with a line listing your principal, such as your email address, followed by your public key.
 
 </details>
 
 ## Hands-On Exercise
 
-**Hypothetical scenario.** You contribute to a small project through a fork. A maintainer updates the project, a teammate pushes to your review branch, and the maintainer squash-merges your pull request. Bare repositories on disk stand in for GitHub, so you need no network access, permissions or hosting account. The YAML files are practice text, not Kubernetes manifests, and no cluster is needed.
+**Hypothetical scenario.** You contribute to a small project through a fork. A maintainer updates the project, a teammate pushes to your review branch, and the maintainer squash-merges your pull request. Bare repositories on disk stand in for GitHub, so you need no network access, permissions or hosting account.
 
 ### Setup
 
-Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup ignores your global and system Git settings in this session and works in a new temporary directory. It creates `upstream.git` for the project, `fork.git` for your fork, a `maintainer` repository and `work`, your clone of the fork.
+Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup first clears inherited repository-specific Git variables in this session. It then ignores your global and system Git settings and works in a new temporary directory. It creates `upstream.git` for the project, `fork.git` for your fork, a `maintainer` repository and `work`, your clone of the fork.
 
 ```bash
+git_local_env=$(git rev-parse --local-env-vars) || exit
+while IFS= read -r variable; do
+  unset "$variable" || exit
+done <<< "$git_local_env"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C
 lab_parent=$(pwd -P)
 if ! lab_root=$(mktemp -d) || ! cd "$lab_root"; then
@@ -404,7 +410,7 @@ git -C maintainer commit -q -m 'feat: add web deployment settings'
 git -C maintainer push -q "$lab_root/upstream.git" main
 git -C maintainer push -q "$lab_root/fork.git" main
 git clone -q "$lab_root/fork.git" work
-cd work
+cd "$lab_root/work"
 git config user.name 'Lab Learner'
 git config user.email learner@example.invalid
 git remote add upstream "$lab_root/upstream.git"
@@ -451,7 +457,7 @@ git fetch upstream
 git log --oneline main..upstream/main
 git merge --ff-only upstream/main
 git log --oneline upstream/main..main
-git push origin main
+git push origin refs/heads/main:refs/heads/main
 ```
 
 </details>
@@ -465,11 +471,12 @@ The first `git log` lists `docs: describe the settings`, and the fast-forward mo
 
 ### Task 2. Make signed, atomic commits
 
-This block creates a practice SSH key and an allowed signers file. The key has no passphrase and exists only for this exercise. `namespaces="git"` limits the key in the allowed signers file to Git signatures.
+This block creates a practice SSH key and an allowed signers file. The key has no passphrase and exists only for this exercise. The allowed signers line holds the principal, the `namespaces="git"` option, which limits the key to Git signatures, and the key type and key read from the `.pub` file, without the key's comment.
 
 ```bash
 ssh-keygen -q -t ed25519 -N '' -C 'practice signing key' -f "$lab_root/signing_key"
-printf '%s namespaces="git" %s\n' learner@example.invalid "$(cat "$lab_root/signing_key.pub")" > "$lab_root/allowed_signers"
+read -r key_type key_data _ < "$lab_root/signing_key.pub"
+printf '%s namespaces="git" %s %s\n' learner@example.invalid "$key_type" "$key_data" > "$lab_root/allowed_signers"
 ```
 
 Your goal: configure SSH signing for this repository only, using the private key `$lab_root/signing_key` and the allowed signers file. On a new branch `feat/web-tier`, make two signed commits with Conventional Commits messages. The first adds `namespace.yaml` containing `name: web-tier`. The second appends `namespace: web-tier` to `deployment.yaml`. Verify both signatures and push the branch to your fork.
@@ -497,7 +504,7 @@ git add deployment.yaml
 git commit -q -S -m 'feat(web): run the deployment in web-tier'
 git log --format='%h %G? %s' main..HEAD
 git verify-commit HEAD
-git push origin feat/web-tier
+git push origin refs/heads/feat/web-tier:refs/heads/feat/web-tier
 ```
 
 </details>
@@ -524,14 +531,14 @@ git -C "$lab_root/teammate" switch -q feat/web-tier
 printf '%s\n' 'Rollout checks: watch the web pods.' > "$lab_root/teammate/NOTES.md"
 git -C "$lab_root/teammate" add NOTES.md
 git -C "$lab_root/teammate" commit -q -m 'docs: add rollout notes'
-git -C "$lab_root/teammate" push -q origin feat/web-tier
+git -C "$lab_root/teammate" push -q origin refs/heads/feat/web-tier:refs/heads/feat/web-tier
 printf '%s\n' 'name: web' 'replicas: 3' 'namespace: web-tier' > deployment.yaml
 git add deployment.yaml
 git commit -q --amend --no-edit -S
-if git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin feat/web-tier:feat/web-tier; then
+if git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin refs/heads/feat/web-tier:refs/heads/feat/web-tier; then
   printf '%s\n' 'Unexpected: the push was accepted.'
 else
-  printf '%s\n' 'Lease refused: the branch on origin no longer equals the saved tip.'
+  printf '%s\n' 'The lease push was refused, as predicted.'
 fi
 ```
 
@@ -559,7 +566,7 @@ git fetch origin
 expected=$(git rev-parse --verify 'refs/remotes/origin/feat/web-tier^{commit}')
 git log --format='%h %an %s' HEAD.."$expected"
 git cherry-pick "$expected"
-git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin feat/web-tier:feat/web-tier
+git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin refs/heads/feat/web-tier:refs/heads/feat/web-tier
 git log --format='%h %G? %an %s' main..HEAD
 ```
 
@@ -611,7 +618,7 @@ Your goal: bring local `main` and your fork's `main` up to date with the project
 <details>
 <summary>Hint</summary>
 
-Reuse the sync from Task 1. `git diff --quiet main feat/web-tier` exits with status 0 only when the two commits' files match. `git push origin --delete` removes a branch on a remote.
+Reuse the sync from Task 1. `git diff --quiet main feat/web-tier` exits with status 0 only when the two commits' files match. `git push origin --delete <branch>` removes that branch on `origin`.
 
 </details>
 
@@ -623,11 +630,11 @@ git fetch upstream
 git switch main
 git merge --ff-only upstream/main
 git log --oneline upstream/main..main
-git push origin main
+git push origin refs/heads/main:refs/heads/main
 if git branch -d feat/web-tier; then
   printf '%s\n' 'Unexpected: the branch was deleted.'
 else
-  printf '%s\n' 'Refused: the squash commit does not contain the branch tip.'
+  printf '%s\n' 'git branch -d refused, as predicted.'
 fi
 git diff --quiet main feat/web-tier
 git branch -D feat/web-tier
@@ -670,7 +677,7 @@ This block returns to your starting directory, makes the practice files writable
 ```bash
 cd "$lab_parent" &&
   test -d "$lab_root/work/.git" &&
-  chmod -R -- u+w "$lab_root" &&
+  chmod -R u+w "$lab_root" &&
   rm -r -- "$lab_root"
 ```
 
