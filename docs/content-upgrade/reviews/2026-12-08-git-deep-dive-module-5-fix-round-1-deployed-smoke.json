@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md",
+  "page_digest": "sha256:43c434ecdcd799e4ebe5a795e79d0b49918c3a75c1c1ce828c2b20a5b9d70eec",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-5-worktrees-stashing/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T11:20:55.715143+00:00",
+      "html_sha256": "d037191d630aac3ed932241a1406cbe9c4f89f4c89c5bbb0302cd40ecc9aebee",
+      "checks": {
+        "Worktrees and Stashing": true,
+        "Different edits to the same line can conflict during replay.": true,
+        "Use your Task 1 checks to show the image in the hotfix commit": true,
+        "Explain why prune applies to the deleted checkout.": true,
+        "is the only registered checkout.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "0dccd3ba5a42fc726f6e0eb59645873b2c7ffbd2",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48045865870"
+      }
+    }
+  }
+}
