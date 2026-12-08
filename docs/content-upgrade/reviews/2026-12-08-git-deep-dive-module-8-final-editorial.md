@@ -254,9 +254,7 @@ Approved IDs: `GDD8-G01`, `GDD8-G02`, `GDD8-G03`, `GDD8-G04`, `GDD8-G05`, `GDD8-
    - **Fix:** Optionally align L135 to ask what the partial clone keeps and fetches on demand, or add one descriptive clause on L140 noting that on-demand fetches grow with the number of historical blobs read and require remote access.
 
 
-## Final editorial
-
-Call 3 (ed5), the confirmation call at the final page bytes that the guidance editorial record binds.
+## Call 3 (ed5): APPROVE
 
 | Field | Value |
 | --- | --- |
@@ -361,6 +359,130 @@ Whole-page read-only editorial on `src/content/docs/prerequisites/git-deep-dive/
 - **GDD8-G14 (L310):** APPROVED — sound `file://` URL advice for local filtered/shallow clones under the `Lesson advice` column, premise P1 confirmed verbatim in scratch run.
 - **GDD8-G15 (L340):** APPROVED — sound advice declining `--depth=1` for tag/merge-base release notes, visibly labelled `**Lesson advice.**`, premises P1–P3 match `git-clone(1)`.
 - **GDD8-G16 (L346):** APPROVED — sound advice recommending `git maintenance start` over weekly `git gc --aggressive`, visibly labelled `**Lesson advice.**`, premises P1–P3 match `git-gc(1)` and `git-maintenance(1)`.
+
+Approved guidance IDs: `GDD8-G01`, `GDD8-G02`, `GDD8-G03`, `GDD8-G04`, `GDD8-G05`, `GDD8-G06`, `GDD8-G07`, `GDD8-G08`, `GDD8-G09`, `GDD8-G10`, `GDD8-G11`, `GDD8-G12`, `GDD8-G13`, `GDD8-G14`, `GDD8-G15`, `GDD8-G16`.
+
+## New Findings
+
+None.
+
+
+## Final editorial
+
+Call 4 (ed6), the confirmation call after the review of record round 1, at the final page bytes that the guidance editorial record binds.
+
+| Field | Value |
+| --- | --- |
+| Reviewer | `gemini-4-neon-high` (Google family, native AGY, high effort, read-only) |
+| Task | `turn-kd-37-gdd8prep-ed6`, run nonce `0e4bd0f37b554f34b7acec55594ed54d` |
+| Pinned head | `732efc548ff36a5bf7db155f7c9091bb363c20ec` |
+| Lesson SHA-256 | `9513f2e804ee3d83cd1321fbca6ebd78ade1cdfbeddcacd700641d484b8201dd` (633 lines) |
+| Finished | 2026-12-08T16:31:13Z |
+| Sealed reply SHA-256 | `f390b9bdfdade902b3565f588a3dd6725c5bf4fec0f2bcb4427eb3f5f5a95235` |
+| Verdict | `APPROVE`; D1-D8 5, 5, 4, 4, 5, 5, 4, 5 (37/40); L1-L5 4, 4, 5, 4, 4 (21/25) |
+
+---
+
+VERDICT: APPROVE
+
+Independent whole-page editorial review of `src/content/docs/prerequisites/git-deep-dive/module-8-scale.md` (633 lines, SHA-256 `9513f2e804ee3d83cd1321fbca6ebd78ade1cdfbeddcacd700641d484b8201dd`). Citation Gate passes (pinned Git v2.56.1 and Git LFS v3.8.1 sources, no unsourced metrics or war stories, all 16 advice spans visibly labelled).
+
+## Rubric Scores
+
+### Module Rubric (D1–D8) — Floor: every D >= 4, Sum >= 33/40
+
+| Dimension | Score | One-line reason |
+| --- | --- | --- |
+| D1 Learning Outcomes | 5/5 | Five measurable Bloom's 3–5 outcomes with clear action verbs, each taught, practised in Tasks 1–5, and assessed in the quiz. |
+| D2 Scaffolding & Structure | 5/5 | Cohesive five-weight mental model cleanly bridges sparse checkout, clone shapes, Git LFS, submodules/subtrees, and maintenance. |
+| D3 Active Learning | 4/5 | Six distinct in-body prediction prompts, try-before-reveal lab tasks, and a transfer challenge with zero duplication; linear lab flow keeps it at 4. |
+| D4 Real-World Connection | 4/5 | Practical operational failure modes and tradeoffs grounded in pinned Git v2.56.1 and Git LFS v3.8.1 manuals, with all editorial advice labelled. |
+| D5 Assessment Alignment | 5/5 | Every outcome is assessed by non-overlapping scenario quiz questions and verified hands-on checks with explanatory feedback. |
+| D6 Cognitive Load Management | 5/5 | Three integrated Mermaid diagrams, crisp chunking, flags explained before use, and no off-topic detours or repetition. |
+| D7 Engagement & Motivation | 4/5 | Direct, authoritative, well-paced prose focused on engineering decisions without hype or filler. |
+| D8 Practitioner Depth (`[MEDIUM]`) | 5/5 | Accurate mechanics, concrete tradeoffs, decision table, common mistakes, and edge cases (`uploadpack.allowFilter`, local `file://`, `push.recurseSubmodules`, `migrate import`, `gc.writeCommitGraph`). |
+| **Sum** | **37/40** | **PASS** (every D >= 4 and sum >= 33/40). |
+
+### Lab Rubric (L1–L5) — Floor: every L >= 4, Sum >= 21/25
+
+| Dimension | Score | One-line reason |
+| --- | --- | --- |
+| L1 Scenario-Based Design | 4/5 | Cohesive twenty-service monorepo scenario with isolated setup, clean teardown, and goal-first prompts; single linear path keeps it at 4. |
+| L2 Progressive Difficulty | 4/5 | Smooth progression across sparse checkout, shallow vs. partial clones, local LFS, submodules, and `git gc` maintenance, closing with a transfer challenge. |
+| L3 Understanding Over Memorization | 5/5 | Verifies hidden paths in `HEAD`, lazy fetches (22 → 1 → 0) and missing `HEAD~1`, LFS pointer vs. full object, empty vs. populated submodule, and post-`gc` commit-graph. |
+| L4 Hint & Feedback Quality | 4/5 | Every task provides a targeted hint, collapsed solution, and output check matching exact command output; single-tier hints keep it at 4. |
+| L5 Transfer Potential | 4/5 | Ends with a transfer challenge and self-check mapping a real repository's slowest command to one of the five weights and the Decision Framework. |
+| **Sum** | **21/25** | **PASS** (every L >= 4 and sum >= 21/25). |
+
+## Lab Run Result and Tool Versions
+
+- **Command:** `env -i PATH=/usr/bin:/bin HOME=<scratch-home> TMPDIR=<scratch-tmp> python3 -I scripts/labs/lab_proof.py run scripts/labs/proofs/gdd-8-scale.json <empty-lab-dir>` (run from repository root; `TMPDIR` supplied because the sandbox restricts writes to `/tmp`; no network used).
+- **Result:** **PASS** — 9/9 required blocks, 75/75 statements finished, exit code `0`, proof SHA-256 `def8e80299481112db99f7fbc96de7cc86a1a46fdc621694c881014d45ff060f`, run time 1s.
+- **Additional isolation check:** Re-ran the same proof with hostile `CDPATH`, `GIT_EXTERNAL_DIFF=/bin/false`, `GIT_DIFF_OPTS=--nonexistent-diff-opt`, and an `XDG_CONFIG_HOME` containing a broken `git/attributes` filter; **PASS** (9/9 blocks, 75/75 statements, exit `0`).
+- **Tool versions:** `git version 2.53.0`, `git-lfs/3.7.1 (GitHub; linux amd64; go 1.25.0)`, `GNU bash, version 5.3.9(1)-release (x86_64-pc-linux-gnu)`.
+- **Prediction/check verification:** Verified all 6 in-body predictions, all 6 exercise reveals/checks (Setup L387, Task 1 L418, Task 2 L439 & L467, Task 3 L506, Task 4 L553, Task 5 L583), and Cleanup (L593) against actual command output and local scratch repositories (`--filter=blob:none --sparse`, `--filter=tree:0 --sparse`, blobless tag/merge-base lookups, equal-size LFS pointer diffs). Every reveal and check matches what its commands print.
+
+## Disposition of Prior Findings
+
+### Baseline Findings (1–17)
+1. **Baseline 1:** Resolved — body and Task 1 teach `git clone --sparse` and `git sparse-checkout set`; L77 notes `init` is deprecated per the Git 2.56.1 manual.
+2. **Baseline 2:** Resolved — L131 and Quiz Q1 (L316) combine `--filter=blob:none` / `--filter=tree:0` with `--sparse` before `git sparse-checkout set`.
+3. **Baseline 3:** Resolved — L246, L255–263, Pause 6 (L270–277), Quiz Q6 (L344–348), and Task 5 (L557–585) accurately cover `gc.writeCommitGraph`, `--aggressive`, and `git maintenance start` (`incremental` schedule).
+4. **Baseline 4:** Resolved — L192, Common Mistakes (L304), and Quiz Q4 (L334) explain the default unpushed-only scope of `git lfs migrate import` and require `--everything` or `--include-ref` with `--include`.
+5. **Baseline 5:** Resolved — L209, the comparison table (L224–229), and Common Mistakes (L305) distinguish `check` (refuses push) from `on-demand` (pushes submodule first) and state detached `HEAD` as the default update mode.
+6. **Baseline 6:** Resolved — Pause 1 (L81–88) tests whether `git commit -a` undoes or deletes pulled changes outside the sparse cone and answers from the manual.
+7. **Baseline 7:** Resolved — L36 explicitly includes files directly inside ancestor directories alongside root files and target cone contents, and quotes the `O(N*M)` non-cone cost.
+8. **Baseline 8:** Resolved — L217 identifies `git subtree` as maintained in `contrib/subtree`, L103 accurately describes `--filter=tree:0`, and L108 labels the diagram node `Shallow clone, --depth=1`.
+9. **Baseline 9:** Resolved — L148–190 follows Git LFS v3.8.1 (`install` vs. `--local`, `< 1024 bytes` spec limit, no fabricated 130-byte/50 MB figures or unscoped server/quota claims); Task 3 uses `git lfs install --local`.
+10. **Baseline 10:** Resolved — unsourced kernel/LFS/2 GB/SonarQube/empty-commit items are removed; Did You Know (L294–298) has three sourced items; Sources (L616–629) pin Git `v2.56.1` and Git LFS `v3.8.1`.
+11. **Baseline 11:** Resolved — all editorial advice carries `**Lesson advice.**` or the Common Mistakes `Lesson advice` column header.
+12. **Baseline 12:** Resolved — Setup (L358–387) isolates env/config/attributes/tempdir with local Git identity, Tasks 1–5 cover all five outcomes with hints/checks, plus Cleanup and a Transfer challenge.
+13. **Baseline 13:** Resolved — `uploadpack.allowFilter`, `--no-checkout`, and the `--missing=print` pipeline are explained before use; Task 2 prints missing counts 22 → 1 → 0 and checks missing `HEAD~1` in `shallow`.
+14. **Baseline 14:** Resolved — duplicate Cards A–E, post-reveal write instructions, and transition disclaimers are removed; in-body predictions and quiz questions are distinct.
+15. **Baseline 15:** Resolved — Kubernetes/kubectl detours and repeated prose are removed; one Decision Framework table remains.
+16. **Baseline 16:** Resolved — frontmatter description, labelled planning time estimate, linked Module 7 prerequisite, and plain Module 9 title-and-route link are in place.
+17. **Baseline 17 (NIT):** Resolved (partially by design) — `~/Downloads` and delta wording are cut, L120 names both `--depth` and `--filter` local-clone warnings, and omitting `slug:` is acceptable because the route derives cleanly from the filename as recorded in `docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-8-metadata.md`.
+
+### ED3 Findings (ED3-1 to ED3-7)
+- **ED3-1:** Resolved — L263 accurately describes hourly, daily, and weekly runs of `git maintenance run --schedule=<frequency>` and attributes the `incremental` task list to the manual.
+- **ED3-2:** Resolved — L298 and L424 no longer claim `--missing=print` lists only missing objects; L298 states it prints each missing blob with a leading `?` in a blobless partial clone, and L424 explains `grep '^?'` filters those lines.
+- **ED3-3:** Resolved — Quiz Q6 (L344–348) now covers weekly `git gc --aggressive` vs. `git maintenance start`, distinct from Pause 6; Quiz Q5 (L338–342) turns on tag and merge-base commit lookups needing no old blobs, distinct from Pause 3.
+- **ED3-4:** Resolved — L77, L190, and L316 are descriptive, the unlabelled advice at the former L140 and L275 is cut, and Q6 (L346) carries `**Lesson advice.**`; no unlabelled advice remains on the page.
+- **ED3-5:** Resolved — L506 explains `*` in `git lfs ls-files` using the manual's wording ("a full object rather than a pointer").
+- **ED3-6:** Resolved — L103 states checkout fetches the trees and blobs it needs, and Task 2 (L433) runs `git -C shallow rev-parse --verify -q 'HEAD~1' || echo 'shallow: no HEAD~1'`.
+- **ED3-7 (NIT):** Declined (acceptable) — first block is frozen with the metadata record, and L354 states the required tools in the exercise introduction.
+
+### ED4 Findings (ED4-1 to ED4-3)
+- **ED4-1:** Resolved — Task 2 prediction reveal (L439) explicitly states what the `rev-list` pipeline prints (`22`) and what the last command prints (`shallow: no HEAD~1`).
+- **ED4-2 (NIT):** Declined (acceptable) — the Git v2.56.1 manual's `incremental` schedule list does not include `pack-refs`.
+- **ED4-3:** Resolved — Pause 3 (L135) asks what the clone would still fetch from the remote during the scan, directly answered on L140.
+
+### RV1 Findings (RV1-F1 to RV1-F6)
+- **RV1-F1:** Resolved — Setup (L366) unsets `CDPATH`, and Task 1 (L405) uses `cd -- "$lab_root/mono"` (all other `cd` calls likewise use `$lab_root` or `$lab_parent`).
+- **RV1-F2:** Resolved — Setup (L365–370) runs `unalias -a`, unsets `CDPATH`, `GIT_EXTERNAL_DIFF`, and `GIT_DIFF_OPTS`, exports `GIT_ATTR_NOSYSTEM=1` and `XDG_CONFIG_HOME="$lab_root/xdg-config"`, and passes under hostile values for all of them.
+- **RV1-F3:** Resolved — L298 scopes `git rev-list --objects --missing=print HEAD` to a blobless partial clone ("which has every commit and tree"), and L424 scopes it to "In this blobless clone".
+- **RV1-F4:** Resolved — L192, Common Mistakes (L304), and Quiz Q4 (L334) all include `--include="*.tgz"`.
+- **RV1-F5:** Resolved — Pause 4 (L199) specifies "as a new `size` line only when the byte count changes too", and L203 states "shows only changed pointer lines, such as a new `oid`".
+- **RV1-F6:** Resolved — `scripts/labs/proofs/gdd-8-scale.json` Block 4 `expect_output` now asserts `"1\ndiff --git a/services/service-7/app.yaml"`, proving the intermediate missing-object count `1` between `22` and `0`.
+
+## Guidance Approval
+
+- **GDD8-G01 (L90):** APPROVED
+- **GDD8-G02 (L133):** APPROVED
+- **GDD8-G03 (L203):** APPROVED
+- **GDD8-G04 (L236):** APPROVED
+- **GDD8-G05 (L240):** APPROVED
+- **GDD8-G06 (L279):** APPROVED
+- **GDD8-G07 (L283–292):** APPROVED
+- **GDD8-G08 (L304):** APPROVED
+- **GDD8-G09 (L305):** APPROVED
+- **GDD8-G10 (L306):** APPROVED
+- **GDD8-G11 (L307):** APPROVED
+- **GDD8-G12 (L308):** APPROVED
+- **GDD8-G13 (L309):** APPROVED
+- **GDD8-G14 (L310):** APPROVED
+- **GDD8-G15 (L340):** APPROVED
+- **GDD8-G16 (L346):** APPROVED
 
 Approved guidance IDs: `GDD8-G01`, `GDD8-G02`, `GDD8-G03`, `GDD8-G04`, `GDD8-G05`, `GDD8-G06`, `GDD8-G07`, `GDD8-G08`, `GDD8-G09`, `GDD8-G10`, `GDD8-G11`, `GDD8-G12`, `GDD8-G13`, `GDD8-G14`, `GDD8-G15`, `GDD8-G16`.
 
