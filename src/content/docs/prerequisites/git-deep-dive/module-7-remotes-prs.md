@@ -312,7 +312,7 @@ flowchart TD
 | Update your record of the remote | `git fetch origin` | Remote-tracking branches |
 | Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Local `main`, only by fast-forward |
 | Publish new commits | `git push origin <branch>` | The branch on `origin` and its remote-tracking branch |
-| Replace a rewritten branch | `git push --force-with-lease=<ref>:<expect>` | The branch on `origin`, only if it still equals `<expect>` |
+| Replace a rewritten branch | `git push --force-with-lease=<ref>:<expect>` | The branch on `origin` and its remote-tracking branch, only if the branch on `origin` still equals `<expect>` |
 | Compare two versions of a series | `git range-diff` | Nothing |
 
 ## Did You Know?
