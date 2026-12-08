@@ -1,0 +1,87 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.1-infrastructure-as-code.md",
+  "page_sha256": "6d3fa5460f0398f329d931ab278cac68e7a8e6d13df9781b17147fb34f2a70c0",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 540,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 218,
+      "lang": "bash",
+      "sha256": "e173515db5d33dddf52dc2523a19ff0909d5902a0792a0c92eba8e03af4079d1",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "test -s \"$IAC_CONFIG\"",
+        "test \"$(iac_kubectl config current-context)\" = \"kind-$IAC_CLUSTER\"",
+        "test \"$(iac_kubectl get namespace iac-lab -o jsonpath='{.metadata.name}')\" = iac-lab",
+        "iac_kubectl version | grep -Fx \"Server Version: v1.37.0\""
+      ],
+      "expect_output": [
+        "Lab cluster:",
+        "Lab workspace:"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Establish the baseline",
+      "line": 273,
+      "lang": "bash",
+      "sha256": "5c9e6633fbf5feceeceb7f25ad4cbf94c8375fac3ac5a7b53af5e1ec4f3f4d92",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "test \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.spec.replicas}')\" = 1",
+        "test \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.metadata.uid}')\" = \"$iac_uid\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2. Reapply, preview and change the desired count",
+      "line": 316,
+      "lang": "bash",
+      "sha256": "fa63964c34c9baea30e30bd2578ecac6f1f0834af49b56a28104b6eb855906c3",
+      "statements": 11,
+      "run": "required",
+      "verify": [
+        "test \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.metadata.uid}')\" = \"$iac_uid\"",
+        "test \"$(iac_kubectl get deployments -o name)\" = deployment.apps/iac-demo"
+      ],
+      "expect_output": [
+        "+  replicas: 2"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3. Investigate and repair drift",
+      "line": 348,
+      "lang": "bash",
+      "sha256": "ceb93c355cd8f9e9a0d337891db224f071017431e95e22b4617886a51f05c6ee",
+      "statements": 9,
+      "run": "required",
+      "verify": [
+        "test \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = dark"
+      ],
+      "expect_output": [
+        "+  theme: dark"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Cleanup",
+      "line": 379,
+      "lang": "bash",
+      "sha256": "d471ffe1aa34b539b0f88e6e3ecfbd8e33a26b8c99ac65b2b8ba06113b6679d4",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test -z \"${IAC_DIR:-}${IAC_CONFIG:-}${IAC_CLUSTER:-}${IAC_NODE:-}\""
+      ],
+      "expect_output": [
+        "Lab cluster and workspace removed:"
+      ]
+    }
+  ]
+}
