@@ -228,7 +228,7 @@ Argo CD's documentation notes that rollback cannot be performed against an appli
 
 ## Security and Compliance in the GitOps Pipeline
 
-Once a controller applies whatever the tracked revision says, whoever can change that revision can change the cluster. On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and restrict who can push to the branch. A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval. GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags. These are GitHub features; other forges have their own settings.
+Once a controller applies whatever the tracked revision says, whoever can change that revision can change whatever the controller's Kubernetes permissions let it apply. On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and, in organization repositories, restrict who can push to the branch. By default, the rule does not apply to people with admin permissions or a custom role with the "bypass branch protections" permission; the setting "Do not allow bypassing the above settings" applies it to them too. A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval. GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags; a ruleset can also name users, such as repository administrators, who may bypass it. These are GitHub features; other forges have their own settings.
 
 ```text
 # Illustrative CODEOWNERS file
@@ -313,13 +313,13 @@ Some fields are owned by another controller. The Kubernetes HorizontalPodAutosca
 | Release checked for this lesson | v3.6.4 | kustomize-controller v1.10.2 |
 | CNCF maturity | Graduated (as part of the Argo project) | Graduated |
 | Resource that tracks a Git path | `Application` | `GitRepository` source plus `Kustomization` |
-| Default change detection | Polls repositories at most every three minutes (120 seconds plus up to 60 seconds of jitter); webhooks remove the polling delay | Reconciles at each Kustomization's `.spec.interval` |
+| Default change detection | Polls repositories at most every three minutes (120 seconds plus up to 60 seconds of jitter); webhooks remove the polling delay | Fetches Git at each `GitRepository`'s `.spec.interval`; each `Kustomization` reconciles at its own `.spec.interval` and when the source revision changes |
 
 ## Did You Know?
 
 - **The OpenGitOps principles are versioned.** The four principles in this lesson are version 1.0.0 of the OpenGitOps principles document, and its glossary says that Git is the canonical example of a state store, but any system that meets the criteria may be used.
 - **"Continuous" does not mean instantaneous.** The OpenGitOps glossary says continuous reconciliation means that reconciliation continues to happen, not that it must be instantaneous.
-- **Argo CD retries a self-heal sync after a timeout.** With `selfHeal` set, Argo CD attempts the sync again after the self-heal timeout, 5 seconds by default.
+- **Self-healing re-syncs the same commit.** Argo CD's automated sync attempts one sync per combination of commit and application parameters; with `selfHeal` set, it attempts the sync again after the self-heal timeout, 5 seconds by default.
 
 ## Common Mistakes
 
@@ -352,9 +352,9 @@ A commit in the infrastructure repository that names the new image tag or digest
 </details>
 
 <details>
-<summary>3. Production tracks <code>v1.5.0</code>, and <code>main</code> has an unvalidated database migration. How do you ship an urgent fix to production?</summary>
+<summary>3. An Argo CD Application with automated sync tracks <code>v1.5.1</code> in production, and <code>v1.5.1</code> turns out to be faulty. How do you return production to <code>v1.5.0</code>?</summary>
 
-**Lesson advice.** Create a branch from `v1.5.0`, commit only the fix, create the annotated tag `v1.5.1` and change production's tracked revision to `v1.5.1`. A tag on current `main` would also release the migration, and moving `v1.5.0` would give one tag name two meanings.
+**Lesson advice.** Change the production Application's `targetRevision` back to `v1.5.0` through a reviewed change in Git. Argo CD's rollback operation cannot be performed while automated sync is enabled, and moving the `v1.5.1` tag to the `v1.5.0` commit would give one tag name two meanings; release the corrected fix later under a new tag such as `v1.5.2`.
 
 </details>
 
@@ -375,7 +375,7 @@ The HPA owns the replica count. Kubernetes recommends removing `spec.replicas` f
 <details>
 <summary>6. On GitHub, compliance requires that no one can change production alone and that every deployed state maps to a reviewed commit. Which controls do you combine?</summary>
 
-**Lesson advice.** Combine a protected-branch rule that requires pull request reviews, status checks and signed commits; code owners for the production overlay with code-owner review required; a tag ruleset that protects release tags; and a production Application that tracks release tags that are never moved.
+**Lesson advice.** Combine a protected-branch rule that requires pull request reviews, status checks and signed commits and does not allow bypassing; code owners for the production overlay with code-owner review required; a tag ruleset with no bypass actors that protects release tags; and a production Application that tracks release tags that are never moved.
 
 </details>
 
@@ -700,6 +700,7 @@ Without running anything, write the change to the production Argo CD Application
 - [Argo CD v3.6.4: best practices](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/best_practices.md)
 - [Argo CD v3.6.4: webhook configuration](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/webhook.md)
 - [Flux kustomize-controller v1.10.2: Kustomization](https://raw.githubusercontent.com/fluxcd/kustomize-controller/v1.10.2/docs/spec/v1/kustomizations.md)
+- [Flux source-controller v1.10.2: GitRepository](https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md)
 - [Kubernetes: declarative management of objects using Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)
 - [Kubernetes: update API objects in place using kubectl patch](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/)
 - [Kubernetes: horizontal Pod autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
