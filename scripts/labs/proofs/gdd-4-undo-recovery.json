@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md",
-  "page_sha256": "cae5c1d6b036367ce12dcf29f6ca94c2fdb875983be4906960d43540461d5862",
+  "page_sha256": "8cfa7121925c780ab35628154df0681a52da92ec8e4b7fe1d94cb3670206ea77",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 120,
   "blocks": [
@@ -10,10 +10,12 @@
       "heading": "Setup",
       "line": 356,
       "lang": "bash",
-      "sha256": "f71fb5321b30ea45480593da726bb04df53a07533613713da1b4488a23c12bb5",
-      "statements": 18,
+      "sha256": "ac4260c1a92d4af17564623796baf6e384b7cc5d7ef5c188425919461c291ea6",
+      "statements": 20,
       "run": "required",
       "verify": [
+        "test -z \"${GIT_DIR+set}${GIT_WORK_TREE+set}${GIT_INDEX_FILE+set}\"",
+        "test \"$(cd \"$(git rev-parse --absolute-git-dir)\" && pwd -P)\" = \"$(cd \"$practice_root/recovery/.git\" && pwd -P)\"",
         "test \"$(pwd -P)\" = \"$(cd \"$practice_root/recovery\" && pwd -P)\"",
         "test \"$(git branch --show-current)\" = feature-scaling",
         "test \"$(git log --reverse --format=%s main..HEAD)\" = $'Increase replicas to 3\\nAdd HPA manifest\\nSet HPA CPU threshold'",
@@ -26,7 +28,7 @@
     {
       "n": 2,
       "heading": "Task 1. Reshape the last commit with soft and mixed resets",
-      "line": 388,
+      "line": 395,
       "lang": "bash",
       "sha256": "2c890480685ce1c3c6039d0d3ec0b399e81775f24cf60d5ca13bf0e2fd450cf6",
       "statements": 8,
@@ -49,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 2. Lose the branch, then recover it",
-      "line": 410,
+      "line": 417,
       "lang": "bash",
       "sha256": "db0f1eb8a4ceb3a57ca925b22450a6538c47437a8aa9b08f773b52177caab9d6",
       "statements": 3,
@@ -68,7 +70,7 @@
     {
       "n": 4,
       "heading": "Task 2. Lose the branch, then recover it",
-      "line": 425,
+      "line": 432,
       "lang": "bash",
       "sha256": "163744cd4bcba6ad227811191b5a80ead7664a51e8fbdf3a3cf0850f9d718642",
       "statements": 5,
@@ -88,7 +90,7 @@
     {
       "n": 5,
       "heading": "Task 3. Copy the two approved commits to `main`",
-      "line": 446,
+      "line": 453,
       "lang": "bash",
       "sha256": "581b6dc7b2c312e7a3d3ab60b3735f15b3ad8e635c0bd72261bd9a4fa2e10374",
       "statements": 6,
@@ -112,7 +114,7 @@
     {
       "n": 6,
       "heading": "Task 4. Untangle three versions of one file",
-      "line": 463,
+      "line": 470,
       "lang": "bash",
       "sha256": "0820dbcbb4c500dd4cfe61369cf0290c74d69d3b60953409996b33c9b04668e8",
       "statements": 9,
@@ -129,7 +131,7 @@
     {
       "n": 7,
       "heading": "Task 4. Untangle three versions of one file",
-      "line": 482,
+      "line": 489,
       "lang": "bash",
       "sha256": "77206ef85a5eff5289dd10cac58568abfc58bcfb24d04dee8221534f26d105cf",
       "statements": 7,
@@ -147,7 +149,7 @@
     {
       "n": 8,
       "heading": "Task 5. Revert a merge on `main`",
-      "line": 500,
+      "line": 507,
       "lang": "bash",
       "sha256": "8a01607b42e9b804357073abf918fd347ba641fbfef13cd60f48e5dc6c5dc1df",
       "statements": 8,
@@ -168,7 +170,7 @@
     {
       "n": 9,
       "heading": "Task 5. Revert a merge on `main`",
-      "line": 516,
+      "line": 523,
       "lang": "bash",
       "sha256": "b7d562a49efe3f7deb4c4a3735255f41a8a0fa4d92f02c8a686466a447da2a3c",
       "statements": 5,
@@ -189,7 +191,7 @@
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 551,
+      "line": 558,
       "lang": "bash",
       "sha256": "b9e4e3a57323ddf1225a06e195054642c1e15fb4a39105c54b6d59dea691fe5b",
       "statements": 1,

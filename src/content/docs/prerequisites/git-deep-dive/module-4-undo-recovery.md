@@ -28,9 +28,9 @@ revision_pending: false
 
 Answering both questions starts with knowing what each command changes. Git's own overview separates three similarly named commands. `git revert` makes a new commit that reverts the changes made by other commits. `git restore` restores files in the working tree from the index or another commit and does not update your branch. `git reset` updates your branch by moving its tip, and it can also restore the index. [Reset, restore and revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc)
 
-The commands in sections 1 to 5 are illustrations, not a sequence to run in an existing repository. Their file names and commit names are examples, and any hashes are placeholders. The YAML snippets in this lesson are practice data for reading diffs. They are not complete manifests and need no cluster. Git 2.56.1 is the reference release for the commands and defaults described here.
+Git 2.56.1 is the reference release for the commands and defaults described here.
 
-**Lesson advice.** Run destructive commands only in the disposable repository that the hands-on exercise creates.
+**Lesson advice.** Try a destructive command such as `git reset --hard`, which can discard uncommitted work, only in a throwaway repository that holds no work you need.
 
 ## 1. The Three Trees and `git reset`
 
@@ -54,7 +54,7 @@ graph LR
 | `--mixed` (default) | Moves to the target | Updated to match the target, so nothing is staged | Unchanged |
 | `--hard` | Moves to the target | Updated to match the target | Tracked files overwritten to match the target; tracked files absent from the target are removed; untracked files may be overwritten |
 
-**Soft reset.** After `git reset --soft HEAD~1`, the index still holds the snapshot you had prepared for the removed commit. The changes it introduced therefore show as staged against the new tip. The reset manual gives a related example: with no staged changes, `git reset --soft HEAD~5` followed by `git commit` combines the last five commits into one. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
+**Soft reset.** `git reset --soft HEAD~1` leaves the index unchanged. If you staged nothing after making the last commit, the index still matches that removed commit, so the changes it introduced show as staged against the new tip. The reset manual gives a related example: with no staged changes, `git reset --soft HEAD~5` followed by `git commit` combines the last five commits into one. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
 
 ```bash
 # Illustrative: uncommit the last commit and keep its changes staged
@@ -63,16 +63,16 @@ git add configmap.yaml
 git commit -m "Deploy backend with its configuration"
 ```
 
-**Pause and predict:** You run `git reset --soft HEAD~1` and then `git commit -m "Same thing"` without staging anything else. How does the new commit compare with the one you removed?
+**Pause and predict:** You commit a change and stage nothing more. Then you run `git reset --soft HEAD~1` and `git commit -m "Same thing"`. How does the new commit compare with the one you removed?
 
 <details>
 <summary>Check your prediction</summary>
 
-It records the same tree, because the soft reset left the index unchanged. Its commit ID differs whenever any commit metadata differs, such as the message or the commit timestamp. A commit object stores its tree, parent, author, committer and message, so a change to any of them produces a different object. [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)
+It records the same tree. Nothing was staged after the original commit, so the index matched it, and the soft reset left the index unchanged. Its commit ID differs whenever any commit metadata differs, such as the message or the commit timestamp. A commit object stores its tree, parent, author, committer and message, so a change to any of them produces a different object. [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)
 
 </details>
 
-**Mixed reset.** `git reset HEAD~1` is the same as `git reset --mixed HEAD~1`. It moves the branch and updates the index to the target, so nothing is staged. The working tree keeps your files. Files that the removed commit modified show as unstaged modifications. Files that it added are no longer in the index, so they become untracked: `git status` lists them unless an ignore rule matches them, and `git add --force` stages a file that an ignore rule matches. You can then stage and commit the changes in smaller groups. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc) · [Git 2.56.1: status](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc) · [Git 2.56.1: add](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc)
+**Mixed reset.** `git reset HEAD~1` is the same as `git reset --mixed HEAD~1`. It moves the branch and updates the index to the target, so nothing is staged. The working tree keeps your files. Suppose they still hold the versions the removed commit recorded. Files that the commit modified then show as unstaged modifications. Files that it added are no longer in the index, so they become untracked: `git status` lists them unless an ignore rule matches them, and `git add --force` stages a file that an ignore rule matches. You can then stage and commit the changes in smaller groups. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc) · [Git 2.56.1: status](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc) · [Git 2.56.1: add](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc)
 
 ```bash
 # Illustrative: split one commit into two
@@ -141,7 +141,7 @@ graph LR
 git revert <bad-commit>
 ```
 
-The default message for a new revert commit starts with `Revert "<original subject>"`, followed by a line that names the reverted commit. The revert manual recommends adding an explanation of why you reverted. If later commits changed the same lines, the revert can stop with conflicts. You resolve and stage them, then run `git revert --continue`, or run `git revert --abort` to return to the state before the operation. [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc) · [Git 2.56.1: sequencer options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/sequencer.adoc) · [Git 2.56.1: sequencer source](https://raw.githubusercontent.com/git/git/v2.56.1/sequencer.c)
+By default, a new revert commit gets the subject `Revert "<original subject>"`, and its message body names the reverted commit in a line that starts `This reverts commit`. One case differs: when the original subject starts with `Revert "` but not with `Revert "Revert "`, the new subject starts with `Reapply "` instead. The revert manual recommends adding an explanation of why you reverted. If later commits changed the same lines, the revert can stop with conflicts. You resolve and stage them, then run `git revert --continue`, or run `git revert --abort` to return to the state before the operation. [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc) · [Git 2.56.1: sequencer options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/sequencer.adoc) · [Git 2.56.1: sequencer source](https://raw.githubusercontent.com/git/git/v2.56.1/sequencer.c)
 
 **Lesson advice.** Use `git revert` for a commit that others have fetched or that a shared branch contains. Keep `git reset` for local commits nobody else has. Before either command, start from a clean working tree.
 
@@ -150,7 +150,7 @@ The default message for a new revert commit starts with `Revert "<original subje
 <details>
 <summary>Check your prediction</summary>
 
-A new commit whose subject starts with `Revert "` and the original subject. The bad commit stays below it. The branch has moved forward by one commit instead of backward.
+A new commit whose subject starts with `Revert "` and the bad commit's subject. If the bad commit was itself a revert, the subject can start with `Reapply "` instead. The bad commit stays below it. The branch has moved forward by one commit instead of backward.
 
 </details>
 
@@ -204,7 +204,7 @@ Without `--staged`, that restore writes only the working tree, so the recovered 
 
 ## 5. `git cherry-pick`: Copying Selected Commits
 
-`git cherry-pick <commit>` applies the change an existing commit introduces and records a new commit on the current branch. It requires a clean working tree. Given several commits, it records one new commit for each. The new commit has a different parent from the original, so it is a different commit object with a different ID. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc) · [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)
+`git cherry-pick <commit>` applies the change an existing commit introduces and records a new commit on the current branch. It requires a clean working tree. Given several commits, it applies them one at a time and records a new commit for each one it applies. When the current branch tip is not the original commit's parent, as in the diagram below, the new commit has a different parent from the original, so it is a different commit object with a different ID. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc) · [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)
 
 ```mermaid
 graph LR
@@ -235,7 +235,7 @@ git add deployment.yaml
 git cherry-pick --continue
 ```
 
-**Lesson advice.** When you need several commits, apply them oldest first. Cherry-pick applies the change each commit introduces relative to its parent, so a later commit can modify a file that only an earlier commit adds. `git log --oneline --reverse <target>..<source>` lists the source branch's commits that the target lacks, oldest first. Before copying, `git log --oneline --left-right --cherry-mark <target>...<source>` marks commits that already have an equivalent change on the other side with `=`. [Git 2.56.1: log](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc) · [Git 2.56.1: revision list options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc) · [Git 2.56.1: revisions](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc)
+**Lesson advice.** When you need several commits, apply each one after the commits it builds on. Cherry-pick applies the change each commit introduces relative to its parent, so a later commit can modify a file that only an earlier commit adds. `git log --oneline --topo-order --reverse <target>..<source>` lists the source branch's commits that the target lacks, with no commit shown before its parents. Before copying, `git log --oneline --left-right --cherry-mark <target>...<source>` marks commits that already have an equivalent change on the other side with `=`. [Git 2.56.1: log](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc) · [Git 2.56.1: revision list options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc) · [Git 2.56.1: revisions](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc)
 
 **Pause and predict:** A clean cherry-pick of one commit from `feature-x` onto `main` finishes. What does `git log --oneline -3` on `main` show?
 
@@ -317,7 +317,7 @@ Need to undo or recover?
 </details>
 
 <details>
-<summary>Question 4: You meant to unstage files but typed <code>git reset --hard HEAD~2</code>. Two commits are missing from <code>git log</code>. How do you recover them?</summary>
+<summary>Question 4: On a branch with no merge commits, you meant to unstage files but typed <code>git reset --hard HEAD~2</code>. The branch's last two commits are now missing from <code>git log</code>. How do you recover them?</summary>
 
 The entry just below `reset: moving to HEAD~2` in `git reflog` names the old tip, which still exists as an object. **Lesson advice.** Create a branch there with `git branch rescue/<name> <commit>` and inspect it, then reset the current branch to it with `git reset --hard rescue/<name>`.
 
@@ -350,9 +350,16 @@ Possibly. The branch's own reflog was deleted with the branch, but the `HEAD` re
 
 ### Setup
 
-Use Bash and Git; Git 2.56.1 is the reference release. Open a fresh Bash session and run the setup in full. Stop if a command fails. The setup ignores your global and system Git settings in this session and creates the practice repository in a new temporary directory.
+Use Bash and Git; Git 2.56.1 is the reference release. Open a fresh Bash session and run the setup in full. Stop if a command fails. In this session, the setup first unsets the Git environment variables that `git rev-parse --local-env-vars` lists as local to a repository, such as `GIT_DIR`, so an inherited value cannot point Git at another repository. It then ignores your global and system Git settings and creates the practice repository in a new temporary directory.
 
 ```bash
+if ! git_local_env=$(git rev-parse --local-env-vars); then
+  printf '%s\n' 'Could not list the Git repository variables.' >&2
+  exit 1
+fi
+while IFS= read -r git_variable; do
+  unset "$git_variable"
+done <<< "$git_local_env"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C
 practice_parent=$(pwd -P)
 if ! practice_root=$(mktemp -d) ||
