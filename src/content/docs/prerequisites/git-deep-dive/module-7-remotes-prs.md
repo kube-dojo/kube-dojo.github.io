@@ -1,6 +1,6 @@
 ---
-title: "Module 7: Professional Collaboration - Remotes and PRs"
-description: "Master remote tracking branches, fork workflows, and pull request lifecycles."
+title: "Module 7: Professional Collaboration — Remotes and PRs"
+description: "Diagnose remote-tracking state, contribute through a fork, replace a reviewed branch with an explicit lease, and sign and squash a pull request's commits."
 slug: prerequisites/git-deep-dive/module-7-remotes-prs
 revision_pending: false
 sidebar:
@@ -9,343 +9,244 @@ sidebar:
 
 > **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 90–120 minutes (long-form read + hands-on exercise)
+> **Time to Complete**: 90–120 minutes (planning estimate for reading, practice and quiz)
 >
-> **Prerequisites**: Module 6 of Git Deep Dive, comfort with branches, and basic Kubernetes manifest editing. This module uses Kubernetes 1.35+ examples and copy-paste commands that use the full `kubectl` binary name when Kubernetes validation is shown.
+> **Prerequisites**: [Module 6: The Digital Detective — Troubleshooting and Search](../module-6-troubleshooting/). The exercise uses Bash, Git and `ssh-keygen` from OpenSSH. It needs no network access and no hosting account.
 
 ---
 
 ## Learning Outcomes
 
-By the end of this module, you will be able to perform the following collaboration tasks in realistic engineering workflows:
-
-1. **Diagnose** discrepancies between local branches, remote-tracking branches, and remote branches before integrating or rewriting shared work.
-2. **Implement** a fork-and-pull workflow using separate `origin` and `upstream` remotes without confusing personal fork state with project authority.
-3. **Evaluate** when `--force-with-lease` is appropriate after a rebase or amend, and choose a recovery path when the lease rejects your push.
-4. **Design** atomic commits and pull requests that isolate Kubernetes manifest changes, review evidence, and rollback boundaries.
-5. **Implement** conventional and signed commit practices that make review history useful to humans, release automation, and audit policies.
+1. **Diagnose** differences between a local branch, its remote-tracking branch and the branch the remote currently has before you integrate or rewrite work.
+2. **Implement** a fork-and-pull workflow with an `origin` remote for your fork and an `upstream` remote for the project.
+3. **Evaluate** when to replace a pushed branch with `--force-with-lease` and a saved expected tip, and recover when Git refuses the push.
+4. **Design** a pull request from commits that each make one change, and explain what a squash merge keeps and loses.
+5. **Implement** Conventional Commits messages and SSH-signed commits that Git can verify locally.
 
 ## Why This Module Matters
 
-Hypothetical scenario: a platform team is preparing a routine Kubernetes 1.35+ configuration change for a backend service. One engineer updates a ConfigMap, another adjusts a Deployment, and a third opens a pull request after rebasing a stale branch. The final diff is not obviously broken, yet the branch contains unrelated manifest edits, a vague commit message, and a rewritten remote branch that nobody has fetched since review began. Nothing in that story requires an exotic Git failure; ordinary collaboration shortcuts are enough to make the reviewer guess where intent ends and accidental drift begins.
+**Hypothetical scenario.** A contributor rebases a review branch, sees a rejected push and retries with `--force`. A teammate had pushed a fix to the same branch an hour earlier, and the forced update removes it from the branch tip. Nothing in that story requires an unusual Git failure. The contributor trusted an old record of the remote and used a push that skips Git's checks.
 
-Production repositories depend on Git as more than a file transport mechanism. A good branch records who proposed a change, which remote supplied the base, how the author responded to review, and whether the final history can be understood under pressure. When the repository stores infrastructure as code, that history becomes part of the operational control plane. A reviewer deciding whether a Deployment change is safe needs a branch that separates prerequisite resources from workload behavior, not a pile of edits that happens to pass syntax checks.
+Collaboration in Git involves several repositories, each with its own references. Your clone keeps a record of where another repository's branches pointed the last time it communicated with that repository. The other repository changes whenever someone pushes to it. This module teaches you to inspect that record, refresh it deliberately and choose commands that change only the layer you intend to change.
 
-This module teaches professional collaboration as a set of state-management habits. You will inspect remote-tracking branches as local cache, choose between fetch and pull based on risk, keep fork remotes distinct, rewrite review branches with leases, shape atomic pull requests, and use commit conventions that support automation. The commands are simple, but the judgment matters: every synchronization step either protects reviewer attention or spends it.
+## 1. Remote-Tracking Branches Are a Local Record
 
-## 1. Remote State Is a Local Cache, Not a Live Window
-
-Many engineers first learn Git on a single machine, so remote names feel like windows into a server. That mental model is dangerous because `origin/main` is not a live query to GitHub, GitLab, or any other hosting platform. It is a local reference stored in your `.git` directory, updated only when your repository communicates with the remote. If you compare your branch to a stale `origin/main`, Git will answer honestly using stale data, and the mistake is in the assumption rather than the command.
-
-Think of a remote-tracking branch like a printed train schedule on your desk. The schedule was useful when printed, and it may still be accurate, but it cannot prove the train has not changed platforms since you last checked. `git fetch` prints a fresh schedule by downloading objects and updating remote-tracking references. Until you fetch, decisions about rebasing, deleting, or force-pushing are based on your last known view of the server rather than the server's current branch tip.
+A remote-tracking branch is a ref that follows changes from another repository. It typically looks like `refs/remotes/origin/main`, which Git usually shortens to `origin/main`. `git fetch` updates remote-tracking branches, and a successful `git push` updates the remote-tracking branch for each branch it pushed. Committing on local `main` does not move `origin/main`, because a commit updates the current branch.
 
 ```mermaid
 flowchart TD
-    subgraph LocalMachine [Local Machine]
+    subgraph LocalRepo [Your repository]
         direction TB
-        subgraph LocalBranches [Local Branches refs/heads/]
-            L_main["* main"]
-            L_feat["* feature/add-redis"]
+        subgraph LocalBranches [Local branches refs/heads/]
+            L_main["main"]
+            L_feat["feature/add-redis"]
         end
-        subgraph TrackingBranches [Remote Tracking Branches refs/remotes/]
-            T_main["* origin/main"]
-            T_feat["* origin/feature/add-redis"]
+        subgraph TrackingBranches [Remote-tracking branches refs/remotes/origin/]
+            T_main["origin/main"]
+            T_feat["origin/feature/add-redis"]
         end
-        TrackingBranches -- "git merge" --> LocalBranches
+        TrackingBranches -- "git merge or git rebase" --> LocalBranches
     end
-    
-    subgraph RemoteServer [Remote Server]
-        direction TB
-        subgraph RemoteRepo [Remote Repository origin]
-            R_main["* main"]
-            R_feat["* feature/add-redis"]
-        end
+
+    subgraph RemoteRepo [Remote repository origin]
+        R_main["main"]
+        R_feat["feature/add-redis"]
     end
-    
+
     RemoteRepo -- "git fetch" --> TrackingBranches
+    LocalBranches -- "git push" --> RemoteRepo
+    LocalBranches -.->|"a successful git push also records the pushed tip"| TrackingBranches
 ```
 
-The diagram separates three owners. Local branches move when you commit, merge, rebase, reset, or check out a new position. Remote-tracking branches move when you fetch, pull, or push in ways that update your local knowledge of a remote. Remote branches move when someone successfully pushes to the server. Professional Git work starts by naming which layer is being discussed, because "my `main` is ahead of `origin/main`" is a different diagnosis from "the server is ahead of my local branch."
-
-The mapping between a remote server and your remote-tracking namespace is configured in `.git/config`. Reading this configuration removes some mystery from Git because it shows that `origin` is a named endpoint plus a rule for copying branch positions into your local repository. The leading plus sign in the fetch refspec is about mirroring the remote-tracking reference; it does not grant permission to overwrite your local branch work.
+The fetch configuration of a remote says which branches to copy and where to record them. `git clone` creates a configuration like this one:
 
 ```ini
 [remote "origin"]
-    url = git@github.com:kubedojo/core-platform.git
-    fetch = +refs/heads/*:refs/remotes/origin/*
+	url = https://example.com/project.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
 ```
 
-The source side, `refs/heads/*`, means "all branch heads on the remote server." The destination side, `refs/remotes/origin/*`, means "store those remote branch positions under my local remote-tracking namespace." This is why one machine can show `origin/main` at one commit while another shows it at a newer commit. They are not disagreeing about Git truth; they have fetched at different times.
+The left side, `refs/heads/*`, matches every branch on the remote. The right side records each one under `refs/remotes/origin/`. The leading `+` lets fetch update a remote-tracking branch even when the update is not a fast-forward, which is what happens after someone rewrites a branch on the remote.
 
-You can inspect remote configuration without opening the config file, and you should do it whenever a repository has more than one collaboration path. A surprising number of review mistakes start with an engineer assuming `origin` points to the central repository when it actually points to a personal fork, a stale mirror, or a temporary migration remote. The command is harmless and gives you the map before you start moving state.
+To ask the remote directly, run `git ls-remote`. It lists the remote's references and their commit IDs without changing your remote-tracking branches.
 
 ```bash
 git remote -v
+git ls-remote origin refs/heads/main
+git rev-parse origin/main
 ```
 
-The healthy single-remote output shows matching fetch and push URLs. When fetch and push URLs differ intentionally, teams should document that convention because it changes how people reason about where branches appear after a push. In a normal repository, the output looks like this:
+`git remote -v` prints each remote's name with its fetch and push URLs. If the commit IDs from the last two commands differ, the remote has moved since your repository last recorded it.
 
-```text
-origin  git@github.com:kubedojo/core-platform.git (fetch)
-origin  git@github.com:kubedojo/core-platform.git (push)
-```
-
-**Pause and predict:** If you run `git commit` while checked out on local `main`, what branch reference moves, and what branch reference stays still?
+**Pause and predict.** You are on local `main` and run `git commit`. Which of `main` and `origin/main` moves?
 
 <details>
 <summary>Check your prediction</summary>
 
-Your local `main` moves to the new commit, while `origin/main` remains unchanged until a fetch, pull, or push updates your local knowledge. That is why `git status` can report that your branch is ahead of its upstream without proving anything new happened on the server since your last fetch.
+Only `main` moves. `git commit` points the current branch at the new commit. `origin/main` stays at the commit your repository last recorded for `origin`, during a fetch or a successful push.
 
 </details>
 
-Write which ref moves before you continue. The next paragraph is about fetching before you diagnose a teammate's work. It does not name the two references from this commit.
+`git status` compares your branch with its upstream, which for a cloned branch is a remote-tracking branch such as `origin/main`. A message like "Your branch is ahead of 'origin/main' by 1 commit." therefore describes your record of the remote. `git fetch --prune` also removes remote-tracking references for branches that no longer exist on the remote.
 
-This distinction is the foundation for safe diagnosis. Before rebasing a feature branch, deleting a remote branch, or deciding that a teammate has not pushed work, run `git fetch --all --prune` and then inspect the updated references. Fetching does not merge incoming commits into your working tree; it updates evidence. Treat that step as reconnaissance in the same way you would check the current cluster context before applying a Kubernetes manifest.
+## 2. Fetch, Then Choose How to Integrate
 
-## 2. Fetch, Pull, and the Shape of History
+`git fetch` downloads the objects you do not have and updates your remote-tracking branches. It does not modify your working directory. Integration is a separate step that you choose.
 
-Synchronization has two separate concerns: updating what you know about the remote and integrating that information into your current work. `git fetch` handles the first concern and stops. It downloads missing objects and updates names such as `origin/main`, but it does not rewrite your working tree, stage files, or move your current local branch. That makes fetch the safest first command when you are unsure whether the remote moved.
+`git pull` combines both steps. It runs `git fetch` and then integrates the fetched branch into the current branch. Git 2.56.1 documents four ways to integrate:
 
-`git pull` handles both concerns in one command. It fetches first, then integrates the fetched remote-tracking branch into your current branch by merge or rebase depending on configuration and flags. The command is not bad; the risk is that it hides two decisions inside one word. During routine work the shortcut may be fine, but during branch repair, incident response, or review cleanup, you usually want to inspect before you integrate.
+| Command | Integration | Result when both sides have new commits |
+| --- | --- | --- |
+| `git pull --ff-only` | Fast-forward only | Fails. This is the default when no method is configured. |
+| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch. |
+| `git pull --no-rebase` | Runs `git merge` | Creates a merge commit with both histories as parents. |
+| `git pull --squash` | Runs `git merge --squash` | Stages the combined changes without committing. |
+
+The configuration variables `pull.rebase`, `pull.squash` and `pull.ff` set a preferred method. Without one, a pull on a branch that has diverged fails rather than creating a merge commit.
 
 ```mermaid
 sequenceDiagram
-    participant Working Tree
-    participant Local Branch
-    participant Tracking Branch
-    participant Remote Server
-    
-    Note over Working Tree, Remote Server: The execution of git pull
-    Local Branch->>Remote Server: 1. git fetch origin
-    Remote Server-->>Tracking Branch: Download objects & update refs (origin/main)
-    Tracking Branch-->>Local Branch: 2. git merge origin/main into local main
-    Local Branch-->>Working Tree: Update files on disk
+    participant WT as Working tree
+    participant LB as Local branch
+    participant TB as Remote-tracking branch
+    participant RS as Remote repository
+
+    Note over WT, RS: git pull
+    LB->>RS: 1. git fetch origin
+    RS-->>TB: Download objects and update origin/main
+    TB-->>LB: 2. Integrate origin/main (fast-forward by default)
+    LB-->>WT: Update files on disk
 ```
 
-The hidden integration step is where teams accidentally create noisy merge commits. If your local branch has commits that the remote branch does not have, and the remote branch has commits that your local branch does not have, a merge-based pull must connect the histories with a new merge commit. That merge commit can be technically valid while adding no useful design information to a review branch. Reviewers then need to separate real feature decisions from synchronization noise.
+A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge records a new commit with two parents.
 
 ```mermaid
 flowchart LR
-    subgraph Fast-Forward Merge
+    subgraph FF [Fast-forward]
         direction LR
-        A1((A)) --> B1((B)) --> C1(("C (origin/main)"))
-        C1 --> C2(("C' (main, after pull)"))
+        A1((A)) --> B1(("B (main before)")) --> C1(("C (origin/main and main after)"))
     end
-    
-    subgraph 3-Way Merge
+
+    subgraph TM [Merge after divergence]
         direction LR
-        A2((A)) --> B2((B)) --> C3(("C (origin/main)"))
-        B2 --> D1(("D (Your local commit)"))
-        C3 --> M1(("M (main, after pull)"))
-        D1 --> M1
+        A2((A)) --> B2((B)) --> C2(("C (origin/main)"))
+        B2 --> D2(("D (your commit)"))
+        C2 --> M2(("M (main after merge)"))
+        D2 --> M2
     end
 ```
 
-Modern review-oriented teams often prefer a linear feature history because it lets reviewers read the branch as a sequence of decisions. Rebasing local commits on top of the latest remote state preserves that shape by replaying your work after the commits that already exist upstream. The tradeoff is that rebasing changes commit hashes, so it is appropriate for your own unpublished or review-branch work but should be treated carefully on branches other people may push to.
+**Lesson advice.** When the remote may have moved, fetch first and read what arrived, for example with `git log --oneline main..origin/main`. Then choose a fast-forward, a rebase or a merge. A rebase gives your commits new IDs, so use it on commits that nobody else has built on.
 
-```bash
-# Fetch and rebase your local commits on top of the remote updates
-git pull --rebase origin main
-```
-
-You can configure this behavior as your default, which reduces accidental merge commits when you pull updates into local feature branches. This is a personal or team preference rather than a universal law, so a repository contribution guide should say what reviewers expect. The key is consistency: a branch history that follows one clear policy is easier to audit than a branch that alternates between merge bubbles and rebased commits without explanation.
-
-```bash
-git config --global pull.rebase true
-```
-
-Before running a pull during real work, ask a sharper question: "Do I want only current information, or do I want to modify my current branch now?" If you only need information, fetch. If you are ready to integrate and know the expected history shape, pull with the appropriate integration mode. That pause prevents the common panic where an engineer thinks Git destroyed work when it actually performed the integration they requested without realizing the branch had diverged.
-
-Consider a Kubernetes example. Suppose you are editing `deployment.yaml` for a backend rollout and a teammate has just changed `configmap.yaml` on `origin/main`. Running `git fetch origin` lets you inspect the teammate's commit before your local files move. You can compare branch tips, read the diff, and decide whether to rebase now or finish your local commit first. After the history is intentionally updated, validate the manifest with a server-side dry run such as `kubectl apply --dry-run=server -f deployment.yaml` rather than treating tidy history as proof that the cluster will accept the object.
-
-**Pause and predict:** Before running this, what output do you expect from `git status` after a fetch when your working tree has uncommitted edits?
+**Pause and predict.** Your working tree has uncommitted edits and you run `git fetch origin`. What happens to the edited files?
 
 <details>
 <summary>Check your prediction</summary>
 
-The files should remain exactly as they were, while the upstream comparison may change because the remote-tracking reference moved. If you expected files to change, you were thinking of pull, merge, checkout, or rebase rather than fetch. This difference is the reason fetch is the safest first command in uncertain collaboration state.
+Nothing. Fetch updates remote-tracking branches and does not modify the working directory. Commands such as `git merge`, `git rebase` and `git pull` are the ones that change files.
 
 </details>
 
-Write what happens to the files before you continue. The next section is the fork-and-pull boundary. It does not describe this status output.
+## 3. Fork-and-Pull Workflows
 
-## 3. Fork-and-Pull Workflows Create a Deliberate Security Boundary
+Git has its own form of pull request. `git request-pull` prints a request that asks an upstream project to pull changes, summarizes them and says where they can be pulled from. The rest of this section uses GitHub as the worked example, and its statements describe GitHub only.
 
-In enterprise environments and open-source projects, contributors often should not have direct write access to the central repository even when they are trusted. The fork-and-pull model creates a deliberate buffer between personal work and authoritative history. Your fork is the place where you can push review branches freely, experiment with rebases, and update pull requests. The upstream repository is the controlled integration point where branch protection, required reviews, signed commits, and CI checks decide what becomes official.
+On GitHub, a pull request is a proposal to merge code changes into a project. In GitHub's fork and pull model, anyone with read access can fork a repository if its owner allows it. You do not need permission from the upstream repository to push to a fork you created. A fork is a separate repository with its own branches, issues and pull requests.
 
-This model is often called the triangle workflow because your local repository talks to two server-side repositories. `origin` usually points to your writable fork, while `upstream` points to the canonical project. That naming is convention rather than law, but it is so common that following it reduces cognitive load for every reviewer and teammate who helps you debug a remote problem. Clear names make state visible before anyone opens the hosting UI.
+GitHub's documentation for configuring a fork uses these remote names: `origin` points to your fork and `upstream` points to the original repository.
 
 ```bash
-# Add the central repository as a remote
-git remote add upstream git@github.com:kubedojo/core-platform.git
-
-# Verify the configuration
+git remote add upstream https://github.com/ORIGINAL-OWNER/ORIGINAL-REPOSITORY.git
 git remote -v
 ```
 
-The expected output makes the fork boundary visible by showing your writable `origin` separately from the authoritative `upstream` project. In real hosted workflows, the upstream push URL may be unusable for contributors because permission rules or branch protection blocks direct writes. That is the point. The remote name still gives you a fetch path for authoritative history while the fork remains your safe write target.
-
-```text
-origin    git@github.com:yourname/core-platform.git (fetch)
-origin    git@github.com:yourname/core-platform.git (push)
-upstream  git@github.com:kubedojo/core-platform.git (fetch)
-upstream  git@github.com:kubedojo/core-platform.git (push)
-```
-
-The operational loop is simple: fetch from the authority, branch locally, push your proposal to your fork, then open a pull request against upstream. This is not bureaucracy for its own sake. It ensures that the same review path handles employees, contractors, and external maintainers, and it prevents a single mistaken push from bypassing the controls that protect production repositories.
+To bring your fork's `main` up to date, fetch from `upstream`, integrate into local `main`, then push to `origin`. GitHub notes that syncing updates only your local copy until you push.
 
 ```bash
-# 1. Fetch all updates from the central repository
 git fetch upstream
-
-# 2. Ensure you are on your local main branch
-git checkout main
-
-# 3. Update your local main to match upstream exactly
-git rebase upstream/main
-
-# 4. Push the synchronized state to your personal fork
+git switch main
+git merge --ff-only upstream/main
+git log --oneline upstream/main..main
 git push origin main
 ```
 
-**Pause and predict:** If you accidentally run `git push upstream main` from a repository where you lack direct write permissions, what output do you expect and why?
+**Lesson advice.** Use `--ff-only` when your fork's `main` should only follow the project, and check for local-only commits before you push. `--ff-only` refuses when the two histories have diverged. When `upstream/main` is already an ancestor of `main`, Git reports "Already up to date." and exits successfully, even if `main` has a commit you made by mistake. `git log --oneline upstream/main..main` lists such commits, and an empty list means `main` has nothing the project lacks.
+
+**Pause and predict.** You run `git push upstream main` with an SSH key whose GitHub account has no write access to the project. What do you expect?
 
 <details>
 <summary>Check your prediction</summary>
 
-The expected result is a permission rejection from the hosting platform, often an HTTP permission error or an SSH authorization failure. That rejection is not a nuisance. It is the security boundary doing its job by forcing changes through pull requests instead of direct mutation.
+GitHub refuses the push. Its documentation describes the error "Permission to user/repo denied to other-user" for a key attached to an account that does not have access to the repository. **Lesson advice.** Push to your fork and open a pull request instead.
 
 </details>
 
-Write the result before you continue. The next paragraph is about which remote you fetched. It does not describe this push.
+GitHub can also protect a branch. By default, a branch protection rule disables force pushes to the matching branches and prevents their deletion. A rule can additionally require pull request reviews, passing status checks or signed commits before changes reach the branch.
 
-The fork workflow also gives you cleaner diagnostic language. If your branch is missing a teammate's merged work, ask whether you fetched from `upstream`, not whether "GitHub is behind." If your pull request does not update after a push, ask whether you pushed to `origin` and whether the PR source branch points to that fork. If local `main` differs from both `origin/main` and `upstream/main`, ask which one represents your personal mirror and which one represents the project authority.
+## 4. Replace a Pushed Branch With a Lease
 
-There is one subtle tradeoff: two remotes create two kinds of staleness. Your local repository can be stale relative to upstream, and your fork can be stale relative to both upstream and your local work. The synchronization loop closes that gap by updating local `main` from upstream and then pushing the synchronized `main` back to origin. In professional review flows, that extra push is useful because future feature branches and web-based comparisons begin from a clean fork state.
+Usually, `git push` refuses to update a remote branch that is not an ancestor of the commit being pushed. After an amend or a rebase, your branch no longer contains the commit the remote has, so an ordinary push is refused.
 
-Teams that skip fork synchronization often discover the cost later, when a contributor opens a pull request whose base comparison includes months of unrelated upstream history. The code may be correct, but review becomes noisy because the hosting platform is comparing from a stale fork branch. Keeping `origin/main` aligned with `upstream/main` protects reviewer attention, keeps conflict resolution close to the author, and makes the eventual pull request show only the intended branch delta.
+`--force` disables that check and the checks in `--force-with-lease`. Git's documentation warns that it can cause the remote repository to lose commits. If someone built on your published history while you rebased, a forced push loses their work.
 
-## 4. Safe History Rewriting Depends on Leases
+`--force-with-lease` replaces the remote branch only if its current value is the value you expect. There are two forms:
 
-Rebasing, squashing, and amending are normal parts of preparing a clean pull request. They are not dishonest when used on a review branch; they are editing the proposed story before it becomes project history. The danger appears when a rewritten branch has already been pushed, because the old commit hashes still exist on the remote while your local branch now contains replacement commits. A normal push is rejected because the remote cannot fast-forward from the old history to your rewritten history.
+| Form | What the remote branch must equal |
+| --- | --- |
+| `--force-with-lease` or `--force-with-lease=<refname>` | Your remote-tracking branch for it |
+| `--force-with-lease=<refname>:<expect>` | The commit you name as `<expect>` |
 
-The blunt tool is `--force`, which disables the normal fast-forward and lease checks for the push. Server permissions and rules can still reject it. The concrete danger is data loss for collaborators: if another engineer or automation process pushed commits to the same branch after your last fetch, a successful force push can remove their commits from the branch tip even though you never saw them locally.
-
-Hypothetical scenario: two engineers are repairing a shared branch named `feature/helm-migration`. One engineer rebases locally to clean up review history and immediately runs a raw force push. Another engineer had pushed a test fix to that same remote branch earlier in the morning. The server accepts the forced update, the test fix disappears from the branch tip, and the team now has to recover work from reflogs or local clones instead of continuing review.
-
-The safer tool is `--force-with-lease`, which turns the push into a conditional update. Without an explicit expected commit, Git compares the server branch with your local remote-tracking ref. If the server has moved since that ref was last updated, the push is rejected. But an editor or background fetch can update that ref to a teammate's new commit without you inspecting or incorporating it; the implicit lease could then permit overwriting their work.
-
-For a stronger boundary, fetch, **capture the remote tip's object ID before inspecting it**, and inspect that saved ID before deciding with collaborators whether it can be replaced. Do this before rewriting; inspecting the moving tracking ref and saving it afterward leaves a race with background fetches. The explicit lease compares against the saved ID even if a later fetch moves the tracking ref. It rejects any current tip other than that saved ID, but does not prove you incorporated work or have permission to rewrite it.
+The first form trusts your remote-tracking branch. Git's documentation warns that it interacts badly with anything that runs `git fetch` in the background, such as an editor, because the background fetch moves the remote-tracking branch to commits you never inspected. The second form compares with a value you saved and inspected. Git also documents that, apart from this second form, the lease forms are still experimental.
 
 ```bash
 # Start on your local feature/helm-migration branch; stop if a command fails.
 git fetch origin
-expected=$(git rev-parse --verify refs/remotes/origin/feature/helm-migration^{commit})
+expected=$(git rev-parse --verify 'refs/remotes/origin/feature/helm-migration^{commit}')
 # Inspect this exact saved tip and compare it with your branch:
 git log --oneline "$expected"
 git log --oneline HEAD.."$expected"
-# After agreeing that this tip may be replaced:
-# Rewrite your local feature/helm-migration branch, then:
+# After agreeing that this tip may be replaced, rewrite your branch, then:
 git push "--force-with-lease=refs/heads/feature/helm-migration:$expected" origin feature/helm-migration:feature/helm-migration
 ```
 
-**Pause and predict:** What is the difference between an implicit lease's tracking ref and an explicitly saved expectation?
+`git rev-parse --verify` prints the commit ID or fails. `HEAD.."$expected"` lists commits reachable from the saved tip that your branch does not contain. An empty list means your branch already contains every commit of the saved tip.
+
+When the remote branch has moved, Git refuses the update and reports the branch as rejected with `stale info`. **Lesson advice.** Do not switch to `--force`. Fetch, save the new tip, inspect `HEAD.."$expected"`, and bring any commits you lack into your branch. Then retry with the new saved tip. If the push is refused again, repeat the loop.
+
+`--force-if-includes` adds another check to the forms without `<expect>`. It forces the update only if the tip of the remote-tracking branch has been integrated locally. It has no effect when you give an explicit `<expect>`.
+
+**Pause and predict.** What is the difference between `--force-with-lease` without a value and `--force-with-lease=<refname>:<expect>`?
 
 <details>
 <summary>Check your prediction</summary>
 
-Git compares object IDs precisely, while human memory collapses branch state into phrases like "I fetched recently." An implicit lease uses the tracking ref's current value, which may have changed in the background. An explicit saved expectation preserves the reviewed value; a mismatch rejects the push and prompts investigation.
+Without a value, Git compares the remote branch with your remote-tracking branch, which a background fetch can move. With `<expect>`, Git compares with the commit you saved and inspected. In both cases a different remote value refuses the push.
 
 </details>
 
-Write which value each form compares before you continue. The next paragraph is the repair loop after a refusal.
+## 5. Atomic Commits and Reviewable Pull Requests
 
-When a lease is rejected, do not fall back to `--force`. Fetch the remote, capture the new tip's object ID, then inspect and compare that saved ID as above. Decide with collaborators how to incorporate the new commits through a deliberate rebase or merge. After resolving the work, retry with this newly saved ID as the explicit expectation only if rewriting remains appropriate; another rejection starts this capture-before-inspection loop again.
+**Lesson advice.** Give each commit one purpose and keep the files in a usable state at every commit. A reviewer can then read one change at a time, and `git revert` can reverse one change without touching others. Stage by path when files map to separate changes, and use `git add -p` when one file holds changes with different purposes.
 
-The lease mechanism is also a social signal. If a branch rejects your push, Git is telling you that your assumption of sole ownership is no longer guaranteed. That does not always mean a teammate intentionally collaborated on your branch; automation might have updated it, a maintainer might have pushed a fix, or another machine you use might have moved the same branch. In all cases, investigation is cheaper than reconstructing lost review work.
-
-This habit matters during pull request review because review branches are often rewritten in response to feedback. You might amend a Kubernetes Deployment commit after a reviewer asks for a resource limit, squash a noisy typo fix into the original documentation change, or rebase on a newly merged security patch. These operations require coordination and a saved, inspected tip: another contributor, automation, or another machine you use can move even a personally owned branch.
-
-## 5. Pull Requests Are Reviewable Stories, Not File Dumps
-
-A pull request is a structured argument. It says, "Here is the problem, here is the smallest coherent change that solves it, here is how I tested it, and here is the evidence reviewers need to trust it." The quality of that argument is determined largely by the commits it contains. If each commit does one logical thing and leaves the repository in a working state, reviewers can evaluate design decisions instead of untangling the author's afternoon.
-
-An atomic commit does exactly one logical thing and keeps the repository functional. In infrastructure code, that often means separating a ConfigMap data change from a Deployment wiring change, or separating a Service port change from an application code change. The point is operational reversibility, not aesthetic purity. During an incident, `git revert` is only surgical if the original commit was surgical.
-
-Consider a change that updates a Kubernetes Deployment to consume a new ConfigMap. A monolithic approach modifies `deployment.yaml`, `configmap.yaml`, `service.yaml`, and a helper script, then commits everything as `fix: update environment setup`. If the rollout fails because the ConfigMap contains an invalid key, the team must either revert unrelated valid work or manually craft a forward fix while production is degraded. The commit has made the rollback decision harder than the configuration problem.
-
-The better approach is to stage the work by intent. Use `git add -p` when one file contains multiple unrelated hunks, and use explicit file paths when files naturally map to separate logical changes. This is a review skill as much as a Git skill. You are shaping the evidence so reviewers can verify one claim at a time.
+`git revert` records a new commit that reverses the changes an earlier commit introduced. `git add -p` lets you choose hunks of the difference between the index and the working tree. For each hunk Git prompts for an answer, such as `y` to stage it, `n` to leave it unstaged or `q` to stop.
 
 ```bash
 git add -p deployment.yaml
 ```
 
-Git will present hunks of code and ask what you want to stage. That interaction turns one messy file edit into a set of intentional review decisions. It may feel slow at first, but it is faster than asking several reviewers to reverse-engineer which lines belong together. It also lets you build a branch where each commit can be checked out, tested, and reverted independently.
+After you rewrite a branch in review, `git range-diff` shows the differences between the two versions of the series. It pairs corresponding commits from the old and new ranges.
 
-```text
-diff --git a/deployment.yaml b/deployment.yaml
-@@ -14,6 +14,9 @@
-     spec:
-       containers:
-       - name: api
-+        envFrom:
-+        - configMapRef:
-+            name: app-config
-         image: internal.registry.com/finance/payment:v1.2.4
-
-Stage this hunk [y,n,q,a,d,s,e,?]? 
+```bash
+git range-diff main old-tip new-tip
 ```
 
-Commit one adds only the new ConfigMap variables, so reviewers can evaluate configuration data without also reasoning about Deployment wiring. The example uses ordinary ConfigMap data, not credentials; values that behave like secrets belong in Kubernetes Secrets or an external secret manager. Keeping that distinction visible in review helps security feedback land before deployment.
+On GitHub, the merge method decides which commits reach the base branch. **Squash and merge** combines the pull request's commits into one commit. GitHub notes that you lose information about when specific changes were originally made and who authored the squashed commits. GitHub's default **Merge pull request** option instead adds all of the branch's commits to the base branch in a merge commit, and **Rebase and merge** adds them individually without a merge commit.
 
-```yaml
-# configmap.yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: app-config
-data:
-  ENABLE_NEW_FEATURE: "true"
-  CACHE_TIMEOUT_SECONDS: "300"
-```
+In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history. When the branch has no upstream, `git branch -d` checks it against `HEAD`, so it refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, and reverting that commit reverses all of it.
 
-Commit two mounts the ConfigMap in the Deployment, which is a separate runtime integration decision with a different rollback profile. A reviewer can now ask whether the workload should tolerate a missing ConfigMap, whether the namespace is correct, or whether the rollout needs extra validation without mixing those questions into the data-change review. The API versions shown are stable for Kubernetes 1.35+ clusters.
+## 6. Conventional and Signed Commits
 
-```yaml
-# deployment.yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: backend-api
-spec:
-  selector:
-    matchLabels:
-      app: backend-api
-  template:
-    metadata:
-      labels:
-        app: backend-api
-    spec:
-      containers:
-      - name: api
-        envFrom:
-        - configMapRef:
-            name: app-config
-        image: internal.registry.com/finance/payment:v1.2.4
-```
-
-Commit three can update the application logic or tests, keeping behavior separate from Kubernetes resource definition changes in the review history. After the branch contains the intended commits, validate the manifest shape with `kubectl apply --dry-run=server -f deployment.yaml` against an appropriate cluster context. Validation does not replace review, but it gives reviewers stronger evidence that the proposed history is not merely tidy; it is also deployable.
-
-Before opening a pull request, read your branch with the reviewer in mind. Does the first commit establish a prerequisite? Does the second commit use it? Does the final commit update tests, documentation, or automation in a way that follows from the earlier changes? If the branch reads like a sequence of clean engineering decisions, reviewers can focus on architecture, security, resilience, and observability instead of asking the author to split the work after the fact.
-
-This is where atomic commits become a mentoring tool rather than a private preference. A reviewer can leave a focused comment on the Deployment commit, approve the ConfigMap commit, and ask for a test adjustment in the script commit without mixing concerns. The author receives clearer feedback, and the team builds a shared vocabulary for change size. Over time, those habits reduce review latency because small, well-labeled commits make it easier to distinguish real risk from ordinary implementation detail.
-
-## 6. Conventional and Signed Commits Turn History into Automation Evidence
-
-Commit messages are part of the product interface for future maintainers. A vague message like `updates` forces every later reader to open the diff and infer intent. A conventional message gives automation and humans a compact summary of the kind of change being made, the area affected, and whether the change should influence release notes or version numbers. This is especially valuable in platform repositories where infrastructure, application code, policy, and documentation often live together.
-
-Conventional Commits provide a lightweight grammar. The type communicates intent, the optional scope points to the affected subsystem, the description names the behavior change, and the body or footer explains context that does not fit on one line. The format is simple enough to write by hand but structured enough for changelog generators and release pipelines.
+Conventional Commits 1.0.0 defines a commit message structure:
 
 ```text
 <type>[optional scope]: <description>
@@ -355,479 +256,440 @@ Conventional Commits provide a lightweight grammar. The type communicates intent
 [optional footer(s)]
 ```
 
-Common types and their semantic-versioning implications give both humans and automation a shared vocabulary for release impact. `fix:` indicates a bug fix and often maps to a patch release. `feat:` indicates a new capability and often maps to a minor release. `docs:`, `chore:`, and `refactor:` commonly do not trigger product releases by themselves. A `BREAKING CHANGE:` footer or a `!` after the type communicates a major compatibility change.
-
-This example shows how a concise subject, explanatory body, and issue reference combine into a commit message that supports review and later auditing. The subject tells the reviewer which subsystem changed. The body explains the operational intent. The footer connects the commit to a tracked work item, which helps future readers move from history to context without guessing.
+A `fix` type correlates with a patch release and a `feat` type with a minor release in Semantic Versioning. A `BREAKING CHANGE:` footer, or a `!` after the type or scope as in `feat(api)!:`, marks a breaking change, which correlates with a major release. Other types such as `docs` or `chore` are allowed, but the specification does not mandate them and gives them no implicit effect on the version. Footer tokens use `-` in place of spaces, as in `Acked-by`, with `BREAKING CHANGE` as the exception.
 
 ```text
-feat(ingress): add TLS termination for backend services
+feat(web): run the web service in its own namespace
 
-Configured the cert-manager annotations on the primary ingress route
-to automate Let's Encrypt certificate provisioning.
+Move the deployment into the web-tier namespace.
 
-Resolves: #812
+Refs: #1
 ```
 
-Signed commits answer a different question: not "what kind of change is this?" but "can we verify who created this commit?" Git commit metadata includes a name and email address, but those values are easy to configure locally and are not proof of identity. Cryptographic signing ties the commit to a private key, allowing hosting platforms and CI policies to detect spoofed authorship or unsigned changes in protected branches.
-
-Historically, many teams avoided signing because GPG key management felt heavy. As of Git 2.34, standard SSH keys can be used for commit signing, which fits the authentication material many engineers already maintain. The setup is still security-sensitive, but it is no longer an exotic workflow reserved for release managers. Teams should document where public keys are registered and what branch protection rules require, because a verified badge is only useful when everyone knows what policy it represents.
+Signing addresses a different question. Git takes the author and committer names and email addresses it records from settings such as `user.name` and `user.email` in your own configuration. A signature ties the commit to a key. Since Git 2.34, SSH keys can sign commits as well as GnuPG keys. The 2.34 release notes warn that the feature does not work with `ssh-keygen` from OpenSSH 8.7.
 
 ```bash
-# Configure Git to use SSH for signing
-git config --global gpg.format ssh
-
-# Point Git to your public SSH key
-git config --global user.signingkey ~/.ssh/id_ed25519.pub
-
-# Tell Git to sign all commits automatically
-git config --global commit.gpgsign true
+git config gpg.format ssh
+git config user.signingKey ~/.ssh/id_ed25519
+git config gpg.ssh.allowedSignersFile ~/.config/git/allowed_signers
+git config commit.gpgSign true
 ```
 
-Now every commit can carry verifiable authorship, and platforms such as GitHub and GitLab can display a trusted verification badge when the signature matches a registered public key. That badge is not a substitute for code review, tests, or threat modeling. It removes one class of impersonation from the reviewer's threat model and gives branch protection policies an identity signal they can enforce consistently.
+With `gpg.format` set to `ssh`, `user.signingKey` can name your private key file, or your public key when the private key is available through `ssh-agent`. Verification needs `gpg.ssh.allowedSignersFile`. Each line of that file lists one or more principals, such as an email address, followed by a public key. When the key is not listed, `git verify-commit` fails. `commit.gpgSign` signs every commit; `git commit -S` signs one.
 
-## 7. Reviewing Pull Requests as a Production Control
+```bash
+git verify-commit HEAD
+git log --format='%h %G? %s' main..HEAD
+```
 
-Submitting a pull request is only half the collaboration loop; reviewing someone else's work is the other half. Effective review catches design mismatches, unclear rollback paths, missing operational evidence, and accidental scope expansion before they reach production. The best reviewers are not trying to prove they are clever. They are trying to decide whether the change is understandable, safe, observable, and maintainable.
-
-Low-value review comments usually belong to automation. Formatting, spacing, generated files, import sorting, missing semicolons, and simple style consistency should be handled by linters, formatters, and CI checks. Human attention is expensive, so use it on architecture, security, resilience, observability, migration safety, and whether the pull request tells a coherent story. If a Kubernetes Deployment gains a new container without resource limits, if a Secret-like value appears in a ConfigMap, or if rollback would remove unrelated work, those are human review findings.
-
-Tone matters because review is a technical control performed by humans who must keep working together. Instead of saying, "This is wrong, use a Secret instead of a ConfigMap," say, "Since this value behaves like a credential, we should move it to a Kubernetes Secret so it is not exposed through ConfigMap reads or plaintext logs. Can you split that into its own commit?" The second version is still rigorous, but it explains the risk and gives the author a concrete path to repair.
-
-| Anti-Pattern | Description | How to Fix It |
-|--------------|-------------|---------------|
-| **The Rubber Stamp** | Approving a PR purely based on trust or because "it's just a config change." | Pull the branch locally when risk warrants it, read the diff, and check the relevant evidence. |
-| **The Syntax Sniper** | Focusing entirely on tabs vs spaces, variable names, or other linting errors. | Configure automated linting so humans can focus on design, risk, and maintainability. |
-| **The Ghost Reviewer** | Leaving comments on a PR but never returning after the author makes the requested changes. | Set a re-review expectation, such as the next working day after an update. |
-| **The Monolith Approver** | Reviewing a 3,000-line PR and giving up halfway through, then approving it to clear the queue. | Ask the author to split the work into smaller, atomic PRs with clear rollback boundaries. |
-
-Reviewers should also know when to test locally. A documentation-only change might be safe to read in the web diff, but a Kubernetes manifest update deserves schema validation and often a dry run against an appropriate cluster context. The goal is not to create ceremony around every pull request. The goal is to match verification effort to blast radius and to make sure the branch structure gives reviewers enough evidence to do that work efficiently.
-
-**Pause and predict:** Which approach would you choose here and why: a reviewer asks for a one-line label fix in the last commit of your PR, while another teammate says they are testing your branch locally?
-
-<details>
-<summary>Check your prediction</summary>
-
-If the teammate is only reading and you own the branch, capture and inspect its tip, then amend and push with an explicit lease. If the teammate might push to the same branch, coordinate first or ask them to open a separate branch, because Git cannot infer team intent from a branch name.
-
-</details>
-
-Write amend or coordinate before you continue. The next section is patterns and anti-patterns. It does not choose for this teammate.
-
-## Patterns & Anti-Patterns
-
-Professional Git collaboration becomes repeatable when teams standardize patterns around branch ownership, synchronization, review size, and history rewriting. These patterns are not rigid law; they are defaults that reduce ambiguity under pressure. When a team intentionally deviates from them, the deviation should be documented in the pull request or repository contribution guide so the next engineer understands the rule being applied.
-
-| Pattern | When to Use It | Why It Works | Scaling Consideration |
-|---------|----------------|--------------|-----------------------|
-| Fetch-before-decide | Before rebasing, force pushing, deleting branches, or diagnosing divergence. | It refreshes remote-tracking branches so decisions use current server state. | Make it part of review-branch repair playbooks and incident checklists. |
-| Fork-and-pull triangle | When contributors should not push directly to the authoritative repository. | It separates personal write access from protected integration history. | Keep `origin` and `upstream` names consistent across onboarding docs. |
-| Atomic PR commits | When a change touches multiple manifests, services, scripts, or docs. | It lets reviewers validate and revert one logical decision at a time. | Enforce smaller PRs socially before adding heavy policy gates. |
-| Lease-based rewriting | When amending, squashing, or rebasing a branch that has been pushed. | An explicit lease rejects any current remote tip other than the saved object ID. | Capture the tip's ID, inspect that saved ID, coordinate, then rewrite. |
-
-Anti-patterns usually appear when speed is mistaken for simplicity. A monolithic pull request may feel fast for the author because it postpones organization, but it transfers complexity to reviewers and incident responders. A direct push to protected history may feel efficient until it bypasses the evidence trail that explains why the change was accepted. A raw force push may feel like the quickest way through a rejection, but it removes Git's chance to warn you that the server changed.
-
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|--------------|-----------------|--------------------|
-| Treating `origin/main` as live truth | You rebase or compare against stale tracking data. | Run `git fetch` before synchronization decisions and inspect the updated refs. |
-| Using `git pull` as a reflex | You merge or rebase before understanding incoming changes. | Fetch first when risk is high, then choose merge or rebase deliberately. |
-| Sharing one mutable feature branch broadly | Multiple people rewrite or push to the same branch and create ownership confusion. | Use separate contributor branches, or agree explicitly when a shared branch is required. |
-| Squashing unrelated work before review | Reviewers cannot isolate risk, and rollback becomes imprecise. | Use `git add -p` and explicit paths to create atomic commits before opening the PR. |
-
-The pattern that matters most is explicit ownership. If a branch is yours, capture its remote tip's ID and inspect that saved ID before amending or rebasing, then use it as the explicit lease expectation. If a branch is shared, rewriting it requires coordination because leases protect object IDs, not team agreements. If a branch represents protected project history, do not rewrite it casually; use pull requests, review evidence, and branch protection so everyone can reconstruct why the final state was accepted.
+The `%G?` placeholder prints `G` for a good signature and `N` for no signature. GitHub marks a commit whose signature it can verify cryptographically as "Verified" or "Partially verified". A GitHub branch that requires signed commits accepts only pushes of commits that are signed and verified.
 
 ## Decision Framework
 
-The most useful Git decision is often not "which command can do this?" but "what state am I protecting?" If you are protecting uncommitted working-tree changes, avoid commands that modify files until you have committed, stashed, or inspected. If you are protecting teammate commits, avoid unconditional force pushes. If you are protecting production history, avoid direct pushes and require review, signatures, and CI.
-
 ```mermaid
 flowchart TD
-    A["Need remote information?"] -->|Yes| B["git fetch remote"]
-    A -->|No| C["Need to integrate remote commits?"]
+    A["Do you need the remote's current state?"] -->|Yes| B["git fetch remote"]
+    A -->|No| C["Integrate fetched commits"]
     B --> C
-    C -->|Clean local branch| D["Fast-forward or rebase"]
-    C -->|Local commits exist| E["Review divergence first"]
-    E --> K["Capture remote tip ID, inspect saved ID, coordinate"]
-    K --> F["git pull --rebase or manual rebase"]
-    F --> G["Need to update pushed rewritten branch?"]
-    G -->|Yes| H["Push with an explicit lease for the reviewed tip"]
+    C -->|No local commits| D["git merge --ff-only"]
+    C -->|Local commits too| E["Inspect main..origin/main"]
+    E --> K["Save and inspect the remote tip of your pushed branch"]
+    K --> L["Does the saved tip have commits you lack?"]
+    L -->|Yes| M["Integrate their changes or agree with their author"]
+    L -->|No| F["Rebase unshared commits or merge"]
+    M --> F
+    F --> G["Was the pushed branch rewritten?"]
+    D --> G
+    G -->|Yes| H["Push with an explicit lease for the saved tip"]
     G -->|No| I["git push origin branch"]
-    H --> J["Open or update PR"]
+    H --> J["Open or update the pull request"]
     I --> J
 ```
 
-| Situation | Prefer | Avoid | Reason |
-|-----------|--------|-------|--------|
-| You want to see whether teammates pushed new work | `git fetch origin` | `git pull` as a reflex | Fetch updates knowledge without touching your branch or working tree. |
-| Your feature branch has local commits and upstream moved | `git pull --rebase` or explicit `git rebase upstream/main` | Merge commits that add no design meaning | A linear review branch is easier to read and bisect. |
-| You amended a pushed review commit | Push with an explicit lease for the previously reviewed tip | `git push --force` | The explicit lease rejects a different current remote tip, even after a background fetch. |
-| You need a reviewer to understand Kubernetes manifest risk | Atomic commits plus validation notes | One huge commit with unrelated YAML and code | Reviewers can test and revert one operational decision at a time. |
-| You are contributing through a fork | Push to `origin`, open PR to `upstream` | Direct push to upstream main | The fork boundary preserves protected integration history. |
-
-Use the framework from left to right. First decide whether you need information, integration, publication, or review. Then choose the command that changes only the layer you intend to change. This is the same operational discipline you use in Kubernetes: inspect current state, plan the smallest safe change, apply it through the expected control path, and leave enough evidence for the next engineer to understand what happened.
+| Goal | Command | What it changes |
+| --- | --- | --- |
+| See what the remote has now | `git ls-remote origin` | Nothing locally |
+| Update your record of the remote | `git fetch origin` | Remote-tracking branches |
+| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Local `main`, only by fast-forward |
+| Publish new commits | `git push origin <branch>` | The branch on `origin` and its remote-tracking branch |
+| Replace a rewritten branch | `git push --force-with-lease=<ref>:<expect>` | The branch on `origin` and its remote-tracking branch, only if the branch on `origin` still equals `<expect>` |
+| Compare two versions of a series | `git range-diff` | Nothing |
 
 ## Did You Know?
 
-1. The Linux kernel project still relies heavily on patch email workflows built around Git tooling, which is why commands such as `git format-patch` remain important outside web-based pull request systems.
-2. Git does not track empty directories as first-class objects; a directory appears in a checkout only when at least one tracked file exists inside it.
-3. The Conventional Commits specification was influenced by the Angular project's commit guidelines, which were formalized in 2014 to support readable changelogs and automated release reasoning.
-4. SSH keys can be used to sign Git commits natively as of Git 2.34, removing the need for separate GPG keys in teams that already standardize on SSH authentication.
+1. When you open a pull request, GitHub creates temporary Git references that point to the pull request's head branch and, when possible, to a simulated merge result.
+2. If the `<expect>` value of `--force-with-lease=<refname>:<expect>` is the empty string, the push succeeds only if the named ref does not exist yet.
+3. A refspec that starts with `^` is a negative refspec. It excludes matching refs from a pattern instead of fetching them.
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Running `git pull` on a diverged branch | Git may merge the remote-tracking branch into the local branch, creating an unnecessary merge commit in review history. | Configure the expected pull mode, fetch first when state matters, and rebase only when the branch is safe to rewrite. |
-| Pushing with `git push --force` | A rebased local branch rejects a normal push, so the author bypasses the warning without checking whether the server moved. | Use an explicit lease for a reviewed tip, and treat rejection as a prompt to fetch and inspect. |
-| Committing secrets to a branch | Credentials or environment files were staged before `.gitignore` or secret scanning caught them. | Remove the file from the index, rotate exposed credentials, and follow an agreed history-rewrite recovery plan. |
-| Vague commit messages | The author treats commit messages as chores instead of durable communication for reviewers and automation. | Use Conventional Commits and explain why the change exists when the subject alone is not enough. |
-| Pushing directly to upstream `main` | Write access exists, so the contributor bypasses the same PR path everyone else uses. | Protect the default branch and require pull requests, checks, and review before integration. |
-| Squashing unrelated changes before review | The author groups an afternoon of work into one save point, which hides rollback boundaries. | Use explicit staging or `git add -p` to create commits with one operational purpose each. |
-| Panicking when a lease is rejected | The conditional push detects a different remote tip, and the author interprets the rejection as an obstacle. | Fetch, capture the new tip's ID, inspect that saved ID, incorporate missing work, and retry with that ID as the explicit expectation only if rewriting remains appropriate. |
-| Reviewing only the web diff for high-risk manifests | Browser diffs make it easy to skim YAML without validating API acceptance or rollout assumptions. | Pull the branch when risk warrants it, run relevant tests, and validate Kubernetes manifests with `kubectl apply --dry-run=server` where appropriate. |
+| Mistake | What goes wrong | Lesson advice |
+| --- | --- | --- |
+| Treating `origin/main` as the remote's current state | It reflects your last fetch or push. | Fetch, or check with `git ls-remote`, before deciding. |
+| Expecting `git pull` to merge diverged branches | Without a configured method, the default fast-forward-only pull fails. | Fetch, inspect, then rebase or merge deliberately, or configure `pull.rebase` or `pull.ff`. |
+| Pushing a rewritten branch with `--force` | It skips the lease check and can drop commits someone else pushed. | Use `--force-with-lease=<ref>:<expect>` with a saved, inspected tip. |
+| Retrying a refused lease with `--force` | The refusal means the branch moved. | Fetch, inspect the new tip and integrate before retrying. |
+| Committing on your fork's `main` | A later sync refuses if the project has moved too. If it has not, the sync reports "Already up to date." and the next push publishes your commit. | Keep `main` following `upstream` and work on feature branches. |
+| Setting up SSH signing without an allowed signers file | `git verify-commit` cannot verify the signature. | Set `gpg.ssh.allowedSignersFile` to a file listing your principal and public key. |
+| Expecting `git branch -d` to accept a squash-merged branch that has no upstream | `-d` then checks the branch against `HEAD`, and the squash commit does not contain the branch tip, so `-d` refuses. | Confirm with `git diff --quiet main <branch>` that `main` has the branch tip's files, then use `git branch -D`. |
 
 ## Quiz
 
 <details>
-<summary>Question 1: You are starting a feature and know <code>upstream/main</code> changed overnight. What sequence gives you a clean starting point, and what are you diagnosing before creating your branch?</summary>
+<summary>Question 1: <code>git status</code> says your branch is up to date with <code>origin/main</code>, but a teammate says they pushed ten minutes ago. Which command shows what <code>origin</code> has now without changing anything locally, and why can both messages be true?</summary>
 
-Answer: Fetch from `upstream` first so your remote-tracking branch reflects the current authoritative repository. Then check out local `main` and rebase it onto `upstream/main`, or use the team-approved pull-rebase shortcut if the branch has no unexpected local work. You are diagnosing whether local `main` was stale, ahead, or diverged before the feature begins. Starting from a current upstream base keeps the pull request focused on your change rather than yesterday's synchronization drift.
+Answer: `git ls-remote origin refs/heads/main` lists the remote's current commit for `main`. `git status` compares with `origin/main`, your record from the last fetch or push, so it can report "up to date" after the remote has moved. A fetch would update `origin/main`.
+
 </details>
 
 <details>
-<summary>Question 2: You rebased your review branch to clean up commits, but <code>git push origin my-feature</code> is rejected. How do you evaluate whether <code>--force-with-lease</code> is safe, and what should you do if the lease fails?</summary>
+<summary>Question 2: Local <code>main</code> has one commit that <code>upstream/main</code> lacks, and <code>upstream/main</code> has three that you lack. Nothing in your configuration sets a pull method. What does <code>git pull upstream main</code> do, and what are your options?</summary>
 
-Answer: A normal push rejects when the rebased branch no longer fast-forwards from the remote tip. Ideally capture and inspect the remote tip before rewriting. Since you already rebased, coordinate, fetch, save the tip's object ID as `expected`, inspect that saved ID and `HEAD.."$expected"`, and incorporate any missing work deliberately. Push only with that ID as the explicit expectation, as in section 4. If rejected, repeat the fetch-capture-inspect loop with a new saved ID; do not use raw force or an implicit retry after fetching.
+Answer: The pull fetches and then fails, because the default integration is fast-forward only and the branches have diverged. You can choose `git pull --rebase`, which replays your commit on the fetched branch, or `git pull --no-rebase`, which creates a merge commit.
+
 </details>
 
 <details>
-<summary>Question 3: Your working tree contains a new Redis Deployment, a Service port change, and a README typo. How should you design the commits so the pull request remains reviewable?</summary>
+<summary>Question 3: You saved <code>expected</code> from <code>origin/feat/web-tier</code>, amended your commit, and the lease push is refused with <code>stale info</code>. After you fetch and save the new tip as <code>expected</code>, <code>git log --oneline HEAD.."$expected"</code> shows two commits: your pre-amend commit and a teammate's commit. What do you do?</summary>
 
-Answer: Create separate commits for each logical purpose: one for the Redis Deployment, one for the Service port change, and one for the README typo. Use explicit file staging or `git add -p` if unrelated changes are mixed within a file. This design lets reviewers evaluate operational risk independently and lets incident responders revert only the failing component if needed. A single commit would hide unrelated risk behind one approval decision.
+Answer: The pre-amend commit is the old version of your own work, which the amend replaces. The teammate's commit is new work you lack. **Lesson advice.** Integrate its change, for example with `git cherry-pick`, which applies it as a new commit, then push again with the newly saved `expected` as the lease value.
+
 </details>
 
 <details>
-<summary>Question 4: You have uncommitted local edits and your teammate just pushed a breaking change to <code>origin/main</code>. You run <code>git fetch origin</code>. What changes locally, and why is this the right first diagnostic step?</summary>
+<summary>Question 4: A reviewer asks you to split a pull request whose single commit changes a namespace file, a deployment file and a typo in the README. How do you restructure it, and what does the project's merge method change?</summary>
 
-Answer: Your working directory and local branch do not change; Git downloads objects and updates remote-tracking references such as `origin/main`. Fetch is the right first step because it replaces stale evidence with current remote state without touching your uncommitted files. You can inspect the incoming diff, commit or stash your own edits, and then choose a merge or rebase deliberately. This preserves your local work while preventing decisions based on old remote data.
+Answer: **Lesson advice.** Undo the commit while keeping its changes in the working tree (for example with `git reset HEAD~1`), then stage and commit each purpose separately by path, using `git add -p` if a file mixes purposes. Each commit can then be reviewed and reverted on its own. If the project squash-merges, `main` still receives one commit, so the split helps review but not later reverts.
+
 </details>
 
 <details>
-<summary>Question 5: You cloned your personal fork of an open-source Kubernetes controller, and a maintainer merged a major feature into the central repository. Which remote do you fetch from, which remote do you push to, and why does that separation matter?</summary>
+<summary>Question 5: Your pipeline derives versions from Conventional Commits. Which version change does <code>chore(deps): update the base image</code> imply, and which does <code>fix(api)!: remove the v1 endpoint</code> imply?</summary>
 
-Answer: Fetch from `upstream`, because it represents the central authoritative repository, and push your branch or synchronized fork state to `origin`, because that is your writable fork. This separation preserves the security boundary that prevents contributors from mutating protected history directly. It also clarifies troubleshooting: missing maintainer work means you need upstream synchronization, while a pull request that does not update usually means you pushed to the wrong fork or branch. The fork-and-pull model turns access control into a visible workflow.
+Answer: `chore` has no implicit effect on the version. The `!` marks a breaking change, which correlates with a major release, whatever the type.
+
 </details>
 
 <details>
-<summary>Question 6: A reviewer asks you to change a label in a Kubernetes Deployment manifest that belongs in your previous commit. How do you update the pull request without creating a noisy "fix label" commit, and what safety command protects collaborators?</summary>
+<summary>Question 6: You configured <code>gpg.format ssh</code> and <code>user.signingKey</code> and signed a commit, but <code>git verify-commit HEAD</code> fails. What is missing?</summary>
 
-Answer: Coordinate with collaborators, fetch, capture the remote tip, and inspect that saved ID before amending. Stage the label change and run `git commit --amend --no-edit` to keep the refinement in its logical commit. Push with `git push "--force-with-lease=refs/heads/branch-name:$expected" origin branch-name:branch-name`, using the actual branch name and saved ID as in section 4. A different remote tip rejects the push; the lease cannot establish whether the saved tip was actually reviewed or integrated.
-</details>
+Answer: An allowed signers file. **Lesson advice.** Set `gpg.ssh.allowedSignersFile` to a file with a line listing your principal, such as your email address, followed by your public key. Without it, Git cannot treat the key as trusted, and verification fails.
 
-<details>
-<summary>Question 7: Your CI pipeline uses commit prefixes to decide release behavior, and a teammate pushes <code>chore(deps): bump helm to 3.16</code>. Should that commit trigger a production feature release, and what would change the answer?</summary>
-
-Answer: It should not trigger a feature release by itself because `chore` indicates maintenance rather than a user-visible feature or bug fix. Conventional Commits let automation distinguish dependency housekeeping from release-worthy behavior changes. The answer would change if the commit used `feat`, `fix`, or an explicit breaking-change marker because those types communicate different release implications. The pipeline should follow the structured intent while reviewers still verify whether the chosen type is honest.
-</details>
-
-<details>
-<summary>Question 8: A suspicious commit appears with your name and email on a deployment script, but the hosting platform does not mark it verified. How do signed commits help reviewers evaluate the risk?</summary>
-
-Answer: Git names and emails are local configuration values and can be spoofed, but a valid cryptographic signature requires access to the private key associated with your registered public key. If the commit is unsigned or signed by an untrusted key, reviewers should not treat the author metadata as proof of identity. Signed commits add an identity verification signal to the review process. They do not prove the code is correct, but they help detect impersonation and support stronger branch protection policies.
 </details>
 
 ## Hands-On Exercise
 
-In this exercise, you will simulate a professional fork-and-pull workflow by creating atomic commits and navigating a pull request review loop. The lab uses local bare repositories instead of GitHub so you can practice the remote mechanics without network access, permissions, or cleanup risk. Treat `upstream.git` as the protected central project, `origin.git` as your personal fork, and `k8s-pr-lab` as the working repository on your laptop.
+**Hypothetical scenario.** You contribute to a small project through a fork. A maintainer updates the project, a teammate pushes to your review branch, and the maintainer squash-merges your pull request. Bare repositories on disk stand in for GitHub, so you need no network access, permissions or hosting account. The YAML files are practice text, not Kubernetes manifests, and no cluster is needed.
 
-Setup instructions: run the commands from a scratch directory, not from an existing production repository. The goal is to see branch movement clearly, so avoid adding extra files beyond the manifests requested in the tasks. The bare repositories behave like remote servers because they contain Git object data and references but no editable working tree.
+### Setup
 
-### Task 1: Setup the Simulated Remotes
-
-Execute the following commands to create a workspace, the server repositories, and your local repository. This gives you two remote endpoints without depending on hosted permissions or network access. You will still use the same Git commands that a fork workflow uses on a real platform.
+Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup ignores your global and system Git settings in this session and works in a new temporary directory. It creates `upstream.git` for the project, `fork.git` for your fork, a `maintainer` repository and `work`, your clone of the fork.
 
 ```bash
-# Create a workspace directory
-mkdir git-collab-workspace
-cd git-collab-workspace
-
-# Create the upstream central repository
-mkdir upstream.git
-cd upstream.git
-git init --bare
-cd ..
-
-# Create your personal fork repository
-mkdir origin.git
-cd origin.git
-git init --bare
-cd ..
-```
-
-Now create and link your working repository to these remotes. Notice that your local repository can push to both remotes in the lab, even though a real upstream repository would usually be protected by permissions and branch rules. The important lesson is the shape of the workflow, not the specific hosting platform.
-
-```bash
-# Initialize working repository
-mkdir k8s-pr-lab
-cd k8s-pr-lab
-git init -b main
-git remote add origin ../origin.git
-git remote add upstream ../upstream.git
-
-# Verify remotes as a checkpoint
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C
+lab_parent=$(pwd -P)
+if ! lab_root=$(mktemp -d) || ! cd "$lab_root"; then
+  printf '%s\n' 'Could not create the practice directory.' >&2
+  exit 1
+fi
+readonly lab_parent lab_root
+git init -q --bare -b main upstream.git
+git init -q --bare -b main fork.git
+git init -q -b main maintainer
+git -C maintainer config user.name 'Project Maintainer'
+git -C maintainer config user.email maintainer@example.invalid
+printf '%s\n' 'name: web' 'replicas: 2' > maintainer/deployment.yaml
+git -C maintainer add deployment.yaml
+git -C maintainer commit -q -m 'feat: add web deployment settings'
+git -C maintainer push -q "$lab_root/upstream.git" main
+git -C maintainer push -q "$lab_root/fork.git" main
+git clone -q "$lab_root/fork.git" work
+cd work
+git config user.name 'Lab Learner'
+git config user.email learner@example.invalid
+git remote add upstream "$lab_root/upstream.git"
+git fetch -q upstream
 git remote -v
-
-# Create an initial commit so branches exist
-echo "# Core Platform" > README.md
-git add README.md
-git commit -m "chore: initial project setup"
-git push origin main
-git push upstream main
 ```
 
-### Task 2: Create a Feature Branch
+`git remote -v` should list `origin` for `fork.git` and `upstream` for `upstream.git`, each with a fetch and a push line.
 
-You are defining infrastructure, so create a new feature branch for adding an NGINX deployment rather than committing directly on `main`. That branch boundary is the local version of a future pull request. If you usually use shell shortcuts interactively, keep them out of copied lab commands so scripts and transcripts stay runnable for everyone.
+### Task 1. Diagnose a stale record and sync your fork
+
+The maintainer pushes a commit to the project. Before you run the block, predict which of its last two commands shows the new commit.
 
 ```bash
-git checkout -b feat/nginx-deployment
+printf '%s\n' 'Web service settings for the practice project.' > "$lab_root/maintainer/README.md"
+git -C "$lab_root/maintainer" add README.md
+git -C "$lab_root/maintainer" commit -q -m 'docs: describe the settings'
+git -C "$lab_root/maintainer" push -q "$lab_root/upstream.git" main
+git rev-parse upstream/main
+git ls-remote upstream refs/heads/main
 ```
 
-### Task 3: Make Atomic Commits
+<details>
+<summary>Check your prediction</summary>
 
-Create the Kubernetes manifests using two distinct, atomic commits with conventional commit messages. The namespace establishes the destination for later resources, and the Deployment consumes that namespace in a separate commit. Keeping those changes separate lets a reviewer verify the dependency order and revert one layer without rewriting the other.
+`git rev-parse upstream/main` prints the old commit, your record from the fetch in Setup. `git ls-remote` asks the remote and prints the maintainer's new commit.
 
-Create the namespace manifest first. Keeping the namespace in its own file lets reviewers verify the target scope before they inspect workload settings that depend on it:
+</details>
 
-```bash
-cat <<'EOF' > namespace.yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: web-tier
-EOF
-```
+Your goal: refresh your record of `upstream`, list the commits that arrived, move local `main` forward without a merge commit, confirm that `main` has no local-only commits and update `main` on your fork. Write your commands before you open the hint or solution.
 
-Commit only the namespace prerequisite. This makes the first commit a small, reversible change with one clear purpose:
+<details>
+<summary>Hint</summary>
 
-```bash
-git add namespace.yaml
-git commit -m "feat(k8s): add web-tier namespace"
-```
+Section 2 shows how to list what arrived with a two-dot range. Section 3 shows the fork sync with `--ff-only`.
 
-Create the deployment manifest as a separate review unit. Its diff should show the workload, replica count, labels, and image without mixing in namespace setup:
+</details>
 
-```bash
-cat <<'EOF' > deployment.yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: nginx
-  namespace: web-tier
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: nginx
-  template:
-    metadata:
-      labels:
-        app: nginx
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:1.27-alpine
-EOF
-```
-
-Commit only the workload. The second commit now tells reviewers exactly when application runtime configuration entered the branch:
-
-```bash
-git add deployment.yaml
-git commit -m "feat(k8s): add nginx deployment"
-```
-
-### Task 4: Push to Your Fork
-
-Push your feature branch to your personal `origin` repository. In a hosted workflow, this branch would become the source branch for a pull request into the upstream project. The branch name and commit messages should make the review intent obvious before anyone opens a diff.
-
-```bash
-git push origin feat/nginx-deployment
-```
-
-### Task 5: Respond to Review Feedback
-
-Imagine a reviewer requested that you increase the `replicas` value to `3`. Instead of making a new "fix replicas" commit, you will amend your previous work to keep the history clean. This is appropriate because the branch is still under review and the change belongs to the existing Deployment commit rather than a new design decision.
-
-In this single-user simulation, capture and inspect the pushed tip before amending; `HEAD.."$expected"` should print nothing because no remote-only commits exist. Stop and investigate unexpected output or command failure. In a shared branch, coordinate and inspect any teammate work before choosing a tip to replace. Modify `deployment.yaml` and change `replicas: 2` to `replicas: 3`, treating the edit as a refinement of the Deployment commit rather than a new feature.
-
-```bash
-git fetch origin
-expected=$(git rev-parse --verify refs/remotes/origin/feat/nginx-deployment^{commit})
-git log --oneline "$expected"
-git log --oneline HEAD.."$expected"
-sed -i.bak 's/replicas: 2/replicas: 3/' deployment.yaml
-rm deployment.yaml.bak
-
-# Stage the change
-git add deployment.yaml
-
-# Fold it into the previous commit
-git commit --amend --no-edit
-
-# Replace only the reviewed remote tip
-git push "--force-with-lease=refs/heads/feat/nginx-deployment:$expected" origin feat/nginx-deployment:feat/nginx-deployment
-```
-
-### Task 6: Review and Merge via Squash
-
-In the real world, you would open a PR on GitHub. Here, you will simulate the repository maintainer reviewing and merging your code using a squash merge. A squash merge takes all commits from your feature branch, squashes them into a single new commit, and places it on the `main` branch, which keeps the main branch history concise while preserving review discussion in the pull request record.
-
-Checkout `main` and prepare a squash merge. The index will contain the combined branch result, but Git will not create the final integration commit yet:
-
-```bash
-git checkout main
-git merge --squash feat/nginx-deployment
-```
-
-Check the prepared squashed result before committing. This is the maintainer's last local chance to confirm that only the reviewed namespace and Deployment files are staged:
-
-```bash
-git status
-```
-
-Commit the squashed changes with a new conventional commit message that summarizes the entire PR rather than repeating the lower-level branch commits:
-
-```bash
-git commit -m "feat(web): introduce nginx deployment and namespace
-
-This adds the core web-tier namespace and the nginx deployment 
-configured for 3 replicas based on review feedback.
-
-Resolves PR #1"
-```
-
-### Task 7: Cleanup
-
-Push the newly squashed commit to upstream, simulating the maintainer hitting "Merge PR." Then delete your local feature branch to keep your workspace clear and complete the triangle synchronization loop so your fork's `main` follows the central project again.
-
-```bash
-git push upstream main
-```
-
-Now delete your local feature branch to keep your workspace clean after the integration branch contains the accepted change. A squash merge does not record merge ancestry, so Git still treats `feat/nginx-deployment` as unmerged; use force delete (`-D`) after the squash commit is on `main`:
-
-```bash
-git branch -D feat/nginx-deployment
-```
-
-Fetch from upstream and sync your fork's `main`. The final rebase makes your fork reflect the accepted upstream history instead of leaving a stale local integration state:
+<details>
+<summary>Solution for Task 1</summary>
 
 ```bash
 git fetch upstream
-git rebase upstream/main
+git log --oneline main..upstream/main
+git merge --ff-only upstream/main
+git log --oneline upstream/main..main
 git push origin main
 ```
 
-**Card A: A local commit moved `origin/main`.** You committed on local `main` and expected the remote-tracking ref to advance with it, because the branch name is the same.
+</details>
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Check your result</summary>
 
-Failure layer: local ref versus remote-tracking ref. Next action: expect only local `main` to move. `origin/main` changes when you fetch, pull, or push, not when you commit.
+The first `git log` lists `docs: describe the settings`, and the fast-forward moves `main` to it. The second `git log` prints nothing, so `main` has no local-only commits, and the push updates `main` on your fork.
 
 </details>
 
-**Card B: Fetch rewrote the dirty files.** `deployment.yaml` has uncommitted edits. After `git fetch`, those edits are expected to be gone because the remote moved.
+### Task 2. Make signed, atomic commits
 
-<details>
-<summary>Check your prediction</summary>
+This block creates a practice SSH key and an allowed signers file. The key has no passphrase and exists only for this exercise. `namespaces="git"` limits the key in the allowed signers file to Git signatures.
 
-Failure layer: evidence update versus worktree update. Next action: expect the files to stay as they were. The upstream comparison may change. Pull, merge, checkout, and rebase are the commands that change files.
-
-</details>
-
-**Card C: The rejected push is a Git bug.** `git push upstream main` failed with a permission error. The plan is to retry with `--force` because the objects are valid.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: the hosting permission boundary. Next action: treat the rejection as the fork model working. Open a pull request. Do not force a branch you cannot write.
-
-</details>
-
-**Card D: The lease trusts "I fetched recently."** An implicit lease is assumed to preserve teammate work because a fetch ran recently, without inspecting what that fetch downloaded.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: memory versus an object ID. Next action: capture the remote tip's ID and inspect that saved ID for an explicit lease. A tracking ref can move during a background fetch, so its current value alone does not establish what you reviewed.
-
-</details>
-
-**Card E: Amend while a teammate may push.** A one-line label fix is amended and force-pushed. The teammate said they are testing the branch and might push their own commit to it.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: branch ownership. Next action: coordinate, or ask them to use a separate branch. When you own the branch and they are only reading, capture and inspect its tip before amending, then use that ID as an explicit lease expectation.
-
-</details>
-
-### Success Criteria Checklist
-
-- [ ] You have two remote repositories configured (`origin` and `upstream`).
-- [ ] Your feature branch contains exactly two new commits, one for namespace and one for deployment.
-- [ ] The deployment commit message strictly follows the conventional commit format.
-- [ ] You successfully utilized `--force-with-lease` to update a remote branch after an amend operation.
-- [ ] You successfully squashed the feature branch into the `main` branch, resulting in a single clean commit.
-
-### Solutions
-
-<details>
-<summary>View the commands to verify your repository state</summary>
-
-Run `git remote -v` to check remotes:
-
-```text
-origin    ../origin.git (fetch)
-origin    ../origin.git (push)
-upstream  ../upstream.git (fetch)
-upstream  ../upstream.git (push)
+```bash
+ssh-keygen -q -t ed25519 -N '' -C 'practice signing key' -f "$lab_root/signing_key"
+printf '%s namespaces="git" %s\n' learner@example.invalid "$(cat "$lab_root/signing_key.pub")" > "$lab_root/allowed_signers"
 ```
 
-Run `git log --oneline` to verify the atomic commits before squashing:
+Your goal: configure SSH signing for this repository only, using the private key `$lab_root/signing_key` and the allowed signers file. On a new branch `feat/web-tier`, make two signed commits with Conventional Commits messages. The first adds `namespace.yaml` containing `name: web-tier`. The second appends `namespace: web-tier` to `deployment.yaml`. Verify both signatures and push the branch to your fork.
 
-```text
-a1b2c3d (HEAD -> feat/nginx-deployment, origin/feat/nginx-deployment) feat(k8s): add nginx deployment
-e4f5g6h feat(k8s): add web-tier namespace
-i7j8k9l (upstream/main, origin/main, main) chore: initial project setup
-```
+<details>
+<summary>Hint</summary>
 
-Run `git log --oneline main` to verify the squashed state:
+Section 6 lists the three settings, `git commit -S` signs one commit, and `%G?` shows each commit's signature status. Stage each file on its own.
 
-```text
-m0n1o2p (HEAD -> main, upstream/main, origin/main) feat(web): introduce nginx deployment and namespace
-i7j8k9l chore: initial project setup
-```
-
-Your commit hashes will differ, but the branch relationships and commit purposes should match the output above.
 </details>
+
+<details>
+<summary>Solution for Task 2</summary>
+
+```bash
+git config gpg.format ssh
+git config user.signingKey "$lab_root/signing_key"
+git config gpg.ssh.allowedSignersFile "$lab_root/allowed_signers"
+git switch -c feat/web-tier
+printf '%s\n' 'name: web-tier' > namespace.yaml
+git add namespace.yaml
+git commit -q -S -m 'feat(web): add web-tier namespace'
+printf '%s\n' 'namespace: web-tier' >> deployment.yaml
+git add deployment.yaml
+git commit -q -S -m 'feat(web): run the deployment in web-tier'
+git log --format='%h %G? %s' main..HEAD
+git verify-commit HEAD
+git push origin feat/web-tier
+```
+
+</details>
+
+<details>
+<summary>Check your result</summary>
+
+`git log` shows two commits, each with `G`. `git verify-commit` exits successfully and reports a good signature for `learner@example.invalid`. On GitHub, you would now open a pull request from this branch of your fork.
+
+</details>
+
+### Task 3. Recover from a refused lease
+
+A reviewer asks for three replicas. This block saves the tip you are about to replace and checks that it holds nothing you lack. Then a teammate clones your fork and pushes a notes file to the same branch, and you amend your commit and push with the saved tip as the lease. Predict what the lease push does.
+
+```bash
+git fetch origin
+expected=$(git rev-parse --verify 'refs/remotes/origin/feat/web-tier^{commit}')
+git log --oneline HEAD.."$expected"
+git clone -q "$lab_root/fork.git" "$lab_root/teammate"
+git -C "$lab_root/teammate" config user.name 'Team Mate'
+git -C "$lab_root/teammate" config user.email teammate@example.invalid
+git -C "$lab_root/teammate" switch -q feat/web-tier
+printf '%s\n' 'Rollout checks: watch the web pods.' > "$lab_root/teammate/NOTES.md"
+git -C "$lab_root/teammate" add NOTES.md
+git -C "$lab_root/teammate" commit -q -m 'docs: add rollout notes'
+git -C "$lab_root/teammate" push -q origin feat/web-tier
+printf '%s\n' 'name: web' 'replicas: 3' 'namespace: web-tier' > deployment.yaml
+git add deployment.yaml
+git commit -q --amend --no-edit -S
+if git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin feat/web-tier:feat/web-tier; then
+  printf '%s\n' 'Unexpected: the push was accepted.'
+else
+  printf '%s\n' 'Lease refused: the branch on origin no longer equals the saved tip.'
+fi
+```
+
+<details>
+<summary>Check your prediction</summary>
+
+The first `git log` prints nothing, because at that moment the remote branch holds nothing you lack. The push is refused with `stale info`, because the teammate's push moved the branch away from the saved tip.
+
+</details>
+
+Your goal: follow the recovery loop from Section 4. Fetch, save the new tip, list the commits it has that your branch lacks, bring the teammate's work into your branch and push again with the new saved tip as the lease.
+
+<details>
+<summary>Hint</summary>
+
+The new tip is the teammate's commit. Its parent is your pre-amend commit, which your amended commit already replaces, so you need only the tip.
+
+</details>
+
+<details>
+<summary>Solution for Task 3</summary>
+
+```bash
+git fetch origin
+expected=$(git rev-parse --verify 'refs/remotes/origin/feat/web-tier^{commit}')
+git log --format='%h %an %s' HEAD.."$expected"
+git cherry-pick "$expected"
+git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin feat/web-tier:feat/web-tier
+git log --format='%h %G? %an %s' main..HEAD
+```
+
+</details>
+
+<details>
+<summary>Check your result</summary>
+
+The inspection lists the teammate's `docs: add rollout notes` and your pre-amend commit. The cherry-pick applies the teammate's change as a new commit on your branch, and the second push succeeds. The final log shows your two commits with `G` and the new copy of the teammate's commit with `N`, because you did not sign it. A GitHub branch that requires signed commits would refuse that unsigned commit.
+
+</details>
+
+### Task 4. Squash-merge as the maintainer
+
+Your goal: act as the maintainer in `$lab_root/maintainer`. Fetch `feat/web-tier` from the fork, stage its combined changes as a squash, commit them as one commit with the subject `feat(web): run the web service in its own namespace` and the footer `Refs: #1`, and push `main` to the project. Then show the new commit's parents.
+
+<details>
+<summary>Hint</summary>
+
+`git -C` runs a command in another repository. `git merge --squash` stages the changes without committing. A second `-m` on `git commit` adds a separate paragraph, and the `%p` placeholder prints parent IDs.
+
+</details>
+
+<details>
+<summary>Solution for Task 4</summary>
+
+```bash
+git -C "$lab_root/maintainer" fetch -q "$lab_root/fork.git" feat/web-tier
+git -C "$lab_root/maintainer" merge --squash FETCH_HEAD
+git -C "$lab_root/maintainer" status --short
+git -C "$lab_root/maintainer" commit -q -m 'feat(web): run the web service in its own namespace' -m 'Refs: #1'
+git -C "$lab_root/maintainer" push -q "$lab_root/upstream.git" main
+git -C "$lab_root/maintainer" log --format='%h %p %s' -1
+```
+
+</details>
+
+<details>
+<summary>Check your result</summary>
+
+`git status --short` lists the three files as staged before the commit. The last line shows one parent ID (`%p`) for the squash commit.
+
+</details>
+
+### Task 5. Sync and clean up the branch
+
+Your goal: bring local `main` and your fork's `main` up to date with the project. Then try `git branch -d feat/web-tier` and predict whether it succeeds. Confirm that `main` has the same files as the branch tip, then delete the branch locally and on your fork, and list the fork's branches.
+
+<details>
+<summary>Hint</summary>
+
+Reuse the sync from Task 1. `git diff --quiet main feat/web-tier` exits with status 0 only when the two commits' files match. `git push origin --delete` removes a branch on a remote.
+
+</details>
+
+<details>
+<summary>Solution for Task 5</summary>
+
+```bash
+git fetch upstream
+git switch main
+git merge --ff-only upstream/main
+git log --oneline upstream/main..main
+git push origin main
+if git branch -d feat/web-tier; then
+  printf '%s\n' 'Unexpected: the branch was deleted.'
+else
+  printf '%s\n' 'Refused: the squash commit does not contain the branch tip.'
+fi
+git diff --quiet main feat/web-tier
+git branch -D feat/web-tier
+git push origin --delete feat/web-tier
+git ls-remote --heads origin
+```
+
+</details>
+
+<details>
+<summary>Check your result</summary>
+
+You pushed `feat/web-tier` without `-u`, so it has no upstream, and `git branch -d` checks it against `HEAD`. The squash commit does not contain the branch tip, so `-d` refuses. `git diff --quiet` exits with status 0, so `main` has every file of the branch tip, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.
+
+</details>
+
+### Success Criteria
+
+- [ ] In Task 1 you can explain why `git rev-parse upstream/main` and `git ls-remote` printed different commits before the fetch.
+- [ ] Your fork's `main` followed the project by fast-forward in Tasks 1 and 5.
+- [ ] Task 2 produced two single-purpose commits with Conventional Commits messages, and both verified with `G`.
+- [ ] In Task 3 the stale lease was refused, and after the retry with the newly saved tip your branch holds the teammate's change in a new commit.
+- [ ] You can explain why `git branch -d` refused after the squash merge in Task 5 and what the squash merge lost.
+
+### Transfer Challenge
+
+Your editor fetches in the background every few minutes. A teammate sometimes pushes fixes to your review branch. Write the commands you would run before replacing that branch after a rebase, and say which push form you would use and why. Then name one GitHub branch protection behaviour that stops a forced push entirely.
+
+<details>
+<summary>Check your reasoning</summary>
+
+**Lesson advice.** Fetch, save the branch's tip with `git rev-parse --verify`, and inspect `HEAD.."$expected"` before you rebase. If the saved tip has teammate commits that your branch lacks, bring their changes into your branch or agree with the teammate first, as in Task 3. The lease only checks that the remote still has the saved tip; it does not check that your branch keeps that tip's changes. Then push with `--force-with-lease=<refname>:<expect>`, because a background fetch can move your remote-tracking branch but not the value you saved. On GitHub, a branch protection rule disables force pushes to the matching branches by default.
+
+</details>
+
+### Cleanup
+
+This block returns to your starting directory, makes the practice files writable and removes them. Making them writable avoids confirmation prompts on read-only files in an interactive terminal. To keep the files, skip the block and note the path in `lab_root`.
+
+```bash
+cd "$lab_parent" &&
+  test -d "$lab_root/work/.git" &&
+  chmod -R -- u+w "$lab_root" &&
+  rm -r -- "$lab_root"
+```
 
 ## Sources
 
-- [Git documentation: git-fetch](https://git-scm.com/docs/git-fetch)
-- [Git documentation: git-pull](https://git-scm.com/docs/git-pull)
-- [Git documentation: git-push](https://git-scm.com/docs/git-push)
-- [Git documentation: git-config](https://git-scm.com/docs/git-config)
-- [Git documentation: git-add](https://git-scm.com/docs/git-add)
-- [Git documentation: git-commit](https://git-scm.com/docs/git-commit)
+- [Git 2.56.1: fetch](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc)
+- [Git 2.56.1: pull](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-pull.adoc)
+- [Git 2.56.1: push](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc)
+- [Git 2.56.1: merge](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc)
+- [Git 2.56.1: remote-tracking branch in the glossary](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/glossary-content.adoc)
+- [Git 2.56.1: signing configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc)
+- [Git 2.34.0 release notes](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.34.0.adoc)
 - [Pro Git: Remote Branches](https://git-scm.com/book/en/v2/Git-Branching-Remote-Branches)
-- [GitHub Docs: Collaborating with pull requests](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests)
-- [GitHub Docs: Telling Git about your signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key)
-- [Conventional Commits specification](https://www.conventionalcommits.org/en/v1.0.0/)
-- GitHub Docs: About pull requests
-- [GitHub Docs: Managing branches in your repository](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-branches-in-your-repository)
+- [GitHub Docs: Pull requests](https://docs.github.com/en/pull-requests/reference/pull-requests)
+- [GitHub Docs: Syncing a fork](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork)
+- [GitHub Docs: About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+- [GitHub Docs: About commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
+- [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
 
 ## Next Module
 
-Ready to apply these collaboration habits to large repositories with expensive test suites and many moving parts? Move on to [Module 8: Efficiency at Scale](../module-8-scale/) and learn how to keep Git fast and reviewable when the repository itself becomes part of the challenge.
+[Module 8: Efficiency at Scale — Sparse Checkout and LFS](../module-8-scale/)

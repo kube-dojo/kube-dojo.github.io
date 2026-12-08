@@ -101,6 +101,7 @@ tiers:
     - developer.apple.com # official Apple developer documentation, for Apple's own platforms
     - support.apple.com # official Apple support documentation, for Apple's own products
     - docs.gitlab.com # official GitLab documentation, for GitLab's own capabilities
+    - conventionalcommits.org # Conventional Commits specification, for the specification's own definition
     - intel.com # official Intel documentation, for Intel's own products
     - sandisk.com # official Sandisk documentation, for Sandisk's own products
     - redhat.com
