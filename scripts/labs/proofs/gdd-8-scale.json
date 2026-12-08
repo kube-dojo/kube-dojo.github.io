@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
-  "page_sha256": "a2ba9fdc5af60eefdcb4d74bb54b946f97e96a635fa5b1d43ab14fce1ad47983",
+  "page_sha256": "9513f2e804ee3d83cd1321fbca6ebd78ade1cdfbeddcacd700641d484b8201dd",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "Setup",
       "line": 361,
       "lang": "bash",
-      "sha256": "e34f7026420995c87b75793c717b0916ae60606bbe292210e8365ad58555d38f",
-      "statements": 19,
+      "sha256": "d991b16bbdd0699fc166cf0a92422bd03ad817897c9087cbb47f4de2fda00d77",
+      "statements": 22,
       "run": "required",
       "expect_output": [
         "git-lfs/"
@@ -19,6 +19,8 @@
       "verify": [
         "test \"$(pwd -P)\" = \"$(cd -- \"$lab_root\" && pwd -P)\"",
         "test -z \"${GIT_DIR+x}\" && test -z \"${GIT_WORK_TREE+x}\" && test -z \"${GIT_INDEX_FILE+x}\"",
+        "test -z \"${CDPATH+x}\" && test -z \"${GIT_EXTERNAL_DIFF+x}\" && test -z \"$(alias)\"",
+        "test \"$XDG_CONFIG_HOME\" = \"$lab_root/xdg-config\" && test \"$GIT_ATTR_NOSYSTEM\" = 1",
         "test \"$(git -C remote.git rev-parse --is-bare-repository)\" = true",
         "test \"$(git -C remote.git config --get uploadpack.allowFilter)\" = true",
         "test \"$(git -C remote.git rev-list --count main)\" = 2",
@@ -30,9 +32,9 @@
     {
       "n": 2,
       "heading": "Task 1. Check out only your services",
-      "line": 401,
+      "line": 404,
       "lang": "bash",
-      "sha256": "f14eb543c72057442d4ad0e754e3939732328d2310aebc95c8f0887959c59183",
+      "sha256": "50f29046034741d21a7df22111f034df0186cf779671c0adaf2ac06a3bccb020",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -54,7 +56,7 @@
     {
       "n": 3,
       "heading": "Task 2. Compare a shallow and a partial clone",
-      "line": 424,
+      "line": 427,
       "lang": "bash",
       "sha256": "559cc83672f7b925266b98331cf1059e4354b021c099506d85c81ed44e80a754",
       "statements": 7,
@@ -75,12 +77,13 @@
     {
       "n": 4,
       "heading": "Task 2. Compare a shallow and a partial clone",
-      "line": 453,
+      "line": 456,
       "lang": "bash",
       "sha256": "e10ba2e7b988875039494584971980ac4c0d2cd27eb837279e72b899175e4ff4",
       "statements": 4,
       "run": "required",
       "expect_output": [
+        "1\ndiff --git a/services/service-7/app.yaml",
         "-replicas: 1",
         "+replicas: 3"
       ],
@@ -93,7 +96,7 @@
     {
       "n": 5,
       "heading": "Task 3. Store a chart archive through Git LFS",
-      "line": 483,
+      "line": 486,
       "lang": "bash",
       "sha256": "81b06640b2bf7207aecddbb59e0d8dfa21fe8b01e0f6b6ca9eb101fc3d1744dc",
       "statements": 13,
@@ -119,7 +122,7 @@
     {
       "n": 6,
       "heading": "Task 4. Populate a submodule",
-      "line": 512,
+      "line": 515,
       "lang": "bash",
       "sha256": "504c2a44f548ebdac9ed5e6128a611ff2a836618584ef388d536dc4372c7e9fe",
       "statements": 12,
@@ -134,7 +137,7 @@
     {
       "n": 7,
       "heading": "Task 4. Populate a submodule",
-      "line": 539,
+      "line": 542,
       "lang": "bash",
       "sha256": "2b51b289c1b894d9477a2d0c639e6041f93b105d2c6018f17335d36a22f5c29d",
       "statements": 4,
@@ -150,7 +153,7 @@
     {
       "n": 8,
       "heading": "Task 5. Clean up the local database",
-      "line": 569,
+      "line": 572,
       "lang": "bash",
       "sha256": "4804b76584126cb09a01f3124002e6d1821eff6332d26dc1e379f25180745c7f",
       "statements": 4,
@@ -168,7 +171,7 @@
     {
       "n": 9,
       "heading": "Cleanup",
-      "line": 589,
+      "line": 592,
       "lang": "bash",
       "sha256": "b8eaa5eef762bb9db264562f4c64446c5ff94179c55f6fd706bf0ed38267de45",
       "statements": 2,

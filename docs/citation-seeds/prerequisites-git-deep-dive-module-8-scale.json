@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
   "module_key": "prerequisites/git-deep-dive/module-8-scale",
-  "page_sha256": "a2ba9fdc5af60eefdcb4d74bb54b946f97e96a635fa5b1d43ab14fce1ad47983",
-  "page_commit": "69bbe6234c38a3a33a113d8534f8f587630ebebc",
-  "page_blob": "971aa7d15ef670341f8d6c08cf15bfaff7555293",
+  "page_sha256": "9513f2e804ee3d83cd1321fbca6ebd78ade1cdfbeddcacd700641d484b8201dd",
+  "page_commit": "2dc1c8482a7af79cd34a25706556b11f22022c50",
+  "page_blob": "1973a193fdff46f20af7046d99e58f4752fe5b16",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -936,7 +936,7 @@
     },
     {
       "claim_id": "GDD8-081",
-      "claim_text": "It changes only your local repository, so you must force-push every rewritten branch afterwards.",
+      "claim_text": "Pass the file pattern with `--include`, such as `--include=\"*.tgz\"`, so that only matching files are converted.",
       "line_start": 192,
       "line_end": 192,
       "kind": "external",
@@ -946,6 +946,16 @@
     },
     {
       "claim_id": "GDD8-082",
+      "claim_text": "It changes only your local repository, so you must force-push every rewritten branch afterwards.",
+      "line_start": 192,
+      "line_end": 192,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/docs/man/git-lfs-migrate.adoc"
+      ]
+    },
+    {
+      "claim_id": "GDD8-083",
       "claim_text": "**Pause and predict:** You run `git log -p` on a file tracked by Git LFS. What does the patch show?",
       "line_start": 194,
       "line_end": 194,
@@ -956,8 +966,8 @@
       ]
     },
     {
-      "claim_id": "GDD8-083",
-      "claim_text": "The pointer text. Git history contains the pointer file, so a change shows up as different `oid` and `size` lines, not as a change to the binary content.",
+      "claim_id": "GDD8-084",
+      "claim_text": "The pointer text. Git history contains the pointer file, so a change to the content shows up as a new `oid` line, and as a new `size` line only when the byte count changes too, not as a change to the binary content.",
       "line_start": 199,
       "line_end": 199,
       "kind": "external",
@@ -969,7 +979,7 @@
     },
     {
       "claim_id": "GDD8-G03",
-      "claim_text": "**Lesson advice.** Decide which file types go through LFS before the first one is committed, and keep build outputs that can be rebuilt from source in an artifact registry rather than in the repository. A pull request that changes a pointer shows only the new `oid` and `size`, so ask for a checksum or the producing build with every binary change.",
+      "claim_text": "**Lesson advice.** Decide which file types go through LFS before the first one is committed, and keep build outputs that can be rebuilt from source in an artifact registry rather than in the repository. A pull request that changes a pointer shows only changed pointer lines, such as a new `oid`, so ask for a checksum or the producing build with every binary change.",
       "line_start": 203,
       "line_end": 203,
       "kind": "external",
@@ -984,7 +994,7 @@
       }
     },
     {
-      "claim_id": "GDD8-084",
+      "claim_id": "GDD8-085",
       "claim_text": "Sometimes a repository needs files that another repository owns, such as shared definitions or a policy bundle. Git offers two ways to include them.",
       "line_start": 207,
       "line_end": 207,
@@ -995,7 +1005,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-085",
+      "claim_id": "GDD8-086",
       "claim_text": "A submodule is a repository inside another repository.",
       "line_start": 209,
       "line_end": 209,
@@ -1006,7 +1016,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-086",
+      "claim_id": "GDD8-087",
       "claim_text": "The parent records the submodule's URL and path in `.gitmodules` and records the exact commit it uses as an entry in its own tree.",
       "line_start": 209,
       "line_end": 209,
@@ -1018,7 +1028,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-087",
+      "claim_id": "GDD8-088",
       "claim_text": "The submodule's files are not part of the parent's history.",
       "line_start": 209,
       "line_end": 209,
@@ -1028,7 +1038,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-088",
+      "claim_id": "GDD8-089",
       "claim_text": "A clone of the parent leaves the submodule directory empty unless you clone with `--recurse-submodules` or run `git submodule update --init --recursive` afterwards.",
       "line_start": 209,
       "line_end": 209,
@@ -1040,7 +1050,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-089",
+      "claim_id": "GDD8-090",
       "claim_text": "By default, `git submodule update` checks out the commit recorded in the parent on a detached `HEAD` in the submodule.",
       "line_start": 209,
       "line_end": 209,
@@ -1050,7 +1060,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-090",
+      "claim_id": "GDD8-091",
       "claim_text": "If you commit inside a submodule and push only the parent, the parent then records a commit that others cannot fetch; `push.recurseSubmodules` set to `check` refuses such a push, and `on-demand` pushes the submodule first.",
       "line_start": 209,
       "line_end": 209,
@@ -1062,7 +1072,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-091",
+      "claim_id": "GDD8-092",
       "claim_text": "# Illustrative: add a submodule, then populate one in a fresh clone.\ngit submodule add <url-of-shared-repo> vendor/shared\ngit submodule update --init --recursive",
       "line_start": 212,
       "line_end": 214,
@@ -1072,7 +1082,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-092",
+      "claim_id": "GDD8-093",
       "claim_text": "A subtree copies the other repository's files into a directory of the parent.",
       "line_start": 217,
       "line_end": 217,
@@ -1082,7 +1092,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-093",
+      "claim_id": "GDD8-094",
       "claim_text": "`git subtree` is maintained in Git's `contrib/subtree` directory, apart from the commands that the main `git` manual lists.",
       "line_start": 217,
       "line_end": 217,
@@ -1093,7 +1103,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-094",
+      "claim_id": "GDD8-095",
       "claim_text": "Its manual says \"Subtrees allow subprojects to be included within a subdirectory of the main project, optionally including the subproject's entire history.\"",
       "line_start": 217,
       "line_end": 217,
@@ -1103,7 +1113,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-095",
+      "claim_id": "GDD8-096",
       "claim_text": "With `--squash`, `git subtree add` imports \"only a single commit from the subproject, rather than its entire history.\"",
       "line_start": 217,
       "line_end": 217,
@@ -1113,7 +1123,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-096",
+      "claim_id": "GDD8-097",
       "claim_text": "An ordinary clone of the parent contains the files, because they are part of its tree.",
       "line_start": 217,
       "line_end": 217,
@@ -1124,7 +1134,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-097",
+      "claim_id": "GDD8-098",
       "claim_text": "`git subtree pull` and `git subtree push` move changes between the two repositories.",
       "line_start": 217,
       "line_end": 217,
@@ -1134,7 +1144,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-098",
+      "claim_id": "GDD8-099",
       "claim_text": "# Illustrative: import another repository's main branch as a subdirectory.\ngit subtree add --prefix=vendor/shared <url-of-shared-repo> main --squash",
       "line_start": 220,
       "line_end": 221,
@@ -1144,7 +1154,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-099",
+      "claim_id": "GDD8-100",
       "claim_text": "| **What the parent stores** | The submodule's URL in `.gitmodules` and one commit ID in its tree | The files themselves, in its own tree |",
       "line_start": 226,
       "line_end": 226,
@@ -1156,7 +1166,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-100",
+      "claim_id": "GDD8-101",
       "claim_text": "| **After an ordinary clone** | Empty directory until `git submodule update --init` | Files present |",
       "line_start": 227,
       "line_end": 227,
@@ -1168,7 +1178,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-101",
+      "claim_id": "GDD8-102",
       "claim_text": "| **History** | Separate repositories | Imported into the parent, optionally squashed to one commit |",
       "line_start": 228,
       "line_end": 228,
@@ -1179,7 +1189,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-102",
+      "claim_id": "GDD8-103",
       "claim_text": "| **Sending changes back** | Commit and push inside the submodule, then update the parent | `git subtree push` |",
       "line_start": 229,
       "line_end": 229,
@@ -1191,7 +1201,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-103",
+      "claim_id": "GDD8-104",
       "claim_text": "**Pause and predict:** Your team includes a small shared policy bundle that changes weekly and a large vendor repository that changes quarterly. Which mechanism fits each, and what must your clone instructions say?",
       "line_start": 231,
       "line_end": 231,
@@ -1236,7 +1246,7 @@
       }
     },
     {
-      "claim_id": "GDD8-104",
+      "claim_id": "GDD8-105",
       "claim_text": "Git commands that add data, such as `git add` and `git fetch`, write new objects quickly and leave optimization for later.",
       "line_start": 244,
       "line_end": 244,
@@ -1246,7 +1256,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-105",
+      "claim_id": "GDD8-106",
       "claim_text": "Over time a repository collects loose objects, many small packfiles and commit history that commands must walk.",
       "line_start": 244,
       "line_end": 244,
@@ -1257,7 +1267,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-106",
+      "claim_id": "GDD8-107",
       "claim_text": "`git gc` \"Runs a number of housekeeping tasks within the current repository, such as compressing file revisions (to reduce disk space and increase performance), removing unreachable objects which may have been created from prior invocations of 'git add', packing refs, pruning reflog, rerere metadata or stale working trees.\"",
       "line_start": 246,
       "line_end": 246,
@@ -1267,7 +1277,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-107",
+      "claim_id": "GDD8-108",
       "claim_text": "Its configuration `gc.writeCommitGraph` defaults to true, so a manual `git gc` also rewrites the commit-graph file.",
       "line_start": 246,
       "line_end": 246,
@@ -1278,7 +1288,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-108",
+      "claim_id": "GDD8-109",
       "claim_text": "Common commands that create objects also run `git gc` automatically when the repository has grown substantially since the last maintenance.",
       "line_start": 246,
       "line_end": 246,
@@ -1288,7 +1298,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-109",
+      "claim_id": "GDD8-110",
       "claim_text": "`git count-objects -v` shows the number of loose objects and packs before and after.",
       "line_start": 246,
       "line_end": 246,
@@ -1298,7 +1308,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-110",
+      "claim_id": "GDD8-111",
       "claim_text": "# Illustrative: inspect, collect garbage, inspect again.\ngit count-objects -v\ngit gc\ngit count-objects -v",
       "line_start": 249,
       "line_end": 252,
@@ -1309,7 +1319,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-111",
+      "claim_id": "GDD8-112",
       "claim_text": "`git gc --aggressive` throws away existing deltas and recomputes them.",
       "line_start": 255,
       "line_end": 255,
@@ -1319,7 +1329,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-112",
+      "claim_id": "GDD8-113",
       "claim_text": "The manual warns: \"It's probably not worth it to use this option on a given repository without running tailored performance benchmarks on it.\"",
       "line_start": 255,
       "line_end": 255,
@@ -1329,7 +1339,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-113",
+      "claim_id": "GDD8-114",
       "claim_text": "Git's design notes call the commit-graph file \"a supplemental data structure that accelerates commit graph walks\", and `core.commitGraph`, true by default, makes Git read it.",
       "line_start": 257,
       "line_end": 257,
@@ -1340,7 +1350,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-114",
+      "claim_id": "GDD8-115",
       "claim_text": "Git walks the commit graph to list history and to compute merge bases, which `git status` uses, so the file helps commands such as `git log --graph`.",
       "line_start": 257,
       "line_end": 257,
@@ -1350,7 +1360,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-115",
+      "claim_id": "GDD8-116",
       "claim_text": "`git commit-graph write --reachable` writes one from the commits reachable from all refs, without the rest of `git gc`.",
       "line_start": 257,
       "line_end": 257,
@@ -1360,7 +1370,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-116",
+      "claim_id": "GDD8-117",
       "claim_text": "```bash\ngit commit-graph write --reachable",
       "line_start": 259,
       "line_end": 260,
@@ -1370,7 +1380,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-117",
+      "claim_id": "GDD8-118",
       "claim_text": "`git maintenance start` registers the repository in your global configuration and asks the system scheduler for hourly, daily and weekly runs of `git maintenance run --schedule=<frequency>` on every registered repository.",
       "line_start": 263,
       "line_end": 263,
@@ -1380,7 +1390,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-118",
+      "claim_id": "GDD8-119",
       "claim_text": "When no strategy is configured, it sets `maintenance.strategy` to `incremental`, whose schedule the manual lists as `commit-graph` and `prefetch` hourly, `loose-objects` and `incremental-repack` daily, and `gc` disabled.",
       "line_start": 263,
       "line_end": 263,
@@ -1390,7 +1400,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-119",
+      "claim_id": "GDD8-120",
       "claim_text": "The `prefetch` task runs `git fetch` for each remote with the fetched refs placed under `refs/prefetch/`, so it downloads new objects without moving your remote-tracking branches.",
       "line_start": 263,
       "line_end": 263,
@@ -1400,7 +1410,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-120",
+      "claim_id": "GDD8-121",
       "claim_text": "# Illustrative: run in a long-lived clone you use every day.\ngit maintenance start",
       "line_start": 266,
       "line_end": 267,
@@ -1410,7 +1420,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-121",
+      "claim_id": "GDD8-122",
       "claim_text": "**Pause and predict:** A long-lived clone has tens of thousands of loose objects and no commit-graph file. What does one `git gc` change, and is a separate `git commit-graph write --reachable` still needed?",
       "line_start": 270,
       "line_end": 270,
@@ -1421,7 +1431,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-122",
+      "claim_id": "GDD8-123",
       "claim_text": "`git gc` packs the loose objects and, because `gc.writeCommitGraph` defaults to true, also writes the commit-graph. A separate commit-graph write is not needed after it.",
       "line_start": 275,
       "line_end": 275,
@@ -1485,7 +1495,7 @@
       }
     },
     {
-      "claim_id": "GDD8-123",
+      "claim_id": "GDD8-124",
       "claim_text": "* **Depth implies one branch:** `git clone --depth` implies `--single-branch` unless you pass `--no-single-branch`, so by default a `--depth` clone fetches the history of one branch.",
       "line_start": 296,
       "line_end": 296,
@@ -1495,7 +1505,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-124",
+      "claim_id": "GDD8-125",
       "claim_text": "* **Pointer size limit:** The Git LFS specification requires pointer files to be less than 1024 bytes, including any extension lines.",
       "line_start": 297,
       "line_end": 297,
@@ -1505,14 +1515,15 @@
       ]
     },
     {
-      "claim_id": "GDD8-125",
-      "claim_text": "* **Missing objects are visible:** `git rev-list --objects --missing=print HEAD` lists the objects reachable from `HEAD` and prefixes each one that a partial clone has not downloaded yet with `?`. The exercise counts those lines.",
+      "claim_id": "GDD8-126",
+      "claim_text": "* **Missing blobs are visible:** in a blobless partial clone, which has every commit and tree, `git rev-list --objects --missing=print HEAD` prints each blob reachable from `HEAD` that is not downloaded yet with a leading `?`. The exercise counts those lines.",
       "line_start": 298,
       "line_end": 298,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/technical/partial-clone.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/technical/partial-clone.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc"
       ]
     },
     {
@@ -1629,7 +1640,7 @@
       }
     },
     {
-      "claim_id": "GDD8-126",
+      "claim_id": "GDD8-127",
       "claim_text": "<details><summary>Question 1: A job lints every YAML file under manifests/ at the current commit. It reads no history and builds nothing. Which clone shape would you test first, and what would you check?</summary>",
       "line_start": 314,
       "line_end": 314,
@@ -1640,7 +1651,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-127",
+      "claim_id": "GDD8-128",
       "claim_text": "Answer: A partial clone with `--filter=tree:0` or `--filter=blob:none` fits, because the job reads only the checked-out files. Adding `--sparse` and then `git sparse-checkout set manifests` limits the blobs the checkout downloads to that directory and the top-level files. The filter works only if the server supports it; otherwise Git warns `filtering not recognized by server, ignoring`. A later step that needs missing objects fetches them from the remote during the job.",
       "line_start": 316,
       "line_end": 316,
@@ -1654,7 +1665,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-128",
+      "claim_id": "GDD8-129",
       "claim_text": "<details><summary>Question 2: You cloned a repository, and the directory vendor/shared exists but is empty. git status reports nothing to commit. What happened, and how do you fix it?</summary>",
       "line_start": 320,
       "line_end": 320,
@@ -1665,7 +1676,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-129",
+      "claim_id": "GDD8-130",
       "claim_text": "Answer: `vendor/shared` is a submodule, and an ordinary clone does not populate submodules. Run `git submodule update --init --recursive` from the parent's top level, or clone again with `--recurse-submodules`.",
       "line_start": 322,
       "line_end": 322,
@@ -1676,7 +1687,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-130",
+      "claim_id": "GDD8-131",
       "claim_text": "<details><summary>Question 3: Your sparse checkout contains only services/billing. You fetch and merge main, which changed services/auth. Is the change in your branch, and where is it?</summary>",
       "line_start": 326,
       "line_end": 326,
@@ -1686,7 +1697,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-131",
+      "claim_id": "GDD8-132",
       "claim_text": "Answer: Yes. The merge result contains the change, because sparse checkout limits only which files are written to your working tree. The files under `services/auth` stay out of your working tree, and `git ls-tree -r HEAD services/auth` lists them.",
       "line_start": 328,
       "line_end": 328,
@@ -1697,7 +1708,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-132",
+      "claim_id": "GDD8-133",
       "claim_text": "<details><summary>Question 4: A chart archive was committed normally six months ago and updated several times. Today the team adds git lfs track \"*.tgz\". Why do fresh clones stay large?</summary>",
       "line_start": 332,
       "line_end": 332,
@@ -1707,8 +1718,8 @@
       ]
     },
     {
-      "claim_id": "GDD8-133",
-      "claim_text": "Answer: The rule affects files added from now on. The earlier versions stay in history as ordinary blobs, and a full clone transfers them. Converting them takes `git lfs migrate import` with `--everything` or `--include-ref`, because by default it skips commits that already exist on a remote. It rewrites history, so force-pushes and new clones for everyone follow.",
+      "claim_id": "GDD8-134",
+      "claim_text": "Answer: The rule affects files added from now on. The earlier versions stay in history as ordinary blobs, and a full clone transfers them. Converting them takes `git lfs migrate import --include=\"*.tgz\"` with `--everything` or `--include-ref`: `--include` limits the conversion to the archives, and the ref option is needed because by default the command skips commits that already exist on a remote. It rewrites history, so force-pushes and new clones for everyone follow.",
       "line_start": 334,
       "line_end": 334,
       "kind": "external",
@@ -1719,7 +1730,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-134",
+      "claim_id": "GDD8-135",
       "claim_text": "<details><summary>Question 5: A release job reads tags and merge bases to write release notes. A teammate proposes --depth=1 because the checkout is slow. How do you respond?</summary>",
       "line_start": 338,
       "line_end": 338,
@@ -1747,7 +1758,7 @@
       }
     },
     {
-      "claim_id": "GDD8-135",
+      "claim_id": "GDD8-136",
       "claim_text": "<details><summary>Question 6: A teammate proposes a weekly git gc --aggressive on every developer's long-lived clone to keep them fast. What does the gc manual say about --aggressive, and what would you propose instead?</summary>",
       "line_start": 344,
       "line_end": 344,
@@ -1775,7 +1786,7 @@
       }
     },
     {
-      "claim_id": "GDD8-136",
+      "claim_id": "GDD8-137",
       "claim_text": "**Hypothetical scenario.** You join a team whose repository has twenty service directories. You check out only the two services you work on, compare clone shapes for an automated job, store a chart archive through Git LFS, include a shared repository as a submodule and clean up the local database. Every repository is local, so you need no network access or hosting account. The YAML files are practice text.",
       "line_start": 352,
       "line_end": 352,
@@ -1785,7 +1796,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-137",
+      "claim_id": "GDD8-138",
       "claim_text": "You need Bash, Git and Git LFS. The setup ends with `git lfs version`; if that command fails, install Git LFS and run the setup again in a new session.",
       "line_start": 354,
       "line_end": 354,
@@ -1796,7 +1807,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-138",
+      "claim_id": "GDD8-139",
       "claim_text": "Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails.",
       "line_start": 358,
       "line_end": 358,
@@ -1806,19 +1817,32 @@
       ]
     },
     {
-      "claim_id": "GDD8-139",
-      "claim_text": "The setup clears Git's repository variables in this session, ignores your global and system Git settings and works in a new temporary directory.",
+      "claim_id": "GDD8-140",
+      "claim_text": "The setup removes the session's aliases, clears Git's repository variables and the variables that change how `cd` and `git diff` behave, makes Git ignore your global and system settings and attribute files, and works in a new temporary directory.",
       "line_start": 358,
       "line_end": 358,
       "kind": "external",
       "candidate_source_refs": [
+        "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/gitattributes.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html"
       ]
     },
     {
-      "claim_id": "GDD8-140",
+      "claim_id": "GDD8-141",
+      "claim_text": "These changes last until you close the session.",
+      "line_start": 358,
+      "line_end": 358,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://man7.org/linux/man-pages/man1/bash.1.html"
+      ]
+    },
+    {
+      "claim_id": "GDD8-142",
       "claim_text": "It creates `seed` with two commits, then `remote.git`, a bare copy that stands in for the server.",
       "line_start": 358,
       "line_end": 358,
@@ -1830,7 +1854,7 @@
       ]
     },
     {
-      "claim_id": "GDD8-141",
+      "claim_id": "GDD8-143",
       "claim_text": "Setting `uploadpack.allowFilter` to `true` lets `remote.git` serve filtered clones.",
       "line_start": 358,
       "line_end": 358,
@@ -1840,23 +1864,24 @@
       ]
     },
     {
-      "claim_id": "GDD8-142",
-      "claim_text": "git_local_env=$(git rev-parse --local-env-vars) || exit\nwhile IFS= read -r variable; do\n  unset \"$variable\" || exit\ndone <<< \"$git_local_env\"\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C\nlab_parent=$(pwd -P) || exit\nlab_root=$(mktemp -d) || exit\ncd -- \"$lab_root\" || exit",
+      "claim_id": "GDD8-144",
+      "claim_text": "git_local_env=$(git rev-parse --local-env-vars) || exit\nwhile IFS= read -r variable; do\n  unset \"$variable\" || exit\ndone <<< \"$git_local_env\"\nunalias -a\nunset CDPATH GIT_EXTERNAL_DIFF GIT_DIFF_OPTS\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 LC_ALL=C\nlab_parent=$(pwd -P) || exit\nlab_root=$(mktemp -d) || exit\nexport XDG_CONFIG_HOME=\"$lab_root/xdg-config\"\ncd -- \"$lab_root\" || exit",
       "line_start": 361,
-      "line_end": 368,
+      "line_end": 371,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/gitattributes.adoc",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html"
       ]
     },
     {
-      "claim_id": "GDD8-143",
+      "claim_id": "GDD8-145",
       "claim_text": "git init -q -b main seed\ngit -C seed config user.name 'Lab Learner'\ngit -C seed config user.email learner@example.invalid\nfor i in {1..20}; do mkdir -p \"seed/services/service-$i\" && printf 'name: service-%s\\nreplicas: 1\\n' \"$i\" > \"seed/services/service-$i/app.yaml\"; done\nprintf '%s\\n' 'Practice monorepo.' > seed/README.md\ngit -C seed add .\ngit -C seed commit -q -m 'Add twenty practice services'\nprintf '%s\\n' 'name: service-7' 'replicas: 3' > seed/services/service-7/app.yaml\ngit -C seed commit -q -am 'Scale service-7 to three replicas'",
-      "line_start": 369,
-      "line_end": 377,
+      "line_start": 372,
+      "line_end": 380,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc",
@@ -1869,10 +1894,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-144",
+      "claim_id": "GDD8-146",
       "claim_text": "git clone -q --bare seed remote.git\ngit -C remote.git config uploadpack.allowFilter true\ngit -C remote.git rev-list --count main\ngit lfs version",
-      "line_start": 378,
-      "line_end": 381,
+      "line_start": 381,
+      "line_end": 384,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -1884,10 +1909,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-145",
+      "claim_id": "GDD8-147",
       "claim_text": "`git rev-list --count main` prints `2`, the number of commits, and `git lfs version` prints the installed Git LFS version.",
-      "line_start": 384,
-      "line_end": 384,
+      "line_start": 387,
+      "line_end": 387,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-list.adoc",
@@ -1896,34 +1921,34 @@
       ]
     },
     {
-      "claim_id": "GDD8-146",
-      "claim_text": "Your goal: clone `remote.git` into `mono` with only the top-level files present, then populate `services/service-4` and `services/service-12`. Show that `services/service-7` is absent from the working tree but present in `HEAD`. Write your commands before you open the hint or solution.",
-      "line_start": 388,
-      "line_end": 388,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-tree.adoc"
-      ]
-    },
-    {
-      "claim_id": "GDD8-147",
-      "claim_text": "Use `git clone --sparse`, then `git sparse-checkout set` with two directories. `git ls-tree -r --name-only HEAD <path>` lists committed files.",
-      "line_start": 393,
-      "line_end": 393,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-tree.adoc"
-      ]
-    },
-    {
       "claim_id": "GDD8-148",
-      "claim_text": "git clone -q --sparse \"$lab_root/remote.git\" mono\ncd mono\nls\ngit sparse-checkout set services/service-4 services/service-12\ngit sparse-checkout list\nls services\ngit ls-tree -r --name-only HEAD services/service-7",
-      "line_start": 401,
-      "line_end": 407,
+      "claim_text": "Your goal: clone `remote.git` into `mono` with only the top-level files present, then populate `services/service-4` and `services/service-12`. Show that `services/service-7` is absent from the working tree but present in `HEAD`. Write your commands before you open the hint or solution.",
+      "line_start": 391,
+      "line_end": 391,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-tree.adoc"
+      ]
+    },
+    {
+      "claim_id": "GDD8-149",
+      "claim_text": "Use `git clone --sparse`, then `git sparse-checkout set` with two directories. `git ls-tree -r --name-only HEAD <path>` lists committed files.",
+      "line_start": 396,
+      "line_end": 396,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-tree.adoc"
+      ]
+    },
+    {
+      "claim_id": "GDD8-150",
+      "claim_text": "git clone -q --sparse \"$lab_root/remote.git\" mono\ncd -- \"$lab_root/mono\"\nls\ngit sparse-checkout set services/service-4 services/service-12\ngit sparse-checkout list\nls services\ngit ls-tree -r --name-only HEAD services/service-7",
+      "line_start": 404,
+      "line_end": 410,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -1934,10 +1959,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-149",
+      "claim_id": "GDD8-151",
       "claim_text": "The first `ls` shows only `README.md`. `git sparse-checkout list` prints `services/service-12` and `services/service-4`, and `ls services` prints `service-12` and `service-4`. `git ls-tree` prints `services/service-7/app.yaml`, a file that is in the commit but not in your working tree.",
-      "line_start": 415,
-      "line_end": 415,
+      "line_start": 418,
+      "line_end": 418,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -1947,10 +1972,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-150",
-      "claim_text": "This block makes a shallow clone and a blobless partial clone, both through a `file://` URL. `--no-checkout` skips the checkout. `git rev-list --objects --missing=print HEAD` lists the objects reachable from `HEAD` and prints each missing one with a leading `?`; `grep '^?'` keeps those lines and `wc -l` counts them. Predict the two commit counts and whether the partial clone can show the change to `service-7`.",
-      "line_start": 421,
-      "line_end": 421,
+      "claim_id": "GDD8-152",
+      "claim_text": "This block makes a shallow clone and a blobless partial clone, both through a `file://` URL. `--no-checkout` skips the checkout. In this blobless clone, `git rev-list --objects --missing=print HEAD` lists the objects reachable from `HEAD` and prints each missing blob with a leading `?`; `grep '^?'` keeps those lines and `wc -l` counts them. Predict the two commit counts and whether the partial clone can show the change to `service-7`.",
+      "line_start": 424,
+      "line_end": 424,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -1961,10 +1986,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-151",
+      "claim_id": "GDD8-153",
       "claim_text": "cd -- \"$lab_root\"\ngit clone -q --depth=1 \"file://$lab_root/remote.git\" shallow\ngit -C shallow rev-list --count HEAD\ngit clone -q --filter=blob:none --no-checkout \"file://$lab_root/remote.git\" partial\ngit -C partial rev-list --count HEAD\ngit -C partial rev-list --objects --missing=print HEAD | grep '^?' | wc -l\ngit -C shallow rev-parse --verify -q 'HEAD~1' || echo 'shallow: no HEAD~1'",
-      "line_start": 424,
-      "line_end": 430,
+      "line_start": 427,
+      "line_end": 433,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -1977,10 +2002,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-152",
+      "claim_id": "GDD8-154",
       "claim_text": "The shallow clone counts `1` commit and the partial clone `2`. The `rev-list` pipeline counts the objects the partial clone has not downloaded: `22`, one blob for each of the 21 files in the newest commit and one for the older version of `service-7`. The last command prints `shallow: no HEAD~1`, because the shallow clone has no `HEAD~1`.",
-      "line_start": 436,
-      "line_end": 436,
+      "line_start": 439,
+      "line_end": 439,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -1991,10 +2016,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-153",
+      "claim_id": "GDD8-155",
       "claim_text": "Your goal: check out `main` in `partial`, show the diff of `services/service-7/app.yaml` between the two commits, and count the missing objects after each step.",
-      "line_start": 440,
-      "line_end": 440,
+      "line_start": 443,
+      "line_end": 443,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-checkout.adoc",
@@ -2003,10 +2028,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-154",
+      "claim_id": "GDD8-156",
       "claim_text": "`git checkout main` fetches the blobs of the current files. `git diff HEAD~1 HEAD -- <path>` needs the older blob too. Reuse the counting command.",
-      "line_start": 445,
-      "line_end": 445,
+      "line_start": 448,
+      "line_end": 448,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-checkout.adoc",
@@ -2015,10 +2040,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-155",
+      "claim_id": "GDD8-157",
       "claim_text": "git -C partial checkout -q main\ngit -C partial rev-list --objects --missing=print HEAD | grep '^?' | wc -l\ngit -C partial diff HEAD~1 HEAD -- services/service-7/app.yaml\ngit -C partial rev-list --objects --missing=print HEAD | grep '^?' | wc -l",
-      "line_start": 453,
-      "line_end": 456,
+      "line_start": 456,
+      "line_end": 459,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-checkout.adoc",
@@ -2029,10 +2054,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-156",
+      "claim_id": "GDD8-158",
       "claim_text": "After the checkout one object is missing, the older blob of `service-7`. The diff replaces `replicas: 1` with `replicas: 3`, and Git fetches the older blob from `remote.git` to show it, so the last count is `0`. The shallow clone, which has no `HEAD~1`, cannot show this diff.",
-      "line_start": 464,
-      "line_end": 464,
+      "line_start": 467,
+      "line_end": 467,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/technical/partial-clone.adoc",
@@ -2042,10 +2067,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-157",
+      "claim_id": "GDD8-159",
       "claim_text": "Your goal: in `mono`, set up Git LFS for this repository only, track `*.tgz`, create a gzip archive `services/service-4/charts/service-4-0.1.0.tgz` that contains `app.yaml`, and commit the archive with `.gitattributes`. Then show what Git stored for the archive.",
-      "line_start": 470,
-      "line_end": 470,
+      "line_start": 473,
+      "line_end": 473,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/docs/man/git-lfs-install.adoc",
@@ -2054,10 +2079,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-158",
+      "claim_id": "GDD8-160",
       "claim_text": "`git lfs install --local` configures only this repository. `tar -czf <archive> -C <dir> <file>` creates a gzip archive. `git cat-file -p HEAD:<path>` prints the stored blob.",
-      "line_start": 475,
-      "line_end": 475,
+      "line_start": 478,
+      "line_end": 478,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/docs/man/git-lfs-install.adoc",
@@ -2066,10 +2091,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-159",
+      "claim_id": "GDD8-161",
       "claim_text": "cd -- \"$lab_root/mono\"\ngit config user.name 'Lab Learner'\ngit config user.email learner@example.invalid\ngit lfs install --local\ngit lfs track '*.tgz'\ncat .gitattributes\nmkdir -p services/service-4/charts\ntar -czf services/service-4/charts/service-4-0.1.0.tgz -C services/service-4 app.yaml\ngit add .gitattributes services/service-4/charts/service-4-0.1.0.tgz\ngit commit -q -m 'Store chart archives through Git LFS'\ngit cat-file -p HEAD:services/service-4/charts/service-4-0.1.0.tgz\ngit lfs ls-files\ngit status --short",
-      "line_start": 483,
-      "line_end": 495,
+      "line_start": 486,
+      "line_end": 498,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/docs/man/git-lfs-install.adoc",
@@ -2085,10 +2110,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-160",
+      "claim_id": "GDD8-162",
       "claim_text": "`.gitattributes` contains `*.tgz filter=lfs diff=lfs merge=lfs -text`. `git cat-file` prints a pointer: a `version https://git-lfs.github.com/spec/v1` line, an `oid sha256:` line and a `size` line. `git lfs ls-files` lists the archive with `*` after the object ID, which marks a full object rather than a pointer. `git status --short` prints nothing.",
-      "line_start": 503,
-      "line_end": 503,
+      "line_start": 506,
+      "line_end": 506,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/commands/command_track.go",
@@ -2099,10 +2124,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-161",
+      "claim_id": "GDD8-163",
       "claim_text": "This block creates a `shared` repository with one policy file and an `app` repository. Git's default policy for the `file` protocol, which covers local paths, is `user`: it keeps commands that clone or fetch without user input, such as submodule initialization, from using that protocol. The commands that add or update a submodule here therefore allow it for that one command with `-c protocol.file.allow=always`.",
-      "line_start": 509,
-      "line_end": 509,
+      "line_start": 512,
+      "line_end": 512,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/protocol.adoc",
@@ -2110,10 +2135,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-162",
+      "claim_id": "GDD8-164",
       "claim_text": "cd -- \"$lab_root\"\ngit init -q -b main shared\ngit -C shared config user.name 'Lab Learner'\ngit -C shared config user.email learner@example.invalid\nprintf '%s\\n' 'require-labels: true' > shared/policy.yaml\ngit -C shared add policy.yaml\ngit -C shared commit -q -m 'Add shared policy'\ngit init -q -b main app\ngit -C app config user.name 'Lab Learner'\ngit -C app config user.email learner@example.invalid\ngit -C app -c protocol.file.allow=always submodule add -q \"$lab_root/shared\" vendor/shared\ngit -C app commit -q -m 'Include the shared policy as a submodule'",
-      "line_start": 512,
-      "line_end": 523,
+      "line_start": 515,
+      "line_end": 526,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc",
@@ -2126,10 +2151,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-163",
+      "claim_id": "GDD8-165",
       "claim_text": "Your goal: clone `app` into `app-copy`, show that `vendor/shared` is empty, then populate it. Predict what the clone contains first.",
-      "line_start": 526,
-      "line_end": 526,
+      "line_start": 529,
+      "line_end": 529,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -2137,10 +2162,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-164",
+      "claim_id": "GDD8-166",
       "claim_text": "`ls -A` also lists hidden entries, except `.` and `..`. `git submodule update --init` populates the submodule; add the same `-c` option.",
-      "line_start": 531,
-      "line_end": 531,
+      "line_start": 534,
+      "line_end": 534,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/ls.1.html",
@@ -2149,10 +2174,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-165",
+      "claim_id": "GDD8-167",
       "claim_text": "git clone -q app app-copy\nls -A app-copy/vendor/shared\ngit -C app-copy -c protocol.file.allow=always submodule update --init\nls app-copy/vendor/shared",
-      "line_start": 539,
-      "line_end": 542,
+      "line_start": 542,
+      "line_end": 545,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -2162,10 +2187,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-166",
+      "claim_id": "GDD8-168",
       "claim_text": "The first `ls -A` prints nothing: the clone has the directory but not the submodule's files. After `git submodule update --init`, `ls` shows `policy.yaml`.",
-      "line_start": 550,
-      "line_end": 550,
+      "line_start": 553,
+      "line_end": 553,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -2175,10 +2200,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-167",
+      "claim_id": "GDD8-169",
       "claim_text": "`seed` stored each object as a loose file when you committed. Your goal: show its loose objects, run `git gc`, show the counts again and confirm that a commit-graph file exists.",
-      "line_start": 556,
-      "line_end": 556,
+      "line_start": 559,
+      "line_end": 559,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-count-objects.adoc",
@@ -2187,10 +2212,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-168",
+      "claim_id": "GDD8-170",
       "claim_text": "`git count-objects -v` prints `count` for loose objects and `packs` for packfiles. Look for `.git/objects/info/commit-graph`.",
-      "line_start": 561,
-      "line_end": 561,
+      "line_start": 564,
+      "line_end": 564,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-count-objects.adoc",
@@ -2199,10 +2224,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-169",
+      "claim_id": "GDD8-171",
       "claim_text": "git -C \"$lab_root/seed\" count-objects -v\ngit -C \"$lab_root/seed\" gc --quiet\ngit -C \"$lab_root/seed\" count-objects -v\ntest -f \"$lab_root/seed/.git/objects/info/commit-graph\" && echo 'commit-graph present'",
-      "line_start": 569,
-      "line_end": 572,
+      "line_start": 572,
+      "line_end": 575,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-count-objects.adoc",
@@ -2213,10 +2238,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-170",
+      "claim_id": "GDD8-172",
       "claim_text": "Before `git gc`, `count` is greater than zero. After it, `count` is `0`, `packs` is `1` and the last line prints `commit-graph present`.",
-      "line_start": 580,
-      "line_end": 580,
+      "line_start": 583,
+      "line_end": 583,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-count-objects.adoc",
@@ -2226,10 +2251,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-171",
+      "claim_id": "GDD8-173",
       "claim_text": "This block returns to the directory where you started and removes the practice directory.",
-      "line_start": 586,
-      "line_end": 586,
+      "line_start": 589,
+      "line_end": 589,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -2237,10 +2262,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-172",
+      "claim_id": "GDD8-174",
       "claim_text": "cd -- \"$lab_parent\" && rm -rf -- \"$lab_root\"\ntest ! -e \"$lab_root\" && echo 'practice directory removed'",
-      "line_start": 589,
-      "line_end": 590,
+      "line_start": 592,
+      "line_end": 593,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -2249,20 +2274,20 @@
       ]
     },
     {
-      "claim_id": "GDD8-173",
+      "claim_id": "GDD8-175",
       "claim_text": "Pick a repository you work in. Write down the slowest Git command you run, which of the five weights from this module it stresses, and the one change from the Decision Framework you would test first.",
-      "line_start": 595,
-      "line_end": 595,
+      "line_start": 598,
+      "line_end": 598,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://6c7d809986cad127ade1cc5a4de0fd1e48b09573"
       ]
     },
     {
-      "claim_id": "GDD8-174",
+      "claim_id": "GDD8-176",
       "claim_text": "Your answer names a command, one weight (working tree, history depth, old file contents, large binaries or the local database) and a tool that addresses that weight, with a measurement before and after.",
-      "line_start": 600,
-      "line_end": 600,
+      "line_start": 603,
+      "line_end": 603,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc",
@@ -2273,20 +2298,20 @@
       ]
     },
     {
-      "claim_id": "GDD8-175",
+      "claim_id": "GDD8-177",
       "claim_text": "**Success Criteria:**",
-      "line_start": 604,
-      "line_end": 604,
+      "line_start": 607,
+      "line_end": 607,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://6c7d809986cad127ade1cc5a4de0fd1e48b09573"
       ]
     },
     {
-      "claim_id": "GDD8-176",
+      "claim_id": "GDD8-178",
       "claim_text": "- [ ] `ls services` in `mono` shows exactly `service-12` and `service-4`, and `git ls-tree` still lists `services/service-7/app.yaml`.",
-      "line_start": 606,
-      "line_end": 606,
+      "line_start": 609,
+      "line_end": 609,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc",
@@ -2295,10 +2320,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-177",
+      "claim_id": "GDD8-179",
       "claim_text": "- [ ] The shallow clone counts one commit and the partial clone two, and the missing-object count goes from 22 to 1 to 0.",
-      "line_start": 607,
-      "line_end": 607,
+      "line_start": 610,
+      "line_end": 610,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -2307,10 +2332,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-178",
+      "claim_id": "GDD8-180",
       "claim_text": "- [ ] `.gitattributes` contains `*.tgz filter=lfs diff=lfs merge=lfs -text`, and `git cat-file` shows a pointer for the archive.",
-      "line_start": 608,
-      "line_end": 608,
+      "line_start": 611,
+      "line_end": 611,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/commands/command_track.go",
@@ -2319,10 +2344,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-179",
+      "claim_id": "GDD8-181",
       "claim_text": "- [ ] `vendor/shared` in `app-copy` is empty after the clone and contains `policy.yaml` after `git submodule update --init`.",
-      "line_start": 609,
-      "line_end": 609,
+      "line_start": 612,
+      "line_end": 612,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
@@ -2330,10 +2355,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-180",
+      "claim_id": "GDD8-182",
       "claim_text": "- [ ] `git count-objects -v` in `seed` shows `count: 0` after `git gc`, and the commit-graph file exists.",
-      "line_start": 610,
-      "line_end": 610,
+      "line_start": 613,
+      "line_end": 613,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-count-objects.adoc",
@@ -2342,20 +2367,20 @@
       ]
     },
     {
-      "claim_id": "GDD8-181",
+      "claim_id": "GDD8-183",
       "claim_text": "- [ ] You can explain why sparse checkout limits the working tree but not the repository's history.",
-      "line_start": 611,
-      "line_end": 611,
+      "line_start": 614,
+      "line_end": 614,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc"
       ]
     },
     {
-      "claim_id": "GDD8-182",
+      "claim_id": "GDD8-184",
       "claim_text": "- [Git 2.56.1: sparse-checkout](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc)\n- [Git 2.56.1: clone](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc)\n- [Git 2.56.1: partial clone design notes](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/technical/partial-clone.adoc)\n- [Git 2.56.1: object filters in rev-list options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc)\n- [Git 2.56.1: submodule](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-submodule.adoc)\n- [Git 2.56.1: subtree (contrib)](https://raw.githubusercontent.com/git/git/v2.56.1/contrib/subtree/git-subtree.adoc)\n- [Git 2.56.1: gc](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-gc.adoc)\n- [Git 2.56.1: commit-graph](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit-graph.adoc)\n- [Git 2.56.1: maintenance](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-maintenance.adoc)",
-      "line_start": 615,
-      "line_end": 623,
+      "line_start": 618,
+      "line_end": 626,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc",
@@ -2371,10 +2396,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-183",
+      "claim_id": "GDD8-185",
       "claim_text": "- [Git LFS v3.8.1: specification](https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/docs/spec.md)\n- [Git LFS v3.8.1: track](https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/docs/man/git-lfs-track.adoc)\n- [Git LFS v3.8.1: migrate](https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/docs/man/git-lfs-migrate.adoc)",
-      "line_start": 624,
-      "line_end": 626,
+      "line_start": 627,
+      "line_end": 629,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git-lfs/git-lfs/v3.8.1/docs/spec.md",
@@ -2384,10 +2409,10 @@
       ]
     },
     {
-      "claim_id": "GDD8-184",
+      "claim_id": "GDD8-186",
       "claim_text": "[Module 9: Automation and Customization — Hooks and Rerere](../module-9-hooks-rerere/)",
-      "line_start": 630,
-      "line_end": 630,
+      "line_start": 633,
+      "line_end": 633,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://a633c3b2a3f2d1cafcae6861ab4b3d9f2216944c",
