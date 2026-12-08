@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
-  "page_sha256": "9ba9b2782185e9dcd8f3b7e57dd9e5cb49b6458135b5bfe23b3ce60471a05f5b",
-  "page_commit": "83446ce8f02e79663dde63a0f42015acebb99ff1",
-  "page_blob": "8cfd4fc9ded05ed0e0509e93e05d32f1e01e573b",
+  "page_sha256": "b08586cd00651cc00979c840e9617b8aa5dabec87655b260854cde8fd52d48d7",
+  "page_commit": "e33db2f9decfc58efd3807d6ba3d33dc0fbf4363",
+  "page_blob": "a4cfbc7086b6e4b2a5e1d60e5e951f95e7de6f1a",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -1684,7 +1684,7 @@
     },
     {
       "claim_id": "GDD7-120",
-      "claim_text": "```bash\ngit fetch origin\nexpected=$(git rev-parse --verify 'refs/remotes/origin/feat/web-tier^{commit}')\ngit log --oneline HEAD..\"$expected\"\ngit clone -q \"$lab_root/fork.git\" \"$lab_root/teammate\"\ngit -C \"$lab_root/teammate\" config user.name 'Team Mate'\ngit -C \"$lab_root/teammate\" config user.email teammate@example.invalid\ngit -C \"$lab_root/teammate\" switch -q feat/web-tier\nprintf '%s\\n' 'Rollout checks: watch the web pods.' > \"$lab_root/teammate/NOTES.md\"\ngit -C \"$lab_root/teammate\" add NOTES.md\ngit -C \"$lab_root/teammate\" commit -q -m 'docs: add rollout notes'\ngit -C \"$lab_root/teammate\" push -q origin refs/heads/feat/web-tier:refs/heads/feat/web-tier\nprintf '%s\\n' 'name: web' 'replicas: 3' 'namespace: web-tier' > deployment.yaml\ngit add deployment.yaml\ngit commit -q --amend --no-edit -S\nif git push \"--force-with-lease=refs/heads/feat/web-tier:$expected\" origin refs/heads/feat/web-tier:refs/heads/feat/web-tier; then\n  printf '%s\\n' 'Unexpected: the push was accepted.'\nelse\n  printf '%s\\n' 'Lease refused: the branch on origin no longer equals the saved tip.'\nfi\n```",
+      "claim_text": "```bash\ngit fetch origin\nexpected=$(git rev-parse --verify 'refs/remotes/origin/feat/web-tier^{commit}')\ngit log --oneline HEAD..\"$expected\"\ngit clone -q \"$lab_root/fork.git\" \"$lab_root/teammate\"\ngit -C \"$lab_root/teammate\" config user.name 'Team Mate'\ngit -C \"$lab_root/teammate\" config user.email teammate@example.invalid\ngit -C \"$lab_root/teammate\" switch -q feat/web-tier\nprintf '%s\\n' 'Rollout checks: watch the web pods.' > \"$lab_root/teammate/NOTES.md\"\ngit -C \"$lab_root/teammate\" add NOTES.md\ngit -C \"$lab_root/teammate\" commit -q -m 'docs: add rollout notes'\ngit -C \"$lab_root/teammate\" push -q origin refs/heads/feat/web-tier:refs/heads/feat/web-tier\nprintf '%s\\n' 'name: web' 'replicas: 3' 'namespace: web-tier' > deployment.yaml\ngit add deployment.yaml\ngit commit -q --amend --no-edit -S\nif git push \"--force-with-lease=refs/heads/feat/web-tier:$expected\" origin refs/heads/feat/web-tier:refs/heads/feat/web-tier; then\n  printf '%s\\n' 'Unexpected: the push was accepted.'\nelse\n  printf '%s\\n' 'The lease push was refused, as predicted.'\nfi\n```",
       "line_start": 523,
       "line_end": 543,
       "kind": "external",
@@ -1867,7 +1867,7 @@
     },
     {
       "claim_id": "GDD7-132",
-      "claim_text": "```bash\ngit fetch upstream\ngit switch main\ngit merge --ff-only upstream/main\ngit log --oneline upstream/main..main\ngit push origin refs/heads/main:refs/heads/main\nif git branch -d feat/web-tier; then\n  printf '%s\\n' 'Unexpected: the branch was deleted.'\nelse\n  printf '%s\\n' 'Refused: the squash commit does not contain the branch tip.'\nfi\ngit diff --quiet main feat/web-tier\ngit branch -D feat/web-tier\ngit push origin --delete feat/web-tier\ngit ls-remote --heads origin\n```",
+      "claim_text": "```bash\ngit fetch upstream\ngit switch main\ngit merge --ff-only upstream/main\ngit log --oneline upstream/main..main\ngit push origin refs/heads/main:refs/heads/main\nif git branch -d feat/web-tier; then\n  printf '%s\\n' 'Unexpected: the branch was deleted.'\nelse\n  printf '%s\\n' 'git branch -d refused, as predicted.'\nfi\ngit diff --quiet main feat/web-tier\ngit branch -D feat/web-tier\ngit push origin --delete feat/web-tier\ngit ls-remote --heads origin\n```",
       "line_start": 628,
       "line_end": 643,
       "kind": "external",
