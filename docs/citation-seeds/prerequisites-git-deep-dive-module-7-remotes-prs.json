@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
-  "page_sha256": "9e8521cabcbffeb00e8964069b3ef11ac3028aac76475ba8b84c81dcb191f280",
-  "page_commit": "7edcfc3dcefb639e74cb5ccfee33971d1ef051d2",
-  "page_blob": "0ef26a2458907d80f948b1144a6d38f9e81c0d52",
+  "page_sha256": "c186ef7828113d540ed42fc169dcb2c19de23f3536d100d85ce4f7eb24e055f6",
+  "page_commit": "838c5410e3ce7fd10f234a4988f160ac0d696833",
+  "page_blob": "4ada596b9da411ec19e55e23d25e67280dbd735b",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -368,7 +368,7 @@
     },
     {
       "claim_id": "GDD7-032",
-      "claim_text": "| `git pull --ff-only` | Fast-forward only | Fails. This is the default when no method is configured. |",
+      "claim_text": "| `git pull --ff-only` | Fast-forward only | Refuses to merge. This is the default when no method is configured. |",
       "line_start": 100,
       "line_end": 100,
       "kind": "external",
@@ -379,7 +379,7 @@
     },
     {
       "claim_id": "GDD7-033",
-      "claim_text": "| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch. It can skip a commit whose change the fetched branch already has, and it stops if a commit conflicts. |",
+      "claim_text": "| `git pull --rebase` | Runs `git rebase` | Can replay your local commits on the fetched branch. It can skip a commit whose change the fetched branch already has, and it stops if a commit conflicts. |",
       "line_start": 101,
       "line_end": 101,
       "kind": "external",
@@ -437,7 +437,7 @@
     },
     {
       "claim_id": "GDD7-038",
-      "claim_text": "A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge that completes records a new commit with two parents.",
+      "claim_text": "A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, a merge can move the branch to that existing commit. When both sides have new commits, `git merge` can record the result in a new commit with both tips as parents.",
       "line_start": 121,
       "line_end": 121,
       "kind": "external",
@@ -642,7 +642,7 @@
     },
     {
       "claim_id": "GDD7-052",
-      "claim_text": "Usually, `git push` refuses to update a remote branch that is not an ancestor of the commit being pushed. If an amend or a rebase replaced the commit that the remote branch points to, your branch no longer contains that commit, so an ordinary push is refused.",
+      "claim_text": "Usually, `git push` refuses to update a remote branch that is not an ancestor of the commit being pushed. If an amend or a rebase replaced the commit that the remote branch points to, your branch no longer contains that commit, so Git usually refuses an ordinary push.",
       "line_start": 188,
       "line_end": 188,
       "kind": "external",
@@ -859,7 +859,7 @@
     },
     {
       "claim_id": "GDD7-069",
-      "claim_text": "In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history. When the branch has no upstream, `git branch -d` checks it against `HEAD`, so it refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, and reverting that commit reverses all of it.",
+      "claim_text": "In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history. When the branch has no upstream, `git branch -d` checks it against `HEAD`, so it refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, so `git revert` of that commit reverts the changes of the whole pull request.",
       "line_start": 245,
       "line_end": 245,
       "kind": "external",
@@ -993,7 +993,7 @@
     },
     {
       "claim_id": "GDD7-080",
-      "claim_text": "| See what the remote has now | `git ls-remote origin` | Nothing locally |",
+      "claim_text": "| See what the remote has now | `git ls-remote origin` | Prints the remote's references and changes nothing locally |",
       "line_start": 313,
       "line_end": 313,
       "kind": "external",
@@ -1003,7 +1003,7 @@
     },
     {
       "claim_id": "GDD7-081",
-      "claim_text": "| Update your record of the remote | `git fetch origin` | Remote-tracking branches |",
+      "claim_text": "| Update your record of the remote | `git fetch origin` | Updates remote-tracking branches |",
       "line_start": 314,
       "line_end": 314,
       "kind": "external",
@@ -1013,7 +1013,7 @@
     },
     {
       "claim_id": "GDD7-082",
-      "claim_text": "| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | The current branch, which should be local `main`, only by fast-forward |",
+      "claim_text": "| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Can fast-forward the current branch, which should be local `main`, and refuses when a fast-forward is not possible |",
       "line_start": 315,
       "line_end": 315,
       "kind": "external",
@@ -1025,7 +1025,7 @@
     },
     {
       "claim_id": "GDD7-083",
-      "claim_text": "| Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | `<branch>` on `origin`, and the remote-tracking branch that the fetch configuration maps it to |",
+      "claim_text": "| Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` and the remote-tracking branch that the fetch configuration maps it to |",
       "line_start": 316,
       "line_end": 316,
       "kind": "external",
@@ -1037,7 +1037,7 @@
     },
     {
       "claim_id": "GDD7-084",
-      "claim_text": "| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | `<branch>` on `origin`, only if it still equals `<expect>`, and the remote-tracking branch that the fetch configuration maps it to |",
+      "claim_text": "| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | Updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |",
       "line_start": 317,
       "line_end": 317,
       "kind": "external",
@@ -1049,7 +1049,7 @@
     },
     {
       "claim_id": "GDD7-085",
-      "claim_text": "| Compare two versions of a series | `git range-diff` | Nothing |",
+      "claim_text": "| Compare two versions of a series | `git range-diff` | Prints a comparison and changes nothing |",
       "line_start": 318,
       "line_end": 318,
       "kind": "external",
