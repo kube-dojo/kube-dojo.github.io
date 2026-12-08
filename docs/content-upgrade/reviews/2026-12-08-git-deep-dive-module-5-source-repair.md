@@ -6,6 +6,8 @@ The English lesson at main `3016878e0376bbd9a45f2e6f3086c1210f383573` has 672 li
 
 The task preserves five outcomes. Learners use parallel Git checkouts, diagnose missing or moved worktrees, choose among stash, worktree and clone, recover staged and untracked changes, and verify unfinished edits after a simulated hotfix. The exercise works on local files in disposable repositories.
 
+The title stays “Module 5: Multi-Tasking Mastery - Worktrees and Stashing” and the sidebar order stays 5. The prerequisite is Git Deep Dive 4, “Module 4: The Safety Net — Undo and Recovery.” The frontmatter keeps `revision_pending: false`, the banner stays `[MEDIUM]` and 80–110 minutes remains an unmeasured planning estimate for reading and local practice. The new next link uses the exact title of Module 6, “Module 6: The Digital Detective — Troubleshooting and Search.”
+
 ## Author omission census
 
 | Surface | Audit |
@@ -19,3 +21,27 @@ The task preserves five outcomes. Learners use parallel Git checkouts, diagnose 
 ## Baseline lab inventory
 
 The shared lab inventory found nine required Bash blocks with 25 shell statements in the hands-on exercise. The exercise creates and removes a hotfix worktree. It inspects the stash list without saving or restoring a stash. The separate stash practice and prose-only moved-worktree challenge are outside the executable coverage of the original exercise inventory.
+
+## Independent baseline editorial
+
+Gemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline page at checkpoint `6992c497adb9c78e1ddc02501045375b651e4be2`. Task `turn-kd-36-gdd5prep-ed1`, nonce `c8be8d8fe33f49a79a51e48bc6f8c058`, completed at 07:03:28 UTC on 2026-12-08. It returned `NEEDS_CHANGES`. It scored every D dimension 3 (24/40) and every L dimension 3 (15/25). The verbatim reply is retained with SHA-256 `574f394d0c231305dfe0f1e0d5de737f6297a3f49ce46f232a9484870ecd3dc8`.
+
+## Findings and cuts
+
+| Class and baseline members | Disposition and learning impact |
+| --- | --- |
+| M1, M2 and M9. Duplicate cards, answer exposure and hidden verification, L54–61, L105–112, L256–265, L333–340, L504–632 | Remove the four duplicate cards and the repeated post-solution prediction. Keep two distinct closed predictions. The lab gives each task a decision before its hint and solution, checks the hotfix and recovered branch outside the solution, and closes with a new runbook scenario and feedback. |
+| M3. Unpractised worktree lifecycle, L267–292, L388–391, L504–562 and L625–632 | Teach lifecycle commands with a state-to-command table. The lab compares a moved checkout with a deleted one, checks the repaired path and lock reason, removes a clean linked checkout and prunes a stale registration. Preserve the refusal to remove dirty checkouts. Force overrides are outside the practice scope. |
+| M4. Stash selection, staged restoration, ignored files and conflict recovery, L77–84, L105–140, L142–196 and L384 | Keep the distinction between tracked, untracked, ignored and staged state. Replace the single-entry practice with two stashes and actual selection of the older one. Check ignored-file behavior, restore staging, deliberately exercise the conflict, preserve the failed replay for inspection, and recover the newer stash in a clean linked checkout. |
+| M5. Unguarded examples and unsourced output and version claims, L69–140, L238–292 and L419 | Use inline command references in the teaching and keep runnable shell fences in the disposable exercise. Remove fabricated example hashes, incidental history trivia and generic version-test claims. The release tag identifies the reference revision. The hosted lab supplies the runner's version and output. |
+| M6. Repetitive Kubernetes stories, L30–32, L293–308, L436–500 and L660–663 | Retain the interruption and one runtime-resource decision. Replace Deployment YAML with the single image value learners need to inspect. Webhooks, CRDs, probes, resource requests, cluster setup and Kubernetes links were incidental to all five outcomes. |
+| M7. Unsafe or incomplete teardown, L192–196 and L634 | The exercise uses a named temporary parent, aborts unsafe directory changes, restricts the recursive removal to its fixed fixture child, and restores the original directory before removing the empty parent. The proof checks the old root is gone. |
+| M8. Unexplained per-worktree config and missing workflow design, L26, L331, L384 and L502–583 | Explain the config extension and clean linked-checkout recovery before learners need them. The transfer task asks for a runbook with a Git base, workspace checks and a port decision. It assesses the original interruption-design outcome directly. |
+| Repeated diagram and assessments, L212–234 and L373–415 | Combine the architecture diagrams into one shared-versus-private diagram beside the administrative pointer explanation. The shorter quiz keeps the independent refs, portable checkout and clean recovery decisions. Lab checkpoints cover the removed quiz cases about untracked files, stash selection, base images and runtime boundaries. |
+| Candidate gaps from the Module 2 round, including advice, metadata, versions, shell semantics, links and runtime observations | Bind metadata to the exact page and named course records. Label advice visibly and cite each technical premise with outside evidence. Cover Bash, Git and file utilities used in the exercise. Treat the fixture as authored input, with execution judged separately by the proof. Keep only the title and route in next-module copy. |
+
+## Lab decision
+
+Lab execution applies. The shared harness binds each Bash fence in the hands-on exercise to the exact page. The exercise uses Git and Bash in disposable repositories. The separate job gate uses the existing hosted Lab proofs on kind workflow.
+
+The local run passed all 87 statements in 12 required blocks with no skips on Git 2.53.0 and Bash 5.3.9. The proof checks the distinct branch snapshots, the worktree registration and lock, indexed and ignored state, the expected stash-pop failure, the recovered commit and cleanup. Page SHA-256 `f8305e44b402699b814a46b1c7224a16945866e9697c12732d8d1b8cbc2fe4cc`. Proof SHA-256 `c4e3dc96a3c96533d20492b7cbb5f060f5b933dc8d3c72185f622362df00fe01`.
