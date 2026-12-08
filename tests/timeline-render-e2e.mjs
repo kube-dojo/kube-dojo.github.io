@@ -9,7 +9,7 @@
  *
  * 1. Census: every page whose source in src/content/docs holds Mermaid
  *    timelines renders exactly that many timeline figures, and module 1.1
- *    (Why Kubernetes Won) has no Gantt chart.
+ *    (Kubernetes Origins and Orchestration Tradeoffs) has no Gantt chart.
  * 2. On every page with a timeline, at 1366 px and 390 px in light and dark
  *    themes, every timeline text node renders at 14 px or more (computed size
  *    times the on-screen scale), stays inside its figure and the viewport, and
@@ -524,7 +524,7 @@ async function run() {
       heading: document.querySelector('h1')?.textContent ?? '',
       kinds: [...document.querySelectorAll('.kd-mermaid-host')].map((host) => (host.dataset.mermaidSource || '').trim().split(/\\s/)[0]),
     })`);
-    assert.match(gantt.heading, /Why Kubernetes Won/, `${ganttPageRoute} did not load`);
+    assert.match(gantt.heading, /^Module 1\.1: Kubernetes Origins and Orchestration Tradeoffs$/, `${ganttPageRoute} did not load`);
     assert.deepEqual(gantt.kinds.filter((kind) => /^gantt$/i.test(kind)), [], `${ganttPageRoute} must not carry the Gantt milestone chart`);
   } finally {
     cdp?.ws.close();
