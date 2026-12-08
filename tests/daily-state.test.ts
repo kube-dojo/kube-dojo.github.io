@@ -465,6 +465,9 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/glossary/term/volatile_memory',
     '/pubs/sp/800/145/final',
   ],
+  'developer.hashicorp.com': [
+    '/nomad/docs/drivers/java',
+  ],
   'docs.docker.com': [
     '/build/building/multi-platform/',
     '/build/cache/',
@@ -478,6 +481,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/engine/storage/drivers/',
     '/engine/storage/volumes/',
     '/engine/swarm/',
+    '/get-started/docker-concepts/the-basics/what-is-an-image/',
     '/learn/content/what-is-a-container/',
     '/reference/cli/docker/container/create/',
     '/reference/cli/docker/container/exec/',

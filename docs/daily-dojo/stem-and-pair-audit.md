@@ -64,6 +64,7 @@ again. "Considered" lists the stems that came closest to failing, and why they p
 | **Total** | **165** | **4** | |
 | kubernetes-basics-module-1.5 (rebuilt after the base, #4438) | 7 | 0 | `entry-point-for-the-caller-q1` said "the same cluster" before the lint ran and now says "both run inside one cluster"; `first-broken-link-q1`: "this evidence" is the labels, lookup and slices the stem lists; `short-name-own-namespace-q1` states the namespaces, DNS settings and Service type it depends on |
 | philosophy-study-scope (new after the base, Philosophy & Design 1.3) | 4 | 0 | `task-not-title-q1` states that you have read only the title, which every option depends on; `work-takes-a-block-q1`: "the talk" is the optional talk the same stem introduces, and the stem gives both evenings and Tuesday's new use |
+| philosophy-why-kubernetes-won (rebuilt after the base, Philosophy & Design 1.1) | 4 | 0 | `who-maintains-java-q1` states the JAR and who keeps Java updated on the machines, and leaves where each platform puts the runtime to the learner; `type-and-controller-q1`: "a report object" belongs to the resource type the same stem installs |
 
 ## 3. Rewritten stems
 
@@ -191,6 +192,13 @@ one item each, so none is classified and `CLASS` is unchanged. Output at that PR
 
 ```json
 {"packs":30,"units":155,"items":176,"singleItemUnits":134,"multiItemUnits":21,"V":1,"B":6,"D":14,"variants":174}
+```
+
+**With the rebuilt Philosophy & Design 1.1 pack registered (`philosophy-why-kubernetes-won`): 178 variants.** Its
+four units have one item each, so `CLASS` is unchanged. Output at that PR's pack head:
+
+```json
+{"packs":31,"units":159,"items":180,"singleItemUnits":138,"multiItemUnits":21,"V":1,"B":6,"D":14,"variants":178}
 ```
 
 Save the script outside the repository and run it from the repository root with
