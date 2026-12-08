@@ -98,7 +98,7 @@ Only `main` moves. `git commit` points the current branch at the new commit. `or
 | Command | Integration | Result when both sides have new commits |
 | --- | --- | --- |
 | `git pull --ff-only` | Fast-forward only | Fails. This is the default when no method is configured. |
-| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch, dropping any that repeats a change the fetched branch already has. |
+| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch. It drops a commit that matches an upstream commit's change exactly, and it stops at a commit that conflicts. |
 | `git pull --no-rebase` | Runs `git merge` | Creates a merge commit with both histories as parents. |
 | `git pull --squash` | Runs `git merge --squash` | Stages the combined changes without committing. |
 
@@ -288,12 +288,12 @@ The `%G?` placeholder prints `G` for a good signature and `N` for no signature. 
 
 ```mermaid
 flowchart TD
-    A["Do you need the remote's current state?"] -->|Yes| B["git fetch origin"]
+    A["On your checked-out branch: do you need origin's current state?"] -->|Yes| B["git fetch origin"]
     A -->|No| C["Integrate fetched commits"]
     B --> C
-    C -->|No local commits| D["git merge --ff-only origin/main"]
-    C -->|Local commits too| E["Inspect main..origin/main"]
-    E --> K["Save and inspect the remote tip of your pushed branch"]
+    C -->|No local commits| D["git merge --ff-only origin/branch"]
+    C -->|Local commits too| E["Inspect branch..origin/branch"]
+    E --> K["Save and inspect the tip of origin/branch"]
     K --> L["Does the saved tip have commits you lack?"]
     L -->|Yes| M["Integrate their changes or agree with their author"]
     L -->|No| F["Rebase unshared commits or merge"]
@@ -345,7 +345,7 @@ Answer: `git ls-remote origin refs/heads/main` lists the remote's current commit
 <details>
 <summary>Question 2: Local <code>main</code> has one commit that <code>main</code> on the <code>upstream</code> remote lacks, and that branch has three commits you lack. Nothing in your configuration sets a pull method. What does <code>git pull upstream main</code> do, and what are your options?</summary>
 
-Answer: The pull fetches `main` from `upstream` and then fails, because the default integration is fast-forward only and the branches have diverged. You can rerun it as `git pull --rebase upstream main`, which replays your commit on the fetched branch unless the fetched branch already has the same change, or as `git pull --no-rebase upstream main`, which runs `git merge` to join the two histories.
+Answer: The pull fetches `main` from `upstream` and then fails, because the default integration is fast-forward only and the branches have diverged. You can rerun it as `git pull --rebase upstream main`, which rebases your local work onto the fetched branch, dropping your commit if an upstream commit makes exactly the same change and stopping if it conflicts, or as `git pull --no-rebase upstream main`, which runs `git merge` to join the two histories.
 
 </details>
 

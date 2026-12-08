@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "be475e2d63d9b7f89272f67bdc4878c5077672daae2f0d9038189be06677c797",
+  "page_sha256": "89b181d95d58ff03e06d16ce5d2df812278e6687ab100f1c7ae1709b2be63680",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
