@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
   "module_key": "prerequisites/git-deep-dive/module-10-gitops-bridge",
-  "page_sha256": "0782eda2cef379cf649ca1507e6f2767ac749e5634b5ed4ead39b2b99e0152a7",
-  "page_commit": "8fc8ac4a51317254603654d725abc7bb56b80e4f",
-  "page_blob": "b6478cfbfccebfe469f1d664244736389f663d74",
+  "page_sha256": "56687d9441da2893d3d0730f842cde4b486d69e01da44a0df0d7b74c4a092818",
+  "page_commit": "a0dca5804346a996c91046797a7e031da26c1f1f",
+  "page_blob": "613bdcec11fb8c6af4dcd0424bc4c4b62f0fcf6d",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -774,18 +774,19 @@
     },
     {
       "claim_id": "GDD10-061",
-      "claim_text": "Once a controller applies whatever the tracked revision says, whoever can change that revision can change the cluster.",
+      "claim_text": "Once a controller applies whatever the tracked revision says, whoever can change that revision can change whatever the controller's Kubernetes permissions let it apply.",
       "line_start": 231,
       "line_end": 231,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md",
-        "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md"
+        "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md",
+        "https://raw.githubusercontent.com/fluxcd/kustomize-controller/v1.10.2/docs/spec/v1/kustomizations.md"
       ]
     },
     {
       "claim_id": "GDD10-062",
-      "claim_text": "On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and restrict who can push to the branch.",
+      "claim_text": "On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and, in organization repositories, restrict who can push to the branch.",
       "line_start": 231,
       "line_end": 231,
       "kind": "external",
@@ -795,6 +796,16 @@
     },
     {
       "claim_id": "GDD10-063",
+      "claim_text": "By default, the rule does not apply to people with admin permissions or a custom role with the \"bypass branch protections\" permission; the setting \"Do not allow bypassing the above settings\" applies it to them too.",
+      "line_start": 231,
+      "line_end": 231,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
+      ]
+    },
+    {
+      "claim_id": "GDD10-064",
       "claim_text": "A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval.",
       "line_start": 231,
       "line_end": 231,
@@ -804,8 +815,8 @@
       ]
     },
     {
-      "claim_id": "GDD10-064",
-      "claim_text": "GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags. These are GitHub features; other forges have their own settings.",
+      "claim_id": "GDD10-065",
+      "claim_text": "GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags; a ruleset can also name users, such as repository administrators, who may bypass it. These are GitHub features; other forges have their own settings.",
       "line_start": 231,
       "line_end": 231,
       "kind": "external",
@@ -814,7 +825,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-065",
+      "claim_id": "GDD10-066",
       "claim_text": "# Illustrative CODEOWNERS file\n/applications/frontend/overlays/prod/  @example-org/release-team\n/platform/                             @example-org/platform-team",
       "line_start": 234,
       "line_end": 236,
@@ -824,7 +835,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-066",
+      "claim_id": "GDD10-067",
       "claim_text": "Git names every object by a hash of its content, so a commit cannot change without getting a new name; branch and tag names, by contrast, are references that can be moved.",
       "line_start": 239,
       "line_end": 239,
@@ -835,7 +846,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-067",
+      "claim_id": "GDD10-068",
       "claim_text": "The author line of a commit is not proof of identity: `git commit --author` overrides the commit author.",
       "line_start": 239,
       "line_end": 239,
@@ -845,7 +856,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-068",
+      "claim_id": "GDD10-069",
       "claim_text": "A signed commit or tag carries a signature that `git verify-commit` or `git tag -v` checks. Git can sign with an SSH key:",
       "line_start": 239,
       "line_end": 239,
@@ -857,7 +868,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-069",
+      "claim_id": "GDD10-070",
       "claim_text": "# Illustration: sign every new commit in this repository with an SSH key.\ngit config --local gpg.format ssh\ngit config --local user.signingKey ~/.ssh/id_ed25519\ngit config --local commit.gpgSign true",
       "line_start": 242,
       "line_end": 245,
@@ -870,7 +881,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-070",
+      "claim_id": "GDD10-071",
       "claim_text": "`gpg.format ssh` selects SSH signing, and `user.signingKey` names the key: for SSH, the path to the private key, or to the public key when the key is loaded in `ssh-agent`.",
       "line_start": 248,
       "line_end": 248,
@@ -881,7 +892,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-071",
+      "claim_id": "GDD10-072",
       "claim_text": "`commit.gpgSign true` signs every commit; it does not sign tags, which `git tag -s` (or `tag.gpgSign`) signs.",
       "line_start": 248,
       "line_end": 248,
@@ -893,7 +904,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-072",
+      "claim_id": "GDD10-073",
       "claim_text": "To verify SSH signatures, Git reads the trusted keys from the file that `gpg.ssh.allowedSignersFile` names; without the signer's key in that file, verification fails.",
       "line_start": 248,
       "line_end": 248,
@@ -903,7 +914,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-073",
+      "claim_id": "GDD10-074",
       "claim_text": "GitHub can mark commits and tags signed locally with GPG, SSH or S/MIME as verified.",
       "line_start": 248,
       "line_end": 248,
@@ -913,7 +924,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-074",
+      "claim_id": "GDD10-075",
       "claim_text": "The exercise signs and verifies a release tag.",
       "line_start": 248,
       "line_end": 248,
@@ -942,7 +953,7 @@
       }
     },
     {
-      "claim_id": "GDD10-075",
+      "claim_id": "GDD10-076",
       "claim_text": "The diagram below is an illustrative comparison of who can change production in each model.",
       "line_start": 252,
       "line_end": 252,
@@ -952,7 +963,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-076",
+      "claim_id": "GDD10-077",
       "claim_text": "graph TD\n    subgraph Push model\n        Dev1[Developer] -->|git push| Repo1[(Git repository)]\n        Repo1 -->|webhook| CI[CI server with cluster credentials]\n        CI -->|kubectl apply| Cluster1((Cluster))\n    end\n\n    subgraph Pull model\n        Dev2[Developer] -->|reviewed and signed change| Repo2[(Protected Git repository)]\n        Agent[Controller in a cluster] -->|pulls| Repo2\n        Agent -->|reconciles| Cluster2((Cluster))\n    end",
       "line_start": 255,
       "line_end": 266,
@@ -965,7 +976,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-077",
+      "claim_id": "GDD10-078",
       "claim_text": "| **Cluster credentials** | The CI job holds credentials that can change the cluster. | The CI job changes Git. The controller, running in a cluster, holds the credentials it applies with, and it still needs read access to the repository. |",
       "line_start": 271,
       "line_end": 271,
@@ -977,7 +988,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-078",
+      "claim_id": "GDD10-079",
       "claim_text": "| **Audit trail** | Deployment history is spread across CI logs and the repository. | The desired state's history is the repository's commit history. |",
       "line_start": 272,
       "line_end": 272,
@@ -988,7 +999,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-079",
+      "claim_id": "GDD10-080",
       "claim_text": "| **Drift** | A change made to the live cluster stays until a later run overwrites it. | With self-healing (Argo CD) or interval reconciliation (Flux), the controller reapplies the desired state. |",
       "line_start": 273,
       "line_end": 273,
@@ -1000,7 +1011,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-080",
+      "claim_id": "GDD10-081",
       "claim_text": "| **Authorization** | CI permissions decide who can deploy. | Repository permissions and branch protection decide who can change the desired state; the controller's own Kubernetes permissions limit what it can apply. |",
       "line_start": 274,
       "line_end": 274,
@@ -1011,7 +1022,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-081",
+      "claim_id": "GDD10-082",
       "claim_text": "Kubernetes Secret values are encoded as base64 strings and stored unencrypted by default, and the Kubernetes documentation warns that base64 encoding is not an encryption method: a Secret manifest checked in to a source repository is available to everyone who can read it.",
       "line_start": 276,
       "line_end": 276,
@@ -1021,7 +1032,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-082",
+      "claim_id": "GDD10-083",
       "claim_text": "Flux's documentation says that storing Secrets in Git in plain text or base64 is unsafe, and its Kustomization can decrypt files encrypted with SOPS, an editor of encrypted YAML, JSON and other files.",
       "line_start": 276,
       "line_end": 276,
@@ -1062,7 +1073,7 @@
       }
     },
     {
-      "claim_id": "GDD10-083",
+      "claim_id": "GDD10-084",
       "claim_text": "Not every difference is a fault. Argo CD's diffing documentation lists reasons an application can be `OutOfSync` even right after a successful sync, among them a sync with pruning disabled that leaves resources to delete, and a controller or mutating webhook that changes the object after it was submitted.",
       "line_start": 282,
       "line_end": 282,
@@ -1093,7 +1104,7 @@
       }
     },
     {
-      "claim_id": "GDD10-084",
+      "claim_id": "GDD10-085",
       "claim_text": "In Argo CD, a sync status of `OutOfSync` means the live state differs from the target state, and health describes whether the application is running correctly.",
       "line_start": 291,
       "line_end": 291,
@@ -1104,7 +1115,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-085",
+      "claim_id": "GDD10-086",
       "claim_text": "A Flux Kustomization reports a `Ready` condition, and its `.spec.interval` sets how often the controller fetches the source, builds the Kustomization and applies it, correcting drift in the process.",
       "line_start": 291,
       "line_end": 291,
@@ -1114,7 +1125,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-086",
+      "claim_id": "GDD10-087",
       "claim_text": "Pruning and self-healing are separate settings. In Argo CD, automated sync does not delete resources that are no longer defined in Git unless `prune: true` is set, and live changes do not trigger a sync unless `selfHeal: true` is set.",
       "line_start": 293,
       "line_end": 293,
@@ -1124,7 +1135,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-087",
+      "claim_id": "GDD10-088",
       "claim_text": "In Flux, `.spec.prune` is a required field that enables garbage collection of objects that were applied before but are missing from the current source revision.",
       "line_start": 293,
       "line_end": 293,
@@ -1134,7 +1145,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-088",
+      "claim_id": "GDD10-089",
       "claim_text": "Some fields are owned by another controller. The Kubernetes HorizontalPodAutoscaler documentation recommends removing `spec.replicas` from a Deployment's manifest when an HPA is enabled, because applying the manifest would otherwise reset the replica count.",
       "line_start": 295,
       "line_end": 295,
@@ -1144,7 +1155,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-089",
+      "claim_id": "GDD10-090",
       "claim_text": "Argo CD's best-practices page gives the same advice.",
       "line_start": 295,
       "line_end": 295,
@@ -1154,7 +1165,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-090",
+      "claim_id": "GDD10-091",
       "claim_text": "Argo CD's `ignoreDifferences` setting can ignore a field such as `/spec/replicas`, but by default only when it computes the diff: during a sync it still applies the desired state as-is, unless the `RespectIgnoreDifferences=true` sync option is set.",
       "line_start": 295,
       "line_end": 295,
@@ -1229,7 +1240,7 @@
       }
     },
     {
-      "claim_id": "GDD10-091",
+      "claim_id": "GDD10-092",
       "claim_text": "> **Landscape snapshot — as of 2026-12. This changes fast; verify against the project pages before relying on specifics.**",
       "line_start": 309,
       "line_end": 309,
@@ -1242,7 +1253,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-092",
+      "claim_id": "GDD10-093",
       "claim_text": "| Release checked for this lesson | v3.6.4 | kustomize-controller v1.10.2 |",
       "line_start": 313,
       "line_end": 313,
@@ -1253,7 +1264,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-093",
+      "claim_id": "GDD10-094",
       "claim_text": "| CNCF maturity | Graduated (as part of the Argo project) | Graduated |",
       "line_start": 314,
       "line_end": 314,
@@ -1264,7 +1275,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-094",
+      "claim_id": "GDD10-095",
       "claim_text": "| Resource that tracks a Git path | `Application` | `GitRepository` source plus `Kustomization` |",
       "line_start": 315,
       "line_end": 315,
@@ -1276,19 +1287,20 @@
       ]
     },
     {
-      "claim_id": "GDD10-095",
-      "claim_text": "| Default change detection | Polls repositories at most every three minutes (120 seconds plus up to 60 seconds of jitter); webhooks remove the polling delay | Reconciles at each Kustomization's `.spec.interval` |",
+      "claim_id": "GDD10-096",
+      "claim_text": "| Default change detection | Polls repositories at most every three minutes (120 seconds plus up to 60 seconds of jitter); webhooks remove the polling delay | Fetches Git at each `GitRepository`'s `.spec.interval`; each `Kustomization` reconciles at its own `.spec.interval` and when the source revision changes |",
       "line_start": 316,
       "line_end": 316,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/webhook.md",
         "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md",
+        "https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md",
         "https://raw.githubusercontent.com/fluxcd/kustomize-controller/v1.10.2/docs/spec/v1/kustomizations.md"
       ]
     },
     {
-      "claim_id": "GDD10-096",
+      "claim_id": "GDD10-097",
       "claim_text": "- **The OpenGitOps principles are versioned.** The four principles in this lesson are version 1.0.0 of the OpenGitOps principles document, and its glossary says that Git is the canonical example of a state store, but any system that meets the criteria may be used.",
       "line_start": 320,
       "line_end": 320,
@@ -1299,7 +1311,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-097",
+      "claim_id": "GDD10-098",
       "claim_text": "- **\"Continuous\" does not mean instantaneous.** The OpenGitOps glossary says continuous reconciliation means that reconciliation continues to happen, not that it must be instantaneous.",
       "line_start": 321,
       "line_end": 321,
@@ -1309,8 +1321,8 @@
       ]
     },
     {
-      "claim_id": "GDD10-098",
-      "claim_text": "- **Argo CD retries a self-heal sync after a timeout.** With `selfHeal` set, Argo CD attempts the sync again after the self-heal timeout, 5 seconds by default.",
+      "claim_id": "GDD10-099",
+      "claim_text": "- **Self-healing re-syncs the same commit.** Argo CD's automated sync attempts one sync per combination of commit and application parameters; with `selfHeal` set, it attempts the sync again after the self-heal timeout, 5 seconds by default.",
       "line_start": 322,
       "line_end": 322,
       "kind": "external",
@@ -1451,7 +1463,7 @@
       }
     },
     {
-      "claim_id": "GDD10-099",
+      "claim_id": "GDD10-100",
       "claim_text": "<summary>1. A developer pushes the image <code>frontend:v3.0.0</code> to the registry, but production does not change. In a GitOps setup that tracks the infrastructure repository, what is missing?</summary>",
       "line_start": 341,
       "line_end": 341,
@@ -1461,7 +1473,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-100",
+      "claim_id": "GDD10-101",
       "claim_text": "A commit in the infrastructure repository that names the new image tag or digest. The controller applies the desired state from the tracked revision; a new image in a registry does not change that revision.",
       "line_start": 343,
       "line_end": 343,
@@ -1472,7 +1484,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-101",
+      "claim_id": "GDD10-102",
       "claim_text": "<summary>2. Your team needs more memory in staging only. The base Deployment holds the shared container definition. Where does the change go?</summary>",
       "line_start": 348,
       "line_end": 348,
@@ -1497,35 +1509,36 @@
       }
     },
     {
-      "claim_id": "GDD10-102",
-      "claim_text": "<summary>3. Production tracks <code>v1.5.0</code>, and <code>main</code> has an unvalidated database migration. How do you ship an urgent fix to production?</summary>",
+      "claim_id": "GDD10-103",
+      "claim_text": "<summary>3. An Argo CD Application with automated sync tracks <code>v1.5.1</code> in production, and <code>v1.5.1</code> turns out to be faulty. How do you return production to <code>v1.5.0</code>?</summary>",
       "line_start": 355,
       "line_end": 355,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md"
+        "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md",
+        "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md"
       ]
     },
     {
       "claim_id": "GDD10-G26",
-      "claim_text": "**Lesson advice.** Create a branch from `v1.5.0`, commit only the fix, create the annotated tag `v1.5.1` and change production's tracked revision to `v1.5.1`. A tag on current `main` would also release the migration, and moving `v1.5.0` would give one tag name two meanings.",
+      "claim_text": "**Lesson advice.** Change the production Application's `targetRevision` back to `v1.5.0` through a reviewed change in Git. Argo CD's rollback operation cannot be performed while automated sync is enabled, and moving the `v1.5.1` tag to the `v1.5.0` commit would give one tag name two meanings; release the corrected fix later under a new tag such as `v1.5.2`.",
       "line_start": 357,
       "line_end": 357,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc",
-        "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md"
+        "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md",
+        "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "git switch -c creates a new branch starting at a given start point, such as a tag.",
-        "P2": "The git tag manual warns that re-using a pushed tag name can leave two people with different versions under the same name.",
-        "P3": "An Argo CD Application's targetRevision can be a tag."
+        "P1": "Rollback cannot be performed against an Argo CD application with automated sync enabled.",
+        "P2": "An Argo CD Application's targetRevision can be a tag, and Argo CD then uses the manifests at that tag.",
+        "P3": "The git tag manual warns that re-using a pushed tag name can leave two people with different versions under the same name, and advises a new name."
       }
     },
     {
-      "claim_id": "GDD10-103",
+      "claim_id": "GDD10-104",
       "claim_text": "<summary>4. An Argo CD Application with automated sync is <code>OutOfSync</code>, and the live ConfigMap still has old values. What do you check before pressing sync?</summary>",
       "line_start": 362,
       "line_end": 362,
@@ -1553,7 +1566,7 @@
       }
     },
     {
-      "claim_id": "GDD10-104",
+      "claim_id": "GDD10-105",
       "claim_text": "<summary>5. An HPA scales a Deployment from 5 to 50 replicas, and Git says <code>replicas: 5</code>. Why should the controller not reset it?</summary>",
       "line_start": 369,
       "line_end": 369,
@@ -1563,7 +1576,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-105",
+      "claim_id": "GDD10-106",
       "claim_text": "The HPA owns the replica count. Kubernetes recommends removing `spec.replicas` from the manifest when an HPA is enabled; otherwise each apply resets the replica count. If the field stays in Git, Argo CD needs both `ignoreDifferences` for `/spec/replicas` and the `RespectIgnoreDifferences=true` sync option, because by default a sync applies the desired state as-is.",
       "line_start": 371,
       "line_end": 371,
@@ -1575,7 +1588,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-106",
+      "claim_id": "GDD10-107",
       "claim_text": "<summary>6. On GitHub, compliance requires that no one can change production alone and that every deployed state maps to a reviewed commit. Which controls do you combine?</summary>",
       "line_start": 376,
       "line_end": 376,
@@ -1586,7 +1599,7 @@
     },
     {
       "claim_id": "GDD10-G28",
-      "claim_text": "**Lesson advice.** Combine a protected-branch rule that requires pull request reviews, status checks and signed commits; code owners for the production overlay with code-owner review required; a tag ruleset that protects release tags; and a production Application that tracks release tags that are never moved.",
+      "claim_text": "**Lesson advice.** Combine a protected-branch rule that requires pull request reviews, status checks and signed commits and does not allow bypassing; code owners for the production overlay with code-owner review required; a tag ruleset with no bypass actors that protects release tags; and a production Application that tracks release tags that are never moved.",
       "line_start": 378,
       "line_end": 378,
       "kind": "external",
@@ -1600,12 +1613,13 @@
       "premises": {
         "P1": "A GitHub branch protection rule can require pull request reviews, status checks and signed commits before merging.",
         "P2": "With Require review from Code Owners enabled, changed code is reviewed by the owners of the changed files.",
-        "P3": "A GitHub ruleset can apply to tags.",
+        "P3": "A GitHub ruleset can apply to tags, and a ruleset can allow certain users to bypass its rules.",
+        "P5": "By default, branch protection restrictions do not apply to people with admin permissions; they can optionally be applied to administrators too.",
         "P4": "Argo CD can pin a version by tracking a tag."
       }
     },
     {
-      "claim_id": "GDD10-107",
+      "claim_id": "GDD10-108",
       "claim_text": "**Hypothetical scenario.** You keep the manifests of a `catalog-api` service in an infrastructure repository. You build a base and two overlays, render them as a controller would, release `v1.0.0`, let an unvalidated change land on `main`, and ship a signed hotfix tag from the release tag.",
       "line_start": 384,
       "line_end": 384,
@@ -1617,7 +1631,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-108",
+      "claim_id": "GDD10-109",
       "claim_text": "Everything runs locally: you render manifests with `kubectl kustomize`, which needs no cluster. The image name is practice data and is never pulled.",
       "line_start": 384,
       "line_end": 384,
@@ -1629,7 +1643,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-109",
+      "claim_id": "GDD10-110",
       "claim_text": "You need Bash, Git, OpenSSH's `ssh-keygen` and `kubectl` 1.37.",
       "line_start": 386,
       "line_end": 386,
@@ -1642,7 +1656,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-110",
+      "claim_id": "GDD10-111",
       "claim_text": "The setup ends with `kubectl version --client`, which prints the client version without contacting a cluster.",
       "line_start": 386,
       "line_end": 386,
@@ -1652,7 +1666,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-111",
+      "claim_id": "GDD10-112",
       "claim_text": "Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails.",
       "line_start": 390,
       "line_end": 390,
@@ -1663,7 +1677,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-112",
+      "claim_id": "GDD10-113",
       "claim_text": "The setup removes the session's aliases, clears Git's repository variables and the variables that change how `cd` and Git's diffs behave, makes Git ignore your global and system settings and attribute files, and works in a new temporary directory. These changes last until you close the session.",
       "line_start": 390,
       "line_end": 390,
@@ -1682,7 +1696,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-113",
+      "claim_id": "GDD10-114",
       "claim_text": "It creates the repository `infra` on a `main` branch with a local identity.",
       "line_start": 390,
       "line_end": 390,
@@ -1694,7 +1708,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-114",
+      "claim_id": "GDD10-115",
       "claim_text": "git_local_env=$(git rev-parse --local-env-vars) || exit\nwhile IFS= read -r variable; do\n  unset \"$variable\" || exit\ndone <<< \"$git_local_env\"\nunalias -a\nunset CDPATH GIT_EXTERNAL_DIFF GIT_DIFF_OPTS\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 LC_ALL=C\nlab_parent=$(pwd -P) || exit\nlab_root=$(mktemp -d) || exit\nexport XDG_CONFIG_HOME=\"$lab_root/xdg-config\"\ngit init -q -b main \"$lab_root/infra\"\ncd -- \"$lab_root/infra\" || exit\ngit config user.name 'Lab Learner'\ngit config user.email learner@example.invalid\nkubectl version --client",
       "line_start": 393,
       "line_end": 407,
@@ -1714,7 +1728,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-115",
+      "claim_id": "GDD10-116",
       "claim_text": "Your goal: create `catalog-api/base` with a Deployment of one replica, the image `registry.example.com/catalog-api:1.4.0` and container port 8080, plus a `kustomization.yaml` that lists the Deployment as a resource. Render the base and show its replica and image lines. Write your plan before you open the hint or solution.",
       "line_start": 412,
       "line_end": 412,
@@ -1726,7 +1740,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-116",
+      "claim_id": "GDD10-117",
       "claim_text": "A base needs only its resources and a `kustomization.yaml` with a `resources` list. `kubectl kustomize <dir>` prints the rendered YAML.",
       "line_start": 417,
       "line_end": 417,
@@ -1737,7 +1751,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-117",
+      "claim_id": "GDD10-118",
       "claim_text": "mkdir -p catalog-api/base catalog-api/overlays/staging catalog-api/overlays/prod\ncat > catalog-api/base/deployment.yaml <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catalog-api\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: catalog-api\n  template:\n    metadata:\n      labels:\n        app: catalog-api\n    spec:\n      containers:\n      - name: api\n        image: registry.example.com/catalog-api:1.4.0\n        ports:\n        - containerPort: 8080\nEOF\ncat > catalog-api/base/kustomization.yaml <<'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n- deployment.yaml\nEOF\nkubectl kustomize catalog-api/base | grep -E 'replicas|image'",
       "line_start": 425,
       "line_end": 453,
@@ -1755,7 +1769,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-118",
+      "claim_id": "GDD10-119",
       "claim_text": "The last command prints `replicas: 1` and `- image: registry.example.com/catalog-api:1.4.0`.",
       "line_start": 461,
       "line_end": 461,
@@ -1767,7 +1781,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-119",
+      "claim_id": "GDD10-120",
       "claim_text": "Your goal: the staging overlay adds the environment variable `ENV_NAME=staging` to the `api` container; the production overlay sets three replicas and a CPU limit of `500m`. Neither overlay copies the base Deployment. Render both overlays into files outside the repository and check that staging has the variable and one replica, and that production has three replicas, the CPU limit and no variable. Predict each render before you run it.",
       "line_start": 467,
       "line_end": 467,
@@ -1779,7 +1793,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-120",
+      "claim_id": "GDD10-121",
       "claim_text": "Each overlay's `kustomization.yaml` lists `../../base` under `resources` and its patch file under `patches`. A patch names the Deployment and the container and sets only the fields that change.",
       "line_start": 472,
       "line_end": 472,
@@ -1790,7 +1804,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-121",
+      "claim_id": "GDD10-122",
       "claim_text": "cat > catalog-api/overlays/staging/patch-env.yaml <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catalog-api\nspec:\n  template:\n    spec:\n      containers:\n      - name: api\n        env:\n        - name: ENV_NAME\n          value: staging\nEOF\ncat > catalog-api/overlays/staging/kustomization.yaml <<'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n- ../../base\npatches:\n- path: patch-env.yaml\nEOF\ncat > catalog-api/overlays/prod/patch-production.yaml <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catalog-api\nspec:\n  replicas: 3\n  template:\n    spec:\n      containers:\n      - name: api\n        resources:\n          limits:\n            cpu: 500m\nEOF\ncat > catalog-api/overlays/prod/kustomization.yaml <<'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n- ../../base\npatches:\n- path: patch-production.yaml\nEOF\nkubectl kustomize catalog-api/overlays/staging > \"$lab_root/staging.yaml\"\nkubectl kustomize catalog-api/overlays/prod > \"$lab_root/prod.yaml\"\ngrep -E 'replicas|ENV_NAME|value:' \"$lab_root/staging.yaml\"\ngrep -E 'replicas|cpu' \"$lab_root/prod.yaml\"\ngrep -c ENV_NAME \"$lab_root/prod.yaml\" || true",
       "line_start": 480,
       "line_end": 529,
@@ -1808,7 +1822,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-122",
+      "claim_id": "GDD10-123",
       "claim_text": "The staging render shows `replicas: 1`, `name: ENV_NAME` and `value: staging`. The production render shows `replicas: 3` and `cpu: 500m`, and the count of `ENV_NAME` lines in it is `0`.",
       "line_start": 537,
       "line_end": 537,
@@ -1821,7 +1835,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-123",
+      "claim_id": "GDD10-124",
       "claim_text": "`grep -c` exits with status 1 when it finds no line, so `|| true` keeps that expected result from stopping the block.",
       "line_start": 537,
       "line_end": 537,
@@ -1832,7 +1846,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-124",
+      "claim_id": "GDD10-125",
       "claim_text": "Your goal: commit the base and overlays on `main`, create the annotated tag `v1.0.0` on that commit, and show that the tag is a tag object that points at `HEAD`.",
       "line_start": 543,
       "line_end": 543,
@@ -1844,7 +1858,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-125",
+      "claim_id": "GDD10-126",
       "claim_text": "`git tag -a` creates a tag object; `git cat-file -t` prints an object's type, and `<tag>^{commit}` names the commit a tag points at.",
       "line_start": 548,
       "line_end": 548,
@@ -1856,7 +1870,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-126",
+      "claim_id": "GDD10-127",
       "claim_text": "git add catalog-api\ngit commit -q -m 'Add catalog-api base and overlays'\ngit tag -a v1.0.0 -m 'catalog-api 1.0.0'\ngit cat-file -t v1.0.0\ntest \"$(git rev-parse 'v1.0.0^{commit}')\" = \"$(git rev-parse HEAD)\" && echo 'v1.0.0 points at HEAD'",
       "line_start": 556,
       "line_end": 560,
@@ -1873,7 +1887,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-127",
+      "claim_id": "GDD10-128",
       "claim_text": "`git cat-file -t` prints `tag`, and the last command prints `v1.0.0 points at HEAD`.",
       "line_start": 568,
       "line_end": 568,
@@ -1886,7 +1900,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-128",
+      "claim_id": "GDD10-129",
       "claim_text": "An unvalidated image change now lands on `main`: the base `kustomization.yaml` gains an `images` entry that sets the tag `1.5.0`. Your goal: commit it, then render production at `v1.0.0` and at `main` and compare the two renders. Predict which lines differ before you run the comparison.",
       "line_start": 574,
       "line_end": 574,
@@ -1898,7 +1912,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-129",
+      "claim_id": "GDD10-130",
       "claim_text": "`git worktree add --detach <path> <tag>` checks out the tag in a separate directory without moving `main`. `diff` exits with status 0 when the inputs are the same, 1 when they differ and 2 on trouble.",
       "line_start": 579,
       "line_end": 579,
@@ -1909,7 +1923,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-130",
+      "claim_id": "GDD10-131",
       "claim_text": "cat > catalog-api/base/kustomization.yaml <<'EOF'\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n- deployment.yaml\nimages:\n- name: registry.example.com/catalog-api\n  newTag: 1.5.0\nEOF\ngit commit -q -am 'Move catalog-api to image 1.5.0'\ngit worktree add -q --detach \"$lab_root/release\" v1.0.0\nkubectl kustomize \"$lab_root/release/catalog-api/overlays/prod\" > \"$lab_root/prod-v1.0.0.yaml\"\nkubectl kustomize catalog-api/overlays/prod > \"$lab_root/prod-main.yaml\"\ndiff \"$lab_root/prod-v1.0.0.yaml\" \"$lab_root/prod-main.yaml\" || test $? -eq 1",
       "line_start": 587,
       "line_end": 600,
@@ -1929,7 +1943,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-131",
+      "claim_id": "GDD10-132",
       "claim_text": "`diff` prints one change: the line `- image: registry.example.com/catalog-api:1.4.0` from the release, marked `<`, and the same line with `1.5.0` from `main`, marked `>`.",
       "line_start": 608,
       "line_end": 608,
@@ -1941,7 +1955,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-132",
+      "claim_id": "GDD10-133",
       "claim_text": "A controller that tracks `v1.0.0` keeps applying the first render; one that tracks `main` applies the second.",
       "line_start": 608,
       "line_end": 608,
@@ -1951,7 +1965,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-133",
+      "claim_id": "GDD10-134",
       "claim_text": "Production needs a memory limit of `512Mi` now, without the image change on `main`. Your goal: create the branch `hotfix-1.0.1` from `v1.0.0`, add the limit to the production patch and commit. Then create a practice SSH key, sign the tag `v1.0.1` with it and verify the signature. Show that `v1.0.1` is one commit after `v1.0.0`, does not contain `main`, and still renders image `1.4.0`.",
       "line_start": 614,
       "line_end": 614,
@@ -1964,7 +1978,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-134",
+      "claim_id": "GDD10-135",
       "claim_text": "`git switch -c <branch> <start-point>` creates a branch at a tag. `ssh-keygen -t ed25519 -N '' -f <file>` creates a key pair without a passphrase. An allowed-signers line is a principal followed by the key type and key from the `.pub` file.",
       "line_start": 619,
       "line_end": 619,
@@ -1976,7 +1990,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-135",
+      "claim_id": "GDD10-136",
       "claim_text": "`git tag -s` signs a tag, and `git tag -v` verifies it. `git rev-list --count A..B` counts the commits reachable from `B` but not from `A`, and `git merge-base --is-ancestor X Y` exits with status 0 only when `X` is an ancestor of `Y`.",
       "line_start": 619,
       "line_end": 619,
@@ -1990,7 +2004,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-136",
+      "claim_id": "GDD10-137",
       "claim_text": "git switch -q -c hotfix-1.0.1 v1.0.0\ncat > catalog-api/overlays/prod/patch-production.yaml <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catalog-api\nspec:\n  replicas: 3\n  template:\n    spec:\n      containers:\n      - name: api\n        resources:\n          limits:\n            cpu: 500m\n            memory: 512Mi\nEOF\ngit commit -q -am 'Add a memory limit to production'\nssh-keygen -q -t ed25519 -N '' -C learner@example.invalid -f \"$lab_root/signing-key\"\nprintf 'learner@example.invalid %s\\n' \"$(cut -d ' ' -f 1,2 \"$lab_root/signing-key.pub\")\" > \"$lab_root/allowed-signers\"\ngit config gpg.format ssh\ngit config user.signingKey \"$lab_root/signing-key\"\ngit config gpg.ssh.allowedSignersFile \"$lab_root/allowed-signers\"\ngit tag -s v1.0.1 -m 'catalog-api 1.0.1'\ngit tag -v v1.0.1\ngit rev-list --count v1.0.0..v1.0.1\ngit merge-base --is-ancestor main v1.0.1 || echo 'main is not in v1.0.1'\nkubectl kustomize catalog-api/overlays/prod | grep -E 'image|memory'",
       "line_start": 627,
       "line_end": 654,
@@ -2016,7 +2030,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-137",
+      "claim_id": "GDD10-138",
       "claim_text": "`git tag -v` prints the tag and reports a good `git` signature for `learner@example.invalid`.",
       "line_start": 662,
       "line_end": 662,
@@ -2028,7 +2042,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-138",
+      "claim_id": "GDD10-139",
       "claim_text": "`git rev-list --count` prints `1`, the next command prints `main is not in v1.0.1`, and the render shows `- image: registry.example.com/catalog-api:1.4.0` and `memory: 512Mi`.",
       "line_start": 662,
       "line_end": 662,
@@ -2058,7 +2072,7 @@
       }
     },
     {
-      "claim_id": "GDD10-139",
+      "claim_id": "GDD10-140",
       "claim_text": "cd -- \"$lab_parent\" || exit\nrm -rf -- \"$lab_root\"\ntest ! -e \"$lab_root\" && echo 'practice directory removed'",
       "line_start": 669,
       "line_end": 671,
@@ -2070,7 +2084,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-140",
+      "claim_id": "GDD10-141",
       "claim_text": "Without running anything, write the change to the production Argo CD Application from this lesson that would promote `v1.0.1`, and list the repository controls that should approve that change before it merges.",
       "line_start": 676,
       "line_end": 676,
@@ -2082,7 +2096,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-141",
+      "claim_id": "GDD10-142",
       "claim_text": "- [ ] The base holds the only copy of the container image and port, and each overlay contains only its patch and `kustomization.yaml`.",
       "line_start": 680,
       "line_end": 680,
@@ -2093,7 +2107,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-142",
+      "claim_id": "GDD10-143",
       "claim_text": "- [ ] The staging render has `ENV_NAME` and one replica; the production render has three replicas, the CPU limit and no `ENV_NAME`.",
       "line_start": 681,
       "line_end": 681,
@@ -2105,7 +2119,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-143",
+      "claim_id": "GDD10-144",
       "claim_text": "- [ ] `v1.0.0` is an annotated tag on the commit that added the base and overlays.",
       "line_start": 682,
       "line_end": 682,
@@ -2116,7 +2130,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-144",
+      "claim_id": "GDD10-145",
       "claim_text": "- [ ] The production renders at `v1.0.0` and at `main` differ only in the image tag.",
       "line_start": 683,
       "line_end": 683,
@@ -2128,7 +2142,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-145",
+      "claim_id": "GDD10-146",
       "claim_text": "- [ ] `v1.0.1` is a signed tag that `git tag -v` verifies; it is one commit after `v1.0.0`, does not contain `main`, and renders image `1.4.0` with the memory limit.",
       "line_start": 684,
       "line_end": 684,
@@ -2141,7 +2155,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-146",
+      "claim_id": "GDD10-147",
       "claim_text": "- [ ] The practice directory is removed.",
       "line_start": 685,
       "line_end": 685,
@@ -2153,7 +2167,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-147",
+      "claim_id": "GDD10-148",
       "claim_text": "- [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)",
       "line_start": 689,
       "line_end": 689,
@@ -2163,7 +2177,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-148",
+      "claim_id": "GDD10-149",
       "claim_text": "- [OpenGitOps glossary v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/GLOSSARY.md)",
       "line_start": 690,
       "line_end": 690,
@@ -2173,7 +2187,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-149",
+      "claim_id": "GDD10-150",
       "claim_text": "- [Argo CD v3.6.4: overview](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/index.md)",
       "line_start": 691,
       "line_end": 691,
@@ -2183,7 +2197,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-150",
+      "claim_id": "GDD10-151",
       "claim_text": "- [Argo CD v3.6.4: core concepts](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/core_concepts.md)",
       "line_start": 692,
       "line_end": 692,
@@ -2193,7 +2207,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-151",
+      "claim_id": "GDD10-152",
       "claim_text": "- [Argo CD v3.6.4: automated sync policy](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md)",
       "line_start": 693,
       "line_end": 693,
@@ -2203,7 +2217,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-152",
+      "claim_id": "GDD10-153",
       "claim_text": "- [Argo CD v3.6.4: tracking and deployment strategies](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md)",
       "line_start": 694,
       "line_end": 694,
@@ -2213,7 +2227,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-153",
+      "claim_id": "GDD10-154",
       "claim_text": "- [Argo CD v3.6.4: example Application spec](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/application.yaml)",
       "line_start": 695,
       "line_end": 695,
@@ -2223,7 +2237,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-154",
+      "claim_id": "GDD10-155",
       "claim_text": "- [Argo CD v3.6.4: Applications in any namespace](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/app-any-namespace.md)",
       "line_start": 696,
       "line_end": 696,
@@ -2233,7 +2247,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-155",
+      "claim_id": "GDD10-156",
       "claim_text": "- [Argo CD v3.6.4: cluster bootstrapping](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/cluster-bootstrapping.md)",
       "line_start": 697,
       "line_end": 697,
@@ -2243,7 +2257,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-156",
+      "claim_id": "GDD10-157",
       "claim_text": "- [Argo CD v3.6.4: diffing customization](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/diffing.md)",
       "line_start": 698,
       "line_end": 698,
@@ -2253,7 +2267,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-157",
+      "claim_id": "GDD10-158",
       "claim_text": "- [Argo CD v3.6.4: sync options](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/sync-options.md)",
       "line_start": 699,
       "line_end": 699,
@@ -2263,7 +2277,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-158",
+      "claim_id": "GDD10-159",
       "claim_text": "- [Argo CD v3.6.4: best practices](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/best_practices.md)",
       "line_start": 700,
       "line_end": 700,
@@ -2273,7 +2287,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-159",
+      "claim_id": "GDD10-160",
       "claim_text": "- [Argo CD v3.6.4: webhook configuration](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/webhook.md)",
       "line_start": 701,
       "line_end": 701,
@@ -2283,7 +2297,7 @@
       ]
     },
     {
-      "claim_id": "GDD10-160",
+      "claim_id": "GDD10-161",
       "claim_text": "- [Flux kustomize-controller v1.10.2: Kustomization](https://raw.githubusercontent.com/fluxcd/kustomize-controller/v1.10.2/docs/spec/v1/kustomizations.md)",
       "line_start": 702,
       "line_end": 702,
@@ -2293,170 +2307,180 @@
       ]
     },
     {
-      "claim_id": "GDD10-161",
-      "claim_text": "- [Kubernetes: declarative management of objects using Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)",
+      "claim_id": "GDD10-162",
+      "claim_text": "- [Flux source-controller v1.10.2: GitRepository](https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md)",
       "line_start": 703,
       "line_end": 703,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md"
+      ]
+    },
+    {
+      "claim_id": "GDD10-163",
+      "claim_text": "- [Kubernetes: declarative management of objects using Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)",
+      "line_start": 704,
+      "line_end": 704,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ]
     },
     {
-      "claim_id": "GDD10-162",
+      "claim_id": "GDD10-164",
       "claim_text": "- [Kubernetes: update API objects in place using kubectl patch](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/)",
-      "line_start": 704,
-      "line_end": 704,
+      "line_start": 705,
+      "line_end": 705,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/"
       ]
     },
     {
-      "claim_id": "GDD10-163",
+      "claim_id": "GDD10-165",
       "claim_text": "- [Kubernetes: horizontal Pod autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)",
-      "line_start": 705,
-      "line_end": 705,
+      "line_start": 706,
+      "line_end": 706,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/"
       ]
     },
     {
-      "claim_id": "GDD10-164",
+      "claim_id": "GDD10-166",
       "claim_text": "- [Kubernetes: images](https://kubernetes.io/docs/concepts/containers/images/)",
-      "line_start": 706,
-      "line_end": 706,
+      "line_start": 707,
+      "line_end": 707,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/containers/images/"
       ]
     },
     {
-      "claim_id": "GDD10-165",
+      "claim_id": "GDD10-167",
       "claim_text": "- [Kubernetes: good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)",
-      "line_start": 707,
-      "line_end": 707,
+      "line_start": 708,
+      "line_end": 708,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
       ]
     },
     {
-      "claim_id": "GDD10-166",
+      "claim_id": "GDD10-168",
       "claim_text": "- [Git 2.56.1: tag](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc)",
-      "line_start": 708,
-      "line_end": 708,
+      "line_start": 709,
+      "line_end": 709,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc"
       ]
     },
     {
-      "claim_id": "GDD10-167",
+      "claim_id": "GDD10-169",
       "claim_text": "- [Git 2.56.1: glossary](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/glossary-content.adoc)",
-      "line_start": 709,
-      "line_end": 709,
+      "line_start": 710,
+      "line_end": 710,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/glossary-content.adoc"
       ]
     },
     {
-      "claim_id": "GDD10-168",
+      "claim_id": "GDD10-170",
       "claim_text": "- [Git 2.56.1: gpg configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc)",
-      "line_start": 710,
-      "line_end": 710,
+      "line_start": 711,
+      "line_end": 711,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc"
       ]
     },
     {
-      "claim_id": "GDD10-169",
+      "claim_id": "GDD10-171",
       "claim_text": "- [Semantic Versioning 2.0.0](https://raw.githubusercontent.com/semver/semver/v2.0.0/semver.md)",
-      "line_start": 711,
-      "line_end": 711,
+      "line_start": 712,
+      "line_end": 712,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/semver/semver/v2.0.0/semver.md"
       ]
     },
     {
-      "claim_id": "GDD10-170",
+      "claim_id": "GDD10-172",
       "claim_text": "- [SOPS v3.13.3 README](https://raw.githubusercontent.com/getsops/sops/v3.13.3/README.rst)",
-      "line_start": 712,
-      "line_end": 712,
+      "line_start": 713,
+      "line_end": 713,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/getsops/sops/v3.13.3/README.rst"
       ]
     },
     {
-      "claim_id": "GDD10-171",
+      "claim_id": "GDD10-173",
       "claim_text": "- [GitHub: about protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)",
-      "line_start": 713,
-      "line_end": 713,
+      "line_start": 714,
+      "line_end": 714,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
       ]
     },
     {
-      "claim_id": "GDD10-172",
+      "claim_id": "GDD10-174",
       "claim_text": "- [GitHub: about code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)",
-      "line_start": 714,
-      "line_end": 714,
+      "line_start": 715,
+      "line_end": 715,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
       ]
     },
     {
-      "claim_id": "GDD10-173",
+      "claim_id": "GDD10-175",
       "claim_text": "- [GitHub: about rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)",
-      "line_start": 715,
-      "line_end": 715,
+      "line_start": 716,
+      "line_end": 716,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets"
       ]
     },
     {
-      "claim_id": "GDD10-174",
+      "claim_id": "GDD10-176",
       "claim_text": "- [GitHub: about commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)",
-      "line_start": 716,
-      "line_end": 716,
+      "line_start": 717,
+      "line_end": 717,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification"
       ]
     },
     {
-      "claim_id": "GDD10-175",
+      "claim_id": "GDD10-177",
       "claim_text": "- [CNCF: Argo project](https://www.cncf.io/projects/argo/)",
-      "line_start": 717,
-      "line_end": 717,
+      "line_start": 718,
+      "line_end": 718,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cncf.io/projects/argo/"
       ]
     },
     {
-      "claim_id": "GDD10-176",
+      "claim_id": "GDD10-178",
       "claim_text": "- [CNCF: Flux project](https://www.cncf.io/projects/flux/)",
-      "line_start": 718,
-      "line_end": 718,
+      "line_start": 719,
+      "line_end": 719,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.cncf.io/projects/flux/"
       ]
     },
     {
-      "claim_id": "GDD10-177",
+      "claim_id": "GDD10-179",
       "claim_text": "[Module 1.1: Infrastructure as Code](../../modern-devops/module-1.1-infrastructure-as-code/)",
-      "line_start": 722,
-      "line_end": 722,
+      "line_start": 723,
+      "line_end": 723,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
@@ -2948,6 +2972,16 @@
       "snapshot_digest": "sha256:d20c2f98f27582272fa9827460f62fdf9e68caef599f37963a15be47c00748db",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "# Webhook Configuration\n\n## Overview\n\nArgo CD polls Git/OCI/Helm repositories every three minutes to detect changes to the manifests. To eliminate\nthis delay from polling, the API server can be configured to receive webhook events.\n\n### Git Webhooks\n\nArgo CD supports Git webhook notifications from GitHub, GitLab, Bitbucket, Bitbucket Server, Azure DevOps and Gogs. The following explains how to configure a Git webhook for GitHub, but the same process should be applicable to other providers.\n\n### OCI Registry Webhooks\n\nArgo CD also supports webhooks from OCI-compliant container registries to trigger application refreshes when new OCI artifacts are pushed. See [Webhook Configuration for OCI-Compliant Registries](#3-webhook-configuration-for-oci-compliant-registries) for details.\n\nApplication Sets use a separate webhook configuration for generating applications. See [Webhook support for the Git Generator](applicationset/Generators-Git.md#webhook-configuration), and [webhook support for the OCI Generator](applicationset/Generators-OCI.md#webhook-configuration).\n\n> [!NOTE]\n> The webhook handler does not differentiate between branch events and tag events where the branch and tag names are\n> the same. A hook event for a push to branch `x` will trigger a refresh for an app pointing at the same repo with\n> `targetRevision: refs/tags/x`.\n\n## 1. Create The WebHook In The Git Provider\n\nIn your Git provider, navigate to the settings page where webhooks can be configured. The payload\nURL configured in the Git provider should use the `/api/webhook` endpoint of your Argo CD instance\n(e.g. `https://argocd.example.com/api/webhook`). If you wish to use a shared secret, input an\narbitrary value in the secret. This value will be used when configuring the webhook in the next step.\n\nTo prevent DDoS attacks with unauthenticated webhook events (the `/api/webhook` endpoint currently lacks rate limiting protection), it is recommended to limit the payload size. You can achieve this by configuring the `argocd-cm` ConfigMap with the `webhook.maxPayloadSizeMB` attribute. The default value is 50MB.\n\n### Github\n\n![Add Webhook](../assets/webhook-config.png \"Add Webhook\")\n\n> [!NOTE]\n> When creating the webhook in GitHub, the \"Content type\" needs to be set to \"application/json\". The default value \"application/x-www-form-urlencoded\" is not supported by the library used to handle the hooks\n\n### Azure DevOps\n\n![Add Webhook](../assets/azure-devops-webhook-config.png \"Add Webhook\")\n\nAzure DevOps optionally supports securing the webhook using basic authentication. To use it, specify the username and password in the webhook configuration and configure the same username/password in `argocd-secret` Kubernetes secret in\n`webhook.azuredevops.username` and `webhook.azuredevops.password` keys.\n\n## 2. Configure Argo CD With The WebHook Secret (Optional)\n\nConfiguring a webhook shared secret is optional, since Argo CD will still refresh applications\nrelated to the Git repository, even with unauthenticated webhook events. This is safe to do since\nthe contents of webhook payloads are considered untrusted, and will only result in a refresh of the\napplication (a process which already occurs at three-minute intervals). If Argo CD is publicly\naccessible, then configuring a webhook secret is recommended to prevent a DDoS attack.\n\nIn the `argocd-secret` Kubernetes secret, configure one of the following keys with the Git\nprovider's webhook secret configured in step 1.\n\n| Provider        | K8s Secret Key                   |\n|-----------------|----------------------------------|\n| GitHub          | `webhook.github.secret`          |\n| GitLab          | `webhook.gitlab.secret`          |\n| BitBucket       | `webhook.bitbucket.uuid`         |\n| BitBucketServer | `webhook.bitbucketserver.secret` |\n| Gogs            | `webhook.gogs.secret`            |\n| Azure DevOps    | `webhook.azuredevops.username`   |\n|                 | `webhook.azuredevops.password`   |\n| Harbor          | `webhook.harbor.secret`          |\n\nEdit the Argo CD Kubernetes secret:\n\n```bash\nkubectl edit secret argocd-secret -n argocd\n```\n\nTIP: for ease of entering secrets, Kubernetes supports inputting secrets in the `stringData` field,\nwhich saves you the trouble of base64 encoding the values and copying it to the `data` field.\nSimply copy the shared webhook secret created in step 1, to the corresponding\nGitHub/GitLab/BitBucket key under the `stringData` field:\n\n```yaml\napiVersion: v1\nkind: Secret\nmetadata:\n  name: argocd-secret\n  namespace: argocd\ntype: Opaque\ndata:\n...\n\nstringData:\n  # github webhook secret\n  webhook.github.secret: shhhh! it's a GitHub secret\n\n  # gitlab webhook secret\n  webhook.gitlab.secret: shhhh! it's a GitLab secret\n\n  # bitbucket webhook secret\n  webhook.bitbucket.uuid: your-bitbucket-uuid\n\n  # bitbucket server webhook secret\n  webhook.bitbucketserver.secret: shhhh! it's a Bitbucket server secret\n\n  # gogs server webhook secret\n  webhook.gogs.secret: shhhh! it's a gogs server secret\n\n  # azuredevops username and password\n  webhook.azuredevops.username: admin\n  webhook.azuredevops.password: secret-password\n```\n\nAfter saving, the changes should take effect automatically.\n\n### Alternative\n\nIf you want to store webhook data in **another** Kubernetes `Secret`, instead of `argocd-secret`. ArgoCD knows to check the keys under `data` in your Kubernetes `Secret` starts with `$`, then your Kubernetes `Secret` name and `:` (colon).\n\nSyntax: `$<k8s_secret_name>:<a_key_in_that_k8s_secret>`\n\n> [!NOTE]\n> Secret must have label `app.kubernetes.io/part-of: argocd`\n\nFor more information refer to the corresponding section in the [User Management Documentation](user-management/index.md#alternative).\n\n### Special handling for BitBucket Cloud\nBitBucket does not include the list of changed files in the webhook request body.\nThis prevents the [Manifest Paths Annotation](high_availability.md#manifest-paths-annotation) feature from working with repositories hosted on BitBucket Cloud.\nBitBucket provides the `diffstat` API to determine the list of changed files between two commits.\nTo address the missing changed files list in the webhook, the Argo CD webhook handler makes an API callback to the originating server.\nTo prevent Server-side request forgery (SSRF) attacks, Argo CD server supports the callback mechanism only for encrypted webhook requests.\nThe incoming webhook must include `X-Hook-UUID` request header. The corresponding UUID must be provided as `webhook.bitbucket.uuid` in `argocd-secret` for verification.\nThe callback mechanism supports both public and private repositories on BitBucket Cloud.\nFor public repositories, the Argo CD webhook handler uses a no-auth client for the API callback.\nFor private repositories, the Argo CD webhook handler searches for a valid repository OAuth token for the HTTP/HTTPS URL.\nThe webhook handler uses this OAuth token to make the API request to the originating server.\nIf the Argo CD webhook handler cannot find a matching repository credential, the list of changed files would remain empty.\nIf errors occur during the callback, the list of changed files will be empty.\n\n### Special handling for BitBucket Server (Data Center)\n\nBitBucket Server (Data Center) does not include the list of changed files in the webhook payload.\nThis prevents the [Manifest Paths Annotation](high_availability.md#manifest-paths-annotation) feature from working correctly for monorepos hosted on BitBucket Server.\n\nTo enable changed-file detection, set the webhook secret in `argocd-secret`:\n\n```bash\nkubectl patch secret argocd-secret -n argocd \\\n  --type=merge \\\n  -p '{\"stringData\": {\"webhook.bitbucketserver.secret\": \"<your-secret>\"}}'\n```\n\n**Requirements:**\n\n- The webhook **must be authenticated**: `webhook.bitbucketserver.secret` must be set in `argocd-secret`. Argo CD will only fetch changed files when the incoming webhook has been verified against the shared secret (required to prevent SSRF).\n- The repository **must have credentials** stored in Argo CD (basic auth or bearer token). If no matching credential is found, all apps pointing to the repository will be refreshed (safe fallback).\n\n> [!NOTE]\n> If changed-file detection fails for any reason, Argo CD falls back to refreshing all apps pointing to the repository — the same behavior as when no secret is configured.\n\n\n## 3. Webhook Configuration for OCI-Compliant Registries\n\nIn addition to Git webhooks, Argo CD supports webhooks from OCI-compliant container registries. This enables instant application refresh when\nnew artifacts are pushed, eliminating the delay from polling.\n\n> [!NOTE]\n> A registry webhook only **refreshes** matching Applications; the artifact is still resolved by the normal sync. The source must therefore point at a *deployable* OCI artifact like a Helm chart (pushed with `helm push`) or a bundle of Kubernetes manifests and not an arbitrary container image. Pointing a source at a plain image is a common mistake: the webhook fires and the refresh succeeds, but the subsequent sync fails to render manifests.\n\n> [!WARNING]\n> Argo CD rejects OCI artifacts with more than **10 layers**. A normal Helm chart or manifest bundle has one or two layers, but a typical container image has many, so pointing a source at an image fails manifest generation with:\n> ```\n> Failed to load target state: failed to generate manifest for source ... : rpc error: code = Unknown desc = expected no more than 10 oci layers, got 13\n> ```\n> If you hit this, the source is pointing at an image rather than a chart/manifest artifact. Push a Helm chart (e.g. `helm push mychart-1.0.0.tgz oci://docker.io/<namespace>`) or a manifest bundle to that repository and point the Application's `targetRevision` at the chart/bundle tag. When a repository holds both image tags and chart tags, pin `targetRevision` to an exact chart tag. A semver constraint such as `>=1.0.0` can otherwise resolve to a higher-numbered image tag and re-trigger this error.\n\n### GitHub Container Registry (GHCR)\n\nWebhooks cannot be registered directly on a GHCR image repository. Instead, `package` events are delivered from the associated GitHub repository.\n\n> [!NOTE]\n> If your GHCR image repository is not yet linked to a GitHub repository, see [Connecting a repository to a package](https://docs.github.com/en/packages/learn-github-packages/connecting-a-repository-to-a-package).\n\n#### Configure the Webhook\n\n1. Go to your GitHub repository **Settings** → **Webhooks** → **Add webhook**\n2. Set **Payload URL** to `https://<argocd-server>/api/webhook`\n3. Set **Content type** to `application/json`\n4. Set **Secret** to a secure value\n5. Under **Events**, select **Let me select individual events** and enable **Packages**\n\n> [!NOTE]\n> Only `published` events for `container` package types trigger a refresh. Other package types (npm, maven, etc.) and actions are ignored.\n\n> [!WARNING]\n> GitHub does not send `package` webhook events for artifacts with unknown media types. If your OCI artifact uses a custom or non-standard media type, the webhook will not be triggered. See [GitHub documentation on supported package types](https://docs.github.com/en/packages/learn-github-packages/about-permissions-for-github-packages).\n\n#### Configure the Webhook Secret\n\nGHCR webhooks use the same secret as GitHub Git webhooks (`webhook.github.secret`):\n\n```yaml\napiVersion: v1\nkind: Secret\nmetadata:\n  name: argocd-secret\n  namespace: argocd\ntype: Opaque\nstringData:\n  webhook.github.secret: <your-webhook-secret>\n```\n\n#### Example Application\n\nWhen a OCI artifact with a known media type is pushed to GHCR, Argo CD refreshes Applications with a matching `repoURL` and `targetRevision`. The source can be expressed in two ways.\n\nA full-path OCI source, where `repoURL` points directly at the artifact:\n\n```yaml\napiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: my-app\nspec:\n  source:\n    repoURL: oci://ghcr.io/myorg/mychart\n    targetRevision: v1.0.0\n    path: \".\" # either path or chart is required\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: default\n```\n\nA Helm-OCI source, where `repoURL` is the registry namespace and the chart name is given separately in `chart` (note: no `oci://` scheme on `repoURL` for this form):\n\n```yaml\napiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: my-app\nspec:\n  source:\n    repoURL: ghcr.io/myorg\n    chart: mychart\n    targetRevision: v1.0.0\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: default\n```\n\n> [!NOTE]\n> When a `chart` is set, Argo CD matches the webhook event against `repoURL` on its own as well as against `repoURL` with the chart appended (so `ghcr.io/myorg` + `chart: mychart` matches a push to `ghcr.io/myorg/mychart`). Either form matching is enough, so both examples above match the same push.\n\nThe `targetRevision` field supports exact tags and [semver constraints](https://github.com/Masterminds/semver#checking-version-constraints):\n\n| Constraint | Webhook triggers on push of                     |\n|------------|-------------------------------------------------|\n| `1.0.0`    | Only `1.0.0`                                    |\n| `^1.2.0`   | `>=1.2.0` and `<2.0.0` (e.g., `1.2.1`, `1.9.0`) |\n| `~1.2.0`   | `>=1.2.0` and `<1.3.0` (e.g., `1.2.1`, `1.2.9`) |\n| `>=1.0.0`  | Any version `>=1.0.0`                           |\n\n#### URL Matching\n\nArgo CD normalizes OCI repository URLs before comparison to ensure consistent matching:\n\nFor example, these `repoURL` values all match a webhook event for `ghcr.io/myorg/myimage`:\n\n- `oci://ghcr.io/myorg/myimage`\n- `oci://GHCR.IO/MyOrg/MyImage`\n- `oci://ghcr.io/myorg/myimage/`\n\n### Harbor\n\n[Harbor](https://goharbor.io/) is a CNCF open-source OCI-compliant registry that supports sending webhook events when artifacts are pushed. Argo CD can be configured to receive these events and instantly refresh applications backed by OCI artifacts stored in Harbor.\n\n> [!NOTE]\n> Harbor does not send a distinctive request header to identify webhook events, unlike GitHub which sends `X-GitHub-Event`.\n> Authentication is performed via a configurable **Authorization** header value that you set in both Harbor's webhook\n> configuration and in the ArgoCD secret. Configuring the secret (`webhook.harbor.secret`) is **required** for Harbor webhook support.\n\n> [!WARNING]\n> Harbor's Authorization header is a static bearer token, which is weaker than HMAC-based signing used by GitHub/GitLab.\n> Unlike HMAC, a captured token can be replayed indefinitely and does not provide payload integrity guarantees.\n> To reduce risk:\n>\n> - **Always use HTTPS** between Harbor and Argo CD so the token cannot be intercepted in transit.\n> - **Use a strong, randomly generated secret** (e.g. `openssl rand -hex 32`).\n> - **Rotate the secret periodically** by updating both `webhook.harbor.secret` in `argocd-secret` and the Auth Header in Harbor's webhook configuration.\n> - **Restrict network access** to the `/api/webhook` endpoint at the network/firewall level so only your Harbor instance can reach it.\n\n#### Configure the Webhook Secret\n\nIn `argocd-secret`, set the Harbor webhook secret. This value must match the **Auth Header** you configure in Harbor's webhook settings:\n\n```yaml\napiVersion: v1\nkind: Secret\nmetadata:\n  name: argocd-secret\n  namespace: argocd\ntype: Opaque\nstringData:\n  webhook.harbor.secret: <your-harbor-auth-header-value>\n```\n\n#### Configure the Webhook in Harbor\n\n1. Log in to the Harbor portal with project administrator privileges.\n2. Navigate to your **Project** → **Webhooks** → **Add Webhook**.\n3. Select notify type **HTTP**.\n4. Select payload format **Default**.\n5. Enable the **Artifact pushed** event type.\n6. Set **Endpoint URL** to `https://<argocd-server>/api/webhook`.\n7. Set **Auth Header** to the same value you configured in `webhook.harbor.secret`.\n8. Click **Add** to save the webhook.\n\n> [!NOTE]\n> Argo CD only acts on `PUSH_ARTIFACT` events (artifact push). Other events such as `PULL_ARTIFACT`,\n> `DELETE_ARTIFACT`, and scan events are ignored. Push events for resources that have no tag\n> (digest-only pushes) are also ignored.\n\n#### Example Application\n\nWhen an OCI artifact is pushed to Harbor, Argo CD refreshes Applications with a matching `repoURL`:\n\n```yaml\napiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: my-app\nspec:\n  source:\n    repoURL: oci://harbor.example.com/myproject\n    targetRevision: v1.0.0\n    chart: mychart\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: default\n```\n\nThe `targetRevision` field supports exact tags as well as semver constraints (e.g. `^1.0.0`, `>=1.2.0`). See the [GHCR semver constraint table](#example-application) for details and examples.\n\n### Docker Hub\n\nDocker Hub webhooks are configured per repository and notify Argo CD when a new image tag is pushed.\n\n> [!NOTE]\n> Unlike GitHub, DockerHub neither signs webhook payloads nor sends a provider-specific header. Argo CD therefore identifies DockerHub requests by a `type=dockerhub` query parameter on the webhook URL, and authenticates them with a shared secret. The secret is read from the `Authorization` header if present, and otherwise from a `secret` query parameter. Configuring the secret (`webhook.dockerhub.secret`) is **required** for Docker Hub webhook support.\n\n#### Configure the Webhook\n\nGo through the [DockerHub Webhooks](https://docs.docker.com/docker-hub/repos/manage/webhooks/) docs to create a webhook for your repository, and set the url to `https://<argocd-server>/api/webhook?type=dockerhub&secret=<your-webhook-secret>`\n\n> [!NOTE]\n> Docker Hub webhooks are scoped to a single repository, so add a webhook on every repository whose pushes should refresh an Application. Docker Hub also requires a publicly reachable HTTPS URL, so a cluster-internal or `localhost` address will not work, so expose `argocd-server` (e.g. via a tunnel) when testing locally.\n\n> [!WARNING]\n> Because Docker Hub cannot sign payloads, the shared secret is carried in the webhook URL rather than in a signature header. A captured secret can be replayed, and it does not provide payload integrity guarantees. To reduce risk:\n>\n> - **Always use HTTPS** so the secret cannot be intercepted in transit, and be aware that a secret in the URL may be recorded by intermediate proxies or access logs. Moving it to a header (see below) avoids this.\n> - **Use a strong, randomly generated secret** (e.g. `openssl rand -hex 32`).\n> - **Rotate the secret periodically** by updating both `webhook.dockerhub.secret` in `argocd-secret` and the webhook URL in Docker Hub.\n> - **Restrict network access** to the `/api/webhook` endpoint at the network/firewall level so only Docker Hub can reach it.\n\n#### Passing the Secret in a Header Instead\n\nDocker Hub only lets you configure a URL, so it cannot set request headers itself. If you front `argocd-server` with a proxy, ingress, or API gateway, you can have it strip the `secret` query parameter and forward the value in an `Authorization` header instead, keeping the secret out of URLs and access logs:\n\n```\nAuthorization: <your-webhook-secret>\n```\n\nArgo CD prefers this header over the query parameter when both are present, and the header value is compared in constant time exactly like the query parameter. This matches how the [Harbor](#harbor) webhook authenticates. Note that a request carrying an `Authorization` header is validated against that header alone — a wrong header value is rejected even if the query parameter is correct.\n\n#### Configure the Webhook Secret\n\nConfigure the secret in the `argocd-secret` Kubernetes secret under `webhook.dockerhub.secret`. It must match the value used in the `secret` query parameter (or `Authorization` header) above:\n\n```yaml\napiVersion: v1\nkind: Secret\nmetadata:\n  name: argocd-secret\n  namespace: argocd\ntype: Opaque\nstringData:\n  webhook.dockerhub.secret: <your-webhook-secret>\n```\n\nIf no secret is configured, Docker Hub webhook support is disabled entirely and incoming Docker Hub events are rejected as an unknown webhook event, so the endpoint is never reachable without authentication. As with all webhooks, payloads are treated as untrusted and only ever result in a refresh of the matching application.\n\n#### Example Application\n\nWhen an image is pushed to Docker Hub, Argo CD refreshes Applications with a matching `repoURL` and `targetRevision`. As with GHCR, the source can be a full-path OCI source:\n\n```yaml\napiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: my-app\nspec:\n  source:\n    repoURL: oci://docker.io/myorg/mychart\n    targetRevision: v1.0.0\n    path: \".\" # either path or chart is required\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: default\n```\n\nor a Helm-OCI source, where the chart name is given separately in `chart` (no `oci://` scheme on `repoURL`):\n\n```yaml\napiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: my-app\nspec:\n  source:\n    repoURL: docker.io/myorg\n    chart: mychart\n    targetRevision: v1.0.0\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: default\n```\n\nAs with GHCR, `targetRevision` supports exact tags and [semver constraints](https://github.com/Masterminds/semver#checking-version-constraints), and a `chart` field is appended to `repoURL` before matching.\n\n> [!NOTE]\n> The `repoURL` host must be `docker.io`. Official images (pushed without a namespace) are matched under the implicit `library/` namespace, e.g. a push to `nginx` matches `oci://docker.io/library/nginx`.\n\n## Application Annotations Used by Webhooks\n\nA webhook event triggers a refresh by setting the `argocd.argoproj.io/refresh` annotation on each matching\nApplication (and, for Applications using the [source hydrator](../user-guide/source-hydrator.md), the\n`argocd.argoproj.io/hydrate` annotation as well). The application controller removes these annotations once it\nhas finished processing the refresh. See [Annotations and Labels](../user-guide/annotations-and-labels.md) for\nthe full list of values these annotations can take.\n\nEach refresh request also sets a companion `argocd.argoproj.io/refresh-timestamp` (and, for hydration,\n`argocd.argoproj.io/hydrate-timestamp`) annotation to a unique timestamp. Before removing the `refresh`/`hydrate`\nannotation, the controller checks that this timestamp still matches the value it observed when the refresh\nstarted. If another webhook event (or any other refresh trigger) arrived for the same Application while the\nfirst refresh was still being processed, the timestamp will have changed, so the controller leaves the\nannotations in place and processes the new request instead of dropping it. Without this check, a refresh\nrequest that arrives while a previous one for the same Application is still being reconciled could otherwise be\nsilently lost until the next periodic poll or a manual refresh.\n",
+      "text_extraction": "full-v1"
+    },
+    "https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md": {
+      "retrieval_uri": "https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md",
+      "final_url": "https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md",
+      "retrieved_at": "2026-12-08T21:47:37.285190+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:ebbdd50b63d54d5bf6edc9f9bc634442e311877282275c57fb07ba610834f91b",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "# Git Repositories\n\n<!-- menuweight:10 -->\n\nThe `GitRepository` API defines a Source to produce an Artifact for a Git\nrepository revision.\n\n## Example\n\nThe following is an example of a GitRepository. It creates a tarball\n(`.tar.gz`) Artifact with the fetched data from a Git repository for the\nresolved reference.\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: podinfo\n  namespace: default\nspec:\n  interval: 5m0s\n  url: https://github.com/stefanprodan/podinfo\n  ref:\n    branch: master\n```\n\nIn the above example:\n\n- A GitRepository named `podinfo` is created, indicated by the\n  `.metadata.name` field.\n- The source-controller checks the Git repository every five minutes, indicated\n  by the `.spec.interval` field.\n- It clones the `master` branch of the `https://github.com/stefanprodan/podinfo`\n  repository, indicated by the `.spec.ref.branch` and `.spec.url` fields.\n- The specified branch and resolved HEAD revision are used as the Artifact\n  revision, reported in-cluster in the `.status.artifact.revision` field.\n- When the current GitRepository revision differs from the latest fetched\n  revision, a new Artifact is archived.\n- The new Artifact is reported in the `.status.artifact` field.\n\nYou can run this example by saving the manifest into `gitrepository.yaml`.\n\n1. Apply the resource on the cluster:\n\n   ```sh\n   kubectl apply -f gitrepository.yaml\n   ```\n\n2. Run `kubectl get gitrepository` to see the GitRepository:\n\n   ```console\n   NAME      URL                                       AGE   READY   STATUS                                                                        \n   podinfo   https://github.com/stefanprodan/podinfo   5s    True    stored artifact for revision 'master@sha1:132f4e719209eb10b9485302f8593fc0e680f4fc'\n   ```\n\n3. Run `kubectl describe gitrepository podinfo` to see the [Artifact](#artifact)\n   and [Conditions](#conditions) in the GitRepository's Status:\n\n   ```console\n   ...\n   Status:\n     Artifact:\n       Digest:            sha256:95e386f421272710c4cedbbd8607dbbaa019d500e7a5a0b6720bc7bebefc7bf2\n       Last Update Time:  2022-02-14T11:23:36Z\n       Path:              gitrepository/default/podinfo/132f4e719209eb10b9485302f8593fc0e680f4fc.tar.gz\n       Revision:          master@sha1:132f4e719209eb10b9485302f8593fc0e680f4fc\n       Size:              91318\n       URL:               http://source-controller.source-system.svc.cluster.local./gitrepository/default/podinfo/132f4e719209eb10b9485302f8593fc0e680f4fc.tar.gz\n     Conditions:\n       Last Transition Time:  2022-02-14T11:23:36Z\n       Message:               stored artifact for revision 'master@sha1:132f4e719209eb10b9485302f8593fc0e680f4fc'\n       Observed Generation:   1\n       Reason:                Succeeded\n       Status:                True\n       Type:                  Ready\n       Last Transition Time:  2022-02-14T11:23:36Z\n       Message:               stored artifact for revision 'master@sha1:132f4e719209eb10b9485302f8593fc0e680f4fc'\n       Observed Generation:   1\n       Reason:                Succeeded\n       Status:                True\n       Type:                  ArtifactInStorage\n     Observed Generation:     1\n   Events:\n     Type    Reason               Age   From               Message\n     ----    ------               ----  ----               -------\n     Normal  NewArtifact          62s   source-controller  stored artifact for commit 'Merge pull request #160 from stefanprodan/release-6.0.3'\n   ```\n\n## Writing a GitRepository spec\n\nAs with all other Kubernetes config, a GitRepository needs `apiVersion`,\n`kind`, and `metadata` fields. The name of a GitRepository object must be a\nvalid [DNS subdomain name](https://kubernetes.io/docs/concepts/overview/working-with-objects/names#dns-subdomain-names).\n\nA GitRepository also needs a\n[`.spec` section](https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md#spec-and-status).\n\n### URL\n\n`.spec.url` is a required field that specifies the HTTP/S or SSH address of the\nGit repository.\n\n**Note:** Unlike using `git`, the\n[shorter scp-like syntax](https://git-scm.com/book/en/v2/Git-on-the-Server-The-Protocols#_the_ssh_protocol)\nis not supported for SSH addresses (e.g. `user@example.com:repository.git`).\nInstead, the valid URL format is `ssh://user@example.com:22/repository.git`.\n\n### Secret reference\n\n`.spec.secretRef.name` is an optional field to specify a name reference to a\nSecret in the same namespace as the GitRepository, containing authentication\ncredentials for the Git repository.\n\nThe required fields in the Secret depend on the specified protocol in the\n[URL](#url).\n\n#### Basic access authentication\n\nTo authenticate towards a Git repository over HTTPS using basic access\nauthentication (in other words: using a username and password), the referenced\nSecret is expected to contain `.data.username` and `.data.password` values.\n\n```yaml\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: basic-access-auth\ntype: Opaque\ndata:\n  username: <BASE64>\n  password: <BASE64>\n```\n\n#### Bearer token authentication\n\nTo authenticate towards a Git repository over HTTPS using bearer token\nauthentication (in other words: using a `Authorization: Bearer` header), the referenced\nSecret is expected to contain the token in `.data.bearerToken`.\n\n**Note:** If you are looking to use OAuth tokens with popular servers (e.g.\n[GitHub](https://docs.github.com/en/rest/overview/authenticating-to-the-rest-api?apiVersion=2022-11-28#authenticating-with-a-token-generated-by-an-app),\n[Bitbucket](https://support.atlassian.com/bitbucket-cloud/docs/using-access-tokens/),\n[GitLab](https://docs.gitlab.com/ee/gitlab-basics/start-using-git.html#clone-using-a-token)),\nyou should use basic access authentication instead. These servers use basic HTTP\nauthentication, with the OAuth token as the password. Check the documentation of\nyour Git server for details.\n\n```yaml\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: bearer-token-auth\ntype: Opaque\ndata:\n  bearerToken: <BASE64>\n```\n\n#### HTTPS Certificate Authority\n\nTo provide a Certificate Authority to trust while connecting with a Git\nrepository over HTTPS, the referenced Secret's `.data` can contain a `ca.crt`\nor `caFile` key. `ca.crt` takes precedence over `caFile`, i.e. if both keys \nare present, the value of `ca.crt` will be taken into consideration.\n\n```yaml\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: https-ca-credentials\n  namespace: default\ntype: Opaque\ndata:\n  ca.crt: <BASE64>\n```\n\n#### HTTPS Mutual TLS authentication\n\nTo authenticate towards a Git repository over HTTPS using mutual TLS,\nthe referenced Secret's `.data` should contain the following keys:\n\n* `tls.crt` and `tls.key`, to specify the client certificate and private key used\n  for TLS client authentication. These must be used in conjunction, i.e.\n  specifying one without the other will lead to an error.\n* `ca.crt`, to specify the CA certificate used to verify the server, which is\n  required if the server is using a self-signed certificate.\n\n```yaml\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: https-tls-certs\n  namespace: default\ntype: Opaque\ndata:\n  tls.crt: <BASE64>\n  tls.key: <BASE64>\n  ca.crt: <BASE64>\n```\n\n#### SSH authentication\n\nTo authenticate towards a Git repository over SSH, the referenced Secret is\nexpected to contain `identity` and `known_hosts` fields. With the respective\nprivate key of the SSH key pair, and the host keys of the Git repository.\n\n```yaml\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: ssh-credentials\ntype: Opaque\nstringData:\n  identity: |\n    -----BEGIN OPENSSH PRIVATE KEY-----\n    ...\n    -----END OPENSSH PRIVATE KEY-----\n  known_hosts: |\n    github.com ecdsa-sha2-nistp256 AAAA...\n```\n\nAlternatively, the Flux CLI can be used to automatically create the\nsecret, and also populate the known_hosts:\n\n```sh\nflux create secret git podinfo-auth \\\n    --url=ssh://git@github.com/stefanprodan/podinfo \\\n    --private-key-file=./identity\n```\n\nFor password-protected SSH private keys, the password must be provided\nvia an additional `password` field in the secret. Flux CLI also supports\nthis via the `--password` flag.\n\n### Provider\n\n`.spec.provider` is an optional field that allows specifying an OIDC provider\nused for authentication purposes.\n\nSupported options are:\n\n- `generic`\n- `aws`\n- `azure`\n- `github`\n\nWhen provider is not specified, it defaults to `generic` indicating that\nmechanisms using `spec.secretRef` are used for authentication. \n\nFor a complete guide on how to set up authentication for cloud providers,\nsee the integration [docs](/flux/integrations/).\n\n#### AWS\n\nThe `aws` provider can be used to authenticate to\n[AWS CodeCommit](https://docs.aws.amazon.com/codecommit/latest/userguide/welcome.html)\nrepositories using IAM credentials sourced from the controller runtime identity.\n\n**Note:** When the `aws` provider is used, `.spec.url` must be an AWS\nCodeCommit HTTPS endpoint in the format\n`https://git-codecommit.<region>.amazonaws.com/v1/repos/<repository-name>`.\nFor a full list of available regions and their endpoints, see the\n[AWS CodeCommit regions documentation](https://docs.aws.amazon.com/codecommit/latest/userguide/regions.html#regions-git).\n\n##### Pre-requisites\n\n- An EKS cluster with either\n  [EKS Pod Identity](https://fluxcd.io/flux/integrations/aws/#with-eks-pod-identity)\n  or\n  [IAM Roles for Service Accounts (IRSA)](https://fluxcd.io/flux/integrations/aws/#with-oidc-federation)\n  configured.\n- An IAM role with the `codecommit:GitPull` permission for the target\n  repository.\n\n##### Configure Flux controller\n\n1. Configure authentication using your preferred [method](https://fluxcd.io/flux/integrations/aws/#authentication).\n\n    Example IAM role policy (see [docs](https://fluxcd.io/flux/integrations/aws/#for-amazon-codecommit) for more details):\n\n    ```json\n    {\n        \"Version\": \"2012-10-17\",\n        \"Statement\": [\n            {\n                \"Effect\": \"Allow\",\n                \"Action\": \"codecommit:GitPull\",\n                \"Resource\": \"arn:aws:codecommit:<region>:<account-id>:<repository-name>\"\n            }\n        ]\n    }\n    ```\n\n2. Configure AWS CodeCommit `GitRepository`\n\n    ```yaml\n    ---\n    apiVersion: source.toolkit.fluxcd.io/v1\n    kind: GitRepository\n    metadata:\n      name: codecommit-repository\n      namespace: flux-system\n    spec:\n      interval: 5m0s\n      provider: aws\n      serviceAccountName: my-tenant # optional (used for object identity)\n      url: https://git-codecommit.<region>.amazonaws.com/v1/repos/<repository-name>\n      ref:\n        branch: main\n    ```\n\n#### Azure\n\nThe `azure` provider can be used to authenticate to Azure DevOps repositories\nautomatically using Workload Identity. \n\n##### Pre-requisites\n\n- Ensure that your Azure DevOps Organization is\n  [connected](https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/connect-organization-to-azure-ad?view=azure-devops)\n  to Microsoft Entra.\n- Ensure Workload Identity is properly [set up on your\n  cluster](https://learn.microsoft.com/en-us/azure/aks/workload-identity-deploy-cluster#create-an-aks-cluster).\n\n##### Configure Flux controller\n\n- Create a managed identity to access Azure DevOps. Establish a federated\n  identity credential between the managed identity and the source-controller\n  service account. In the default installation, the source-controller service\n  account is located in the `flux-system` namespace with name\n  `source-controller`. Ensure the federated credential uses the correct\n  namespace and name of the source-controller service account. For more details,\n  please refer to this\n  [guide](https://azure.github.io/azure-workload-identity/docs/quick-start.html#6-establish-federated-identity-credential-between-the-identity-and-the-service-account-issuer--subject).\n\n- Add the managed identity to the Azure DevOps organization as a user. Ensure\n  that the managed identity has the necessary permissions to access the Azure\n  DevOps repository as described\n  [here](https://learn.microsoft.com/en-us/azure/devops/integrate/get-started/authentication/service-principal-managed-identity?view=azure-devops#2-add-and-manage-service-principals-in-an-azure-devops-organization).\n\n- Add the following patch to your bootstrap repository in\n  `flux-system/kustomization.yaml` file:\n\n\n```yaml\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - gotk-components.yaml\n  - gotk-sync.yaml\npatches:\n  - patch: |-\n      apiVersion: v1\n      kind: ServiceAccount\n      metadata:\n        name: source-controller\n        namespace: flux-system\n        annotations:\n          azure.workload.identity/client-id: <AZURE_CLIENT_ID>\n        labels:\n          azure.workload.identity/use: \"true\"\n  - patch: |-\n      apiVersion: apps/v1\n      kind: Deployment\n      metadata:\n        name: source-controller\n        namespace: flux-system\n        labels:\n          azure.workload.identity/use: \"true\"\n      spec:\n        template:\n          metadata:\n            labels:\n              azure.workload.identity/use: \"true\"\n```\n\n**Note:** When azure `provider` is used with `GitRepository`, the `.spec.url`\nmust follow this format:\n\n```\nhttps://dev.azure.com/{your-organization}/{your-project}/_git/{your-repository}\n```\n#### GitHub\n\nThe `github` provider can be used to authenticate to Git repositories using\n[GitHub Apps](https://docs.github.com/en/apps/overview).\n\n##### Pre-requisites\n\n- [Register](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)\n  the GitHub App with the necessary permissions and [generate a private\n  key](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps)\n  for the app. \n\n- [Install](https://docs.github.com/en/apps/using-github-apps/installing-your-own-github-app)\n  the app in the organization/account configuring access to the necessary\n  repositories.\n\n##### Configure GitHub App secret\n\nThe GitHub App information is specified in `.spec.secretRef` in the format\nspecified below:\n\n- Get the App ID or Client ID from the app settings page at `https://github.com/settings/apps/<app-name>`.\n- The private key that was generated in the pre-requisites.\n- (Optional) GitHub Enterprise Server users can set the base URL to\n  `http(s)://HOSTNAME/api/v3`.\n- (Optional) If GitHub Enterprise Server uses a private CA, include its\n  bundle (root and any intermediates) in `ca.crt`.\n  If the `ca.crt` is specified, then it will be used for TLS verification\n  for all API / Git over `HTTPS` requests to the GitHub Enterprise Server.\n\n**NOTE:** If the secret contains `tls.crt`, `tls.key` then [mutual TLS configuration](#https-mutual-tls-authentication) will be automatically enabled. \nOmit these keys if the GitHub server does not support mutual TLS.\n\n```yaml\napiVersion: v1\nkind: Secret\nmetadata:\n  name: github-sa\ntype: Opaque\nstringData:\n  githubAppID: \"<app-id>\"\n  githubAppClientID: \"<client-id>\"\n  githubAppInstallationOwner: \"<github-org-or-user>\"\n  githubAppInstallationID: \"<app-installation-id>\"\n  githubAppPrivateKey: |\n    -----BEGIN RSA PRIVATE KEY-----\n    ...\n    -----END RSA PRIVATE KEY-----\n  githubAppBaseURL: \"<github-enterprise-api-url>\" #optional, required only for GitHub Enterprise Server users\n  ca.crt: | #optional, for GitHub Enterprise Server users\n    -----BEGIN CERTIFICATE-----\n    ...\n    -----END CERTIFICATE-----\n```\n\nExactly one of `githubAppID` or `githubAppClientID` must be provided.\nIf neither or both are provided, the reconciliation will fail with a misconfiguration error.\n\nExactly one of `githubAppInstallationOwner` or `githubAppInstallationID` must be provided.\nIf neither or both are provided, the reconciliation will fail with a misconfiguration error.\nWhen `githubAppInstallationOwner` is provided, the controller will look for the installation\nID corresponding to the owner using the GitHub API.\n\nAlternatively, the Flux CLI can be used to automatically create the secret with\nthe github app authentication information.\n\n```sh\nflux create secret githubapp ghapp-secret \\\n    --app-id=1 \\\n    --app-installation-owner=my-org \\\n    --app-private-key=~/private-key.pem\n```\n\n### Service Account reference\n\n`.spec.serviceAccountName` is an optional field to specify a Service Account\nin the same namespace as GitRepository with purpose depending on the value of\nthe `.spec.provider` field:\n\n- When `.spec.provider` is set to `azure`, the Service Account\n  will be used to acquire an object identity. For Azure DevOps specific setup, see the\n  [Azure DevOps integration guide](https://fluxcd.io/flux/integrations/azure/#for-azure-devops).\n\nFor a complete guide to the ServiceAccount annotations used for object\nidentity, including the `spiffe` credential provider, see the\n[Object Identity](/flux/integrations/object-identity/) docs.\n\n**Note:** that for a publicly accessible git repository, you don't need to\nprovide a `secretRef` nor `serviceAccountName`.\n\nFor a complete guide on how to set up authentication for cloud providers,\nsee the integration [docs](/flux/integrations/).\n\n### Interval\n\n`.spec.interval` is a required field that specifies the interval at which the\nGit repository must be fetched.\n\nAfter successfully reconciling the object, the source-controller requeues it\nfor inspection after the specified interval. The value must be in a\n[Go recognized duration string format](https://pkg.go.dev/time#ParseDuration),\ne.g. `10m0s` to reconcile the object every 10 minutes.\n\nIf the `.metadata.generation` of a resource changes (due to e.g. a change to\nthe spec), this is handled instantly outside the interval window.\n\n**Note:** The controller can be configured to apply a jitter to the interval in\norder to distribute the load more evenly when multiple GitRepository objects are\nset up with the same interval. For more information, please refer to the\n[source-controller configuration options](https://fluxcd.io/flux/components/source/options/).\n\n### Timeout\n\n`.spec.timeout` is an optional field to specify a timeout for Git operations\nlike cloning. The value must be in a\n[Go recognized duration string format](https://pkg.go.dev/time#ParseDuration),\ne.g. `1m30s` for a timeout of one minute and thirty seconds. The default value\nis `60s`.\n\n### Reference\n\n`.spec.ref` is an optional field to specify the Git reference to resolve and\nwatch for changes. References are specified in one or more subfields\n(`.branch`, `.tag`, `.semver`, `.name`, `.commit`), with latter listed fields taking\nprecedence over earlier ones. If not specified, it defaults to a `master`\nbranch reference.\n\n#### Branch example\n\nTo Git checkout a specified branch, use `.spec.ref.branch`:\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nspec:\n  ref:\n    branch: <branch-name>\n```\n\nThis will perform a shallow clone to only fetch the specified branch.\n\n#### Tag example\n\nTo Git checkout a specified tag, use `.spec.ref.tag`:\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nspec:\n  ref:\n    tag: <tag-name>\n```\n\nThis field takes precedence over [`.branch`](#branch-example).\n\n#### SemVer example\n\nTo Git checkout a tag based on a\n[SemVer range](https://github.com/Masterminds/semver#checking-version-constraints),\nuse `.spec.ref.semver`:\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nspec:\n  ref:\n    # SemVer range reference: https://github.com/Masterminds/semver#checking-version-constraints\n    semver: \"<semver-range>\"\n```\n\nThis field takes precedence over [`.branch`](#branch-example) and\n[`.tag`](#tag-example).\n\n\n#### Name example\n\nTo Git checkout a specified [reference](https://git-scm.com/book/en/v2/Git-Internals-Git-References),\nuse `.spec.ref.name`:\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nspec:\n  ref:\n    # Ref name format reference: https://git-scm.com/docs/git-check-ref-format#_description\n    name: <reference-name>\n```\n\nValid examples are: `refs/heads/main`, `refs/tags/v0.1.0`, `refs/pull/420/head`,\n`refs/merge-requests/1/head`.\n\nThis field takes precedence over [`.branch`](#branch-example),\n[`.tag`](#tag-example), and [`.semver`](#semver-example).\n\n**Note:** Azure DevOps and AWS CodeCommit do not support fetching the HEAD of\na pull request. While Azure DevOps allows you to fetch the merge commit that\nwill be created after merging a PR (using `refs/pull/<id>/merge`), this field\ncan only be used to fetch references that exist in the current state of the Git\nrepository and not references that will be created in the future.\n\n#### Commit example\n\nTo Git checkout a specified commit, use `.spec.ref.commit`:\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nspec:\n  ref:\n    commit: \"<commit SHA>\"\n``` \n\nThis field takes precedence over all other fields. It can be combined with\n`.spec.ref.branch` to restrict the clone to a single branch, in which the\ncommit must exist. Note that this is not a shallow clone: the commit is\nfetched with the full history of that branch.\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nspec:\n  ref:\n    branch: <branch>\n    commit: \"<commit SHA within branch>\"\n``` \n\n### Verification\n\n`.spec.verify` is an optional field to enable the verification of Git commit\nsignatures. The field offers two subfields:\n\n- `.mode`, to specify what Git object(s) should be verified. Supported\n  values are:\n  - `HEAD`: Verifies the commit object pointed to by the HEAD of the repository\n     after performing a checkout via `.spec.ref`.\n  - `head`: Same as `HEAD`, supported for backwards compatibility purposes.\n  - `Tag`: Verifies the tag object pointed to by the specified/inferred tag\n     reference in `.spec.ref.tag`, `.spec.ref.semver` or `.spec.ref.name`.\n  - `TagAndHEAD`: Verifies the tag object pointed to by the specified/inferred tag\n     reference in `.spec.ref.tag`, `.spec.ref.semver` or `.spec.ref.name` and\n     the commit object pointed to by the tag.\n\n- `.secretRef.name`, to specify a reference to a Secret in the same namespace as\n  the GitRepository. Containing the public keys of trusted Git authors. PGP\n  public keys must be stored under keys with the `.asc` suffix, and SSH public\n  keys must be stored under keys with the `.sshpub` suffix. Keys without a\n  recognized suffix are treated as PGP key rings for backward compatibility.\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: podinfo\n  namespace: default\nspec:\n  interval: 1m\n  url: https://github.com/stefanprodan/podinfo\n  ref:\n    branch: master\n  verify:\n    mode: HEAD\n    secretRef:\n      name: pgp-public-keys\n```\n\nWhen the verification succeeds, the controller adds a Condition with the\nfollowing attributes to the GitRepository's `.status.conditions`:\n\n- `type: SourceVerifiedCondition`\n- `status: \"True\"`\n- `reason: Succeeded`\n\n#### Verification Secret example\n\n```yaml\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: pgp-public-keys\n  namespace: default\ntype: Opaque\ndata:\n  author1.asc: <BASE64>\n  author2.asc: <BASE64>\n```\n\nExporting armored public keys (`.asc` files) using `gpg`, and generating a\nSecret:\n\n```sh\n# Export armored public keys\ngpg --export --armor 3CB12BA185C47B67 > author1.asc\ngpg --export --armor 6A7436E8790F8689 > author2.asc\n# Generate secret\nkubectl create secret generic pgp-public-keys \\\n    --from-file=author1.asc \\\n    --from-file=author2.asc \\\n    -o yaml\n```\n\n#### SSH verification\n\nSSH-signed commits and tags can also be verified. Store SSH public keys in\n`authorized_keys` format under keys with the `.sshpub` suffix in the same\nSecret:\n\n```yaml\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: verification-keys\n  namespace: default\ntype: Opaque\ndata:\n  author1.asc: <BASE64 PGP public key>\n  author2.sshpub: <BASE64 SSH public key>\n```\n\nGenerating an SSH key pair and creating the Secret:\n\n```sh\n# Generate an SSH key pair for signing\nssh-keygen -t ed25519 -N '' -f /tmp/signing_key\n# Generate secret with the public key\nkubectl create secret generic verification-keys \\\n    --from-file=author2.sshpub=/tmp/signing_key.pub \\\n    -o yaml\n```\n\nA single Secret can contain both PGP (`.asc`) and SSH (`.sshpub`) keys. The\ncontroller detects the signature type of each Git object (PGP or SSH) and\ndispatches verification accordingly.\n\nPGP verification reports the PGP key ID in the success message (e.g.\n`5982D0279C227FFD`), while SSH verification reports the SHA256 fingerprint\n(e.g. `SHA256:uNiVztksCsDhcc0u9e8BgrJXVGDaf6s7kOsTmI9N7sM`).\n\n### Ignore\n\n`.spec.ignore` is an optional field to specify rules in [the `.gitignore`\npattern format](https://git-scm.com/docs/gitignore#_pattern_format). Paths\nmatching the defined rules are excluded while archiving.\n\nWhen specified, `.spec.ignore` overrides the [default exclusion\nlist](#default-exclusions), and may overrule the [`.sourceignore` file\nexclusions](#sourceignore-file). See [excluding files](#excluding-files)\nfor more information.\n\n### Sparse checkout\n\n`.spec.sparseCheckout` is an optional field to specify list of directories to\ncheckout when cloning the repository. If specified, only the specified directory\ncontents will be present in the artifact produced for this repository.\n\n```yaml\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: podinfo\n  namespace: default\nspec:\n  interval: 5m\n  url: https://github.com/stefanprodan/podinfo\n  ref:\n    branch: master\n  sparseCheckout:\n  - charts\n  - kustomize\n```\n\n### Suspend\n\n`.spec.suspend` is an optional field to suspend the reconciliation of a\nGitRepository. When set to `true`, the controller will stop reconciling the\nGitRepository, and changes to the resource or in the Git repository will not\nresult in a new Artifact. When the field is set to `false` or removed, it will\nresume.\n\n### Proxy secret reference\n\n`.spec.proxySecretRef.name` is an optional field used to specify the name of a\nSecret that contains the proxy settings for the object. These settings are used\nfor all remote Git operations related to the GitRepository.\nThe Secret can contain three keys:\n\n- `address`, to specify the address of the proxy server. This is a required key.\n- `username`, to specify the username to use if the proxy server is protected by\n   basic authentication. This is an optional key.\n- `password`, to specify the password to use if the proxy server is protected by\n   basic authentication. This is an optional key.\n\nThe proxy server must be either HTTP/S or SOCKS5. You can use a SOCKS5 proxy\nwith a HTTP/S Git repository url.\n\nExamples:\n\n```yaml\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: http-proxy\ntype: Opaque\nstringData:\n  address: http://proxy.com\n  username: mandalorian\n  password: grogu\n```\n\n```yaml\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: ssh-proxy\ntype: Opaque\nstringData:\n  address: socks5://proxy.com\n  username: mandalorian\n  password: grogu\n```\n\nProxying can also be configured in the source-controller Deployment directly by\nusing the standard environment variables such as `HTTPS_PROXY`, `ALL_PROXY`, etc.\n\n`.spec.proxySecretRef.name` takes precedence over all environment variables.\n\n### Recurse submodules\n\n`.spec.recurseSubmodules` is an optional field to enable the initialization of\nall submodules within the cloned Git repository, using their default settings.\nThis option defaults to `false`.\n\nNote that for most Git providers (e.g. GitHub and GitLab), deploy keys can not\nbe used as reusing a key across multiple repositories is not allowed. You have\nto use either [HTTPS token-based authentication](#basic-access-authentication),\nor an SSH key belonging to a (bot) user who has access to the main repository\nand all submodules.\n\n### Include\n\n`.spec.include` is an optional field to map the contents of GitRepository\nArtifacts into another. This may look identical to Git submodules but has\nmultiple benefits over regular submodules:\n\n- Including a `GitRepository` allows you to use different authentication\n  methods for different repositories.\n- A change in the included repository will trigger an update of the including\n  repository.\n- Multiple `GitRepository` objects could include the same repository, which\n  decreases the amount of cloning done compared to using submodules.\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: include-example\nspec:\n  include:\n    - repository:\n        name: other-repository\n      fromPath: deploy/kubernetes\n      toPath: base/app\n```\n\nThe `.fromPath` and `.toPath` fields allow you to limit the files included, and\nwhere they will be copied to. If you do not specify a value for `.fromPath`,\nall files from the referenced GitRepository Artifact will be included. The\n`.toPath` defaults to the `.repository.name` (e.g. `./other-repository/*`).\n\n## Working with GitRepositories\n\n### Excluding files\n\nBy default, files which match the [default exclusion rules](#default-exclusions)\nare excluded while archiving the Git repository contents as an Artifact. It is\npossible to overwrite and/or overrule the default exclusions using a file in\nthe Git repository and/or an in-spec set of rules.\n\n#### `.sourceignore` file\n\nExcluding files is possible by adding a `.sourceignore` file in the Git\nrepository. The `.sourceignore` file follows [the `.gitignore` pattern\nformat](https://git-scm.com/docs/gitignore#_pattern_format), and\npattern entries may overrule [default exclusions](#default-exclusions).\n\nThe controller recursively loads ignore files so a `.sourceignore` can be\nplaced in the repository root or in subdirectories.\n\n#### Ignore spec\n\nAnother option is to define the exclusions within the GitRepository spec, using\nthe [`.spec.ignore` field](#ignore). Specified rules override the [default\nexclusion list](#default-exclusions), and may overrule `.sourceignore` file\nexclusions.\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nspec:\n  ignore: |\n    # exclude all\n    /*\n    # include deploy dir\n    !/deploy\n    # exclude file extensions from deploy dir\n    /deploy/**/*.md\n    /deploy/**/*.txt\n```\n\n### Triggering a reconcile\n\nTo manually tell the source-controller to reconcile a GitRepository outside the\n[specified interval window](#interval), a GitRepository can be annotated with\n`reconcile.fluxcd.io/requestedAt: <arbitrary value>`. Annotating the resource\nqueues the GitRepository for reconciliation if the `<arbitrary-value>` differs\nfrom the last value the controller acted on, as reported in\n[`.status.lastHandledReconcileAt`](#last-handled-reconcile-at).\n\nUsing `kubectl`:\n\n```sh\nkubectl annotate --field-manager=flux-client-side-apply --overwrite gitrepository/<repository-name> reconcile.fluxcd.io/requestedAt=\"$(date +%s)\"\n```\n\nUsing `flux`:\n\n```sh\nflux reconcile source git <repository-name>\n```\n\n### Waiting for `Ready`\n\nWhen a change is applied, it is possible to wait for the GitRepository to reach\na [ready state](#ready-gitrepository) using `kubectl`:\n\n```sh\nkubectl wait gitrepository/<repository-name> --for=condition=ready --timeout=1m\n```\n\n### Suspending and resuming\n\nWhen you find yourself in a situation where you temporarily want to pause the\nreconciliation of a GitRepository, you can suspend it using the\n[`.spec.suspend` field](#suspend).\n\n#### Suspend a GitRepository\n\nIn your YAML declaration:\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nspec:\n  suspend: true\n```\n\nUsing `kubectl`:\n\n```sh\nkubectl patch gitrepository <repository-name> --field-manager=flux-client-side-apply -p '{\\\"spec\\\": {\\\"suspend\\\" : true }}'\n```\n\nUsing `flux`:\n\n```sh\nflux suspend source git <repository-name>\n```\n\n**Note:** When a GitRepository has an Artifact and is suspended, and this\nArtifact later disappears from the storage due to e.g. the source-controller\nPod being evicted from a Node, this will not be reflected in the\nGitRepository's Status until it is resumed.\n\n#### Resume a GitRepository\n\nIn your YAML declaration, comment out (or remove) the field:\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nspec:\n  # suspend: true\n```\n\n**Note:** Setting the field value to `false` has the same effect as removing\nit, but does not allow for \"hot patching\" using e.g. `kubectl` while practicing\nGitOps; as the manually applied patch would be overwritten by the declared\nstate in Git.\n\nUsing `kubectl`:\n\n```sh\nkubectl patch gitrepository <repository-name> --field-manager=flux-client-side-apply -p '{\\\"spec\\\" : {\\\"suspend\\\" : false }}'\n```\n\nUsing `flux`:\n\n```sh\nflux resume source git <repository-name>\n```\n\n### Debugging a GitRepository\n\nThere are several ways to gather information about a GitRepository for\ndebugging purposes.\n\n#### Describe the GitRepository\n\nDescribing a GitRepository using\n`kubectl describe gitrepository <repository-name>`\ndisplays the latest recorded information for the resource in the `Status` and\n`Events` sections:\n\n```console\n...\nStatus:\n...\n  Conditions:\n    Last Transition Time:  2022-02-14T09:40:27Z\n    Message:               processing object: new generation 1 -> 2\n    Observed Generation:   2\n    Reason:                ProgressingWithRetry\n    Status:                True\n    Type:                  Reconciling\n    Last Transition Time:  2022-02-14T09:40:27Z\n    Message:               failed to checkout and determine revision: unable to clone 'https://github.com/stefanprodan/podinfo': couldn't find remote ref \"refs/heads/invalid\"\n    Observed Generation:   2\n    Reason:                GitOperationFailed\n    Status:                False\n    Type:                  Ready\n    Last Transition Time:  2022-02-14T09:40:27Z\n    Message:               failed to checkout and determine revision: unable to clone 'https://github.com/stefanprodan/podinfo': couldn't find remote ref \"refs/heads/invalid\"\n    Observed Generation:   2\n    Reason:                GitOperationFailed\n    Status:                True\n    Type:                  FetchFailed\n  Observed Generation:     1\nEvents:\n  Type     Reason                      Age                  From               Message\n  ----     ------                      ----                 ----               -------\n  Warning  GitOperationFailed          2s (x9 over 4s)      source-controller  failed to checkout and determine revision: unable to clone 'https://github.com/stefanprodan/podinfo': couldn't find remote ref \"refs/heads/invalid\"\n```\n\n#### Trace emitted Events\n\nTo view events for specific GitRepository(s), `kubectl events` can be used in\ncombination with `--for` to list the Events for specific objects. For example,\nrunning\n\n```sh\nkubectl events --for GitRepository/<repository-name>\n```\n\nlists\n\n```console\nLAST SEEN   TYPE     REASON                OBJECT                               MESSAGE\n2m14s       Normal   NewArtifact           gitrepository/<repository-name>      stored artifact for commit 'Merge pull request #160 from stefanprodan/release-6.0.3'\n36s         Normal   ArtifactUpToDate      gitrepository/<repository-name>      artifact up-to-date with remote revision: 'master@sha1:132f4e719209eb10b9485302f8593fc0e680f4fc'\n94s         Warning  GitOperationFailed    gitrepository/<repository-name>      failed to checkout and determine revision: unable to clone 'https://github.com/stefanprodan/podinfo': couldn't find remote ref \"refs/heads/invalid\"\n```\n\nBesides being reported in Events, the reconciliation errors are also logged by\nthe controller. The Flux CLI offer commands for filtering the logs for a\nspecific GitRepository, e.g.\n`flux logs --level=error --kind=GitRepository --name=<repository-name>`.\n\n## GitRepository Status\n\n### Artifact\n\nThe GitRepository reports the latest synchronized state from the Git repository\nas an Artifact object in the `.status.artifact` of the resource.\n\nThe Artifact file is a gzip compressed TAR archive (`<commit sha>.tar.gz`), and\ncan be retrieved in-cluster from the `.status.artifact.url` HTTP address.\n\n#### Artifact example\n\n```yaml\n---\napiVersion: source.toolkit.fluxcd.io/v1\nkind: GitRepository\nmetadata:\n  name: <repository-name>\nstatus:\n  artifact:\n    digest: sha256:e750c7a46724acaef8f8aa926259af30bbd9face2ae065ae8896ba5ee5ab832b\n    lastUpdateTime: \"2022-01-29T06:59:23Z\"\n    path: gitrepository/<namespace>/<repository-name>/c3ab8ff13720e8ad9047dd39466b3c8974e592c2fa383d4a3960714caef0c4f2.tar.gz\n    revision: master@sha1:363a6a8fe6a7f13e05d34c163b0ef02a777da20a\n    size: 91318\n    url: http://source-controller.<namespace>.svc.cluster.local./gitrepository/<namespace>/<repository-name>/363a6a8fe6a7f13e05d34c163b0ef02a777da20a.tar.gz\n```\n\n#### Default exclusions\n\nThe following files and extensions are excluded from the Artifact by\ndefault:\n\n- Git files (`.git/, .gitignore, .gitmodules, .gitattributes`)\n- File extensions (`.jpg, .jpeg, .gif, .png, .wmv, .flv, .tar.gz, .zip`)\n- CI configs (`.github/, .circleci/, .travis.yml, .gitlab-ci.yml, appveyor.yml, .drone.yml, cloudbuild.yaml, codeship-services.yml, codeship-steps.yml`)\n- CLI configs (`.goreleaser.yml, .sops.yaml`)\n- Flux v1 config (`.flux.yaml`)\n\nTo define your own exclusion rules, see [excluding files](#excluding-files).\n\n### Conditions\n\nA GitRepository enters various states during its lifecycle, reflected as\n[Kubernetes Conditions][typical-status-properties].\nIt can be [reconciling](#reconciling-gitrepository) while fetching the Git\nstate, it can be [ready](#ready-gitrepository), or it can [fail during\nreconciliation](#failed-gitrepository).\n\nThe GitRepository API is compatible with the [kstatus specification][kstatus-spec],\nand reports `Reconciling` and `Stalled` conditions where applicable to\nprovide better (timeout) support to solutions polling the GitRepository to\nbecome `Ready`.\n\n#### Reconciling GitRepository\n\nThe source-controller marks a GitRepository as _reconciling_ when one of the\nfollowing is true:\n\n- There is no current Artifact for the GitRepository, or the reported Artifact\n  is determined to have disappeared from the storage.\n- The generation of the GitRepository is newer than the [Observed\n  Generation](#observed-generation).\n- The newly resolved Artifact revision differs from the current Artifact.\n\nWhen the GitRepository is \"reconciling\", the `Ready` Condition status becomes\n`Unknown` when the controller detects drift, and the controller adds a Condition\nwith the following attributes to the GitRepository's\n`.status.conditions`:\n\n- `type: Reconciling`\n- `status: \"True\"`\n- `reason: Progressing` | `reason: ProgressingWithRetry`\n\nIf the reconciling state is due to a new revision, an additional Condition is\nadded with the following attributes:\n\n- `type: ArtifactOutdated`\n- `status: \"True\"`\n- `reason: NewRevision`\n\nBoth Conditions have a [\"negative polarity\"][typical-status-properties],\nand are only present on the GitRepository while their status value is `\"True\"`.\n\n#### Ready GitRepository\n\nThe source-controller marks a GitRepository as _ready_ when it has the\nfollowing characteristics:\n\n- The GitRepository reports an [Artifact](#artifact).\n- The reported Artifact exists in the controller's Artifact storage.\n- The controller was able to communicate with the remote Git repository using\n  the current spec.\n- The revision of the reported Artifact is up-to-date with the latest\n  resolved revision of the remote Git repository.\n\nWhen the GitRepository is \"ready\", the controller sets a Condition with the\nfollowing attributes in the GitRepository's `.status.conditions`:\n\n- `type: Ready`\n- `status: \"True\"`\n- `reason: Succeeded`\n\nThis `Ready` Condition will retain a status value of `\"True\"` until the\nGitRepository is marked as [reconciling](#reconciling-gitrepository), or e.g. a\n[transient error](#failed-gitrepository) occurs due to a temporary network issue.\n\nWhen the GitRepository Artifact is archived in the controller's Artifact\nstorage, the controller sets a Condition with the following attributes in the\nGitRepository's `.status.conditions`:\n\n- `type: ArtifactInStorage`\n- `status: \"True\"`\n- `reason: Succeeded`\n\nThis `ArtifactInStorage` Condition will retain a status value of `\"True\"` until\nthe Artifact in the storage no longer exists.\n\n#### Failed GitRepository\n\nThe source-controller may get stuck trying to produce an Artifact for a\nGitRepository without completing. This can occur due to some of the following\nfactors:\n\n- The remote Git repository [URL](#url) is temporarily unavailable.\n- The Git repository does not exist.\n- The [Secret reference](#secret-reference) contains a reference to a\n  non-existing Secret.\n- A specified Include is unavailable.\n- The verification of the Git commit signature failed.\n- The credentials in the referenced Secret are invalid.\n- The GitRepository spec contains a generic misconfiguration.\n- A storage related failure when storing the artifact.\n\nWhen this happens, the controller sets the `Ready` Condition status to `False`,\nand adds a Condition with the following attributes to the GitRepository's\n`.status.conditions`:\n\n- `type: FetchFailed` | `type: IncludeUnavailable` | `type: StorageOperationFailed`\n- `status: \"True\"`\n- `reason: AuthenticationFailed` | `reason: GitOperationFailed`\n\nThis condition has a [\"negative polarity\"][typical-status-properties],\nand is only present on the GitRepository while the status value is `\"True\"`.\nThere may be more arbitrary values for the `reason` field to provide accurate\nreason for a condition.\n\nIn addition to the above Condition types, when the\n[verification of a Git commit signature](#verification) fails. A condition with\nthe following attributes is added to the GitRepository's `.status.conditions`:\n\n- `type: SourceVerifiedCondition`\n- `status: \"False\"`\n- `reason: Failed`\n\nWhile the GitRepository has one or more of these Conditions, the controller\nwill continue to attempt to produce an Artifact for the resource with an\nexponential backoff, until it succeeds and the GitRepository is marked as\n[ready](#ready-gitrepository).\n\nNote that a GitRepository can be [reconciling](#reconciling-gitrepository)\nwhile failing at the same time, for example due to a newly introduced\nconfiguration issue in the GitRepository spec. When a reconciliation fails, the\n`Reconciling` Condition reason would be `ProgressingWithRetry`. When the\nreconciliation is performed again after the failure, the reason is updated to\n`Progressing`.\n\n### Observed Ignore\n\nThe source-controller reports an observed ignore in the GitRepository's\n`.status.observedIgnore`. The observed ignore is the latest `.spec.ignore` value\nwhich resulted in a [ready state](#ready-gitrepository), or stalled due to error\nit can not recover from without human intervention.\nThe value is the same as the [ignore in spec](#ignore).\nIt indicates the ignore rules used in building the current artifact in storage.\nIt is also used by the controller to determine if an artifact needs to be\nrebuilt.\n\nExample:\n```yaml\nstatus:\n  ...\n  observedIgnore: |\n    cue\n    pkg\n  ...\n```\n\n### Observed Recurse Submodules\n\nThe source-controller reports an observed recurse submodule in the\nGitRepository's `.status.observedRecurseSubmodules`. The observed recurse\nsubmodules is the latest `.spec.recurseSubmodules` value which resulted in a\n[ready state](#ready-gitrepository), or stalled due to error it can not recover\nfrom without human intervention. The value is the same as the\n[recurse submodules in spec](#recurse-submodules). It indicates the recurse\nsubmodules configuration used in building the current artifact in storage. It is\nalso used by the controller to determine if an artifact needs to be rebuilt.\n\nExample:\n```yaml\nstatus:\n  ...\n  observedRecurseSubmodules: true\n  ...\n```\n\n### Observed Include\n\nThe source-controller reports observed include in the GitRepository's\n`.status.observedInclude`. The observed include is the latest\n`.spec.recurseSubmodules` value which resulted in a\n[ready state](#ready-gitrepository), or stalled due to error it can not recover\nfrom without human intervention. The value is the same as the\n[include in spec](#include). It indicates the include configuration used in\nbuilding the current artifact in storage. It is also used by the controller to\ndetermine if an artifact needs to be rebuilt.\n\nExample:\n```yaml\nstatus:\n  ...\n  observedInclude:\n  - fromPath: deploy/webapp\n    repository:\n      name: repo1\n    toPath: foo\n  - fromPath: deploy/secure\n    repository:\n      name: repo2\n    toPath: bar\n  ...\n```\n\n### Observed Sparse Checkout\n\nThe source-controller reports observed sparse checkout in the GitRepository's\n`.status.observedSparseCheckout`. The observed sparse checkout is the latest\n`.spec.sparseCheckout` value which resulted in a [ready\nstate](#ready-gitrepository), or stalled due to error it can not recover from\nwithout human intervention. The value is the same as the [sparseCheckout in\nspec](#sparse-checkout). It indicates the sparse checkout configuration used in\nbuilding the current artifact in storage. It is also used by the controller to\ndetermine if an artifact needs to be rebuilt.\n\nExample:\n```yaml\nstatus:\n  ...\n  observedSparseCheckout:\n  - charts\n  - kustomize\n  ...\n```\n\n### Source Verification Mode\n\nThe source-controller reports the Git object(s) it verified in the Git\nrepository to create an artifact in the GitRepository's\n`.status.sourceVerificationMode`. This value is the same as the [verification\nmode in spec](#verification). The verification status is applicable only to the\nlatest Git repository revision used to successfully build and store an\nartifact.\n\n### Source Verification Fingerprint\n\nThe source-controller reports a fingerprint of the public keys it used to verify\nthe Git object(s) in the GitRepository's\n`.status.sourceVerificationFingerprint`. The fingerprint is derived from the key\nmaterial in the referenced Secret and does not depend on the Secret name or the\nSecret data key names. It is used by the controller to detect a change in the\nverification policy, such as a key rotation, that requires the current revision\nto be verified again even when its revision did not change.\n\n### Observed Generation\n\nThe source-controller reports an [observed generation][typical-status-properties]\nin the GitRepository's `.status.observedGeneration`. The observed generation is\nthe latest `.metadata.generation` which resulted in either a [ready state](#ready-gitrepository),\nor stalled due to error it can not recover from without human\nintervention.\n\n### Last Handled Reconcile At\n\nThe source-controller reports the last `reconcile.fluxcd.io/requestedAt`\nannotation value it acted on in the `.status.lastHandledReconcileAt` field.\n\nFor practical information about this field, see [triggering a\nreconcile](#triggering-a-reconcile).\n\n[typical-status-properties]: https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md#typical-status-properties\n[kstatus-spec]: https://github.com/kubernetes-sigs/cli-utils/tree/master/pkg/kstatus\n",
       "text_extraction": "full-v1"
     },
     "https://kubernetes.io/docs/concepts/containers/images/": {
