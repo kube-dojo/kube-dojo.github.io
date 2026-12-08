@@ -515,13 +515,35 @@ async function setClock(cdp, sessionId, instant) {
   return identifier;
 }
 
+// Brings the page to the top and returns the scroll position the next axe run will see. The player starts a
+// smooth scroll to the lesson heading when it mounts or re-renders; that animation is still running, and
+// re-applies its own offset, after a single scrollTo(0, 0). So wait until the scroll position holds for
+// several frames, scroll to the top without animation, and give the browser two frames to apply it.
+async function scrollToTop(cdp, sessionId) {
+  return evalValue(cdp, sessionId, async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    let held = 0;
+    let last = window.scrollY;
+    for (let waited = 0; held < 6; waited++) {
+      if (waited > 600) throw new Error(`The page kept scrolling for ${waited} frames (scrollY ${window.scrollY})`);
+      await frame();
+      held = window.scrollY === last ? held + 1 : 0;
+      last = window.scrollY;
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    await frame();
+    await frame();
+    return window.scrollY;
+  });
+}
+
 // Fails when the current page state has a serious or critical axe violation at either width or theme.
 // Transitions are switched off first, so axe reads each theme's settled colours without waiting. The
-// page is read from the top: axe's target-size rule counts a link the sticky site header covers at the
-// current scroll position as too small, which says nothing about the link itself.
+// page is read from the top, re-checked after every width and theme change: axe's target-size rule
+// counts a link the sticky site header covers at the current scroll position as too small, which says
+// nothing about the link itself.
 async function assertNoSeriousAxe(cdp, sessionId, label) {
   await evalValue(cdp, sessionId, AXE_SOURCE);
-  await evalValue(cdp, sessionId, 'window.scrollTo(0, 0)');
   await evalValue(cdp, sessionId, `(() => {
     const style = document.createElement('style');
     style.dataset.e2eNoTransitions = '';
@@ -534,6 +556,7 @@ async function assertNoSeriousAxe(cdp, sessionId, label) {
       { width, height: width === 360 ? 780 : 900, deviceScaleFactor: 1, mobile: width === 360 }, sessionId);
     for (const theme of ['light', 'dark']) {
       await evalValue(cdp, sessionId, setTheme, theme);
+      assert.equal(await scrollToTop(cdp, sessionId), 0, `${label} at ${width}px ${theme}: the page is at the top before axe runs`);
       const violations = await evalValue(cdp, sessionId, (tags) => axe.run(document, { runOnly: { type: 'tag', values: tags } })
         .then((r) => r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
           .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }))), AXE_TAGS);
