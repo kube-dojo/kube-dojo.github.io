@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
-  "page_sha256": "be475e2d63d9b7f89272f67bdc4878c5077672daae2f0d9038189be06677c797",
-  "page_commit": "7455473af9c2584b9a93e843298ac44e92b00f0e",
-  "page_blob": "8f27079674c3acd9ed4baff048412ea5011bf061",
+  "page_sha256": "89b181d95d58ff03e06d16ce5d2df812278e6687ab100f1c7ae1709b2be63680",
+  "page_commit": "a5425dd52f1ebefd5212d98cfe3280d17878d9d6",
+  "page_blob": "2cbc188671c63bb2c701efd6d3186c13f28851e7",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -379,7 +379,7 @@
     },
     {
       "claim_id": "GDD7-033",
-      "claim_text": "| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch, dropping any that repeats a change the fetched branch already has. |",
+      "claim_text": "| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch. It drops a commit that matches an upstream commit's change exactly, and it stops at a commit that conflicts. |",
       "line_start": 101,
       "line_end": 101,
       "kind": "external",
@@ -974,7 +974,7 @@
     },
     {
       "claim_id": "GDD7-079",
-      "claim_text": "```mermaid\nflowchart TD\n    A[\"Do you need the remote's current state?\"] -->|Yes| B[\"git fetch origin\"]\n    A -->|No| C[\"Integrate fetched commits\"]\n    B --> C\n    C -->|No local commits| D[\"git merge --ff-only origin/main\"]\n    C -->|Local commits too| E[\"Inspect main..origin/main\"]\n    E --> K[\"Save and inspect the remote tip of your pushed branch\"]\n    K --> L[\"Does the saved tip have commits you lack?\"]\n    L -->|Yes| M[\"Integrate their changes or agree with their author\"]\n    L -->|No| F[\"Rebase unshared commits or merge\"]\n    M --> F\n    F --> G[\"Was the pushed branch rewritten?\"]\n    D --> G\n    G -->|Yes| H[\"Push with an explicit lease for the saved tip\"]\n    G -->|No| I[\"git push origin branch:branch\"]\n    H --> J[\"Open or update the pull request\"]\n    I --> J\n```",
+      "claim_text": "```mermaid\nflowchart TD\n    A[\"On your checked-out branch: do you need origin's current state?\"] -->|Yes| B[\"git fetch origin\"]\n    A -->|No| C[\"Integrate fetched commits\"]\n    B --> C\n    C -->|No local commits| D[\"git merge --ff-only origin/branch\"]\n    C -->|Local commits too| E[\"Inspect branch..origin/branch\"]\n    E --> K[\"Save and inspect the tip of origin/branch\"]\n    K --> L[\"Does the saved tip have commits you lack?\"]\n    L -->|Yes| M[\"Integrate their changes or agree with their author\"]\n    L -->|No| F[\"Rebase unshared commits or merge\"]\n    M --> F\n    F --> G[\"Was the pushed branch rewritten?\"]\n    D --> G\n    G -->|Yes| H[\"Push with an explicit lease for the saved tip\"]\n    G -->|No| I[\"git push origin branch:branch\"]\n    H --> J[\"Open or update the pull request\"]\n    I --> J\n```",
       "line_start": 289,
       "line_end": 307,
       "kind": "external",
@@ -1245,7 +1245,7 @@
     },
     {
       "claim_id": "GDD7-092",
-      "claim_text": "Answer: The pull fetches `main` from `upstream` and then fails, because the default integration is fast-forward only and the branches have diverged. You can rerun it as `git pull --rebase upstream main`, which replays your commit on the fetched branch unless the fetched branch already has the same change, or as `git pull --no-rebase upstream main`, which runs `git merge` to join the two histories.",
+      "claim_text": "Answer: The pull fetches `main` from `upstream` and then fails, because the default integration is fast-forward only and the branches have diverged. You can rerun it as `git pull --rebase upstream main`, which rebases your local work onto the fetched branch, dropping your commit if an upstream commit makes exactly the same change and stopping if it conflicts, or as `git pull --no-rebase upstream main`, which runs `git merge` to join the two histories.",
       "line_start": 348,
       "line_end": 348,
       "kind": "external",
