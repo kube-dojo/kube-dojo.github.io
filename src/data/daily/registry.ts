@@ -39,6 +39,7 @@ export { KUBERNETES_BASICS_MODULE_1_4_PACK } from './kubernetes-basics-module-1.
 export { KUBERNETES_BASICS_MODULE_1_5_PACK } from './kubernetes-basics-module-1.5';
 export { KUBERNETES_BASICS_MODULE_1_6_PACK } from './kubernetes-basics-module-1.6';
 export { KUBERNETES_BASICS_MODULE_1_7_PACK } from './kubernetes-basics-module-1.7';
+export { KUBERNETES_BASICS_MODULE_1_8_PACK } from './kubernetes-basics-module-1.8';
 export { PHILOSOPHY_DEAD_ENDS_PACK } from './philosophy-dead-ends';
 export { GIT_DEEP_DIVE_INTERNALS_PACK } from './git-deep-dive-internals';
 export { CKA_MODULE_2_1_PACK } from './cka-module-2.1';

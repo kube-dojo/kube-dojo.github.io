@@ -467,7 +467,7 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'The memory limit, as the container keeps restarting',
+            label: 'The memory limit, for an out-of-memory kill',
             correct: false,
             explanation:
               'An out-of-memory kill is recorded with the reason OOMKilled, and the reported reason is the stronger clue. This last state records Error with exit code 1, and the log names a missing path.',
@@ -481,7 +481,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: "The container's mount and the path it expects",
+            label: "The container's mount, for the path it expects",
             correct: true,
             explanation:
               'The last state shows that a process ran and exited, and the previous log identifies the path it tried to read, so the mount and the expected file name come before a change to the restart policy.',
