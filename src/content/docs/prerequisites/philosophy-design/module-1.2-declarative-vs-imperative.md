@@ -522,7 +522,7 @@ A production team needs four replicas of a stateless order API during a promotio
 
 ### Cleanup
 
-Use the Setup terminal. Cleanup checks the Docker daemon and, if the cluster is present, the node ID recorded at creation. It removes the lab cluster and its private files. Expect `Lab cluster and workspace absent` on success.
+Use the Setup terminal. Cleanup checks the Docker daemon and, if the cluster is present, the node ID recorded at creation. It removes the lab cluster and its private files. Expect `Lab cluster and workspace absent` on success. Cleanup clears the lab's shell variables so you can repeat Setup in the same terminal.
 
 ```bash
 decl_cleanup() {
@@ -553,6 +553,8 @@ decl_cleanup() {
   done
   rmdir -- "$DECL_DIR" || return 1
   printf 'Lab cluster and workspace absent: %s\n' "$DECL_CLUSTER"
+  unset DECL_DIR DECL_CLUSTER DECL_CONFIG DECL_FILE DECL_NODE DECL_DOCKER_ID \
+    DECL_UID DECL_BEFORE DECL_VICTIM DECL_OWNER
 }
 
 decl_cleanup
