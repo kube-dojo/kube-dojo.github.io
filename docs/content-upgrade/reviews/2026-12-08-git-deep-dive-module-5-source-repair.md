@@ -44,4 +44,17 @@ Gemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline page 
 
 Lab execution applies. The shared harness binds each Bash fence in the hands-on exercise to the exact page. The exercise uses Git and Bash in disposable repositories. The separate job gate uses the existing hosted Lab proofs on kind workflow.
 
-The local run passed all 87 statements in 12 required blocks with no skips on Git 2.53.0 and Bash 5.3.9. The proof checks the distinct branch snapshots, the worktree registration and lock, indexed and ignored state, the expected stash-pop failure, the recovered commit and cleanup. Page SHA-256 `f8305e44b402699b814a46b1c7224a16945866e9697c12732d8d1b8cbc2fe4cc`. Proof SHA-256 `c4e3dc96a3c96533d20492b7cbb5f060f5b933dc8d3c72185f622362df00fe01`.
+The local run passed all 87 statements in 12 required blocks with no skips on Git 2.53.0 and Bash 5.3.9. The proof checks the distinct branch snapshots, the worktree registration and lock, indexed and ignored state, the expected stash-pop failure, the recovered commit and cleanup. Page SHA-256 `932473c031cfbafdcac019c29bf49d9116f467ae87066dffd1395cb6a59afec2`. Proof SHA-256 `664d6752431bc2e62aa800e4eecb9487b57577ca21f090e9e1795dc4256b158e`.
+
+## Final author coverage
+
+| Page lines | Coverage |
+| --- | --- |
+| 1–28 | Frontmatter, banner, prerequisites, five outcome promises and the hypothetical incident. |
+| 29–95 | Git state, the checkout diagram, lifecycle commands, stash flags, staged replay, both prediction reveals and interruption patterns. |
+| 96–134 | The decision rows, worktree configuration, runtime boundary and all three quiz answers. |
+| 135–211 | The authored fixture, setup commands and hotfix task, including both hints and the outside-solution inspection. |
+| 212–328 | Move, lock and prune, both stash entries, restoration of the older staged change, the failed replay and separate recovery. All learner commands have upstream syntax and semantic candidates. The hosted lab owns the execution evidence. |
+| 329–371 | The runbook prompt and feedback, success criteria, cleanup, Git release and reference links, and exact next-lesson route. |
+
+The line ledger accounts for all 371 lines with zero uncovered material statements. The author proposal contains 98 claims, including 26 visibly labelled guidance rows. The independent source verifier checks semantic support and omissions in the separate source round.

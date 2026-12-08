@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md",
-  "page_sha256": "f8305e44b402699b814a46b1c7224a16945866e9697c12732d8d1b8cbc2fe4cc",
+  "page_sha256": "932473c031cfbafdcac019c29bf49d9116f467ae87066dffd1395cb6a59afec2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [

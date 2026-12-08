@@ -63,7 +63,7 @@ Ordinary `git worktree add` refuses the second checkout. The branch ref is share
 | --- | --- |
 | A clean linked checkout you finished using | `git worktree remove` removes the checkout and its administrative data. Removing the checkout leaves its branch. Ordinary removal refuses a checkout with tracked modifications or untracked files. |
 | A checkout moving to a new path | `git worktree move <old-path> <new-path>` moves a linked checkout and updates its registration. |
-| A linked directory already moved outside Git | Run `git worktree repair <new-path>` from the main checkout to reconnect the moved directory. |
+| A linked directory already moved outside Git | From the main checkout, `git worktree repair <new-path>` reconnects the moved directory. |
 | A deleted linked checkout with stale metadata | `git worktree prune -n -v` previews eligible removals. `git worktree prune` removes eligible administrative records. An expiration setting controls when missing entries become eligible. The command operates on the registration. |
 | A portable checkout that may be temporarily unavailable | `git worktree lock --reason <reason> <path>` protects the record against pruning and prevents ordinary moves and removals. `git worktree list -v` displays the lock reason. `git worktree unlock <path>` lifts the lock. |
 
