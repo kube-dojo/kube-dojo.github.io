@@ -175,8 +175,16 @@ PR adopts the passing smoke receipt.
 
 ### Find the report and adopt passing evidence
 
-The **Pending rebind smoke report** workflow is scheduled every 15 minutes, at
-minutes 13, 28, 43, and 58 UTC each hour. You can also dispatch it on `main`.
+The **Pending rebind smoke report** workflow runs after each **Deploy to
+GitHub Pages** run on `main` completes, as a `workflow_run` event. Its job
+skips a Pages run that did not succeed. GitHub can delay or drop scheduled
+runs, so the schedule every 15 minutes, at minutes 13, 28, 43, and 58 UTC
+each hour, is only a backstop. If neither trigger produced a report after a
+deployment, dispatch the workflow on `main` by hand. Each event starts the
+same job: it checks out `refs/heads/main` and reads nothing from the Pages
+run that triggered it, so a trigger only decides when the reporter runs.
+Runs share one job-level concurrency group, so at most one waits; the newest
+waiting run replaces an older one and still checks every deployment.
 It reads unresolved records from `main` and checks each successful Pages
 deployment since the corresponding rebind landed. The workflow resumes from
 the previous report artifact and checks the deployment history across missed
@@ -191,11 +199,13 @@ checks the deadline even when Pages has no qualifying deployment.
 The run publishes a `rebind-smoke-report` artifact for a complete
 reconciliation and a job summary with the report digest. If the run could
 not complete the reconciliation, it uploads `rebind-smoke-report-incomplete`
-when a report exists. The next run looks for a complete snapshot in two
+when a report exists. The next run looks for a complete snapshot in three
 bounded lists of this repository's completed runs of this workflow on `main`,
-one for `schedule` and one for `workflow_dispatch`. It ignores a run whose
+one each for `workflow_run`, `schedule` and `workflow_dispatch`. Each list
+reads up to five pages of 100 runs, newest first, because a busy day can
+have more than 100 Pages runs. It ignores a run whose
 commit is not in `main`'s first-parent history, because a dispatch from a tag
-named `main` also shows the branch name `main`. If either list is cut off
+named `main` also shows the branch name `main`. If any list is cut off
 before it reaches a run created before the landing, the run fails without
 reusing any snapshot. A rerun keeps its original place in those lists, so a
 rerun of a reporter run fails with `pending_deployment_report_rerun_refused`
@@ -204,11 +214,12 @@ The report job checks that the dispatched ref is `refs/heads/main`. GitHub
 runs the workflow file from the dispatched ref, so that check is a convenience
 and proves nothing about a run. A failed or overdue record gives the lead and
 reason in the summary and fails the run.
-The owning stream and the CTO can track failures and missing scheduled runs
-in Actions or with these commands.
+The owning stream and the CTO can track failures and missing runs in
+Actions or with these commands. The last one is the manual fallback.
 
 ```bash
 gh run list --workflow rebind-smoke-report.yml --limit 10
+gh run list --workflow rebind-smoke-report.yml --event workflow_run --limit 5
 gh run list --workflow rebind-smoke-report.yml --event schedule --limit 5
 gh workflow run rebind-smoke-report.yml --ref main
 ```
@@ -222,7 +233,8 @@ Pages run ID.
 
 For adoption, verify the reporter run on GitHub and download its artifact
 into scratch space. Confirm the receipt came from the expected workflow and
-the run's event is `schedule` or `workflow_dispatch`. Do not trust the branch
+the run's event is `workflow_run`, `schedule` or `workflow_dispatch`. Do not
+trust the branch
 name the run shows. Set `run` to the reporter run ID and confirm that its
 commit is in `main`'s first-parent history:
 

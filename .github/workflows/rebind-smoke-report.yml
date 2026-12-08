@@ -1,21 +1,35 @@
 name: Pending rebind smoke report
 
 on:
+  # Runs once each Pages run on main has completed (#4439). GitHub does not
+  # guarantee scheduled runs, so the schedule is only the backstop. The job
+  # never reads the triggering run: it checks out refs/heads/main and takes
+  # every input from main and the GitHub API.
+  workflow_run:  # zizmor: ignore[dangerous-triggers] no triggering-run code, artifacts or payload reach a step
+    workflows: ["Deploy to GitHub Pages"]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '13,28,43,58 * * * *'
   workflow_dispatch:
 
 permissions: {}
 
-concurrency:
-  group: rebind-smoke-report
-  cancel-in-progress: false
-
 jobs:
   report:
     # Hygiene only: a dispatch from another ref runs that ref's YAML, so the
     # trust check stays in previous_reports() (head_sha on main's history).
-    if: github.ref == 'refs/heads/main'
+    # A failed or cancelled Pages run deployed nothing new to check.
+    if: >-
+      github.ref == 'refs/heads/main'
+      && (github.event_name != 'workflow_run'
+          || github.event.workflow_run.conclusion == 'success')
+    # Job-level, so a skipped run never takes the pending slot from a report.
+    # Every run reconciles all deployments since each landing, so the newest
+    # pending run covers any pending run it replaces.
+    concurrency:
+      group: rebind-smoke-report
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
