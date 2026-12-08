@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "5ade46e95b3c01cf0e43539f9df99216a9829ffb75acee6f11fd9bed732ed590",
+  "page_sha256": "be475e2d63d9b7f89272f67bdc4878c5077672daae2f0d9038189be06677c797",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -53,7 +53,7 @@
       "heading": "Task 1. Diagnose a stale record and sync your fork",
       "line": 454,
       "lang": "bash",
-      "sha256": "d09442bd21c7c9bff31e5a02fba3dea40851b61e616c9450dce66eeda1e1a1bc",
+      "sha256": "877b34184306345fcd3dbf74b443ea3cffe1d42cdf2fad9a6eb84e78f6d29ce7",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -92,7 +92,7 @@
       "heading": "Task 2. Make signed, atomic commits",
       "line": 493,
       "lang": "bash",
-      "sha256": "a358ca6bc0247ef34039083ea08cf276b27db8821c9bf77bdd54a00241cd1e78",
+      "sha256": "e01325056cac1bc554d9515ec05ec2ec270b42dab0c1a910b5f8d2d5b1413af0",
       "statements": 13,
       "run": "required",
       "expect_output": [
@@ -116,7 +116,7 @@
       "heading": "Task 3. Recover from a refused lease",
       "line": 522,
       "lang": "bash",
-      "sha256": "db8ff4e413ee8928ee604126ab3f93bf23f8e040d1c62a1f571885c09d030866",
+      "sha256": "3c26ef28455e8ce4ee7d372cfdec0347df7e85d3dd00dae664a62e989ab5d0a5",
       "statements": 15,
       "run": "required",
       "expect_output": [
@@ -182,7 +182,7 @@
       "heading": "Task 5. Sync and clean up the branch",
       "line": 627,
       "lang": "bash",
-      "sha256": "0fefaa140ac8f3b615fa41f1c3b0616721c84db6470f9547a5db5cc7f6fa6656",
+      "sha256": "d03c0c6fbddcf660fbcc1609d643f453a8634473ecfca80b1ff3d47c5d6d77cb",
       "statements": 10,
       "run": "required",
       "expect_output": [
