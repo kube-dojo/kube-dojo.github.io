@@ -72,7 +72,7 @@ It records the same tree, because the soft reset left the index unchanged. Its c
 
 </details>
 
-**Mixed reset.** `git reset HEAD~1` is the same as `git reset --mixed HEAD~1`. It moves the branch and updates the index to the target, so nothing is staged. The working tree keeps your files. Files that the removed commit modified show as unstaged modifications, and files that it added show as untracked, because the index no longer lists them. You can then stage and commit them in smaller groups. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc) · [Git 2.56.1: status](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc)
+**Mixed reset.** `git reset HEAD~1` is the same as `git reset --mixed HEAD~1`. It moves the branch and updates the index to the target, so nothing is staged. The working tree keeps your files. Files that the removed commit modified show as unstaged modifications. Files that it added are no longer in the index, so they become untracked: `git status` lists them unless an ignore rule matches them, and `git add --force` stages a file that an ignore rule matches. You can then stage and commit the changes in smaller groups. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc) · [Git 2.56.1: status](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc) · [Git 2.56.1: add](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc)
 
 ```bash
 # Illustrative: split one commit into two
