@@ -5,24 +5,25 @@ Independent whole-page editorial on the final lesson bytes, with the guidance ed
 | Field | Value |
 | --- | --- |
 | Reviewer | `gemini-4-neon-high` (Google family, native AGY, high effort, read-only) |
-| Task | `turn-kd-36-gdd7prep-ed4`, run nonce `fde10cd5810c4c358ed5ff440c2b1ebe` |
-| Pinned head | `da3831a4bef6e6300b5281aa09ddc7061e04159d` |
-| Lesson | SHA-256 `7207508ef5132477d55def0e41c697f1956743d81ffe633359f1ac7e0ff51cfa`, 688 lines |
-| Finished | 2026-12-08T12:50:23Z |
-| Sealed reply SHA-256 | `98a64599a0b6e588e8fce9354481b0b23abfa5c243b4df0db3d68dcbdd8a29dd` |
+| Task | `turn-kd-36-gdd7prep-ed6`, run nonce `a73ffb627f704c83a272222f7a5cf6a0` |
+| Pinned head | `c21775a69b7364f0333fc1cba2111167e8b47d51` |
+| Lesson | SHA-256 `9abe769579517d1e205044fe49e885b18d13a7f94ed28f729d75214081b528f5`, 695 lines |
+| Finished | 2026-12-08T13:21:47Z |
+| Sealed reply SHA-256 | `80832b6340bb8fbf32ab97b117d20734227a92a92f83d3ca504d0f81b5e735ea` |
 | Verdict | `APPROVE`; D1-D8 5, 4, 5, 4, 5, 5, 4, 4 (36/40); L1-L5 4, 4, 5, 4, 5 (22/25); guidance 16 of 16 approved |
 
-The reply below is verbatim except that 4 local checkout links were shortened to `[redacted]/`; the sealed reply's digest is above.
+The reply below is verbatim except that 8 local checkout links were shortened to `[redacted]/`; the sealed reply's digest is above.
 
 ## Final editorial
 
 VERDICT: APPROVE
 
-**Verification summary (2026-12-08T12:49:39Z, read-only):**
-- **Target:** [module-7-remotes-prs.md]([redacted]/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md) (688 lines) at HEAD `da3831a4bef6e6300b5281aa09ddc7061e04159d`, SHA-256 `7207508ef5132477d55def0e41c697f1956743d81ffe633359f1ac7e0ff51cfa` (confirmed via `git rev-parse HEAD` and `sha256sum`; worktree clean per `git status --short --branch` -> `## agy/turn-kd-36-gdd7prep-ed4`).
-- **Changes since ed3 (`git diff c0d4adb..HEAD`):** Only four lines changed (L243, L329, L432, L636), resolving ED3-2 and ED3-3. L243, L329, and L636 accurately match `git-branch(1)` (`-d` requires the branch to be merged in its upstream, or in `HEAD` when no upstream is set; `-D` is `--delete --force`) and `git-push(1)` (`-u`/`--set-upstream` sets upstream; Task 2 L494 and Task 3 L556 push `feat/web-tier` without `-u`). Scratch verification on `git version 2.53.0` confirmed `git branch -d` exits 1 (`not fully merged`) without an upstream and deletes with a warning when an upstream points at the branch tip. `git grep` across the file confirms no other sentence states what `git branch -d` or `-D` checks without the no-upstream condition (L603 and L646 only prompt prediction/explanation for Task 5; L620–L626 execute the no-upstream lab case explained at L636). L432 fixes "the hints" to "the hint or solution".
-- **Baseline findings and cuts:** All 15 findings in [2026-12-08-git-deep-dive-module-7-baseline-editorial.md]([redacted]/docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-7-baseline-editorial.md) are resolved as recorded in [2026-12-08-git-deep-dive-module-7-source-repair.md]([redacted]/docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-7-source-repair.md); none of the listed cuts remove any of LO1–LO5. Citation Gate passes (13 primary `## Sources` links, GitHub-scoped forge claims, labelled hypothetical scenarios and advice, no simulated CLI outputs). Prediction and transfer cards: 0 cards, 4 compliant in-body Pause-and-predict disclosures (L80–L87, L140–L147, L173–L180, L216–L223), zero post-reveal instructions or disclaiming transitions.
-- **Hands-On Exercise execution:** Extracted all 10 Bash blocks under `## Hands-On Exercise` and ran them sequentially in one Bash shell inside a disposable scratch `TMPDIR` using `git version 2.53.0` and `OpenSSH_10.2p1 Ubuntu-2ubuntu3.8, OpenSSL 3.5.5 27 Jan 2026`. All 10 block line numbers, SHA-256 digests, `expect_output` checks, and `verify` assertions in [gdd-7-remotes-prs.json]([redacted]/scripts/labs/proofs/gdd-7-remotes-prs.json) passed (exit 0; Cleanup removed `$lab_root`), and every "Check your prediction" / "Check your result" statement matched observed stdout/stderr.
+Final whole-page editorial confirmation on [module-7-remotes-prs.md]([redacted]/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md) at head `c21775a69b7364f0333fc1cba2111167e8b47d51` (page SHA-256 `9abe769579517d1e205044fe49e885b18d13a7f94ed28f729d75214081b528f5`, 695 lines; checked 2026-12-08T13:21:16Z, clean read-only worktree `## agy/turn-kd-36-gdd7prep-ed6`).
+
+**Verification summary:**
+- **Diff since ed5 (`b6fc53d..HEAD`):** Only L315 of [module-7-remotes-prs.md]([redacted]/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md#L315) ("Replace a rewritten branch" now states "The branch on `origin` and its remote-tracking branch, only if the branch on `origin` still equals `<expect>`") and `page_sha256` in [gdd-7-remotes-prs.json]([redacted]/scripts/labs/proofs/gdd-7-remotes-prs.json#L4) changed; verified in Git 2.53.0 that a successful `--force-with-lease=<ref>:<expect>` push updates `refs/remotes/origin/<branch>` to the pushed commit (`transport.c` `update_one_tracking_ref`).
+- **Review-of-record fixes (F1–F7) and class census (`fc7403b..HEAD`):** All seven fixes are confirmed across [module-7-remotes-prs.md]([redacted]/src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md), [gdd-7-remotes-prs.json]([redacted]/scripts/labs/proofs/gdd-7-remotes-prs.json), [2026-12-08-git-deep-dive-module-7-source-repair.md]([redacted]/docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-7-source-repair.md) (F6: Outcome 4 narrowing at L7, L45, L47), and [2026-12-08-git-deep-dive-module-7-metadata.md]([redacted]/docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-7-metadata.md) (F7: five repositories at L12). A full-page census of every `fetch`, `pull`, `push`, remote-tracking, `merge --ff-only`, lease, `cherry-pick`, `branch -d`, and `diff --quiet` statement found no remaining inconsistency; baseline findings 1–15 from [2026-12-08-git-deep-dive-module-7-baseline-editorial.md]([redacted]/docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-7-baseline-editorial.md) remain resolved, cuts preserve all stated outcomes, and the Citation Gate passes.
+- **Lab execution (Git `2.53.0`, OpenSSH `10.2p1`, GNU bash `5.3.9`):** All 10 Hands-On Exercise blocks ran in order in one Bash shell inside a scratch temporary directory (exit 0) and matched every "Check your prediction" and "Check your result" statement; `.venv/bin/python scripts/labs/lab_proof.py run scripts/labs/proofs/gdd-7-remotes-prs.json` passed 10/10 blocks and 85/85 statements with clean teardown.
 
 ## Module Scores (D1–D8)
 
@@ -30,15 +31,15 @@ Pass floor: every D >= 4 and sum >= 33/40. Result: **36/40 (PASS)**.
 
 | Dimension | Score | Reason |
 | --- | --- | --- |
-| D1 Learning Outcomes | 5/5 | Five measurable Bloom's L3–L6 outcomes use strong action verbs and are each taught, practiced in the lab, and assessed in the quiz. |
-| D2 Scaffolding & Structure | 4/5 | Sections progress logically from remote-tracking refs through fetch/pull, forks, leases, atomic/squash commits, and signing with clear prerequisites and bridges. |
-| D3 Active Learning | 5/5 | Four compliant in-body prediction prompts, six analytical quiz items, goal-first lab tasks with predictions, and a transfer challenge keep the learner actively constructing answers. |
-| D4 Real-World Connection | 4/5 | Realistic collaboration failure modes, GitHub-scoped behavior, and labelled hypothetical scenarios ground every mechanic in practical tradeoffs. |
-| D5 Assessment Alignment | 5/5 | Every stated outcome maps directly to non-overlapping quiz questions and hands-on checkpoints with explanatory feedback. |
-| D6 Cognitive Load | 5/5 | Concise 688-line pacing introduces concepts incrementally with integrated-label Mermaid diagrams, comparison tables, and worked examples before practice. |
-| D7 Engagement & Motivation | 4/5 | Clear, direct prose with restrained hypothetical framing and purposeful signposting maintains momentum without fluff. |
-| D8 Practitioner Depth (`[MEDIUM]`) | 4/5 | Theory precedes mechanics throughout, backed by concrete failure modes, a decision framework, explicit-lease vs `--force-if-includes` nuance, and accurate `git branch -d` no-upstream semantics. |
-| **Sum** | **36/40** | **Meets floor (all >= 4) and sum (>= 33/40).** |
+| D1 Learning Outcomes | 5/5 | Five measurable Bloom's L3–L5 outcomes with clear action verbs are fully taught, practised across Tasks 1–5, and assessed in the quiz and transfer challenge. |
+| D2 Scaffolding & Structure | 4/5 | Sections build cleanly from remote-tracking refs through fetch/pull, fork sync, explicit leases, atomic commits/squash tradeoffs, and Conventional/signed commits, bridging from Module 6 to a consolidated Decision Framework. |
+| D3 Active Learning | 5/5 | Four in-body prediction prompts, two in-lab predictions, goal-first lab tasks with hints and collapsed solutions, six distinct analytical quiz items, and a Transfer Challenge satisfy all active-learning and prediction-card rules. |
+| D4 Real-World Connection | 4/5 | Practical collaboration hazards (stale records, accidental fork-`main` commits, background-fetch lease pitfalls, unsigned cherry-picks, squash-merge tradeoffs) are accurately bounded with scoped GitHub references and labelled advice. |
+| D5 Assessment Alignment | 5/5 | Every stated outcome maps directly to non-overlapping quiz questions, lab tasks, and automated proof checks (85/85 statements) with explanatory feedback. |
+| D6 Cognitive Load | 5/5 | Clear chunking, four purposeful Mermaid diagrams, concise non-overlapping tables, and zero Kubernetes detours keep cognitive load well managed across 695 lines. |
+| D7 Engagement & Motivation | 4/5 | Concise, authoritative prose opens with a realistic labelled forced-push scenario and maintains clarity without filler or gamification. |
+| D8 Practitioner Depth (`[MEDIUM]`) | 4/5 | Explains mechanisms and tradeoffs before commands across refspecs, pull defaults, explicit leases vs. `--force-if-includes`, `git range-diff`, squash-merge ancestry, and SSH allowed-signers verification. |
+| **Sum** | **36/40** | **PASS** (floor >= 4 met on all dimensions; sum >= 33). |
 
 ## Lab Scores (L1–L5)
 
@@ -46,34 +47,34 @@ Pass floor: every L >= 4 and sum >= 21/25. Result: **22/25 (PASS)**.
 
 | Dimension | Score | Reason |
 | --- | --- | --- |
-| L1 Scenario-Based Design | 4/5 | Isolated four-repository fork/maintainer/teammate scenario states clear task goals without copy-paste scripting and cleans up completely. |
-| L2 Progressive Difficulty | 4/5 | Tasks progress smoothly from stale-ref sync and signed atomic commits to injected lease refusal/recovery, squash-merge, cleanup, and a transfer challenge. |
-| L3 Understanding Over Memorization | 5/5 | Predictions, `HEAD.."$expected"` diagnosis, unsigned cherry-pick inspection (`N`), and post-squash `git branch -d` refusal test reasoning rather than command recall. |
-| L4 Hint & Feedback Quality | 4/5 | Each task separates a directional hint, collapsed solution, and output-specific check, with Task 1's wording and Task 5's no-upstream `-d` explanation now accurate. |
-| L5 Transfer Potential | 5/5 | The closing Transfer Challenge asks learners to synthesize background fetches, teammate pushes, explicit leases, and GitHub branch protection with a labelled self-check. |
-| **Sum** | **22/25** | **Meets floor (all >= 4) and sum (>= 21/25).** |
+| L1 Scenario-Based Design | 4/5 | A realistic five-repository fork-and-pull workflow presents real state changes and goal-first tasks inside an isolated `mktemp -d` environment with clean teardown. |
+| L2 Progressive Difficulty | 4/5 | Tasks progress smoothly from stale-ref diagnosis and fast-forward sync to SSH signing, refused-lease recovery, maintainer squash-merge, whole-tree cleanup verification, and a transfer challenge. |
+| L3 Understanding Over Memorization | 5/5 | Learners predict stale-ref output, lease rejection, and `git branch -d` refusal, verify full-tree equivalence (`git diff --quiet`) and signature trust (`G` vs `N`), and explain each mechanism. |
+| L4 Hint & Feedback Quality | 4/5 | Every task separates its goal, section-linked hint, collapsed solution, and explanatory check covering subtle failure modes such as unsigned cherry-picked commits. |
+| L5 Transfer Potential | 5/5 | The Transfer Challenge requires synthesizing background fetches, teammate commits, explicit lease bounds, and GitHub branch protection with a complete, labelled self-check. |
+| **Sum** | **22/25** | **PASS** (floor >= 4 met on all dimensions; sum >= 21). |
 
-## Guidance Editorial (`GDD7-G01`–`GDD7-G16`)
+## Guidance Editorial (16/16 APPROVED)
 
-| Claim ID | Verdict | Reason |
+| Claim ID | Decision | Reason |
 | --- | --- | --- |
-| `GDD7-G01` | APPROVE | Explicitly labelled `Lesson advice` at L138 with sound guidance grounded in true `git-fetch`, two-dot range, and `git-rebase` premises. |
-| `GDD7-G02` | APPROVE | Explicitly labelled `Lesson advice` at L171 and accurately recommends `--ff-only` based on true fast-forward ancestry rules. |
-| `GDD7-G03` | APPROVE | Explicitly labelled `Lesson advice` at L178 and soundly directs contributors without upstream write access to push to their fork and open a PR on GitHub. |
-| `GDD7-G04` | APPROVE | Explicitly labelled `Lesson advice` at L212 and accurately advises fetching, inspecting `HEAD.."$expected"`, integrating, and retrying with a fresh explicit lease rather than `--force`. |
-| `GDD7-G05` | APPROVE | Explicitly labelled `Lesson advice` at L227 with sound single-purpose commit and staging guidance backed by true `git-revert` and `git-add` premises. |
-| `GDD7-G06` | APPROVE | Labelled under the `Lesson advice` column at L323 and accurately advises refreshing via `git fetch` or checking via `git ls-remote` because `origin/main` is a local record. |
-| `GDD7-G07` | APPROVE | Labelled under `Lesson advice` at L324 and soundly directs readers to fetch/inspect or configure `pull.rebase`/`pull.ff` given the default fast-forward-only failure on divergence. |
-| `GDD7-G08` | APPROVE | Labelled under `Lesson advice` at L325 and soundly prefers explicit `--force-with-lease=<ref>:<expect>` over `--force` based on true `git-push` lease semantics. |
-| `GDD7-G09` | APPROVE | Labelled under `Lesson advice` at L326 and accurately advises fetching, inspecting, and integrating after a lease refusal rather than overriding with `--force`. |
-| `GDD7-G10` | APPROVE | Labelled under `Lesson advice` at L327 and soundly advises keeping fork `main` clean for fast-forward syncs while working on feature branches. |
-| `GDD7-G11` | APPROVE | Labelled under `Lesson advice` at L328 and accurately instructs configuring `gpg.ssh.allowedSignersFile` with principal and public key so `git verify-commit` can trust the key. |
-| `GDD7-G12` | APPROVE | Labelled under `Lesson advice` at L329, accurately scoped to a squash-merged branch with no upstream, and soundly advises verifying content on `main` before using `git branch -D`. |
-| `GDD7-G13` | APPROVE | Explicitly labelled `Lesson advice` at L350 and soundly advises integrating the teammate's commit (e.g., via `git cherry-pick`) before retrying with the newly saved lease tip. |
-| `GDD7-G14` | APPROVE | Explicitly labelled `Lesson advice` at L357 and accurately explains splitting a mixed commit with `git reset HEAD~1`/`git add -p` while noting squash-merge's single-commit revert tradeoff. |
-| `GDD7-G15` | APPROVE | Explicitly labelled `Lesson advice` at L371 and accurately explains adding an allowed signers file with principal and public key so SSH signature verification succeeds. |
-| `GDD7-G16` | APPROVE | Explicitly labelled `Lesson advice` at L655 and soundly combines `git rev-parse --verify`, `HEAD.."$expected"`, explicit `--force-with-lease`, and GitHub's default branch protection rule. |
+| `GDD7-G01` | APPROVE | Labelled `**Lesson advice.**` at L139, sound inspect-before-integrate workflow grounded in accurate `git fetch`, two-dot log, and rebase commit-ID premises. |
+| `GDD7-G02` | APPROVE | Labelled `**Lesson advice.**` at L173, accurately explains `git merge --ff-only` exiting 0 with "Already up to date." when `main` is ahead and recommends checking `upstream/main..main` before pushing. |
+| `GDD7-G03` | APPROVE | Labelled `**Lesson advice.**` at L180, sound fork-and-pull recommendation grounded in GitHub's documented fork model. |
+| `GDD7-G04` | APPROVE | Labelled `**Lesson advice.**` at L214, sound recovery loop grounded in `--force` data-loss risk, `git fetch`, and explicit `<expect>` lease semantics. |
+| `GDD7-G05` | APPROVE | Labelled `**Lesson advice.**` at L229, sound single-purpose commit guidance supported by accurate `git revert`, `git add`, and `git add -p` premises. |
+| `GDD7-G06` | APPROVE | Labelled in the `Lesson advice` column at L328, accurately notes `origin/main` reflects the last fetch or push and advises fetching or running `git ls-remote`. |
+| `GDD7-G07` | APPROVE | Labelled in the `Lesson advice` column at L329, grounded in Git's fast-forward-only default pull failure on divergence and `pull.rebase`/`pull.ff` configuration. |
+| `GDD7-G08` | APPROVE | Labelled in the `Lesson advice` column at L330, sound warning against `--force` grounded in explicit `--force-with-lease=<ref>:<expect>` behavior. |
+| `GDD7-G09` | APPROVE | Labelled in the `Lesson advice` column at L331, sound recovery advice grounded in lease-refusal semantics and `git fetch` updating the remote-tracking branch. |
+| `GDD7-G10` | APPROVE | Labelled in the `Lesson advice` column at L332, accurately distinguishes diverged refusal from ahead-only "Already up to date." before pushing fork `main`. |
+| `GDD7-G11` | APPROVE | Labelled in the `Lesson advice` column at L333, sound SSH verification guidance grounded in `gpg.ssh.allowedSignersFile` format and trust requirements. |
+| `GDD7-G12` | APPROVE | Labelled in the `Lesson advice` column at L334, accurately scopes `git branch -d` to the no-upstream `HEAD` check and recommends `git diff --quiet main <branch>` before `-D`. |
+| `GDD7-G13` | APPROVE | Labelled `**Lesson advice.**` at L355, accurately states `git cherry-pick` applies the teammate's change as a new commit before retrying the explicit lease push. |
+| `GDD7-G14` | APPROVE | Labelled `**Lesson advice.**` at L362, sound commit-splitting guidance grounded in default `--mixed` reset, `git add -p`, `git revert`, and GitHub's squash-merge tradeoff. |
+| `GDD7-G15` | APPROVE | Labelled `**Lesson advice.**` at L376, accurately explains configuring `gpg.ssh.allowedSignersFile` so `git verify-commit` can trust and verify the signing key. |
+| `GDD7-G16` | APPROVE | Labelled `**Lesson advice.**` at L662, sound end-to-end lease workflow explicitly stating that the lease does not preserve unintegrated teammate changes and accurately scoping GitHub branch protection. |
 
 ## Findings
 
-1. **NIT — L670–L684 (`## Sources` omits `git-branch` reference):** Now that L243, L329, and L636 explicitly teach `git branch -d`'s upstream-vs-`HEAD` merge check, `## Sources` lists `git-fetch`, `git-pull`, `git-push`, and `git-merge` at `v2.56.1` but not `git-branch`. **Fix (optional):** Add `- [Git 2.56.1: branch](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc)` to `## Sources` if the page is reopened for another edit.
+None (0 MATERIAL, 0 NIT).
