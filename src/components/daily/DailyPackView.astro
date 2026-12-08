@@ -59,7 +59,7 @@ const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-d
       <p class="dd-alert-text">The practice player did not start, so this unit is shown for reading. Answers can't be checked and nothing was saved. Reload to try again.</p>
     </div>
 
-    <div class="dd-stats" data-daily-stats aria-label="Daily progress summary">
+    <div class="dd-stats" data-daily-stats role="group" aria-label="Daily progress summary">
       <div class="dd-stat" data-stat="completed">
         <span class="dd-stat-value">0 / {pack.units.length}</span>
         <span class="dd-stat-label">Completed</span>
