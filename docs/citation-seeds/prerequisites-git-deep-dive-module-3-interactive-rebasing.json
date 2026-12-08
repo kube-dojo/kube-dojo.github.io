@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
   "module_key": "prerequisites/git-deep-dive/module-3-interactive-rebasing",
-  "page_sha256": "5abe270568a52ee685f57177a874312c2cf709e2106552e8d8c85987057bf9eb",
-  "page_commit": "022d5fdcfca7e7a6a1efbb74f8b4065d15b45fec",
-  "page_blob": "cb19b4b67e6961be948782e70b56a42116eaa2f8",
+  "page_sha256": "c87addd040a5edd589086a5ce612f46b0391876fcd39c97ad8b1e0b7dbecfc74",
+  "page_commit": "f7ce3b29b23cac7450181329b7ff08d8bb764118",
+  "page_blob": "eb33e7dfcf851844e28fd0a19156c898f1b906a0",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,8 +18,8 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8",
-        "git-object://9e65abcba8ccc7ca286cf4bd9ace4f400ddd6b9b",
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0",
+        "git-object://4fa2fd5fd4221a3f44e24e1ceeaa051682b7d7b7",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
       ]
     },
@@ -30,8 +30,8 @@
       "line_end": 9,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9e65abcba8ccc7ca286cf4bd9ace4f400ddd6b9b",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://4fa2fd5fd4221a3f44e24e1ceeaa051682b7d7b7",
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -41,7 +41,7 @@
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://9e65abcba8ccc7ca286cf4bd9ace4f400ddd6b9b",
+        "git-object://4fa2fd5fd4221a3f44e24e1ceeaa051682b7d7b7",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
       ]
     },
@@ -54,7 +54,7 @@
       "candidate_source_refs": [
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
         "git-object://ebd6b10bd7973aac723b778eb0945edb5f638808",
-        "git-object://9e65abcba8ccc7ca286cf4bd9ace4f400ddd6b9b"
+        "git-object://4fa2fd5fd4221a3f44e24e1ceeaa051682b7d7b7"
       ]
     },
     {
@@ -64,7 +64,7 @@
       "line_end": 27,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -121,7 +121,7 @@
       "line_end": 40,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8",
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0",
         "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc"
       ]
@@ -146,7 +146,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -314,7 +314,7 @@
       "line_end": 83,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8",
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc"
       ],
       "claim_class": "author_guidance",
@@ -331,7 +331,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -343,7 +343,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -354,7 +354,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -581,7 +581,7 @@
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -593,7 +593,7 @@
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -603,7 +603,7 @@
       "line_end": 154,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8",
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-list.adoc"
       ]
@@ -617,7 +617,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -836,8 +836,8 @@
       "line_end": 229,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8",
-        "git-object://9e65abcba8ccc7ca286cf4bd9ace4f400ddd6b9b"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0",
+        "git-object://4fa2fd5fd4221a3f44e24e1ceeaa051682b7d7b7"
       ]
     },
     {
@@ -847,7 +847,7 @@
       "line_end": 233,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://9e65abcba8ccc7ca286cf4bd9ace4f400ddd6b9b",
+        "git-object://4fa2fd5fd4221a3f44e24e1ceeaa051682b7d7b7",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
@@ -866,7 +866,7 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -880,7 +880,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -893,7 +893,7 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -906,7 +906,7 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -919,7 +919,7 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -932,7 +932,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -944,7 +944,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -955,7 +955,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -966,7 +966,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -979,7 +979,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -993,7 +993,7 @@
         "https://man7.org/linux/man-pages/man1/cat.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1007,7 +1007,7 @@
         "https://man7.org/linux/man-pages/man1/cat.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1020,7 +1020,7 @@
         "https://man7.org/linux/man-pages/man1/chmod.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1032,7 +1032,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1048,7 +1048,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-list.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1063,7 +1063,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-list.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1074,7 +1074,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1092,7 +1092,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1102,7 +1102,7 @@
       "line_end": 356,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1116,7 +1116,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1127,7 +1127,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1143,7 +1143,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-files.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1161,7 +1161,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-files.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1175,7 +1175,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1188,7 +1188,7 @@
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1206,7 +1206,7 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1217,7 +1217,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1235,7 +1235,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1250,7 +1250,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1262,7 +1262,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1275,7 +1275,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1289,7 +1289,7 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1304,7 +1304,7 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/cat.1.html",
         "https://man7.org/linux/man-pages/man1/chmod.1.html",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1320,7 +1320,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1333,7 +1333,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/cat.1.html",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1354,7 +1354,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-list.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1366,7 +1366,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1396,7 +1396,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1408,7 +1408,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1421,7 +1421,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
@@ -1433,39 +1433,41 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
         "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
       "claim_id": "GDD3-106",
-      "claim_text": "This block returns to your starting directory and removes the practice files. To keep them, skip the block and exit the practice shell after noting the path in `practice_root`.",
+      "claim_text": "This block returns to your starting directory, makes the disposable files writable, and removes them. Making them writable avoids confirmation prompts on read-only files in an interactive terminal. To keep the files, skip the block and exit the practice shell after noting the path in `practice_root`.",
       "line_start": 527,
       "line_end": 527,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
+        "https://man7.org/linux/man-pages/man1/chmod.1.html",
         "https://man7.org/linux/man-pages/man1/rm.1.html",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
       "claim_id": "GDD3-107",
-      "claim_text": "cd \"$practice_parent\" &&\n  test -d \"$practice_root/story/.git\" &&\n  rm -r -- \"$practice_root\"",
+      "claim_text": "cd \"$practice_parent\" &&\n  test -d \"$practice_root/story/.git\" &&\n  chmod -R -- u+w \"$practice_root\" &&\n  rm -r -- \"$practice_root\"",
       "line_start": 530,
-      "line_end": 532,
+      "line_end": 533,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
+        "https://man7.org/linux/man-pages/man1/chmod.1.html",
         "https://man7.org/linux/man-pages/man1/rm.1.html",
-        "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8"
+        "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0"
       ]
     },
     {
       "claim_id": "GDD3-108",
       "claim_text": "- [Git reference: rebase](https://git-scm.com/docs/git-rebase)",
-      "line_start": 537,
-      "line_end": 537,
+      "line_start": 538,
+      "line_end": 538,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-rebase"
@@ -1474,8 +1476,8 @@
     {
       "claim_id": "GDD3-109",
       "claim_text": "- [Git 2.56.1: interactive rebase, conflicts and splitting commits](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc)",
-      "line_start": 538,
-      "line_end": 538,
+      "line_start": 539,
+      "line_end": 539,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc"
@@ -1484,8 +1486,8 @@
     {
       "claim_id": "GDD3-110",
       "claim_text": "- [Git 2.56.1: commit and fixup messages](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc)",
-      "line_start": 539,
-      "line_end": 539,
+      "line_start": 540,
+      "line_end": 540,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc"
@@ -1494,8 +1496,8 @@
     {
       "claim_id": "GDD3-111",
       "claim_text": "- [Git 2.56.1: merge](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc)",
-      "line_start": 540,
-      "line_end": 540,
+      "line_start": 541,
+      "line_end": 541,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc"
@@ -1504,8 +1506,8 @@
     {
       "claim_id": "GDD3-112",
       "claim_text": "- [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)",
-      "line_start": 541,
-      "line_end": 541,
+      "line_start": 542,
+      "line_end": 542,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc"
@@ -1514,8 +1516,8 @@
     {
       "claim_id": "GDD3-113",
       "claim_text": "- [Git 2.56.1: reflog](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reflog.adoc)",
-      "line_start": 542,
-      "line_end": 542,
+      "line_start": 543,
+      "line_end": 543,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reflog.adoc"
@@ -1524,8 +1526,8 @@
     {
       "claim_id": "GDD3-114",
       "claim_text": "- [Git 2.56.1: recorded resolutions](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rerere.adoc)",
-      "line_start": 543,
-      "line_end": 543,
+      "line_start": 544,
+      "line_end": 544,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rerere.adoc"
@@ -1534,8 +1536,8 @@
     {
       "claim_id": "GDD3-115",
       "claim_text": "[Module 4: The Safety Net — Undo and Recovery](../module-4-undo-recovery/)",
-      "line_start": 547,
-      "line_end": 547,
+      "line_start": 548,
+      "line_end": 548,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://a10e6af0187fb09952af1388a21cd8457ac7629c"
@@ -1543,17 +1545,17 @@
     }
   ],
   "sources": {
-    "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8": {
-      "retrieval_uri": "git-object://cb19b4b67e6961be948782e70b56a42116eaa2f8",
-      "snapshot_digest": "sha256:5abe270568a52ee685f57177a874312c2cf709e2106552e8d8c85987057bf9eb",
+    "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0": {
+      "retrieval_uri": "git-object://eb33e7dfcf851844e28fd0a19156c898f1b906a0",
+      "snapshot_digest": "sha256:c87addd040a5edd589086a5ce612f46b0391876fcd39c97ad8b1e0b7dbecfc74",
       "path": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
-      "text": "---\ntitle: \"Module 3: History as a Choice — Interactive Rebasing\"\nslug: prerequisites/git-deep-dive/module-3-interactive-rebasing\nsidebar:\n  order: 3\nrevision_pending: false\n---\n\n> **Complexity**: `[MEDIUM]`\n>\n> **Time to Complete**: 90–120 minutes (planning estimate for reading, practice and quiz)\n>\n> **Prerequisites**: Module 1: The Ghost in the Machine — Git Internals in the [Git Deep Dive course index](../), and [Module 2: The Art of the Branch — Advanced Merging](../module-2-advanced-merging/). You should be able to read a branch graph, stage a file and resolve a merge conflict.\n\n---\n\n## Learning Outcomes\n\n- Turn a fragmented branch into focused commits using interactive rebase actions.\n- Resolve conflicts across successive replay steps and recognize when to abort.\n- Plan how to remove a sensitive value from an unpublished branch and respond to possible exposure.\n- Choose among merge, rebase and rebase with an explicit old and new base.\n- Move dependent commits onto the replacement for a squash-merged base.\n\n## Why This Module Matters\n\n**Hypothetical scenario.** A reviewer opens a change to an application deployment. One commit adds deployment settings, two later commits repair them, and a configuration commit contains a dummy password that disappears by the branch tip. The final diff looks fine. What would the reviewer see if they examined each commit?\n\nA commit identifies a snapshot, its parent or parents, and metadata that includes its message. Deleting a value in a later snapshot leaves the preceding snapshot intact. Editing a message creates a new commit identity, and replayed descendants have new parent identities. That is how interactive rebase can make a review easier and also disrupt somebody who depends on the old commits. [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)\n\n**Advice — the Golden Rule.** Rewrite unpublished commits while they are yours to change. If a colleague, build or release depends on their identities, prefer a merge to integrate upstream changes and agree on any rewrite before proceeding.\n\n**Advice.** If the team has agreed to replace a remote branch, use an explicit expected tip with `--force-with-lease=<ref>:<expect>`. Git refuses the update if the remote ref no longer matches that tip. The form without an explicit expected tip relies on a remote-tracking ref that a background fetch can change. A lease does not move anyone else's local work to the new history. [Git push reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc)\n\n**Pause and predict.** On a linear branch with five unpublished commits, you reword the oldest. Which commit IDs change?\n\n<details>\n<summary>Check the effect on descendants</summary>\n\nAll five change. The reworded commit has a new message. Its immediate child now names a different parent, and each later replayed commit inherits that change through its own parent.\n\n</details>\n\n## Choose an Integration Strategy\n\nWhen two branches have diverged, a true merge creates a commit with the two lines of development as parents. If the branch being updated is an ancestor of the target, an ordinary merge can fast-forward its pointer. A rebase instead selects commits to replay and applies them to a base. The following comparison uses a linear feature branch. By default, rebase omits merge commits and drops clean cherry-picks of upstream commits. The diagrams compare an ordinary merge and rebase with these two linear inputs.\n\n```text\nBefore:       A---B       main\n               \\\n                C---D     feature\n\nAfter merge:  A---B-----M feature\n               \\       /\n                C-----D\n\nAfter rebase: A---B---C'---D' feature\n```\n\n| Situation | Suggested approach | Reason |\n| --- | --- | --- |\n| A teammate has continued work from the feature tip | Merge the upstream branch into the feature branch | The merge preserves the commits your teammate started from. |\n| A private branch needs changes from main | Rebase onto main | Rebase applies selected feature commits to the updated base. |\n| A private branch has a useful final tree and noisy intermediate commits | Use interactive rebase | The instruction list gives you control over commit boundaries and messages. |\n| A dependent branch followed a base that was squash-merged | Rebase with an explicit old boundary and a new base | The boundary excludes the old base commits even when their original IDs are absent from main. |\n\n**Advice.** Before rebasing, inspect the graph and confirm the current branch and range. Start with a clean index and working tree. This makes a stopped replay easier to distinguish from work you already had underway.\n\n## Build a Replay Plan\n\nOn a linear feature branch, `git rebase -i main` opens an instruction list for rewriting the selected commits. For a smaller recent range, `git rebase -i HEAD~5` uses the fifth first-parent ancestor as the base. That ancestor must exist. `--root` includes commits back to the root. Git lists the commits oldest first in the linear case and processes the instructions from the top.\n\n| Action | What Git does |\n| --- | --- |\n| `pick` | Apply the commit. |\n| `reword` | Apply the commit and open its message for editing. |\n| `fixup` | Fold the change into the previous result and discard this commit's message. `fixup -c` takes this commit's message and opens it for editing, and `fixup -C` takes it without opening the editor. |\n| `squash` | Fold the change into the previous result and open the combined message for editing. |\n| `edit` | Apply the commit and stop so you can amend or split it. |\n| `drop` | Omit the commit from the replay. |\n| `exec` | Run a shell command at that point in the plan. A nonzero exit stops the replay. |\n\n**Advice.** Suppose the first commit adds deployment settings, the second introduces unused debug notes and the third corrects a deployment label. To keep the deployment and its correction together, put the label fix directly after the deployment and mark it as a fixup. Drop the notes only after checking no later commit needs them. Use the actual IDs from Git in place of these illustrative hashes.\n\n```text\nreword a1b2c3d Add deployment settings\nfixup  b2c3d4e Fix deployment label\ndrop   c3d4e5f Add debug notes\n```\n\nAfter the replay, expect one commit with the corrected label and your new message. Under the default missing-commit check, deleting an instruction line omits that commit. An explicit `drop` makes the decision visible.\n\n**Pause and predict.** The label fix has a message explaining why clients rely on this label. What changes if you use `squash` for that line instead of `fixup`?\n\n<details>\n<summary>Check what happens to the message</summary>\n\nThe folded patch is the same. Squash opens the combined message so you can keep the rationale. Plain fixup keeps the earlier message and drops the follow-up message.\n\n</details>\n\n**Advice.** Group changes by what a reviewer should inspect or revert together. Preserve intent in the message. An `exec` check can enforce a property you expect at that point, such as a test that ought to pass after the complete change.\n\n### Fixups for commits you already have\n\n`git commit --fixup=<target>` creates a commit with a `fixup!` message derived from the target. During interactive rebase, `--autosquash` moves the matching instruction after its target and selects the corresponding fold action. This works even when an unrelated commit sits between the target and its fixup.\n\n### Amend or split at an edit stop\n\nWith `edit`, Git applies the selected commit and stops with a detached HEAD at that commit. If you want one corrected commit, stage the corrected files and run `git commit --amend`. To split it, `git reset HEAD~1` uses the default mixed reset. It rewinds HEAD and resets the index to the parent while leaving the files in the working tree. Files added by the paused commit become untracked. Use `git status` to see them. Stage and commit one logical change at a time, then run `git rebase --continue`. Making new commits without the reset appends them after the original commit.\n\n**Advice.** Before each replacement commit, read the staged diff with `git diff --cached`. After the split, compare the final tree with the old tip to catch any files you forgot to restage.\n\n## Work Through a Stopped Replay\n\nA rebase applies commits in sequence and can stop more than once. Start with `git status` to identify the current stop. For a conflict, resolve the file for the commit being applied, stage it with `git add` and run `git rebase --continue`. Git uses the resolved index for that replay step. The next commit can touch the same lines and conflict again.\n\nIn an ordinary merge from the feature branch, ours is the checked-out feature tree and theirs is the incoming side. During a rebase using the merge backend, ours is the base plus the work already replayed, and theirs is the feature commit being applied. `git ls-files -u` lists the unmerged index entries. To copy a whole-file version to the working tree, use `git checkout --ours -- <file>` for stage 2 or `git checkout --theirs -- <file>` for stage 3, then stage the chosen content. The separate `ours` merge strategy would discard the feature patches during the rebase.\n\n| What you find | Suggested action | Effect |\n| --- | --- | --- |\n| The patch is needed and the intended result is clear | Resolve, stage and continue | Replay proceeds with the staged resolution. |\n| The current patch is redundant and you checked its contents | Use `git rebase --skip` | Git continues without applying the current patch. |\n| You are paused and need to change the remaining plan | Open the remaining rebase instructions | You can change the pending actions without altering commits already replayed. |\n| The branch or range is wrong, or you no longer trust the plan | Use `git rebase --abort` | Git stops the operation and restores the starting branch or HEAD. |\n| An already finished rewrite left out work | Inspect `git reflog` and save the old tip as a recovery branch | The reflog records earlier local ref values while its entries remain available. |\n\nThis command opens the remaining plan during an interactive rebase pause.\n\n```text\ngit rebase --edit-todo\n```\n\n**Advice.** If the same conflict recurs, resolve for the intended result of each replayed commit. Git's rerere can record a conflict resolution and reuse it when the same conflict appears again. Review the reused resolution before continuing.\n\n## Treat Sensitive Values as an Exposure Problem\n\nA later deletion can clean the tip while the introducing commit still contains the value. In a private branch, you can amend the introduction at an edit stop or fold a nearby removal into the commit that added the value. If intervening snapshots also contain the value, review every surviving snapshot in the affected range.\n\n**Advice.** If the value is a real credential, revoke or rotate it first. Follow your security process for any suspected exposure. A branch rewrite can leave the old objects in the local repository, reachable through another ref or an unexpired reflog. Shared or multi-branch cleanup requires coordination with repository owners and the host's sensitive-data procedure, which can include a history filter such as `git-filter-repo`. Review the rewritten snapshots separately from handling the exposed credential. [GitHub guidance on sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)\n\n## Transplant a Dependent Branch\n\nImagine a database change on `old-base` and a dependent API change on `dependent`. A squash merge introduces the database changes as one new commit on `main`, so its tree has the database changes without the old commits as ancestors. Keeping the old tip available gives you a precise exclusion boundary. [GitHub squash merges](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github)\n\n```text\n       D1---D2 old-base\n      /       \\\nA----+         P dependent\n \\\n  S main\n```\n\nHere, `git rebase --onto main old-base dependent` selects the dependent range after the old base and replays it on main. The three roles are **new base**, **old upstream to exclude** and **branch to move**, in that order. Git switches to the named branch before rebasing. With the last argument omitted it uses the current branch. In this example, only P is selected. If you use D1 as the boundary, D2 enters the range too. A patch in the selected range can become empty when applied to the new base.\n\nIf the old branch name is gone, the old tip's commit ID can serve as the boundary. In this graph, P's parent is D2. Verify that parent in the graph before using it as the old upstream.\n\n**Advice.** Inspect the graph before the move and the graph and file diff after it. Use the graph to verify the parentage and the diff to verify the remaining work. One check cannot tell you both.\n\n## Did You Know?\n\n**Git 2.56.1 reference.** Setting `rebase.autoSquash` to true makes interactive rebase arrange fixups by default. `--no-autosquash` overrides it. `--update-refs` can move other branches that point at rebased commits, except branches checked out in a worktree. `rebase.updateRefs` can enable that option by default and `--no-update-refs` overrides it.\n\n`rebase.missingCommitsCheck=warn` warns about deleted instruction lines and `error` stops the replay until you correct the plan. With `rebase.autoStash`, Git can temporarily stash local changes and apply them again after rebasing. That final application can conflict. `--rebase-merges` asks Git to recreate merges in the selected range. You may have to redo manual resolutions in those merge commits.\n\n**Advice.** Inspect these settings before assuming a plain interactive rebase will leave your instruction list and other branches alone. [Pinned rebase settings](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/rebase.adoc)\n\n## Common Mistakes\n\n| What went wrong | What to inspect |\n| --- | --- |\n| The rebase finished but one feature vanished | Check which instruction line was deleted or marked as a drop. Inspect the old tip in the reflog before making further changes. |\n| An edit stop produced the original big commit and a second commit | To split, reset to the parent at the edit stop so you can restage both parts as replacements. To correct one commit, amend it. |\n| The transplanted branch includes a patch from its former base | Compare the first dependent commit's parent with the chosen old upstream. Check both the graph and the resulting diff. |\n\n## Quiz\n\n<details>\n<summary>A deployment fix and a documentation fix are both titled “cleanup.” How do you group them?</summary>\n\n**Advice.** Inspect their patches and fold a repair into the commit whose change it completes. If the documentation describes an independent operational decision, keep it in its own commit. Use a message that explains the resulting patch and keep any rationale the reviewer needs.\n\n</details>\n\n<details>\n<summary>The first conflict is resolved. Why did the next replay stop in the same file?</summary>\n\nThe next commit applies its own patch to the base plus the commits already replayed. A file can conflict again because that commit's expected starting lines differ from your first resolution. Inspect the new conflict and stage the result you want at this step before continuing.\n\n</details>\n\n<details>\n<summary>You corrected the tip, but an older commit held a real API token. What do you do first?</summary>\n\n**Advice.** Revoke or rotate the token and follow your incident process. Check where it might have been copied. For an unpublished branch, amend or fold the introducing change and verify each surviving snapshot. Those Git steps address the branch history, while token rotation addresses whether a copy can still grant access.\n\n</details>\n\n<details>\n<summary>A squash-merged base branch is gone. Which commit should be the boundary for a private dependent branch?</summary>\n\nFind the parent of the first dependent commit in the old stack and use that ID as the old upstream. The squash commit contains the combined changes without taking the original commits as ancestors. Selecting the old boundary explicitly keeps those commits out of the proposed replay.\n\n</details>\n\n<details>\n<summary>Why does the new file from an edit stop disappear from the unstaged diff after you reset to the parent?</summary>\n\nA mixed reset updates the index to match the parent. The file remains on disk as untracked because the parent does not contain it. Find it with `git status` and stage it with the other files that belong in the replacement commit.\n\n</details>\n\n<details>\n<summary>You started a rebase on the wrong private branch. How do you recover?</summary>\n\n**Advice.** If the replay is still running, use `git rebase --abort`, then confirm the current branch and inspect its graph and range before you retry. If the replay already finished, inspect the branch reflog for the earlier tip before changing the branch again.\n\n</details>\n\n<details>\n<summary>A colleague needs the newest changes from main on a branch they use. How do you choose a merge or rebase?</summary>\n\n**Advice.** Choose a merge when you need to bring in main while preserving commits your colleague already depends on. A rebase replays commits and is appropriate when you can change their identities. An explicit old and new base helps when your goal is to move dependent work without replaying the old base.\n\n</details>\n\n## Hands-On Exercise\n\n**Hypothetical scenario.** You are preparing a small application change for review. The feature branch includes six draft commits that you will consolidate into two. Afterward you will replay two edits that conflict with an upstream decision, then move API work off a squash-merged branch. All files are practice data. The YAML fragments are for reading diffs and need no cluster. Use the supplied dummy string as written.\n\n### Setup\n\nUse Bash and Git. Git 2.56.1 is the reference release for the commands and settings below. If you choose the manual editor path, have a working Git editor. Open a fresh Bash session and run the setup in full. Stop if a command fails. The temporary directory holds the practice files. The setup ignores global and system Git settings in this Bash session.\n\n```bash\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C\npractice_parent=$(pwd -P)\nif ! practice_root=$(mktemp -d) ||\n   ! git init -b main \"$practice_root/story\" ||\n   ! cd \"$practice_root/story\"; then\n  printf '%s\\n' 'Could not open the practice repository.' >&2\n  exit 1\nfi\nreadonly practice_parent practice_root\ngit config --local user.name 'KubeDojo Learner'\ngit config --local user.email learner@example.invalid\nprintf '%s\\n' '# Application settings' > README.md\ngit add README.md\ngit commit -m 'Add readme'\ngit switch -c feature/story\n\nprintf '%s\\n' 'replicas: 2' > deployment.yaml\ngit add deployment.yaml\ngit commit -m 'draft deployment'\n\nprintf '%s\\n' 'password: dojo-only-fixture' > configmap.yaml\ngit add configmap.yaml\ngit commit -m 'draft configuration'\n\nprintf '%s\\n' 'replicas: 3' > deployment.yaml\ngit add deployment.yaml\ngit commit -m 'fix replica count'\n\nprintf '%s\\n' 'port: 80' > service.yaml\ngit add service.yaml\ngit commit -m 'draft service'\n\nprintf '%s\\n' 'database: inventory' > configmap.yaml\ngit add configmap.yaml\ngit commit -m 'remove practice value'\n\nprintf '%s\\n' 'port: 8080' > service.yaml\ngit add service.yaml\ngit commit -m 'fix service port'\n\ndraft_tip=$(git rev-parse HEAD)\ngit log --oneline --reverse main..HEAD\n```\n\n### Task 1. Prepare two commits for review\n\nWrite your planned actions before you open the editor. Put the complete deployment in the first commit and the service and final configuration in the second. Give both commits messages that match their final patches. Keep the final file tree the same and leave the dummy value out of the surviving feature commits.\n\nFor the manual path, run `git rebase -i main`. Edit the instructions using the commit IDs Git supplies. Use the equivalent scripted solution below if you need to run the exercise without an editor. Choose one path on the draft branch.\n\n<details>\n<summary>Hint 1 — choose the boundaries</summary>\n\nGroup changes by the files and intent they share. Each repair goes next to the change it finishes, even though several unrelated commits originally came between them.\n\n</details>\n\n<details>\n<summary>Hint 2 — check the messages</summary>\n\nUse a message-changing action for the first commit in each group and a folding action for the draft fixes. Look in the first group for the commit that changes only the replica count. In the second group, put the configuration cleanup after the draft that added the value.\n\n</details>\n\n<details>\n<summary>Scripted solution and explanation</summary>\n\nThe sequence editor reads the six original picks and writes the new order to Git's instruction file. The message editor replaces the two draft subjects at their `reword` stops. Keep the scripts beside the repository so the exercise only stages application files.\n\n```bash\ncat > ../story-sequence <<'EDITOR'\n#!/usr/bin/env bash\ncommits=()\nwhile read -r action hash rest; do\n  if [[ $action == pick ]]; then\n    commits+=(\"$hash\")\n  fi\ndone < \"$1\"\ntest \"${#commits[@]}\" -eq 6 || exit 1\nprintf '%s\\n' \\\n  \"reword ${commits[0]}\" \\\n  \"fixup ${commits[2]}\" \\\n  \"reword ${commits[3]}\" \\\n  \"fixup ${commits[5]}\" \\\n  \"fixup ${commits[1]}\" \\\n  \"fixup ${commits[4]}\" > \"$1\"\nEDITOR\ncat > ../story-message <<'EDITOR'\n#!/usr/bin/env bash\nread -r subject < \"$1\" || exit 1\ncase \"$subject\" in\n  'draft deployment') printf '%s\\n' 'Set application replica count' > \"$1\" ;;\n  'draft service') printf '%s\\n' 'Configure service port and database' > \"$1\" ;;\n  *) exit 1 ;;\nesac\nEDITOR\nchmod +x ../story-sequence ../story-message\nGIT_SEQUENCE_EDITOR=../story-sequence GIT_EDITOR=../story-message git rebase -i main\n```\n\nPlain fixup keeps the earlier message. The two rewords give each surviving patch a useful subject. The config addition and its removal land in the same final commit, so there is no intervening surviving feature snapshot with the dummy value.\n\n</details>\n\n```bash\ngit log --reverse --format=%s main..HEAD\ngit rev-list --count main..HEAD\ngit diff --exit-code \"$draft_tip\" HEAD\nif git grep -F -n dojo-only-fixture $(git rev-list main..HEAD); then\n  false\nelse\n  test \"$?\" -eq 1\nfi\ngit status --short\n```\n\nExpect two subjects and a count of 2. The diff and short status should be empty. The search checks every surviving feature snapshot and should find no matches. The conditional fails on a match or a search error. If three commits remain, look for a repair marked as a pick. If the search prints a match, check whether you folded the removal into the same group as the addition.\n\n### Task 2. Resolve two conflicts in order\n\nTwo unpublished commits took the service port from 80 to 81 and then to 82. Main moved to 90. For this scenario, keep the team's new port as a baseline and translate the local changes to 91 and then 92. Decide which version belongs in each replayed commit before running the rebase.\n\n```bash\ngit switch main\nprintf '%s\\n' 80 > port.txt\ngit add port.txt\ngit commit -m 'Set original port'\ngit switch -c feature/port\nprintf '%s\\n' 81 > port.txt\ngit add port.txt\ngit commit -m 'Increase port for preview'\nprintf '%s\\n' 82 > port.txt\ngit add port.txt\ngit commit -m 'Increase port for release'\ngit switch main\nprintf '%s\\n' 90 > port.txt\ngit add port.txt\ngit commit -m 'Allocate a new port range'\ngit switch feature/port\n```\n\n<details>\n<summary>Hints — stage the intended port at each stop</summary>\n\nThe first conflict combines main's 90 with the feature commit's 81. Use 91 to express the first increment on the new base. The next commit had expected to change 81 into 82. Git now encounters the 91 you chose. A resolution that jumps directly to 92 loses the distinction between the two changes.\n\n</details>\n\n<details>\n<summary>Replay and check the two resolutions</summary>\n\nThe first rebase and the first continue below both stop with a conflict. Read the status and the unmerged index at each pause. The editor setting keeps the replayed message for this example. Replace the conflicted content with the intended port, stage it, and continue the replay.\n\n```bash\ngit rebase main\ngit status\ngit ls-files -u\nprintf '%s\\n' 91 > port.txt\ngit add port.txt\ngit status\nGIT_EDITOR=: git rebase --continue\ngit status\ngit ls-files -u\nprintf '%s\\n' 92 > port.txt\ngit add port.txt\nGIT_EDITOR=: git rebase --continue\ngit log --reverse --oneline main..HEAD\ngit status --short\n```\n\nExpect two replayed commits and a clean state. If you still see an unmerged file after editing, stage the resolution. If Git never stops at the expected conflict, inspect the current branch, base and port changes before editing any file.\n\n</details>\n\n### Task 3. Transplant the API change after a squash merge\n\nCreate an old database branch, add API work on top of it and squash-merge the database change into main. Then delete the old branch name to simulate an already cleaned-up review. The API branch still starts from the old database commit. Run the deletion only in this exercise repository.\n\n```bash\ngit switch main\ngit switch -c old-base\nprintf '%s\\n' 'database=inventory' > database.txt\ngit add database.txt\ngit commit -m 'Set database name'\ngit switch -c dependent\nprintf '%s\\n' 'endpoint=/inventory' > api.txt\ngit add api.txt\ngit commit -m 'Add inventory endpoint'\ngit switch main\ngit merge --squash old-base\ngit commit -m 'Accept database settings'\ngit branch -D old-base\ngit log --oneline --graph --all\n```\n\nChoose the old boundary and new base. Predict the number of commits and the path in the diff that will remain above main.\n\n<details>\n<summary>Hint — find the parent of the first API commit</summary>\n\nThe old database tip is still the parent of the API change. Find its ID even though the branch name is gone. Use that tip to exclude the database history from the selection and the branch with the squash commit as the destination.\n\n</details>\n\n<details>\n<summary>Transplant and inspect</summary>\n\n```bash\nold_tip=$(git rev-parse dependent^)\ngit rebase --onto main \"$old_tip\" dependent\ngit log --oneline main..HEAD\ngit diff --name-only main HEAD\ngit status --short\n```\n\nExpect one API commit, `api.txt` as the only changed path and an empty short status. If the history has two commits or the diff names the database file, check which boundary you chose and whether main contains the intended squash commit.\n\n</details>\n\n### Transfer. Split one change and fold a later correction\n\nA combined commit changes a health check and an operator note. Decide how you would split it if the health check may need a later adjustment while the note is already correct. Use an `edit` stop and choose the files for each replacement commit. Then create a fixup for the health check after the note commit and use autosquash. Predict which commit will contain the corrected health-check path.\n\n<details>\n<summary>Hint — keep the two responsibilities independent</summary>\n\nAt the edit stop, reset one parent before restaging. Save the health commit's ID before committing the note. The ID tells Git which earlier commit should absorb the check's correction.\n\n</details>\n\n<details>\n<summary>Split the commit and check the autosquash result</summary>\n\n```bash\ngit switch -c feature/health main\nprintf '%s\\n' '/health' > probe.txt\nprintf '%s\\n' 'Check the application before routing requests.' > operator-note.txt\ngit add probe.txt operator-note.txt\ngit commit -m 'Add check and note'\ncat > ../split-sequence <<'EDITOR'\n#!/usr/bin/env bash\nread -r action hash rest < \"$1\" || exit 1\ntest \"$action\" = pick || exit 1\nprintf 'edit %s\\n' \"$hash\" > \"$1\"\nEDITOR\nchmod +x ../split-sequence\nGIT_SEQUENCE_EDITOR=../split-sequence git rebase -i main\ngit reset HEAD~1\ngit status --short\ngit add probe.txt\ngit commit -m 'Add health check'\ncheck_tip=$(git rev-parse HEAD)\ngit add operator-note.txt\ngit commit -m 'Explain when to check health'\ngit rebase --continue\n```\n\nNow make the correction and inspect where it lands. With autosquash, the `--exec` check runs after the folded health change and again after the note. It tests that the corrected path remains available after each completed change.\n\n```bash\nprintf '%s\\n' '/healthz' > probe.txt\ngit add probe.txt\ngit commit --fixup=\"$check_tip\"\nGIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --exec 'test \"$(cat probe.txt)\" = /healthz' main\ngit log --reverse --format=%s main..HEAD\ngit rev-list --count main..HEAD\ngit status --short\n```\n\nExpect two commits, with the corrected check in the first and the note in the second. If a third commit with a fixup subject remains, inspect the target of the fixup and whether it is in the selected replay range.\n\n</details>\n\n**Transfer question.** A teammate already based work on your combined commit. Would you publish the split over that branch? Explain which branch you would use for further work and how you would coordinate any rewrite.\n\n<details>\n<summary>Check the collaboration decision</summary>\n\n**Advice.** Keep the shared history by default. You can make your follow-up on the shared lineage and show the split on a separate local branch. If you still need to replace the shared history, first agree with the teammate on the new base and how they will move their work.\n\n</details>\n\n### Success Criteria\n\n- [ ] You can explain the two commit boundaries in Task 1 and show that the final files are identical to the draft tip. Neither surviving feature snapshot contains the dummy value.\n- [ ] You can show the intermediate 91 and final 92 in Task 2 and explain why you staged a resolution before each continue.\n- [ ] The API commit in Task 3 has the squash result as its parent. You can name the old boundary and show that the remaining diff contains only the API change.\n- [ ] You can show two focused patches from the transfer and identify where the fixup's file change went. You can explain why the same rewrite is risky on a shared branch.\n\n### Cleanup\n\nThis block returns to your starting directory and removes the practice files. To keep them, skip the block and exit the practice shell after noting the path in `practice_root`.\n\n```bash\ncd \"$practice_parent\" &&\n  test -d \"$practice_root/story/.git\" &&\n  rm -r -- \"$practice_root\"\n```\n\n## Sources\n\n- [Git reference: rebase](https://git-scm.com/docs/git-rebase)\n- [Git 2.56.1: interactive rebase, conflicts and splitting commits](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc)\n- [Git 2.56.1: commit and fixup messages](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc)\n- [Git 2.56.1: merge](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc)\n- [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)\n- [Git 2.56.1: reflog](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reflog.adoc)\n- [Git 2.56.1: recorded resolutions](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rerere.adoc)\n\n## Next Module\n\n[Module 4: The Safety Net — Undo and Recovery](../module-4-undo-recovery/)\n"
+      "text": "---\ntitle: \"Module 3: History as a Choice — Interactive Rebasing\"\nslug: prerequisites/git-deep-dive/module-3-interactive-rebasing\nsidebar:\n  order: 3\nrevision_pending: false\n---\n\n> **Complexity**: `[MEDIUM]`\n>\n> **Time to Complete**: 90–120 minutes (planning estimate for reading, practice and quiz)\n>\n> **Prerequisites**: Module 1: The Ghost in the Machine — Git Internals in the [Git Deep Dive course index](../), and [Module 2: The Art of the Branch — Advanced Merging](../module-2-advanced-merging/). You should be able to read a branch graph, stage a file and resolve a merge conflict.\n\n---\n\n## Learning Outcomes\n\n- Turn a fragmented branch into focused commits using interactive rebase actions.\n- Resolve conflicts across successive replay steps and recognize when to abort.\n- Plan how to remove a sensitive value from an unpublished branch and respond to possible exposure.\n- Choose among merge, rebase and rebase with an explicit old and new base.\n- Move dependent commits onto the replacement for a squash-merged base.\n\n## Why This Module Matters\n\n**Hypothetical scenario.** A reviewer opens a change to an application deployment. One commit adds deployment settings, two later commits repair them, and a configuration commit contains a dummy password that disappears by the branch tip. The final diff looks fine. What would the reviewer see if they examined each commit?\n\nA commit identifies a snapshot, its parent or parents, and metadata that includes its message. Deleting a value in a later snapshot leaves the preceding snapshot intact. Editing a message creates a new commit identity, and replayed descendants have new parent identities. That is how interactive rebase can make a review easier and also disrupt somebody who depends on the old commits. [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)\n\n**Advice — the Golden Rule.** Rewrite unpublished commits while they are yours to change. If a colleague, build or release depends on their identities, prefer a merge to integrate upstream changes and agree on any rewrite before proceeding.\n\n**Advice.** If the team has agreed to replace a remote branch, use an explicit expected tip with `--force-with-lease=<ref>:<expect>`. Git refuses the update if the remote ref no longer matches that tip. The form without an explicit expected tip relies on a remote-tracking ref that a background fetch can change. A lease does not move anyone else's local work to the new history. [Git push reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc)\n\n**Pause and predict.** On a linear branch with five unpublished commits, you reword the oldest. Which commit IDs change?\n\n<details>\n<summary>Check the effect on descendants</summary>\n\nAll five change. The reworded commit has a new message. Its immediate child now names a different parent, and each later replayed commit inherits that change through its own parent.\n\n</details>\n\n## Choose an Integration Strategy\n\nWhen two branches have diverged, a true merge creates a commit with the two lines of development as parents. If the branch being updated is an ancestor of the target, an ordinary merge can fast-forward its pointer. A rebase instead selects commits to replay and applies them to a base. The following comparison uses a linear feature branch. By default, rebase omits merge commits and drops clean cherry-picks of upstream commits. The diagrams compare an ordinary merge and rebase with these two linear inputs.\n\n```text\nBefore:       A---B       main\n               \\\n                C---D     feature\n\nAfter merge:  A---B-----M feature\n               \\       /\n                C-----D\n\nAfter rebase: A---B---C'---D' feature\n```\n\n| Situation | Suggested approach | Reason |\n| --- | --- | --- |\n| A teammate has continued work from the feature tip | Merge the upstream branch into the feature branch | The merge preserves the commits your teammate started from. |\n| A private branch needs changes from main | Rebase onto main | Rebase applies selected feature commits to the updated base. |\n| A private branch has a useful final tree and noisy intermediate commits | Use interactive rebase | The instruction list gives you control over commit boundaries and messages. |\n| A dependent branch followed a base that was squash-merged | Rebase with an explicit old boundary and a new base | The boundary excludes the old base commits even when their original IDs are absent from main. |\n\n**Advice.** Before rebasing, inspect the graph and confirm the current branch and range. Start with a clean index and working tree. This makes a stopped replay easier to distinguish from work you already had underway.\n\n## Build a Replay Plan\n\nOn a linear feature branch, `git rebase -i main` opens an instruction list for rewriting the selected commits. For a smaller recent range, `git rebase -i HEAD~5` uses the fifth first-parent ancestor as the base. That ancestor must exist. `--root` includes commits back to the root. Git lists the commits oldest first in the linear case and processes the instructions from the top.\n\n| Action | What Git does |\n| --- | --- |\n| `pick` | Apply the commit. |\n| `reword` | Apply the commit and open its message for editing. |\n| `fixup` | Fold the change into the previous result and discard this commit's message. `fixup -c` takes this commit's message and opens it for editing, and `fixup -C` takes it without opening the editor. |\n| `squash` | Fold the change into the previous result and open the combined message for editing. |\n| `edit` | Apply the commit and stop so you can amend or split it. |\n| `drop` | Omit the commit from the replay. |\n| `exec` | Run a shell command at that point in the plan. A nonzero exit stops the replay. |\n\n**Advice.** Suppose the first commit adds deployment settings, the second introduces unused debug notes and the third corrects a deployment label. To keep the deployment and its correction together, put the label fix directly after the deployment and mark it as a fixup. Drop the notes only after checking no later commit needs them. Use the actual IDs from Git in place of these illustrative hashes.\n\n```text\nreword a1b2c3d Add deployment settings\nfixup  b2c3d4e Fix deployment label\ndrop   c3d4e5f Add debug notes\n```\n\nAfter the replay, expect one commit with the corrected label and your new message. Under the default missing-commit check, deleting an instruction line omits that commit. An explicit `drop` makes the decision visible.\n\n**Pause and predict.** The label fix has a message explaining why clients rely on this label. What changes if you use `squash` for that line instead of `fixup`?\n\n<details>\n<summary>Check what happens to the message</summary>\n\nThe folded patch is the same. Squash opens the combined message so you can keep the rationale. Plain fixup keeps the earlier message and drops the follow-up message.\n\n</details>\n\n**Advice.** Group changes by what a reviewer should inspect or revert together. Preserve intent in the message. An `exec` check can enforce a property you expect at that point, such as a test that ought to pass after the complete change.\n\n### Fixups for commits you already have\n\n`git commit --fixup=<target>` creates a commit with a `fixup!` message derived from the target. During interactive rebase, `--autosquash` moves the matching instruction after its target and selects the corresponding fold action. This works even when an unrelated commit sits between the target and its fixup.\n\n### Amend or split at an edit stop\n\nWith `edit`, Git applies the selected commit and stops with a detached HEAD at that commit. If you want one corrected commit, stage the corrected files and run `git commit --amend`. To split it, `git reset HEAD~1` uses the default mixed reset. It rewinds HEAD and resets the index to the parent while leaving the files in the working tree. Files added by the paused commit become untracked. Use `git status` to see them. Stage and commit one logical change at a time, then run `git rebase --continue`. Making new commits without the reset appends them after the original commit.\n\n**Advice.** Before each replacement commit, read the staged diff with `git diff --cached`. After the split, compare the final tree with the old tip to catch any files you forgot to restage.\n\n## Work Through a Stopped Replay\n\nA rebase applies commits in sequence and can stop more than once. Start with `git status` to identify the current stop. For a conflict, resolve the file for the commit being applied, stage it with `git add` and run `git rebase --continue`. Git uses the resolved index for that replay step. The next commit can touch the same lines and conflict again.\n\nIn an ordinary merge from the feature branch, ours is the checked-out feature tree and theirs is the incoming side. During a rebase using the merge backend, ours is the base plus the work already replayed, and theirs is the feature commit being applied. `git ls-files -u` lists the unmerged index entries. To copy a whole-file version to the working tree, use `git checkout --ours -- <file>` for stage 2 or `git checkout --theirs -- <file>` for stage 3, then stage the chosen content. The separate `ours` merge strategy would discard the feature patches during the rebase.\n\n| What you find | Suggested action | Effect |\n| --- | --- | --- |\n| The patch is needed and the intended result is clear | Resolve, stage and continue | Replay proceeds with the staged resolution. |\n| The current patch is redundant and you checked its contents | Use `git rebase --skip` | Git continues without applying the current patch. |\n| You are paused and need to change the remaining plan | Open the remaining rebase instructions | You can change the pending actions without altering commits already replayed. |\n| The branch or range is wrong, or you no longer trust the plan | Use `git rebase --abort` | Git stops the operation and restores the starting branch or HEAD. |\n| An already finished rewrite left out work | Inspect `git reflog` and save the old tip as a recovery branch | The reflog records earlier local ref values while its entries remain available. |\n\nThis command opens the remaining plan during an interactive rebase pause.\n\n```text\ngit rebase --edit-todo\n```\n\n**Advice.** If the same conflict recurs, resolve for the intended result of each replayed commit. Git's rerere can record a conflict resolution and reuse it when the same conflict appears again. Review the reused resolution before continuing.\n\n## Treat Sensitive Values as an Exposure Problem\n\nA later deletion can clean the tip while the introducing commit still contains the value. In a private branch, you can amend the introduction at an edit stop or fold a nearby removal into the commit that added the value. If intervening snapshots also contain the value, review every surviving snapshot in the affected range.\n\n**Advice.** If the value is a real credential, revoke or rotate it first. Follow your security process for any suspected exposure. A branch rewrite can leave the old objects in the local repository, reachable through another ref or an unexpired reflog. Shared or multi-branch cleanup requires coordination with repository owners and the host's sensitive-data procedure, which can include a history filter such as `git-filter-repo`. Review the rewritten snapshots separately from handling the exposed credential. [GitHub guidance on sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)\n\n## Transplant a Dependent Branch\n\nImagine a database change on `old-base` and a dependent API change on `dependent`. A squash merge introduces the database changes as one new commit on `main`, so its tree has the database changes without the old commits as ancestors. Keeping the old tip available gives you a precise exclusion boundary. [GitHub squash merges](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github)\n\n```text\n       D1---D2 old-base\n      /       \\\nA----+         P dependent\n \\\n  S main\n```\n\nHere, `git rebase --onto main old-base dependent` selects the dependent range after the old base and replays it on main. The three roles are **new base**, **old upstream to exclude** and **branch to move**, in that order. Git switches to the named branch before rebasing. With the last argument omitted it uses the current branch. In this example, only P is selected. If you use D1 as the boundary, D2 enters the range too. A patch in the selected range can become empty when applied to the new base.\n\nIf the old branch name is gone, the old tip's commit ID can serve as the boundary. In this graph, P's parent is D2. Verify that parent in the graph before using it as the old upstream.\n\n**Advice.** Inspect the graph before the move and the graph and file diff after it. Use the graph to verify the parentage and the diff to verify the remaining work. One check cannot tell you both.\n\n## Did You Know?\n\n**Git 2.56.1 reference.** Setting `rebase.autoSquash` to true makes interactive rebase arrange fixups by default. `--no-autosquash` overrides it. `--update-refs` can move other branches that point at rebased commits, except branches checked out in a worktree. `rebase.updateRefs` can enable that option by default and `--no-update-refs` overrides it.\n\n`rebase.missingCommitsCheck=warn` warns about deleted instruction lines and `error` stops the replay until you correct the plan. With `rebase.autoStash`, Git can temporarily stash local changes and apply them again after rebasing. That final application can conflict. `--rebase-merges` asks Git to recreate merges in the selected range. You may have to redo manual resolutions in those merge commits.\n\n**Advice.** Inspect these settings before assuming a plain interactive rebase will leave your instruction list and other branches alone. [Pinned rebase settings](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/rebase.adoc)\n\n## Common Mistakes\n\n| What went wrong | What to inspect |\n| --- | --- |\n| The rebase finished but one feature vanished | Check which instruction line was deleted or marked as a drop. Inspect the old tip in the reflog before making further changes. |\n| An edit stop produced the original big commit and a second commit | To split, reset to the parent at the edit stop so you can restage both parts as replacements. To correct one commit, amend it. |\n| The transplanted branch includes a patch from its former base | Compare the first dependent commit's parent with the chosen old upstream. Check both the graph and the resulting diff. |\n\n## Quiz\n\n<details>\n<summary>A deployment fix and a documentation fix are both titled “cleanup.” How do you group them?</summary>\n\n**Advice.** Inspect their patches and fold a repair into the commit whose change it completes. If the documentation describes an independent operational decision, keep it in its own commit. Use a message that explains the resulting patch and keep any rationale the reviewer needs.\n\n</details>\n\n<details>\n<summary>The first conflict is resolved. Why did the next replay stop in the same file?</summary>\n\nThe next commit applies its own patch to the base plus the commits already replayed. A file can conflict again because that commit's expected starting lines differ from your first resolution. Inspect the new conflict and stage the result you want at this step before continuing.\n\n</details>\n\n<details>\n<summary>You corrected the tip, but an older commit held a real API token. What do you do first?</summary>\n\n**Advice.** Revoke or rotate the token and follow your incident process. Check where it might have been copied. For an unpublished branch, amend or fold the introducing change and verify each surviving snapshot. Those Git steps address the branch history, while token rotation addresses whether a copy can still grant access.\n\n</details>\n\n<details>\n<summary>A squash-merged base branch is gone. Which commit should be the boundary for a private dependent branch?</summary>\n\nFind the parent of the first dependent commit in the old stack and use that ID as the old upstream. The squash commit contains the combined changes without taking the original commits as ancestors. Selecting the old boundary explicitly keeps those commits out of the proposed replay.\n\n</details>\n\n<details>\n<summary>Why does the new file from an edit stop disappear from the unstaged diff after you reset to the parent?</summary>\n\nA mixed reset updates the index to match the parent. The file remains on disk as untracked because the parent does not contain it. Find it with `git status` and stage it with the other files that belong in the replacement commit.\n\n</details>\n\n<details>\n<summary>You started a rebase on the wrong private branch. How do you recover?</summary>\n\n**Advice.** If the replay is still running, use `git rebase --abort`, then confirm the current branch and inspect its graph and range before you retry. If the replay already finished, inspect the branch reflog for the earlier tip before changing the branch again.\n\n</details>\n\n<details>\n<summary>A colleague needs the newest changes from main on a branch they use. How do you choose a merge or rebase?</summary>\n\n**Advice.** Choose a merge when you need to bring in main while preserving commits your colleague already depends on. A rebase replays commits and is appropriate when you can change their identities. An explicit old and new base helps when your goal is to move dependent work without replaying the old base.\n\n</details>\n\n## Hands-On Exercise\n\n**Hypothetical scenario.** You are preparing a small application change for review. The feature branch includes six draft commits that you will consolidate into two. Afterward you will replay two edits that conflict with an upstream decision, then move API work off a squash-merged branch. All files are practice data. The YAML fragments are for reading diffs and need no cluster. Use the supplied dummy string as written.\n\n### Setup\n\nUse Bash and Git. Git 2.56.1 is the reference release for the commands and settings below. If you choose the manual editor path, have a working Git editor. Open a fresh Bash session and run the setup in full. Stop if a command fails. The temporary directory holds the practice files. The setup ignores global and system Git settings in this Bash session.\n\n```bash\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C\npractice_parent=$(pwd -P)\nif ! practice_root=$(mktemp -d) ||\n   ! git init -b main \"$practice_root/story\" ||\n   ! cd \"$practice_root/story\"; then\n  printf '%s\\n' 'Could not open the practice repository.' >&2\n  exit 1\nfi\nreadonly practice_parent practice_root\ngit config --local user.name 'KubeDojo Learner'\ngit config --local user.email learner@example.invalid\nprintf '%s\\n' '# Application settings' > README.md\ngit add README.md\ngit commit -m 'Add readme'\ngit switch -c feature/story\n\nprintf '%s\\n' 'replicas: 2' > deployment.yaml\ngit add deployment.yaml\ngit commit -m 'draft deployment'\n\nprintf '%s\\n' 'password: dojo-only-fixture' > configmap.yaml\ngit add configmap.yaml\ngit commit -m 'draft configuration'\n\nprintf '%s\\n' 'replicas: 3' > deployment.yaml\ngit add deployment.yaml\ngit commit -m 'fix replica count'\n\nprintf '%s\\n' 'port: 80' > service.yaml\ngit add service.yaml\ngit commit -m 'draft service'\n\nprintf '%s\\n' 'database: inventory' > configmap.yaml\ngit add configmap.yaml\ngit commit -m 'remove practice value'\n\nprintf '%s\\n' 'port: 8080' > service.yaml\ngit add service.yaml\ngit commit -m 'fix service port'\n\ndraft_tip=$(git rev-parse HEAD)\ngit log --oneline --reverse main..HEAD\n```\n\n### Task 1. Prepare two commits for review\n\nWrite your planned actions before you open the editor. Put the complete deployment in the first commit and the service and final configuration in the second. Give both commits messages that match their final patches. Keep the final file tree the same and leave the dummy value out of the surviving feature commits.\n\nFor the manual path, run `git rebase -i main`. Edit the instructions using the commit IDs Git supplies. Use the equivalent scripted solution below if you need to run the exercise without an editor. Choose one path on the draft branch.\n\n<details>\n<summary>Hint 1 — choose the boundaries</summary>\n\nGroup changes by the files and intent they share. Each repair goes next to the change it finishes, even though several unrelated commits originally came between them.\n\n</details>\n\n<details>\n<summary>Hint 2 — check the messages</summary>\n\nUse a message-changing action for the first commit in each group and a folding action for the draft fixes. Look in the first group for the commit that changes only the replica count. In the second group, put the configuration cleanup after the draft that added the value.\n\n</details>\n\n<details>\n<summary>Scripted solution and explanation</summary>\n\nThe sequence editor reads the six original picks and writes the new order to Git's instruction file. The message editor replaces the two draft subjects at their `reword` stops. Keep the scripts beside the repository so the exercise only stages application files.\n\n```bash\ncat > ../story-sequence <<'EDITOR'\n#!/usr/bin/env bash\ncommits=()\nwhile read -r action hash rest; do\n  if [[ $action == pick ]]; then\n    commits+=(\"$hash\")\n  fi\ndone < \"$1\"\ntest \"${#commits[@]}\" -eq 6 || exit 1\nprintf '%s\\n' \\\n  \"reword ${commits[0]}\" \\\n  \"fixup ${commits[2]}\" \\\n  \"reword ${commits[3]}\" \\\n  \"fixup ${commits[5]}\" \\\n  \"fixup ${commits[1]}\" \\\n  \"fixup ${commits[4]}\" > \"$1\"\nEDITOR\ncat > ../story-message <<'EDITOR'\n#!/usr/bin/env bash\nread -r subject < \"$1\" || exit 1\ncase \"$subject\" in\n  'draft deployment') printf '%s\\n' 'Set application replica count' > \"$1\" ;;\n  'draft service') printf '%s\\n' 'Configure service port and database' > \"$1\" ;;\n  *) exit 1 ;;\nesac\nEDITOR\nchmod +x ../story-sequence ../story-message\nGIT_SEQUENCE_EDITOR=../story-sequence GIT_EDITOR=../story-message git rebase -i main\n```\n\nPlain fixup keeps the earlier message. The two rewords give each surviving patch a useful subject. The config addition and its removal land in the same final commit, so there is no intervening surviving feature snapshot with the dummy value.\n\n</details>\n\n```bash\ngit log --reverse --format=%s main..HEAD\ngit rev-list --count main..HEAD\ngit diff --exit-code \"$draft_tip\" HEAD\nif git grep -F -n dojo-only-fixture $(git rev-list main..HEAD); then\n  false\nelse\n  test \"$?\" -eq 1\nfi\ngit status --short\n```\n\nExpect two subjects and a count of 2. The diff and short status should be empty. The search checks every surviving feature snapshot and should find no matches. The conditional fails on a match or a search error. If three commits remain, look for a repair marked as a pick. If the search prints a match, check whether you folded the removal into the same group as the addition.\n\n### Task 2. Resolve two conflicts in order\n\nTwo unpublished commits took the service port from 80 to 81 and then to 82. Main moved to 90. For this scenario, keep the team's new port as a baseline and translate the local changes to 91 and then 92. Decide which version belongs in each replayed commit before running the rebase.\n\n```bash\ngit switch main\nprintf '%s\\n' 80 > port.txt\ngit add port.txt\ngit commit -m 'Set original port'\ngit switch -c feature/port\nprintf '%s\\n' 81 > port.txt\ngit add port.txt\ngit commit -m 'Increase port for preview'\nprintf '%s\\n' 82 > port.txt\ngit add port.txt\ngit commit -m 'Increase port for release'\ngit switch main\nprintf '%s\\n' 90 > port.txt\ngit add port.txt\ngit commit -m 'Allocate a new port range'\ngit switch feature/port\n```\n\n<details>\n<summary>Hints — stage the intended port at each stop</summary>\n\nThe first conflict combines main's 90 with the feature commit's 81. Use 91 to express the first increment on the new base. The next commit had expected to change 81 into 82. Git now encounters the 91 you chose. A resolution that jumps directly to 92 loses the distinction between the two changes.\n\n</details>\n\n<details>\n<summary>Replay and check the two resolutions</summary>\n\nThe first rebase and the first continue below both stop with a conflict. Read the status and the unmerged index at each pause. The editor setting keeps the replayed message for this example. Replace the conflicted content with the intended port, stage it, and continue the replay.\n\n```bash\ngit rebase main\ngit status\ngit ls-files -u\nprintf '%s\\n' 91 > port.txt\ngit add port.txt\ngit status\nGIT_EDITOR=: git rebase --continue\ngit status\ngit ls-files -u\nprintf '%s\\n' 92 > port.txt\ngit add port.txt\nGIT_EDITOR=: git rebase --continue\ngit log --reverse --oneline main..HEAD\ngit status --short\n```\n\nExpect two replayed commits and a clean state. If you still see an unmerged file after editing, stage the resolution. If Git never stops at the expected conflict, inspect the current branch, base and port changes before editing any file.\n\n</details>\n\n### Task 3. Transplant the API change after a squash merge\n\nCreate an old database branch, add API work on top of it and squash-merge the database change into main. Then delete the old branch name to simulate an already cleaned-up review. The API branch still starts from the old database commit. Run the deletion only in this exercise repository.\n\n```bash\ngit switch main\ngit switch -c old-base\nprintf '%s\\n' 'database=inventory' > database.txt\ngit add database.txt\ngit commit -m 'Set database name'\ngit switch -c dependent\nprintf '%s\\n' 'endpoint=/inventory' > api.txt\ngit add api.txt\ngit commit -m 'Add inventory endpoint'\ngit switch main\ngit merge --squash old-base\ngit commit -m 'Accept database settings'\ngit branch -D old-base\ngit log --oneline --graph --all\n```\n\nChoose the old boundary and new base. Predict the number of commits and the path in the diff that will remain above main.\n\n<details>\n<summary>Hint — find the parent of the first API commit</summary>\n\nThe old database tip is still the parent of the API change. Find its ID even though the branch name is gone. Use that tip to exclude the database history from the selection and the branch with the squash commit as the destination.\n\n</details>\n\n<details>\n<summary>Transplant and inspect</summary>\n\n```bash\nold_tip=$(git rev-parse dependent^)\ngit rebase --onto main \"$old_tip\" dependent\ngit log --oneline main..HEAD\ngit diff --name-only main HEAD\ngit status --short\n```\n\nExpect one API commit, `api.txt` as the only changed path and an empty short status. If the history has two commits or the diff names the database file, check which boundary you chose and whether main contains the intended squash commit.\n\n</details>\n\n### Transfer. Split one change and fold a later correction\n\nA combined commit changes a health check and an operator note. Decide how you would split it if the health check may need a later adjustment while the note is already correct. Use an `edit` stop and choose the files for each replacement commit. Then create a fixup for the health check after the note commit and use autosquash. Predict which commit will contain the corrected health-check path.\n\n<details>\n<summary>Hint — keep the two responsibilities independent</summary>\n\nAt the edit stop, reset one parent before restaging. Save the health commit's ID before committing the note. The ID tells Git which earlier commit should absorb the check's correction.\n\n</details>\n\n<details>\n<summary>Split the commit and check the autosquash result</summary>\n\n```bash\ngit switch -c feature/health main\nprintf '%s\\n' '/health' > probe.txt\nprintf '%s\\n' 'Check the application before routing requests.' > operator-note.txt\ngit add probe.txt operator-note.txt\ngit commit -m 'Add check and note'\ncat > ../split-sequence <<'EDITOR'\n#!/usr/bin/env bash\nread -r action hash rest < \"$1\" || exit 1\ntest \"$action\" = pick || exit 1\nprintf 'edit %s\\n' \"$hash\" > \"$1\"\nEDITOR\nchmod +x ../split-sequence\nGIT_SEQUENCE_EDITOR=../split-sequence git rebase -i main\ngit reset HEAD~1\ngit status --short\ngit add probe.txt\ngit commit -m 'Add health check'\ncheck_tip=$(git rev-parse HEAD)\ngit add operator-note.txt\ngit commit -m 'Explain when to check health'\ngit rebase --continue\n```\n\nNow make the correction and inspect where it lands. With autosquash, the `--exec` check runs after the folded health change and again after the note. It tests that the corrected path remains available after each completed change.\n\n```bash\nprintf '%s\\n' '/healthz' > probe.txt\ngit add probe.txt\ngit commit --fixup=\"$check_tip\"\nGIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --exec 'test \"$(cat probe.txt)\" = /healthz' main\ngit log --reverse --format=%s main..HEAD\ngit rev-list --count main..HEAD\ngit status --short\n```\n\nExpect two commits, with the corrected check in the first and the note in the second. If a third commit with a fixup subject remains, inspect the target of the fixup and whether it is in the selected replay range.\n\n</details>\n\n**Transfer question.** A teammate already based work on your combined commit. Would you publish the split over that branch? Explain which branch you would use for further work and how you would coordinate any rewrite.\n\n<details>\n<summary>Check the collaboration decision</summary>\n\n**Advice.** Keep the shared history by default. You can make your follow-up on the shared lineage and show the split on a separate local branch. If you still need to replace the shared history, first agree with the teammate on the new base and how they will move their work.\n\n</details>\n\n### Success Criteria\n\n- [ ] You can explain the two commit boundaries in Task 1 and show that the final files are identical to the draft tip. Neither surviving feature snapshot contains the dummy value.\n- [ ] You can show the intermediate 91 and final 92 in Task 2 and explain why you staged a resolution before each continue.\n- [ ] The API commit in Task 3 has the squash result as its parent. You can name the old boundary and show that the remaining diff contains only the API change.\n- [ ] You can show two focused patches from the transfer and identify where the fixup's file change went. You can explain why the same rewrite is risky on a shared branch.\n\n### Cleanup\n\nThis block returns to your starting directory, makes the disposable files writable, and removes them. Making them writable avoids confirmation prompts on read-only files in an interactive terminal. To keep the files, skip the block and exit the practice shell after noting the path in `practice_root`.\n\n```bash\ncd \"$practice_parent\" &&\n  test -d \"$practice_root/story/.git\" &&\n  chmod -R -- u+w \"$practice_root\" &&\n  rm -r -- \"$practice_root\"\n```\n\n## Sources\n\n- [Git reference: rebase](https://git-scm.com/docs/git-rebase)\n- [Git 2.56.1: interactive rebase, conflicts and splitting commits](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc)\n- [Git 2.56.1: commit and fixup messages](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc)\n- [Git 2.56.1: merge](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc)\n- [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)\n- [Git 2.56.1: reflog](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reflog.adoc)\n- [Git 2.56.1: recorded resolutions](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rerere.adoc)\n\n## Next Module\n\n[Module 4: The Safety Net — Undo and Recovery](../module-4-undo-recovery/)\n"
     },
-    "git-object://9e65abcba8ccc7ca286cf4bd9ace4f400ddd6b9b": {
-      "retrieval_uri": "git-object://9e65abcba8ccc7ca286cf4bd9ace4f400ddd6b9b",
-      "snapshot_digest": "sha256:567f37aad8f80901121973aa5686ba48e0dbd48eed91adac3df3751b13a911e3",
+    "git-object://4fa2fd5fd4221a3f44e24e1ceeaa051682b7d7b7": {
+      "retrieval_uri": "git-object://4fa2fd5fd4221a3f44e24e1ceeaa051682b7d7b7",
+      "snapshot_digest": "sha256:0ee389745ed6a1f78c347e9a0b635c37aaa2677332bb542253aed801be9a7d85",
       "path": "docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-3-source-repair.md",
-      "text": "# Git Deep Dive 3 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe 597-line English lesson at `a7ef14adbfb20bba11800013c888707134345ade` has Git blob `e0fe855fcef1adb85137328a0d9a922ff058e51b` and SHA-256 `e9c6747d02312f6be3ee5630439a3826b4c8cfd15d0db8e3e71adaa7310f48ed`. The 2026-12-08 UTC inventory found one required Bash block with 18 shell statements, all in setup. The exercise asks learners to perform an interactive rebase and inspect its result, so the repair needs executable proof beyond setup. The prior execution used different page bytes. [Prior execution](2026-12-04-git-deep-dive-rebase-lab-execution.md) · [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nLearners arrive after Advanced Merging and should be able to read a branch graph and stage a resolution. The repair preserves five outcomes: compose reviewable history, resolve repeated conflicts, handle a sensitive value safely, choose among merge and rebase forms, and transplant a dependent branch after a squash merge. The Git-only exercise uses synthetic files and a disposable local repository. No cluster or real credential is needed.\n\n## Author omission census\n\n| Surface | Audit |\n| --- | --- |\n| Frontmatter, banner and navigation | Compare declared title, route, order, availability, tier, time and prerequisites against committed Git evidence. Bind each lesson link to its destination. |\n| Teaching, diagrams, tables and CLI examples | Cover the selected range, rewritten commits, todo actions, conflicts, configuration and working-tree transitions. Distinguish hypothetical inputs from facts. |\n| Advice, quiz and feedback | Cover each factual premise of labelled advice. Check explanatory answers, including collapsed feedback. |\n| Lab setup, tasks and verification | Cover the practice environment, fixture, commands, synthetic expectations and cleanup. Use upstream references for semantics and hosted execution for the separate lab gate. |\n| Source destinations | Capture every external destination and match every internal destination to a Git object. |\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` on checkpoint `662053a87413132286740078cf15933caf4e0815`, which retained the baseline page bytes. Task `turn-kd-35-gdd3prep-ed1b`, nonce `ff8f5df596d24076be865d192ed43923`, finished at 01:19:07 UTC on 2026-12-08. D1–D8 were 3, 3, 3, 4, 3, 3, 4, 3 (26/40). L1–L5 were 3, 2, 3, 3, 3 (14/25). The handoff contains the verbatim reply with SHA-256 `57f350b4a750c091b37c2baff745d2ee3d78395a900791bd1b898f50d1230c67`.\n\n## Findings and cuts\n\n| Finding | Disposition and learning impact |\n| --- | --- |\n| M1. Kubernetes version and author instructions at baseline lines 27, 83 and 387. | Remove runtime versions and the author instruction from learner prose. The Git-only work keeps application configuration examples without requiring a cluster. |\n| M2. Conflict and transplant outcomes absent from the lab, prescribed sequence, false-positive content check and a competing solution. | Keep six synthetic draft commits. Ask for a plan before a closed scripted solution. Verify both patch boundaries, equal final trees and every surviving snapshot for the dummy value. Add two real conflict stops, a transplant after deleting the old branch name, and a split and autosquash transfer. The former intermediate three-commit solution is removed. |\n| M3. Repeated and broken transplant explanation, unclear edit stops and conflict stages, version-sensitive controls and incomplete setup. | Keep one graph and name the three transplant arguments. Teach detached HEAD, untracked files after a mixed reset, checkout stage selection, conflict continuation, skip, abort and editing the remaining plan. Pin the settings to Git 2.56.1, add the two prior modules as prerequisites, and run a post-commit check with autosquash. Keep one scoped explanation of merge and root behavior. The repeated diagrams, merge comparisons and general history advice are consolidated into the new graph, tables and tasks. |\n| M4. Shared-history rewrite and credential cleanup lacked clear safety boundaries. | Keep explicit team coordination and teach the explicit expected-tip lease. Defer implicit lease variants because the shown form pins a value independently of background fetch. Put revocation or rotation before repository cleanup. Explain retained refs, reflogs and shared cleanup through the host's procedure. Omit remote-push practice and the previous repeated incident advice. |\n| M5. Two immediate reveals and an ambiguous commit-ID question. | Make the commit-ID question count the reworded commit. Keep a second closed prediction for squash and fixup. Move pause diagnosis into the two-stop task and quiz. Keep the coordination decision under closed feedback in the transfer exercise. |\n| M6. Three quiz cases repeated worked examples, one supplied an undeclared branch, and one preserved a draft message. | Use different assessment decisions about grouped changes, untracked files and a deleted old base. The lab sets both reviewed subjects and checks both messages. The quiz checks a shared-history integration decision and exposure response separately. |\n| O1–O5. Inconsistent diagrams and loop label, malformed manifest, overlap and next-link copy. | Align graph identities and remove the duplicate replay diagram. Use configuration fragments as Git data. Keep integration choices in one table. Use the exact next title and route. An interactive transplant is possible, but the exercise keeps relocation and polishing as distinct decisions. |\n\nRemove the old release-history factoids and numeric reflog-expiry aside. Keep the releasable guidance about options, local reachability and recovery. No stated outcome is removed. The exercise now checks the previous outcome gaps for iterative replay and transplant. Programmatic history filtering and actual remote updates stay outside the runnable work.\n\n## Metadata and lab decision\n\nGPT-6.2 Sol (OpenAI, Codex) prepared the repair. The title is “Module 3: History as a Choice — Interactive Rebasing,” the slug is `prerequisites/git-deep-dive/module-3-interactive-rebasing`, the sidebar order is 3, and `revision_pending` is false. `[MEDIUM]` reflects the sequence, conflict and boundary decisions. The 90–120 minute planning estimate allows 35–45 minutes for reading, 10–15 for the quiz and 45–60 for hands-on practice and cleanup. The hub's title, time and summary still apply.\n\nThe course index lists the Git Internals prerequisite. The seed scanner refused the embedded snapshot of the whole Git Internals page, so the prerequisite links through the accepted index and cites that entry. This preserves the prerequisite and the scanner gate. The accepted pages remain outside the repair.\n\nLab execution applies. The baseline invocation of the shared harness completed 18 of 18 setup statements and skipped the three text fences that display illustrative instruction lists. It exercised no replay. The revised lab uses a disposable Git repository, Bash editor scripts, and commit and tree checks. Its reference release is Git 2.56.1, the release recorded by recent hosted lab job 147027499010. Configuration claims use the upstream documentation for that release. The proof binds the runnable path and verifies post-state. The pull request records the hosted run ID and the page and proof digests. [Hosted reference job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47933393590/job/147027499010)\n\n## Source-round boundary\n\nThe canonical seed replaces the October seed. The author census includes metadata, prose, code, advice premises, exercises, assessment, disclosure labels and link destinations. Advice is identified separately from factual premises. Upstream captures and exact Git objects support the proposal. The proof specification supplies the separate lab check. The next round repeats the whole-page omission census in batch 1 and judges no more than 12 claims per batch.\n\n| Surface | Author census |\n| --- | --- |\n| Lines 1–24 | Frontmatter, complexity, planned time and both prerequisite entries have Git candidates. The outcome list states learning intentions. |\n| Lines 25–226 | The Git object model, diagrams, decisions, controls, configuration and quiz answers have pinned Git documentation or upstream host documentation. The hypothetical cases fix the inputs to those claims. |\n| Lines 227–534 | The proposal covers setup, editor scripts, shell actions and expected results, hints, transfer, success criteria and cleanup. The expected results also have separate executable checks. |\n| Lines 535–547 | The proposal binds each source URL and the exact next title and route. |\n\nThe census assigns 268 lines to claims and accounts for the other 279 as markup, labels, blank lines, instructions or questions. It leaves no uncovered author statements across 547 lines. The proposal contains 115 claims, including 27 advice entries. Its line census has SHA-256 `9d2fa4c8f6abdf02bf3a12353eda7f3b847fc6638e723fcfc132b9501a5a0a3d`.\n\n## Local checks\n\nThe local shared harness completed 112 of 112 statements in 10 required blocks with Git 2.53.0. Page SHA-256 `5abe270568a52ee685f57177a874312c2cf709e2106552e8d8c85987057bf9eb`. Proof SHA-256 `569f4f2ca71a8097c4e1a91ee0b471ff8c69a623ca2a7c0e191d9a9680b3c5ca`. A separate control kept the two final commits but dropped both configuration changes. The harness rejected it at Task 1 because the second commit lacked `configmap.yaml`.\n\nThe module verifier returned T0 with all seven source links reachable. The structural suite passed eight tests. The selected lab and source-receipt tests passed 19. The site health and hosted verification results are recorded on the pull request.\n"
+      "text": "# Git Deep Dive 3 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe 597-line English lesson at `a7ef14adbfb20bba11800013c888707134345ade` has Git blob `e0fe855fcef1adb85137328a0d9a922ff058e51b` and SHA-256 `e9c6747d02312f6be3ee5630439a3826b4c8cfd15d0db8e3e71adaa7310f48ed`. The 2026-12-08 UTC inventory found one required Bash block with 18 shell statements, all in setup. The exercise asks learners to perform an interactive rebase and inspect its result, so the repair needs executable proof beyond setup. The prior execution used different page bytes. [Prior execution](2026-12-04-git-deep-dive-rebase-lab-execution.md) · [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nLearners arrive after Advanced Merging and should be able to read a branch graph and stage a resolution. The repair preserves five outcomes: compose reviewable history, resolve repeated conflicts, handle a sensitive value safely, choose among merge and rebase forms, and transplant a dependent branch after a squash merge. The Git-only exercise uses synthetic files and a disposable local repository. No cluster or real credential is needed.\n\n## Author omission census\n\n| Surface | Audit |\n| --- | --- |\n| Frontmatter, banner and navigation | Compare declared title, route, order, availability, tier, time and prerequisites against committed Git evidence. Bind each lesson link to its destination. |\n| Teaching, diagrams, tables and CLI examples | Cover the selected range, rewritten commits, todo actions, conflicts, configuration and working-tree transitions. Distinguish hypothetical inputs from facts. |\n| Advice, quiz and feedback | Cover each factual premise of labelled advice. Check explanatory answers, including collapsed feedback. |\n| Lab setup, tasks and verification | Cover the practice environment, fixture, commands, synthetic expectations and cleanup. Use upstream references for semantics and hosted execution for the separate lab gate. |\n| Source destinations | Capture every external destination and match every internal destination to a Git object. |\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` on checkpoint `662053a87413132286740078cf15933caf4e0815`, which retained the baseline page bytes. Task `turn-kd-35-gdd3prep-ed1b`, nonce `ff8f5df596d24076be865d192ed43923`, finished at 01:19:07 UTC on 2026-12-08. D1–D8 were 3, 3, 3, 4, 3, 3, 4, 3 (26/40). L1–L5 were 3, 2, 3, 3, 3 (14/25). The handoff contains the verbatim reply with SHA-256 `57f350b4a750c091b37c2baff745d2ee3d78395a900791bd1b898f50d1230c67`.\n\n## Findings and cuts\n\n| Finding | Disposition and learning impact |\n| --- | --- |\n| M1. Kubernetes version and author instructions at baseline lines 27, 83 and 387. | Remove runtime versions and the author instruction from learner prose. The Git-only work keeps application configuration examples without requiring a cluster. |\n| M2. Conflict and transplant outcomes absent from the lab, prescribed sequence, false-positive content check and a competing solution. | Keep six synthetic draft commits. Ask for a plan before a closed scripted solution. Verify both patch boundaries, equal final trees and every surviving snapshot for the dummy value. Add two real conflict stops, a transplant after deleting the old branch name, and a split and autosquash transfer. The former intermediate three-commit solution is removed. |\n| M3. Repeated and broken transplant explanation, unclear edit stops and conflict stages, version-sensitive controls and incomplete setup. | Keep one graph and name the three transplant arguments. Teach detached HEAD, untracked files after a mixed reset, checkout stage selection, conflict continuation, skip, abort and editing the remaining plan. Pin the settings to Git 2.56.1, add the two prior modules as prerequisites, and run a post-commit check with autosquash. Keep one scoped explanation of merge and root behavior. The repeated diagrams, merge comparisons and general history advice are consolidated into the new graph, tables and tasks. |\n| M4. Shared-history rewrite and credential cleanup lacked clear safety boundaries. | Keep explicit team coordination and teach the explicit expected-tip lease. Defer implicit lease variants because the shown form pins a value independently of background fetch. Put revocation or rotation before repository cleanup. Explain retained refs, reflogs and shared cleanup through the host's procedure. Omit remote-push practice and the previous repeated incident advice. |\n| M5. Two immediate reveals and an ambiguous commit-ID question. | Make the commit-ID question count the reworded commit. Keep a second closed prediction for squash and fixup. Move pause diagnosis into the two-stop task and quiz. Keep the coordination decision under closed feedback in the transfer exercise. |\n| M6. Three quiz cases repeated worked examples, one supplied an undeclared branch, and one preserved a draft message. | Use different assessment decisions about grouped changes, untracked files and a deleted old base. The lab sets both reviewed subjects and checks both messages. The quiz checks a shared-history integration decision and exposure response separately. |\n| O1–O5. Inconsistent diagrams and loop label, malformed manifest, overlap and next-link copy. | Align graph identities and remove the duplicate replay diagram. Use configuration fragments as Git data. Keep integration choices in one table. Use the exact next title and route. An interactive transplant is possible, but the exercise keeps relocation and polishing as distinct decisions. |\n\nRemove the old release-history factoids and numeric reflog-expiry aside. Keep the releasable guidance about options, local reachability and recovery. No stated outcome is removed. The exercise now checks the previous outcome gaps for iterative replay and transplant. Programmatic history filtering and actual remote updates stay outside the runnable work.\n\n## Metadata and lab decision\n\nGPT-6.2 Sol (OpenAI, Codex) prepared the repair. The title is “Module 3: History as a Choice — Interactive Rebasing,” the slug is `prerequisites/git-deep-dive/module-3-interactive-rebasing`, the sidebar order is 3, and `revision_pending` is false. `[MEDIUM]` reflects the sequence, conflict and boundary decisions. The 90–120 minute planning estimate allows 35–45 minutes for reading, 10–15 for the quiz and 45–60 for hands-on practice and cleanup. The hub's title, time and summary still apply.\n\nThe course index lists the Git Internals prerequisite. The seed scanner refused the embedded snapshot of the whole Git Internals page, so the prerequisite links through the accepted index and cites that entry. This preserves the prerequisite and the scanner gate. The accepted pages remain outside the repair.\n\nLab execution applies. The baseline invocation of the shared harness completed 18 of 18 setup statements and skipped the three text fences that display illustrative instruction lists. It exercised no replay. The revised lab uses a disposable Git repository, Bash editor scripts, and commit and tree checks. Its reference release is Git 2.56.1, the release recorded by recent hosted lab job 147027499010. Configuration claims use the upstream documentation for that release. The proof binds the runnable path and verifies post-state. The pull request records the hosted run ID and the page and proof digests. [Hosted reference job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47933393590/job/147027499010)\n\n## Source-round boundary\n\nThe canonical seed replaces the October seed. The author census includes metadata, prose, code, advice premises, exercises, assessment, disclosure labels and link destinations. Advice is identified separately from factual premises. Upstream captures and exact Git objects support the proposal. The proof specification supplies the separate lab check. The next round repeats the whole-page omission census in batch 1 and judges no more than 12 claims per batch.\n\n| Surface | Author census |\n| --- | --- |\n| Lines 1–24 | Frontmatter, complexity, planned time and both prerequisite entries have Git candidates. The outcome list states learning intentions. |\n| Lines 25–226 | The Git object model, diagrams, decisions, controls, configuration and quiz answers have pinned Git documentation or upstream host documentation. The hypothetical cases fix the inputs to those claims. |\n| Lines 227–535 | The proposal covers setup, editor scripts, shell actions and expected results, hints, transfer, success criteria and cleanup. The expected results also have separate executable checks. |\n| Lines 536–548 | The proposal binds each source URL and the exact next title and route. |\n\nThe census assigns 269 lines to claims and accounts for the other 279 as markup, labels, blank lines, instructions or questions. It leaves no uncovered author statements across 548 lines. The proposal contains 115 claims, including 27 advice entries. Its line census has SHA-256 `52632c7f6676867dd8ddf0417b4f79251d1836d9a9bece4a0c356b252ed24b8f`.\n\n## Interactive cleanup correction\n\nThe first review of record (`turn-kd-35-gdd3prep-cf1`, head `766147cc8f936fbbb9320a73f39b49687b024f7e`) found that cleanup succeeded in the harness while an interactive terminal prompted on read-only Git objects. This was the only cleanup command in the lesson. The fix adds owner write permission inside the same guarded disposable directory before removal. A standalone terminal control with three read-only Git objects prompted three times and returned 1 before the fix. With the new cleanup it returned 0, printed zero prompts and left no practice directory. The proof and seed were rebound to the revised page.\n\n## Local checks\n\nThe local shared harness completed 112 of 112 statements in 10 required blocks with Git 2.53.0. Page SHA-256 `c87addd040a5edd589086a5ce612f46b0391876fcd39c97ad8b1e0b7dbecfc74`. Proof SHA-256 `8c9ce3b32aaa65e14c037b43dcfc86bf6dcb128dc3142095ee9369e6affebb3c`. A separate control kept the two final commits but dropped both configuration changes. The harness rejected it at Task 1 because the second commit lacked `configmap.yaml`.\n\nThe module verifier returned T0 with all seven source links reachable. The structural suite passed eight tests. The selected lab and source-receipt tests passed 19. The site health and hosted verification results are recorded on the pull request.\n"
     },
     "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293": {
       "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
