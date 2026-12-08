@@ -278,7 +278,7 @@ export function mountDailyPlayer(
   const initialRec = getDailyRecommendation(pack.units, state, initialToday, SESSION_BUDGET_MINUTES);
   let activeUnitId = pickInitialUnitId(pack.units, initialRec);
   let chosenPlanTrack: 'review' | 'new' | null = null;
-  let session = createUnitSession(activeUnitId, unitView(state, activeUnitId, initialToday, lateStart));
+  let session = createUnitSession(activeUnitId, unitView(state, activeUnitId, initialToday, lateStart), initialToday);
   /** Seconds of units and re-asks finished during this visit; the session budget compares against it. */
   let secondsThisVisit = 0;
   /** First answers given in this visit, re-asks included: the re-ask gap is counted in these. */
@@ -354,24 +354,31 @@ export function mountDailyPlayer(
   }
 
   /**
-   * Open a unit and jump to its lesson. Opening the unit that is already active keeps the
-   * answers chosen so far; it only moves focus and scroll to the lesson.
+   * Open a unit and jump to its lesson. A unit answered earlier today resumes its answers. Any
+   * other open re-reads saved progress and takes the view the record gives now (R10), keeping an
+   * unanswered session (and the answers chosen in it) only while that view is unchanged.
    */
   function openUnit(unitId: string, track: 'review' | 'new' | null = null): void {
     chosenPlanTrack = track;
-    if (unitId !== activeUnitId || session.view === 'reask') {
-      const kept = sessions.get(unitId);
-      if (kept && Object.keys(kept.firstOption).length > 0) {
-        activeUnitId = unitId;
-        session = kept;
-        clearLive();
-      } else {
-        // The view follows the saved record as it is now, not as this tab last read it (R10).
-        refreshState();
-        startSession(unitId, unitView(state, unitId, getToday(), lateStart));
-      }
+    const today = getToday();
+    const current = unitId === activeUnitId && session.view !== 'reask' ? session : sessions.get(unitId);
+    const sameDay = current !== undefined && current.date === today;
+    if (sameDay && Object.keys(current.firstOption).length > 0) {
+      resume(current);
+    } else {
+      refreshState();
+      const viewNow = unitView(state, unitId, today, lateStart);
+      if (sameDay && current.view === viewNow) resume(current);
+      else startSession(unitId, viewNow);
     }
     render({ kind: 'lesson' });
+  }
+
+  function resume(kept: ActiveUnitSession): void {
+    if (kept === session) return;
+    activeUnitId = kept.unitId;
+    session = kept;
+    clearLive();
   }
 
   /** Ask one missed item again (rule R7): closed-book, and its own option order (attempt 1). */
@@ -383,7 +390,7 @@ export function mountDailyPlayer(
 
   function startSession(unitId: string, unitViewMode: UnitView, reaskCheckId: string | null = null): void {
     activeUnitId = unitId;
-    session = createUnitSession(unitId, unitViewMode, reaskCheckId);
+    session = createUnitSession(unitId, unitViewMode, getToday(), reaskCheckId);
     if (unitViewMode !== 'reask') sessions.set(unitId, session);
     clearLive();
   }
@@ -473,11 +480,6 @@ export function mountDailyPlayer(
       return;
     }
 
-    for (const miss of session.misses) {
-      if (!reasked.has(`${unit.id}\u0000${miss.checkId}`)) {
-        pendingReasks.push({ unitId: unit.id, checkId: miss.checkId, answeredAtMiss: miss.answeredAtMiss, newUnit: session.view === 'first' });
-      }
-    }
     if (session.view === 'first' && outcome === 'missed') {
       missedNew.set(unit.id, new Set(session.misses.map((miss) => miss.checkId)));
     }
@@ -485,6 +487,22 @@ export function mountDailyPlayer(
     const elapsedDays =
       session.view === 'review' && Object.hasOwn(state.units, unit.id) ? daysBetween(state.units[unit.id].lastReviewedAt, today) : 0;
     const saved = saveScored(unit.id, outcome, today, session.view);
+    const savedReview =
+      saved && session.view === 'review'
+        ? { reviewCount: state.units[unit.id].reviewCount, lastReviewedAt: state.units[unit.id].lastReviewedAt }
+        : null;
+    for (const miss of session.misses) {
+      if (!reasked.has(`${unit.id}\u0000${miss.checkId}`)) {
+        pendingReasks.push({
+          unitId: unit.id,
+          checkId: miss.checkId,
+          answeredAtMiss: miss.answeredAtMiss,
+          newUnit: session.view === 'first',
+          date: today,
+          savedReview,
+        });
+      }
+    }
     if (saved && session.view === 'review') {
       recordStatsEvent(
         storage,
@@ -554,12 +572,14 @@ export function mountDailyPlayer(
     reasked.add(key);
     pendingReasks = pendingReasks.filter((p) => p !== entry);
     secondsThisVisit += itemSeconds(check);
-    // Statistics count re-asks of saved reviews only, and only while that review's record still
-    // exists: a reset in another tab discards them with the progress (rule S-4).
-    if (storageBlockedReason === null && entry && !entry.newUnit) {
+    // Statistics count a re-ask only while the saved record still shows the very review that
+    // queued it, and only into statistics that review started: after a reset (rule S-4), a relearn
+    // or a later review in another tab, the event is dropped.
+    if (storageBlockedReason === null && entry?.savedReview) {
       const fresh = readDailyState(storage);
-      if (fresh.ok && Object.hasOwn(fresh.state.units, unit.id)) {
-        recordStatsEvent(storage, { kind: 'reask', correct: outcome === 'correct' }, today);
+      const now = fresh.ok && Object.hasOwn(fresh.state.units, unit.id) ? fresh.state.units[unit.id] : null;
+      if (now && now.reviewCount === entry.savedReview.reviewCount && now.lastReviewedAt === entry.savedReview.lastReviewedAt) {
+        recordStatsEvent(storage, { kind: 'reask', correct: outcome === 'correct' }, today, { onlyIfPresent: true });
       }
     }
 
@@ -577,6 +597,13 @@ export function mountDailyPlayer(
       missedNew.delete(unit.id);
       session.unsaved = null;
       saveScored(unit.id, 'correct', today, 'first');
+      // The unit's first-pass session keeps its first answers, and now shows what was saved.
+      const firstPass = sessions.get(unit.id);
+      if (firstPass) {
+        firstPass.unsaved = session.unsaved;
+        firstPass.nextReviewAt = session.nextReviewAt;
+        firstPass.learnedOnReask = session.unsaved === null && session.nextReviewAt !== null;
+      }
     }
   }
 
@@ -610,6 +637,11 @@ export function mountDailyPlayer(
         break;
     }
     if (next === null) return 'Nothing was saved.';
+    if (session.learnedOnReask) {
+      return persisted
+        ? `Unit learned on its re-ask! Saved locally — next review due ${next}.`
+        : 'Unit learned on its re-ask! Recorded for this visit only (browser storage unavailable).';
+    }
     const reviewed = session.view === 'review';
     if (session.recordedOutcome === 'correct') {
       if (!persisted) return `${reviewed ? 'Review' : 'Unit'} complete! Recorded for this visit only (browser storage unavailable).`;
@@ -728,7 +760,7 @@ export function mountDailyPlayer(
    */
   function stepAfterResult(rec: DailyRecommendation): NextStep | null {
     const skipNew = new Set([...missedNew.keys(), ...failedNew]);
-    const reask = servableReask(pendingReasks, answeredItems, secondsThisVisit, pack.units);
+    const reask = servableReask(pendingReasks, answeredItems, secondsThisVisit, pack.units, getToday());
     return nextStepAfterResult(activeUnitId, rec, pack.units, state, skipNew, reask);
   }
 
@@ -1229,7 +1261,7 @@ export function mountDailyPlayer(
       const saved = session.unsaved === null && session.nextReviewAt !== null;
       const resultBox = el(
         'div',
-        `dd-result ${saved && session.recordedOutcome === 'correct' ? 'dd-result-pass' : 'dd-result-review'}`,
+        `dd-result ${saved && (session.recordedOutcome === 'correct' || session.learnedOnReask) ? 'dd-result-pass' : 'dd-result-review'}`,
       );
       resultBox.dataset.unitResult = session.recordedOutcome ?? '';
       resultBox.dataset.unitSaved = String(saved && storageBlockedReason === null);

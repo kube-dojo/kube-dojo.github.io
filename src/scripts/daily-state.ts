@@ -567,12 +567,13 @@ function cloneStats(stats: DailyStats): DailyStats {
 /**
  * Add one event to the stats key in one synchronous read-apply-write step (rule S-1). Returns false
  * and leaves the key untouched when storage is unavailable or the saved statistics are corrupt
- * (rule S-3: the progress panel reports a corrupt key; scheduling is never affected).
+ * (rule S-3: the progress panel reports a corrupt key; scheduling is never affected). With
+ * `onlyIfPresent`, an event never starts the statistics: it is added only to an existing key.
  */
-export function recordStatsEvent(storage: DailyStorage, event: StatsEvent, today: string): boolean {
+export function recordStatsEvent(storage: DailyStorage, event: StatsEvent, today: string, options: { onlyIfPresent?: boolean } = {}): boolean {
   try {
     const current = parseDailyStats(storage().getItem(DAILY_STATS_KEY));
-    if (!current.ok) return false;
+    if (!current.ok || (options.onlyIfPresent && current.stats === null)) return false;
     storage().setItem(DAILY_STATS_KEY, JSON.stringify(applyStatsEvent(current.stats, event, today)));
     return true;
   } catch {

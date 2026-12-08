@@ -55,6 +55,8 @@ export const DONT_REMEMBER = '#dont-remember';
 export interface ActiveUnitSession {
   unitId: string;
   view: UnitView;
+  /** Local date the session was opened; an answered session is resumed only on that date. */
+  date: string;
   /** In a re-ask, the one item asked. */
   reaskCheckId: string | null;
   /** First submitted option per check (or DONT_REMEMBER): the only attempt that counts. */
@@ -77,6 +79,8 @@ export interface ActiveUnitSession {
   nextReviewAt: string | null;
   /** Why a finished session saved nothing, when it did not. */
   unsaved: 'practice' | 'other-tab' | 'missed-new' | 'not-applied' | null;
+  /** A missed new unit that a right re-ask later saved as learned (rule R7). */
+  learnedOnReask: boolean;
 }
 
 /** A step the learner can take next, with the seconds it would add to this visit. */
@@ -96,12 +100,20 @@ export interface PendingReask {
   answeredAtMiss: number;
   /** The missed unit was new: a right re-ask can complete it. */
   newUnit: boolean;
+  /** Local date of the miss: a re-ask is served only on that date. */
+  date: string;
+  /**
+   * The saved review that queued this re-ask, as written (review count and date). Its statistics
+   * count only while the saved record still shows that same review; null when nothing was saved.
+   */
+  savedReview: { reviewCount: number; lastReviewedAt: string } | null;
 }
 
-export function createUnitSession(unitId: string, view: UnitView, reaskCheckId: string | null = null): ActiveUnitSession {
+export function createUnitSession(unitId: string, view: UnitView, date: string, reaskCheckId: string | null = null): ActiveUnitSession {
   return {
     unitId,
     view,
+    date,
     reaskCheckId,
     firstOption: {},
     selectedOption: {},
@@ -114,6 +126,7 @@ export function createUnitSession(unitId: string, view: UnitView, reaskCheckId: 
     recordedOutcome: null,
     nextReviewAt: null,
     unsaved: null,
+    learnedOnReask: false,
   };
 }
 
@@ -274,7 +287,7 @@ export function optionOrder<T>(check: { id: string; options: readonly T[]; fixed
 }
 
 /**
- * The first re-ask that may be served now (rule R7): at least `reaskGapItems` other items answered
+ * The first re-ask that may be served now (rule R7): missed today, at least `reaskGapItems` other items answered
  * since the miss, and its modelled cost still inside the session budget. Null when none fits; an
  * unserved re-ask carries over through the schedule (a missed review is already due tomorrow, and
  * a missed new unit stays new).
@@ -284,9 +297,12 @@ export function servableReask(
   answeredItems: number,
   secondsThisVisit: number,
   units: readonly DailyUnit[],
+  today: string,
   settings: Pick<DailySettings, 'reaskGapItems' | 'budgetSeconds' | 'readingWordsPerMinute' | 'decideSeconds'> = DAILY_SETTINGS,
 ): NextStep | null {
   for (const entry of pending) {
+    // A miss from an earlier day is already due again as a review: it is not re-asked.
+    if (entry.date !== today) continue;
     if (answeredItems - entry.answeredAtMiss < settings.reaskGapItems) continue;
     const unit = units.find((u) => u.id === entry.unitId);
     const check = unit?.checks.find((c) => c.id === entry.checkId);

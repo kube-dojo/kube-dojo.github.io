@@ -1638,6 +1638,64 @@ describe('Daily Dojo closed-book review on pack pages (#4417 card DD-3)', () => 
     answer(visitPage, true);
     expect([visit.raw(), visit.stats()]).toEqual([null, null]);
 
+    // A re-ask's statistics belong to the review that queued it: after a reset and a relearn of the
+    // same unit in another tab, answering the old re-ask leaves the statistics empty.
+    const relearn = memoryStorage(JSON.stringify({ ...JSON.parse(record), units: { [S1]: learned('2026-12-02'), [S2]: learned('2026-12-02'), [S3]: learned('2026-12-02') } }));
+    const relearnPage = shell();
+    document.body.appendChild(relearnPage);
+    mountDailyPlayer(relearnPage, { pack: shortPack, storage: relearn.storage, now: day });
+    answer(relearnPage, false);
+    for (const next of [S2, S3]) {
+      relearnPage.querySelector<HTMLButtonElement>(`[data-unit-select="${next}"]`)!.click();
+      answer(relearnPage, true);
+    }
+    relearnPage.querySelector<HTMLButtonElement>('[data-next-reask]')!.click();
+    expect(resetDailyState(relearn.storage).ok).toBe(true);
+    const relearned = JSON.stringify({ ...JSON.parse(record), units: { [S1]: { ...learned('2026-12-03'), completedAt: '2026-12-02', lastReviewedAt: '2026-12-02' } } });
+    relearn.storage().setItem(DAILY_STORAGE_KEY, relearned);
+    answer(relearnPage, true);
+    expect([relearn.raw(), relearn.stats()]).toEqual([relearned, null]);
+
+    // The view follows the record as saved now: the selected due unit, reviewed meanwhile in
+    // another tab, opens as practice; a unit practised yesterday and due today opens as a review.
+    let clockDay = new Date(2026, 11, 2, 9, 0, 0);
+    const views = memoryStorage(JSON.stringify({ ...JSON.parse(record), units: { [S1]: learned('2026-12-02'), [S2]: learned('2026-12-03') } }));
+    const viewsPage = shell();
+    document.body.appendChild(viewsPage);
+    mountDailyPlayer(viewsPage, { pack: shortPack, storage: views.storage, now: () => clockDay });
+    const viewOf = () => viewsPage.querySelector('[data-unit-view]')?.getAttribute('data-unit-view');
+    expect(viewOf()).toBe('review');
+    views.storage().setItem(DAILY_STORAGE_KEY, JSON.stringify({ ...JSON.parse(views.raw()!), units: { ...JSON.parse(views.raw()!).units, [S1]: { ...learned('2026-12-05'), lastReviewedAt: '2026-12-02', intervalIndex: 1, reviewCount: 2 } } }));
+    viewsPage.querySelector<HTMLButtonElement>(`[data-unit-select="${S1}"]`)!.click();
+    expect(viewOf()).toBe('practice');
+    viewsPage.querySelector<HTMLButtonElement>(`[data-unit-select="${S2}"]`)!.click();
+    expect(viewOf()).toBe('practice');
+    answer(viewsPage, true);
+    viewsPage.querySelector<HTMLButtonElement>(`[data-unit-select="${S3}"]`)!.click();
+    clockDay = new Date(2026, 11, 3, 9, 0, 0);
+    viewsPage.querySelector<HTMLButtonElement>(`[data-unit-select="${S2}"]`)!.click();
+    expect(viewOf()).toBe('review');
+    expect(viewsPage.querySelector('[data-unit-result]')).toBeNull();
+
+    // A new unit learned through its re-ask shows that save when it is opened again.
+    const tinyPack: DailyPack = { ...FIXTURE_PACK, units: FIXTURE_UNITS.map((unit) => ({ ...unit, reviewMinutes: 1, estimatedMinutes: 1 })) };
+    const [T1, T2, T3] = tinyPack.units.map((unit) => unit.id);
+    const learnStore = memoryStorage(null);
+    const learnPage = shell();
+    document.body.appendChild(learnPage);
+    mountDailyPlayer(learnPage, { pack: tinyPack, storage: learnStore.storage, now: day });
+    answer(learnPage, false);
+    for (const next of [T2, T3]) {
+      learnPage.querySelector<HTMLButtonElement>(`[data-unit-select="${next}"]`)!.click();
+      answer(learnPage, true);
+    }
+    learnPage.querySelector<HTMLButtonElement>('[data-next-reask]')!.click();
+    answer(learnPage, true);
+    expect(JSON.parse(learnStore.raw()!).units[T1]).toMatchObject({ completedAt: '2026-12-02', nextReviewAt: '2026-12-03' });
+    learnPage.querySelector<HTMLButtonElement>(`[data-unit-select="${T2}"]`)!.click();
+    learnPage.querySelector<HTMLButtonElement>(`[data-unit-select="${T1}"]`)!.click();
+    expect(learnPage.querySelector('.dd-result-text')?.textContent).toBe('Unit learned on its re-ask! Saved locally — next review due 2026-12-03.');
+
     // Once the page showed its reading because the player was late, every view is practice.
     document.documentElement.dataset.ddGate = 'fallback';
     try {
