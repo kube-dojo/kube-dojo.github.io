@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
-  "page_sha256": "c186ef7828113d540ed42fc169dcb2c19de23f3536d100d85ce4f7eb24e055f6",
-  "page_commit": "838c5410e3ce7fd10f234a4988f160ac0d696833",
-  "page_blob": "4ada596b9da411ec19e55e23d25e67280dbd735b",
+  "page_sha256": "9ba9b2782185e9dcd8f3b7e57dd9e5cb49b6458135b5bfe23b3ce60471a05f5b",
+  "page_commit": "83446ce8f02e79663dde63a0f42015acebb99ff1",
+  "page_blob": "8cfd4fc9ded05ed0e0509e93e05d32f1e01e573b",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -1037,7 +1037,7 @@
     },
     {
       "claim_id": "GDD7-084",
-      "claim_text": "| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | Updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |",
+      "claim_text": "| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |",
       "line_start": 317,
       "line_end": 317,
       "kind": "external",
@@ -1142,14 +1142,15 @@
     },
     {
       "claim_id": "GDD7-G09",
-      "claim_text": "| Retrying a refused lease with `--force` | The refusal means the branch moved. | Fetch, confirm the branch still exists on `origin`, inspect the new tip and integrate before retrying. |",
+      "claim_text": "| Retrying a refused lease with `--force` | The refusal means the remote branch no longer equals the expected tip; it may have moved or been deleted. | Fetch, confirm the branch still exists on `origin`, inspect the new tip and integrate before retrying. |",
       "line_start": 333,
       "line_end": 333,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-remote.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-remote.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/remote.c"
       ],
       "claim_class": "author_guidance",
       "premises": {
