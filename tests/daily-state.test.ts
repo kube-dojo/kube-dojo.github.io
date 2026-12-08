@@ -16,16 +16,19 @@ import {
   DAILY_FEATURE_NAME,
   DAILY_MAX_UNIT_WORDS,
   countUnitWords,
+  dailyItemKindError,
   type DailyPack,
   type DailyUnit,
   type DailyWithdrawnPack,
 } from '../src/data/daily/types';
 import {
   DAILY_SETTINGS,
+  DAILY_STATS_KEY,
   DAILY_STORAGE_KEY,
   REVIEW_INTERVALS_DAYS,
   SESSION_BUDGET_MINUTES,
   addDays,
+  applyScoredSession,
   applyUnitSession,
   createEmptyState,
   daysBetween,
@@ -42,7 +45,7 @@ import {
 // The state engine as shipped before #4417 (a7ef14adb), frozen: the "old tab" of the shared-record test.
 import * as shipped from './fixtures/daily-state-a7ef14adb/daily-state';
 import { mountDailyPlayer } from '../src/scripts/daily-player';
-import { getDailyRecommendation } from '../src/scripts/daily-session';
+import { getDailyRecommendation, optionOrder } from '../src/scripts/daily-session';
 import {
   computeHubProgress,
   displayStreak,
@@ -118,28 +121,34 @@ const FIXTURE_PACK = fixturePack(
 const FIXTURE_UNITS = FIXTURE_PACK.units;
 const validUnitIds = new Set(FIXTURE_UNITS.map((u) => u.id));
 
+// Browser storage holding the progress record and the display-only statistics; `writes` lists the
+// progress writes only. Any other key fails the test.
 function memoryStorage(initial: string | null = null, opts: { failRead?: boolean; failWrite?: boolean } = {}) {
-  let raw = initial;
+  const values = new Map<string, string>();
+  if (initial !== null) values.set(DAILY_STORAGE_KEY, initial);
   const writes: string[] = [];
+  const known = (key: string) => {
+    if (key !== DAILY_STORAGE_KEY && key !== DAILY_STATS_KEY) throw new Error(`unexpected storage key ${key}`);
+  };
   const storage: DailyStorage = () => ({
     getItem(key: string) {
-      expect(key).toBe(DAILY_STORAGE_KEY);
+      known(key);
       if (opts.failRead) throw new Error('SecurityError');
-      return raw;
+      return values.get(key) ?? null;
     },
     setItem(key: string, value: string) {
-      expect(key).toBe(DAILY_STORAGE_KEY);
+      known(key);
       if (opts.failWrite) throw new Error('QuotaExceededError');
-      writes.push(value);
-      raw = value;
+      if (key === DAILY_STORAGE_KEY) writes.push(value);
+      values.set(key, value);
     },
     removeItem(key: string) {
-      expect(key).toBe(DAILY_STORAGE_KEY);
+      known(key);
       if (opts.failWrite) throw new Error('QuotaExceededError');
-      raw = null;
+      values.delete(key);
     },
   });
-  return { storage, writes, raw: () => raw };
+  return { storage, writes, raw: () => values.get(DAILY_STORAGE_KEY) ?? null, stats: () => values.get(DAILY_STATS_KEY) ?? null };
 }
 
 describe('calendar date helpers', () => {
@@ -1239,10 +1248,10 @@ describe('Daily Dojo saved progress shared by old and new player code (#4417 des
       '352a5ba453a3237fa067ea38b7413c809e3e0fcf26a3c085783fdec1183bb40b',
     );
 
-    // Writers. "shipped" is a tab loaded before DD-1. "dd1" is this code. DD-3 and DD-7 do not exist
-    // yet, so they are modelled from the design: "dd3" adds rule R10 (a learned unit that is not due
-    // on the fresh record writes nothing) and "dd7" adds R10 and raises maxRung to 6, with no
-    // compatibility rule for old tabs.
+    // Writers. "shipped" is a tab loaded before DD-1. "dd1" is the DD-1 transition alone. "dd3" is
+    // this code's scored write, applyScoredSession, which adds rule R10 (a learned unit that is not
+    // due on the fresh record writes nothing). DD-7 does not exist yet, so "dd7" is modelled as the
+    // same write with maxRung raised to 6 and no compatibility rule for old tabs.
     type Writer = 'shipped' | 'dd1' | 'dd3' | 'dd7';
     const DD7_SETTINGS = { ...DAILY_SETTINGS, maxRung: 6 };
     const [U1, U2, U3] = FIXTURE_UNITS.map((unit) => unit.id);
@@ -1252,11 +1261,10 @@ describe('Daily Dojo saved progress shared by old and new player code (#4417 des
       const parsed = writer === 'shipped' ? shipped.parseDailyState(raw) : parseDailyState(raw);
       if (!parsed.ok) throw new Error(`the ${writer} tab shows saved progress as corrupted: ${parsed.detail}`);
       const state = parsed.state;
-      const existing = Object.hasOwn(state.units, unitId) ? state.units[unitId] : undefined;
       let applied;
       if (writer === 'shipped') applied = shipped.applyUnitSession(state, unitId, outcome, today, validUnitIds);
-      else if (writer !== 'dd1' && existing !== undefined && existing.nextReviewAt > today) applied = { ok: true as const, state };
-      else applied = applyUnitSession(state, unitId, outcome, today, validUnitIds, writer === 'dd7' ? DD7_SETTINGS : DAILY_SETTINGS);
+      else if (writer === 'dd1') applied = applyUnitSession(state, unitId, outcome, today, validUnitIds);
+      else applied = applyScoredSession(state, unitId, outcome, today, validUnitIds, writer === 'dd7' ? DD7_SETTINGS : DAILY_SETTINGS);
       if (!applied.ok) throw new Error(`${writer} write failed: ${applied.detail}`);
       return applied.state === state ? raw : JSON.stringify(applied.state);
     }
@@ -1468,6 +1476,7 @@ describe('Daily Dojo saved progress shared by old and new player code (#4417 des
           const after = write(raw, writer, unitId, outcome, today);
           counts.writes += 1;
           if (after === null) continue;
+          // P7 (assertion 1): every record a new writer stores passes the frozen v1 parser (rule S-2).
           if (!shipped.parseDailyState(after).ok) violations.push(`(1) ${where}`);
           const stored = JSON.parse(after);
           if (stored.streak.best < best) violations.push(`(2) ${where}: best ${best} -> ${stored.streak.best}`);
@@ -1507,5 +1516,111 @@ describe('Daily Dojo saved progress shared by old and new player code (#4417 des
     expect(counts.highestRungB).toBe(6);
     expect(counts.s7Skips).toBeGreaterThan(0);
     expect(counts.dd1NotDueMisses).toBeGreaterThan(0);
+  });
+});
+
+describe('Daily Dojo closed-book review on pack pages (#4417 card DD-3)', () => {
+  it('shuffles options with a seed of item, date and attempt, and keeps authored order only for a fixedOrder with a written reason (defect class: unstable shuffle)', () => {
+    const items = DAILY_PACKS.flatMap((pack) => pack.units.flatMap((unit) => unit.checks));
+    const ids = (options: readonly { id: string }[]) => options.map((o) => o.id).join('');
+    let moved = 0;
+    for (const item of items) {
+      const order = optionOrder(item, '2026-12-08', 0);
+      // A reload the same day shows the same order, and every option is shown exactly once.
+      expect(ids(optionOrder(item, '2026-12-08', 0)), item.id).toBe(ids(order));
+      expect([...ids(order)].sort().join(''), item.id).toBe([...ids(item.options)].sort().join(''));
+      if (ids(order) !== ids(item.options)) moved += 1;
+    }
+    // The seed actually shuffles: most items leave authored order, and a later day or a re-ask can differ.
+    expect(moved).toBeGreaterThan(items.length / 2);
+    const sample = items[0];
+    const days = ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'];
+    expect(new Set(days.map((day) => ids(optionOrder(sample, day, 0)))).size).toBeGreaterThan(1);
+    expect(new Set(days.map((day) => ids(optionOrder(sample, day, 0)) + ids(optionOrder(sample, day, 1)))).size).toBeGreaterThan(1);
+
+    // fixedOrder keeps the authored order, and the build refuses one without a written reason.
+    const fixed = { ...sample, fixedOrder: 'Lines of a manifest stay in file order.' };
+    for (const day of days) expect(ids(optionOrder(fixed, day, 0))).toBe(ids(sample.options));
+    expect(dailyItemKindError(fixed)).toBeNull();
+    for (const reason of ['', '   ', true, 1]) {
+      expect(dailyItemKindError({ ...sample, fixedOrder: reason }), String(reason)).toMatch(/fixedOrder without a written reason/);
+    }
+    expect(items.every((item) => dailyItemKindError(item) === null)).toBe(true);
+  });
+
+  it('saves nothing from practice, from a review another tab already saved, or after the page showed its reading, and counts statistics only for saved closed-book reviews (defect class: scoring write from a non-scoring view)', () => {
+    const shell = () => {
+      const page = document.createElement('main');
+      page.innerHTML =
+        '<div data-daily-live></div><div data-daily-stats></div><div data-daily-notice hidden></div><section data-daily-plan></section><nav data-daily-nav></nav><section data-daily-unit></section>';
+      return page;
+    };
+    const [U1, U2] = FIXTURE_UNITS.map((unit) => unit.id);
+    const learned = (next: string) => ({ completedAt: '2026-12-01', lastReviewedAt: '2026-12-01', nextReviewAt: next, intervalIndex: 0, reviewCount: 1, lastOutcome: 'correct' });
+    const record = JSON.stringify({
+      version: 1,
+      streak: { current: 1, best: 1, lastActiveDate: '2026-12-01', resumedAfterGap: false },
+      units: { [U1]: learned('2026-12-02'), [U2]: learned('2026-12-09') },
+    });
+    const day = () => new Date(2026, 11, 2, 9, 0, 0);
+
+    // A due review is closed-book: the question, no idea or example, focus on the question.
+    const store = memoryStorage(record);
+    const page = shell();
+    document.body.appendChild(page);
+    mountDailyPlayer(page, { pack: FIXTURE_PACK, storage: store.storage, now: day });
+    expect(page.querySelector('[data-unit-view]')?.getAttribute('data-unit-view')).toBe('review');
+    expect(page.querySelector('.dd-idea')).toBeNull();
+    expect(page.querySelector("[data-check-dont-remember]")).not.toBeNull();
+
+    // Another tab records this review first: answering here writes nothing and says so (R10).
+    const otherTab = JSON.stringify({ ...JSON.parse(record), units: { ...JSON.parse(record).units, [U1]: { ...learned('2026-12-05'), lastReviewedAt: '2026-12-02', intervalIndex: 1, reviewCount: 2 } } });
+    store.storage().setItem(DAILY_STORAGE_KEY, otherTab);
+    const writes = store.writes.length;
+    answer(page, true);
+    expect(store.writes.length).toBe(writes);
+    expect(store.raw()).toBe(otherTab);
+    expect(store.stats()).toBeNull();
+    expect(page.querySelector('.dd-result-text')?.textContent).toMatch(/^Another tab already saved this unit, so nothing was saved here/);
+    expect(page.querySelector('.dd-result-text')?.textContent).not.toMatch(/Saved locally/);
+
+    // A saved unit that is not due is practice: open-book, and neither key changes.
+    page.querySelector<HTMLButtonElement>(`[data-unit-select="${U2}"]`)!.click();
+    expect(page.querySelector('[data-unit-view]')?.getAttribute('data-unit-view')).toBe('practice');
+    expect(page.querySelector('.dd-idea')).not.toBeNull();
+    answer(page, false);
+    expect(store.raw()).toBe(otherTab);
+    expect(store.stats()).toBeNull();
+    expect(page.querySelector('.dd-result-text')?.textContent).toBe('Practice only: this unit is not due until 2026-12-09, so nothing was saved.');
+    expect(page.querySelector('[data-next-unit]')?.textContent ?? '').not.toMatch(/Retry/);
+
+    // A saved closed-book review writes the record and starts the statistics; a reset clears both.
+    const fresh = memoryStorage(record);
+    const reviewPage = shell();
+    document.body.appendChild(reviewPage);
+    mountDailyPlayer(reviewPage, { pack: FIXTURE_PACK, storage: fresh.storage, now: day });
+    answer(reviewPage, false);
+    expect(JSON.parse(fresh.raw()!).units[U1]).toMatchObject({ lastReviewedAt: '2026-12-02', nextReviewAt: '2026-12-03', lastOutcome: 'missed', reviewCount: 2 });
+    expect(JSON.parse(fresh.stats()!)).toMatchObject({ version: 1, since: '2026-12-02', firstTry: { '1-2': [0, 1] }, lapses: { [U1]: 1 } });
+    expect(resetDailyState(fresh.storage).ok).toBe(true);
+    expect([fresh.raw(), fresh.stats()]).toEqual([null, null]);
+
+    // Once the page showed its reading because the player was late, every view is practice.
+    document.documentElement.dataset.ddGate = 'fallback';
+    try {
+      const late = memoryStorage(record);
+      const latePage = shell();
+      document.body.appendChild(latePage);
+      mountDailyPlayer(latePage, { pack: FIXTURE_PACK, storage: late.storage, now: day });
+      expect(latePage.querySelector('[data-unit-view]')?.getAttribute('data-unit-view')).toBe('practice');
+      expect(latePage.querySelector('[data-late-start]')?.textContent).toMatch(/Reload for today's closed-book review/);
+      answer(latePage, true);
+      expect(late.raw()).toBe(record);
+      expect(late.stats()).toBeNull();
+      expect(document.documentElement.dataset.ddGate).toBe('late');
+    } finally {
+      delete document.documentElement.dataset.ddGate;
+      document.body.replaceChildren();
+    }
   });
 });

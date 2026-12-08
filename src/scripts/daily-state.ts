@@ -34,17 +34,17 @@ export interface DailySettings {
   readonly reaskGapItems: number;
   /** A new unit is offered by default only while the due queue costs at most this. */
   readonly newUnitThrottleSeconds: number;
-  /** How long the page waits for the player to start before showing the reading; null until measured. */
-  readonly playerStartDeadlineMs: number | null;
+  /** How long a pack page waits for the player to decide its view before showing the reading. */
+  readonly playerStartDeadlineMs: number;
 }
 
 /**
  * Daily Dojo settings (#4417 design v4, §7 card DD-1). Values the site uses today keep today's
  * values: the ladder up to 30 days and the 5-minute budget. `maxRung` stays 4 (30 days) until card
  * DD-7 ships an approved rule that keeps 60- and 120-day due dates safe from tabs loaded before
- * this change (design §5.1). The other values are named for later cards and read by nothing yet:
- * reading speed and decide time (planner, DD-6), re-ask gap (DD-3), new-unit throttle (DD-6), and
- * the player start deadline, which DD-3 sets from a measurement.
+ * this change (design §5.1). DD-3 reads the re-ask gap, the reading speed and decide time (to price
+ * a re-ask against the budget) and the player start deadline (the pack page's inline fallback, set
+ * from a measurement recorded on #4425). The new-unit throttle is read by nothing yet (DD-6).
  */
 export const DAILY_SETTINGS: DailySettings = Object.freeze({
   ladderDays: Object.freeze([1, 3, 7, 14, 30, 60, 120]),
@@ -54,7 +54,10 @@ export const DAILY_SETTINGS: DailySettings = Object.freeze({
   decideSeconds: 8,
   reaskGapItems: 2,
   newUnitThrottleSeconds: 180,
-  playerStartDeadlineMs: null,
+  // Measured on #4425: from the inline gate to the player's decided view on a pack page with a due
+  // review under CDP Slow 4G, cache off, 360/1280 px, light/dark: at most 1965 ms (4x CPU slowdown).
+  // About three times that leaves room for slower devices; a failed module load does not wait for it.
+  playerStartDeadlineMs: 6000,
 });
 
 /** The intervals a learner can reach today: rungs 0 to maxRung. */
@@ -299,9 +302,11 @@ export function writeDailyState(storage: DailyStorage, state: DailyProgressState
   return { ok: true, state };
 }
 
+/** Remove saved progress and, with it, the display-only statistics (rule S-4). */
 export function resetDailyState(storage: DailyStorage): DailyStateResult {
   try {
     storage().removeItem(DAILY_STORAGE_KEY);
+    storage().removeItem(DAILY_STATS_KEY);
   } catch {
     return {
       ok: false,
@@ -402,6 +407,189 @@ export function applyUnitSession(
       },
     },
   };
+}
+
+/** Whether a saved unit is due for review on `today`. A unit with no record is never due. */
+export function isUnitDue(state: DailyProgressState, unitId: string, today: string): boolean {
+  return Object.hasOwn(state.units, unitId) && state.units[unitId].nextReviewAt <= today;
+}
+
+/**
+ * A scored session, judged on the fresh record at write time (#4417 rule R10): a saved unit that is
+ * not due is practice, so the record is returned unchanged. Otherwise applyUnitSession. A tab whose
+ * open review another tab has already recorded therefore writes nothing.
+ */
+export function applyScoredSession(
+  state: DailyProgressState,
+  unitId: string,
+  outcome: SessionOutcome,
+  today: string,
+  validUnitIds: ReadonlySet<string>,
+  settings: Pick<DailySettings, 'ladderDays' | 'maxRung'> = DAILY_SETTINGS,
+): DailyStateResult {
+  if (Object.hasOwn(state.units, unitId) && isValidCalendarDate(today) && !isUnitDue(state, unitId, today)) {
+    return { ok: true, state };
+  }
+  return applyUnitSession(state, unitId, outcome, today, validUnitIds, settings);
+}
+
+/**
+ * Display-only practice statistics (#4417 design §6.2), in their own key. The scheduler never reads
+ * them: a missing, corrupt or unwritable stats key never blocks or changes scheduling (rule S-3).
+ */
+export const DAILY_STATS_KEY = 'kubedojo-daily-stats-v1';
+
+/** "Right first time, by time away": buckets of the actual days since the last scored review. */
+export const STATS_AWAY_BUCKETS = ['1-2', '3-6', '7-13', '14-29', '30-59', '60+'] as const;
+export type StatsAwayBucket = (typeof STATS_AWAY_BUCKETS)[number];
+/** Seconds from showing an item to its first answer, in 10-second buckets; the last is 110 s or more. */
+export const STATS_SECONDS_BUCKETS = 12;
+
+export interface DailyStats {
+  version: 1;
+  /** Local date of the first counted closed-book answer. */
+  since: string;
+  /** [right first time, asked] per time-away bucket, for first answers in scored due reviews. */
+  firstTry: Record<StatsAwayBucket, [number, number]>;
+  /** [right, asked] for re-asks, which never count as first answers. */
+  reasked: [number, number];
+  /** Typed answers accepted on request (no typed items exist yet). */
+  accepted: number;
+  /** Missed scored reviews per unit. */
+  lapses: Record<string, number>;
+  secondsHist: number[];
+}
+
+export type DailyStatsResult = { ok: true; stats: DailyStats | null } | { ok: false; detail: string };
+
+export function awayBucket(elapsedDays: number): StatsAwayBucket {
+  if (elapsedDays < 3) return '1-2';
+  if (elapsedDays < 7) return '3-6';
+  if (elapsedDays < 14) return '7-13';
+  if (elapsedDays < 30) return '14-29';
+  if (elapsedDays < 60) return '30-59';
+  return '60+';
+}
+
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+const isPair = (value: unknown): value is [number, number] =>
+  Array.isArray(value) && value.length === 2 && isCount(value[0]) && isCount(value[1]) && value[0] <= value[1];
+
+/** Parse the stats key; null when absent. Anything malformed is reported, never repaired silently. */
+export function parseDailyStats(raw: string | null): DailyStatsResult {
+  if (raw === null) return { ok: true, stats: null };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, detail: 'Saved statistics are not valid JSON.' };
+  }
+  if (!isPlainObject(parsed) || parsed.version !== 1) return { ok: false, detail: 'Unsupported statistics version.' };
+  const { since, firstTry, reasked, accepted, lapses, secondsHist } = parsed;
+  if (
+    typeof since !== 'string' ||
+    !isValidCalendarDate(since) ||
+    !isPlainObject(firstTry) ||
+    Object.keys(firstTry).length !== STATS_AWAY_BUCKETS.length ||
+    !STATS_AWAY_BUCKETS.every((bucket) => isPair(firstTry[bucket])) ||
+    !isPair(reasked) ||
+    !isCount(accepted) ||
+    !isPlainObject(lapses) ||
+    !Object.values(lapses).every(isCount) ||
+    !Array.isArray(secondsHist) ||
+    secondsHist.length !== STATS_SECONDS_BUCKETS ||
+    !secondsHist.every(isCount)
+  ) {
+    return { ok: false, detail: 'Saved statistics have an invalid field.' };
+  }
+  return {
+    ok: true,
+    stats: {
+      version: 1,
+      since,
+      firstTry: Object.fromEntries(STATS_AWAY_BUCKETS.map((bucket) => [bucket, [...(firstTry[bucket] as [number, number])]])) as DailyStats['firstTry'],
+      reasked: [reasked[0], reasked[1]],
+      accepted,
+      lapses: { ...(lapses as Record<string, number>) },
+      secondsHist: [...(secondsHist as number[])],
+    },
+  };
+}
+
+function emptyStats(since: string): DailyStats {
+  return {
+    version: 1,
+    since,
+    firstTry: Object.fromEntries(STATS_AWAY_BUCKETS.map((bucket) => [bucket, [0, 0]])) as DailyStats['firstTry'],
+    reasked: [0, 0],
+    accepted: 0,
+    lapses: {},
+    secondsHist: new Array<number>(STATS_SECONDS_BUCKETS).fill(0),
+  };
+}
+
+/** What one scored answer or session adds to the statistics. */
+export type StatsEvent =
+  | { kind: 'review'; unitId: string; elapsedDays: number; items: ReadonlyArray<{ correct: boolean; seconds: number | null }> }
+  | { kind: 'reask'; correct: boolean };
+
+/** Pure: the statistics after one event. A review that was missed counts one lapse for its unit. */
+export function applyStatsEvent(stats: DailyStats | null, event: StatsEvent, today: string): DailyStats {
+  const next = stats === null ? emptyStats(today) : cloneStats(stats);
+  if (event.kind === 'reask') {
+    next.reasked = [next.reasked[0] + (event.correct ? 1 : 0), next.reasked[1] + 1];
+    return next;
+  }
+  const bucket = awayBucket(event.elapsedDays);
+  for (const item of event.items) {
+    const [right, asked] = next.firstTry[bucket];
+    next.firstTry[bucket] = [right + (item.correct ? 1 : 0), asked + 1];
+    if (item.seconds !== null && Number.isFinite(item.seconds) && item.seconds >= 0) {
+      next.secondsHist[Math.min(STATS_SECONDS_BUCKETS - 1, Math.floor(item.seconds / 10))] += 1;
+    }
+  }
+  if (event.items.some((item) => !item.correct)) {
+    next.lapses[event.unitId] = (Object.hasOwn(next.lapses, event.unitId) ? next.lapses[event.unitId] : 0) + 1;
+  }
+  return next;
+}
+
+function cloneStats(stats: DailyStats): DailyStats {
+  return {
+    ...stats,
+    firstTry: Object.fromEntries(STATS_AWAY_BUCKETS.map((bucket) => [bucket, [...stats.firstTry[bucket]]])) as DailyStats['firstTry'],
+    reasked: [...stats.reasked],
+    lapses: { ...stats.lapses },
+    secondsHist: [...stats.secondsHist],
+  };
+}
+
+/**
+ * Add one event to the stats key in one synchronous read-apply-write step (rule S-1). Returns false
+ * and leaves the key untouched when storage is unavailable or the saved statistics are corrupt
+ * (rule S-3: the progress panel reports a corrupt key; scheduling is never affected).
+ */
+export function recordStatsEvent(storage: DailyStorage, event: StatsEvent, today: string): boolean {
+  try {
+    const current = parseDailyStats(storage().getItem(DAILY_STATS_KEY));
+    if (!current.ok) return false;
+    storage().setItem(DAILY_STATS_KEY, JSON.stringify(applyStatsEvent(current.stats, event, today)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Rule S-4: statistics without a progress record are left over from a reset in a tab that did not
+ * know the stats key, so the new code discards them before it writes a progress record.
+ */
+export function discardStatsWithoutRecord(storage: DailyStorage): void {
+  try {
+    if (storage().getItem(DAILY_STORAGE_KEY) === null) storage().removeItem(DAILY_STATS_KEY);
+  } catch {
+    // Display-only data: a storage error here never blocks the progress write (rule S-3).
+  }
 }
 
 export function recordUnitSession(

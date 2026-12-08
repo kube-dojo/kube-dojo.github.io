@@ -66,7 +66,7 @@ review metadata (V4).
 | Q2 | Every check has **exactly three options**: one correct and two distractors. A fourth option is allowed only when a fourth distinct misconception from Q3's sources exists. Two-option checks are not allowed. (Three plausible options measure as well as more: Rodriguez, 2005, *Educational Measurement: Issues and Practice* 24(2).) |
 | Q3 | Each distractor is a real misconception: taken from the lesson's Common Mistakes table, a wrong path its quiz or "Pause and predict" blocks discuss, or a claim the lesson explicitly contradicts. Name the source in the PR claim map. Joke options and options that are wrong because of grammar or scope are not allowed. |
 | Q4 | Every option is something a learner at this level could believe (L3 applies to options). |
-| Q5 | Options have similar length (no option more than about 1.5 times the length of another), the same grammatical form, and no "all/none of the above". Absolute words (only, any, always, never) do not appear in distractors unless the correct option uses them too. The correct option is not always the longest one, and its position varies across the pack (the player keeps authored order). The stem does not name the answer or rule out a distractor (a stem that says "disk full" answers a storage question), and every distractor responds to the stem's situation. |
+| Q5 | Options have similar length (no option more than about 1.5 times the length of another), the same grammatical form, and no "all/none of the above". Absolute words (only, any, always, never) do not appear in distractors unless the correct option uses them too. The correct option is not always the longest one. Options never refer to each other or to a position ("both of the above", "the first option"), because the player shuffles them (§10, R3). An item keeps its authored order only with `fixedOrder` set to a written reason (for example, lines of a file that must stay in file order); the build fails on an empty reason. The stem does not name the answer or rule out a distractor (a stem that says "disk full" answers a storage question), and every distractor responds to the stem's situation. |
 | Q6 | Every option's `explanation` teaches. The correct option says why it is right. A distractor's explanation names the misconception and what is actually true. "Incorrect." or a restated label is not an explanation. |
 | Q7 | The unit's `idea` and worked example alone are enough to answer the check. No check needs a fact the unit has not taught. |
 | Q7a | Each stem is self-contained, because reviews hide the idea: it restates its situation and never refers to the example, to "above", or to another item ("that cluster"). Q7 stays as an authoring rule. Enforcement: `tests/daily-state.test.ts` flags the back-references a pattern can find; the writer and the reviewer read every stem with the idea and example hidden, because only a reading catches a stem that leans on a fact only the idea or example states (#4424). |
@@ -79,7 +79,7 @@ review metadata (V4).
 - [ ] Can you name the Common Mistake, quiz wrong path or contradicted claim behind each distractor? (Q3)
 - [ ] Would a learner who skipped the unit find each distractor tempting? (Q3, Q4)
 - [ ] Are all terms in the stem and options on the pack's term list? (L3, Q4)
-- [ ] Could you spot the answer from length, form, position, absolute wording or a word in the stem alone? Must be no. Does every distractor respond to the stem's situation? (Q5)
+- [ ] Could you spot the answer from length, form, absolute wording or a word in the stem alone? Must be no. Does any option refer to another option or to a position? Must be no. Is any `fixedOrder` justified by its stated reason? Does every distractor respond to the stem's situation? (Q5)
 - [ ] Does each explanation teach something, including why the distractor is wrong? (Q6)
 - [ ] Does the unit's idea teach what is needed to answer? (Q7)
 - [ ] With the idea and example hidden, does the stem still state every fact its answer and distractors depend on, with no reference to the example, "above" or another item? (Q7a)
@@ -141,6 +141,26 @@ change in this note, through its own reviewed PR, before the next batch.
 | Two-option quizzes with one obviously wrong option | Q2, Q3, Q4, Q5 |
 | An answer that does not answer its question (withdrawn unit 4: "A Linux command is missing in PowerShell. What does that tell you about the cluster control plane?" Correct: "Check the local command environment first." The option does not answer the stem.) | Q1, Q7; reviewer checklist item 1 |
 | Hub did not show lesson order; "Start here" sent newcomers to CKA 1.1 | H1, H2, H3 |
+
+## 10. Review behaviour
+
+What a learner gets on a pack page, from the design for #4417 (v4, rules R1–R14). Each rule is listed here
+when the player ships it; later cards extend this section. Write every item so it works under these rules.
+
+| ID | Rule as the learner gets it |
+|---|---|
+| R1 | **First pass is open-book.** A new unit shows its idea and worked example, then its questions, each with feedback right after its answer. |
+| R2 | **Every review is closed-book.** Only the question and its options show; the idea and example stay hidden until the unit is answered or the learner presses **"I don't remember"**, which counts as a miss and shows the answer. Without JavaScript, or when the player fails to start, the page shows the first unit's reading with a notice that nothing is saved. |
+| R3 | **Options are shuffled** on every showing, first pass included, with a seed of the item, the local date and the attempt, so a reload keeps the order. `fixedOrder`, with a written reason, keeps the authored order (Q5). |
+| R4 | **Feedback.** Each answer gets its verdict at once and is locked. In a unit with one question, the full feedback follows: the chosen option's explanation and, after a miss, the right answer with its explanation. In a review of a unit with two questions, each answer shows and announces only its verdict (or "Marked as missed"); the full feedback for both appears after the last one. This delay keeps one question's explanations from answering the next. |
+| R5 | **After a review's feedback**: a right unit's idea and example sit in a closed "Re-read the idea"; after a miss the idea is open and the example closed. |
+| R7 | **A missed question is asked again later in the visit**, closed-book and reshuffled, once two other questions have come between and the 5-minute practice still has room for it. Asking again never changes the schedule; a missed review is already due tomorrow. A new unit is learned when each question was right first time or on its re-ask. There is no immediate "Retry this unit". |
+| R8 | **Only the first answer counts.** Once the full feedback shows, other options can be checked; their explanations are marked "Not scored". |
+| R10 | **A saved unit that is not due is practice**: it shows open-book and its questions can be answered, but nothing is saved. Due-ness is judged on the saved record re-read at the moment of saving, so a review another tab already recorded saves nothing. |
+| R14 | **Streak** (unchanged): a day counts when a unit is saved right that day. Whether a right re-ask counts is an open owner decision. |
+
+Every unit still asks every question, since no question has a variant yet. A review's results also go to a
+separate display-only statistics key in the browser, which never affects the schedule.
 
 ## Hand-off to the pack-building task
 
