@@ -1,0 +1,184 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
+  "page_sha256": "8d41954e28017445a672fa1a5c223385171584e80b6914fa6b57ccbed0ce21df",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 361,
+      "lang": "bash",
+      "sha256": "e34f7026420995c87b75793c717b0916ae60606bbe292210e8365ad58555d38f",
+      "statements": 19,
+      "run": "required",
+      "expect_output": [
+        "git-lfs/"
+      ],
+      "verify": [
+        "test \"$(pwd -P)\" = \"$(cd -- \"$lab_root\" && pwd -P)\"",
+        "test -z \"${GIT_DIR+x}\" && test -z \"${GIT_WORK_TREE+x}\" && test -z \"${GIT_INDEX_FILE+x}\"",
+        "test \"$(git -C remote.git rev-parse --is-bare-repository)\" = true",
+        "test \"$(git -C remote.git config --get uploadpack.allowFilter)\" = true",
+        "test \"$(git -C remote.git rev-list --count main)\" = 2",
+        "test \"$(git -C seed ls-tree -d --name-only HEAD services/ | wc -l)\" = 20",
+        "test \"$(git -C seed show HEAD:services/service-7/app.yaml | tail -n 1)\" = \"replicas: 3\"",
+        "test \"$(git -C seed show HEAD~1:services/service-7/app.yaml | tail -n 1)\" = \"replicas: 1\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Check out only your services",
+      "line": 401,
+      "lang": "bash",
+      "sha256": "f14eb543c72057442d4ad0e754e3939732328d2310aebc95c8f0887959c59183",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "README.md",
+        "services/service-12",
+        "services/service-4",
+        "services/service-7/app.yaml"
+      ],
+      "verify": [
+        "test \"$(pwd -P)\" = \"$(cd -- \"$lab_root/mono\" && pwd -P)\"",
+        "test \"$(ls services | tr \"\\n\" \" \")\" = \"service-12 service-4 \"",
+        "test ! -e services/service-7",
+        "test \"$(git config --get core.sparseCheckout)\" = true",
+        "test \"$(git config --get core.sparseCheckoutCone)\" = true",
+        "test \"$(git ls-tree -d --name-only HEAD services/ | wc -l)\" = 20",
+        "test -z \"$(git status --porcelain)\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2. Compare a shallow and a partial clone",
+      "line": 424,
+      "lang": "bash",
+      "sha256": "5da94359d0a4ddeba41f2df3ab3b1aaade5411ea4f32b99fcb6b276c193ad72f",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "22"
+      ],
+      "verify": [
+        "test \"$(git -C shallow rev-list --count HEAD)\" = 1",
+        "test \"$(git -C shallow rev-parse --is-shallow-repository)\" = true",
+        "test \"$(git -C partial rev-list --count HEAD)\" = 2",
+        "test \"$(git -C partial config --get remote.origin.partialclonefilter)\" = blob:none",
+        "test ! -e partial/README.md",
+        "test \"$(git -C partial rev-list --objects --missing=print HEAD | grep \"^?\" | wc -l)\" = 22"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2. Compare a shallow and a partial clone",
+      "line": 452,
+      "lang": "bash",
+      "sha256": "e10ba2e7b988875039494584971980ac4c0d2cd27eb837279e72b899175e4ff4",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "-replicas: 1",
+        "+replicas: 3"
+      ],
+      "verify": [
+        "test -f partial/services/service-7/app.yaml",
+        "test \"$(git -C partial rev-list --objects --missing=print HEAD | grep \"^?\" | wc -l)\" = 0",
+        "! git -C shallow rev-parse --verify -q HEAD~1"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3. Store a chart archive through Git LFS",
+      "line": 482,
+      "lang": "bash",
+      "sha256": "81b06640b2bf7207aecddbb59e0d8dfa21fe8b01e0f6b6ca9eb101fc3d1744dc",
+      "statements": 13,
+      "run": "required",
+      "expect_output": [
+        "*.tgz filter=lfs diff=lfs merge=lfs -text",
+        "version https://git-lfs.github.com/spec/v1",
+        "oid sha256:",
+        "* services/service-4/charts/service-4-0.1.0.tgz"
+      ],
+      "verify": [
+        "test \"$(pwd -P)\" = \"$(cd -- \"$lab_root/mono\" && pwd -P)\"",
+        "test \"$(git config --local --get filter.lfs.clean)\" = \"git-lfs clean -- %f\"",
+        "grep -qx \"\\*.tgz filter=lfs diff=lfs merge=lfs -text\" .gitattributes",
+        "test \"$(git cat-file -p HEAD:services/service-4/charts/service-4-0.1.0.tgz | head -n 1)\" = \"version https://git-lfs.github.com/spec/v1\"",
+        "test \"$(git cat-file -s HEAD:services/service-4/charts/service-4-0.1.0.tgz)\" -lt 1024",
+        "tar -tzf services/service-4/charts/service-4-0.1.0.tgz | grep -qx app.yaml",
+        "test \"$(git cat-file -p HEAD:services/service-4/charts/service-4-0.1.0.tgz | sed -n \"3p\")\" = \"size $(wc -c < services/service-4/charts/service-4-0.1.0.tgz | tr -d \" \")\"",
+        "test -z \"$(git status --porcelain)\"",
+        "test -z \"$(git config --global --get filter.lfs.clean)\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 4. Populate a submodule",
+      "line": 511,
+      "lang": "bash",
+      "sha256": "504c2a44f548ebdac9ed5e6128a611ff2a836618584ef388d536dc4372c7e9fe",
+      "statements": 12,
+      "run": "required",
+      "verify": [
+        "test \"$(pwd -P)\" = \"$(cd -- \"$lab_root\" && pwd -P)\"",
+        "test \"$(git -C app config -f .gitmodules --get submodule.vendor/shared.path)\" = vendor/shared",
+        "test \"$(git -C app ls-tree HEAD vendor/shared | cut -d\" \" -f1)\" = 160000",
+        "test \"$(git -C app ls-tree HEAD vendor/shared | cut -f1 | cut -d\" \" -f3)\" = \"$(git -C shared rev-parse HEAD)\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 4. Populate a submodule",
+      "line": 538,
+      "lang": "bash",
+      "sha256": "2b51b289c1b894d9477a2d0c639e6041f93b105d2c6018f17335d36a22f5c29d",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "policy.yaml"
+      ],
+      "verify": [
+        "test -f app-copy/vendor/shared/policy.yaml",
+        "test \"$(git -C app-copy/vendor/shared rev-parse HEAD)\" = \"$(git -C shared rev-parse HEAD)\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 5. Clean up the local database",
+      "line": 568,
+      "lang": "bash",
+      "sha256": "4804b76584126cb09a01f3124002e6d1821eff6332d26dc1e379f25180745c7f",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "count: 0",
+        "packs: 1",
+        "commit-graph present"
+      ],
+      "verify": [
+        "test \"$(git -C \"$lab_root/seed\" count-objects -v | sed -n \"s/^count: //p\")\" = 0",
+        "git -C \"$lab_root/seed\" commit-graph verify"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Cleanup",
+      "line": 588,
+      "lang": "bash",
+      "sha256": "b8eaa5eef762bb9db264562f4c64446c5ff94179c55f6fd706bf0ed38267de45",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "practice directory removed"
+      ],
+      "verify": [
+        "test ! -e \"$lab_root\"",
+        "test \"$(pwd -P)\" = \"$lab_parent\""
+      ]
+    }
+  ]
+}
