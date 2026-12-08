@@ -25,13 +25,13 @@ By the end of this module, you will be able to:
 
 ## Why This Module Matters
 
-**Hypothetical scenario.** A platform team keeps every service's configuration in one repository. Over time the repository gains hundreds of service directories, years of history and packaged chart archives. Developers wait for checkouts they do not need, automated jobs download history they never read, and every new version of an archive adds another large object to the history that each full clone transfers.
+**Hypothetical scenario.** A platform team keeps every service's configuration in one repository. Over time the repository gains hundreds of service directories, years of history and packaged chart archives. Developers wait for checkouts they do not need, automated jobs download history they never read, and each archive version with new content adds another large object to the history that a full clone transfers.
 
-Nothing in that story is a Git defect. A large repository has several different kinds of weight: the files in your working tree, the commit history, the file contents of old versions, large binary files and the shape of the local object database. Each Git feature in this module addresses one of them. Sparse checkout limits the working tree, a shallow clone limits history depth, a partial clone defers object downloads, Git LFS moves large file contents out of the Git history, and maintenance commands keep the local database efficient. The module teaches you to name the weight first and then choose the tool.
+Nothing in that story is a Git defect. A large repository has several different kinds of weight: the files in your working tree, the commit history, the file contents of old versions, large binary files and the shape of the local object database. Sparse checkout limits the working tree, a shallow clone limits history depth, a partial clone defers object downloads, Git LFS moves large file contents out of the Git history, and maintenance commands keep the local database efficient.
 
 ## Core Content: The Working Tree and Sparse Checkout
 
-`git clone` does two things. It copies the repository, and it checks out a branch, which writes the files of one commit into your working tree. Sparse checkout changes only the second part. In the words of the manual, it changes "the working tree from having all tracked files present to only having a subset of those files."
+By default, `git clone` does two things. It copies the repository, and it checks out a branch, which writes the files of one commit into your working tree. Sparse checkout changes only the second part. In the words of the manual, it changes "the working tree from having all tracked files present to only having a subset of those files."
 
 The subset is chosen "by providing a list of directories in cone mode (the default), or by providing a list of patterns in non-cone mode." In cone mode, naming a directory includes all files under it at any depth, the files immediately inside each of its parent directories and the files at the top level. The manual explains the cost of the alternative: non-cone patterns make commands that update the working tree, such as pull, merge, switch and checkout, "require O(N*M) pattern matches, where N is the number of patterns and M is the number of paths in the index," and the manual says "we do not recommend using it."
 
@@ -74,7 +74,7 @@ git sparse-checkout list
 git sparse-checkout disable
 ```
 
-Older guides start with `git sparse-checkout init`. The Git 2.56.1 manual calls `init` a "Deprecated command that behaves like `set` with no specified paths," and `set` or `clone --sparse` replaces it.
+The Git 2.56.1 manual calls `git sparse-checkout init` a "Deprecated command that behaves like `set` with no specified paths."
 
 Other commands also change their behaviour inside a sparse checkout. The manual names two: "switching branches will not update paths outside the sparse-checkout directories/patterns, and `git commit -a` will not record paths outside the sparse-checkout directories/patterns as deleted."
 
@@ -91,7 +91,7 @@ No. Your commit starts from the current commit, which already contains the teamm
 
 ## Core Content: Shallow and Partial Clones
 
-Sparse checkout limits the working tree, but the clone still downloads every commit and every version of every file. Automated jobs often need less. Two clone options reduce the download in different ways.
+Sparse checkout limits the working tree, not the download. Git's partial clone design notes say that during clone and fetch operations "Git downloads the complete contents and history of the repository." Two clone options reduce the download in different ways.
 
 A shallow clone truncates history. `git clone --depth=<depth>` creates "a 'shallow' clone with a history truncated to the specified number of commits," and it "Implies `--single-branch`" unless you pass `--no-single-branch`. `--shallow-since=<date>` truncates by date instead. Git's glossary describes the result as "an incomplete history" in which Git is told "to pretend that these commits do not have the parents." Commands that read older history, such as `git blame` or a merge-base computation, therefore see only the fetched commits. If the source repository is complete, `git fetch --unshallow` converts a shallow repository into a complete one later.
 
@@ -124,11 +124,11 @@ The server must support filtering. A Git server allows it with `uploadpack.allow
 <details>
 <summary>Check your prediction</summary>
 
-It has every commit and tree, so Git can find the old version of the path, and it has the blobs of the checked-out files. It may lack the old blob. Git fetches that blob from the remote, then shows the diff. A job that must run without network access after the clone would fail at that point.
+It has every commit and tree, so Git can find the version of the path at `HEAD~5`, and it has the blobs of the checked-out files. If that older version's blob is not one of them, the clone has not downloaded it, so Git fetches it from the remote before showing the diff. A job that must run without network access after the clone would fail at that point.
 
 </details>
 
-Partial clone and sparse checkout combine well because they limit different things. The clone filter decides which objects are downloaded up front, and sparse checkout decides which paths are written to the working tree. `git clone --filter=blob:none --sparse <url>` downloads commits and trees, then checks out only the top-level files, so the checkouts that follow fetch blobs only for the files your cone includes.
+Partial clone and sparse checkout combine well because they limit different things. The clone filter decides which objects are downloaded up front, and sparse checkout decides which paths are written to the working tree. `git clone --filter=blob:none --sparse <url>` downloads commits and trees, then checks out only the top-level files, so the checkouts that follow request blobs only for the files your cone includes.
 
 **Lesson advice.** Choose a clone shape per job by the history the job reads. A job that inspects only the current files can try `--filter=blob:none` or `--filter=tree:0`. A job that reads history needs the commits, so prefer a blobless clone to `--depth=1`, and check whether it fetches many old blobs. Record the choice next to the job's configuration so the next change to the job revisits it.
 
@@ -145,7 +145,7 @@ A depth-one shallow clone lacks the history the scanner reads. A blobless partia
 
 Git stores every committed version of a file as a blob, and a full clone transfers the blobs of every commit it fetches. A packaged chart archive, a disk image or a database dump that changes several times leaves each committed version in history, even after a later commit deletes the file.
 
-Git LFS (Large File Storage) is a command-line extension to Git with its own releases. This section follows its documentation at release v3.8.1. Its specification describes the idea: "instead of writing large blobs to a Git repository, only a pointer file is written." A pointer file is a short text file whose first line is the specification version, followed by the content's SHA-256 object ID and its size in bytes:
+Git LFS (Large File Storage) is a command-line extension to Git with its own releases. This section follows its documentation at release v3.8.1. Its specification describes the idea: "instead of writing large blobs to a Git repository, only a pointer file is written." For a non-empty file, the pointer file is a short text file whose first line is the specification version, followed by the content's SHA-256 object ID and its size in bytes:
 
 ```text
 version https://git-lfs.github.com/spec/v1
@@ -153,7 +153,7 @@ oid sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393
 size 12345
 ```
 
-The specification requires pointer files to be "less than 1024 bytes in size." Git LFS works through Git's filter mechanism. When you stage a matching file, the LFS clean filter stores the content locally under `.git/lfs/objects/` and gives Git the pointer to commit. When you push, the LFS pre-push hook uploads the content to the Git LFS server. When Git checks out a pointer, the smudge filter writes the real content to the working tree, downloading it from the server if it is not stored locally.
+The specification requires pointer files to be "less than 1024 bytes in size." Git LFS works through Git's filter mechanism. When you stage a matching non-empty file, the LFS clean filter stores the content locally under `.git/lfs/objects/` and gives Git the pointer to commit. When you push, the LFS pre-push hook uploads the content to the Git LFS server. When Git checks out a pointer, the smudge filter writes the real content to the working tree, downloading it from the server if it is not stored locally.
 
 ```mermaid
 flowchart TD
@@ -187,7 +187,7 @@ git add .gitattributes
 git commit -m "Track chart archives with Git LFS"
 ```
 
-For the pattern `*.tgz`, the line Git LFS writes is `*.tgz filter=lfs diff=lfs merge=lfs -text`. The rule reaches other clones only through the committed `.gitattributes` file; a clone without it adds matching files as ordinary blobs. Everyone who needs the real content needs Git LFS installed. A clone made without it has the pointer text in place of the file.
+For the pattern `*.tgz`, the line Git LFS writes is `*.tgz filter=lfs diff=lfs merge=lfs -text`. The gitattributes manual says attributes "of interest to all users" belong in committed `.gitattributes` files. In a clone where no attributes file sets `filter=lfs` for a path, `git add` stores that file as an ordinary blob. To get the real content, a clone needs a Git LFS client, typically the `git-lfs` command-line tool; a checkout without one leaves the pointer text in place of the file.
 
 A tracking rule applies to files you add from then on. Versions committed earlier stay in history as ordinary blobs. `git lfs migrate import` converts them by rewriting history; the git-lfs manual calls the `import` and `export` modes "generally 'destructive' in the sense that they rewrite your Git history, changing commits and generating new commit SHAs." By default it works only on the checked-out branch and only on files added in commits that do not exist on any remote, so for history you have already pushed, name the branches with `--include-ref` or pass `--everything`. Pass the file pattern with `--include`, such as `--include="*.tgz"`, so that only matching files are converted. It changes only your local repository, so you must force-push every rewritten branch afterwards.
 
@@ -196,17 +196,17 @@ A tracking rule applies to files you add from then on. Versions committed earlie
 <details>
 <summary>Check your prediction</summary>
 
-The pointer text. Git history contains the pointer file, so a change to the content shows up as a new `oid` line, and as a new `size` line only when the byte count changes too, not as a change to the binary content.
+The pointer text. Git history contains the pointer file, so a change from one non-empty version to another shows up as a new `oid` line, and as a new `size` line only when the byte count changes too, not as a change to the binary content.
 
 </details>
 
-**Lesson advice.** Decide which file types go through LFS before the first one is committed, and keep build outputs that can be rebuilt from source in an artifact registry rather than in the repository. A pull request that changes a pointer shows only changed pointer lines, such as a new `oid`, so ask for a checksum or the producing build with every binary change.
+**Lesson advice.** Decide which file types go through LFS before the first one is committed, so that converting them later does not require rewriting history.
 
 ## Core Content: Submodules and Subtrees
 
 Sometimes a repository needs files that another repository owns, such as shared definitions or a policy bundle. Git offers two ways to include them.
 
-A submodule is a repository inside another repository. The parent records the submodule's URL and path in `.gitmodules` and records the exact commit it uses as an entry in its own tree. The submodule's files are not part of the parent's history. A clone of the parent leaves the submodule directory empty unless you clone with `--recurse-submodules` or run `git submodule update --init --recursive` afterwards. By default, `git submodule update` checks out the commit recorded in the parent on a detached `HEAD` in the submodule. If you commit inside a submodule and push only the parent, the parent then records a commit that others cannot fetch; `push.recurseSubmodules` set to `check` refuses such a push, and `on-demand` pushes the submodule first.
+A submodule is a repository inside another repository. The parent records the submodule's URL and path in `.gitmodules` and records the exact commit it uses as an entry in its own tree. The submodule's files are not part of the parent's history. An ordinary clone of the parent does not populate the submodule. Cloning with `--recurse-submodules` populates it, and so does running `git submodule update --init` afterwards; adding `--recursive` also populates nested submodules. By default, `git submodule update` checks out the commit recorded in the parent on a detached `HEAD` in the submodule. If you commit inside a submodule, record that commit in the parent with `git add` and `git commit`, and then push only the parent, the parent's history refers to a submodule commit that no remote of the submodule has. With `push.recurseSubmodules` set to `check`, Git aborts such a push, and with `on-demand` it pushes the changed submodules as well, or aborts if it cannot.
 
 ```bash
 # Illustrative: add a submodule, then populate one in a fresh clone.
@@ -218,26 +218,26 @@ A subtree copies the other repository's files into a directory of the parent. `g
 
 ```bash
 # Illustrative: import another repository's main branch as a subdirectory.
-git subtree add --prefix=vendor/shared <url-of-shared-repo> main --squash
+git subtree add --prefix=vendor/shared --squash <url-of-shared-repo> main
 ```
 
 | Feature | Submodules | Subtrees |
 | :--- | :--- | :--- |
 | **What the parent stores** | The submodule's URL in `.gitmodules` and one commit ID in its tree | The files themselves, in its own tree |
-| **After an ordinary clone** | Empty directory until `git submodule update --init` | Files present |
+| **After an ordinary clone** | Not populated; `git submodule update --init` populates it | Files present |
 | **History** | Separate repositories | Imported into the parent, optionally squashed to one commit |
 | **Sending changes back** | Commit and push inside the submodule, then update the parent | `git subtree push` |
 
-**Pause and predict:** Your team includes a small shared policy bundle that changes weekly and a large vendor repository that changes quarterly. Which mechanism fits each, and what must your clone instructions say?
+**Pause and predict:** Your team includes a small shared policy bundle that changes weekly and a large vendor repository that changes quarterly. Which mechanism would you choose for each, and what would your clone instructions need to say?
 
 <details>
 <summary>Check your prediction</summary>
 
-**Lesson advice.** A subtree suits the small bundle if every clone should contain it and the parent can carry its files. A submodule suits the large vendor repository if you want to keep its files out of the parent, but then every clone and automated job must run `git submodule update --init` or clone with `--recurse-submodules`.
+**Lesson advice.** A subtree suits the small bundle if every clone should contain it and the parent can carry its files. A submodule suits the large vendor repository if you want to keep its files out of the parent, but then every clone and automated job that needs its files must populate it, for example with `git submodule update --init` or by cloning with `--recurse-submodules`.
 
 </details>
 
-**Lesson advice.** Whichever mechanism you choose, name an owner for updating it: someone moves the submodule commit or pulls the subtree, and checks which upstream commit the parent now contains.
+**Lesson advice.** Whichever mechanism you choose, name an owner for updating it: someone who moves the submodule commit or pulls the subtree.
 
 ## Core Content: Maintenance and Performance
 
@@ -260,7 +260,7 @@ Git's design notes call the commit-graph file "a supplemental data structure tha
 git commit-graph write --reachable
 ```
 
-`git maintenance start` registers the repository in your global configuration and asks the system scheduler for hourly, daily and weekly runs of `git maintenance run --schedule=<frequency>` on every registered repository. When no strategy is configured, it sets `maintenance.strategy` to `incremental`, whose schedule the manual lists as `commit-graph` and `prefetch` hourly, `loose-objects` and `incremental-repack` daily, and `gc` disabled. The `prefetch` task runs `git fetch` for each remote with the fetched refs placed under `refs/prefetch/`, so it downloads new objects without moving your remote-tracking branches.
+`git maintenance start` registers the repository in your global configuration and sets up background maintenance with the system scheduler. The manual's example of the schedule it writes for cron runs `git maintenance run` with `--schedule=hourly`, `--schedule=daily` and `--schedule=weekly` on each repository listed in `maintenance.repo`. When no strategy is configured, it sets `maintenance.strategy` to `incremental`, whose schedule the manual lists as `commit-graph` and `prefetch` hourly, `loose-objects` and `incremental-repack` daily, and `gc` disabled. The `prefetch` task runs `git fetch` for each remote that `remote.<name>.skipFetchAll` does not exclude, with the fetched refs placed under `refs/prefetch/`, so it downloads new objects without moving your remote-tracking branches.
 
 ```bash
 # Illustrative: run in a long-lived clone you use every day.
@@ -287,7 +287,7 @@ git maintenance start
 | Too many files in the working tree | Cone-mode sparse checkout | Changes that need paths outside the cone |
 | An automated job that reads only current files | `--filter=blob:none` or `--filter=tree:0` | Server support for filters, on-demand fetches later in the job |
 | An automated job that reads history | Blobless partial clone, not `--depth=1` | How many old blobs the job fetches |
-| Large binary files that change | Git LFS, or an artifact registry for rebuildable outputs | Git LFS on every clone and runner, existing history |
+| Large binary files that change | Git LFS | A Git LFS client on every clone and runner that needs the content, existing history |
 | Files owned by another repository | Submodule to keep them separate, subtree to include them in every clone | Recursive updates for submodules, an owner for subtree pulls |
 | A slow long-lived clone | `git gc`, then `git maintenance start` | Measure the slow command before and after |
 
@@ -301,19 +301,19 @@ git maintenance start
 
 | Mistake | What goes wrong | Lesson advice |
 | :--- | :--- | :--- |
-| Adding `git lfs track` after archives are already pushed | Earlier versions stay in history as ordinary blobs. | Agree on a plan, run `git lfs migrate import --everything --include="*.tgz"`, force-push every rewritten branch and tell everyone to replace their clones. |
-| Committing inside a submodule and pushing only the parent | The parent records a commit that others cannot fetch. | Set `push.recurseSubmodules` to `check` or `on-demand`. |
+| Adding `git lfs track` after archives are already pushed | Earlier versions stay in history as ordinary blobs. | Agree on a plan, run `git lfs migrate import --everything --include="*.tgz"`, check the result, force-push every rewritten branch and tell everyone that the history changed. |
+| Recording a new submodule commit in the parent and pushing only the parent | The parent's history refers to a submodule commit that no remote of the submodule has. | Set `push.recurseSubmodules` to `check` or `on-demand`. |
 | Using `--depth=1` for a job that reads history | History older than the depth is missing, so blame and merge-base results see only the fetched commits. | Use a blobless partial clone and measure its fetches. |
 | Writing non-cone patterns into the sparse-checkout file | Pattern matching scales with patterns times paths. | Use `git sparse-checkout set` and `add` with directories. |
-| Treating sparse checkout as access control | The clone holds every path's history. | Use repository permissions and review rules for access. |
-| Keeping `.gitattributes` local | Other clones add matching files as ordinary blobs. | Commit `.gitattributes` with or before the first matching file. |
+| Treating sparse checkout as access control | The clone holds every path's history. | Keep files that a reader must not see out of every repository that reader can clone. |
+| Keeping `.gitattributes` local | Other clones that have no `filter=lfs` rule for those paths add matching files as ordinary blobs. | Commit `.gitattributes` with or before the first matching file. |
 | Cloning a local path with `--depth` or `--filter` | Git ignores both options and warns. | Use a `file://` URL. |
 
 ## Quiz
 
 <details><summary>Question 1: A job lints every YAML file under manifests/ at the current commit. It reads no history and builds nothing. Which clone shape would you test first, and what would you check?</summary>
 
-Answer: A partial clone with `--filter=tree:0` or `--filter=blob:none` fits, because the job reads only the checked-out files. Adding `--sparse` and then `git sparse-checkout set manifests` limits the blobs the checkout downloads to that directory and the top-level files. The filter works only if the server supports it; otherwise Git warns `filtering not recognized by server, ignoring`. A later step that needs missing objects fetches them from the remote during the job.
+Answer: A partial clone with `--filter=tree:0` or `--filter=blob:none` fits, because the job reads only the checked-out files. Adding `--sparse` and then `git sparse-checkout set manifests` means the checkout requests blobs only for that directory and the top-level files. The filter works only if the server supports it; otherwise Git warns `filtering not recognized by server, ignoring`. A later step that needs missing objects fetches them from the remote during the job.
 
 </details>
 
@@ -325,19 +325,19 @@ Answer: `vendor/shared` is a submodule, and an ordinary clone does not populate 
 
 <details><summary>Question 3: Your sparse checkout contains only services/billing. You fetch and merge main, which changed services/auth. Is the change in your branch, and where is it?</summary>
 
-Answer: Yes. The merge result contains the change, because sparse checkout limits only which files are written to your working tree. The files under `services/auth` stay out of your working tree, and `git ls-tree -r HEAD services/auth` lists them.
+Answer: Yes. The merge result contains the change, because sparse checkout limits only which files are written to your working tree, and `git ls-tree -r HEAD services/auth`, run from the top level, lists the committed files. The manual notes that a merge can still write paths outside the cone to do its work, for example to show you a conflict.
 
 </details>
 
-<details><summary>Question 4: A chart archive was committed normally six months ago and updated several times. Today the team adds git lfs track "*.tgz". Why do fresh clones stay large?</summary>
+<details><summary>Question 4: A chart archive was committed normally six months ago and updated several times. Today the team adds git lfs track "*.tgz". Does a fresh full clone still download the earlier archive versions, and how would you convert them?</summary>
 
-Answer: The rule affects files added from now on. The earlier versions stay in history as ordinary blobs, and a full clone transfers them. Converting them takes `git lfs migrate import --include="*.tgz"` with `--everything` or `--include-ref`: `--include` limits the conversion to the archives, and the ref option is needed because by default the command skips commits that already exist on a remote. It rewrites history, so force-pushes and new clones for everyone follow.
+Answer: Yes. The rule affects files added from now on. The earlier versions stay in history as ordinary blobs, and a full clone transfers them. Converting them takes `git lfs migrate import --include="*.tgz"` with `--everything` or `--include-ref`: `--include` limits the conversion to the archives, and the ref option is needed because by default the command skips commits that already exist on a remote. It rewrites history, so you then force-push the rewritten branches to your remotes, a step the manual says to take with care.
 
 </details>
 
-<details><summary>Question 5: A release job reads tags and merge bases to write release notes. A teammate proposes --depth=1 because the checkout is slow. How do you respond?</summary>
+<details><summary>Question 5: A release job writes release notes from the commits between the previous release tag and the newest commit on main. The tag points to a commit far back in main's history. A teammate proposes --depth=1 because the checkout is slow. How do you respond?</summary>
 
-Answer: **Lesson advice.** Decline it. A depth-one clone lacks the older commits that the job's tag and merge-base lookups need. A blobless partial clone keeps every commit and clones tags by default, and lookups that read only commits and tags need no old file contents, which a blobless clone fetches only on demand.
+Answer: **Lesson advice.** Decline it. A depth-one clone has only the newest commit, so it lacks the tagged commit and the other commits that the job lists. A blobless partial clone keeps every commit and clones tags by default, and listing commits and tags needs no old file contents, which a blobless clone fetches only on demand.
 
 </details>
 
@@ -554,9 +554,44 @@ The first `ls -A` prints nothing: the clone has the directory but not the submod
 
 </details>
 
-### Task 5. Clean up the local database
+### Task 5. Include the policy as a subtree
 
-`seed` stored each object as a loose file when you committed. Your goal: show its loose objects, run `git gc`, show the counts again and confirm that a commit-graph file exists.
+Your goal: create an `app-subtree` repository with one commit, import the `main` branch of `shared` into `vendor/shared` as a subtree squashed to one commit, then clone `app-subtree` into `app-subtree-copy` and show that the clone already contains `policy.yaml`. Predict how many commits `app-subtree` has afterwards.
+
+<details>
+<summary>Hint</summary>
+
+`git commit --allow-empty` makes a first commit without files. Write `git subtree add` as the subtree manual's example does: `--prefix` and `--squash` first, then the repository and the branch.
+
+</details>
+
+<details>
+<summary>Solution for Task 5</summary>
+
+```bash
+cd -- "$lab_root"
+git init -q -b main app-subtree
+git -C app-subtree config user.name 'Lab Learner'
+git -C app-subtree config user.email learner@example.invalid
+git -C app-subtree commit -q --allow-empty -m 'Start the application'
+git -C app-subtree subtree add --prefix=vendor/shared --squash "$lab_root/shared" main
+git clone -q app-subtree app-subtree-copy
+ls app-subtree-copy/vendor/shared
+git -C app-subtree rev-list --count HEAD
+```
+
+</details>
+
+<details>
+<summary>Check your result</summary>
+
+`ls` shows `policy.yaml` in the clone with no submodule command. The commit count is `3`: your first commit, the squashed commit holding the content of `shared` and the merge commit that joins it to your history.
+
+</details>
+
+### Task 6. Clean up the local database
+
+Your goal: in `seed`, show the counts of loose objects and packs, run `git gc`, show the counts again and confirm that a commit-graph file exists.
 
 <details>
 <summary>Hint</summary>
@@ -566,7 +601,7 @@ The first `ls -A` prints nothing: the clone has the directory but not the submod
 </details>
 
 <details>
-<summary>Solution for Task 5</summary>
+<summary>Solution for Task 6</summary>
 
 ```bash
 git -C "$lab_root/seed" count-objects -v
@@ -595,7 +630,7 @@ test ! -e "$lab_root" && echo 'practice directory removed'
 
 ### Transfer challenge
 
-Pick a repository you work in. Write down the slowest Git command you run, which of the five weights from this module it stresses, and the one change from the Decision Framework you would test first.
+Pick a repository you work in. Write down the slowest Git command you run there, which of the five weights from this module it stresses, and the one change from the Decision Framework you would test first.
 
 <details>
 <summary>Self-check</summary>
@@ -604,12 +639,13 @@ Your answer names a command, one weight (working tree, history depth, old file c
 
 </details>
 
-**Success Criteria:**
+### Success Criteria
 
 - [ ] `ls services` in `mono` shows exactly `service-12` and `service-4`, and `git ls-tree` still lists `services/service-7/app.yaml`.
 - [ ] The shallow clone counts one commit and the partial clone two, and the missing-object count goes from 22 to 1 to 0.
 - [ ] `.gitattributes` contains `*.tgz filter=lfs diff=lfs merge=lfs -text`, and `git cat-file` shows a pointer for the archive.
 - [ ] `vendor/shared` in `app-copy` is empty after the clone and contains `policy.yaml` after `git submodule update --init`.
+- [ ] `vendor/shared` in `app-subtree-copy` contains `policy.yaml` right after the clone, and `app-subtree` has three commits.
 - [ ] `git count-objects -v` in `seed` shows `count: 0` after `git gc`, and the commit-graph file exists.
 - [ ] You can explain why sparse checkout limits the working tree but not the repository's history.
 

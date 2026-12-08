@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
-  "page_sha256": "9513f2e804ee3d83cd1321fbca6ebd78ade1cdfbeddcacd700641d484b8201dd",
+  "page_sha256": "56cb43f79532a84636638543940710765bf9f242843b7305731e700b21f3056a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -152,8 +152,29 @@
     },
     {
       "n": 8,
-      "heading": "Task 5. Clean up the local database",
+      "heading": "Task 5. Include the policy as a subtree",
       "line": 572,
+      "lang": "bash",
+      "sha256": "092cce014d626fc0f45cbb4fc5685d493f6b7212781b6e426a63c6cdcae11b6a",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "policy.yaml\n3"
+      ],
+      "verify": [
+        "test \"$(pwd -P)\" = \"$(cd -- \"$lab_root\" && pwd -P)\"",
+        "test -f app-subtree-copy/vendor/shared/policy.yaml",
+        "test ! -e app-subtree-copy/.gitmodules",
+        "test \"$(git -C app-subtree rev-list --count HEAD)\" = 3",
+        "test \"$(git -C app-subtree rev-list --merges --count HEAD)\" = 1",
+        "test \"$(git -C app-subtree rev-parse HEAD:vendor/shared/policy.yaml)\" = \"$(git -C shared rev-parse HEAD:policy.yaml)\"",
+        "test -z \"$(git -C app-subtree-copy status --porcelain)\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 6. Clean up the local database",
+      "line": 607,
       "lang": "bash",
       "sha256": "4804b76584126cb09a01f3124002e6d1821eff6332d26dc1e379f25180745c7f",
       "statements": 4,
@@ -169,9 +190,9 @@
       ]
     },
     {
-      "n": 9,
+      "n": 10,
       "heading": "Cleanup",
-      "line": 592,
+      "line": 627,
       "lang": "bash",
       "sha256": "b8eaa5eef762bb9db264562f4c64446c5ff94179c55f6fd706bf0ed38267de45",
       "statements": 2,
