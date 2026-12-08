@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
   "module_key": "prerequisites/git-deep-dive/module-2-advanced-merging",
-  "page_sha256": "9b858f73eeabdb1dcc043214b74243126c595a9d60e597c4298c12dfab93c604",
-  "page_commit": "f7b85feac1298389a0c0f22fa743d01f3a024d53",
-  "page_blob": "3253316ad69884eb986725fb899182577fffb199",
+  "page_sha256": "b33975dd3ca2921a549e87059872edc1743d8c02abbf767336f5fb50f7b467d2",
+  "page_commit": "50d5dd1ce0d9ea43cd28c50c39fbb5235230a113",
+  "page_blob": "a2ebf7e1b72cff656ca743551346bcd4948e0f15",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -1133,7 +1133,7 @@
     },
     {
       "claim_id": "GDD2-102",
-      "claim_text": "**Lesson advice.** Treat every integration as a design decision instead of a keyboard shortcut. The Git command is the last visible action; the real work is deciding whether the branch can fast-forward or needs a true merge, whether the affected files need schema validation, and which history shape the next incident responder will need.",
+      "claim_text": "**Lesson advice.** Treat every integration as a design decision instead of a keyboard shortcut. The Git command is the last visible action; the real work is deciding whether the affected files need schema validation and which history shape the next incident responder will need.",
       "line_start": 407,
       "line_end": 407,
       "kind": "external",
@@ -1144,7 +1144,6 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "GDD2-102-P1": "Except in a fast-forward merge, which is possible when the current branch head is an ancestor of the named commit, the branches being merged must be tied together by a merge commit that has both of them as its parents.",
         "GDD2-102-P2": "kubeconform validates Kubernetes manifests against schemas for a chosen Kubernetes version.",
         "GDD2-102-P3": "A merge commit keeps the branch commits and both parents, a squash merge records one commit, and rebase and merge creates new commits."
       }
@@ -1583,7 +1582,7 @@
     },
     {
       "claim_id": "GDD2-135",
-      "claim_text": "Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints.\n\n```bash\npractice_root=$(mktemp -d \"${TMPDIR:-/tmp}/gdd-merge.XXXXXX\")\ngit --version\ngit init --initial-branch=main \"$practice_root/repo\"\ncd \"$practice_root/repo\"\ngit config --local user.name \"Merge practice\"\ngit config --local user.email \"practice@example.invalid\"\ngit config --local commit.gpgsign false\ngit config --local merge.conflictStyle diff3",
+      "claim_text": "Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints.\n\n```bash\npractice_root=$(mktemp -d \"${TMPDIR:-/tmp}/gdd-merge.XXXXXX\")\ngit --version\ngit init --initial-branch=main \"$practice_root/repo\"\ncd \"$practice_root/repo\"\ngit config --local user.name \"Merge practice\"\ngit config --local user.email \"practice@example.invalid\"\ngit config --local commit.gpgsign false\ngit config --local merge.conflictStyle diff3",
       "line_start": 521,
       "line_end": 531,
       "kind": "external",
@@ -2663,23 +2662,8 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "GDD2-221-P1": "During a merge, Git incorporates non-overlapping changes to the common ancestor's version in the final result verbatim.",
+        "GDD2-221-P1": "In a three-way merge with the default strategy and no strategy options, Git incorporates non-overlapping changes to the common ancestor's version of a text file in the final result verbatim.",
         "GDD2-221-P2": "A Deployment's selector must match its Pod template labels."
-      }
-    },
-    {
-      "claim_id": "GDD2-222",
-      "claim_text": "**Lesson advice.** If the graph has diverged, ask whether the files are simple enough for line-based resolution.",
-      "line_start": 434,
-      "line_end": 434,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://git-scm.com/docs/git-merge"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "GDD2-222-P1": "When the histories have diverged, git merge performs a true merge from the merge base.",
-        "GDD2-222-P2": "When both sides changed the same area of a file, Git asks you to resolve it by leaving what both sides did to that area, and by default presents such a conflicted hunk with conflict markers."
       }
     },
     {
@@ -2808,21 +2792,6 @@
         "https://git-scm.com/docs/git-checkout",
         "https://git-scm.com/docs/git-merge"
       ]
-    },
-    {
-      "claim_id": "GDD2-232",
-      "claim_text": "**Lesson advice.** Use one Bash session for the whole exercise and run the blocks in order.",
-      "line_start": 517,
-      "line_end": 517,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://man7.org/linux/man-pages/man1/bash.1.html"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "GDD2-232-P1": "In Bash, the cd builtin changes the current directory.",
-        "GDD2-232-P2": "Once a Bash variable is set, it may be unset only by using the unset builtin command."
-      }
     },
     {
       "claim_id": "GDD2-233",
