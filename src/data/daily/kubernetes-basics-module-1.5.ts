@@ -134,7 +134,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 1,
     idea:
-      "Your checkout app calls payments at the IP address of one payment Pod, and a rollout is coming. A Deployment manages replaceable Pods, and a replacement has its own network identity, so after a replacement checkout can still be calling the old address. A container restart within the same Pod leaves the Pod's identity in place; replacing the Pod is what changes it. A Service with a cluster IP gives clients a virtual IP and a DNS name while its selected Pods change, and a normal Service keeps its own address when the Deployment replaces a Pod.",
+      "Your checkout app calls payments at the IP address of one payment Pod, and a rollout is coming. A Deployment manages replaceable Pods, and a replacement has its own network identity, so after a replacement checkout can still be calling the old address. A container restart within the same Pod leaves the Pod's identity in place. A Service with a cluster IP gives clients a virtual IP and a DNS name while its selected Pods change, and a normal Service keeps its own address when the Deployment replaces a Pod.",
     workedExample: {
       title: 'One destination through a rollout',
       language: 'text',
@@ -156,7 +156,7 @@ const units: readonly DailyUnit[] = [
             label: "The replacement Pod's IP address",
             correct: false,
             explanation:
-              'The replacement has its own network identity, and the next replacement will have another. A Pod address follows one replaceable Pod, so the same break returns at the next rollout.',
+              'A Pod address follows one replaceable Pod. Each replacement has its own network identity and can have a different Pod IP, so a stored replacement address can break again when that Pod is replaced.',
           },
           {
             id: 'b',
@@ -203,7 +203,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-5-r2-every-pair-must-match-q1',
         prompt:
-          'Your Service selector lists one pair, app: web. The stable Pods carry app: web and track: stable, and the preview Pods carry app: web. Which Pods does the Service select?',
+          'Your Service selector lists one pair, app: web. The stable Pods carry two labels, app: web and track: stable, and the preview Pods carry one label, app: web. Which Pods does the Service select?',
         options: [
           {
             id: 'a',
@@ -248,13 +248,13 @@ const units: readonly DailyUnit[] = [
       language: 'yaml',
       code: 'ports:\n- port: 8080\n  targetPort: http\n  protocol: TCP',
       takeaway:
-        'Clients call TCP port 8080 on the Service. The value http refers to the port named http in a selected Pod, which is port 80 in the lab, so the Service forwards that traffic to port 80.',
+        'Clients call TCP port 8080 on the Service. The value http refers to the port named http in a selected Pod, and in the lab that name resolves to port 80.',
     },
     checks: [
       {
         id: 'k8s-basics-1-5-r2-client-port-backend-port-q1',
         prompt:
-          'Your backend listens on TCP port 3000, and its clients call port 80 at the Service address. Which Service port entry fits?',
+          'Your backend listens on TCP port 3000, and its clients call port 80 at the Service address. Which Service port entry sends their traffic to that listener?',
         options: [
           {
             id: 'a',
@@ -268,14 +268,14 @@ const units: readonly DailyUnit[] = [
             label: 'Port 3000 and targetPort 80',
             correct: false,
             explanation:
-              'This swaps the roles: clients would have to call 3000 at the Service, and the traffic would go to backend port 80, where the backend has no listener.',
+              'This swaps the roles: clients would have to call 3000 at the Service, and the traffic would go to backend port 80 instead of the listener on 3000.',
           },
           {
             id: 'c',
             label: 'Port 80 and targetPort omitted',
             correct: false,
             explanation:
-              'An omitted targetPort defaults to the Service port, so the traffic would go to backend port 80 and miss the listener on 3000.',
+              'An omitted targetPort defaults to the Service port, so the traffic would go to backend port 80 instead of the listener on 3000.',
           },
         ],
       },
@@ -293,7 +293,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You are choosing how callers will reach a workload, and each Service type gives them a different entry point. ClusterIP is the default type: callers inside the cluster use the Service DNS name or the cluster IP, and it adds no node-port or provider load-balancer entry point. NodePort exposes a port on nodes as well as a cluster IP. A LoadBalancer Service gets its address or hostname from a load-balancer integration, and a kind cluster needs such an integration to provision that path. A LoadBalancer whose external address shows as pending is waiting for an integration to provision an address. For a caller inside the cluster, ClusterIP is the type to choose.',
+      'You are choosing how callers will reach a workload, and each Service type gives them a different entry point. ClusterIP is the default type: callers inside the cluster use the Service DNS name or the cluster IP, and it adds no node-port or provider load-balancer entry point. NodePort exposes a port on nodes as well as a cluster IP. A LoadBalancer Service gets its address or hostname from a load-balancer integration, and a kind cluster needs such an integration to provision that path. A LoadBalancer whose external address shows as pending is waiting for an integration to provision an address. When the callers run inside the cluster and no outside caller needs the workload, ClusterIP is the type to choose; an outside caller would be a new requirement.',
     workedExample: {
       title: 'Three entry points',
       language: 'text',
@@ -315,7 +315,7 @@ const units: readonly DailyUnit[] = [
             label: 'NodePort, reached at a node address',
             correct: false,
             explanation:
-              'NodePort exposes a port on nodes as well as a cluster IP. Checkout runs inside the cluster, and for a caller inside the cluster ClusterIP is the type to choose, without a node entry point.',
+              'NodePort exposes a port on nodes as well as a cluster IP. Checkout runs inside the cluster and no outside client needs payments, so a cluster-internal entry point is enough and ClusterIP is the type to choose.',
           },
           {
             id: 'b',
@@ -329,7 +329,7 @@ const units: readonly DailyUnit[] = [
             label: 'LoadBalancer, reached at a provider address',
             correct: false,
             explanation:
-              'A LoadBalancer address comes from a load-balancer integration, and it shows as pending while no integration provisions it. For a caller inside the cluster, ClusterIP is the type to choose.',
+              'A LoadBalancer address comes from a load-balancer integration, and without one to provision it the address can show as pending. With no outside caller, a cluster-internal entry point is enough and ClusterIP is the type to choose.',
           },
         ],
       },
@@ -356,12 +356,13 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      "Your client runs in one namespace and calls a Service that lives in another. A short lookup such as payments can select a Service in the caller's own namespace. Used from another namespace, a bare Service name either fails or returns the caller's own same-named Service. A name that includes the namespace, such as payments.finance, or the full name with the cluster domain, points at the Service in its own namespace. A lookup checks the name: a normal Service can continue to resolve while all of its ready backends are gone, so missing backends do not explain a failed lookup.",
+      "Your client runs in one namespace and calls a Service that lives in another. A short lookup such as payments can select a Service in the caller's own namespace. Used from another namespace, a bare Service name either fails or returns the caller's own same-named Service. With the cluster's normal DNS settings, a name that includes the namespace, such as payments.finance, reaches the Service in its own namespace, and the full name with the cluster domain does not rely on those settings. A lookup checks the name: a normal Service can continue to resolve while all of its ready backends are gone, so missing backends do not explain a failed lookup.",
     workedExample: {
       title: 'Two Services named payments',
       language: 'text',
       code:
         'Services        payments in default, payments in finance\n' +
+        'Client DNS      the cluster\'s normal settings\n' +
         'From default    payments           -> can select the payments Service in default\n' +
         'From default    payments.finance   -> the payments Service in finance',
       takeaway:
@@ -371,7 +372,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-5-r2-short-name-own-namespace-q1',
         prompt:
-          'Your client Pod in the default namespace requests http://catalog:8080/, and the name lookup fails. The catalog Service is a ClusterIP Service in the shop namespace, and default has no Service named catalog. What explains the failed lookup?',
+          "Your client Pod in the default namespace requests http://catalog:8080/ with the cluster's normal DNS settings, and the name lookup fails. The catalog Service is a ClusterIP Service in the shop namespace, and default has no Service named catalog. What explains the failed lookup?",
         options: [
           {
             id: 'a',
@@ -392,7 +393,7 @@ const units: readonly DailyUnit[] = [
             label: 'DNS keeps each Service name private to its namespace',
             correct: false,
             explanation:
-              'A client in another namespace can reach the Service with a name that includes its namespace, such as catalog.shop, or with the full name and the cluster domain.',
+              'With the normal DNS settings, a client in another namespace can reach the Service with a name that includes its namespace, such as catalog.shop, or with the full name and the cluster domain.',
           },
         ],
       },
@@ -410,7 +411,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'Your requests through a Service fail, and you need the first broken link. A request through a Service crosses separate links: the client resolves a name to the Service address, the selector chooses Pods by label, selected Pods appear as endpoints and ordinary Service routing uses the ready ones, and the Service maps its port to a backend port. When the selector matches no Pods, the EndpointSlices list no endpoints while DNS still resolves the Service. A selected Pod that is not ready can appear in the slices with ready set to false. A targetPort that no longer matches the listener leaves ready endpoints in place, and requests to the slice port fail.',
+      'Your requests through a Service fail, and you need the first broken link. A request through a Service crosses separate links: the client resolves a name to the Service address, the selector chooses Pods by label, selected Pods appear as endpoints and ordinary Service routing uses the ready ones, and the Service maps its port to a backend port. When the selector matches no Pods, the EndpointSlices list no endpoints while DNS still resolves the Service. A selected Pod that is not ready can appear in the slices with ready set to false. When the Pods are ready but targetPort no longer matches the listener, the slices still list ready endpoints, and requests to the slice port fail.',
     workedExample: {
       title: 'The name works, the slices are empty',
       language: 'text',
@@ -420,20 +421,20 @@ const units: readonly DailyUnit[] = [
         'Name lookup        resolves to the Service cluster IP\n' +
         'EndpointSlices     no endpoints',
       takeaway:
-        'The lookup works, but the selector value differs from the Pod label and the slices list no endpoints: the break is at the selector link.',
+        'The lookup works, but the selector value differs from the Pod label, so the slices list no endpoints.',
     },
     checks: [
       {
         id: 'k8s-basics-1-5-r2-first-broken-link-q1',
         prompt:
-          'Your Service requires app: frontend and tier: web. Its Pods carry app: frontend and env: prod. The Service name resolves to its cluster IP, and its EndpointSlices list no endpoints. Which link is broken?',
+          'Your Service requires app: frontend and tier: web. Its Pods carry two labels, app: frontend and env: prod. The Service name resolves to its cluster IP, and its EndpointSlices list no endpoints. Which link does this evidence show broken first?',
         options: [
           {
             id: 'a',
             label: 'Mapping of the Service port to the Pods',
             correct: false,
             explanation:
-              'A targetPort that no longer matches the listener still leaves ready endpoints in the slices. These slices list no endpoints.',
+              'These Pods lack tier: web, so the Service selects no Pods; the selector link breaks before the port mapping can matter.',
           },
           {
             id: 'b',
@@ -447,7 +448,7 @@ const units: readonly DailyUnit[] = [
             label: 'Readiness of the Pods behind the Service',
             correct: false,
             explanation:
-              'A selected Pod that is not ready can appear in the slices with ready set to false. These Pods lack tier: web, so the Service selects none of them.',
+              'A selected Pod that is not ready can appear in the slices with ready set to false. These Pods lack tier: web, so the Service selects no Pods.',
           },
         ],
       },
