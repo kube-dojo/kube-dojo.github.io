@@ -198,7 +198,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 1,
     idea:
-      'You ran git reset --hard on a feature branch by mistake, and its newest commits no longer show in git log for that branch. A reset moves a branch reference, but the commits it moved away from stay in the repository until garbage collection prunes unreachable objects, and git gc keeps objects that reflogs still reference. git reflog shows the HEAD reflog, newest entry first as HEAD@{0}, and the ID on each line is the commit HEAD pointed to after that move. So the commit entry just below the line reset: moving to names the tip from before the reset. git branch with a name and that commit creates a branch there without moving your current branch, and that branch keeps the commit reachable while you inspect it before any further repair.',
+      'You ran git reset --hard on a feature branch by mistake, and its newest commits no longer show in git log for that branch. A reset moves a branch reference, but the commits it moved away from stay in the repository until garbage collection prunes unreachable objects, and git gc keeps objects that reflogs still reference. git reflog shows the HEAD reflog, newest entry first as HEAD@{0}, and the ID on each line is the commit HEAD pointed to after that move. So the entry just below the reset: moving to line names the tip from before the reset. git branch with a name and that commit creates a branch there without moving your current branch, and that branch keeps the commit reachable while you inspect it before any further repair.',
     workedExample: {
       title: 'A reflog after a hard reset',
       language: 'text',
@@ -209,7 +209,7 @@ const units: readonly DailyUnit[] = [
         '<id-4> HEAD@{3}: commit: Increase replicas to 3\n' +
         "git branch rescue/scaling 'HEAD@{1}'",
       takeaway:
-        'HEAD@{1}, the commit entry just below the reset, is the tip from before the reset, and the rescue branch keeps it reachable while the feature branch stays where the reset left it.',
+        'HEAD@{1}, the entry just below the reset line, is the tip from before the reset, and the rescue branch keeps it reachable while the feature branch stays where the reset left it.',
     },
     checks: [
       {
@@ -241,7 +241,7 @@ const units: readonly DailyUnit[] = [
             label: "git branch rescue/retry 'HEAD@{1}'",
             correct: true,
             explanation:
-              'HEAD@{1} is the commit entry just below your reset line, so it names the tip from before the reset, and a branch there keeps it reachable without moving your current branch.',
+              'HEAD@{1} is the entry just below your reset line, so it names the tip from before the reset, and a branch there keeps it reachable without moving your current branch.',
           },
         ],
       },
@@ -261,7 +261,7 @@ const units: readonly DailyUnit[] = [
             label: "git branch rescue/retry 'HEAD@{2}'",
             correct: true,
             explanation:
-              'HEAD@{2} is the commit entry just below your reset line, so it names the tip from before the reset, and a branch there keeps it reachable without moving your current branch.',
+              'HEAD@{2} is the entry just below your reset line, so it names the tip from before the reset, and a branch there keeps it reachable without moving your current branch.',
           },
           {
             id: 'b',
@@ -308,7 +308,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-4-r1-revert-a-shared-merge-q1',
         prompt:
-          'You ran git merge feature-probe on main, and teammates pulled main and based work on it before you found that the merge brought in a broken change. The merge is still the newest commit on main. git log --oneline -1 shows Add statefulset with one replica, the previous tip of main, for the merge’s ^1 and Add readiness probe for its ^2. Which command undoes the merge’s changes?',
+          'You ran git merge feature-probe on main, and teammates pulled main and based work on it before you found that the merge brought in a broken change. The merge is still the newest commit on main. git log --oneline -1 shows Add statefulset with one replica, the previous tip of main, for the merge’s ^1 and Add readiness probe for its ^2. Which command undoes the merge’s changes while every commit already on main, the merge included, stays in its history?',
         options: [
           {
             id: 'a',
@@ -337,7 +337,7 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-4-r1-revert-a-shared-merge-q2',
         variantOf: 'gdd-4-r1-revert-a-shared-merge-q1',
         prompt:
-          'You ran git merge hotfix on the shared branch release, which teammates have based work on, and it brought in a broken change. The merge’s ID is 4f2c9e1, and two more commits were made on release after it. git log --oneline -1 shows Raise retry limit, the previous tip of release, for 4f2c9e1^1 and Patch timeout for 4f2c9e1^2. Which command undoes the merge’s changes?',
+          'You ran git merge hotfix on the shared branch release, which teammates have based work on, and it brought in a broken change. The merge’s ID is 4f2c9e1, and two more commits were made on release after it. git log --oneline -1 shows Raise retry limit, the previous tip of release, for 4f2c9e1^1 and Patch timeout for 4f2c9e1^2. Which command undoes the merge’s changes while every commit already on release, the merge and the two later ones included, stays in its history?',
         options: [
           {
             id: 'a',
@@ -457,7 +457,7 @@ const units: readonly DailyUnit[] = [
   {
     id: 'gdd-4-r1-pick-in-dependency-order',
     number: 5,
-    title: 'Copy Commits That Build on Each Other',
+    title: 'Bring a Change to Main',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
