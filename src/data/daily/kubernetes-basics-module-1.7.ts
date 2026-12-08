@@ -461,8 +461,8 @@ const units: readonly DailyUnit[] = [
       code:
         'LimitRange   default CPU request 500m per container\n' +
         'Quota        requests.cpu: 4  (4000m), no other usage\n' +
-        'Pods 1-8     8 x 500m = 4000m  ->  fit, if the other admission checks pass\n' +
-        'Pod 9        4500m             ->  exceeds the quota, create request rejected',
+        'Pods 1-8     admitted, 500m each      ->  4000m counted against the quota\n' +
+        'Pod 9        adds 500m: total 4500m   ->  exceeds the quota, create request rejected',
       takeaway:
         'The ninth create request is refused before scheduling, so the evidence is a create failure, not a Pending Pod.',
     },
