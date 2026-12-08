@@ -144,7 +144,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'The ReplicaSet controller creates a replacement Pod.',
+            label: 'A new Pod replaces it, since the API holds four.',
             correct: true,
             explanation:
               'Your scale set the desired count in the API, and the ReplicaSet controller acts on that count, so it creates a replacement however the Deployment began.',
@@ -181,7 +181,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'pd-1-2-r1-predict-the-replacement-q1',
         prompt:
-          'A Deployment requests three replicas, and three Pods are available. You delete one managed Pod. What happens to the desired count and the missing Pod?',
+          'You manage a Deployment from a manifest that declares three replicas, and three Pods are available. You delete one managed Pod. What happens to the desired count and the missing Pod?',
         options: [
           {
             id: 'a',
@@ -210,7 +210,7 @@ const units: readonly DailyUnit[] = [
         id: 'pd-1-2-r1-predict-the-replacement-q2',
         variantOf: 'pd-1-2-r1-predict-the-replacement-q1',
         prompt:
-          'Your Deployment requests three replicas, and the node running two of its Pods loses power. Once Kubernetes detects the loss, what does the ReplicaSet controller do?',
+          'You manage a Deployment from a manifest that declares three replicas, and the node running two of its Pods loses power. Once Kubernetes detects the loss, what does the ReplicaSet controller do?',
         options: [
           {
             id: 'a',
@@ -231,7 +231,7 @@ const units: readonly DailyUnit[] = [
             label: 'It creates replacement Pods toward the desired three.',
             correct: true,
             explanation:
-              'Your desired count of three remains in the API, so the ReplicaSet creates replacements; scheduling capacity and startup decide when they become available.',
+              'Your desired count of three remains in the API, so the ReplicaSet creates replacements; scheduling capacity and startup determine whether they become available.',
           },
         ],
       },
@@ -259,13 +259,13 @@ const units: readonly DailyUnit[] = [
         'Release   kubectl apply -f web-deployment.yaml          live count back to 3\n' +
         'Instead   a reviewed edit sets replicas: 10 in the file before the release',
       takeaway:
-        'The release applied the count the file declared, so the lasting value has to be in the reviewed file before the next apply.',
+        'The release applied the count the file declared, so a lasting value belongs in the reviewed file before the next apply.',
     },
     checks: [
       {
         id: 'pd-1-2-r1-make-a-live-change-last-q1',
         prompt:
-          'During a traffic spike you scaled web from three to ten replicas, and the team wants ten to last. The next release applies web-deployment.yaml, which still declares three. What do you do before that release?',
+          'During a traffic spike you scaled web from three to ten replicas, and the team wants ten to stay, with no drop back to three. The next release applies web-deployment.yaml, which still declares three. How do you keep ten through that release?',
         options: [
           {
             id: 'a',
@@ -286,7 +286,7 @@ const units: readonly DailyUnit[] = [
             label: 'Scale to ten again right after the release applies.',
             correct: false,
             explanation:
-              'Repeating your command keeps the change unrecorded, so each apply of the three-replica file can reverse it again.',
+              'Your repeated command comes after the release has applied the three-replica file, which can reverse your scale first, and the change stays unrecorded.',
           },
         ],
       },
@@ -294,7 +294,7 @@ const units: readonly DailyUnit[] = [
         id: 'pd-1-2-r1-make-a-live-change-last-q2',
         variantOf: 'pd-1-2-r1-make-a-live-change-last-q1',
         prompt:
-          'After an outage, your teammate scaled web from three to six replicas to restore capacity, and six should stay. A nightly job applies web-deployment.yaml, which declares three. What keeps six after tonight’s run?',
+          'After an outage, your teammate scaled web from three to six replicas to restore capacity, and six should stay, with no drop back to three. A nightly job applies web-deployment.yaml, which declares three. What keeps six through tonight’s run?',
         options: [
           {
             id: 'a',
@@ -308,7 +308,7 @@ const units: readonly DailyUnit[] = [
             label: 'Rerunning the scale to six after each nightly apply',
             correct: false,
             explanation:
-              'Repeating the command keeps your change unrecorded, so each nightly apply of the three-replica file can reverse it again.',
+              'Each nightly apply of the three-replica file can reverse the scale before your rerun, and repeating the command keeps your change unrecorded.',
           },
           {
             id: 'c',
@@ -340,7 +340,7 @@ const units: readonly DailyUnit[] = [
       code:
         'Pod          owner reference: its ReplicaSet\n' +
         'ReplicaSet   owner reference: Deployment web\n' +
-        'Deployment   Pod template: the image and configuration every replacement gets',
+        'Deployment   Pod template: the image and configuration a replacement gets',
       takeaway:
         'A replacement repeats whatever its template supplies, so the template is where a repeating failure can be corrected.',
     },
@@ -348,25 +348,25 @@ const units: readonly DailyUnit[] = [
       {
         id: 'pd-1-2-r1-trace-the-failure-to-its-template-q1',
         prompt:
-          'You deleted a Pod of the web Deployment because it started with a bad environment setting. Its replacement starts with the same bad setting. What do you inspect before deleting another Pod?',
+          'You deleted a Pod of the web Deployment because it started with a bad environment setting. Its replacement starts with the same bad setting. What do you do next?',
         options: [
           {
             id: 'a',
-            label: 'The running container, to correct the setting in place',
+            label: 'Correct the setting inside the running container',
             correct: false,
             explanation:
               'An edit inside your container can disappear when the container is replaced, and the next replacement still gets its setting from the template.',
           },
           {
             id: 'b',
-            label: 'The owning Deployment’s template, via owner references',
+            label: 'Follow owner references and inspect the Deployment’s template',
             correct: true,
             explanation:
               'Your replacement got its configuration through the template, so following owner references to the Deployment shows where the bad setting comes from.',
           },
           {
             id: 'c',
-            label: 'The next replacement Pod, after deleting this one too',
+            label: 'Delete this Pod too and watch the next replacement',
             correct: false,
             explanation:
               'Your next replacement uses the same template, so while the template still supplies the bad setting, it can start with the same problem.',
@@ -377,28 +377,28 @@ const units: readonly DailyUnit[] = [
         id: 'pd-1-2-r1-trace-the-failure-to-its-template-q2',
         variantOf: 'pd-1-2-r1-trace-the-failure-to-its-template-q1',
         prompt:
-          'Each new Pod of your web Deployment waits with ImagePullBackOff, including the replacement for a Pod you deleted. Where do you look first?',
+          'Each new Pod of your web Deployment waits with ImagePullBackOff, including the replacement for a Pod you deleted. What do you do first?',
         options: [
           {
             id: 'a',
-            label: 'The image reference in the owning Deployment’s template',
+            label: 'Check the image reference in the Deployment’s template',
             correct: true,
             explanation:
               'Each replacement gets its image through the template, so you check the image reference there and read the pull error.',
           },
           {
             id: 'b',
-            label: 'The next replacement Pod, after deleting this one too',
+            label: 'Delete this Pod too and watch the next replacement',
             correct: false,
             explanation:
-              'Your next replacement uses the same template, so while the template still names the bad image, it can wait with the same error.',
+              'Your next replacement gets its image through the same template, so it can wait with the same error until the image reference there is corrected.',
           },
           {
             id: 'c',
-            label: 'The Deployment’s rollout, which may still be progressing',
+            label: 'Wait for the Deployment’s rollout to finish progressing',
             correct: false,
             explanation:
-              'A progressing rollout is one reason for missing Pods, but a Pod waiting with ImagePullBackOff points you to the image reference in its template.',
+              'A progressing rollout is one reason for missing Pods, but your Pods waiting with ImagePullBackOff point you to the image reference in their template.',
           },
         ],
       },
