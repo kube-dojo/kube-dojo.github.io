@@ -46,3 +46,25 @@ The hub's lesson title and description still fit. Its 80–110 minute row and ag
 ## Lab applicability
 
 `lab_execution: not_applicable` for lead disposition. Exact check on blob `3f59519a050c1f97082472bbc12b697b07b4cf6a` (197 lines), page SHA-256 `0305ff741cfdd26ee2a0b6dc3b9226d1996595e0ff5b499e181a94bfa24fb0af`: `hands_on_exercise_lines=135..189`, `fences_in_exercise=[]`, `shell_or_console_fences_anywhere=[]`. The only fence is Mermaid at lines 34–41, showing the classification decision. The three inline `kubectl` examples at lines 86–88 illustrate a distinction in resource tasks. Both the exercise and illustrative-command teaching section return zero blocks from `lab_proof.py inventory`. The baseline teaching inventory found the former shell block and its three commands.
+
+## Source packet and omission census
+
+The main builder at blob `12b396707ad4093f3030d8ea684670253619699c` prepared the [canonical seed](../../citation-seeds/prerequisites-philosophy-design-module-1.3-what-we-dont-cover.json) with 36 claims, 19 labelled advice, and 30 sources (20 HTTPS captures and 10 Git objects). Seed SHA-256 `eb2c08704e287fed9779c4f7ba9fc27185d1caeec114161d3bb21251f5517c29`. Scratch packet SHA-256 `6c3f160a9fbc45c1d059e73f81974c8efe194fa9351cd82d1ba1bc45b5437c5d`. The builder exited 0 for both seed and packet, with zero literal or link gaps and zero waivers. A whole-page scan matched all 16 link destinations and all five distinct indexed CLI literals to claim spans. The lead's next round has three batches of 12, with the independent whole-page omission census in batch 1.
+
+The Linux Foundation exam outlines supply captureable objective text. The archive also contains the three original CNCF PDFs and their extracted text at the cited upstream revision as an author cross-check. The candidate sources contain primary documentation and exact repository text. The exercise supplies no runtime observations.
+
+| Final page lines | Author census |
+| --- | --- |
+| 1–22 | `PD13-001` through `003`, and `G01` cover frontmatter, the complexity and planning estimate, and both prerequisite routes. Delimiters, headings and outcome statements are markup or learning intentions. |
+| 23–56 | `G02–G04` cover the method, decision table and provider-guide answer. The diagram renders that method. The team and provider prompts set hypothetical conditions. |
+| 57–68 | `004–007` and `G05–G08` cover the date, exam environment, curriculum references, objective cells, tool definitions and advice cells. |
+| 69–105 | `G09–G12` and `008–011` cover the worked classification, schedule, example commands, interpretation and work interruption. Remaining prose supplies hypothetical inputs and prompts. |
+| 106–134 | `012–015` and `G13–G15` cover each related route and every quiz reveal. Quiz prompts set conditions. |
+| 135–190 | `G16–G19` cover the hints and sample calendar. The starter descriptions, tasks, transfer prompt and success criteria are fictional inputs or instructions for the paper exercise. |
+| 191–197 | `016–017` cover all three command reference links and the exact next title and route. |
+
+The line ledger records 136 nonblank lines across 197 total lines, zero unaccounted lines and zero uncovered material statements. Its SHA-256 is `0de397439df471c0bbc2ad61ce0328bfe14b162cfd2a1bd286e73559d4c2b94c`. The author census and candidate checks establish preparation. The independent source verifier judges whether the captures support every claim.
+
+## Local checks
+
+`TestStructuralChecks` passed eight tests. Site health checked 8,224 links and returned zero errors and four warnings on unrelated content. The legacy module verifier matched all five outcomes to assessment and passed its section-presence check. Its old fixed heading-order check still requires a trivia and a mistakes section. The current review contract evaluates the teaching and practice without those headings. The pre-submit build gate is Astro render and schema CI.
