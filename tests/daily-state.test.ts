@@ -584,7 +584,6 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/git/git/v2.56.1/Documentation/git-worktree.adoc',
     '/git/git/v2.56.1/Documentation/gitrepository-layout.adoc',
     '/git/git/v2.56.1/Documentation/revisions.adoc',
-    '/git/git/v2.56.1/builtin/worktree.c',
     '/git/git/v2.56.1/sequencer.c',
     '/git/git/v2.56.1/t/t3404-rebase-interactive.sh',
     '/git/git/v2.56.1/wt-status.c',

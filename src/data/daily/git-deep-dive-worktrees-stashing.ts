@@ -40,7 +40,6 @@ const GIT_WORKTREE = {
   title: 'Git 2.56.1 documentation: git-worktree',
   url: `${GIT_SOURCE}/Documentation/git-worktree.adoc`,
 };
-const GIT_WORKTREE_SOURCE = { title: 'Git 2.56.1 source: worktree', url: `${GIT_SOURCE}/builtin/worktree.c` };
 const GIT_STASH = { title: 'Git 2.56.1 documentation: git-stash', url: `${GIT_SOURCE}/Documentation/git-stash.adoc` };
 const GIT_REPOSITORY_LAYOUT = {
   title: 'Git 2.56.1 documentation: gitrepository-layout',
@@ -296,14 +295,14 @@ const units: readonly DailyUnit[] = [
             label: 'Run git stash apply --index stash@{1} in your current checkout.',
             correct: false,
             explanation:
-              'Applying in your current checkout changes the index and files you need unchanged, and conflicts can stop apply --index from restoring the original staging.',
+              'With apply --index, Git tries to restore the staging in your current checkout, beside the staged changes you need unchanged, and conflicts can stop it. A clean linked checkout keeps the attempt away from your current work.',
           },
           {
             id: 'c',
             label: 'Run git stash branch with stash@{1} in your current checkout.',
             correct: false,
             explanation:
-              'Stash branch changes the checkout where you run it, starting a new branch there and restoring the saved index and files, so your current checkout would not stay unchanged.',
+              'Stash branch tries to start a new branch and restore the saved index and files in the checkout where you run it, so running it here puts the checkout you need unchanged at risk.',
           },
         ],
       },
@@ -405,7 +404,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You finished a patch in a sibling worktree, went back to your feature checkout, and want to confirm that the two tasks stayed separate. Before you resume the feature work, you inspect the hotfix commit and check the original worktree’s index and untracked paths. Each checkout keeps its own files, but branch refs are shared, so git show hotfix/image-patch:release.env, run from the feature checkout, prints release.env as committed on the hotfix branch. git diff --cached there compares the feature checkout’s index with its own HEAD, and git status --short lists its untracked paths. Removing a linked checkout with git worktree remove leaves its branch, so the git show check still works after the hotfix checkout is gone.',
+      'You finished a patch in a sibling worktree, went back to your feature checkout, and want to confirm that the two tasks stayed separate. Before you resume the feature work, you inspect the hotfix commit and check the original worktree’s index and untracked paths. Each checkout keeps its own files, but branch refs are shared, so git show hotfix/image-patch:release.env, run from the feature checkout, prints release.env as committed on the hotfix branch. git diff --cached there compares the feature checkout’s index with its own HEAD, and git status --short lists its untracked paths.',
     workedExample: {
       title: 'Two checks from the feature checkout',
       language: 'text',
@@ -449,14 +448,14 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-5-r1-check-the-hotfix-from-the-feature-checkout-q2',
         variantOf: 'gdd-5-r1-check-the-hotfix-from-the-feature-checkout-q1',
         prompt:
-          'You committed an image patch to release.env on a branch named hotfix, went back to your feature checkout, where release.env holds your staged feature image, and removed the ../hotfix checkout with git worktree remove. You are asked which image the hotfix commit holds. Which command shows it?',
+          'You committed an image patch to release.env on a branch named hotfix in the linked checkout ../hotfix, then started another edit to release.env there without committing it. Back in your feature checkout, where release.env holds your staged feature image, which command shows release.env as committed on the hotfix branch?',
         options: [
           {
             id: 'a',
             label: 'git show hotfix:release.env in the feature checkout',
             correct: true,
             explanation:
-              'Removing your hotfix checkout left its branch, and branch refs are shared, so git show still prints release.env as committed on the hotfix branch.',
+              'Branch refs are shared, so from your feature checkout hotfix:release.env selects the file as committed on the hotfix branch, and your later uncommitted edit in ../hotfix does not appear.',
           },
           {
             id: 'b',
@@ -470,7 +469,7 @@ const units: readonly DailyUnit[] = [
             label: 'cat ../hotfix/release.env in the feature checkout',
             correct: false,
             explanation:
-              'git worktree remove removed the hotfix checkout, so you have no ../hotfix/release.env to read, while the hotfix branch remains.',
+              'Each linked worktree has its own files, so cat reads the hotfix checkout’s working file, which now holds your later uncommitted edit rather than the committed patch.',
           },
         ],
       },
@@ -479,7 +478,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_TASK_1.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [GIT_BRANCH, GIT_DIFF, GIT_SHOW, GIT_STATUS, GIT_WORKTREE, GIT_REVISIONS, GIT_WORKTREE_SOURCE],
+    sources: [GIT_BRANCH, GIT_DIFF, GIT_SHOW, GIT_STATUS, GIT_WORKTREE, GIT_REVISIONS],
   },
 ];
 
