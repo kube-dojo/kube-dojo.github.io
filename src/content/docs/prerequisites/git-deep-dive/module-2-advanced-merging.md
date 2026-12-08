@@ -155,7 +155,7 @@ The merge base is commit `B`. Trace backwards from `main` (commit D) and `featur
 
 Identifying the merge inputs is separate from choosing how Git combines them. A merge strategy governs that combination. Git provides `ort`, `recursive`, `resolve`, `octopus`, `ours`, and `subtree`.
 
-The [Git merge documentation](https://git-scm.com/docs/git-merge) specifies `ort` as the default strategy when merging a single head and `octopus` for multiple heads, unless a strategy is chosen explicitly. `ort` uses the histogram diff algorithm by default for merge comparisons. `recursive` was a separate implementation through Git 2.49; starting with 2.50, the name is a synonym for `ort`. Check the installed version before comparing strategy behavior, and do not infer a speed or accuracy ranking from the strategy name.
+The [Git merge documentation](https://git-scm.com/docs/git-merge) specifies `ort` as the default strategy when merging a single head and `octopus` for multiple heads, unless a strategy is chosen explicitly. `ort` uses the histogram diff algorithm by default for merge comparisons. `recursive` was a separate implementation through Git 2.49; starting with 2.50, the name is a synonym for `ort`. **Lesson advice.** Check the installed version before comparing strategy behavior, and do not infer a speed or accuracy ranking from the strategy name.
 
 The `resolve` strategy does not handle file renames; `ort` can detect them. `git merge -s ours` records the current tree as the result of the entire merge. In contrast, `git merge -X ours` favors the current side for conflicting hunks while retaining non-conflicting changes from both sides. Review the resulting tree in either case.
 
@@ -247,7 +247,7 @@ CONFLICT (content): Merge conflict in kustomization.yaml
 Automatic merge failed; fix conflicts and then commit the result.
 ```
 
-In this illustration the teams want three replicas, the hardened image, and the Secret reference together with its generator. The `feature/cache-ha` [`labels` entry](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/) adds `high-availability: "true"` to object metadata and, through `includeTemplates: true`, to the Pod template; it leaves selectors alone because `includeSelectors` is off by default. Older Kustomizations write such labels with [`commonLabels`, deprecated since Kustomize v5.0.0](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/), which also adds them to selectors. A Deployment's label selector is immutable in `apps/v1`, so a selector change can make an update fail. When you resolve a conflict in such a file, inspect the rendered selectors and Pod labels.
+In this illustration the teams want three replicas, the hardened image, and the Secret reference together with its generator. The `feature/cache-ha` [`labels` entry](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/) adds `high-availability: "true"` to object metadata and, through `includeTemplates: true`, to the Pod template; it leaves selectors alone because `includeSelectors` is off by default. Older Kustomizations write such labels with [`commonLabels`, deprecated since Kustomize v5.0.0](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/), which also adds them to selectors. A Deployment's label selector is immutable in `apps/v1`, so a selector change can make an update fail. **Lesson advice.** When you resolve a conflict in such a file, inspect the rendered selectors and Pod labels.
 
 Illustrative combined `deployment.yaml` fragment:
 
@@ -290,7 +290,7 @@ git add deployment.yaml kustomization.yaml
 git commit -m "Merge cache-auth, keeping replicas, hardened image and Secret reference"
 ```
 
-Hypothetical scenario: a platform engineer resolves the Deployment by hand, then runs `git checkout --ours kustomization.yaml`, stages that file and commits the merge. The Deployment now references a Secret that the chosen Kustomization no longer generates. Rendering exposes the missing relationship; a schema check does not, because it validates each object's shape, not references between objects. Neither proves that a referenced Secret exists in the target namespace. Use authorized server and runtime checks in the intended environment for those questions.
+Hypothetical scenario: a platform engineer resolves the Deployment by hand, then runs `git checkout --ours kustomization.yaml`, stages that file and commits the merge. The Deployment now references a Secret that the chosen Kustomization no longer generates. Rendering exposes the missing relationship; a schema check does not, because it validates each object's shape, not references between objects. Neither proves that a referenced Secret exists in the target namespace. **Lesson advice.** Use authorized server and runtime checks in the intended environment for those questions.
 
 Once the merge is committed, inspect its result from more than one perspective. By default, `git show <merge-commit-hash>` uses a dense combined diff for a merge. A combined diff lists files modified from all parents; the dense form also omits hunks where the parents have only two variants and the result picks one of them unchanged. It is therefore not a complete list of changes. `--diff-merges=separate` shows the diff against each parent in turn. `--remerge-diff` handles a two-parent merge differently: it re-creates the merge in a temporary tree, which can contain conflict markers, and compares that tree with the recorded result, so it shows how conflicts were resolved and any other changes made in the merge commit. Neither view records who made an edit or why.
 
@@ -354,7 +354,7 @@ To audit how merges shaped a repository, `git log --merges` prints only merge co
 
 ### Branching Strategies & Platform Configurations
 
-A branching model sets where work is reviewed, integrated and released; a merge strategy combines particular histories. Choose the model around release cadence, supported versions and validation capacity. [Git's own workflow](https://git-scm.com/docs/gitworkflows) uses topic, integration and maintenance branches, while noting that smaller projects rarely need its full process.
+A branching model sets where work is reviewed, integrated and released; a merge strategy combines particular histories. **Lesson advice.** Choose the model around release cadence, supported versions and validation capacity. [Git's own workflow](https://git-scm.com/docs/gitworkflows) uses topic, integration and maintenance branches, while noting that smaller projects rarely need its full process.
 
 > **Stop and think**: Imagine you are advising a new platform team. They have 12 engineers, deploy to production twice a week, and have automated test coverage that sometimes produces false positives. Which branching strategy would you recommend and why? Keep your answer in mind as you read the following models.
 
@@ -412,7 +412,7 @@ One useful pattern is small, frequent integration against a protected trunk. A s
 
 Another pattern is layered validation after conflict resolution. Git combines text, `kubectl kustomize` renders resources, and [kubeconform validates schema shape](https://github.com/yannh/kubeconform/blob/v0.8.0/Readme.md#limits-of-kubeconform-validation). A schema pass does not establish that referenced objects exist, that admission accepts the object, or that the workload behaves correctly. Kubeconform downloads schemas from a remote location by default, so a check that needs no cluster can still need the network. Choose the Kubernetes schema version explicitly and record the tool version.
 
-A third pattern is to keep merge commits reviewable and explain any additional changes. Compare each parent and, for a two-parent merge, read the remerge diff alongside the review notes.
+**Lesson advice.** A third pattern is to keep merge commits reviewable and explain any additional changes. Compare each parent and, for a two-parent merge, read the remerge diff alongside the review notes.
 
 | Pattern | Use When | Why It Works | Scaling Consideration |
 | :--- | :--- | :--- | :--- |
