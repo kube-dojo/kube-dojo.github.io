@@ -239,8 +239,11 @@ REPORT_SCHEMA = "kubedojo.pending_deployment_report.v1"
 REPORT_WORKFLOW = ".github/workflows/rebind-smoke-report.yml"
 REPORT_ARTIFACT = "rebind-smoke-report"
 # Trusted triggers: this workflow's and deploy.yml's own `on:` events.
-REPORT_EVENTS = ("schedule", "workflow_dispatch")
+REPORT_EVENTS = ("workflow_run", "schedule", "workflow_dispatch")
 PAGES_EVENTS = frozenset({"push", "workflow_dispatch"})
+# Pages runs, and so workflow_run reports, passed 100 a day on 2026-12-07; five
+# pages of 100 cover a 24-hour guard window with headroom. Past them, fail closed.
+REPORT_HISTORY_PAGES = 5
 MAX_HTML_BYTES = 4 * 1024 * 1024
 REPORT_ERRORS = (
     OSError, ValueError, KeyError, TypeError, AttributeError, Refusal,
@@ -322,25 +325,30 @@ def main_first_parents(root: Path, revision: str) -> set[str]:
 
 def previous_reports(root: Path, revision: str, repository: str, reporter_id: int, merged_at) -> list:
     """Fetch at most one snapshot from bounded pages of this workflow's trusted main runs."""
-    # One server-filtered page per trusted trigger, so runs of any other event
+    # Server-filtered pages per trusted trigger, so runs of any other event
     # (a fork pull request, a tag push) never reach the checks below.
     eligible = []
     for event in REPORT_EVENTS:
-        history = gh_json(
-            "api", f"repos/{repository}/actions/workflows/rebind-smoke-report.yml/runs"
-            f"?branch=main&event={event}&status=completed&per_page=100",
-        )
-        runs = history["workflow_runs"]
-        require(isinstance(runs, list) and len(runs) <= 100, "pending_deployment_report_run_list_invalid")
-        # GitHub lists runs newest-created first. When the list is cut off and every
-        # listed run was created after the landing, an unlisted run may also have
-        # been, and may hold a newer report than any listed run.
-        created = [utc_timestamp(run["created_at"]) for run in runs]
-        require(
-            history["total_count"] <= len(runs) or bool(created and min(created) < merged_at),
-            "pending_deployment_previous_report_history_incomplete",
-        )
-        eligible.extend((utc_timestamp(run["updated_at"]), run) for run in runs)
+        runs: dict = {}
+        for page in range(1, REPORT_HISTORY_PAGES + 1):
+            history = gh_json(
+                "api", f"repos/{repository}/actions/workflows/rebind-smoke-report.yml/runs"
+                f"?branch=main&event={event}&status=completed&per_page=100&page={page}",
+            )
+            listed = history["workflow_runs"]
+            require(isinstance(listed, list) and len(listed) <= 100, "pending_deployment_report_run_list_invalid")
+            # A run created between page reads shifts older runs one place later, so
+            # a page can repeat a run from the page before; count each run once.
+            runs.update((run["id"], run) for run in listed)
+            # GitHub lists runs newest-created first. When the list is cut off and every
+            # listed run was created after the landing, an unlisted run may also have
+            # been, and may hold a newer report than any listed run.
+            created = [utc_timestamp(run["created_at"]) for run in runs.values()]
+            complete = history["total_count"] <= len(runs) or bool(created and min(created) < merged_at)
+            if complete or len(listed) < 100:
+                break
+        require(complete, "pending_deployment_previous_report_history_incomplete")
+        eligible.extend((utc_timestamp(run["updated_at"]), run) for run in runs.values())
     eligible = [(stamp, run) for stamp, run in eligible if stamp >= merged_at and run["id"] != reporter_id]
     main_history = main_first_parents(root, revision)
     for _, run in sorted(eligible, key=lambda pair: (pair[0], pair[1]["id"]), reverse=True):
