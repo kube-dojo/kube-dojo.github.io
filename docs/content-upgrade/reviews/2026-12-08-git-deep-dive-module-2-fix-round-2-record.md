@@ -62,7 +62,7 @@ The combined verdicts have SHA-256 `f52c5320765203ac94c6ed9225c4dfe528a9f7524f8c
 | Census: unlabelled advice | The whole-page census found advice without a visible label: inspect a committed merge from more than one perspective, weigh history shape against review shape, and write down each branch's intent before looking at the markers. | `Omission 2`, `Omission 5`, `Omission 7` |
 | Census: implied premise of labelled advice | The whole-page census found a labelled advice sentence that rests on a premise no seed premise lists: that `git log --all --decorate` includes histories reachable from other refs and labels commits with ref names. | `Omission 6` |
 
-Six negatives come from this repair's own changes: GDD2-063's new sentence, the new premises GDD2-214-P3 and GDD2-221-P1, and the lesson page added as GDD2-227's candidate. The other 17 rest on wording or author premises that this repair did not change, and fix round 1 did not find these defects. It judged GDD2-095, 102 and 217 and every author premise involved SUPPORTED. GDD2-107 was negative then only for its policy-as-code premise. Its census did not flag the seven sentences.
+Five negatives come from this repair's own changes: GDD2-063's new sentence, and the new premises GDD2-214-P3 and GDD2-221-P1 with their claims. GDD2-227 was already UNSUPPORTED in fix round 1 for the same evidence gap, and the lesson page the repair added as its candidate did not close it. The other 17 rest on wording or author premises that this repair did not change, and fix round 1 did not find these defects. It judged GDD2-095, 102 and 217 and every author premise involved SUPPORTED. GDD2-107 was negative then only for its policy-as-code premise. Its census did not flag the seven sentences.
 
 ## Verifier rationales
 
