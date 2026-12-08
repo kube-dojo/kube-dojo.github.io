@@ -14,17 +14,21 @@ import '~starlight-style/layers.css';
 import '~starlight-style/props.css';
 import '~starlight-style/util.css';
 import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
+import { DAILY_SETTINGS } from '../scripts/daily-state';
 
 interface Props {
   title: string;
   description: string;
   canonical?: string;
+  /** A pack page: hide its static reading until the player decides the view (card DD-3). */
+  readingGate?: boolean;
 }
 
 const {
   title,
   description,
   canonical = new URL(DAILY_ROUTE, Astro.site ?? 'https://kube-dojo.github.io').href,
+  readingGate = false,
 } = Astro.props;
 ---
 <!doctype html>
@@ -456,6 +460,24 @@ const {
     .dd-option.is-incorrect { border-color: var(--dd-danger-border); background: var(--dd-danger-bg); color: var(--dd-danger-fg); }
     .dd-check-submit { justify-self: start; }
     .dd-check-empty { font-size: 0.875rem; font-weight: 600; color: var(--dd-warn-fg); }
+    .dd-check-controls { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
+    .dd-check-prompt:focus { outline: none; }
+    .dd-check-prompt:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 4px; border-radius: 4px; }
+    .dd-option:has(input:disabled) { cursor: default; }
+    .dd-feedback:focus { outline: none; }
+    .dd-feedback:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 2px; }
+    .dd-feedback-answer { margin-top: 0.45rem; }
+    .dd-reread { display: grid; gap: 0.75rem; }
+    .dd-disclosure > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+    .dd-disclosure[open] > summary { margin-bottom: 0.5rem; }
+
+    /* Reading gate (#4417 card DD-3). The inline head script marks a pack page "pending" until the
+       player decides its view: the static reading is hidden then, so a due review is closed-book.
+       Without JavaScript nothing is marked and the reading shows. "fallback" (the player failed or
+       was late) shows the reading again with its notice. */
+    html[data-dd-gate='pending'] [data-daily-reading] { display: none; }
+    .dd-fallback-notice { display: none; }
+    html[data-dd-gate='fallback'] .dd-fallback-notice { display: flex; }
 
     .dd-feedback {
       border-radius: var(--dd-radius-sm);
@@ -1171,6 +1193,26 @@ const {
       document.documentElement.dataset.theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     }
   </script>
+  {readingGate && (
+    /* The reading gate of a pack page (#4417 card DD-3). Inline, so it never depends on the player
+       bundle. It hides the static reading until the player decides the view, and shows it again,
+       with the fallback notice, when a module script fails to load or the player has not decided
+       within the start deadline (a module that throws or hangs). Without JavaScript it never runs. */
+    <script is:inline define:vars={{ deadlineMs: DAILY_SETTINGS.playerStartDeadlineMs }}>
+      (() => {
+        const gate = document.documentElement.dataset;
+        gate.ddGate = 'pending';
+        const fallback = () => {
+          if (gate.ddGate === 'pending') gate.ddGate = 'fallback';
+        };
+        window.addEventListener('error', (event) => {
+          const target = event.target;
+          if (target instanceof HTMLScriptElement && target.type === 'module') fallback();
+        }, true);
+        window.setTimeout(fallback, deadlineMs);
+      })();
+    </script>
+  )}
 </head>
 <body>
   <a class="dd-skip-link" href="#main">Skip to main content</a>
