@@ -289,7 +289,7 @@ Need to undo or recover?
 | Resetting a branch that others have based work on | Rewriting it forces them to fix their history by hand. | Use `git revert` on shared branches. |
 | Assuming a deleted branch is gone | `git branch -D` deletes the branch and its reflog, but the `HEAD` reflog can still list its commits. | Search `git reflog` for the old tip and recreate the branch with `git branch <name> <commit>`. |
 | Cherry-picking a change the target already has | The pick stops because the commit's changes are already in the current history. | Compare first with `git log --left-right --cherry-mark <target>...<source>`. |
-| Treating the reflog as a backup | A reflog records updates in the local repository, and its entries expire. | Push work you need to keep to a remote repository. |
+| Treating the reflog as a backup | A reflog records updates in the local repository, and its entries expire. | Commit the work you need to keep and push it to a remote repository; a push sends commits, not uncommitted or untracked files. |
 | Running `git checkout <name>` to restore a file | When the name is ambiguous, Git treats it as a branch or commit. | Use `git restore`, or put `--` before the path. |
 | Running `git revert -m 1` without checking parents | The command reverses the change relative to the parent you name. | Inspect `<merge>^1` and `<merge>^2` before choosing. |
 
