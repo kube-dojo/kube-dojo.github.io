@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
-  "page_sha256": "132b53586374e5371e74fbb04093dcaa6ce013cf0cba936aab81ee497983f791",
-  "page_commit": "3d431882a8b0ee1d969915dd6eb8e6568e24aede",
-  "page_blob": "e4e4e73811c5f6d5e3ffd85674d6005dd479f90c",
+  "page_sha256": "9abe769579517d1e205044fe49e885b18d13a7f94ed28f729d75214081b528f5",
+  "page_commit": "1aeeff928d416f4fbd8ed92d947886d6c33f29e2",
+  "page_blob": "91492e117887844f798b5e30e8841b36c7af9d12",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -1046,12 +1046,13 @@
     },
     {
       "claim_id": "GDD7-084",
-      "claim_text": "| Replace a rewritten branch | `git push --force-with-lease=<ref>:<expect>` | The branch on `origin`, only if it still equals `<expect>` |",
+      "claim_text": "| Replace a rewritten branch | `git push --force-with-lease=<ref>:<expect>` | The branch on `origin` and its remote-tracking branch, only if the branch on `origin` still equals `<expect>` |",
       "line_start": 315,
       "line_end": 315,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/transport.c"
       ]
     },
     {
