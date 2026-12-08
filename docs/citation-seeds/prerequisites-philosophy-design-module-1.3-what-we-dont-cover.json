@@ -43,9 +43,7 @@
         "git-object://19173f20d82001b257497ad414d97f554d3ea09f"
       ],
       "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The lesson has a quiz and asks for four resource decisions and a calendar revised after a work interruption."
-      }
+      "premises": {}
     },
     {
       "claim_id": "PD13-003",
