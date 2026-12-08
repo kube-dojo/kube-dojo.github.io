@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
+  "page_digest": "sha256:b33975dd3ca2921a549e87059872edc1743d8c02abbf767336f5fb50f7b467d2",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-2-advanced-merging/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T15:58:27.693050+00:00",
+      "html_sha256": "c42697add48e9abd9e6481d239bacc7e2f630c54ad2b5c1b9b8ae530ddf9fe89",
+      "checks": {
+        "Advanced Merging": true,
+        "Commit to the shared trunk frequently and keep the shared build working.": true,
+        "Another pattern is layered validation after conflict resolution.": true,
+        "Run this setup and every later block in order, in one Bash session.": true,
+        "module-3-interactive-rebasing/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "090d6ac28a477b9f2fc5c1fa137ce42e48bd4d16",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48097641615"
+      }
+    }
+  }
+}
