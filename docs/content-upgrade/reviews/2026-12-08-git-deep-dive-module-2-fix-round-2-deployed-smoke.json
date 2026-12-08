@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
+  "page_digest": "sha256:59b112442f815263a9aeb8fc4cb10ac604708f49889ae696fcdd616810e2c66e",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-2-advanced-merging/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T12:51:08.666410+00:00",
+      "html_sha256": "d8dcfb7ded963f908cddea9058b8c70b160d42cb7c44022c44813a9a978e15f6",
+      "checks": {
+        "Advanced Merging": true,
+        "Make a separate branch for each set of unrelated changes, which makes it easier for reviewers to give feedback.": true,
+        "for each unmerged path that both sides modified": true,
+        "accepts string or null values in": true,
+        "module-3-interactive-rebasing/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "517a205cf82bb749df531f56155bed30ddb0022f",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48062267390"
+      }
+    }
+  }
+}
