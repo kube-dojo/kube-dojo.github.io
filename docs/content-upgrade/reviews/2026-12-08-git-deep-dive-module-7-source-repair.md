@@ -49,7 +49,7 @@ Gemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` on
 | L468–473 | Four Did You Know items replaced by three sourced items. | None. |
 | L475–486 | Eight Common Mistakes rows become seven. The secret-commit and web-diff rows are cut. | None. |
 | L488–536 | Eight quiz questions become six, each distinct from the in-body predictions. | All five outcomes remain assessed. |
-| L538–814 | The exercise is rewritten as eight blocks plus Cleanup. Cards A–E and the Solutions block are cut. | Outcomes 1–5 are each practised. |
+| L538–814 | The exercise is rewritten as nine blocks plus Cleanup. Each task states a goal and offers a hint, a collapsed solution and a check. Cards A–E and the Solutions block are cut. | Outcomes 1–5 are each practised. |
 | L816–833 | Sources pinned to the 2.56.1 tag and current GitHub pages. The next-module line is a title-and-route link. | None. |
 
 ## Final lesson metadata and exercise
@@ -60,12 +60,24 @@ The exercise uses Bash, Git and `ssh-keygen` in one temporary directory. The set
 
 ## Lab decision and proof
 
-Lab execution applies. The final inventory has nine required Bash blocks and 83 statements. `scripts/labs/proofs/gdd-7-remotes-prs.json` checks the bare repositories and remote URLs, the stale and fresh tips in Task 1, the fork sync, the two signed single-path commits, the refused lease and the teammate's commit on the fork, the `NGG` signature sequence after recovery, the one-parent squash commit and its footer, the refused `-d`, the deleted fork branch and the removal of the practice directory. A local run with Git 2.53.0 and OpenSSH 10.2 passed all 83 statements. The PR records the hosted run. The next round can use observations from the main-push lab run.
+Lab execution applies. The final inventory has ten required Bash blocks and 83 statements. The task solutions sit inside collapsed disclosures, which the harness runs like any other block. `scripts/labs/proofs/gdd-7-remotes-prs.json` checks the bare repositories and remote URLs, the stale and fresh tips in Task 1, the fork sync, the practice key and allowed signers line, the two signed single-path commits, the refused lease and the teammate's commit on the fork, the `NGG` signature sequence after recovery, the one-parent squash commit and its footer, the refused `-d`, the deleted fork branch and the removal of the practice directory. A local run with Git 2.53.0 and OpenSSH 10.2 passed all 83 statements. The PR records the hosted run. The next round can use observations from the main-push lab run.
+
+## Final editorial and repair
+
+Gemini 4 Neon High (Google, native AGY, high effort) reviewed head `a521913dfa7b87f3102e913f5d0a80be60772ce1` (page SHA-256 `586489ade0c43010ec4ffddc90088993aa62734304fc263304056eb90232cdfa`) as task `turn-kd-36-gdd7prep-ed2`, nonce `f815414a3cac45f8995a72b9e4ad254f`, finished 2026-12-08 at 12:29 UTC. It returned `NEEDS_CHANGES`. Teaching scored 35/40 (D1–D8: 5, 4, 4, 4, 5, 5, 4, 4) and the lab 18/25 (L1–L5: 3, 4, 4, 3, 4). It ran all nine blocks with Git 2.53.0 and OpenSSH 10.2, matched every check, approved 14 of 15 guidance claims and found baseline findings 1–7, 9–10 and 12–15 resolved. The reply's SHA-256 is `f09908a00dbd2938561e998c32b9e78d89db81f20df4a5246a3212104dce7e3c`.
+
+| Finding | Disposition |
+| --- | --- |
+| ED2-1 (material). The fork advice in the push prediction had no label. | Fixed. The sentence carries a "Lesson advice" label. |
+| ED2-2 (material). Lab tasks gave copy-paste solutions with hints after them, and the transfer challenge had no self-check. | Fixed. Each task states a goal, then a hint, a collapsed solution and a check. Fixture steps stay open. The transfer challenge has a labelled self-check. |
+| ED2-3 (nit). Quiz question 3 did not say that `expected` was saved again. | Fixed. |
+| ED2-4 (nit). Decision diagram wording and the position of the saved tip. | Fixed. The tip is saved before the rebase, and the push node uses the saved tip. |
+| ED2-5 (nit). Setup does not unset repository variables such as `GIT_DIR`. | Declined. The setup asks for a fresh Bash session, and an unset loop would add setup claims without changing the exercise. |
 
 ## Seed and source-round hand-off
 
-The canonical seed binds the final page bytes. It holds 154 claims, 15 of them labelled `author_guidance` with 34 premises, and 62 sources: 58 captured upstream sources and 4 repository files. Git behaviour is cited from the Documentation and source files at tag `v2.56.1`, GitHub behaviour from GitHub's current documentation, Conventional Commits from the 1.0.0 specification and shell tools from their man pages. No lab-proof file is a candidate. The packet from main's builder exits 0 with no literal or link gap and no waiver. Every guidance premise was replayed against a captured quote with `validate_positive_evidence` before seeding.
+The canonical seed binds the final page bytes. It holds 160 claims, 16 of them labelled `author_guidance` with 37 premises, and 62 sources: 58 captured upstream sources and 4 repository files. Git behaviour is cited from the Documentation and source files at tag `v2.56.1`, GitHub behaviour from GitHub's current documentation, Conventional Commits from the 1.0.0 specification and shell tools from their man pages. No lab-proof file is a candidate. The packet from main's builder exits 0 with no literal or link gap and no waiver. Every guidance premise was replayed against a captured quote with `validate_positive_evidence` before seeding.
 
-The author omission census covers every line of the final page: frontmatter, banner, prose, tables, diagrams, quiz summaries and answers, commands, success criteria, sources and the next-module link. Every non-blank line outside headings, table header rows, fences and disclosure tags lies inside a claim, and a character-level pass finds no text outside a claim span on those lines. The evidence archive retains the census table.
+The author omission census covers every line of the final page: frontmatter, banner, prose, tables, diagrams, quiz summaries and answers, commands, success criteria, sources and the next-module link. Every non-blank line outside headings, table header rows, fences and disclosure labels lies inside a claim, and a character-level pass finds no text outside a claim span on those lines. The evidence archive retains the census table.
 
-The round plan has 13 batches of at most 12 claims each, in claim order. Batch 1 also checks the whole-page omission census.
+The round plan has 14 batches of at most 12 claims each, in claim order. Batch 1 also checks the whole-page omission census.
