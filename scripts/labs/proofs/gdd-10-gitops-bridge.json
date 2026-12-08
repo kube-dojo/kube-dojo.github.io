@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
-  "page_sha256": "56687d9441da2893d3d0730f842cde4b486d69e01da44a0df0d7b74c4a092818",
+  "page_sha256": "1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "Setup",
       "line": 393,
       "lang": "bash",
-      "sha256": "b6579bd5ccbed38a5770581a1ee151ac18f19e18e5fe99d2a3e809ceca458789",
-      "statements": 13,
+      "sha256": "3316dab99e5c2e61dc609803b911f9ac0443afa0c45fddf534df32db3da17f72",
+      "statements": 14,
       "run": "required",
       "expect_output": [
         "Client Version: v1.37"
@@ -20,6 +20,8 @@
         "test \"$(pwd -P)\" = \"$(cd -- \"$lab_root/infra\" && pwd -P)\"",
         "test -z \"${GIT_DIR+x}\" && test -z \"${GIT_WORK_TREE+x}\" && test -z \"${GIT_INDEX_FILE+x}\"",
         "test -z \"${CDPATH+x}\" && test -z \"${GIT_EXTERNAL_DIFF+x}\" && test -z \"$(alias)\"",
+        "test -z \"${GIT_TEMPLATE_DIR+x}\" && ! declare -F git && ! declare -F kubectl && ! declare -F ssh-keygen",
+        "test -z \"$(find .git/hooks -type f ! -name '*.sample')\"",
         "test \"$XDG_CONFIG_HOME\" = \"$lab_root/xdg-config\" && test \"$GIT_ATTR_NOSYSTEM\" = 1 && test \"$GIT_CONFIG_GLOBAL\" = /dev/null",
         "test \"$(git symbolic-ref HEAD)\" = refs/heads/main",
         "test \"$(git config --local --get user.email)\" = learner@example.invalid"
@@ -28,7 +30,7 @@
     {
       "n": 2,
       "heading": "Task 1. Define the base",
-      "line": 425,
+      "line": 426,
       "lang": "bash",
       "sha256": "a9a5b084efbc62731d558a1f4a2991d19a42f95c82e71a4e3059b84791510c2a",
       "statements": 4,
@@ -45,7 +47,7 @@
     {
       "n": 3,
       "heading": "Task 2. Add the staging and production overlays",
-      "line": 480,
+      "line": 481,
       "lang": "bash",
       "sha256": "09af71db0f78077c5a7b8132e4611827d46d741102db50c1060b295a4019d71b",
       "statements": 9,
@@ -69,7 +71,7 @@
     {
       "n": 4,
       "heading": "Task 3. Release v1.0.0",
-      "line": 556,
+      "line": 557,
       "lang": "bash",
       "sha256": "8d5b65a85b4607fe91a623cde21f15ad907ace7326834f0f231062d6ccd59cf6",
       "statements": 5,
@@ -87,7 +89,7 @@
     {
       "n": 5,
       "heading": "Task 4. Compare main with the release",
-      "line": 587,
+      "line": 588,
       "lang": "bash",
       "sha256": "1408545633530eaf79a23b5da85adb9211f4425967d058b3b05cb3e65905c04d",
       "statements": 6,
@@ -106,7 +108,7 @@
     {
       "n": 6,
       "heading": "Task 5. Ship a hotfix from the release tag",
-      "line": 627,
+      "line": 628,
       "lang": "bash",
       "sha256": "8f3425e503e1c172454197d43a97819bc9374e2a65a8494df009d7c6a1d27dde",
       "statements": 13,
@@ -131,7 +133,7 @@
     {
       "n": 7,
       "heading": "Cleanup",
-      "line": 669,
+      "line": 670,
       "lang": "bash",
       "sha256": "3991d84175770b08da3a038b561be8984da0d7187736762e05cb8a15aa60bb08",
       "statements": 3,

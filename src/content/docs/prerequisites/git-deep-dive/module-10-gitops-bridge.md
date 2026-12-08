@@ -387,15 +387,16 @@ You need Bash, Git, OpenSSH's `ssh-keygen` and `kubectl` 1.37. The setup ends wi
 
 ### Setup
 
-Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup removes the session's aliases, clears Git's repository variables and the variables that change how `cd` and Git's diffs behave, makes Git ignore your global and system settings and attribute files, and works in a new temporary directory. These changes last until you close the session. It creates the repository `infra` on a `main` branch with a local identity.
+Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup removes the session's aliases and any shell functions named `git`, `kubectl` or `ssh-keygen`, clears Git's repository variables and the variables that change how `cd`, `git init` and Git's diffs behave, makes Git ignore your global and system settings and attribute files, and works in a new temporary directory. These changes last until you close the session. It creates the repository `infra` on a `main` branch with a local identity.
 
 ```bash
+unalias -a
+unset -f git kubectl ssh-keygen
 git_local_env=$(git rev-parse --local-env-vars) || exit
 while IFS= read -r variable; do
   unset "$variable" || exit
 done <<< "$git_local_env"
-unalias -a
-unset CDPATH GIT_EXTERNAL_DIFF GIT_DIFF_OPTS
+unset CDPATH GIT_EXTERNAL_DIFF GIT_DIFF_OPTS GIT_TEMPLATE_DIR
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 LC_ALL=C
 lab_parent=$(pwd -P) || exit
 lab_root=$(mktemp -d) || exit
