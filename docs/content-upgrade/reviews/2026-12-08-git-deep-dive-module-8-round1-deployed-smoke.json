@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
+  "page_digest": "sha256:9513f2e804ee3d83cd1321fbca6ebd78ade1cdfbeddcacd700641d484b8201dd",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-8-scale/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T19:49:03.408005+00:00",
+      "html_sha256": "080ed9975f2dd9651cbe64762ac475bdc9e5fc5b3221d394b30e4772b7e42c35",
+      "checks": {
+        "Efficiency at Scale": true,
+        "Core Content: The Working Tree and Sparse Checkout": true,
+        "Core Content: Shallow and Partial Clones": true,
+        "Core Content: Git LFS for Large Binary Files": true,
+        "Core Content: Submodules and Subtrees": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "e9bed7f2826fca38437695fa2cf6a9f4a95669ad",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48134921216"
+      }
+    }
+  }
+}
