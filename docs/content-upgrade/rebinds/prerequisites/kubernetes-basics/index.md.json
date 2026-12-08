@@ -1,0 +1,50 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/kubernetes-basics/index.md",
+  "old": {
+    "page": "b4f82b5062461d3f0c6d093eba285ee3d93cdbfa77d985199e42ba6c2abb55e9",
+    "seed": "33574c558c905669d3efbd2fee336223d7ea09d8890d1b48aaf6e5ae42096d90",
+    "ledger_row": "a2a580c36389f0bd63856417ecd52f92e7521a6d82c1b0422b14fe27c663c67c"
+  },
+  "new": {
+    "page": "cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+    "seed": "d6957d65ab3f747fd6464f6b89916cb85d14c94fba3a7726d58ada40b9124f29",
+    "ledger_row": "c266b2ffe6ce1cb2cf33ae3c830e09e397ef2397a860a52be07f46f334b001a6"
+  },
+  "review": {
+    "identity": "gemini-4-neon-high",
+    "family": "google",
+    "reference": "dispatch:turn-kd-35-kbhubrec-review",
+    "verdict": "APPROVE",
+    "receipt_sha256": "3407115460652ac076aa595697300da1999a54a370ff77ab0976571ef35dbbeb"
+  },
+  "pending_deployment": {
+    "pull_request": 4414,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2026-12-10T06:00:00Z",
+    "expect": [
+      "The hands-on exercises use Bash, a local Docker engine, kind and kubectl.",
+      "Several exercises need Bash 4 or later and some also need curl, so have both ready before you start.",
+      "covers Docker, kind and kubectl.",
+      "We will start by creating and inspecting a local practice cluster",
+      "75–105 min",
+      "65–90 min",
+      "70–100 min",
+      "load balancing for dynamic Pods",
+      "65–95 min",
+      "550–785 minutes (about 9 hours 10 minutes–13 hours 5 minutes)"
+    ],
+    "links": [
+      "prerequisites/cloud-native-101/",
+      "prerequisites/kubernetes-basics/module-1.1-first-cluster/#set-up-the-tools-for-your-platform",
+      "prerequisites/kubernetes-basics/module-1.1-first-cluster/",
+      "prerequisites/kubernetes-basics/module-1.2-kubectl-basics/",
+      "prerequisites/kubernetes-basics/module-1.3-pods/",
+      "prerequisites/kubernetes-basics/module-1.4-deployments/",
+      "prerequisites/kubernetes-basics/module-1.5-services/",
+      "prerequisites/kubernetes-basics/module-1.6-configmaps-secrets/",
+      "prerequisites/kubernetes-basics/module-1.7-namespaces-labels/",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/"
+    ]
+  }
+}

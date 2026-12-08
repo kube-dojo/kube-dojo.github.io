@@ -62,6 +62,7 @@ again. "Considered" lists the stems that came closest to failing, and why they p
 | cka-module-2.2 | 6 | 0 | `history-before-undo-q1`: "the history list" is the Deployment's rollout history, not the example |
 | cka-module-2.6 | 6 | 0 | `reserve-a-pool-q1`: "the database Pod" is introduced by the stem itself |
 | **Total** | **165** | **4** | |
+| kubernetes-basics-module-1.5 (rebuilt after the base, #4438) | 7 | 0 | `entry-point-for-the-caller-q1` said "the same cluster" before the lint ran and now says "both run inside one cluster"; `first-broken-link-q1`: "this evidence" is the labels, lookup and slices the stem lists; `short-name-own-namespace-q1` states the namespaces, DNS settings and Service type it depends on |
 
 ## 3. Rewritten stems
 
@@ -116,11 +117,13 @@ and two variants to write. Moving a unit between B and D therefore changes no es
 | `k8s-basics-1-7-r1-label-or-annotation` | D | new | S2, S4: label selectors read labels, so a key under annotations is missed | S6 (with S3, S5): a value needed only after finding the object is an annotation with a tool-owned prefix |
 | `k8s-basics-1-7-r1-refused-at-admission` | D | new | S2–S4: a Pod over the quota is refused at create, after LimitRange defaults | S5: LimitRange defaults do not rewrite existing Pods |
 | `k8s-basics-1-8-r1-version-kind-and-nesting` | D | new | S3, S5: discovery maps the pair before submission, so `v1` with `Deployment` fails there | S7 (S8 for one distractor): `image` belongs in a container entry of the template's spec |
+| `k8s-basics-1-5-r2-first-broken-link` | B | new (#4438) | S3: a selector that matches no Pods leaves the slices with no endpoints while DNS still resolves | S4, with S2: an unready selected Pod can appear with ready set to false, and ordinary routing uses the ready endpoints. Choice: S1–S2 (find the first broken link along the request's links) |
 
 **Totals:** 20 multi-item units, all with two items: V 1, B 5, D 14. Against section 4.2, the 16 units still
 registered keep their V-or-not status. Five B rows become D, because no sentence of their idea frames the two items
 as branches of one choice. Section 4.2 also listed three Kubernetes Basics 1.5 units, which are not registered at
-the base. The three Kubernetes Basics 1.7 units and the Kubernetes Basics 1.8 unit are new rows.
+the base. The three Kubernetes Basics 1.7 units and the Kubernetes Basics 1.8 unit are new rows. The rebuilt
+Kubernetes Basics 1.5 pack (#4438) adds one B row after the base; its other five units have one item each.
 
 ## 5. Giveaway census
 
@@ -151,10 +154,12 @@ census records exposure and changes no content.
 | `k8s-basics-1-7-r1-selectors-and-absent-keys` | selector matching only | none | new |
 | `k8s-basics-1-7-r1-refused-at-admission` | quota admission only | none | new |
 | `k8s-basics-1-8-r1-version-kind-and-nesting` | discovery only | none | new |
+| `k8s-basics-1-5-r2-first-broken-link` | "A selected Pod that is not ready can appear in the slices with ready set to false." states item 2's situation, not that ordinary routing uses the ready endpoints | hints | new (#4438) |
 
 **Totals:** 7 answer item 2, 6 hint at it, 1 is answered by the idea, and 6 show nothing. Section 4.2's seven
 direct rows all hold. Of its four hint rows, three hold and the fourth (`k8s-basics-1-5-r1-selector-and-ports`) is
-not registered at the base. Two registered units it did not list also hint, and so does one new unit.
+not registered at the base. Two registered units it did not list also hint, and so does one new unit. The rebuilt
+Kubernetes Basics 1.5 unit (#4438), added after the base, also hints.
 
 ## 6. Variant estimate
 
@@ -171,6 +176,13 @@ Output at `b53c1a503`:
 
 ```json
 {"packs":28,"units":145,"items":165,"singleItemUnits":125,"multiItemUnits":20,"V":1,"B":5,"D":14,"variants":163}
+```
+
+**With the Kubernetes Basics 1.5 rebuild registered (#4438): 170 variants.** Its five single-item units and the two
+items of its B unit add seven. Output with `k8s-basics-1-5-r2-first-broken-link` in `CLASS`, at that PR's pack head:
+
+```json
+{"packs":29,"units":151,"items":172,"singleItemUnits":130,"multiItemUnits":21,"V":1,"B":6,"D":14,"variants":170}
 ```
 
 Save the script outside the repository and run it from the repository root with
@@ -206,6 +218,7 @@ const CLASS = {
   'k8s-basics-1-7-r1-label-or-annotation': 'D',
   'k8s-basics-1-7-r1-refused-at-admission': 'D',
   'k8s-basics-1-8-r1-version-kind-and-nesting': 'D',
+  'k8s-basics-1-5-r2-first-broken-link': 'B',
 };
 
 const registry = readFileSync(resolve('src/data/daily/registry.ts'), 'utf8');

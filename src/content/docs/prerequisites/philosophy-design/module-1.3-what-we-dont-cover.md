@@ -9,7 +9,7 @@ revision_pending: false
 >
 > **Time to Complete**: **Study advice.** Set aside 45–60 minutes. Allow about 15 minutes to read the lesson and answer the quiz, then 30–45 minutes to evaluate four resources and revise your calendar.
 >
-> **Prerequisites**: [Module 1.1: Why Kubernetes Won](../module-1.1-why-kubernetes-won/) and [Module 1.2: Declarative vs Imperative - The Philosophy](../module-1.2-declarative-vs-imperative/)
+> **Prerequisites**: [Module 1.1: Kubernetes Origins and Orchestration Tradeoffs](../module-1.1-why-kubernetes-won/) and [Module 1.2: Declarative vs Imperative - The Philosophy](../module-1.2-declarative-vs-imperative/)
 
 ## Learning Outcomes
 
@@ -58,7 +58,9 @@ If the diagram helps you explain where to start when investigating the Service, 
 
 ## Exam snapshot
 
-**Checked 2026-12-07.** The [Linux Foundation exam environment FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) listed Kubernetes 1.37 for CKA, CKAD and CKS. Recheck the FAQ for the environment and the [CNCF curriculum repository](https://github.com/cncf/curriculum) for the current outline before choosing practice. The examples below use the [pinned CNCF curricula](https://github.com/cncf/curriculum/tree/f5ab45e0ed85cb38a23252a71eb05891e513da66) and the corresponding Linux Foundation exam outlines.
+**Checked 2026-12-07.** The [Linux Foundation exam environment FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) listed Kubernetes 1.37 for CKA, CKAD and CKS. The table summarizes selected objectives from the linked Linux Foundation exam outlines.
+
+**Study advice.** Before choosing practice, recheck the FAQ for the exam environment and the [CNCF curriculum repository](https://github.com/cncf/curriculum) for the current outline.
 
 | Exam outline | Example objective and depth | Study advice for selecting practice |
 | --- | --- | --- |
