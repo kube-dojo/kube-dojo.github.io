@@ -14,12 +14,12 @@ Finally, you will separate application configuration from container images using
 | # | Module | Time | Description |
 |---|--------|------|-------------|
 | 1.1 | [Your First Cluster](module-1.1-first-cluster/) | 80–110 min | Setting up and exploring a local Kubernetes cluster |
-| 1.2 | [kubectl Basics](module-1.2-kubectl-basics/) | 100–140 min | Essential commands for interacting with and querying clusters |
-| 1.3 | [Pods - The Atomic Unit](module-1.3-pods/) | 80–110 min | Understanding and managing the smallest deployable objects |
-| 1.4 | [Deployments - Managing Applications](module-1.4-deployments/) | 90–130 min | Maintaining replicas and managing rollouts |
-| 1.5 | [Services - Stable Networking](module-1.5-services/) | 80–110 min | Providing stable networking and load balancing for dynamic pods |
+| 1.2 | [kubectl Basics](module-1.2-kubectl-basics/) | 75–105 min | Essential commands for interacting with and querying clusters |
+| 1.3 | [Pods - The Atomic Unit](module-1.3-pods/) | 65–90 min | Understanding and managing the smallest deployable objects |
+| 1.4 | [Deployments - Managing Applications](module-1.4-deployments/) | 75–105 min | Maintaining replicas and managing rollouts |
+| 1.5 | [Services - Stable Networking](module-1.5-services/) | 70–100 min | Providing stable networking and load balancing for dynamic Pods |
 | 1.6 | [ConfigMaps and Secrets](module-1.6-configmaps-secrets/) | 60–90 min | Externalizing runtime configuration and handling sensitive values with Secrets |
-| 1.7 | [Namespaces and Labels](module-1.7-namespaces-labels/) | 50–80 min | Organizing, grouping, and selecting resources within a cluster |
+| 1.7 | [Namespaces and Labels](module-1.7-namespaces-labels/) | 65–95 min | Organizing, grouping, and selecting resources within a cluster |
 | 1.8 | [YAML for Kubernetes](module-1.8-yaml-kubernetes/) | 60–90 min | Writing, structuring, and understanding declarative cluster manifests |
 
-These are planning estimates copied from the eight module headers, not measured learner completion times. Their arithmetic gives an aggregate range of **600–860 minutes (about 10 hours–14 hours 20 minutes)**; individual setup, reading, and practice time will vary.
+These are planning estimates copied from the eight module headers, not measured learner completion times. Their arithmetic gives an aggregate range of **550–785 minutes (about 9 hours 10 minutes–13 hours 5 minutes)**; individual setup, reading, and practice time will vary.
