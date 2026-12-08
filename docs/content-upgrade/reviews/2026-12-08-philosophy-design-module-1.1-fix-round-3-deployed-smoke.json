@@ -1,0 +1,27 @@
+{
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.1-why-kubernetes-won.md",
+  "page_digest": "sha256:4b0216fc94690e8901f092e17d2799411c7058f3b76f03ab5c576916d0065c06",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T05:29:37.773887+00:00",
+      "html_sha256": "1c7f610c0f2f0df231f471613af61dc3d9df699dcce8a3361b1425a7379c6826",
+      "checks": {
+        "Kubernetes Origins and Orchestration Tradeoffs": true,
+        "The projects below give teams different ways to submit work": true,
+        "provided a REST API to start, stop and scale applications": true,
+        "ran on Mesos and could schedule jobs to run after other jobs completed": true,
+        "What the team submits": true,
+        "A request to the Marathon API to start, stop or scale an application": true,
+        "For Kubernetes, distinguish the declared target from what a controller does when the current state differs.": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "c6fb7894d8dfa511f40554f205813c56294cd91b",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47993660706"
+      }
+    }
+  }
+}
