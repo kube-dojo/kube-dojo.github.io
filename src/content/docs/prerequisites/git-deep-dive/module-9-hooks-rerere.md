@@ -535,6 +535,7 @@ The conflicted merge prints `Recorded preimage for 'app-config.yaml'` with no pe
 - [Git 2.56.1: diff options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc)
 - [Git 2.56.1: git configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-config.adoc)
 - [Git 2.56.1: environment variables](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc)
+- [Git 2.56.1: git-rebase](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc)
 - [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
 
 ## Next Module
