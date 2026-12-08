@@ -186,28 +186,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-7-r1-namespace-from-the-context-q1',
         prompt:
-          'Your current kubeconfig context names the namespace staging. You run kubectl get pods with no namespace flag, expecting the Pods in production. Which namespace does the command read?',
+          'Your current kubeconfig context names the namespace staging. A moment ago you ran kubectl get pods -n production. Now you run kubectl get pods with no namespace flag. Which namespace does this command read?',
         options: [
           {
             id: 'a',
-            label: 'default, as no flag names a namespace',
+            label: 'default, as the command names no namespace',
             correct: false,
             explanation:
               'A context without a namespace defaults to default. This context names staging, so the command inherits staging.',
           },
           {
             id: 'b',
-            label: 'production, whatever the context names',
+            label: 'production, as -n changed the saved context',
             correct: false,
             explanation:
-              'A command without an explicit namespace inherits the namespace the kubeconfig context names, so this one reads staging, not production.',
+              'A command with -n targets that namespace without changing the saved context, so the next command without a flag reads the context\'s namespace again.',
           },
           {
             id: 'c',
-            label: 'The namespace your context names',
+            label: 'staging, as the saved context names it',
             correct: true,
             explanation:
-              'With no explicit namespace flag, the command uses the context\'s namespace. An -n production flag would override it for that command.',
+              'With no explicit namespace flag, the command inherits the namespace the kubeconfig context names, and the earlier -n production did not change it.',
           },
         ],
       },
@@ -251,7 +251,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Within the namespace that holds the binding',
+            label: 'Within the binding\'s namespace, as it is not cluster-wide',
             correct: true,
             explanation:
               'A RoleBinding grants permissions within its own namespace, even when it references a ClusterRole, so a binding in payments-dev alone does not grant deletion in another namespace.',
@@ -433,10 +433,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'In a label on each Pod the Deployment manages',
+            label: 'In an unprefixed annotation on the Deployment',
             correct: false,
             explanation:
-              'The controller reads the Deployment it found, and an email address contains @, which is outside the characters allowed in a label value.',
+              'An annotation fits, but a tool-specific annotation takes a tool-owned prefix, which this one lacks.',
           },
         ],
       },
@@ -481,14 +481,14 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Its create request is refused at admission',
+            label: 'It is refused at admission, before scheduling',
             correct: true,
             explanation:
               'The LimitRange gives each Pod a 500m request before the quota counts it. Eight Pods reach 4000m, and the ninth exceeds the budget, so its create request is rejected.',
           },
           {
             id: 'c',
-            label: 'It is admitted, as the quota skips a defaulted request',
+            label: 'It is admitted, since the quota skips defaults',
             correct: false,
             explanation:
               'LimitRange defaults take effect before the ResourceQuota check counts the Pod, so the quota counts the ninth Pod\'s defaulted 500m request.',
@@ -498,7 +498,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-7-r1-refused-at-admission-q2',
         prompt:
-          'A LimitRange with a default CPU limit is added to a namespace whose running Pods have no CPU limits. What happens to those running Pods\' specifications?',
+          'A LimitRange with a default CPU limit is added to a namespace whose running Pods have no CPU limits. What happens to those running Pods?',
         options: [
           {
             id: 'a',
@@ -516,7 +516,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'They remain as they were before',
+            label: 'They keep the specifications they had',
             correct: true,
             explanation:
               'New Pods that omit the relevant limit receive the default when they are created. An existing Pod\'s specification remains as it was.',
