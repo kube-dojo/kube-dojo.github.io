@@ -92,7 +92,15 @@ The builder's plan is fixed: claim order, at most 12 claims per batch, 2 batches
 
 ## Editorial
 
-The page changed and the guidance editorial record binds the page digest, so one Gemini 4 Neon High (Google) call on AGY reviews the final bytes. Its result and the guidance editorial record are added below once the call returns.
+The page changed and the guidance editorial record binds the page digest, so Gemini 4 Neon High (Google) on AGY made one read-only call at the final bytes. The route attested `gemini-4-neon-high` at high effort.
+
+| Call | Task, run nonce | Pinned head | Page SHA-256 | Reply SHA-256 | Result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `turn-kd-37-gdd2fix5-ed1`, `f6a70789a484479db11fc1b3fc74fc42` | `1ed9d5d1df876545a8cc6d9b6859f95daa98dfa9` | `0966e9139bf805c644048388c05095afe8588637841c7ca2ae900592f5aa6883` | `600876dfcb19edd0d6a8baba7572d537deb2c281985b4377ebec90d70d0bcc0b` | APPROVE; D 36/40 (D1 5, D2 4, D3 5, D4 4, D5 5, D6 5, D7 4, D8 4), L 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4); 39 of 39 guidance claims and 31 of 31 contingent decisions approved; no finding |
+
+Every score is at least 4, so the floors (every D at least 4 with a sum of at least 33, every L at least 4 with a sum of at least 21) hold, and the call found no material finding. The scores equal those of the fix-4 call 2 on the parent page. The 31 contingent advice decisions on factual claims that share a line with an advice label are the same set as in the fix-4 record: GDD2-013, 036, 037, 039, 047, 048, 049, 058, 059, 063, 065, 071, 072, 077, 078, 086, 088, 098, 103, 104, 105, 108, 110, 111, 113, 127, 130, 131, 132, 167 and 229.
+
+The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-5-guidance-editorial.json) comes from this call. It binds the final page digest and names the same 39 guidance claim IDs as the seed, which equal the set that the fix round 4 verifier judged as advice.
 
 ## Lab
 
