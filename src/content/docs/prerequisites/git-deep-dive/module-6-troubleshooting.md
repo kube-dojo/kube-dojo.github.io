@@ -1,6 +1,7 @@
 ---
 title: "Module 6: The Digital Detective — Troubleshooting and Search"
 description: "Use Git search, blame, and bisection to investigate configuration changes and test a historical regression."
+slug: prerequisites/git-deep-dive/module-6-troubleshooting
 sidebar:
   order: 6
 revision_pending: false
@@ -8,636 +9,283 @@ revision_pending: false
 
 > **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: Approximately 90–120 minutes (estimate for reading and the exercise)
+> **Time to Complete**: 90–120 minutes (planning estimate for reading and practice)
 >
-> **Prerequisites**: [Module 5 of Git Deep Dive](../module-5-worktrees-stashing/) and a local Bash shell with Git installed. In a repository, check that `git log --since-as-filter=now -1` is accepted by your Git before using this option.
-
----
+> **Prerequisites**: [Module 5: Multi-Tasking Mastery - Worktrees and Stashing](../module-5-worktrees-stashing/). The exercise uses Bash, Git and shell utilities in a disposable local repository. The command references use Git 2.56.1.
 
 ## Learning Outcomes
 
-After completing this module, you will be able to:
-
-- **Diagnose** the first bad commit in a selected good-to-bad range by combining `git bisect run` with a deterministic validation script.
-- **Evaluate** Git's line attribution across whitespace-only rewrites, file movement, and refactors by applying advanced `git blame` options and checking their heuristic limits.
-- **Compare** historical diff search, snapshot search, and filtered log queries so you can choose the right troubleshooting tool for a live incident.
-- **Design** targeted audit trails for Kubernetes manifests that report recorded authors, timestamps, paths, and diffs for comparison with deployment and review records.
-- **Implement** a repeatable Git troubleshooting workflow that preserves search commands, test results, and the identified boundary for follow-up investigation.
+- **Diagnose** a regression boundary in a selected range with `git bisect run` and a deterministic classifier.
+- **Evaluate** line attribution across whitespace-only rewrites, whole-file renames and copied blocks with `git blame`.
+- **Compare** historical diff search, snapshot search and filtered history to choose a query for an incident.
+- **Design** an audit trail for a manifest path that identifies recorded authors, timestamps, files and patches for comparison with deployment and review records.
+- **Save** a reproducible investigation record with anchors, commands, classification results and the verified boundary.
 
 ## Why This Module Matters
 
-Hypothetical scenario: at 3:14 AM on a holiday retail weekend, a payment platform that had been stable for months started dropping a measurable slice of checkout traffic with `503 Service Unavailable` responses. The Kubernetes control plane was healthy, the nodes were ready, and the application images had passed their normal checks, yet the customer-facing path was failing often enough that revenue dashboards turned into incident evidence. The latest revert did not help, because the release also contained compliance patches that could not be rolled back casually, and the only visible clue was that the `payment-gateway` manifests had been touched by several teams across hundreds of commits.
+Suppose a release check for a service reports a changed port declaration. The previous tagged release passed the same check, and there are several commits between the releases. Finding the change involves three separate questions. Which commit first fails the rule in the range you tested? Where did the current line come from? Was the revision with that change deployed? The exercise gives you evidence for the first two questions and asks what evidence would settle the third.
 
-In that kind of incident, Git is no longer a place where finished work is stored. It becomes a queryable timeline of operational decisions, and the team that can interrogate that timeline calmly has a different outage experience from the team that scrolls through pull requests in panic. A YAML edit can change a Service's `targetPort`, remove a readiness gate, broaden a `NetworkPolicy` rule, or hide a resource limit change behind a formatting commit. The practical skill is not memorizing more commands; it is learning how to turn an unreliable symptom into a narrow historical question that Git can answer.
+## Section 1. Find a boundary with `git bisect`
 
-This module teaches that investigative workflow using the same tools you already have installed. You will use binary search to find a first bad commit, automate its exit-status classifications with a validated test, inspect line attribution through refactors, search deleted history with Pickaxe queries, scan current and historical snapshots with `git grep`, and preserve an evidence trail that reviewers can reproduce and compare with deployment records. For Kubernetes examples, assume a current cluster target of Kubernetes 1.35 or newer, and use the full `kubectl` command in runnable examples so every command can be copied into a script without depending on an interactive shell alias.
+In the lab's linear history, the inputs are a commit that passes a specific test and a descendant that fails it. `git bisect` selects a commit between them and normally checks it out. A `good` or `bad` classification narrows the search. Git selects later candidates from the ancestry graph, so the sequence need not follow commit dates.
 
-The lesson also changes how you think about time during troubleshooting. A live cluster shows the present, dashboards show recent symptoms, and Git shows the sequence of intended state changes that led there. The strongest investigators move between those views deliberately instead of letting one view dominate the story. If the cluster says a service is broken, Git can tell you when the intended service definition changed; if Git says nothing changed, the cluster can reveal deployment drift, controller lag, or an out-of-band edit. Treating those timelines as separate but comparable records keeps the investigation grounded.
-
-## Section 1: Turning Symptoms into a Search Space with `git bisect`
-
-When a system fails but you do not know when the failure was introduced, reviewing commits one by one is a slow way to create false confidence. If there are five hundred commits between a known working release tag and the current broken state, a linear review asks engineers to keep a fragile mental model across many unrelated changes. The more urgent the incident feels, the more tempting it becomes to blame the last visible change, even though the actual regression may have landed days earlier and only surfaced when traffic patterns changed.
-
-`git bisect` exists because this problem has a mathematical shape. You provide Git with two anchors: one commit that is definitely bad and one commit that is definitely good. Git then checks out a midpoint commit and asks you to classify it. Each answer discards roughly half of the remaining history, just like finding a word in a dictionary by opening near the middle instead of reading every page from the front. The result is not magic; it is disciplined narrowing of a search space that would otherwise overwhelm human attention.
-
-Bisection assumes a repeatable classification with a good-to-bad transition in the selected history. With fixes and reintroductions, the selected boundary need not be the earliest appearance of the bug anywhere in history; merges and skipped commits can also complicate or leave the boundary ambiguous. Inspect the relevant parents and rerun the test before concluding causation. A good commit must be a state where the specific behavior under investigation truly worked, not merely a date when nobody remembers complaints. A bad commit must reproduce the target failure, not a general feeling that `main` is unhealthy. Sloppy anchors make the search answer the wrong question.
-
-Good anchors often come from operational records rather than memory. A release tag tied to a successful deployment, a commit recorded by a GitOps controller, or a build artifact linked to a passing smoke test is better than "sometime before lunch." Bad anchors should be equally concrete: the commit currently deployed to a failing environment, the branch tip whose rendered manifests fail validation, or the exact revision that reproduces a unit test failure. When you cannot establish both sides, spend time improving observability before starting bisection, because a precise algorithm cannot repair imprecise evidence.
+In this example, the test marks C4 bad and its parent C3 good. Those adjacent results identify C4 as the first bad commit on the displayed linear history.
 
 ```mermaid
 flowchart TD
-    subgraph S1 [Step 1: Test Midpoint C4]
+    subgraph S1 [Test C4]
         direction LR
-        C1[C1: Good] --- C2[C2: ?] --- C3[C3: ?] --- C4{C4: Test} --- C5[C5: ?] --- C6[C6: ?] --- C7[C7: Bad]
+        C1[C1 good] --- C2[C2] --- C3[C3] --- C4{C4 test} --- C5[C5] --- C6[C6] --- C7[C7 bad]
     end
-
-    subgraph S2 [Step 2: C4 is BAD, Test Midpoint C3]
+    subgraph S2 [C4 failed, test C3]
         direction LR
-        C1_2[C1: Good] --- C2_2[C2: ?] --- C3_2{C3: Test} --- C4_2[C4: Bad]
+        C1b[C1 good] --- C2b[C2] --- C3b{C3 test} --- C4b[C4 bad]
     end
-    
-    S1 -->|Result: BAD| S2
-    S2 -->|Result: GOOD| R[Conclusion: C4 is the first bad commit]
+    S1 -->|Bad| S2
+    S2 -->|Good| R[C4 is first bad]
 ```
 
-Imagine a `Deployment` manifest that suddenly fails server-side validation after a sequence of infrastructure-as-code changes. The cluster is available, the API server is responding, and your working theory is that a schema field, indentation block, or API version changed at some point after the last release. Before you begin, preserve unrelated local work and create a clean state: conflicting uncommitted changes can block historical checkout, while changes carried into a checkout can contaminate its test.
+| Command | Role in the search |
+| --- | --- |
+| `git bisect start` | Begin a bisection session. |
+| `git bisect bad <revision>` | Mark the revision where the target behavior fails. |
+| `git bisect good <revision>` | Mark a revision where the target behavior passes. |
+| `git bisect skip` | Leave the selected revision unclassified. If it is adjacent to the transition, Git may report several possible first bad commits. |
+| `git bisect log` | Print the recorded classifications and commands. |
+| `git bisect reset` | End the session and normally return to the checkout where it started. |
 
-```bash
-git bisect start
-```
+After a successful search, `HEAD` may still point to the last tested commit. That commit can be good, as C3 is in the example. In an unambiguous default run the printed first bad commit and `refs/bisect/bad` identify the boundary. When skips leave several candidates, the command prints the candidate list and exits unsuccessfully. The bad ref alone does not capture that uncertainty.
 
-That command begins the session, but it does not yet know your boundaries. The current commit is normally the bad side when you are investigating a live regression from the tip of your branch. You can be explicit and mark `HEAD` as bad, or omit the hash when you are already checked out at the broken state.
+Bisection finds a transition in the history and classifications you supplied. A fix followed by a reintroduction breaks the assumption of a single good-to-bad transition. A merge can also change the result of the test compared with its parents. `git bisect start --first-parent` restricts the search to first-parent history when following merges into an integration branch.
 
-```bash
-git bisect bad
-```
+**Lesson advice.** Choose anchors with observed results for the same test. On a shared repository, inspect or preserve local changes before starting. Check the reported boundary and relevant parents with the original test before describing the transition.
 
-The other boundary is the most recent known-good state. In a mature release process, this might be a version tag, a production deployment commit, or the merge commit for a previous release train. In this example, `v1.2.0` represents the point where the manifest deployed successfully.
-
-```bash
-git bisect good v1.2.0
-```
-
-After those anchors are set, Git checks out a midpoint commit and reports roughly how many revisions remain. The repository is now in a detached `HEAD` state, which is expected during bisection. You are not on your normal branch; you are visiting a historical snapshot so you can classify it as good or bad for this one behavior.
-
-Illustrative output:
-
-```text
-Bisecting: 125 revisions left to test after this (roughly 7 steps)
-[a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4] Update resource requests
-```
-
-**Pause and predict:** If you run a Kubernetes validation against this checked-out commit and it succeeds, what should you tell Git next, and what does that answer mean for the remaining history?
+**Pause and predict.** On a linear history, the single untestable revision lies immediately before the first revision you can confirm fails. Which revisions could have introduced the failure?
 
 <details>
 <summary>Check your prediction</summary>
 
-The correct answer is `git bisect good` if this validation faithfully detects the target regression. Under the single-transition assumption, a passing midpoint places the introduction later in the selected range. Git excludes that commit and its ancestors, then continues toward the bad anchor; one passing test alone does not establish the whole regression history.
+The skipped revision and the confirmed bad revision are both possible boundaries if the parent of the skipped revision is known good. `git bisect skip` records missing classification. **Lesson advice.** Report the ambiguity until a different test can classify the skipped revision.
 
 </details>
 
-Write the bisect subcommand before you continue. The validation command below checks the manifest. It does not mark the midpoint.
+## Section 2. Automate the classifier with `git bisect run`
 
-```bash
-kubectl apply --dry-run=server -f deployment.yaml
-```
+`git bisect run <command>` invokes the command and uses its status to classify the selected commit. The classifier in the lab searches the checked-out manifest for one exact declaration. Every invocation answers the same question about its current checkout.
 
-If the same validation fails with the exact symptom you are investigating, mark the midpoint as bad instead. Be precise here: a failure caused by missing local dependencies is not the same as the Kubernetes schema regression you are hunting. Manual bisection works only when each classification reflects the target behavior, not any possible inconvenience at that historical commit.
+| Exit status | Git's interpretation |
+| --- | --- |
+| `0` | Good |
+| `1` through `127`, except `125` | Bad, subject to the executable-error check below |
+| `125` | Skip |
+| `128` or higher | Abort the run |
 
-```bash
-git bisect bad
-```
+Git 2.56.1 checks the first `126` or `127` result by running the command on a known-good revision. If it gets the same status on that revision, it rejects the run. The ordinary classification still treats these statuses as bad. For example, a test script may fail to start because its executable is missing. That failure does not answer a question about application behavior.
 
-After several rounds, Git may identify a first bad commit in the selected history. Its significance depends on the accuracy of the classifications and the shape of that history. That commit becomes your main evidence artifact for deeper investigation, review, or rollback planning.
+**Lesson advice.** Keep the classifier outside the repository so the historical checkouts do not replace it. Preflight the same command against both anchors and an error case. Map a confirmed target failure to bad and a revision that cannot run the target test to skip.
 
-Illustrative output:
+**Lesson advice.** Put checks for prerequisites before the target assertion. Pass through an unexpected executable or signal status. If the test environment itself becomes unusable for the whole run, abort and fix it before restarting.
 
-```text
-b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0 is the first 'bad' commit
-commit b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0
-Author: Alex Engineer <alex@example.com>
-...
+Suppose a historical build fails before it runs a routing test. Returning `1` would classify that revision as bad for routing. Returning `125` records the lack of a routing result. Testing a live endpoint unrelated to the selected checkout would also fail to classify that checkout's artifact.
 
-    chore: update apiVersion for HorizontalPodAutoscaler
-...
-```
+**Lesson advice.** Save the bisect log before resetting. If you recorded a wrong mark, edit that mark out of a copy of the log, reset and use `git bisect replay <file>`. Retest the selected revision before recording a new mark. Replay reconstructs the recorded search state.
 
-End the session deliberately after recording its result. An investigation can leave the repository checked out somewhere in the past, so confirm the checkout before doing further work. `git bisect reset` restores the pre-bisect checkout, which prevents later commands from accidentally running against an unintended historical snapshot.
+## Section 3. Read line history with `git blame`
 
-```bash
-git bisect reset
-```
+`git blame` annotates the lines in a file with the revision and author that last modified them. It follows whole-file renames. Attribution gives you a commit to inspect for context.
 
-Hypothetical scenario: a platform team managing tenant onboarding uses this workflow when default `NetworkPolicy` objects stop rendering from a Helm chart. The pipeline is green, the chart still installs, and a visual diff of recent pull requests does not reveal the missing indentation inside a helper template. A manual bisection using `helm template` as the classification test can narrow more than two hundred commits to a single chart refactor in eight checks, which gives the incident channel a specific commit, author, and rationale instead of another hour of speculative review.
+| Option | What to look for |
+| --- | --- |
+| `-L 45,50` | Limit the annotation to lines 45 through 50, inclusive. |
+| `-L '/resources:/',+10` | Annotate up to ten lines starting at the first matching line. The matching line counts as one. |
+| `-w` | Ignore whitespace differences when comparing a parent's version with a child's. |
+| `-M` | Also look for moved or copied lines within the file. |
+| `-C` | Also look for moves or copies from other files modified in the same commit. |
+| `-C -C` | Also look for copies from other files when the target file was created. |
+| `-C -C -C` | Try the broader copy search across commits. |
+| `--ignore-rev <revision>` | Ignore a named revision during attribution. Git may assign an affected line to an earlier revision that changed that line or nearby lines. |
+| `--ignore-revs-file <file>` | Read ignored revisions from a file. A repository can configure `blame.ignoreRevsFile` for repeated use. |
 
-This scenario illustrates a useful principle: bisection is most useful when the test can be run against historical code without requiring the whole production system. Rendering a chart, validating a manifest, running a focused unit test, or starting a small local service gives Git something repeatable to classify. If the only way to observe the bug is to wait for production traffic, the first task is to design a smaller reproduction. That reproduction becomes the bridge between operational symptoms and historical proof.
+The default lower bound is 20 alphanumeric characters for `-M` and 40 for `-C`. A short copied line may fall below the threshold. In ordinary blame output a caret marks a boundary commit. With ignored revisions, Git can also report lines it could not attribute.
 
-## Section 2: Automating the Investigation with `git bisect run`
+A configured `blame.ignoreRevsFile` can fail when the file is absent in an older checkout. `--ignore-revs-file ""` clears previously read entries, so the earlier files must still be readable. With no stale file setting, `--ignore-rev <revision>` selects an explicit revision to ignore. For a single whole-file rename, `git log --follow -- <path>` can show the history beyond that rename.
 
-Manual bisection teaches the concept, while automation lets one classifier run at each historical checkout. Manual classification can be slow when each midpoint requires building an artifact, rendering manifests, starting a local test cluster, or reading noisy validation output. An investigator might mark a commit bad because setup failed, or good because a flaky test passed once. `git bisect run` consistently interprets a script's exit codes, but the script must still distinguish the target behavior from unrelated failures.
-
-The exit-code contract is simple and strict. When your command exits `0`, Git marks the commit good. Statuses `1` through `124` and `126` through `127` map to bad; `125` means untestable, so Git skips that revision without treating it as proof of the bug. Statuses of `128` or greater abort. On the first `126` or `127` result in a run, Git retries the command on a known-good revision and rejects the run if it returns the same code there. Preflight the command rather than relying on that safeguard to identify unrelated failures.
-
-Suppose a `StatefulSet` manifest began failing Kubernetes API server validation after many changes to storage templates. A useful bisect script should perform only the smallest test that proves or disproves the target behavior at the currently checked-out commit. The following classifier is an incomplete illustration: it skips a missing or unreadable file, but still treats every `kubectl` failure as bad. It cannot distinguish the target schema failure from missing context, authentication, connectivity, or admission failures. Implement and verify error-specific handling before using it in a bisect; do not rely on this illustration as a safe classifier. Place the script outside the repository so historical checkouts cannot replace it.
-
-```bash
-#!/usr/bin/env bash
-# Location: /tmp/test-manifest.sh
-
-# We do NOT use 'set -e' because we want to capture the failure exit code manually,
-# rather than having the script abort immediately.
-
-echo "Testing commit: $(git rev-parse --short HEAD)"
-
-# A missing or unreadable file cannot classify this revision.
-[ -r k8s/production/statefulset.yaml ] || exit 125
-
-# Run a dry-run apply against the API server to validate the YAML schema
-kubectl apply -f k8s/production/statefulset.yaml --dry-run=server > /dev/null
-
-# Capture the exit code of the kubectl command
-EXIT_CODE=$?
-
-# Evaluate the exit code and communicate with git bisect
-if [ $EXIT_CODE -eq 0 ]; then
-    echo "Validation passed. Returning GOOD."
-    exit 0 # Tells Git this commit is Good
-else
-    echo "Validation failed; cause not classified. Returning BAD."
-    exit 1 # Tells Git this commit is Bad
-fi
-```
-
-Make the script executable before starting the run. This is a mundane step, but it is worth doing explicitly because a permission error during bisection is not evidence that the target commit is bad. When your test harness is not executable, you have an environment problem, not a Kubernetes regression.
-
-```bash
-chmod +x /tmp/test-manifest.sh
-```
-
-Before starting a real run, preflight the finished classifier against the known-good and known-bad anchors and representative error cases. A missing cluster context, stale credentials, or an overly broad test can make a result misleading. Passing both anchors does not make every midpoint safe: an unrelated failure can still occur later, so the classifier must distinguish it from the target failure at each revision.
-
-The following is an **invocation template only**. Do not run it with the illustrative all-errors-as-bad classifier above. Once error-specific handling has been implemented and verified, define the boundaries and let Git drive the loop.
-
-```bash
-# Invocation template: use only a verified classifier
-# 1. Initialize
-git bisect start
-
-# 2. Define the current broken state
-git bisect bad HEAD
-
-# 3. Define the last known working release
-git bisect good v2.4.0
-
-# 4. Hand over control to the script
-git bisect run /tmp/test-manifest.sh
-```
-
-The following output is illustrative; actual commits and step counts will differ. An unclassified BAD makes the reported boundary untrustworthy: investigate the failure and rerun with a verified classifier. Git interprets the test's exit status, so the test must faithfully answer the historical question.
-
-```text
-running '/tmp/test-manifest.sh'
-Testing commit: 7a8b9c0
-Validation passed. Returning GOOD.
-Bisecting: 67 revisions left to test after this (roughly 6 steps)
-...
-running '/tmp/test-manifest.sh'
-Testing commit: 1d2e3f4
-Validation failed; cause not classified. Returning BAD.
-Bisecting: 33 revisions left to test after this (roughly 5 steps)
-...
-f8e7d6c5b4a3c2d1e0f9a8b7c6d5e4f3a2b1c0d9 is the first 'bad' commit
-...
-```
-
-One failure mode is treating every non-zero result as the target bug. Consider a range where one historical commit temporarily broke the `Makefile`, while your actual investigation concerns ingress routing. If `make test` fails at that commit and your script exits `1`, Git marks the commit bad for the routing bug even though routing was never tested. That false classification can eliminate the half of history containing the real regression.
-
-```bash
-#!/usr/bin/env bash
-# /tmp/robust-test.sh
-
-# Step 1: Attempt to compile the binary
-make build
-if [ $? -ne 0 ]; then
-    echo "Compilation failed! This commit is untestable."
-    # Exit 125 tells git bisect: "Skip this commit and find another midpoint"
-    exit 125 
-fi
-
-# Step 2: Run the actual test for the bug
-./bin/app-tester --run-integration
-if [ $? -eq 0 ]; then
-    exit 0 # Good
-else
-    exit 1 # Bad
-fi
-```
-
-Exit `125` is not a way to ignore inconvenient evidence; it is a way to preserve the meaning of the evidence. Use it when the commit cannot answer the question because the test harness cannot run. Do not use it when the application runs and exhibits the bug, because that would hide a real bad commit from the search.
-
-A useful production-grade bisect script usually has three layers. First, it prepares only the dependencies needed for the test, avoiding broad rebuilds when a narrow manifest render is enough. Second, it checks whether the test environment itself is valid and exits `125` if it is not. Third, it runs one deterministic assertion that maps directly to the incident symptom. That structure makes the final first-bad commit easier to defend in a post-incident review.
-
-It is also worth logging the commit under test, the command being run, and the reason for each exit code. Those messages may feel verbose while the command is streaming, but they become valuable when someone asks why a specific midpoint was skipped or why a commit was marked bad. Keep the log human-readable and avoid hiding all output behind `/dev/null` until the script is stable. Once the classification is proven, you can quiet noisy tools while still printing the key evidence line for each commit.
-
-For Kubernetes validation, prefer tests that do not mutate shared environments. A server-side dry run can catch schema and admission failures without persisting objects, while a local render plus a static policy check can run even when a cluster is unavailable. If the regression concerns runtime behavior, consider a disposable local cluster or namespace created by the script and destroyed afterward. The principle is the same in every case: each historical checkout must produce the artifact being tested, and the test must observe that artifact rather than a stale deployment.
-
-## Section 3: Reading Lineage with `git blame` Instead of Blaming People
-
-Finding the first bad commit answers when a regression entered the selected range, but it does not always explain the surrounding intent. You still need to know whether a suspicious line was a typo, a deliberate tradeoff, a copied block from another service, or the residue of a mass formatting change. `git blame` is valuable because it annotates each current line with the commit that last changed it, but the name of the command can mislead teams into treating it as a tool for personal accusation. Use it as a lineage reader, not as a way to embarrass an author.
-
-The raw form is intentionally simple. It prints a revision, author, date, and line content for every line in the file. On a small manifest, that may be enough. On a large generated chart, a raw blame is a wall of noise, especially if the suspicious block is only a few lines inside a template with hundreds of unrelated lines.
-
-```bash
-git blame k8s/deployment.yaml
-```
-
-Illustrative output:
-
-```text
-^e2f3a4b (Alice     2024-01-10 09:00:00 -0400   1) apiVersion: apps/v1
-^e2f3a4b (Alice     2024-01-10 09:00:00 -0400   2) kind: Deployment
-b9c8d7e6 (Bob       2024-02-15 14:30:00 -0400   3) metadata:
-b9c8d7e6 (Bob       2024-02-15 14:30:00 -0400   4)   name: payment-gateway
-... (800 more lines)
-```
-
-Targeted blame is the practical version. If a readiness probe, `resources` block, or `securityContext` stanza looks suspicious, restrict the command to that range instead of making yourself parse the entire file. You can select fixed lines when you know them, or use a regular expression plus an offset when the file shifts often.
-
-```bash
-git blame -L 45,50 k8s/deployment.yaml
-```
-
-The regular-expression form is especially helpful in Kubernetes manifests because the same concepts appear repeatedly across containers, init containers, sidecars, and templates. The command below finds the first `resources:` line and annotates ten lines total, beginning with that match, which is often enough to cover requests and limits without manually counting from the top of the file.
-
-```bash
-git blame -L '/resources:/',+10 k8s/deployment.yaml
-```
-
-Whitespace-only rewrites are where naive blame becomes actively misleading. A formatter commit can make every line appear to have been authored by a CI user or a cleanup branch, hiding the original design decision you are trying to evaluate. The `-w` option tells Git to ignore whitespace changes while resolving blame, so it can look past indentation-only changes and report the commit that changed the actual text.
-
-```bash
-git blame -w k8s/deployment.yaml
-```
-
-A repository can share a `.git-blame-ignore-revs` file. If the team performed a repository-wide YAML reformat, put its full, unabbreviated commit object name on a line in the file and configure Git to skip it during blame. The command below writes clone-local configuration; ensure the file exists because a missing ignore file causes an error. A global setting can affect other repositories that lack that file.
-
-```bash
-git config blame.ignoreRevsFile .git-blame-ignore-revs
-```
-
-Movement is the second trap. Standard blame automatically follows whole-file renames, but it may credit the person who moved a block into a new file rather than the person who designed the block. That distinction matters when a Helm helper, storage stanza, or security policy was copied during a refactor and later becomes suspicious during an outage.
-
-```bash
-git blame -C -C k8s/charts/payment/_ingress.tpl
-```
-
-The `-C` option asks Git to detect copied or moved lines. One `-C` examines other files modified in the same commit; a second also considers other files when the target was created, and a third considers other files in any commit. These are similarity heuristics, not guaranteed provenance. Choose the scope that matches the suspected refactor, then inspect the attributed source commit before treating the result as an explanation.
-
-Illustrative comparison (only the last line shown; hashes vary):
-
-```text
-# Standard blame:
-...
-8458a05 (Bob 2024-03-01 10:00:00 -0400 12) {{ include "mychart.labels" . | nindent 4 }}
-
-# With -C -C:
-...
-^4f5866d k8s/charts/payment/_helpers.tpl (Alice 2023-11-15 09:15:00 -0400 12) {{ include "mychart.labels" . | nindent 4 }}
-```
-
-When blame attributes a line to a different file, its default output includes that source path. The extra path column identifies where Git traced the line; inspect that source commit before drawing a conclusion.
-
-**Pause and predict:** You are auditing a `securityContext` block that appears to allow a container to run with more privilege than expected. Standard blame names a Jenkins user, and the commit message says it converted YAML indentation from four spaces to two. Which approach would you choose here and why?
+**Pause and predict.** A new file was created with a line copied from an existing file. A later commit indented it, and ordinary blame points to that later commit. What would you compare to find the copy and the earlier source?
 
 <details>
 <summary>Check your prediction</summary>
 
-A defensible answer combines `git blame -w` with `-C` when movement is possible, because `-w` ignores whitespace-only formatter changes and copy detection may trace the block through refactors; inspect the candidate commits.
+**Lesson advice.** Compare plain blame with `git blame -w`, then add `-C -C` if the line was copied when its file was created. Inspect the patch and source path. Treat the attributed commit as a lead when explaining why the setting exists.
 
 </details>
 
-Write the flags before you continue. The next paragraph is about what to do after you have a commit id. It does not choose those flags.
+## Section 4. Search changes with pickaxe queries
 
-The outcome you want from blame is a better next question. Once you identify the original commit, read the commit message, inspect the surrounding diff, and look for the linked issue or pull request. A suspicious line may have been a legitimate emergency workaround that never received a cleanup issue, or it may reveal a misunderstanding that deserves a test. Blame gives you coordinates in history; engineering judgment decides what to do with them.
+`git log -S` selects changes that alter the number of occurrences of a string in a file. A setting that was added and later removed can produce two matches even when the current snapshot has neither occurrence. The default `-S` argument is a literal string. `--pickaxe-regex` makes it an extended regular expression.
 
-Blame also benefits from path awareness. Plain blame follows whole-file renames automatically; copied or moved portions between files require additional heuristics such as `-C`. Log commands with `--follow` can provide further clues about rename boundaries. In review conversations, present blame output with humility: "this line last changed here" is a fact, but "this person caused the outage" is a much larger claim. The goal is to recover design intent, not to reduce a complex system failure to a name beside a line.
+`git log -G` selects changes with added or removed lines that match an extended regular expression. If a patch replaces `containerPort: 80` with `containerPort: 8080`, the count of `containerPort` in the file stays the same. A `-G` pattern for the port declaration can still match the patch. Unchanged context lines do not select a patch.
 
-## Section 4: Searching Ghost Changes with Pickaxe Queries
+Pickaxe operates on the history and paths selected by the log query. With no revision argument, the log starts at `HEAD`. A string introduced only in a merge can escape a default pickaxe query because the merge diff is off by default. `--diff-merges=first-parent` compares a merge with its first parent, and `--all` adds all refs under `refs/` and `HEAD` as starting points. Reflog-only and otherwise unreachable commits need a different starting point.
 
-Sometimes the line you need to investigate no longer exists. A configuration value may have been removed from a manifest, a policy exception may have disappeared and reappeared, or a secret-like placeholder may have been committed and then deleted. `git blame` cannot annotate a line that is absent from the current file, and `git grep` searches snapshots rather than the lifecycle of a string. For deleted or fluctuating text, you need `git log -S` and `git log -G`, commonly known as Pickaxe searches.
-
-The `-S` option searches historical diffs for commits where the number of occurrences of a string changed. That detail is important because it is not asking whether a commit contains the string somewhere; it is asking whether the commit added or removed an occurrence. If an environment variable vanished from a `Deployment`, `-S` can show the add commit and the remove commit even when the current file contains nothing.
-
-```bash
-git log -S "DB_MAX_CONNECTIONS" --oneline
-```
-
-Illustrative output:
-
-```text
-f9a8b7c Remove legacy database connection limits
-a1b2c3d Add explicit connection limits for stability
-```
-
-That result gives you a concise timeline, but an incident investigator usually needs the patch as well. Pairing Pickaxe with `--patch` or following up with `git show` reveals the exact context. The goal is not only to know who removed `DB_MAX_CONNECTIONS`, but to understand whether the removal was part of a planned connection-pooling change, an accidental cleanup, or a risky attempt to reduce resource pressure.
-
-The `-G` option answers a different question. Instead of counting occurrences of one exact string, it matches added or removed diff lines with a regular expression; unchanged context lines do not select a commit. Use a pattern when investigating changing values such as CPU limits, memory quantities, port numbers, hostnames, or API versions.
-
-`git log -G` uses POSIX extended regular expressions (ERE), so use `[[:space:]]` instead of `\s` for whitespace. `-S` searches a literal string by default; `--pickaxe-regex` changes it to an extended regular expression.
-
-```bash
-git log -G "cpu:[[:space:]]*[0-9]+m" --oneline -p
-```
-
-Illustrative output snippet:
-
-```diff
-06984f7 feat: scale up frontend resources for holiday traffic
-diff --git a/k8s/frontend-deployment.yaml b/k8s/frontend-deployment.yaml
-index 32f6435..e432064 100644
---- a/k8s/frontend-deployment.yaml
-+++ b/k8s/frontend-deployment.yaml
-@@ -46,4 +46,4 @@
-   requests:
-     cpu: 100m
-   limits:
--    cpu: 200m
-+    cpu: 500m
-...
-```
-
-**Pause and predict:** If `git grep "DB_MAX_CONNECTIONS"` returns no matches, does that prove the repository never contained the variable?
+**Pause and predict.** A patch changes the value `timeout=5` to `timeout=8`. Would a count query for `timeout=` or a line-pattern query for `timeout=[0-9]+` select this patch?
 
 <details>
 <summary>Check your prediction</summary>
 
-It does not. It proves only that the searched tracked working-tree files lack the string. A Pickaxe query against history is the right tool when the suspected evidence may have been added and removed before you looked. A snapshot search answers whether the text exists in a selected tree. `-S` selects occurrence-count changes, while `-G` selects matching added or removed lines.
+The `-G` query can select the patch from the removed and added lines. A `-S timeout=` query sees one occurrence on each side.
 
 </details>
 
-Write yes or no before you continue. Two search questions can sound alike during an incident, and chasing the wrong evidence costs time you do not have. The next section does not grade this prediction.
+**Lesson advice.** After a pickaxe hit, inspect the patch with `git show`. Keep the revision range and path restriction in the investigation record.
 
-| Command | What it Searches | Use Case |
-| :--- | :--- | :--- |
-| **`git log -S "password"`** | Searches diffs reachable from the selected revision (HEAD by default); merge diffs are not shown by default. | "Find me the commit where this string was added or removed." |
-| **`git grep "password"`** | Searches tracked working-tree files by default, or a specified tree object. | "Does this string exist in the codebase right now?" |
+## Section 5. Search snapshots with `git grep`
 
-Security investigations make this difference concrete. Suppose the synthetic token `EXAMPLE_ONLY_CREDENTIAL` was committed in a tutorial manifest and removed later. `git grep` may return nothing from tracked working files, while `git log -S "EXAMPLE_ONLY_CREDENTIAL"` can reveal add and remove commits reachable from the selected revision. This placeholder is not a live credential. If actual credentials were exposed, investigate their validity and remediation separately; deleting text from the current branch does not erase earlier commits.
+By default, `git grep` searches tracked working-tree files. It includes a tracked generated file and excludes an untracked file. `--cached` selects index blobs instead. A tree argument, such as a tag or branch name, selects that stored snapshot without checking it out.
 
-Pickaxe queries become even more powerful when you combine them with path limits and date filters. If a deprecated API version appears in old Kubernetes overlays, searching the entire repository history may return too much noise. Adding `-- k8s/prod/` or narrowing the date range makes the result closer to the operational question you need answered. Start broad when you are not sure where the evidence lives, then narrow only after you see enough matches to understand the shape of the history.
+| Query element | Effect |
+| --- | --- |
+| `-F` | Match fixed strings. |
+| `-n` | Print the matching line number. |
+| `--and` | Require both expressions to match on the same line. |
+| `--all-match -l` with separate `-e` patterns | List files that match every expression somewhere in the file. |
+| `-- <pathspec>` | Limit the search to matching paths. |
 
-## Section 5: Scanning Snapshots Quickly with `git grep`
+Exit status `1` means the search found no matching lines in its scope. A fatal Git error is a different result. An empty search of one tree cannot rule out a match in another tree.
 
-When the evidence exists in the current tree, use `git grep` to search tracked working-tree files by default. Untracked build output, dependency directories, and virtual environments are excluded from that default search; tracked generated files are still included. Check this scope before interpreting an empty result, because it says nothing about untracked files or earlier snapshots.
+A plain search from a repository subdirectory is scoped to it. Run from the repository root for a whole-tree scan. For two release snapshots, pass the two refs explicitly, as in `git grep -n -e 'containerPort: 80$' v1.0 HEAD -- deployment.yaml`. Each hit belongs to one searched snapshot.
 
-`git grep` also searches arbitrary Git tree objects without checking them out. That ability is valuable when a teammate asks you to review a branch, when you need to compare a release tag with `main`, or when you want to search a remote tracking branch while keeping your local changes untouched. You are searching Git's stored snapshots directly rather than rearranging your working directory.
+**Lesson advice.** Search the release ref for text that must be present in that release. Search changes with pickaxe when you need the introduction or removal commit. Before interpreting a remote-tracking ref as current, check whether you have fetched the relevant remote.
 
-Suppose a teammate says they added a `PodDisruptionBudget` on their feature branch but cannot remember the path. A remote-tracking ref can be stale: fetch the relevant remote first, then search the updated local ref without switching branches.
+## Section 6. Build a filtered audit trail
 
-```bash
-git grep "kind: PodDisruptionBudget" origin/feature-ha-setup
-```
+`git log` can combine a revision range, author pattern, date limits and pathspec. `--author` matches a regular expression against the author header. The name is recorded commit metadata. `--name-status` adds paths and change types, and `git show` can display the patch for a selected commit.
 
-Illustrative output:
+Date limits apply to committer timestamps and include commits at the specified bounds. The default log format displays an author date. `git show --no-patch --format=fuller <revision>` shows both dates. `--since-as-filter` visits the whole selected range before filtering by the lower date bound. `--since` can stop traversal at an older commit. The lab includes a commit whose timestamp is older than its parent's.
 
-```text
-origin/feature-ha-setup:k8s/infra/pdb-frontend.yaml:kind: PodDisruptionBudget
-```
+The placeholders `%h` and `%H` display an abbreviated and a full hash, respectively. `%an`, `%aI`, `%cI` and `%s` display the author name, author date, committer date and subject. Separating them with literal commas does not escape commas in names or subjects.
 
-`git grep --and` combines expressions on the same line. To find files containing both patterns on possibly different lines, use `--all-match` with `-l` and separate `-e` patterns. The `-w` option avoids matching `ServiceAccount` as `Service`; this is text search, so inspect whether both fields belong to the same Service.
+A path-limited log can omit a merge whose result for the path is the same as a later parent's tree. Suppose a topic commit changes a manifest on December 18, then a merge brings it into the release branch on December 22. An audit of what changed on the release branch on December 22 needs that merge's diff against its first parent.
 
-```bash
-git grep --all-match -l -w -e "kind: Service" -e "type: LoadBalancer"
-```
+**Lesson advice.** Fetch the relevant release ref before auditing it. For the changes integrated on December 22, use `git log --first-parent --diff-merges=first-parent --since-as-filter=2025-12-22T00:00:00Z --until=2025-12-22T23:59:59Z --format='%H %an %aI %cI %s' -p origin/release -- deployment.yaml`. This example assumes the first parent is the preceding release-branch tip and that the deployment follows that branch. Compare the selected patch with the deployment's recorded revision.
 
-You can push the idea further by asking Git for every commit and searching those trees. The command below searches commits reachable from all refs for the historical `policy/v1beta1` API spelling. A large revision list can exceed the shell's argument-length limit; prefer a bounded revision list when investigating a specific release. PodDisruptionBudget stopped being served at `policy/v1beta1` in Kubernetes 1.25; searching history does not establish current release readiness.
-
-```bash
-git grep "apiVersion: policy/v1beta1" $(git rev-list --all)
-```
-
-**Pause and predict:** Which approach would you choose here and why: a current release readiness check for deprecated APIs, or a historical compliance investigation into when deprecated APIs were introduced?
-
-<details>
-<summary>Check your prediction</summary>
-
-For the current release, search the relevant branch or tag with `git grep` as a text screen, then validate rendered manifests against the target API. For introduction history, use `git log -S` or `-G` so the result points to commits rather than merely showing present-day files.
-
-</details>
-
-Write the command family before you continue. The next paragraph pairs repository search with cluster checks. It does not choose between a present-day scan and a history scan.
-
-In Kubernetes work, pair `git grep` with cluster checks when you need both intended state and observed state. A repository can show what should be deployed, while `kubectl get` and `kubectl describe` show what the API server currently knows. Use the full command in shared documentation, scripts, and copied examples so the evidence-gathering sequence does not depend on a local alias that only exists in one engineer's interactive shell.
-
-```bash
-kubectl get deploy,svc,pdb -n payments
-kubectl describe deploy payment-gateway -n payments
-```
-
-Do not confuse repository search with cluster truth. A manifest branch may contain a `PodDisruptionBudget` that was never applied. Automatic sync might be disabled in Argo CD, or the deployment's Kustomize configuration might not include that manifest among its resources. Compare the rendered configuration, synchronization settings, and current API objects to locate where the intended state stopped reaching the cluster.
-
-The reverse is also true: a cluster can contain resources that the current repository no longer describes. Someone may have applied a hotfix manually, or deletion of an owner object may have explicitly orphaned its dependents. Kubernetes ownership here means API owner references, not which repository maintains a manifest. When Git search and cluster inspection disagree, ask which reconciliation mechanism should connect them, then inspect that mechanism's logs, commit references, and applied revision metadata.
-
-## Section 6: Building Audit Trails with Filtered History
-
-Troubleshooting often ends with a broader accountability question: what changed in the production manifests during the period when risk increased? Git's log filters let you answer that question without exporting the whole repository history into a spreadsheet first. You can filter by author, date, path, and output format, then combine those filters into a report that is narrow enough for an auditor or incident lead to read.
-
-Author and date filters are straightforward when the question is about a person or team. The command below asks for commits by a contractor account since the beginning of a month in UTC. In real environments, remember that author names are not identity proof by themselves; they are useful Git metadata that should be correlated with pull request review, signed commits, deployment logs, or access-control records when the stakes are high.
-
-```bash
-git log --author="contractor.name" --since-as-filter="2024-10-01T00:00:00+00:00" --oneline
-```
-
-Path filters keep the report focused on the files that matter. If the production incident concerns `config/settings.yaml`, the application source commits are distracting even if they happened in the same week. The double dash separates revision options from paths, which prevents ambiguous names from being interpreted as branches or flags.
-
-```bash
-git log --oneline -- config/settings.yaml
-```
-
-For a compliance report, commit messages are rarely enough. You often need the changed file list so reviewers can see which manifests were modified, added, or deleted. `--name-status` appends that file-level detail to each matching commit, which turns a vague timeline into an actionable audit trail.
-
-```bash
-git log \
-  --since-as-filter="2023-12-20T00:00:00+00:00" \
-  --until="2024-01-02T23:59:59+00:00" \
-  --name-status \
-  -- k8s/prod/
-```
-
-Illustrative output:
-
-```text
-commit d4c3b2a1d4c3b2a1d4c3b2a1d4c3b2a1d4c3b2a1
-Author: DevOps Bot <bot@example.com>
-Date:   Tue Jan 2 14:05:00 2024 +0000
-
-    Automated image tag update for frontend
-
-A	k8s/prod/frontend-configmap.yaml
-M	k8s/prod/frontend-deployment.yaml
-```
-
-For a readable report, format the selected metadata directly from Git rather than hand-copying terminal output. The `--pretty=format` placeholders below produce short hash, author name, author date, and subject separated by commas. This is a display format, not escaped CSV: names and subjects can themselves contain commas. For automated ingestion, define an unambiguous record format and parser instead of splitting this display on commas.
-
-```bash
-git log --since-as-filter="2024-01-01T00:00:00+00:00" --pretty=format:"%h,%an,%ad,%s" --date=short -- k8s/
-```
-
-Illustrative output:
-
-```text
-a1b2c3d,Alice Engineer,2024-01-15,Update ingress rules
-e4f5a6b,Bob Developer,2024-01-12,Fix typo in deployment
-```
-
-A strong audit trail usually includes the question, the command, the boundaries, and the interpretation. For example, "all commits touching `k8s/prod/` during the holiday change freeze" is stronger than "recent manifest changes" because it defines a path and a date range. If the team later challenges the result, you can rerun the exact command and discuss whether the boundary was right instead of arguing from memory.
-
-Hypothetical scenario: after a platform outage, the team discovers a missing readiness probe and asks whether its removal bypassed review. Without a readiness probe, the kubelet's readiness check treats a started, running container as ready. A filtered log identifies an overlay patch file in a commit labeled as an image tag update. Inspecting the patch establishes the removed field; deployment evidence and application tests must establish its role in the outage. The review can then address automation write paths and manifest field removal.
-
-Filtered history should use explicit timestamp and timezone boundaries that match the operational policy. Git documents `--since` as more recent than its date and `--until` as older than its date. These filters compare committer timestamps; the default log's `Date:` line displays the author timestamp. Unlike `--since`, which can stop traversal at an older commit, `--since-as-filter` visits the whole range before filtering. Use it for exhaustive audits when timestamps may be out of order. Inspect both dates with `git show --no-patch --format=fuller <commit>` when checking boundaries. Record the intended interval, verify the resolved boundary, and restrict paths and inspect patches when the policy applies only to production overlays.
-
-## Patterns & Anti-Patterns
-
-The strongest Git troubleshooting workflows combine a narrow symptom, a deterministic test, and a historical query that matches the shape of the evidence. A team should not start with every command it knows. It should start by deciding whether the evidence exists now, existed in the past, or needs to be proven through repeated historical checkouts.
-
-| Pattern | When to Use It | Why It Works | Scaling Consideration |
-| :--- | :--- | :--- | :--- |
-| Bisect with a single failing assertion | The system was good at one known point and bad at another. | It narrows the history using the classifier's labels. | Preflight both anchors and representative error cases; anchors alone do not make midpoints safe. |
-| Targeted blame after finding a suspicious line | You need context for a current line in a manifest or template. | It connects text to the commit that last changed it, then lets you inspect intent. | Use `-w`, `-C`, and ignore-revs files when formatting or movement obscures authorship. |
-| Pickaxe for vanished or fluctuating text | A variable, policy exception, limit, or secret-like string is gone now. | It searches diffs, so deleted evidence still leaves a historical trail. | Prefer `-G` for patterns and `-S` for exact lifecycle changes. |
-| Filtered log for incident reports | Stakeholders need a timeline of specific paths, people, or dates. | It turns commit history into a bounded report rather than a narrative guess. | Store the exact command with the report so reviewers can reproduce the boundary. |
-
-Anti-patterns usually come from using a familiar command for the wrong evidence type. Searching the current snapshot with `git grep` cannot explain when deleted text changed; searching a historical tree can find its old contents. `git blame` is useful for current lines, but misleading after a mass reformat unless you account for whitespace. `git bisect run` is powerful, but dangerous when the script confuses "the test could not run" with "the bug exists."
-
-| Anti-pattern | What Goes Wrong | Better Alternative |
-| :--- | :--- | :--- |
-| Searching current files for deleted evidence | The result is empty, and the team wrongly concludes the value never existed. | Use `git log -S` or `git log -G` to search historical diffs. |
-| Curling live production inside a bisect script | Every historical checkout tests the same deployed system, so the labels are meaningless. | Build or render from the checked-out commit and test an isolated local artifact. |
-| Treating blame output as personal proof | The apparent author may be a formatter, mover, or automation account. | Read the commit, use movement and whitespace options, and correlate with review context. |
-| Writing broad validation scripts | Flaky or unrelated failures mark commits bad and corrupt the search. | Separate setup failures from target failures, and exit `125` when a commit is untestable. |
+**Lesson advice.** Record the ref or range, path, date limits and timezone with the command. Inspect both dates if a commit near a boundary surprises you. Compare the candidate diff and recorded author with the deployed revision and the review record before attributing a production outcome.
 
 ## Decision Framework
 
-Choose the tool by asking where the evidence lives. If the symptom reproduces only when you check out historical commits and run a test, use bisection. If the suspicious line exists now, use targeted blame. If the text is missing now but may have existed before, use Pickaxe. If the question is who touched a path during a window, use filtered log queries.
-
-```text
-  +-----------------------------------------------+
-  | What question are you investigating?          |
-  +-----------------------------------------------+
-       |              |              |              |
-  Current line   Vanished text   Historical     Bounded timeline
-       |              |          reproduction       |
-  git blame -L   git log -S/-G       |          filtered git log
-                                git bisect run   --name-status
-```
-
-| Investigation Question | Primary Tool | Confirmation Step |
-| :--- | :--- | :--- |
-| "Which commit introduced this reproducible failure?" | `git bisect run` | Inspect `git show` for the first bad commit and rerun the test around its parent. |
-| "Who last changed this current manifest line?" | `git blame -L` | Use `-w` or `-C` if formatting or movement may hide the original author. |
-| "When was this deleted variable removed?" | `git log -S` | Add `--patch` or inspect the removal commit directly. |
-| "Which manifests changed during the freeze?" | `git log --since-as-filter --until --name-status -- path/` | Compare the Git timeline with deployment and review records. |
-| "Does a teammate's branch contain this resource?" | `git grep pattern branch` | Fetch the relevant remote ref first, then confirm whether it was deployed or merged. |
-
-The framework is intentionally simple because incident response rewards repeatable decisions. Do not start with the most impressive command; start with the question that eliminates the most uncertainty. When the answer shifts the evidence type, change tools rather than forcing one command to do every job.
-
-In practice, investigations loop through this framework more than once. A Pickaxe search may reveal a removal commit, then blame may explain the current replacement line, then a filtered log may show that both commits happened during a freeze. That loop is healthy as long as each step narrows or validates the story. Write down the command that produced each claim, because reproducibility is what separates a forensic timeline from an incident-room anecdote.
+| Investigation question | Lesson advice |
+| --- | --- |
+| Which commit first fails this repeatable test in the selected range? | Use `git bisect run` and retest the boundary and its parents. |
+| Where did this existing line come from? | Start with `git blame -L` and compare attribution with the relevant patch. |
+| When did this setting disappear? | Use `git log -S` for a literal count change or `git log -G` for changed lines matching a pattern. |
+| Is the text present in the release tree? | Give `git grep` the release ref and the manifest path. |
+| Which changes to this directory fall in the audit window? | Use `git log --since-as-filter=<start> --until=<end> --name-status -- <path>` and verify the selected revision range. |
 
 ## Did You Know?
 
-1. **Bisect has a reserved skip code**: a test exit status of `125` tells `git bisect run` that the current revision cannot be classified.
-2. **Bisect checks executable failures**: `128` or greater aborts `git bisect run`. The first `126` or `127` triggers a known-good check; the same code there rejects the run, while ordinary classification maps `126` and `127` to bad.
-3. **Blame has three copy-search scopes**: repeating `-C` up to three times broadens the commits and files considered for copied lines; inspect the heuristic result.
-4. **A blame range has a count**: `-L` with `+10` selects ten lines including its starting line, rather than ten additional lines.
+- `--pickaxe-all` shows all changes in a selected changeset once a file matches `-S` or `-G`. It can expose accompanying edits in other files.
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
-| :--- | :--- | :--- |
-| Forgetting `git bisect reset` | After finding the bug, engineers celebrate and leave the repository in a detached historical checkout. | Run `git bisect reset` after recording the first bad commit to restore the pre-bisect checkout; that is a branch only if you started on one. |
-| Testing dirty working trees | Uncommitted changes can obstruct historical checkout or contaminate the test. | Preserve unrelated local work before starting the bisection session. |
-| Using `git grep` to find deleted code | The command searches snapshots, so removed text is invisible in the current tree. | Use `git log -S` for exact strings or `git log -G` for regular-expression changes in historical diffs. |
-| Trusting blame on reformatted files | A formatter commit can appear to author every line even though it changed only whitespace. | Use `git blame -w`, configure `.git-blame-ignore-revs`, and inspect the underlying commit before drawing conclusions. |
-| Writing bisect scripts that exit `1` on compile errors | The script treats an untestable commit as proof of the target regression. | Detect setup or build failures separately and exit `125` when the commit cannot answer the investigation question. |
-| Curling live production during bisection | Historical checkouts do not affect the already deployed production system. | Build, render, or deploy an isolated artifact from the checked-out commit before testing behavior. |
-| Blaming the wrong branch | The local checkout may be stale or pointed at a feature branch without the relevant history. | Confirm the target branch first, or pass the intended revision explicitly to Git commands. |
+| What you observed | Lesson advice |
+| --- | --- |
+| The command prints several possible first bad commits. | Save the candidate list and the bisect log. Classify the skipped revisions before reporting a single boundary. |
+| A copied line is still attributed to the copy commit. | Check the copy threshold and compare the suspected source with the patch. |
+| A default path log omits an in-window merge. | Check the selected range and compare the merge with its first parent for an integration audit. |
 
 ## Quiz
 
-<details><summary><strong>Question 1</strong>: You are running an automated <code>git bisect run ./test.sh</code> to locate a routing bug in Kubernetes ingress manifests. One midpoint commit cannot build because of an unrelated Makefile syntax error. What must the script do, and why?</summary>
+<details>
+<summary><strong>Question 1</strong>. One older revision has no input file for your classifier. Later you interrupt a slow test with Ctrl+C. Should these two events have the same effect on bisection?</summary>
 
-**Answer**: The script must detect that the build failure prevents the routing test from running and exit with code `125`. That code tells Git the commit is untestable for this investigation, so Git should skip it instead of marking it bad. If the script exits `1`, Git treats the unrelated Makefile problem as evidence of the routing regression and may discard the half of history that contains the true culprit. The important reasoning is that bisection labels must describe the target behavior, not every possible historical failure.
+**Answer. Lesson advice.** Use `125` for the revision with the missing input. Preserve the interrupt status so Git aborts the run. Mapping both events to `125` would turn a request to stop into a skipped revision and allow another test to start.
+
 </details>
 
-<details><summary><strong>Question 2</strong>: A security scan shows a <code>NetworkPolicy</code> exception exists now, but you suspect it was temporarily removed last month and then restored. Which Git search should you use to prove or disprove that lifecycle?</summary>
+<details>
+<summary><strong>Question 2</strong>. A setting exists on the release branch but the default pickaxe query returns no hits. You learn that the setting was added during a merge resolution. What comparison could find the addition?</summary>
 
-**Answer**: Use `git log -S "specific-policy-string"` when you can identify exact text from the exception, or `git log -G "regex-pattern"` if the shape is known but values changed. These commands search historical diffs, so they can reveal commits where the text was removed and later re-added. `git grep` would only tell you whether the current snapshot contains the exception, which cannot prove the temporary removal. After finding candidate commits, inspect their patches and review context before concluding intent.
+**Answer.** A pickaxe query with `--diff-merges=first-parent` compares the merge result with the first parent. When that parent is the preceding release tip, the comparison can expose the setting added by the merge. The default query omits merge diffs.
+
 </details>
 
-<details><summary><strong>Question 3</strong>: <code>git blame</code> attributes a dangerous storage stanza to an engineer who says they copied it between files during a reorganization. How do you investigate the attribution?</summary>
+<details>
+<summary><strong>Question 3</strong>. A commit moves a manifest to a different directory while leaving the entire file's contents identical. Should blame attribute its lines to that commit? How could you inspect the file's history across the move?</summary>
 
-**Answer**: Plain blame follows whole-file renames. If a block was copied from an unchanged file, try `-C -C` when the target file was created in that commit, or `-C -C -C` for a broader search. Git may trace the text to an earlier commit; inspect that commit and its context because heuristic attribution alone does not establish whether the stanza was correct.
+**Answer. Lesson advice.** Start with plain `git blame` on the new path. It follows whole-file renames, so an unchanged line can still point to its earlier commit. Use `git log --follow -- <path>` for the history of the single renamed file and inspect the change that moved it.
+
 </details>
 
-<details><summary><strong>Question 4</strong>: Your API is broken at <code>HEAD</code> and stable at tag <code>v2.0</code>. You automate bisection with a script that curls the live production health endpoint at <code>https://api.example.com/health</code>. Why will this not find the Git regression?</summary>
+<details>
+<summary><strong>Question 4</strong>. A classifier reads a rendered manifest cached at the failing tip. It gives the same answer when you run it at the known-good tag. What check exposed the flaw, and what input should change as Git moves between revisions?</summary>
 
-**Answer**: Bisection changes the local repository checkout, but it does not redeploy each historical commit to production. The script would keep testing the same live system regardless of which commit Git checked out, so every classification would describe current production rather than the historical tree. A valid script must build, render, or run an isolated artifact from the currently checked-out commit and test that artifact. For Kubernetes manifests, that might mean rendering the chart and running a server-side dry run against a safe validation cluster.
+**Answer.** Preflighting identical code at opposite anchors exposed the shared input. Rendering the manifest from each selected checkout lets the classifier observe the revision's own artifact.
+
 </details>
 
-<details><summary><strong>Question 5</strong>: You need to investigate the synthetic token <code>EXAMPLE_ONLY_CREDENTIAL</code> that may have been committed and later removed. <code>git grep</code> returns nothing. What does that result prove, and what command should come next?</summary>
+<details>
+<summary><strong>Question 5</strong>. The working tree may differ from the tagged release. How can you check the tag for a declaration without switching branches?</summary>
 
-**Answer**: The empty `git grep` result proves only that the searched tracked working-tree files do not contain the string. It does not prove the string never existed in repository history. The next command should be `git log -S "EXAMPLE_ONLY_CREDENTIAL"` so Git searches diffs where the occurrence count changed. If matches appear, inspect the add and remove commits within that revision's reachable history; this synthetic example establishes no real credential exposure.
+**Answer. Lesson advice.** Pass the tag to `git grep`, as in `git grep -n -e 'containerPort: 80$' v1.0 -- deployment.yaml`. The query searches the tag's stored tree.
+
 </details>
 
-<details><summary><strong>Question 6</strong>: An auditor asks for all commits by <code>platform-team</code> that modified files in <code>k8s/networking/</code>, including whether each file was added, modified, or deleted. What command produces that report?</summary>
+<details>
+<summary><strong>Question 6</strong>. A commit's displayed author date is inside your audit window but its committer date is outside. Which date controls the query?</summary>
 
-**Answer**: Use `git log --author="platform-team" --name-status -- k8s/networking/`. The author filter matches a regular expression against the author header, including longer headers containing `platform-team`; it does not authenticate an identity. The pathspec after `--` limits the report to the networking directory, and `--name-status` adds each file's change type. For a real compliance packet, record the exact command and time window so the report can be reproduced.
+**Answer.** Git's log date filters use the committer date. `--format=fuller` can display both dates for inspection.
+
 </details>
 
-<details><summary><strong>Question 7</strong>: A teammate says their remote branch contains a new <code>PodDisruptionBudget</code>, but you have local work you do not want to stash. How can you find the file path without checking out their branch?</summary>
+<details>
+<summary><strong>Question 7</strong>. A patch explains why a manifest fails the lab's port assertion. What would you need before linking the change to a live incident?</summary>
 
-**Answer**: Fetch the relevant remote first, for example `git fetch origin`, then run `git grep "kind: PodDisruptionBudget" origin/their-branch` with the actual remote-tracking branch. `git grep` can search Git tree objects without changing your working directory. The result includes the branch, file path, and matching line; confirm whether it was deployed before treating it as cluster truth.
+**Answer. Lesson advice.** Identify the deployed revision and the rendered configuration, then check whether the runtime symptom follows the change. The lab assertion compares one line of manifest text.
+
 </details>
 
 ## Hands-On Exercise: The Case of the Broken Manifest
 
-Exercise scenario: a release manifest passed a text assertion at `v1.0`, but its current tip fails. The supplied fixture creates a fresh repository and places the change at an unannounced position among routine commits. Your task is to design the classifier, find the boundary, and assemble evidence without using a commit-message clue. This local simulation needs no cluster: changing `containerPort` alone does not change a process's listening port or establish a schema or runtime failure.
+The release rule for this fixture is a text assertion. The selected `deployment.yaml` contains a port declaration whose value should be exactly `80`. Find the boundary, trace a copied configuration line and write an audit entry for the manifest change. You will work with local files.
 
-### Step 1: Scenario Setup
+### Setup
 
-First start a disposable child Bash shell with this command by itself. Wait for its prompt before pasting the complete grouped setup in the next block; stay in this child for all later practice, including the optional reference.
+Start a fresh Bash and wait for its prompt before continuing. Use this same shell through Cleanup.
 
 ```bash
 bash --noprofile --norc
 ```
 
-The grouped setup stops this child if a setup command fails. If it exits, **STOP: do not paste later commands into the parent shell**. Preserve any partially created directory, fix the cause, and start a fresh child to retry. The fixture uses Bash's `RANDOM` variable and arithmetic to choose an interior change position, suppresses commit summaries, and discards the position variable afterward. Treat its history as investigation input; do not trace the setup before attempting the diagnosis. The assertion is that the declared port is exactly `80`.
+**Lesson advice.** If setup exits the child Bash, stop there. Start a new child after diagnosing the error.
 
 ```bash
 {
 set -e
-trap 'printf "%s\n" "STOP: lab shell ended; do not continue in the parent shell."' EXIT
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
-lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/k8s-forensics.XXXXXXXX")
-case "$lab_dir" in /*) ;; *) exit 1 ;; esac
-cd "$lab_dir"
-lab_dir=$(pwd -P)
-git init
-test "$(git rev-parse --show-toplevel)" = "$lab_dir"
-test "$(git rev-parse --absolute-git-dir)" = "$lab_dir/.git"
-git config --local user.name "Lab Learner"
-git config --local user.email "lab@example.invalid"
-git config --local commit.gpgSign false
-original_branch=$(git branch --show-current)
+lab_parent=$(pwd -P)
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY
+unset GIT_COMMON_DIR GIT_CONFIG GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
+unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C
+lab_root=$(mktemp -d "${TMPDIR:-/tmp}/gdd6.XXXXXXXX")
+cd "$lab_root"
+lab_root=$(pwd -P)
+mkdir repo good missing candidate parent evidence
+cd repo
+git init -q --template= -b main
+test "$(git rev-parse --show-toplevel)" = "$lab_root/repo"
+git config --local user.name 'Lab Learner'
+git config --local user.email learner@example.invalid
 
-# Create the initial synthetic manifest
-cat << 'EOF' > deployment.yaml
+fixture_commit() {
+  GIT_AUTHOR_DATE="2025-01-01T10:00:00+00:00" \
+    GIT_COMMITTER_DATE="2025-01-$1T10:00:00+00:00" git commit -qm "$2"
+}
+
+cat > deployment.yaml <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web-server
 spec:
-  replicas: 3
   selector:
     matchLabels:
       app: web
@@ -647,257 +295,303 @@ spec:
         app: web
     spec:
       containers:
-      - name: nginx
+      - name: web
         image: nginx:1.27.0
         ports:
         - containerPort: 80
-EOF
-git add deployment.yaml
-git commit -q -m "Initial commit: working deployment"
+YAML
+printf '%s\n' 'application_upstream_connection_timeout_milliseconds=5000' > defaults.env
+git add deployment.yaml defaults.env
+fixture_commit 02 'fixture: baseline'
 git tag v1.0
 
-# Build a history without announcing where the assertion starts failing.
-change_at=$((5 + RANDOM % 41))
-for i in {1..50}; do
-  if [ "$i" -eq "$change_at" ]; then
-    sed -i.bak 's/containerPort: 80/containerPort: 8080/' deployment.yaml
-    rm deployment.yaml.bak
-  fi
-  echo "# Comment $i" >> deployment.yaml
-  git commit -q -am "chore: synthetic update $i"
-done
-unset change_at
-test "$(git rev-parse --show-toplevel)" = "$lab_dir"
-test -z "$(git status --short)"
-printf '%s\n' "Lab ready: continue in this child shell."
+{ printf '# Local overrides\n'; cat defaults.env; } > prod.env
+git add prod.env
+fixture_commit 03 'fixture: update A'
+
+printf '# legacy-mode\n' >> deployment.yaml
+git add deployment.yaml
+fixture_commit 04 'fixture: update B'
+
+sed 's/containerPort: 80$/containerPort: 8080/' deployment.yaml > deployment.next
+mv deployment.next deployment.yaml
+git add deployment.yaml
+fixture_commit 05 'fixture: update C'
+
+sed '/^# legacy-mode$/d' deployment.yaml > deployment.next
+mv deployment.next deployment.yaml
+git add deployment.yaml
+fixture_commit 06 'fixture: update D'
+
+sed 's/^/  /' prod.env > prod.next
+mv prod.next prod.env
+git add prod.env
+fixture_commit 02 'fixture: update E'
+
+printf '# Rollout note\n' >> deployment.yaml
+git add deployment.yaml
+fixture_commit 08 'fixture: update F'
+test -z "$(git status --porcelain)"
+printf 'Practice repository ready.\n'
 set +e
 }
 ```
 
-After successful setup, ordinary diagnostic failures leave the child open so you can inspect their exit statuses. If a later command fails unexpectedly, stop that task and resolve the error inside this child before proceeding. Clearing the five Git location selectors protects this directory-based setup from those inherited overrides; it is not a general environment sandbox.
+### Task 1. Compare snapshots and historical changes
 
-### Step 2: Verify the Problem
+Record the tip. Use snapshot searches to check which anchor passes the port assertion. Find the introduction and removal of `legacy-mode`. Predict how a count query for `containerPort` and a line-pattern query differ when you limit them to commits after `v1.0`.
 
-Inspect the current file to confirm the changed text exists at `HEAD`. This is your bad anchor. In a real Kubernetes workflow, this step might be a failed `kubectl apply --dry-run=server` or a failing integration test, but here a direct text check keeps the exercise portable.
+<details>
+<summary>Hint 1. Decide what to check</summary>
+
+**Lesson advice.** Decide whether each question concerns a single snapshot or the change between two snapshots.
+
+</details>
+
+<details>
+<summary>Hint 2. Choose a query</summary>
+
+**Lesson advice.** Include the end-of-line anchor when checking the declared port. Give the snapshot query a ref. Give the history queries the range `v1.0..HEAD` and the manifest path.
+
+</details>
+
+<details>
+<summary>Compare your queries</summary>
 
 ```bash
-cat deployment.yaml | grep containerPort
+bad_tip=$(git rev-parse HEAD)
+git grep -n -e 'containerPort: 80$' v1.0 -- deployment.yaml
+git grep -n -e 'containerPort: 8080$' HEAD -- deployment.yaml
+if git grep -n -F -e 'legacy-mode' HEAD -- deployment.yaml; then
+  exit 1
+else
+  test "$?" -eq 1
+fi
+git log --format='%s' -Slegacy-mode v1.0..HEAD -- deployment.yaml
+git log --format='%s' -ScontainerPort v1.0..HEAD -- deployment.yaml
+git log --format='%s' -G'containerPort:[[:blank:]]*[0-9]+' v1.0..HEAD -- deployment.yaml
 ```
 
-Expected output:
+</details>
 
-```text
-        - containerPort: 8080
-```
+In your notes, explain the difference between status `1` from the snapshot search and the empty result from the count-based log query. Compare the two legacy setting commits with the port result.
 
-### Step 3: Design and Preflight a Classifier
+### Task 2. Preflight a classifier
 
-Create your own executable Bash script outside the repository. It must read `deployment.yaml` from its working directory and classify the required assertion: exit `0` for a match, `1` for a confirmed non-match, and `125` when the file cannot be tested. Decide how to prevent `8080` from matching `80`. Before trusting automation, demonstrate all three statuses, including a missing-file control, and preflight both `v1.0` and the saved bad tip with this same script.
-
-- [ ] Save the bad tip hash and original branch outside tracked files.
-- [ ] Record each preflight's revision or fixture, observed status, and interpretation.
-- [ ] Explain why a missing file must not become evidence of the target regression.
-
-### Step 4: Find and Verify the Boundary
-
-Use automated bisection to find the first bad commit in the selected range. Choose the commands that establish the two verified anchors and run your classifier. Preserve the bisect log outside the repository before resetting. Do not accept the reported hash merely because the command finished: test the candidate's file and its parent's file with the same classifier, and inspect their diff to connect the status change to the asserted text.
-
-- [ ] Record the candidate hash, both status results, and the relevant patch.
-- [ ] Explain what each anchor and midpoint classification permits Git to exclude.
-- [ ] Distinguish the tested text boundary from a claim about application behavior.
-
-### Step 5: Connect Attribution and Restore State
-
-Restore the original branch and verify a clean working tree. Then use narrowed line attribution to inspect only the port declaration, compare its attributed commit with your candidate, and retain the command sequence as an investigation record. Explain why an attribution or a commit message alone would not prove the observed runtime symptom. Open the hints only when needed, and compare with the reference after making your own attempt.
-
-- [ ] Verify that the restored branch and tip match your saved starting state.
-- [ ] Record the one-line blame output and its agreement or disagreement with the boundary evidence.
+Design a classifier for the declaration in the fixture. Show how it rejects `8080` and how it treats a missing file. Run the same script against `v1.0`, the saved tip and a directory with no manifest.
 
 <details>
-<summary>Hint 1: Separate the assertion from the search</summary>
+<summary>Hint 1. Decide what to check</summary>
 
-First decide what makes a single checked-out snapshot good. A midpoint's position in history does not classify it. Your script should answer only the text question; Git uses that answer to narrow the range. Revisit Section 2's exit-status contract if a tool error looks like a failed assertion.
+**Lesson advice.** Classify the target assertion separately from the ability to read the test input.
 
 </details>
 
 <details>
-<summary>Hint 2: Test the classifier before Git trusts it</summary>
+<summary>Hint 2. Choose a query</summary>
 
-Grep distinguishes a match, no match, and an error. Capture its status before another command overwrites it, then map those cases explicitly. Anchor the pattern at the end of the line. Export the tag's file to a temporary directory to test it without changing your current checkout; use an empty directory to test the error path.
-
-</details>
-
-<details>
-<summary>Hint 3: Preserve evidence at each boundary</summary>
-
-The needed command families are `git show revision:path`, `git bisect start/bad/good/run/log/reset`, and `git blame -L`. Save the reported candidate hash before resetting; the last checked-out midpoint need not be the reported first bad commit. Its parent is named by appending `^`; inspect both snapshots, not just the commit subject. If Git reports several possible commits after skips, preserve that uncertainty rather than choosing one arbitrarily.
+**Lesson advice.** Read the search's status immediately. A lack of a match and an error require different answers. Export the tagged file with `git show v1.0:deployment.yaml` for preflight.
 
 </details>
 
 <details>
-<summary>Optional reference solution: compare after your attempt</summary>
-
-This is one implementation of the evidence contract. The script stays outside the repository so historical checkouts cannot replace it. Its end-of-line anchor rejects `8080`, and explicit status mapping keeps an unreadable file separate from a confirmed assertion failure.
+<summary>Compare your classifier</summary>
 
 ```bash
-{
-bad_tip=$(git rev-parse HEAD) || { echo "STOP: cannot read bad tip"; exit 1; }
-test_script="$lab_dir-test-port.sh"
-cat > "$test_script" <<'EOF'
+cat > "$lab_root/check-port" <<'BASH'
 #!/usr/bin/env bash
-grep "containerPort: 80$" deployment.yaml > /dev/null
-status=$?
-case "$status" in
-  0) exit 0 ;;
-  1) exit 1 ;;
-  *) exit 125 ;;
-esac
-EOF
-chmod +x "$test_script"
-
-# Preflight the same classifier against both anchors and an error fixture.
-anchor_dir=$(mktemp -d "${TMPDIR:-/tmp}/git-anchor.XXXXXXXX") || { echo "STOP: cannot create anchor directory"; exit 1; }
-git show v1.0:deployment.yaml > "$anchor_dir/deployment.yaml" || { echo "STOP: missing good anchor"; exit 1; }
-(cd "$anchor_dir" && "$test_script") || { echo "STOP: good anchor did not pass"; exit 1; }
-if "$test_script"; then echo "STOP: unexpected good tip"; exit 1; else
-  test "$?" -eq 1 || { echo "STOP: bad tip untestable"; exit 1; }
+if grep -E '^[[:blank:]]*-[[:blank:]]*containerPort:[[:blank:]]*80[[:blank:]]*$' deployment.yaml; then
+  exit 0
+else
+  status=$?
+  case $status in
+    1) exit 1 ;;
+    2) exit 125 ;;
+    *) exit "$status" ;;
+  esac
 fi
-error_dir=$(mktemp -d "${TMPDIR:-/tmp}/git-error.XXXXXXXX") || { echo "STOP: cannot create error directory"; exit 1; }
-if (cd "$error_dir" && "$test_script"); then echo "STOP: unexpected match"; exit 1; else
-  test "$?" -eq 125 || { echo "STOP: missing file was not skipped"; exit 1; }
-fi
-echo "Preflight checks passed."
-
-git bisect start || { echo "STOP: bisect start failed"; exit 1; }
-git bisect bad "$bad_tip" || { echo "STOP: bad anchor failed"; exit 1; }
-git bisect good v1.0 || { echo "STOP: good anchor failed"; exit 1; }
-git bisect run "$test_script" || { echo "STOP: bisect inconclusive"; exit 1; }
-candidate=$(git rev-parse refs/bisect/bad) || { echo "STOP: missing boundary"; exit 1; }
-evidence_log="$lab_dir-bisect.log"
-git bisect log > "$evidence_log" || { echo "STOP: could not save bisect log"; exit 1; }
-
-git show "$candidate:deployment.yaml" > "$anchor_dir/deployment.yaml" || { echo "STOP: missing candidate"; exit 1; }
-if (cd "$anchor_dir" && "$test_script"); then echo "STOP: unexpected good candidate"; exit 1; else
-  test "$?" -eq 1 || { echo "STOP: candidate untestable"; exit 1; }
-fi
-git show "$candidate^:deployment.yaml" > "$anchor_dir/deployment.yaml" || { echo "STOP: missing parent"; exit 1; }
-(cd "$anchor_dir" && "$test_script") || { echo "STOP: parent did not pass"; exit 1; }
-git --no-pager show --stat --patch "$candidate" || { echo "STOP: cannot inspect candidate patch"; exit 1; }
-
-git bisect reset || { echo "STOP: bisect reset failed"; exit 1; }
-test "$(git branch --show-current)" = "$original_branch" || { echo "STOP: wrong branch"; exit 1; }
-test "$(git rev-parse HEAD)" = "$bad_tip" || { echo "STOP: wrong tip"; exit 1; }
-test -z "$(git status --short)" || { echo "STOP: working tree is not clean"; exit 1; }
-echo "Restoration checks passed."
-git blame -L '/containerPort/',+1 deployment.yaml
-}
+BASH
+chmod +x "$lab_root/check-port"
+git show v1.0:deployment.yaml > "$lab_root/good/deployment.yaml"
+good_status=0
+(cd "$lab_root/good" && "$lab_root/check-port") || good_status=$?
+test "$good_status" -eq 0 || exit 1
+bad_status=0
+"$lab_root/check-port" || bad_status=$?
+test "$bad_status" -eq 1 || exit 1
+missing_status=0
+(cd "$lab_root/missing" && "$lab_root/check-port") || missing_status=$?
+test "$missing_status" -eq 125 || exit 1
+printf 'Classifier checks passed.\n'
 ```
-
-After a successful unambiguous search, `refs/bisect/bad` names the bad boundary; reading `HEAD` instead can capture the final tested midpoint. Expected evidence: the candidate fails while its parent passes, and the patch changes the port declaration alongside a routine comment. The narrowed blame output attributes the port line to that same candidate. Hashes, neutral update numbers, and midpoint selections vary with the fixture. These observations establish this synthetic text boundary; they do not establish a running service's behavior.
 
 </details>
 
-**Card A: A passing midpoint is marked bad.** The dry-run succeeds on the checked-out commit. The bisect is told `bad` anyway, because the regression is "somewhere in this history."
+Record the three statuses and the meaning you assigned to each. In this fixed test, grep status `2` means the input could not be searched. The classifier passes unexpected statuses through.
+
+### Task 3. Find and verify the boundary
+
+Start a bisection with your verified anchors. Let Git run the classifier. Keep the candidate ID and log before resetting. Test the candidate and its parent with the same classifier and inspect the patch.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Hint 1. Decide what to check</summary>
 
-Failure layer: recorded bisect state. The mistaken `bad` mark may have moved the checkout or ended the search with a wrong boundary; do not label an untested checkout. This is a separate scenario, not the next step after the reference reset: use these blocks only while a bisection is active and you know the passing midpoint's hash. Run them in the disposable lab child; outside the lab, first start a disposable child Bash in the relevant repository. The failure guards exit that child, so do not paste the blocks into your top-level terminal.
+**Lesson advice.** Find the place where the same test changes result between a child and its parent. First save the search state so you can explain its result later.
+
+</details>
+
+<details>
+<summary>Hint 2. Choose a query</summary>
+
+**Lesson advice.** Take the result from the reported first bad commit. The last tested checkout can differ. The bad ref `refs/bisect/bad` holds the identified bad commit after this unambiguous run.
+
+</details>
+
+<details>
+<summary>Compare your boundary check</summary>
 
 ```bash
-{
-recovery_log=$(mktemp "${TMPDIR:-/tmp}/git-bisect-log.XXXXXXXX") || { echo "STOP: cannot create recovery log"; exit 1; }
-git bisect log > "$recovery_log" || { echo "STOP: cannot capture bisect log; path: $recovery_log"; exit 1; }
-printf 'Recovery log: %s\n' "$recovery_log"
-}
+git bisect start
+git bisect bad "$bad_tip"
+git bisect good v1.0
+git bisect run "$lab_root/check-port" || exit 1
+boundary=$(git rev-parse --verify refs/bisect/bad)
+git bisect log > "$lab_root/evidence/bisect.log"
+git show "$boundary:deployment.yaml" > "$lab_root/candidate/deployment.yaml"
+git show "$boundary^:deployment.yaml" > "$lab_root/parent/deployment.yaml"
+candidate_status=0
+(cd "$lab_root/candidate" && "$lab_root/check-port") || candidate_status=$?
+test "$candidate_status" -eq 1 || exit 1
+parent_status=0
+(cd "$lab_root/parent" && "$lab_root/check-port") || parent_status=$?
+test "$parent_status" -eq 0 || exit 1
+git --no-pager show --format=fuller "$boundary" -- deployment.yaml
+git bisect reset
+test "$(git branch --show-current)" = main
+test "$(git rev-parse HEAD)" = "$bad_tip"
+test -z "$(git status --porcelain)"
 ```
 
-Record the printed path outside the child. Edit that file to remove only the `git bisect bad <commit>` command whose hash matches the passing midpoint; preserve the anchors and other correct marks. Then rebuild the search state:
+</details>
+
+Record the boundary ID, the two preflight statuses for its snapshots, the patch and the restored branch and tip. Use the results to explain the scope of the boundary.
+
+### Task 4. Trace a current line
+
+Compare the declaration's attribution with the boundary. Then see how the attribution of the timeout setting changes when you ignore whitespace, look for copies or ignore the formatting revision. Which revision does each query identify?
+
+<details>
+<summary>Hint 1. Decide what to check</summary>
+
+**Lesson advice.** Choose a comparison for each kind of change. Indenting a line and creating a file from an existing line are two different steps in its history.
+
+</details>
+
+<details>
+<summary>Hint 2. Choose a query</summary>
+
+**Lesson advice.** Limit blame to the matching line. Use the last commit that touched `prod.env` as the formatting revision in this fixture. Compare the commit and the filename attributed by the broader copy search.
+
+</details>
+
+<details>
+<summary>Compare your attribution checks</summary>
 
 ```bash
-{
-test -s "$recovery_log" || { echo "STOP: recovery log is empty or missing"; exit 1; }
-git bisect reset || { echo "STOP: bisect reset failed; log: $recovery_log"; exit 1; }
-git bisect replay "$recovery_log" || { echo "STOP: bisect replay failed; log: $recovery_log"; exit 1; }
-}
+git blame -L '/containerPort:/',+1 -- deployment.yaml
+formatter=$(git log -1 --format='%H' -- prod.env)
+git blame -L '/application_upstream_connection_timeout/',+1 -- prod.env
+git blame -w -L '/application_upstream_connection_timeout/',+1 -- prod.env
+git blame --ignore-rev "$formatter" -L '/application_upstream_connection_timeout/',+1 -- prod.env
+git blame -w -C -C -L '/application_upstream_connection_timeout/',+1 -- prod.env
 ```
 
-If replay fails, preserve the printed log path, correct the cause, and run `git bisect replay <path>` in the repository again. Retest the selected checkout before marking it. A passing target test can now justify `good`; repairing the log does not test any commit for you.
-
 </details>
 
-**Card B: Whitespace blame is trusted.** `securityContext` looks too privileged. Blame names a Jenkins user whose message only says the YAML indent changed from four spaces to two.
+Check the attributed source patches before using these results in your report.
+
+### Task 5. Produce an audit entry
+
+Write an audit query for manifest changes by the fixture author between the start of January 4 and the end of January 6, 2025, UTC. Show author and committer dates, change types and paths. Compare the reported port change with the boundary from Task 3. Assume a separate deployment record would be needed to say what went live.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Hint 1. Decide what to check</summary>
 
-Failure layer: the formatter commit, not the author of the privilege. Next action: rerun with `git blame -w`, and add `-C` if the block may have moved. Then read the commit that still owns the meaning.
+**Lesson advice.** Write the audit question as constraints on path, recorded author and time. Then choose a displayed date for each timestamp the reader needs to inspect.
 
 </details>
-
-**Card C: No grep hits means the variable never existed.** `git grep "DB_MAX_CONNECTIONS"` is empty on the current tree. The incident note says the setting was removed last week.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Hint 2. Choose a query</summary>
 
-Failure layer: this snapshot versus history. Next action: do not close the search. Use a Pickaxe query (`git log -S` or `-G`) for commits that added or removed the string.
+**Lesson advice.** Use an author pattern, a manifest path and explicit UTC bounds. Use the full-range date filter because the history includes an older timestamp after newer ones.
 
 </details>
-
-**Card D: A release check is run as history.** The question is whether the branch you are about to ship still contains `policy/v1beta1`. The command chosen is `git log -S`.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Compare your audit query</summary>
 
-Failure layer: present files versus introduction commits. Next action: use `git grep` on the release branch or tag as a text screen, then validate rendered manifests against the target API. Use `git log -S` when the question is when the API was introduced.
+```bash
+git log --author='^Lab Learner' \
+  --since-as-filter='2025-01-04T00:00:00+00:00' \
+  --until='2025-01-06T23:59:59+00:00' \
+  --format='%H %an author=%aI committer=%cI %s' --name-status \
+  v1.0..HEAD -- deployment.yaml > "$lab_root/evidence/audit.log"
+cat "$lab_root/evidence/audit.log"
+git --no-pager show --format=fuller "$boundary" -- deployment.yaml
+{
+  printf 'branch=%s\ngood=%s\nbad=%s\nboundary=%s\n' \
+    "$(git branch --show-current)" "$(git rev-parse v1.0)" "$bad_tip" "$boundary"
+  printf 'anchor statuses: good=%s bad=%s missing=%s\n' "$good_status" "$bad_status" "$missing_status"
+  printf 'boundary statuses: candidate=%s parent=%s\n' "$candidate_status" "$parent_status"
+  git blame -L '/containerPort:/',+1 -- deployment.yaml
+} > "$lab_root/evidence/investigation.txt"
+cat "$lab_root/evidence/investigation.txt"
+```
 
 </details>
+
+Record the command, interval, ref range, boundary patch and one extra field you would request from a deployment or review record.
 
 ### Success Criteria
 
-- [ ] You created a local repository with a known-good `v1.0` tag and a bad `HEAD`.
-- [ ] Your script exits `0` for the matching text, `1` for a non-match, and `125` for a grep error.
-- [ ] Automated bisection found a candidate whose file fails while its parent's file passes the same classifier; your patch explains the difference.
-- [ ] You saved the bisect log outside the repository and restored the original branch and tip with a clean working tree.
-- [ ] You annotated only the `containerPort` line and compared its attribution with the candidate rather than relying on a commit-message clue.
+- [ ] You compared snapshot search, historical diff search and filtered history. You recorded which tool answered each investigation question and what each query searched.
+- [ ] You recorded the classifier's results for both anchors and the missing-file case.
+- [ ] You saved the bisect log and retested the boundary and its parent with the same classifier.
+- [ ] You verified a clean return to the original branch and tip.
+- [ ] You compared plain, whitespace-aware and copy-aware attribution with patches, and saved an audit entry with dates, paths and change types.
 
 ### Transfer Challenge
 
-Suppose a different repository has a known-good tag and a bad tip, but an intermediate revision cannot be read by your test. Design a classifier for a different text assertion and explain how you would distinguish a missing match from an unreadable file. Predict what a skipped revision means for the certainty of the reported boundary before inspecting the answer.
+A different repository has a passing release tag and a failing tip on a linear segment. You have a confirmed good revision, an untestable revision whose frontend render is unavailable, and a confirmed bad revision, in that order with no commits between them. A formatter later rewrote the template. A topic change has a committer date before the freeze, but its merge into the release branch falls inside the UTC freeze. Sketch your classifier, your attribution query and an audit query for the release branch. Explain the confidence you can claim about the boundary.
 
-<details><summary>Hint 1</summary><p>Identify the exit statuses of the search command before mapping them to Git's classifications.</p></details>
-<details><summary>Hint 2</summary><p>Map a confirmed passing assertion to good, a confirmed failing assertion to bad, and an untestable revision to skip. Decide whether presence or absence is the passing condition.</p></details>
-<details><summary>Hint 3</summary><p>Preflight both anchors; save the reported candidates and bisect log before resetting, then inspect each candidate and its parents.</p></details>
-<details><summary>Self-check</summary><p>If presence is the passing condition, a classifier may map grep statuses 0, 1, and other errors to 0, 1, and 125 respectively; reverse the first two for an absence assertion. Skipping can leave several possible first bad commits, so investigate skipped revisions before asserting an exact boundary.</p></details>
+<details>
+<summary>Check your plan</summary>
+
+**Lesson advice.** Return `125` when the required render is unavailable. In this linear segment, the skipped revision and its confirmed bad child are both possible first bad commits. Report both until a test classifies the skipped revision. Use `-w` for whitespace-only edits. For a known formatter commit that changed other text, compare ordinary blame with `--ignore-rev <formatter>` and inspect the formatter's patch before accepting earlier attribution. In the audit, name the fetched release ref and compare the merge with its first parent. Record the UTC bounds, relevant paths and both dates. Compare with the deployed render before drawing a runtime conclusion.
+
+</details>
+
+### Cleanup
+
+**Lesson advice.** Keep the evidence you need from `bisect.log`, `audit.log` and `investigation.txt` in your notes before removing the practice directory.
+
+```bash
+[[ "$(pwd -P)" == "$lab_root/repo" && "$lab_root" == */gdd6.???????? ]] &&
+  cd "$lab_parent" &&
+  chmod -R u+w -- "$lab_root" &&
+  rm -r -- "$lab_root"
+```
 
 ## Sources
 
-- [Git documentation: git-bisect](https://git-scm.com/docs/git-bisect)
-- [Git documentation: git-blame](https://git-scm.com/docs/git-blame)
-- [Git documentation: git-log](https://git-scm.com/docs/git-log)
-- [Git documentation: git-grep](https://git-scm.com/docs/git-grep)
-- [Git documentation: git-show](https://git-scm.com/docs/git-show)
-- [Git documentation: git-rev-list](https://git-scm.com/docs/git-rev-list)
-- [Git documentation: git-config](https://git-scm.com/docs/git-config) and [Git environment variables](https://git-scm.com/docs/git)
-- [Git 2.56 implementation: bisect exit safeguards](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/builtin/bisect.c), [revision filtering](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/revision.c), and [committer-date parsing](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/commit.c)
-- [Git revision/date parsing](https://git-scm.com/docs/git-rev-parse), [date input formats](https://git-scm.com/docs/git-commit#_date_formats), and [Helm local template rendering](https://helm.sh/docs/helm/helm_template/)
-- [Git pickaxe internals](https://git-scm.com/docs/gitdiffcore), [branch inspection](https://git-scm.com/docs/git-branch), and [historical checkout](https://git-scm.com/docs/git-checkout)
-- [Bash maintainer: reference manual](https://tiswww.case.edu/php/chet/bash/bashref.html)
-- [FreeBSD grep manual: matches and exit status](https://man.freebsd.org/cgi/man.cgi?query=grep&sektion=1&format=html)
-- [FreeBSD regular expression syntax](https://man.freebsd.org/cgi/man.cgi?query=re_format&sektion=7&format=html), [sed](https://man.freebsd.org/cgi/man.cgi?query=sed&sektion=1&format=html), and [mktemp](https://man.freebsd.org/cgi/man.cgi?query=mktemp&sektion=1&format=html)
-- [Git book: Debugging with Git](https://git-scm.com/book/en/v2/Git-Tools-Debugging-with-Git)
-- [Kubernetes documentation: kubectl](https://kubernetes.io/docs/reference/kubectl/)
-- [Kubernetes documentation: kubectl apply](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/)
-- [Kubernetes documentation: API overview](https://kubernetes.io/docs/reference/using-api/)
-- [Kubernetes documentation: API dry-run](https://kubernetes.io/docs/reference/using-api/api-concepts/#dry-run) and [kubectl describe](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/)
-- [Kubernetes API: container port fields](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/#Container)
-- [Kubernetes API deprecation guide](https://kubernetes.io/docs/reference/using-api/deprecation-guide/) and [kubectl get reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/)
-- [Kubernetes Services](https://kubernetes.io/docs/concepts/services-networking/service/) and [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
-- [Kubernetes controllers](https://kubernetes.io/docs/concepts/architecture/controller/) and [orphaned dependents](https://kubernetes.io/docs/concepts/architecture/garbage-collection/#orphaned-dependents)
-- [Kubernetes manifest organization](https://kubernetes.io/docs/concepts/configuration/overview/) and [Kustomize resources](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)
-- [Argo CD automatic synchronization](https://github.com/argoproj/argo-cd/blob/stable/docs/user-guide/auto_sync.md) and [Kubernetes readiness probes](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-probes)
-- [Kubelet v1.35.0 readiness default when no probe exists](https://github.com/kubernetes/kubernetes/blob/v1.35.0/pkg/kubelet/prober/prober_manager.go)
+- [Git v2.56.1 release notes](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.56.1.adoc)
+- [Bisect and classifier statuses](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc)
+- [Bisect command implementation](https://raw.githubusercontent.com/git/git/v2.56.1/builtin/bisect.c)
+- [Blame](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc) and [blame options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/blame-options.adoc)
+- [Log](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc), [revision filtering](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc) and [diff options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc)
+- [Git grep](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc) and [GNU grep](https://man7.org/linux/man-pages/man1/grep.1.html)
 
 ## Next Module
 
-Now that you can dissect history to locate regressions and build forensic audit trails, look outward to collaboration workflows. Examine remote-tracking branches, fetch versus pull, and pull request workflows in [Module 7: Professional Collaboration - Remotes and PRs](../module-7-remotes-prs/).
+[Module 7: Professional Collaboration - Remotes and PRs](../module-7-remotes-prs/)
