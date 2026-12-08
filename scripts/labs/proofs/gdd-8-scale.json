@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
-  "page_sha256": "5145b6ea8286687cf67ac5abfa5a4e71831f681fca244f0b930fd924d103f1e1",
+  "page_sha256": "a942bff3fdbf0d158606b0cb15de3e0ae9da3b3b5feb2a61ff8dd645ae0f8fda",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -56,11 +56,12 @@
       "heading": "Task 2. Compare a shallow and a partial clone",
       "line": 424,
       "lang": "bash",
-      "sha256": "5da94359d0a4ddeba41f2df3ab3b1aaade5411ea4f32b99fcb6b276c193ad72f",
-      "statements": 6,
+      "sha256": "559cc83672f7b925266b98331cf1059e4354b021c099506d85c81ed44e80a754",
+      "statements": 7,
       "run": "required",
       "expect_output": [
-        "22"
+        "22",
+        "shallow: no HEAD~1"
       ],
       "verify": [
         "test \"$(git -C shallow rev-list --count HEAD)\" = 1",
@@ -74,7 +75,7 @@
     {
       "n": 4,
       "heading": "Task 2. Compare a shallow and a partial clone",
-      "line": 452,
+      "line": 453,
       "lang": "bash",
       "sha256": "e10ba2e7b988875039494584971980ac4c0d2cd27eb837279e72b899175e4ff4",
       "statements": 4,
@@ -92,7 +93,7 @@
     {
       "n": 5,
       "heading": "Task 3. Store a chart archive through Git LFS",
-      "line": 482,
+      "line": 483,
       "lang": "bash",
       "sha256": "81b06640b2bf7207aecddbb59e0d8dfa21fe8b01e0f6b6ca9eb101fc3d1744dc",
       "statements": 13,
@@ -118,7 +119,7 @@
     {
       "n": 6,
       "heading": "Task 4. Populate a submodule",
-      "line": 511,
+      "line": 512,
       "lang": "bash",
       "sha256": "504c2a44f548ebdac9ed5e6128a611ff2a836618584ef388d536dc4372c7e9fe",
       "statements": 12,
@@ -133,7 +134,7 @@
     {
       "n": 7,
       "heading": "Task 4. Populate a submodule",
-      "line": 538,
+      "line": 539,
       "lang": "bash",
       "sha256": "2b51b289c1b894d9477a2d0c639e6041f93b105d2c6018f17335d36a22f5c29d",
       "statements": 4,
@@ -149,7 +150,7 @@
     {
       "n": 8,
       "heading": "Task 5. Clean up the local database",
-      "line": 568,
+      "line": 569,
       "lang": "bash",
       "sha256": "4804b76584126cb09a01f3124002e6d1821eff6332d26dc1e379f25180745c7f",
       "statements": 4,
@@ -167,7 +168,7 @@
     {
       "n": 9,
       "heading": "Cleanup",
-      "line": 588,
+      "line": 589,
       "lang": "bash",
       "sha256": "b8eaa5eef762bb9db264562f4c64446c5ff94179c55f6fd706bf0ed38267de45",
       "statements": 2,
