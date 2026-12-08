@@ -2,13 +2,13 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
   "module_key": "prerequisites/git-deep-dive/module-2-advanced-merging",
-  "page_sha256": "b33975dd3ca2921a549e87059872edc1743d8c02abbf767336f5fb50f7b467d2",
-  "page_commit": "50d5dd1ce0d9ea43cd28c50c39fbb5235230a113",
-  "page_blob": "a2ebf7e1b72cff656ca743551346bcd4948e0f15",
+  "page_sha256": "52ecbe130c48111ae1632b8004e5e317d7f929bfcefe985bbf140840387698c0",
+  "page_commit": "ced05783c2b2370867d107f038c28fefe12ec279",
+  "page_blob": "14923f263a472a8cd4c119b2b46088d503f43335",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-2-fix-3-repair.md#author"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-2-fix-4-repair.md#author"
   },
   "claims": [
     {
@@ -236,7 +236,7 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "GDD2-021-P1": "--ff-only refuses to merge and exits non-zero when the current branch cannot be fast-forwarded to the incoming commit, instead of creating a merge commit.",
+        "GDD2-021-P1": "If all named commits are already ancestors of HEAD, git merge exits early with the message \"Already up to date.\"; otherwise, with --ff-only, it resolves the merge as a fast-forward when possible and, when that is not possible, refuses to merge and exits with a non-zero status.",
         "GDD2-021-P2": "A fast-forward is possible only when the current branch head is an ancestor of the incoming commit.",
         "GDD2-021-P3": "A merge can also be refused for reasons other than divergence, such as unrelated histories or local changes that the merge would overwrite."
       }
@@ -297,7 +297,7 @@
     },
     {
       "claim_id": "GDD2-027",
-      "claim_text": "When Git stops on a text conflict, it writes markers into the file. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides.",
+      "claim_text": "When Git stops on a text conflict, it can write markers into the file. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides.",
       "line_start": 104,
       "line_end": 104,
       "kind": "external",
@@ -437,7 +437,7 @@
     },
     {
       "claim_id": "GDD2-040",
-      "claim_text": "This workflow covers a text conflict. In a modify/delete conflict, Git instead leaves the modified side's version of the file in the working tree, without inline markers.",
+      "claim_text": "This workflow covers a text conflict that Git leaves with conflict markers. In a modify/delete conflict, Git instead leaves the modified side's version of the file in the working tree, without inline markers.",
       "line_start": 162,
       "line_end": 162,
       "kind": "external",
@@ -781,7 +781,7 @@
     },
     {
       "claim_id": "GDD2-070",
-      "claim_text": "Git's `merge.conflictStyle` controls text markers: `diff3` includes the base, while `zdiff3` also moves lines that match on both sides out of the conflict region.",
+      "claim_text": "Git's `merge.conflictStyle` controls text markers: `diff3` includes the base, while `zdiff3` also removes matching lines on the two sides from the conflict region when those lines appear near its beginning or end.",
       "line_start": 295,
       "line_end": 295,
       "kind": "external",
@@ -1198,7 +1198,7 @@
     },
     {
       "claim_id": "GDD2-107",
-      "claim_text": "**Lesson advice.** The table summarizes when each pattern fits and what it needs as the team grows.\n\n| Pattern | Use When | Why It Works | Scaling Consideration |\n| :--- | :--- | :--- | :--- |\n| **Short-lived review branches** | Engineers want frequent integration with review before merge. | Limits accumulated divergence without guaranteeing conflict-free merges. | Use a build server to check commits on review branches and after they land in the trunk. |\n| **Layered conflict validation** | The merge touches Kubernetes YAML, Helm output or Kustomize overlays. | Rendering builds the final objects, a schema check validates each object's shape, and server-side checks cover rules the schema does not. | Record versions and schema sources; run the same checks locally and in CI. |\n| **Reviewable merge commits** | A three-way merge needed synthesis. | Parent-specific and remerge comparisons provide complementary views of the result. | Record intent and validation alongside the merge. |\n| **Recorded recurring resolutions** | The same branch family repeatedly conflicts during release preparation. | `rerere` can reuse a previously recorded resolution, reducing repeated manual work. | The cache is local to each repository; review every reused result. |",
+      "claim_text": "**Lesson advice.** The table summarizes when each pattern fits and what it needs as the team grows.\n\n| Pattern | Use When | Why It Works | Scaling Consideration |\n| :--- | :--- | :--- | :--- |\n| **Short-lived review branches** | Engineers want frequent integration with review before merge. | Limits accumulated divergence. | Use a build server to check commits on review branches and after they land in the trunk. |\n| **Layered conflict validation** | The merge touches Kubernetes YAML, Helm output or Kustomize overlays. | Rendering builds the final objects, a schema check validates each object's shape, and server-side checks cover rules the schema does not. | Record versions and schema sources; run the same checks locally and in CI. |\n| **Reviewable merge commits** | A three-way merge needed synthesis. | Parent-specific and remerge comparisons provide complementary views of the result. | Record intent and validation alongside the merge. |\n| **Recorded recurring resolutions** | The same branch family repeatedly conflicts during release preparation. | `rerere` can reuse a previously recorded resolution, reducing repeated manual work. | The cache is local to each repository; review every reused result. |",
       "line_start": 417,
       "line_end": 424,
       "kind": "external",
@@ -1285,7 +1285,7 @@
     },
     {
       "claim_id": "GDD2-113",
-      "claim_text": "A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones.",
+      "claim_text": "A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new SHAs.",
       "line_start": 436,
       "line_end": 436,
       "kind": "external",
@@ -2658,11 +2658,12 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-merge",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/config/merge.adoc"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "GDD2-221-P1": "In a three-way merge with the default strategy and no strategy options, Git incorporates non-overlapping changes to the common ancestor's version of a text file in the final result verbatim.",
+        "GDD2-221-P1": "In a three-way merge of a text file with the default strategy, no strategy options and no custom low-level merge driver, Git incorporates non-overlapping changes to the common ancestor's version in the final result verbatim.",
         "GDD2-221-P2": "A Deployment's selector must match its Pod template labels."
       }
     },
@@ -2801,12 +2802,15 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
-        "https://github.com/yannh/kubeconform/blob/v0.8.0/Readme.md"
+        "https://github.com/yannh/kubeconform/blob/v0.8.0/Readme.md",
+        "https://git-scm.com/docs/git-merge",
+        "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/config/merge.adoc"
       ],
       "claim_class": "author_guidance",
       "premises": {
         "GDD2-233-P1": "kubectl kustomize renders the resources a kustomization describes.",
-        "GDD2-233-P2": "kubeconform validates each manifest against Kubernetes schemas and does not cover server-side validations."
+        "GDD2-233-P2": "kubeconform validates each manifest against Kubernetes schemas and does not cover server-side validations.",
+        "GDD2-233-P3": "In a three-way merge of a text file with the default strategy, no strategy options and no custom low-level merge driver, Git incorporates non-overlapping changes to the common ancestor's version in the final result verbatim."
       }
     }
   ],
@@ -3655,8 +3659,8 @@
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "guidance_policy": "author-guidance-v1",
   "parent": {
-    "seed_digest": "sha256:2f14d1191f5a650a47b1caff7019cba3352dc46654545566d3253c73cc684982",
-    "page_digest": "sha256:59b112442f815263a9aeb8fc4cb10ac604708f49889ae696fcdd616810e2c66e"
+    "seed_digest": "sha256:1e90ed9b5460f85572df623ac7d86b3edd5456b2685070941ab637f5195df9e2",
+    "page_digest": "sha256:b33975dd3ca2921a549e87059872edc1743d8c02abbf767336f5fb50f7b467d2"
   },
   "parent_guidance_policy": "author-guidance-v1"
 }
