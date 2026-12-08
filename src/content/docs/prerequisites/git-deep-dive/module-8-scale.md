@@ -132,7 +132,7 @@ Partial clone and sparse checkout combine well because they limit different thin
 
 **Lesson advice.** Choose a clone shape per job by the history the job reads. A job that inspects only the current files can try `--filter=blob:none` or `--filter=tree:0`. A job that reads history needs the commits, so prefer a blobless clone to `--depth=1`, and check whether it fetches many old blobs. Record the choice next to the job's configuration so the next change to the job revisits it.
 
-**Pause and predict:** A security scanner compares access rules across the last six months of history. Which clone shape would you test first, and what would you watch?
+**Pause and predict:** A security scanner compares access rules across the last six months of history. Which clone shape would you test first, and what would it still fetch from the remote during the scan?
 
 <details>
 <summary>Check your prediction</summary>
@@ -433,7 +433,7 @@ git -C shallow rev-parse --verify -q 'HEAD~1' || echo 'shallow: no HEAD~1'
 <details>
 <summary>Check your prediction</summary>
 
-The shallow clone counts `1` commit and the partial clone `2`, and the shallow clone has no `HEAD~1`. The last command counts the objects the partial clone has not downloaded: `22`, one blob for each of the 21 files in the newest commit and one for the older version of `service-7`.
+The shallow clone counts `1` commit and the partial clone `2`, and the shallow clone has no `HEAD~1`. The `rev-list` pipeline counts the objects the partial clone has not downloaded: `22`, one blob for each of the 21 files in the newest commit and one for the older version of `service-7`.
 
 </details>
 
