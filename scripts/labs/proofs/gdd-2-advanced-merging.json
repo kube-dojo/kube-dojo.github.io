@@ -200,7 +200,9 @@
         "-<<<<<<< "
       ],
       "verify": [
-        "test -z \"$(git show --format= HEAD)\""
+        "test -z \"$(git show --format= HEAD)\"",
+        "git show --diff-merges=separate --stat HEAD | grep -Fq \"(from $(git rev-parse HEAD^1))\"",
+        "git show --diff-merges=separate --stat HEAD | grep -Fq \"(from $(git rev-parse HEAD^2))\""
       ]
     },
     {

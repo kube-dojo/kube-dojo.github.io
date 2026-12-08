@@ -101,7 +101,7 @@ The table summarizes the per-file outcomes from the comparison with the base.
 | File modified | Modified (Line 10) | Modified (Line 50) | Often both apply; inspect the result |
 | File modified | Different change (Line 20) | Different change (Line 20) | Conflict; identical changes merge |
 
-When Git stops on a text conflict, it writes markers into the file; if `rerere` reapplies a recorded resolution cleanly, the file holds the resolved result instead. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides.
+When Git stops on a text conflict, it can write markers into the file. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides.
 
 ```text
 <<<<<<< HEAD
@@ -159,7 +159,7 @@ The `resolve` strategy does not handle file renames; `ort` can detect them. `git
 
 #### The Resolution Process
 
-This workflow covers a text conflict without a reused `rerere` resolution. In a modify/delete conflict, Git instead leaves the modified side's version of the file in the working tree, without inline markers.
+This workflow covers a text conflict that Git leaves with conflict markers. In a modify/delete conflict, Git instead leaves the modified side's version of the file in the working tree, without inline markers.
 
 1. **Identify the Conflict:** Git stops the merge and marks the files as conflicted in the index. Run `git status` to see the list of files that need attention.
 2. **Locate the Markers:** For a text conflict, inspect `<<<<<<<`, `=======`, and `>>>>>>>` in the file. For markerless conflicts, use `git status` and `git ls-files -u` to inspect the unmerged paths and stages.
