@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
+  "page_digest": "sha256:9abe769579517d1e205044fe49e885b18d13a7f94ed28f729d75214081b528f5",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-7-remotes-prs/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T17:14:44.697059+00:00",
+      "html_sha256": "94b92bfd4a3d2ece2d49bb572fab2c1302b26fd2798f5790f135c8ddc768dd5f",
+      "checks": {
+        "Professional Collaboration": true,
+        "Remote-Tracking Branches Are a Local Record": true,
+        "Replace a Pushed Branch With a Lease": true,
+        "Atomic Commits and Reviewable Pull Requests": true,
+        "Conventional and Signed Commits": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "20dff4fd072a4299f0254800e353fbe65dcee971",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48107780657"
+      }
+    }
+  }
+}
