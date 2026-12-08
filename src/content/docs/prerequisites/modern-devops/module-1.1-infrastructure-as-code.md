@@ -228,14 +228,15 @@ iac_kubectl() {
 }
 
 iac_setup() {
-  local clusters client
+  local clusters client temp_root
   [[ -z ${IAC_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }
   iac_local_docker || return 1
   IAC_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $IAC_DOCKER_ID ]] || return 1
   kind version | grep -E '^kind v0\.33\.0([[:space:]]|$)' || return 1
   client=$(command kubectl version --client) || return 1
   grep -Fx 'Client Version: v1.37.3' <<<"$client" || return 1
-  IAC_DIR=$(mktemp -d "${TMPDIR:-/tmp}/dojo-iac.XXXXXXXX") || return 1
+  temp_root=$(CDPATH='' cd -P -- "${TMPDIR:-/tmp}" >/dev/null && pwd -P) || return 1
+  IAC_DIR=$(mktemp -d "${temp_root%/}/dojo-iac.XXXXXXXX") || return 1
   IAC_CLUSTER=dojo-iac-$(printf '%s' "${IAC_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1
   IAC_CONFIG=$IAC_DIR/kubeconfig
   printf 'Lab cluster: %s\nLab workspace: %s\n' "$IAC_CLUSTER" "$IAC_DIR"
@@ -377,12 +378,16 @@ The checks establish the sequence `dark` → `light` → `dark` on the live obje
 
 ```bash
 iac_cleanup() {
-  local clusters node expected
+  local clusters node expected temp_root
   if [[ ! ${IAC_DIR##*/} =~ ^dojo-iac\.[[:alnum:]]{8}$ || -z ${IAC_DOCKER_ID:-} ]]; then
     echo 'No lab workspace recorded.' >&2
     return 1
   fi
-  [[ $IAC_DIR == "${TMPDIR:-/tmp}"/dojo-iac.???????? ]] || return 1
+  temp_root=$(CDPATH='' cd -P -- "${TMPDIR:-/tmp}" >/dev/null && pwd -P) || return 1
+  if [[ $IAC_DIR != "${temp_root%/}"/dojo-iac.???????? ]]; then
+    echo 'Lab workspace does not match the temporary directory used for Setup.' >&2
+    return 1
+  fi
   expected=dojo-iac-$(printf '%s' "${IAC_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1
   if [[ $IAC_CLUSTER != "$expected" || $IAC_CONFIG != "$IAC_DIR/kubeconfig" ]]; then
     echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2

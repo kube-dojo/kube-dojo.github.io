@@ -59,6 +59,10 @@ The title is “Module 1.1: Infrastructure as Code,” the published slug is `pr
 
 The lab's `iac-lab` namespace contains Deployment `iac-demo` and ConfigMap `app-settings`. The Deployment uses `app: iac-demo` for its selector and template label. The web server container does not consume the ConfigMap. It is a standalone drift fixture with `theme: "dark"`, temporarily patched to `light`. The exercise queries the example's `.data.theme` field. The proof checks the Deployment UID and each stage's replica counts, including the unchanged live count during the preview. It checks the ConfigMap at all three stages and verifies cleanup.
 
+## Cleanup path correction
+
+The review of record on `f85972f93aec08847e81516ec72982a19020a41f` approved the scoped repair and reproduced one cleanup defect, `MD11-CLEANUP-TMPDIR-SLASH`. When the temporary directory ends in a slash, a path-normalizing `mktemp` can return a workspace the old string comparison rejects. Setup and cleanup now resolve the temporary directory to its physical path before using it. Cleanup gives a diagnostic if the resolved directory differs. Scratch controls passed with a trailing slash, a symlink and a relative path with a conflicting `CDPATH` entry. Each control also verified refusal when cleanup resolved to a different directory.
+
 ## Author omission census
 
 | Surface | Author coverage |
@@ -69,4 +73,4 @@ The lab's `iac-lab` namespace contains Deployment `iac-demo` and ConfigMap `app-
 | Practice, quiz and transfer | Question setups and fixture values are stipulated on the page. Upstream command references and API definitions support the command behavior and output fields. The proof is execution evidence, with no lab-proof file in the candidate set. |
 | Sources and next module | Each external destination has a capture. The internal route matches the committed GitOps module. |
 
-The census covers all 456 lines. Claims cover 258 lines. The other 198 are blank lines, headings, table structure, fence delimiters and disclosure markup. The author census lists zero uncovered material statements. The 131 claim proposals include 24 labelled advice claims and 56 premises. The proposed first round has 11 batches of at most 12 claims. Batch 1 also repeats the whole-page omission census.
+The census covers all 461 lines. Claims cover 263 lines. The other 198 are blank lines, headings, table structure, fence delimiters and disclosure markup. The author census lists zero uncovered material statements. The 131 claim proposals include 24 labelled advice claims and 56 premises. The proposed first round has 11 batches of at most 12 claims. Batch 1 also repeats the whole-page omission census.
