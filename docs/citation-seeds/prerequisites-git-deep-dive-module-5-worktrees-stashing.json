@@ -20,7 +20,7 @@
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -32,7 +32,7 @@
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
         "git-object://a10e6af0187fb09952af1388a21cd8457ac7629c",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -53,7 +53,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -64,7 +64,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -76,7 +76,7 @@
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -97,7 +97,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -108,7 +108,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -119,7 +119,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -130,7 +130,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -141,7 +141,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -701,7 +701,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -820,7 +820,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -1188,7 +1188,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -1199,7 +1199,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -1210,7 +1210,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -1221,7 +1221,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
-        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
+        "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8"
       ]
     },
     {
@@ -1347,11 +1347,11 @@
       "path": "src/content/docs/prerequisites/git-deep-dive/index.md",
       "text": "---\ntitle: \"Git Deep Dive\"\nsidebar:\n  order: 0\n---\n\n**Go deeper with Git, from repository internals to team workflows.**\n\nStart here after practicing `git add`, `git commit`, and `git push`. Explore how Git stores work, how history changes, and how to choose recovery and collaboration tools for a particular situation.\n\nExamples include Kubernetes manifests, Helm charts, and infrastructure files.\n\n---\n\n## Modules\n\n| # | Module | Time | Topics |\n|---|--------|------|--------------------|\n| 1 | [Module 1: The Ghost in the Machine — Git Internals](module-1-git-internals/) | 100–140 min | .git directory, objects, SHA hashing, the DAG |\n| 2 | [Module 2: The Art of the Branch — Advanced Merging](module-2-advanced-merging/) | 100–130 min | FF vs 3-way merges, conflict resolution, branching strategies |\n| 3 | [Module 3: History as a Choice — Interactive Rebasing](module-3-interactive-rebasing/) | 90–120 min | Interactive rebase, squash, fixup, the Golden Rule |\n| 4 | [Module 4: The Safety Net — Undo and Recovery](module-4-undo-recovery/) | 100–130 min | reset, reflog, revert, and recovery limits |\n| 5 | [Module 5: Multi-Tasking Mastery — Worktrees and Stashing](module-5-worktrees-stashing/) | 80–110 min | Worktrees, stash, parallel branch work |\n| 6 | [Module 6: The Digital Detective — Troubleshooting and Search](module-6-troubleshooting/) | 90–120 min | bisect, blame, pickaxe search, history forensics |\n| 7 | [Module 7: Professional Collaboration — Remotes and PRs](module-7-remotes-prs/) | 90–120 min | Remotes, PRs, fetch vs pull, atomic commits |\n| 8 | [Module 8: Efficiency at Scale — Sparse Checkout and LFS](module-8-scale/) | 90–120 min | Sparse checkout, LFS, shallow clones, monorepos |\n| 9 | [Module 9: Automation and Customization — Hooks and Rerere](module-9-hooks-rerere/) | 100–140 min | Hooks, rerere, aliases, team config |\n| 10 | [Module 10: Bridge to GitOps — The Infrastructure Source](module-10-gitops-bridge/) | 80–110 min | Git as source of truth, directory patterns, ArgoCD/Flux |\n\nThese are planning estimates copied from the ten module headers, not measured learner completion times. Their arithmetic gives an aggregate range of **920–1240 minutes (about 15 hours 20 minutes–20 hours 40 minutes)**; individual setup, reading, and practice time will vary.\n\n---\n\n## Prerequisites\n\n- [Zero to Terminal](../zero-to-terminal/) — especially Module 0.6 (Git Basics)\n- Basic comfort with the command line (`cd`, `ls`, `cat`, `nano`)\n\n## Continue Learning\n\nChoose a next route:\n- [Modern DevOps](../modern-devops/) — the next step on the prerequisites route; CI/CD and GitOps build directly on this course\n- [CKA Certification](../../k8s/cka/) — an optional route into Kubernetes administration\n- [Linux](/linux/) — optional deeper systems knowledge if you skipped the Linux fork earlier\n"
     },
-    "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd": {
-      "retrieval_uri": "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd",
-      "snapshot_digest": "sha256:0516ecd4b5617532fda343be39155f9f1a977e4789a689f750634bb5dafd967a",
+    "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8": {
+      "retrieval_uri": "git-object://d81bd3aa5c4ac56463c7d91971f82be1f56aa8e8",
+      "snapshot_digest": "sha256:27bc41bba37bad9818feaaf9b3ef713e341aabf03ad0f431ab7ce8186fa13e65",
       "path": "docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-5-source-repair.md",
-      "text": "# Git Deep Dive 5 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe English lesson at main `3016878e0376bbd9a45f2e6f3086c1210f383573` has 672 lines, Git blob `2a52e5539d60b213ffcae3c94a4691a788e80cd1`, and SHA-256 `09ce2ec23eacd7ff5ebabad0ae7bd4cfbbc64161ea560d95ec28cd21441153be`. The branch base `0db996a1df29bfff9dabb706bbc6cc0ba1ad91b6` has the same lesson, old seed and receipt-builder bytes. The repair author is GPT-6.2 Sol (OpenAI, Codex). [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nThe task preserves five outcomes. Learners use parallel Git checkouts, diagnose missing or moved worktrees, choose among stash, worktree and clone, recover staged and untracked changes, and verify unfinished edits after a simulated hotfix. The exercise works on local files in disposable repositories.\n\nThe title stays “Module 5: Multi-Tasking Mastery - Worktrees and Stashing” and the sidebar order stays 5. The prerequisite is Git Deep Dive 4, “Module 4: The Safety Net — Undo and Recovery.” The frontmatter keeps `revision_pending: false`, the banner stays `[MEDIUM]` and 80–110 minutes remains an unmeasured planning estimate for reading and local practice. The new next link uses the exact title of Module 6, “Module 6: The Digital Detective — Troubleshooting and Search.”\n\n## Author omission census\n\n| Surface | Audit |\n| --- | --- |\n| Frontmatter, banner and navigation | Bind the route, title, sidebar order, availability, tier, time and prerequisites to exact page or course evidence. Keep only the next lesson's title and route. |\n| Mechanisms, examples and comparisons | Check shared Git state, checkout-local state, plain branch switching, clone boundaries, stash selection, staged and untracked files, conflict retention, and worktree lifecycle against the relevant Git release. |\n| Advice and assessment | Give lesson advice a visible label and a claim ID. Check each premise against evidence outside the reviewed page. Review every closed answer, including quiz feedback. |\n| Exercise setup, steps and expectations | Distinguish the authored fixture and learner instructions from upstream semantics and tool observations. Run every learner command and test the resulting state in a disposable repository. |\n| Links and code literals | Capture each external destination, match internal destinations to Git objects and replay the candidate check with main's builder. |\n\n## Baseline lab inventory\n\nThe shared lab inventory found nine required Bash blocks with 25 shell statements in the hands-on exercise. The exercise creates and removes a hotfix worktree. It inspects the stash list without saving or restoring a stash. The separate stash practice and prose-only moved-worktree challenge are outside the executable coverage of the original exercise inventory.\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline page at checkpoint `6992c497adb9c78e1ddc02501045375b651e4be2`. Task `turn-kd-36-gdd5prep-ed1`, nonce `c8be8d8fe33f49a79a51e48bc6f8c058`, completed at 07:03:28 UTC on 2026-12-08. It returned `NEEDS_CHANGES`. It scored every D dimension 3 (24/40) and every L dimension 3 (15/25). The verbatim reply is retained with SHA-256 `574f394d0c231305dfe0f1e0d5de737f6297a3f49ce46f232a9484870ecd3dc8`.\n\n## Findings and cuts\n\n| Class and baseline members | Disposition and learning impact |\n| --- | --- |\n| M1, M2 and M9. Duplicate cards, answer exposure and hidden verification, L54–61, L105–112, L256–265, L333–340, L504–632 | Remove the four duplicate cards and the repeated post-solution prediction. Keep two distinct closed predictions. The lab gives each task a decision before its hint and solution, checks the hotfix and recovered branch outside the solution, and closes with a new runbook scenario and feedback. |\n| M3. Unpractised worktree lifecycle, L267–292, L388–391, L504–562 and L625–632 | Teach lifecycle commands with a state-to-command table. The lab compares a moved checkout with a deleted one, checks the repaired path and lock reason, removes a clean linked checkout and prunes a stale registration. Preserve the refusal to remove dirty checkouts. Force overrides are outside the practice scope. |\n| M4. Stash selection, staged restoration, ignored files and conflict recovery, L77–84, L105–140, L142–196 and L384 | Keep the distinction between tracked, untracked, ignored and staged state. Replace the single-entry practice with two stashes and actual selection of the older one. Check ignored-file behavior, restore staging, deliberately exercise the conflict, preserve the failed replay for inspection, and recover the newer stash in a clean linked checkout. |\n| M5. Unguarded examples and unsourced output and version claims, L69–140, L238–292 and L419 | Use inline command references in the teaching and keep runnable shell fences in the disposable exercise. Remove fabricated example hashes, incidental history trivia and generic version-test claims. The release tag identifies the reference revision. The hosted lab supplies the runner's version and output. |\n| M6. Repetitive Kubernetes stories, L30–32, L293–308, L436–500 and L660–663 | Retain the interruption and one runtime-resource decision. Replace Deployment YAML with the single image value learners need to inspect. Webhooks, CRDs, probes, resource requests, cluster setup and Kubernetes links were incidental to all five outcomes. |\n| M7. Unsafe or incomplete teardown, L192–196 and L634 | The exercise uses a named temporary parent, aborts unsafe directory changes, restricts the recursive removal to its fixed fixture child, and restores the original directory before removing the empty parent. The proof checks the old root is gone. |\n| M8. Unexplained per-worktree config and missing workflow design, L26, L331, L384 and L502–583 | Explain the config extension and clean linked-checkout recovery before learners need them. The transfer task asks for a runbook with a Git base, workspace checks and a port decision. It assesses the original interruption-design outcome directly. |\n| Repeated diagram and assessments, L212–234 and L373–415 | Combine the architecture diagrams into one shared-versus-private diagram beside the administrative pointer explanation. The shorter quiz keeps the independent refs, portable checkout and clean recovery decisions. Lab checkpoints cover the removed quiz cases about untracked files, stash selection, base images and runtime boundaries. |\n| Candidate gaps from the Module 2 round, including advice, metadata, versions, shell semantics, links and runtime observations | Bind metadata to the exact page and named course records. Label advice visibly and cite each technical premise with outside evidence. Cover Bash, Git and file utilities used in the exercise. Treat the fixture as authored input, with execution judged separately by the proof. Keep only the title and route in next-module copy. |\n| Formal review F1. Inherited path selection before lab setup, first repair L144–166 | Bash could resolve the bare `cd project` through `CDPATH`. The author census checked each other directory transition and found it already used an absolute or dot-relative path. A second control showed that an inherited `GIT_DIR` could also redirect `git init`. Setup now clears Git's documented repository-local environment variables in the practice shell and enters `./project` explicitly. The control repository kept its commit, config, branch and clean files through the full replay. |\n\n## Lab decision\n\nLab execution applies. The shared harness binds each Bash fence in the hands-on exercise to the exact page. The exercise uses Git and Bash in disposable repositories. The separate job gate uses the existing hosted Lab proofs on kind workflow.\n\nThe local run passed all 89 statements in 12 required blocks with no skips on Git 2.53.0 and Bash 5.3.9. The control supplied `CDPATH`, `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` for a separate disposable repository. The proof checks the practice worktree and Git directory, the distinct branch snapshots, the worktree registration and lock, indexed and ignored state, the expected stash-pop failure, the recovered commit and cleanup. Page SHA-256 `62020ce9e02d92e7c536b79bd8fa132f9ba1018a057102f8fd61f8b95f489ff8`. Proof SHA-256 `9f36c428428ac9efa363ef04a140a182316599640687cc35e6edf6a0d55e13d5`.\n\n## Final author coverage\n\n| Page lines | Coverage |\n| --- | --- |\n| 1–28 | Frontmatter, banner, prerequisites, five outcome promises and the hypothetical incident. |\n| 29–95 | Git state, the checkout diagram, lifecycle commands, stash flags, staged replay, both prediction reveals and interruption patterns. |\n| 96–134 | The decision rows, worktree configuration, runtime boundary and all three quiz answers. |\n| 135–215 | The authored fixture, repository environment and setup commands, and hotfix task, including both hints and the outside-solution inspection. |\n| 216–332 | Move, lock and prune, both stash entries, restoration of the older staged change, the failed replay and separate recovery. All learner commands have upstream syntax and semantic candidates. The hosted lab owns the execution evidence. |\n| 333–375 | The runbook prompt and feedback, success criteria, cleanup, Git release and reference links, and exact next-lesson route. |\n\nThe line ledger accounts for all 375 lines with zero uncovered material statements. The author proposal contains 99 claims, including 26 visibly labelled guidance rows. The independent source verifier checks semantic support and omissions in the separate source round.\n"
+      "text": "# Git Deep Dive 5 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe English lesson at main `3016878e0376bbd9a45f2e6f3086c1210f383573` has 672 lines, Git blob `2a52e5539d60b213ffcae3c94a4691a788e80cd1`, and SHA-256 `09ce2ec23eacd7ff5ebabad0ae7bd4cfbbc64161ea560d95ec28cd21441153be`. The branch base `0db996a1df29bfff9dabb706bbc6cc0ba1ad91b6` has the same lesson, old seed and receipt-builder bytes. The repair author is GPT-6.2 Sol (OpenAI, Codex). [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nThe task preserves five outcomes. Learners use parallel Git checkouts, diagnose missing or moved worktrees, choose among stash, worktree and clone, recover staged and untracked changes, and verify unfinished edits after a simulated hotfix. The exercise works on local files in disposable repositories.\n\nThe title stays “Module 5: Multi-Tasking Mastery - Worktrees and Stashing” and the sidebar order stays 5. The prerequisite is Git Deep Dive 4, “Module 4: The Safety Net — Undo and Recovery.” The frontmatter keeps `revision_pending: false`, the banner stays `[MEDIUM]` and 80–110 minutes remains an unmeasured planning estimate for reading and local practice. The new next link uses the exact title of Module 6, “Module 6: The Digital Detective — Troubleshooting and Search.”\n\n## Author omission census\n\n| Surface | Audit |\n| --- | --- |\n| Frontmatter, banner and navigation | Bind the route, title, sidebar order, availability, tier, time and prerequisites to exact page or course evidence. Keep only the next lesson's title and route. |\n| Mechanisms, examples and comparisons | Check shared Git state, checkout-local state, plain branch switching, clone boundaries, stash selection, staged and untracked files, conflict retention, and worktree lifecycle against the relevant Git release. |\n| Advice and assessment | Give lesson advice a visible label and a claim ID. Check each premise against evidence outside the reviewed page. Review every closed answer, including quiz feedback. |\n| Exercise setup, steps and expectations | Distinguish the authored fixture and learner instructions from upstream semantics and tool observations. Run every learner command and test the resulting state in a disposable repository. |\n| Links and code literals | Capture each external destination, match internal destinations to Git objects and replay the candidate check with main's builder. |\n\n## Baseline lab inventory\n\nThe shared lab inventory found nine required Bash blocks with 25 shell statements in the hands-on exercise. The exercise creates and removes a hotfix worktree. It inspects the stash list without saving or restoring a stash. The separate stash practice and prose-only moved-worktree challenge are outside the executable coverage of the original exercise inventory.\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline page at checkpoint `6992c497adb9c78e1ddc02501045375b651e4be2`. Task `turn-kd-36-gdd5prep-ed1`, nonce `c8be8d8fe33f49a79a51e48bc6f8c058`, completed at 07:03:28 UTC on 2026-12-08. It returned `NEEDS_CHANGES`. It scored every D dimension 3 (24/40) and every L dimension 3 (15/25). The verbatim reply is retained with SHA-256 `574f394d0c231305dfe0f1e0d5de737f6297a3f49ce46f232a9484870ecd3dc8`.\n\n## Findings and cuts\n\n| Class and baseline members | Disposition and learning impact |\n| --- | --- |\n| M1, M2 and M9. Duplicate cards, answer exposure and hidden verification, L54–61, L105–112, L256–265, L333–340, L504–632 | Remove the four duplicate cards and the repeated post-solution prediction. Keep two distinct closed predictions. The lab gives each task a decision before its hint and solution, checks the hotfix and recovered branch outside the solution, and closes with a new runbook scenario and feedback. |\n| M3. Unpractised worktree lifecycle, L267–292, L388–391, L504–562 and L625–632 | Teach lifecycle commands with a state-to-command table. The lab compares a moved checkout with a deleted one, checks the repaired path and lock reason, removes a clean linked checkout and prunes a stale registration. Preserve the refusal to remove dirty checkouts. Force overrides are outside the practice scope. |\n| M4. Stash selection, staged restoration, ignored files and conflict recovery, L77–84, L105–140, L142–196 and L384 | Keep the distinction between tracked, untracked, ignored and staged state. Replace the single-entry practice with two stashes and actual selection of the older one. Check ignored-file behavior, restore staging, deliberately exercise the conflict, preserve the failed replay for inspection, and recover the newer stash in a clean linked checkout. |\n| M5. Unguarded examples and unsourced output and version claims, L69–140, L238–292 and L419 | Use inline command references in the teaching and keep runnable shell fences in the disposable exercise. Remove fabricated example hashes, incidental history trivia and generic version-test claims. The release tag identifies the reference revision. The hosted lab supplies the runner's version and output. |\n| M6. Repetitive Kubernetes stories, L30–32, L293–308, L436–500 and L660–663 | Retain the interruption and one runtime-resource decision. Replace Deployment YAML with the single image value learners need to inspect. Webhooks, CRDs, probes, resource requests, cluster setup and Kubernetes links were incidental to all five outcomes. |\n| M7. Unsafe or incomplete teardown, L192–196 and L634 | The exercise uses a named temporary parent, aborts unsafe directory changes, restricts the recursive removal to its fixed fixture child, and restores the original directory before removing the empty parent. The proof checks the old root is gone. |\n| M8. Unexplained per-worktree config and missing workflow design, L26, L331, L384 and L502–583 | Explain the config extension and clean linked-checkout recovery before learners need them. The transfer task asks for a runbook with a Git base, workspace checks and a port decision. It assesses the original interruption-design outcome directly. |\n| Repeated diagram and assessments, L212–234 and L373–415 | Combine the architecture diagrams into one shared-versus-private diagram beside the administrative pointer explanation. The shorter quiz keeps the independent refs, portable checkout and clean recovery decisions. Lab checkpoints cover the removed quiz cases about untracked files, stash selection, base images and runtime boundaries. |\n| Candidate gaps from the Module 2 round, including advice, metadata, versions, shell semantics, links and runtime observations | Bind metadata to the exact page and named course records. Label advice visibly and cite each technical premise with outside evidence. Cover Bash, Git and file utilities used in the exercise. Treat the fixture as authored input, with execution judged separately by the proof. Keep only the title and route in next-module copy. |\n| Formal review F1. Inherited path selection before lab setup, first repair L144–166 | Bash could resolve the bare `cd project` through `CDPATH`. The author census checked each other directory transition and found it already used an absolute or dot-relative path. A second control showed that an inherited `GIT_DIR` could also redirect `git init`. Setup now clears Git's documented repository-local environment variables in the practice shell and enters `./project` explicitly. The control repository kept its commit, config, branch and clean files through the full replay. |\n\n## Lab decision\n\nLab execution applies. The shared harness binds each Bash fence in the hands-on exercise to the exact page. The exercise uses Git and Bash in disposable repositories. The separate job gate uses the existing hosted Lab proofs on kind workflow.\n\nThe local run passed all 89 statements in 12 required blocks with no skips on Git 2.53.0 and Bash 5.3.9. The control supplied `CDPATH`, `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` for a separate disposable repository. The proof checks the practice worktree and Git directory, the distinct branch snapshots, the worktree registration and lock, indexed and ignored state, the expected stash-pop failure, the recovered commit and cleanup. Page SHA-256 `62020ce9e02d92e7c536b79bd8fa132f9ba1018a057102f8fd61f8b95f489ff8`. Proof SHA-256 `9f36c428428ac9efa363ef04a140a182316599640687cc35e6edf6a0d55e13d5`.\n\n## Final author coverage\n\n| Page lines | Coverage |\n| --- | --- |\n| 1–28 | Frontmatter, banner, prerequisites, five outcome promises and the hypothetical incident. |\n| 29–95 | Git state, the checkout diagram, lifecycle commands, stash flags, staged replay, both prediction reveals and interruption patterns. |\n| 96–134 | The decision rows, worktree configuration, runtime boundary and all three quiz answers. |\n| 135–215 | The authored fixture, repository environment and setup commands, and hotfix task, including both hints and the outside-solution inspection. |\n| 216–332 | Move, lock and prune, both stash entries, restoration of the older staged change, the failed replay and separate recovery. All learner commands have upstream syntax and semantic candidates. The hosted lab owns the execution evidence. |\n| 333–375 | The runbook prompt and feedback, success criteria, cleanup, Git release and reference links, and exact next-lesson route. |\n\nThe line ledger accounts for all 375 lines with zero uncovered material statements. The author proposal contains 99 claims, including 26 visibly labelled guidance rows. The independent source verifier checks semantic support and omissions in the separate source round.\n\n## Independent final editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) approved lesson revision `b72d8cc48f876d9d0ac139f77a7f0e42057d6406` in task `turn-kd-36-gdd5prep-ed3`. The sealed reply has SHA-256 `3537a9e0be20a96e38f064d438144551aa12df1a06da78c98c20353b4377b1e1`. It binds the 375-line page digest above and the reviewed seed SHA-256 `fdaf20d6b8b3cc92d779f28cc6b3318999ad700216a47df01ad5ea7c9fd07b98`. The seed now points to this updated record. The lesson bytes and guidance text are identical to the reviewed inputs.\n\nThe lesson scored 35/40 (D1–D8: 5, 4, 4, 4, 5, 4, 4, 5) and the lab scored 22/25 (L1–L5: 4, 5, 5, 4, 4). The reviewer verified all five outcome mappings and all five prediction and transfer clauses. No material findings remained. Two optional notes cover inconsistent bold punctuation in the advice labels and a more explicit outcome cue for the transfer prompt. Both are deferred.\n\nThe reviewer matched all 26 `author_guidance` entries to the page and seed by ID, line and text and approved every entry.\n\n| Approved claims | Page lines | Guidance |\n| --- | --- | --- |\n| GDD5-G01, GDD5-G02 | 60, 74 | Diagnose missing worktrees before cleanup and inspect ignored files before saving them. |\n| GDD5-G03, GDD5-G04, GDD5-G05 | 91, 93, 95 | Isolate the hotfix, inspect a stash before dropping it, and recover in a clean checkout. |\n| GDD5-G06, GDD5-G07, GDD5-G08, GDD5-G09, GDD5-G10, GDD5-G11 | 99, 103, 104, 105, 106, 110 | Choose the workspace boundary and account for shared Git state and local ports. |\n| GDD5-G12, GDD5-G13 | 124, 131 | Lock a portable worktree and recover a stash on its original base without disturbing unrelated staging. |\n| GDD5-G14, GDD5-G15, GDD5-G16, GDD5-G17 | 139, 180, 187, 208 | Use a fresh Bash session, choose and check the hotfix base, and inspect any unexpected worktree state. |\n| GDD5-G18, GDD5-G19 | 224, 255 | Distinguish a moved checkout from a stale record and inspect the planned prune. |\n| GDD5-G20, GDD5-G21, GDD5-G22, GDD5-G23, GDD5-G24 | 268, 292, 300, 308, 325 | Diagnose stash selection, staging, conflicts and recovery with observable state. |\n| GDD5-G25, GDD5-G26 | 341, 352 | Verify both checkouts in the transfer runbook and remove only the disposable practice fixture. |\n"
     },
     "git-object://a10e6af0187fb09952af1388a21cd8457ac7629c": {
       "retrieval_uri": "git-object://a10e6af0187fb09952af1388a21cd8457ac7629c",

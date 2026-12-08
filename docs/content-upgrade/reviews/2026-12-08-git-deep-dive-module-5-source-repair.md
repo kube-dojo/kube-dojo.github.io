@@ -59,3 +59,22 @@ The local run passed all 89 statements in 12 required blocks with no skips on Gi
 | 333–375 | The runbook prompt and feedback, success criteria, cleanup, Git release and reference links, and exact next-lesson route. |
 
 The line ledger accounts for all 375 lines with zero uncovered material statements. The author proposal contains 99 claims, including 26 visibly labelled guidance rows. The independent source verifier checks semantic support and omissions in the separate source round.
+
+## Independent final editorial
+
+Gemini 4 Neon High (Google, native AGY, high effort) approved lesson revision `b72d8cc48f876d9d0ac139f77a7f0e42057d6406` in task `turn-kd-36-gdd5prep-ed3`. The sealed reply has SHA-256 `3537a9e0be20a96e38f064d438144551aa12df1a06da78c98c20353b4377b1e1`. It binds the 375-line page digest above and the reviewed seed SHA-256 `fdaf20d6b8b3cc92d779f28cc6b3318999ad700216a47df01ad5ea7c9fd07b98`. The seed now points to this updated record. The lesson bytes and guidance text are identical to the reviewed inputs.
+
+The lesson scored 35/40 (D1–D8: 5, 4, 4, 4, 5, 4, 4, 5) and the lab scored 22/25 (L1–L5: 4, 5, 5, 4, 4). The reviewer verified all five outcome mappings and all five prediction and transfer clauses. No material findings remained. Two optional notes cover inconsistent bold punctuation in the advice labels and a more explicit outcome cue for the transfer prompt. Both are deferred.
+
+The reviewer matched all 26 `author_guidance` entries to the page and seed by ID, line and text and approved every entry.
+
+| Approved claims | Page lines | Guidance |
+| --- | --- | --- |
+| GDD5-G01, GDD5-G02 | 60, 74 | Diagnose missing worktrees before cleanup and inspect ignored files before saving them. |
+| GDD5-G03, GDD5-G04, GDD5-G05 | 91, 93, 95 | Isolate the hotfix, inspect a stash before dropping it, and recover in a clean checkout. |
+| GDD5-G06, GDD5-G07, GDD5-G08, GDD5-G09, GDD5-G10, GDD5-G11 | 99, 103, 104, 105, 106, 110 | Choose the workspace boundary and account for shared Git state and local ports. |
+| GDD5-G12, GDD5-G13 | 124, 131 | Lock a portable worktree and recover a stash on its original base without disturbing unrelated staging. |
+| GDD5-G14, GDD5-G15, GDD5-G16, GDD5-G17 | 139, 180, 187, 208 | Use a fresh Bash session, choose and check the hotfix base, and inspect any unexpected worktree state. |
+| GDD5-G18, GDD5-G19 | 224, 255 | Distinguish a moved checkout from a stale record and inspect the planned prune. |
+| GDD5-G20, GDD5-G21, GDD5-G22, GDD5-G23, GDD5-G24 | 268, 292, 300, 308, 325 | Diagnose stash selection, staging, conflicts and recovery with observable state. |
+| GDD5-G25, GDD5-G26 | 341, 352 | Verify both checkouts in the transfer runbook and remove only the disposable practice fixture. |
