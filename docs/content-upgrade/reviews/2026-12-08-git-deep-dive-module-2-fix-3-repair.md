@@ -99,3 +99,23 @@ The builder's plan is fixed: claim order, at most 12 claims per batch, 10 batche
 | 8 | GDD2-153 to GDD2-164 |
 | 9 | GDD2-165 to GDD2-218 |
 | 10 | GDD2-219 to GDD2-233 |
+
+## Editorial
+
+Gemini 4 Neon High (Google) on AGY made one read-only call on the page bytes above: task `turn-kd-36-gdd2fix3-ed1`, run nonce `0896b032e61a44c29d82a5938941e3eb`, pinned head `f86bb6fd8904bbec3250872751e094e57aa232b7`, reply SHA-256 `0556f67559480cba189ec9876f39d798839674c5d61f5d16e7ceab95e75802e2`. The route attested `gemini-4-neon-high` at high effort.
+
+It approved with D 36/40 (D1 5, D2 4, D3 5, D4 4, D5 5, D6 5, D7 4, D8 4) and L 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4). Every score is at least 4, and it found no material finding. It approved all 41 guidance claims. It also approved all 33 contingent advice decisions on factual claims that share a line with an advice label: GDD2-013, 036, 037, 039, 047, 048, 049, 058, 059, 063, 065, 071, 072, 077, 078, 086, 088, 098, 103, 104, 105, 108, 110, 111, 113, 127, 130, 131, 132, 134, 167, 227 and 229.
+
+The five nits stay as they are, because each fix would add claim surface or reopen bound bytes:
+
+- **Advice-label density in lines 407-449.** The labels mark each advice sentence for the source verifier, so merging them would hide that boundary.
+- **The transition into the audit of a recorded merge on line 293.** A new subheading would start a new block and reopen every claim under it.
+- **The GitFlow Tradeoff bullet's form.** A parallel bullet for each model would add advice claims with new implied premises.
+- **The reason for one Bash session and the `shasum` dependency on line 517.** The reason was the block-dependency sentence that the verifier could not source; each block shows the commands it runs.
+- **An unsupported `kc_platform` still downloads before the digest check refuses it.** The block still fails closed, and the lab blocks stay unchanged so the proof's statement digests hold.
+
+The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-3-guidance-editorial.json) binds the page digest and names the 41 seeded guidance claim IDs.
+
+## Lab
+
+No lab block changed. The proof's `page_sha256` and block lines are rebound to the new page, and each block's code digest is unchanged. Main-push run `48049874214` binds the parent bytes only. Fix round 3 may cite only a successful main-push **Lab proofs on kind** run on the landed page and proof bytes.
