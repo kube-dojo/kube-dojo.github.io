@@ -64,7 +64,7 @@ After rebase: A---B---C'---D' feature
 | A private branch has a useful final tree and noisy intermediate commits | Use interactive rebase | The instruction list gives you control over commit boundaries and messages. |
 | A dependent branch followed a base that was squash-merged | Rebase with an explicit old boundary and a new base | The boundary excludes the old base commits even when their original IDs are absent from main. |
 
-**Advice.** Before rebasing, inspect the graph and confirm the current branch and range. Start with a clean index and working tree. This makes a stopped replay easier to distinguish from work you already had underway.
+**Advice.** Before rebasing, inspect the graph and confirm the current branch and range. Check the index and working tree with `git status` and start clean. At a conflict stop, that makes the files changed by the replay easier to identify.
 
 ## Build a Replay Plan
 
@@ -135,7 +135,7 @@ git rebase --edit-todo
 
 ## Treat Sensitive Values as an Exposure Problem
 
-A later deletion can clean the tip while the introducing commit still contains the value. In a private branch, you can amend the introduction at an edit stop or fold a nearby removal into the commit that added the value. If intervening snapshots also contain the value, review every surviving snapshot in the affected range.
+A later deletion can clean the tip while the introducing commit still contains the value. In a private branch, you can amend the introduction at an edit stop or fold a nearby removal into the commit that added the value. Each surviving snapshot that still contains the value remains readable by its commit ID.
 
 **Advice.** If the value is a real credential, revoke or rotate it first. Follow your security process for any suspected exposure. A branch rewrite can leave the old objects in the local repository, reachable through another ref or an unexpired reflog. Shared or multi-branch cleanup requires coordination with repository owners and the host's sensitive-data procedure, which can include a history filter such as `git-filter-repo`. Review the rewritten snapshots separately from handling the exposed credential. [GitHub guidance on sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
 
@@ -153,9 +153,9 @@ A----+         P dependent
 
 Here, `git rebase --onto main old-base dependent` selects the dependent range after the old base and replays it on main. The three roles are **new base**, **old upstream to exclude** and **branch to move**, in that order. Git switches to the named branch before rebasing. With the last argument omitted it uses the current branch. In this example, only P is selected. If you use D1 as the boundary, D2 enters the range too. A patch in the selected range can become empty when applied to the new base.
 
-If the old branch name is gone, the old tip's commit ID can serve as the boundary. In this graph, P's parent is D2. Verify that parent in the graph before using it as the old upstream.
+If the old branch name is gone, the old tip's commit ID can serve as the boundary. In this graph, P's parent is D2, so D2 is the old upstream.
 
-**Advice.** Inspect the graph before the move and the graph and file diff after it. Use the graph to verify the parentage and the diff to verify the remaining work. One check cannot tell you both.
+**Advice.** Inspect the commit graph before and after the move to verify where the dependent branch starts. After the move, compare its tip with the new base using `git diff` to see which file changes remain.
 
 ## Did You Know?
 
@@ -185,7 +185,7 @@ If the old branch name is gone, the old tip's commit ID can serve as the boundar
 <details>
 <summary>The first conflict is resolved. Why did the next replay stop in the same file?</summary>
 
-The next commit applies its own patch to the base plus the commits already replayed. A file can conflict again because that commit's expected starting lines differ from your first resolution. Inspect the new conflict and stage the result you want at this step before continuing.
+The next commit is replayed onto the result of the completed steps. It can conflict if it changes the same lines as your first resolution in a different way. Git pauses again so you can resolve and stage the file before continuing.
 
 </details>
 
@@ -199,14 +199,14 @@ The next commit applies its own patch to the base plus the commits already repla
 <details>
 <summary>A squash-merged base branch is gone. Which commit should be the boundary for a private dependent branch?</summary>
 
-Find the parent of the first dependent commit in the old stack and use that ID as the old upstream. The squash commit contains the combined changes without taking the original commits as ancestors. Selecting the old boundary explicitly keeps those commits out of the proposed replay.
+The old upstream is the parent of the first dependent commit in the original history. The squash commit contains the combined changes without taking the original commits as ancestors. Selecting the old boundary explicitly keeps those commits out of the proposed replay.
 
 </details>
 
 <details>
-<summary>Why does the new file from an edit stop disappear from the unstaged diff after you reset to the parent?</summary>
+<summary>At an edit stop you reset to a parent that lacks a file the paused commit added. Where can you find that file afterward?</summary>
 
-A mixed reset updates the index to match the parent. The file remains on disk as untracked because the parent does not contain it. Find it with `git status` and stage it with the other files that belong in the replacement commit.
+A mixed reset updates the index to match the parent and leaves the working tree alone. The file stays on disk and `git status` lists it as untracked. Staging it puts it in the index for a replacement commit.
 
 </details>
 
@@ -286,7 +286,7 @@ For the manual path, run `git rebase -i main`. Edit the instructions using the c
 <details>
 <summary>Hint 1 — choose the boundaries</summary>
 
-Group changes by the files and intent they share. Each repair goes next to the change it finishes, even though several unrelated commits originally came between them.
+In this draft, one or two other commits separate each repair from the change it finishes. In the new order, each repair follows the change it finishes.
 
 </details>
 
@@ -300,7 +300,7 @@ Use a message-changing action for the first commit in each group and a folding a
 <details>
 <summary>Scripted solution and explanation</summary>
 
-The sequence editor reads the six original picks and writes the new order to Git's instruction file. The message editor replaces the two draft subjects at their `reword` stops. Keep the scripts beside the repository so the exercise only stages application files.
+The sequence editor reads the six original picks and writes the new order to Git's instruction file. The message editor replaces the two draft subjects at their `reword` stops. The scripts live beside the practice repository.
 
 ```bash
 cat > ../story-sequence <<'EDITOR'
@@ -349,7 +349,7 @@ fi
 git status --short
 ```
 
-Expect two subjects and a count of 2. The diff and short status should be empty. The search checks every surviving feature snapshot and should find no matches. The conditional fails on a match or a search error. If three commits remain, look for a repair marked as a pick. If the search prints a match, check whether you folded the removal into the same group as the addition.
+Expect two subjects and a count of 2. The diff and short status should be empty. The search should report no matches in the surviving feature snapshots. The conditional accepts exit status 1 from `git grep`, the status for no match. Leaving a repair as a pick in this plan produces an extra commit. A match means at least one surviving snapshot still contains the dummy value.
 
 ### Task 2. Resolve two conflicts in order
 
@@ -448,7 +448,7 @@ git diff --name-only main HEAD
 git status --short
 ```
 
-Expect one API commit, `api.txt` as the only changed path and an empty short status. If the history has two commits or the diff names the database file, check which boundary you chose and whether main contains the intended squash commit.
+Expect one API commit, `api.txt` as the only changed path and an empty short status. The selected range starts after the API commit's old parent. The squash commit supplies the database file on `main`, and the tree diff excludes that file when both tips have the same version.
 
 </details>
 

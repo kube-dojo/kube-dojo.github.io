@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
-  "page_sha256": "c87addd040a5edd589086a5ce612f46b0391876fcd39c97ad8b1e0b7dbecfc74",
+  "page_sha256": "259bfae303ce44d77f8e3e34ca231cb28249c40a736d41c6916ff0ed82547495",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 120,
   "blocks": [

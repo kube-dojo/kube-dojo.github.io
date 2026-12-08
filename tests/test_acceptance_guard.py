@@ -955,9 +955,9 @@ def mock_schedule(monkeypatch, landed):
                 "created_at": "2026-12-07T12:21:00Z", "workflow_run": {"id": 3012},
             }]}
         history = f"repos/{repo}/actions/workflows/rebind-smoke-report.yml/runs?branch=main&event="
-        if endpoint.startswith(history) and endpoint.endswith("&status=completed&per_page=100"):
+        if endpoint.startswith(history) and endpoint.endswith("&status=completed&per_page=100&page=1"):
             event = endpoint.removeprefix(history).split("&", 1)[0]
-            assert event in {"schedule", "workflow_dispatch"}
+            assert event in {"workflow_run", "schedule", "workflow_dispatch"}
             prior = [{
                 "id": prior_id, "path": record_deployed_smoke.REPORT_WORKFLOW, "event": state["previous_event"],
                 "head_branch": "main", "head_repository": {"full_name": repo}, "head_sha": landed,
@@ -1055,7 +1055,7 @@ def test_smoke_report_refuses_superseded_deployment(tmp_path, monkeypatch):
     ]
     monkeypatch.setenv("GITHUB_RUN_ID", "3016")
     monkeypatch.setattr(record_deployed_smoke, "utc_now", lambda: PILOT_NOW + timedelta(minutes=46))
-    for event in ("schedule", "workflow_dispatch"):
+    for event in ("workflow_run", "schedule", "workflow_dispatch"):
         state["previous_event"] = event
         queried.clear()
         after_gap = tmp_path / f"after-missed-schedule-{event}"
@@ -1096,13 +1096,15 @@ def test_previous_reports_refuses_cut_off_history_after_landing(monkeypatch):
             "status": "completed", "created_at": stamp(minutes), "updated_at": stamp(minutes),
         }
 
-    pages = {"workflow_dispatch": {"workflow_runs": [], "total_count": 0}}
+    empty = {"workflow_runs": [], "total_count": 0}
+    pages = {"workflow_run": empty, "workflow_dispatch": empty}
 
     def github(*args):
         endpoint = args[1]
-        for event, page in pages.items():
+        for event, history in pages.items():
             if f"&event={event}&" in endpoint:
-                return page
+                start = (int(endpoint.rsplit("&page=", 1)[1]) - 1) * 100
+                return {**history, "workflow_runs": history["workflow_runs"][start:start + 100]}
         assert endpoint.endswith("/artifacts?name=rebind-smoke-report"), endpoint
         return {"artifacts": [{"id": 7, "name": "rebind-smoke-report", "expired": False, "created_at": stamp(1)}]}
 
@@ -1119,11 +1121,14 @@ def test_previous_reports_refuses_cut_off_history_after_landing(monkeypatch):
     def previous():
         return record_deployed_smoke.previous_reports(None, "HEAD", repo, 1, landed_at)
 
-    # Every listed run was created after the landing; a complete list reuses the newest report.
-    pages["schedule"] = {"workflow_runs": [listed(200 - i, 100 - i) for i in range(100)], "total_count": 100}
+    # Every listed run was created after the landing; a complete list, read across
+    # pages, reuses the newest report.
+    pages["schedule"] = {"workflow_runs": [listed(1000 - i, 600 - i) for i in range(150)], "total_count": 150}
     assert previous() == [{"path": "reused"}]
-    # One unlisted run, possibly rerun since, may hold a newer report.
-    pages["schedule"]["total_count"] = 101
+    # Past the explicit page bound, one unlisted run, possibly rerun since, may hold a
+    # newer report.
+    limit = record_deployed_smoke.REPORT_HISTORY_PAGES * 100
+    pages["schedule"] = {"workflow_runs": [listed(1000 - i, 600 - i) for i in range(limit + 1)], "total_count": limit + 1}
     with pytest.raises(record_deployed_smoke.REPORT_ERRORS, match="previous_report_history_incomplete"):
         previous()
     pages["schedule"] = {"workflow_runs": [], "total_count": 5}

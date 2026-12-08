@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
+  "page_digest": "sha256:b15755d360e8e12651d46ace88dad5f51571941ed657e36096f7bd3a75e80f8f",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-2-advanced-merging/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T04:12:58.706246+00:00",
+      "html_sha256": "e285b431122298d79f5cc7bfb26ac985e043ade3d109b9d8959753aee2008717",
+      "checks": {
+        "Advanced Merging": true,
+        "Hands-On Exercise": true,
+        "Decision Framework": true,
+        "kubeconform": true,
+        "module-3-interactive-rebasing/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "ac8e35d28f1a901c80177c1d98c5e35c8859ac4b",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47983237525"
+      }
+    }
+  }
+}
