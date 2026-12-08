@@ -130,7 +130,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-4-r1-what-each-reset-mode-keeps-q1',
         prompt:
-          'You committed three files, then noticed a fourth file that belongs in the same commit. Nothing else is staged. You want to undo that commit with the three files still staged, so that you can add the fourth file and commit all four together. Which command do you run?',
+          'You committed three files, then noticed a fourth file that belongs in the same commit. Nothing is staged. You want to undo that commit with the three files still staged, so that you can add the fourth file and commit all four together. Which command do you run?',
         options: [
           {
             id: 'a',
@@ -293,7 +293,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'You need to undo a merge that is already on a shared branch your teammates have pulled. git reset changes which commit a branch points to, so it rewrites the branch’s history, and rewriting a branch that others have based work on forces them to fix their history by hand. git revert instead records a new commit that reverses the changes, so the original commit stays and the branch moves forward. A merge commit has more than one parent, so git revert -m with a parent number, counted from 1, names the mainline parent and reverses the change relative to that parent. When you run git merge topic, parent 1 of the new merge is the previous HEAD and parent 2 is the tip of the merged branch, and git log --oneline -1 on the merge’s ^1 and ^2 shows each one before you choose.',
+      'You need to undo a merge that is already on a shared branch your teammates have pulled and based work on. git reset changes which commit a branch points to, so it rewrites the branch’s history, and rewriting a branch that others have based work on forces them to fix their history by hand. git revert instead records a new commit that reverses the changes, so the original commit stays and the branch moves forward. A merge commit has more than one parent, so git revert -m with a parent number, counted from 1, names the mainline parent and reverses the change relative to that parent. When you run git merge topic, parent 1 of the new merge is the previous HEAD and parent 2 is the tip of the merged branch, and git log --oneline -1 on the merge’s ^1 and ^2 shows each one before you choose.',
     workedExample: {
       title: 'Check the parents, then revert',
       language: 'bash',
@@ -308,21 +308,21 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-4-r1-revert-a-shared-merge-q1',
         prompt:
-          'You ran git merge feature-probe on main, and teammates pulled main before you found that the merge brought in a broken change. The merge is still the newest commit on main. git log --oneline -1 shows Add statefulset with one replica, the previous tip of main, for the merge’s ^1 and Add readiness probe for its ^2. Which command undoes the merge’s changes?',
+          'You ran git merge feature-probe on main, and teammates pulled main and based work on it before you found that the merge brought in a broken change. The merge is still the newest commit on main. git log --oneline -1 shows Add statefulset with one replica, the previous tip of main, for the merge’s ^1 and Add readiness probe for its ^2. Which command undoes the merge’s changes?',
         options: [
           {
             id: 'a',
             label: "git reset --hard 'HEAD^1'",
             correct: false,
             explanation:
-              'A hard reset moves main back and so rewrites history your teammates have pulled, forcing them to fix their history by hand; a revert moves main forward instead.',
+              'A hard reset moves main back and so rewrites history your teammates have based work on, forcing them to fix their history by hand; a revert moves main forward instead.',
           },
           {
             id: 'b',
             label: 'git revert -m 1 HEAD',
             correct: true,
             explanation:
-              'Your teammates already pulled main, so a revert adds a new commit instead of rewriting it, and -m 1 names the previous tip of main as the mainline, so Git reverses the change relative to it.',
+              'Your teammates already based work on main, so a revert adds a new commit instead of rewriting it, and -m 1 names the previous tip of main as the mainline, so Git reverses the change relative to it.',
           },
           {
             id: 'c',
@@ -477,7 +477,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-4-r1-pick-in-dependency-order-q1',
         prompt:
-          'Your branch feature-scaling has two commits that main lacks: first Add HPA manifest, which adds hpa.yaml, and then Set HPA CPU threshold, which changes that file. main has no hpa.yaml. You want both changes on main. Which commits do you cherry-pick onto main, and in what order?',
+          'Your branch feature-scaling has two commits that main lacks: first Add HPA manifest, which adds hpa.yaml, and then Set HPA CPU threshold, which changes that file. main has no hpa.yaml. You want the CPU threshold setting on main. What do you cherry-pick onto main?',
         options: [
           {
             id: 'a',
@@ -506,7 +506,7 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-4-r1-pick-in-dependency-order-q2',
         variantOf: 'gdd-4-r1-pick-in-dependency-order-q1',
         prompt:
-          'Your feature branch has five commits. The third fixes a memory leak that main needs now, and it changes cache.go, a file that only the second commit adds. The other commits are unfinished, and main has no cache.go. Which commits do you cherry-pick onto main, and in what order?',
+          'Your feature branch has five commits. The third fixes a memory leak that main needs now, and it changes cache.go, a file that only the second commit adds. The other commits are unfinished, and main has no cache.go. What do you cherry-pick onto main?',
         options: [
           {
             id: 'a',
