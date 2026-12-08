@@ -32,9 +32,9 @@ For Kubernetes platform work, merging is more than a repository housekeeping tas
 
 ### The Geometry of Integration: Fast-Forward vs. Three-Way Merges
 
-Git uses the commit graph to identify the histories and merge base, then attempts to combine their changes. Understanding that graph helps you select an integration method and investigate a conflict.
+Git uses the commit graph to identify the histories and merge base, then attempts to combine their changes.
 
-**Version note:** the Git strategy, configuration and source links in this lesson point at commit `a018953`, which the `v2.56.0` release tag names. **Lesson advice.** Record your own `git --version` before comparing messages or strategy names.
+**Version note:** the Git strategy, configuration and source links in this lesson point at commit `a018953`, which the `v2.56.0` release tag names. **Lesson advice.** Record your own `git --version` before comparing strategy names.
 
 #### The Fast-Forward Merge
 
@@ -101,7 +101,7 @@ The table summarizes the per-file outcomes from the comparison with the base.
 | File modified | Modified (Line 10) | Modified (Line 50) | Often both apply; inspect the result |
 | File modified | Different change (Line 20) | Different change (Line 20) | Conflict; identical changes merge |
 
-When Git stops on a text conflict, it writes markers into the file. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides and vary with the repository.
+When Git stops on a text conflict, it writes markers into the file. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides.
 
 ```text
 <<<<<<< HEAD
@@ -151,7 +151,7 @@ The merge base is commit `B`. Trace backwards from `main` (commit D) and `featur
 
 </details>
 
-Identifying the merge inputs is separate from choosing how Git combines them. A merge strategy governs that combination. Git provides `ort`, `recursive`, `resolve`, `octopus`, `ours`, and `subtree`.
+A merge strategy governs how Git combines the changes. Git provides `ort`, `recursive`, `resolve`, `octopus`, `ours`, and `subtree`.
 
 The [Git merge documentation](https://git-scm.com/docs/git-merge) specifies `ort` as the default strategy when merging a single head and `octopus` for multiple heads, unless a strategy is chosen explicitly. `ort` uses the histogram diff algorithm by default for merge comparisons. `recursive` was a separate implementation through Git 2.49; starting with 2.50, the name is a synonym for `ort`. **Lesson advice.** Check the installed version before comparing strategy behavior, and do not infer a speed or accuracy ranking from the strategy name.
 
@@ -159,13 +159,13 @@ The `resolve` strategy does not handle file renames; `ort` can detect them. `git
 
 #### The Resolution Process
 
-When Git cannot combine changes automatically, inspect the index and decide how to resolve them. This workflow covers a text conflict. In a modify/delete conflict, Git instead leaves the modified side's version of the file in the working tree, without inline markers.
+This workflow covers a text conflict. In a modify/delete conflict, Git instead leaves the modified side's version of the file in the working tree, without inline markers.
 
 1. **Identify the Conflict:** Git stops the merge and marks the files as conflicted in the index. Run `git status` to see the list of files that need attention.
 2. **Locate the Markers:** For a text conflict, inspect `<<<<<<<`, `=======`, and `>>>>>>>` in the file. For markerless conflicts, use `git status` and `git ls-files -u` to inspect the unmerged paths and stages.
 3. **Analyze the Divergence (lesson advice):** Read the lines within the markers. Work out what the `HEAD` version was trying to accomplish and what the incoming branch was attempting to do.
-4. **Synthesize the Intent (lesson advice):** Remove the markers and edit the file to preserve the intended changes. Validate syntax and behavior separately.
-5. **Record the Resolution:** Run `git add <file>` to stage the resolved file, check for remaining unmerged paths, and use `git commit` to record the merge. Staging records a choice; validation must establish whether it meets the intended requirements.
+4. **Synthesize the Intent (lesson advice):** Remove the markers and edit the file to preserve the intended changes.
+5. **Record the Resolution:** Run `git add <file>` to stage the resolved file, check for remaining unmerged paths, and use `git commit` to record the merge.
 
 ### Conflict Resolution in Infrastructure-as-Code: Multi-File Complexity
 
@@ -177,9 +177,9 @@ For a path with all three stages, `git show :1:deployment.yaml` prints the base,
 
 Not every conflict has all three entries: an add/add conflict has no base for that path, and a delete/modify conflict lacks the deleted side. Choosing `git checkout --ours -- deployment.yaml` selects the entire current-side file, which can discard unrelated incoming edits as well as the disputed hunk. **Lesson advice.** Check `git ls-files -u` before trying to show a stage, and resolve by editing the file deliberately and inspecting the resulting diff rather than taking one side's whole file.
 
-After resolving, `git add deployment.yaml` replaces its unmerged entries with the staged result; rerun `git ls-files -u` to check whether any paths remain unmerged. Staging does not establish that a selector matches its labels, a reference exists, or the workload behaves correctly. Validate the rendered configuration and its relationships, then finish the merge with `git commit`.
+After resolving, `git add deployment.yaml` replaces its unmerged entries with the staged result; rerun `git ls-files -u` to check whether any paths remain unmerged.
 
-Before starting a merge, commit or stash unrelated changes. If a merge is in progress, `git merge --abort` attempts to reconstruct the pre-merge state; uncommitted changes present when the merge started can make that reconstruction impossible in some cases.
+The Git merge manual discourages running `git merge` with non-trivial uncommitted changes. If a merge is in progress, `git merge --abort` attempts to reconstruct the pre-merge state; uncommitted changes present when the merge started can make that reconstruction impossible in some cases.
 
 Hypothetical scenario: two teams change the same cache service. The fragments below are illustrative, not complete runnable resources. The image references use a placeholder `example.com` registry, and the password is a dummy value shown in plaintext. **Lesson advice.** Do not store real secrets this way.
 
@@ -280,7 +280,7 @@ secretGenerator:
   - password=supersecret
 ```
 
-Kustomize appends a content hash suffix to generated Secret names, so compare the rendered Secret name with the Deployment's reference rather than the names in these fragments. **Lesson advice.** For a complete repository, render and validate before staging; the commands below are illustrative:
+Kustomize appends a content hash suffix to generated Secret names and replaces a Deployment's reference to the generator's name with the generated name, so compare the rendered Secret name with the Deployment's reference rather than the names in these fragments. **Lesson advice.** For a complete repository, render and validate before staging; the commands below are illustrative:
 
 ```bash
 kubectl kustomize . | kubeconform -strict -kubernetes-version 1.37.0 -summary -
@@ -364,7 +364,7 @@ GitFlow separates a release-history branch from `develop`, where features are in
 #### 2. GitHub Flow: Branch, Review and Merge
 [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow) gives each change a branch, then uses a pull request for feedback before merging into the default branch. Required checks and review rules depend on repository configuration.
 
-- **Lesson advice.** Keep each review branch small so the change stays focused, and choose deployment approval and recovery procedures for the risk involved.
+- **Lesson advice.** Make a separate branch for each set of unrelated changes, which makes it easier for reviewers to give feedback.
 
 #### 3. Trunk-Based Development: Frequent Integration
 [Trunk-based development](https://trunkbaseddevelopment.com/) centers development on one shared trunk and avoids long-lived development branches. Teams can commit directly to the trunk or use short-lived feature branches with review. The diagram below illustrates the review-branch variant.
@@ -387,9 +387,9 @@ gitGraph
 
 - **Lesson advice.** Integrate small changes frequently, keep the shared build usable, and keep incomplete behavior out of releases with a deliberate mechanism such as a feature flag.
 
-For a GitOps repository, inspect the controller's configured revision and sync policy before predicting a deployment. [Argo CD supports branch tracking, tag tracking and commit pinning](https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/); it does not require `main`. A merge to a branch the Application does not track does not change the manifests it selects, and automatic synchronization is a per-Application setting.
+For a GitOps repository, the controller's configured revision and sync policy determine which commit it deploys and when. [Argo CD supports branch tracking, tag tracking and commit pinning](https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/); it does not require `main`. A merge to a branch the Application does not track does not change the manifests it selects, and automatic synchronization is a per-Application setting.
 
-**Worked decision:** In a hypothetical team deploying twice a week, production is pinned to a reviewed commit and QA tracks a release branch. A new commit on `main` does not advance that production pin. **Lesson advice.** Name who promotes the revision, which checks gate promotion and how fixes reach both branches. Short-lived review branches may simplify integration, while a maintenance branch may serve a separate supported version; choose from these needs rather than ranking teams by their branching model.
+**Worked decision:** In a hypothetical team deploying twice a week, production is pinned to a reviewed commit and QA tracks a release branch. A new commit on `main` does not advance that production pin. **Lesson advice.** Name who promotes the revision, which checks gate promotion and how fixes reach both branches.
 
 #### Platform Merge Methods
 
@@ -417,11 +417,11 @@ Another pattern is layered validation after conflict resolution. Git combines te
 | Pattern | Use When | Why It Works | Scaling Consideration |
 | :--- | :--- | :--- | :--- |
 | **Short-lived review branches** | Engineers want frequent integration with review before merge. | Limits accumulated divergence without guaranteeing conflict-free merges. | Keep checks fast and define how incomplete behavior stays out of releases. |
-| **Layered conflict validation** | The merge touches Kubernetes YAML, Helm output, Kustomize overlays, or policy-as-code. | Rendering builds the final objects, a schema check validates each object's shape, and server-side checks cover rules the schema does not. | Record versions and schema sources; run the same checks locally and in CI. |
+| **Layered conflict validation** | The merge touches Kubernetes YAML, Helm output or Kustomize overlays. | Rendering builds the final objects, a schema check validates each object's shape, and server-side checks cover rules the schema does not. | Record versions and schema sources; run the same checks locally and in CI. |
 | **Reviewable merge commits** | A three-way merge needed synthesis. | Parent-specific and remerge comparisons provide complementary views of the result. | Record intent and validation alongside the merge. |
 | **Recorded recurring resolutions** | The same branch family repeatedly conflicts during release preparation. | `rerere` can reuse a previously recorded resolution, reducing repeated manual work. | The cache is local to each repository; review every reused result. |
 
-**Lesson advice.** The first anti-pattern to avoid is choosing an editor shortcut such as "Accept Current Change" for a whole file under release pressure. Selecting one side's whole file can discard incoming changes outside the disputed hunk. In a hypothetical Deployment conflict, both branches change the image while the security branch also adds a container security context elsewhere in the same file; taking the release branch's whole file discards that context.
+**Lesson advice.** The first anti-pattern to avoid is taking one side's whole file, for example with `git checkout --ours`, under release pressure. Selecting one side's whole file can discard incoming changes outside the disputed hunk. In a hypothetical Deployment conflict, both branches change the image while the security branch also adds a container security context elsewhere in the same file; taking the release branch's whole file discards that context.
 
 **Lesson advice.** The second anti-pattern to avoid is leaving a release branch without an owner or a fix-propagation policy. Missed fixes can leave supported branches inconsistent. In a GitOps repository, compare the branch with the revision the controller tracks, not an assumed `main`.
 
@@ -433,9 +433,9 @@ Choosing a merge approach starts with the shape of the graph. First ask whether 
 
 The next decision is whether history shape or review shape matters more. A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
 
-**Lesson advice.** The table pairs common situations with a starting move and the validation to run before committing the integration.
+**Lesson advice.** The table pairs common situations with a starting move and the validation to run on the result.
 
-| Situation | Preferred Move | Why | Validation Before Commit |
+| Situation | Preferred Move | Why | Validation |
 | :--- | :--- | :--- | :--- |
 | Current branch is behind and has no unique commits | `git merge --ff-only incoming` | The branch pointer moves without creating a merge commit. | Run the relevant tests or render manifests if the incoming branch was not already validated. |
 | Two fresh branches touched different files | Normal three-way merge with `ort` | Git combines independent file changes and records both parents. | Review the merge commit and run targeted CI for changed areas. |
@@ -469,7 +469,7 @@ The next decision is whether history shape or review shape matters more. A merge
 <details>
 <summary>Question 1: Your team practices trunk-based development. You have worked on a new Kubernetes network policy for about 4 hours on a local branch. When you push to main, Git rejects it because the remote contains work you do not have. What is the safest sequence of actions?</summary>
 
-**Lesson advice.** Check which branch you are on, whether the worktree is clean and whether anyone shares the commits you would rewrite; a branch that others share may need a merge instead, and every route still goes through the required review. For unpublished local work under a rebase policy, `git pull --rebase origin main` fetches the remote commits and replays your local commits on top; resolve any conflicts deliberately, then review and validate the result.
+**Lesson advice.** Check which branch you are on, whether the worktree is clean and whether anyone shares the commits you would rewrite; a branch that others share may need a merge instead. For unpublished local work under a rebase policy, `git pull --rebase origin main` fetches the remote commits and replays your local commits on top; resolve any conflicts deliberately, then review and validate the result.
 
 </details>
 
@@ -490,7 +490,7 @@ The next decision is whether history shape or review shape matters more. A merge
 <details>
 <summary>Question 4: A ConfigMap update was lost in a recent deployment. A merge commit connects a feature branch to main. The file changed on both branches, but the feature branch's change is missing from the merge result. What likely happened, and how do you investigate?</summary>
 
-Choosing the current side during conflict resolution is one possible cause, but the history alone does not establish the command or the intent. Compare the merge result with each parent and run `git show --remerge-diff` on the merge to see how the conflict was resolved, then check review evidence. `kubectl diff` compares a manifest against the live cluster and needs access to it, so it answers a separate question.
+Choosing the current side during conflict resolution is one possible cause. Compare the merge result with each parent and run `git show --remerge-diff` on the merge to see how the conflict was resolved, then check review evidence. `kubectl diff` compares a manifest against the live cluster and needs access to it, so it answers a separate question.
 
 </details>
 
@@ -610,7 +610,7 @@ Each branch has its own intent. Write down what each one wanted for replicas, th
 <details>
 <summary>Hint 2: Locate the conflict</summary>
 
-`git status --short` shows `UU` for each file both sides modified. `git ls-files -u` lists the stages, and `git show :2:<file>` and `git show :3:<file>` print each side's whole file.
+`git status --short` shows `UU` for each unmerged path that both sides modified. `git ls-files -u` lists the stages, and `git show :2:<file>` and `git show :3:<file>` print each side's whole file.
 
 </details>
 
@@ -913,7 +913,7 @@ test ! -e "$practice_root" && echo "Practice workspace removed."
 <details>
 <summary>Check your answer</summary>
 
-**Lesson advice.** Compare the merged selector with the template labels yourself. The schema types `matchLabels` and the template labels as maps of strings and does not compare them, while the API server rejects a Deployment whose selector does not match its template labels, so acceptance is the question that needs the target cluster. If the Deployment already runs in a cluster, its selector cannot be changed in `apps/v1`, so a selector edit needs a new Deployment or a planned migration.
+**Lesson advice.** Compare the merged selector with the template labels yourself. The schema accepts string or null values in `matchLabels` and the template labels and does not compare the two maps, while the API server rejects a Deployment whose selector does not match its template labels, so acceptance is the question that needs the target cluster. If the Deployment already runs in a cluster, its selector cannot be changed in `apps/v1`, so a selector edit needs a new Deployment or a planned migration.
 
 </details>
 
