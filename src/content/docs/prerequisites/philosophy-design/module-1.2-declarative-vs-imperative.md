@@ -115,11 +115,15 @@ Deleting the Pod leaves the desired count at three. The ReplicaSet creates a rep
 
 ### Repeating the same intent
 
-Applying the same valid manifest to the same Deployment identity can update that Deployment again without creating a second one. This is the idempotency property used in the exercise. A request can still fail because of validation, permissions or API availability. Successful submission also leaves rollout and application checks to do.
+Applying the same valid manifest to the same Deployment identity can update that Deployment again without creating a second one. This is the idempotency property used in the exercise. A request can still fail because of validation, permissions or API availability.
+
+**Lesson advice.** After a successful submission, check the rollout and make a representative application request.
 
 The apply command used in the lesson defaults to client-side apply. It computes a patch using the file, the live object and the last-applied configuration annotation. A manual scale can change the live count while the file retains its old value. An apply of that file can restore the declared count.
 
-With server-side apply, the API server tracks who manages a field in `metadata.managedFields`. If a request would change a field another manager owns, the API can reject the apply with an error naming the manager and field. The owner reference linking a Pod to a ReplicaSet identifies the controlling object. You can trace the owner to find the Pod template and check managed fields to understand a rejected API write.
+With server-side apply, the API server tracks who manages a field in `metadata.managedFields`. If a request would change a field another manager owns, the API can reject the apply with an error naming the manager and field. The owner reference linking a Pod to a ReplicaSet identifies the controlling object.
+
+**Lesson advice.** Follow the Pod's owner references to find the workload's Pod template. For a rejected server-side apply, inspect the object's managed fields to see who manages the field.
 
 ### Recording intent and detecting drift
 
@@ -133,7 +137,7 @@ A configured GitOps controller can bring API objects back toward repository conf
 
 The trap appears when a temporary command becomes an unrecorded release change. For example, a live scale sets the API's desired count. If the team later applies a file that still declares the old count, it can reverse that scale.
 
-**Lesson advice.** Use read-only inspection for diagnosis and put a lasting change through the reviewed manifest path. A generator such as `kubectl create deployment` with `--dry-run=client -o yaml` can give you a starting file without submitting it. Review its name, selector, labels, image and intended replica count before using it. In a shared workload, agree who manages each field whose value is contested.
+**Lesson advice.** Use read-only inspection for diagnosis and put a lasting change through the reviewed manifest path. A generator such as `kubectl create deployment` with `--dry-run=client -o yaml` can give you a starting file without submitting it. Review the Deployment's name, replica count and selector. Check the Pod template's labels and image before using it. In a shared workload, agree who manages each field whose value is contested.
 
 | Situation | First move |
 |---|---|
@@ -228,7 +232,7 @@ Server-side apply can refuse the second value with a field-ownership conflict. T
 
 **Tool snapshot, December 2026.** The exercise uses the Kubernetes 1.37 pin, the kind v0.33.0 node image for Kubernetes v1.37.0, and a v1.37 kubectl client. It requires Bash and a local Docker Engine. [kind release and image digest](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
 
-Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, kubeconfig and namespace. The helper sends requests to that kubeconfig, context and namespace. Setup prints the version checks and `namespace/declarative-lab created`.
+Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, kubeconfig and namespace. The helper uses that kubeconfig, context and namespace. Expect the version checks and `namespace/declarative-lab created`.
 
 **Lesson advice.** Use the local practice engine for this exercise. Stop at an unexpected error and read it before moving on.
 
@@ -328,10 +332,10 @@ YAML
 decl_lab apply -f "$DECL_FILE"
 decl_lab rollout status deployment/web --timeout=120s
 DECL_UID=$(decl_lab get deployment web -o jsonpath='{.metadata.uid}')
-decl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'
+decl_lab get deployment web -o 'custom-columns=UID:.metadata.uid,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'
 ```
 
-Expect a successful rollout and a row showing three desired and three available replicas. The UID identifies this particular Deployment. Keep it for the reapply comparison. The rollout checks Kubernetes availability for the lab container. An HTTP request would test the application separately.
+Expect a successful rollout and a row showing the Deployment UID, three desired replicas and three available replicas. Use that UID for the reapply comparison. The rollout checks Kubernetes availability for the lab container. An HTTP request would test the application separately.
 
 **Lesson advice.** If the rollout times out, use the clues in [Reading Ownership in a Declarative Failure](#reading-ownership-in-a-declarative-failure). Read scheduling events for a pending Pod, the pull error for an image failure, or the container status if it starts and exits.
 
@@ -351,7 +355,7 @@ The ReplicaSet controller maintains its Pod count. Deleting a Pod does not chang
 <details>
 <summary>Hint 2. Design a before-and-after check</summary>
 
-Record the selected Pod names and UIDs before deleting one. A replacement has a new UID. Compare the identities and check readiness separately so a replacement that cannot start does not count as recovery.
+Record the selected Pod names and UIDs before deleting one. A replacement has a new UID. Compare the identities. **Lesson advice.** Check readiness separately before counting a replacement as recovery.
 
 </details>
 
@@ -364,6 +368,7 @@ decl_pods() {
 }
 
 DECL_BEFORE=$(decl_pods)
+printf 'Before deletion:\n%s\n' "$DECL_BEFORE"
 DECL_VICTIM=${DECL_BEFORE%% *}
 [[ -n $DECL_VICTIM ]]
 DECL_OWNER=$(decl_lab get pod "$DECL_VICTIM" -o jsonpath='{.metadata.ownerReferences[0].name}')
@@ -395,7 +400,7 @@ decl_pods
 decl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'
 ```
 
-Expect `Deployment owner: web`, one new Pod UID under the same ReplicaSet, the deleted UID absent and the two other UIDs still present. Each Pod in this lab has one owner reference. The ReplicaSet's owner reference leads back to the Deployment. The desired and available counts should both return to three. A new Pod without readiness shows replacement without recovery. Scheduling constraints, insufficient capacity or a startup failure can hold back that second result.
+Expect `Deployment owner: web`, one new Pod UID under the same ReplicaSet, the deleted UID absent and the two other UIDs still present. The solution reads the first owner reference at each step from the Pod to the ReplicaSet to the Deployment. The desired and available counts should both return to three. A new Pod without readiness shows replacement without recovery. Scheduling constraints, insufficient capacity or a startup failure can hold back that second result.
 
 </details>
 
@@ -439,7 +444,7 @@ decl_count
 decl_lab diff -f "$DECL_FILE"
 ```
 
-The same UID now shows five desired replicas. The file still says three. The diff previews another apply. In the replica lines, expect live `replicas: 5` to be removed and proposed `replicas: 3` to be added. Diff exits with status 1 when it finds a difference. A status above 1 means an error.
+The same UID now shows five desired replicas. The file still says three. The diff previews another apply. With kubectl's default diff program, expect live `replicas: 5` to be removed and proposed `replicas: 3` to be added. Diff exits with status 1 when it finds a difference. A status above 1 means an error.
 
 ```bash
 decl_lab apply -f "$DECL_FILE"
@@ -457,7 +462,9 @@ decl_count
 decl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'
 ```
 
-Expect the original UID with five desired and five available replicas. The edited file carries the new intent. The exercise applies it directly to the lab. In the reviewed workflow from the lesson, that edit would go through review and a commit before release.
+Expect the original UID with five desired and five available replicas. The edited file carries the new intent. The exercise applies it directly to the lab.
+
+**Lesson advice.** Review and commit a manifest change like this before releasing it.
 
 </details>
 
@@ -468,7 +475,7 @@ A release pipeline manages a ConfigMap's mode. A second operator tries to change
 <details>
 <summary>Hint. Separate a refusal from failed reconciliation</summary>
 
-The conflict occurs when the API receives the second apply. Use the error to identify the field and the current manager. Read the stored value to see whether it changed.
+The conflict occurs when the API receives the second apply. The error identifies the field and the current manager. Reading the stored value shows whether it changed.
 
 </details>
 
@@ -495,7 +502,7 @@ YAML
 decl_lab get configmap field-demo -o jsonpath='{"Mode: "}{.data.mode}{"\n"}'
 ```
 
-The second apply should fail with a conflict naming `lesson-release` and `.data.mode`. Expect `Mode: normal` on the read. The live configuration stayed at the first manager's value. This experiment observes API field ownership. The ConfigMap is separate from the web workload.
+The second apply should fail with a conflict naming `lesson-release` and `.data.mode`. Expect `Mode: normal` on the read. A rejected request leaves the first manager's value in place. This experiment observes API field ownership. The ConfigMap is separate from the web workload.
 
 **Lesson advice.** If two writers disagree, settle which one should manage the field before changing either manifest. Forcing ownership skips that decision and can replace the existing value.
 
