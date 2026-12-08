@@ -39,12 +39,13 @@ Gemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline page 
 | M8. Unexplained per-worktree config and missing workflow design, L26, L331, L384 and L502–583 | Explain the config extension and clean linked-checkout recovery before learners need them. The transfer task asks for a runbook with a Git base, workspace checks and a port decision. It assesses the original interruption-design outcome directly. |
 | Repeated diagram and assessments, L212–234 and L373–415 | Combine the architecture diagrams into one shared-versus-private diagram beside the administrative pointer explanation. The shorter quiz keeps the independent refs, portable checkout and clean recovery decisions. Lab checkpoints cover the removed quiz cases about untracked files, stash selection, base images and runtime boundaries. |
 | Candidate gaps from the Module 2 round, including advice, metadata, versions, shell semantics, links and runtime observations | Bind metadata to the exact page and named course records. Label advice visibly and cite each technical premise with outside evidence. Cover Bash, Git and file utilities used in the exercise. Treat the fixture as authored input, with execution judged separately by the proof. Keep only the title and route in next-module copy. |
+| Formal review F1. Inherited path selection before lab setup, first repair L144–166 | Bash could resolve the bare `cd project` through `CDPATH`. The author census checked each other directory transition and found it already used an absolute or dot-relative path. A second control showed that an inherited `GIT_DIR` could also redirect `git init`. Setup now clears Git's documented repository-local environment variables in the practice shell and enters `./project` explicitly. The control repository kept its commit, config, branch and clean files through the full replay. |
 
 ## Lab decision
 
 Lab execution applies. The shared harness binds each Bash fence in the hands-on exercise to the exact page. The exercise uses Git and Bash in disposable repositories. The separate job gate uses the existing hosted Lab proofs on kind workflow.
 
-The local run passed all 87 statements in 12 required blocks with no skips on Git 2.53.0 and Bash 5.3.9. The proof checks the distinct branch snapshots, the worktree registration and lock, indexed and ignored state, the expected stash-pop failure, the recovered commit and cleanup. Page SHA-256 `932473c031cfbafdcac019c29bf49d9116f467ae87066dffd1395cb6a59afec2`. Proof SHA-256 `664d6752431bc2e62aa800e4eecb9487b57577ca21f090e9e1795dc4256b158e`.
+The local run passed all 89 statements in 12 required blocks with no skips on Git 2.53.0 and Bash 5.3.9. The control supplied `CDPATH`, `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` for a separate disposable repository. The proof checks the practice worktree and Git directory, the distinct branch snapshots, the worktree registration and lock, indexed and ignored state, the expected stash-pop failure, the recovered commit and cleanup. Page SHA-256 `62020ce9e02d92e7c536b79bd8fa132f9ba1018a057102f8fd61f8b95f489ff8`. Proof SHA-256 `9f36c428428ac9efa363ef04a140a182316599640687cc35e6edf6a0d55e13d5`.
 
 ## Final author coverage
 
@@ -53,8 +54,8 @@ The local run passed all 87 statements in 12 required blocks with no skips on Gi
 | 1–28 | Frontmatter, banner, prerequisites, five outcome promises and the hypothetical incident. |
 | 29–95 | Git state, the checkout diagram, lifecycle commands, stash flags, staged replay, both prediction reveals and interruption patterns. |
 | 96–134 | The decision rows, worktree configuration, runtime boundary and all three quiz answers. |
-| 135–211 | The authored fixture, setup commands and hotfix task, including both hints and the outside-solution inspection. |
-| 212–328 | Move, lock and prune, both stash entries, restoration of the older staged change, the failed replay and separate recovery. All learner commands have upstream syntax and semantic candidates. The hosted lab owns the execution evidence. |
-| 329–371 | The runbook prompt and feedback, success criteria, cleanup, Git release and reference links, and exact next-lesson route. |
+| 135–215 | The authored fixture, repository environment and setup commands, and hotfix task, including both hints and the outside-solution inspection. |
+| 216–332 | Move, lock and prune, both stash entries, restoration of the older staged change, the failed replay and separate recovery. All learner commands have upstream syntax and semantic candidates. The hosted lab owns the execution evidence. |
+| 333–375 | The runbook prompt and feedback, success criteria, cleanup, Git release and reference links, and exact next-lesson route. |
 
-The line ledger accounts for all 371 lines with zero uncovered material statements. The author proposal contains 98 claims, including 26 visibly labelled guidance rows. The independent source verifier checks semantic support and omissions in the separate source round.
+The line ledger accounts for all 375 lines with zero uncovered material statements. The author proposal contains 99 claims, including 26 visibly labelled guidance rows. The independent source verifier checks semantic support and omissions in the separate source round.

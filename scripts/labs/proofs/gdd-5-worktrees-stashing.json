@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md",
-  "page_sha256": "932473c031cfbafdcac019c29bf49d9116f467ae87066dffd1395cb6a59afec2",
+  "page_sha256": "62020ce9e02d92e7c536b79bd8fa132f9ba1018a057102f8fd61f8b95f489ff8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "Set up the practice repository",
       "line": 144,
       "lang": "bash",
-      "sha256": "8e1df2db6b30789380fe0cf06856c56ce6b2b8d5f87dfa6c82cc6dc7cb27c0eb",
-      "statements": 23,
+      "sha256": "15cdd23da408a6f4dfd0dd9b513e1ab97e3c17f96cb611a01a229b74e3578023",
+      "statements": 25,
       "run": "required",
       "expect_output": [
         "M  release.env",
@@ -24,6 +24,8 @@
         "test \"$(git show :release.env)\" = image=fleet-api:v1.1.0-rc1",
         "test \"$(cat draft.txt)\" = \"Check startup time before release.\"",
         "test -z \"$(git stash list)\"",
+        "test \"$(pwd -P)\" = \"$practice_root/project\"",
+        "test \"$(git rev-parse --absolute-git-dir)\" = \"$practice_root/project/.git\"",
         "test \"$(cat cache.local)\" = \"Disposable cache\"",
         "git check-ignore cache.local"
       ]
@@ -31,7 +33,7 @@
     {
       "n": 2,
       "heading": "Task 1. Patch the production image in a sibling checkout",
-      "line": 191,
+      "line": 195,
       "lang": "bash",
       "sha256": "51a7e6ec522e1d1ce0592519b8038b0e28885377b3b443f129cfdd218d1bbe9b",
       "statements": 9,
@@ -49,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 1. Patch the production image in a sibling checkout",
-      "line": 207,
+      "line": 211,
       "lang": "bash",
       "sha256": "d7c6b4dfe69ae436d4622f005f717042f1382e9633be0e1f4e6577a0237f5714",
       "statements": 4,
@@ -76,7 +78,7 @@
     {
       "n": 4,
       "heading": "Task 2. Reconnect a moved checkout and remove a stale registration",
-      "line": 228,
+      "line": 232,
       "lang": "bash",
       "sha256": "59eaed4e29892aebb867b9f10c755a76fe561e6941fdf1914a5e42c55874a649",
       "statements": 7,
@@ -97,7 +99,7 @@
     {
       "n": 5,
       "heading": "Task 2. Reconnect a moved checkout and remove a stale registration",
-      "line": 240,
+      "line": 244,
       "lang": "bash",
       "sha256": "22ae06ae9ec2ee6ce06456a1b275166202206bc85acfa60a2f729c4e3082cbb3",
       "statements": 7,
@@ -115,7 +117,7 @@
     {
       "n": 6,
       "heading": "Task 2. Reconnect a moved checkout and remove a stale registration",
-      "line": 254,
+      "line": 258,
       "lang": "bash",
       "sha256": "982797523a65318339d6e06421739fceaf4ba022fd13244e194db0478d4254d6",
       "statements": 1,
@@ -128,7 +130,7 @@
     {
       "n": 7,
       "heading": "Task 3. Recover staged and untracked work after a conflict",
-      "line": 272,
+      "line": 276,
       "lang": "bash",
       "sha256": "16a344273430f8dadc79abdfc5b5d8451745ba22a7cd7820bc5f27cc9ae3bd43",
       "statements": 14,
@@ -153,7 +155,7 @@
     {
       "n": 8,
       "heading": "Task 3. Recover staged and untracked work after a conflict",
-      "line": 291,
+      "line": 295,
       "lang": "bash",
       "sha256": "bc58777e556333598149812ad1d6881bc579243fc7f2f89263c2a12f81097ef5",
       "statements": 3,
@@ -170,7 +172,7 @@
     {
       "n": 9,
       "heading": "Task 3. Recover staged and untracked work after a conflict",
-      "line": 299,
+      "line": 303,
       "lang": "bash",
       "sha256": "5eb19046a770848297eaedd0503abad7c59f650810215df04139e7722e991e6e",
       "statements": 3,
@@ -197,7 +199,7 @@
     {
       "n": 10,
       "heading": "Task 3. Recover staged and untracked work after a conflict",
-      "line": 307,
+      "line": 311,
       "lang": "bash",
       "sha256": "6e921a8f375343aced0b0bf4bd0c9e1957162c936f397b91ab283602038f7c23",
       "statements": 10,
@@ -222,7 +224,7 @@
     {
       "n": 11,
       "heading": "Task 3. Recover staged and untracked work after a conflict",
-      "line": 324,
+      "line": 328,
       "lang": "bash",
       "sha256": "4cb0bb10db0f9ab59137794241d84bf05e3aa6d7e0a6cc9d8a09ae325c60b6db",
       "statements": 4,
@@ -237,7 +239,7 @@
     {
       "n": 12,
       "heading": "Success criteria and cleanup",
-      "line": 351,
+      "line": 355,
       "lang": "bash",
       "sha256": "bfd9f64b8fc40033ed11bd9bac3d2b300a55fdfcf9553bf8afdfeb81ca0d1f31",
       "statements": 2,

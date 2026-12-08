@@ -136,18 +136,22 @@ A linked worktree shares ordinary branch refs with the original checkout. A sepa
 
 **Hypothetical scenario.** The production branch names image `fleet-api:v1.0.0`. Your staged feature points at `fleet-api:v1.1.0-rc1`, and `draft.txt` contains your unfinished release note. The urgent patch needs image `fleet-api:v1.0.1` on a separate branch.
 
-**Lesson advice**. Use a fresh Bash session for this exercise. Run the blocks in order and stop at unexpected errors. Work only in the temporary practice repository. The files are sample inputs for a Git exercise.
+**Lesson advice**. Use a fresh Bash session for this exercise. Setup clears inherited repository-specific Git variables in that session. Run the blocks in order and stop at unexpected errors. Work only in the temporary practice repository. The files are sample inputs for a Git exercise.
 
 ### Set up the practice repository
 
 ```bash
+git_local_env=$(git rev-parse --local-env-vars) || exit
+while IFS= read -r variable; do
+  unset "$variable" || exit
+done <<< "$git_local_env"
 practice_start=$(pwd -P) || exit
 practice_root=$(mktemp -d "${TMPDIR:-/tmp}/gdd5-worktrees.XXXXXXXX") || exit
 cd -- "$practice_root" || exit
 practice_root=$(pwd -P) || exit
 readonly practice_root
 git init -b main --template= project || exit
-cd -- project || exit
+cd -- ./project || exit
 git config --local user.name "Practice Learner"
 git config --local user.email learner@example.invalid
 git config --local commit.gpgSign false
