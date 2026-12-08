@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
-  "page_sha256": "513cf6add5d13bf3e86e471139c00ccabcb175423e698a1a75b4d966271e7836",
+  "page_sha256": "a6a633b6f9421a065ce0d0ffb453699b10b774dd3cb8066ca303ba022c9d1a32",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [

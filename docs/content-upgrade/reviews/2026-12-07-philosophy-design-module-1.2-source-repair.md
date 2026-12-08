@@ -14,6 +14,14 @@ The repair addresses duplicate and broken command examples, the leaking predicti
 
 The generator is illustrated in the workflow advice. Task 1 keeps the goal-first hand-written manifest so the learner reasons through the selector and template. Task 3 practices the review decision on that same manifest. A GitOps controller install and a live application recovery test are separate exercises. The lab's read-only clues and the deliberately rejected API write show the failure evidence without adding a second broken workload.
 
+| Baseline finding | Disposition |
+| --- | --- |
+| M1, M2 and M7 | Removed duplicated shell examples, the broken Pod-then-Deployment command sequence and repeated decision sections. The comparison uses one Deployment throughout. |
+| M3 and M4 | Distinguished the apply write from subsequent reconciliation. The lesson teaches client-side apply, server-side conflicts and owner references, then checks the two kinds of ownership in separate lab tasks. |
+| M5 and M6 | Introduced spec and status beside the loop, distinguished replacement from restart, and connected the owner and readiness checks to an explicit diagnosis. |
+| M8 and M9 | Upgraded the pin and sources, dropped the unused secret-tool and pruning-version claims and removed the broad apply example. The isolated runnable workload uses the digest-pinned image. The theory-only manifest isolates the resource shape with an explicitly illustrative image. |
+| M10, M11 and M12 | Moved answers into closed reveals and removed redundant prompts and jargon. The versioned lab adds the missing setup, observations and cleanup checks. The term EndpointSlice is introduced where it explains a Service symptom. |
+
 ## Repair decisions and material cuts
 
 | Baseline lines | Disposition and learning impact |

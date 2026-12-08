@@ -156,7 +156,7 @@ Consider a Deployment named `web` with a desired count of five and only two avai
 | A Pod is waiting with `ImagePullBackOff` | **Lesson advice.** Check the image reference in the owning template and read the pull error. |
 | A running Pod stays unready | **Lesson advice.** Check the readiness probe and the condition required by the application. |
 
-For a selector-backed Service, Kubernetes updates EndpointSlices from matching Pod labels. **Lesson advice.** When a Service has no ready endpoints, check the selector, matching Pods and their readiness before recreating the Service.
+For a selector-backed Service, Kubernetes uses matching Pod labels to populate EndpointSlices. These objects list backend addresses and readiness for the Service. **Lesson advice.** When a Service has no ready endpoints, check the selector, matching Pods and their readiness before recreating the Service.
 
 A live edit inside a container can disappear when the container is replaced. A replacement gets its image and referenced configuration through its declared template. For an environment variable supplied by a ConfigMap or Secret, updating that API object does not refresh the existing container's environment.
 
