@@ -1,0 +1,198 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
+  "page_sha256": "08d25fc365f81a7eb90f9c2f18dc468ee19a9023ec27605c6dde551a55212159",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 120,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 236,
+      "lang": "bash",
+      "sha256": "58a712a58e7e3e2219ff917e840a59a86cef40b389784c5b11e9f8348a475a69",
+      "statements": 30,
+      "run": "required",
+      "verify": [
+        "test \"$(pwd -P)\" = \"$(cd \"$practice_root/story\" && pwd -P)\"",
+        "test \"$(git branch --show-current)\" = feature/story",
+        "test \"$(git rev-list --count main..HEAD)\" = 6",
+        "test \"$(git log --reverse --format=%s main..HEAD)\" = $'draft deployment\ndraft configuration\nfix replica count\ndraft service\nremove practice value\nfix service port'",
+        "git grep -F -q dojo-only-fixture HEAD~4 -- configmap.yaml",
+        "test -z \"$(git remote)\"",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Prepare two commits for review",
+      "line": 306,
+      "lang": "bash",
+      "sha256": "49b07c49c70417c3f98eeaa4ee08e4cefd8e28c19e78f191cd39a94884aacb7c",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "test \"$(git rev-parse HEAD)\" = \"$draft_tip\"",
+        "test \"$(git rev-list --count main..HEAD)\" = 6",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ],
+      "verify": [
+        "test \"$(git branch --show-current)\" = feature/story",
+        "test \"$(git rev-list --count main..HEAD)\" = 2",
+        "test \"$(git log --reverse --format=%s main..HEAD)\" = $'Set application replica count\nConfigure service port and database'",
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD~1)\" = deployment.yaml",
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = $'configmap.yaml\nservice.yaml'",
+        "git diff --exit-code \"$draft_tip\" HEAD",
+        "for commit in $(git rev-list main..HEAD); do git grep -F -q dojo-only-fixture \"$commit\"; test \"$?\" -eq 1 || exit 1; done",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1. Prepare two commits for review",
+      "line": 341,
+      "lang": "bash",
+      "sha256": "95d4c57dfaaa4a35c7bfae77e393bc4dde9ba498664a12ec0f8cdcb906f81e22",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "Set application replica count\nConfigure service port and database\n2\n"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2. Resolve two conflicts in order",
+      "line": 359,
+      "lang": "bash",
+      "sha256": "1b59258b4c239f2773f3cc7e648a28454168eea3fb6ad9373de01a03ac87375b",
+      "statements": 16,
+      "run": "required",
+      "verify": [
+        "test \"$(git branch --show-current)\" = feature/port",
+        "test \"$(git show main:port.txt)\" = 90",
+        "test \"$(git show HEAD~1:port.txt)\" = 81",
+        "test \"$(git show HEAD:port.txt)\" = 82",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2. Resolve two conflicts in order",
+      "line": 390,
+      "lang": "bash",
+      "sha256": "64f434306072baaf868841061e61328e4962e03061dfbc8f3533548be498cdba",
+      "statements": 14,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "CONFLICT (content): Merge conflict in port.txt"
+          ]
+        },
+        {
+          "statement": 7,
+          "output": [
+            "CONFLICT (content): Merge conflict in port.txt"
+          ]
+        }
+      ],
+      "verify": [
+        "test \"$(git branch --show-current)\" = feature/port",
+        "test \"$(git rev-parse HEAD~2)\" = \"$(git rev-parse main)\"",
+        "test \"$(git show HEAD~1:port.txt)\" = 91",
+        "test \"$(git show HEAD:port.txt)\" = 92",
+        "test \"$(git log --reverse --format=%s main..HEAD)\" = $'Increase port for preview\nIncrease port for release'",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3. Transplant the API change after a squash merge",
+      "line": 415,
+      "lang": "bash",
+      "sha256": "8b5864bbc34cb38f5bc3e2aaf42f25b6cb2ade9222b49ebe02e9b23d441cc45b",
+      "statements": 14,
+      "run": "required",
+      "verify": [
+        "test \"$(git branch --show-current)\" = main",
+        "test -z \"$(git branch --list old-base)\"",
+        "test \"$(git log -1 --format=%s dependent^)\" = \"Set database name\"",
+        "test \"$(git show main:database.txt)\" = database=inventory",
+        "git merge-base --is-ancestor dependent^ main; test \"$?\" -eq 1",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3. Transplant the API change after a squash merge",
+      "line": 444,
+      "lang": "bash",
+      "sha256": "17bae8dbd2c691c837e36acc8dfdbec147f433faa49d94139fd7da8dc032b390",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "test \"$(git branch --show-current)\" = dependent",
+        "test \"$(git rev-parse HEAD^)\" = \"$(git rev-parse main)\"",
+        "test \"$(git log -1 --format=%s)\" = \"Add inventory endpoint\"",
+        "test \"$(git diff --name-only main HEAD)\" = api.txt",
+        "test \"$(git show HEAD:api.txt)\" = endpoint=/inventory",
+        "test \"$(git show HEAD:database.txt)\" = database=inventory",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Transfer. Split one change and fold a later correction",
+      "line": 470,
+      "lang": "bash",
+      "sha256": "c774115f96296982dc6e12d889cb286f0c90fe040641881f5a9ffb79a6be57cc",
+      "statements": 15,
+      "run": "required",
+      "verify": [
+        "test \"$(git branch --show-current)\" = feature/health",
+        "test \"$(git rev-list --count main..HEAD)\" = 2",
+        "test \"$(git rev-parse HEAD~1)\" = \"$check_tip\"",
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD~1)\" = probe.txt",
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = operator-note.txt",
+        "test \"$(git show HEAD~1:probe.txt)\" = /health",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Transfer. Split one change and fold a later correction",
+      "line": 495,
+      "lang": "bash",
+      "sha256": "83cac8de2f3fb8d44b7bd855692d20056dd548688eed36e86b1c8f77efdd0fb8",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "test \"$(git branch --show-current)\" = feature/health",
+        "test \"$(git rev-list --count main..HEAD)\" = 2",
+        "test \"$(git log --reverse --format=%s main..HEAD)\" = $'Add health check\nExplain when to check health'",
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD~1)\" = probe.txt",
+        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = operator-note.txt",
+        "test \"$(git show HEAD~1:probe.txt)\" = /healthz",
+        "test \"$(git show HEAD:operator-note.txt)\" = \"Check the application before routing requests.\"",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Cleanup",
+      "line": 529,
+      "lang": "bash",
+      "sha256": "e012aa70ab753ffe9cb2e06ce11a1da93f35215c710ac51cbbe7c7f13e122257",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "test -d \"$practice_root/story/.git\""
+      ],
+      "verify": [
+        "test \"$(pwd -P)\" = \"$practice_parent\"",
+        "test ! -e \"$practice_root\""
+      ]
+    }
+  ]
+}
