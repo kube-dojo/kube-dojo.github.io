@@ -62,7 +62,7 @@ When a fast-forward is possible but you want a merge commit to retain branch con
 
 #### The Three-Way Merge
 
-Real-world platform development is rarely perfectly linear. While your colleague was extending the brick wall, you started building a completely parallel wall right next to it. Now, you need to connect them. A **three-way merge** happens when the history has diverged: both the current branch and the incoming branch share a common ancestor, and both have advanced independently since that point.
+While your colleague was extending the brick wall, you started building a completely parallel wall right next to it. Now, you need to connect them. A **three-way merge** happens when the history has diverged: both the current branch and the incoming branch share a common ancestor, and both have advanced independently since that point.
 
 ```mermaid
 gitGraph
@@ -290,7 +290,7 @@ git commit -m "Merge cache-auth, keeping replicas, hardened image and Secret ref
 
 Hypothetical scenario: a platform engineer resolves the Deployment by hand, then runs `git checkout --ours kustomization.yaml`, stages that file and commits the merge. The Deployment now references a Secret that the chosen Kustomization no longer generates. Rendering exposes the missing relationship; a schema check does not, because it validates each object's shape, not references between objects. Neither proves that a referenced Secret exists in the target namespace. **Lesson advice.** Answer those questions in the intended cluster with authorized access, for example by listing the Secret in the target namespace and running a server-side dry run of the rendered objects.
 
-Once the merge is committed, inspect its result from more than one perspective. By default, `git show <merge-commit-hash>` uses a dense combined diff for a merge. A combined diff lists files modified from all parents; the dense form also omits hunks where the parents have only two variants and the result picks one of them unchanged. It is therefore not a complete list of changes. `--diff-merges=separate` shows the diff against each parent in turn. `--remerge-diff` handles a two-parent merge differently: it re-creates the merge in a temporary tree, which can contain conflict markers, and compares that tree with the recorded result, so it shows how conflicts were resolved and any other changes made in the merge commit. Neither view records who made an edit or why.
+By default, `git show <merge-commit-hash>` uses a dense combined diff for a merge. A combined diff lists files modified from all parents; the dense form also omits hunks where the parents have only two variants and the result picks one of them unchanged. It is therefore not a complete list of changes. `--diff-merges=separate` shows the diff against each parent in turn. `--remerge-diff` handles a two-parent merge differently: it re-creates the merge in a temporary tree, which can contain conflict markers, and compares that tree with the recorded result, so it shows how conflicts were resolved and any other changes made in the merge commit. Neither view records who made an edit or why.
 
 `git mergetool` invokes an external merge tool, selected by configuration or from Git's available defaults. For a custom `mergetool.<tool>.cmd`, Git sets `BASE` (the common base, when available), `LOCAL`, `REMOTE` and `MERGED`. Git's `merge.conflictStyle` controls text markers: `diff3` includes the base, while `zdiff3` also moves lines that match on both sides out of the conflict region.
 
@@ -298,7 +298,7 @@ Git's `rerere` records and reuses conflict resolutions when enabled with `rerere
 
 ### The Octopus Merge: Taming Multiple Branches
 
-An octopus merge combines more than two heads in one merge commit. Git selects the `octopus` strategy by default when merging more than one incoming head. Its documentation says it refuses a complex merge that needs manual resolution, so use it to bundle topic branches whose changes combine automatically. The diagram's arrows point from parent commits toward their child.
+An octopus merge combines more than two heads in one merge commit. Git selects the `octopus` strategy by default when merging more than one incoming head. Its documentation says it refuses a complex merge that needs manual resolution and is primarily meant for bundling topic branch heads together.
 
 ```mermaid
 graph LR
@@ -385,7 +385,7 @@ gitGraph
    commit
 ```
 
-- **Lesson advice.** Integrate small changes frequently, keep the shared build usable, and keep incomplete behavior out of releases with a deliberate mechanism such as a feature flag.
+- **Lesson advice.** Commit to the shared trunk frequently and keep the shared build working.
 
 For a GitOps repository, the controller's configured revision and sync policy determine which commit it deploys and when. [Argo CD supports branch tracking, tag tracking and commit pinning](https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/); it does not require `main`. A merge to a branch the Application does not track does not change the manifests it selects, and automatic synchronization is a per-Application setting.
 
@@ -404,11 +404,13 @@ GitHub and GitLab let repository administrators restrict which integration metho
 
 ## Patterns & Anti-Patterns
 
-**Lesson advice.** Treat every integration as a design decision instead of a keyboard shortcut. The Git command is the last visible action; the real work is deciding whether the branch has diverged far enough to need a true merge, whether the affected files need schema validation, and which history shape the next incident responder will need.
+**Lesson advice.** Treat every integration as a design decision instead of a keyboard shortcut. The Git command is the last visible action; the real work is deciding whether the branch can fast-forward or needs a true merge, whether the affected files need schema validation, and which history shape the next incident responder will need.
 
-**Lesson advice.** One useful pattern is small, frequent integration against a protected trunk. A short-lived review branch can reduce accumulated divergence, although conflict size still depends on which changes overlap. For Kubernetes manifests, a small change might ask whether `replicas` should be three or five, while a larger integration may also require reconciling probes, selectors, container names and network policy labels.
+**Lesson advice.** One useful pattern is frequent integration into a protected trunk. A short-lived review branch can reduce accumulated divergence, although conflict size still depends on which changes overlap.
 
-Another pattern is layered validation after conflict resolution. Git combines text, `kubectl kustomize` renders resources, and [kubeconform validates schema shape](https://github.com/yannh/kubeconform/blob/v0.8.0/Readme.md#limits-of-kubeconform-validation). A schema pass does not establish that referenced objects exist, that admission accepts the object, or that the workload behaves correctly. Kubeconform downloads schemas from a remote location by default, so a check that needs no cluster can still need the network. **Lesson advice.** Choose the Kubernetes schema version explicitly and record the tool version.
+**Lesson advice.** Another pattern is layered validation after conflict resolution.
+
+Git combines text, `kubectl kustomize` renders resources, and [kubeconform validates schema shape](https://github.com/yannh/kubeconform/blob/v0.8.0/Readme.md#limits-of-kubeconform-validation). A schema pass does not establish that referenced objects exist, that admission accepts the object, or that the workload behaves correctly. Kubeconform downloads schemas from a remote location by default, so a check that needs no cluster can still need the network. **Lesson advice.** Choose the Kubernetes schema version explicitly and record the tool version.
 
 **Lesson advice.** A third pattern is to keep merge commits reviewable and explain any additional changes. Compare each parent and, for a two-parent merge, read the remerge diff alongside the review notes.
 
@@ -416,7 +418,7 @@ Another pattern is layered validation after conflict resolution. Git combines te
 
 | Pattern | Use When | Why It Works | Scaling Consideration |
 | :--- | :--- | :--- | :--- |
-| **Short-lived review branches** | Engineers want frequent integration with review before merge. | Limits accumulated divergence without guaranteeing conflict-free merges. | Keep checks fast and define how incomplete behavior stays out of releases. |
+| **Short-lived review branches** | Engineers want frequent integration with review before merge. | Limits accumulated divergence without guaranteeing conflict-free merges. | Use a build server to check commits on review branches and after they land in the trunk. |
 | **Layered conflict validation** | The merge touches Kubernetes YAML, Helm output or Kustomize overlays. | Rendering builds the final objects, a schema check validates each object's shape, and server-side checks cover rules the schema does not. | Record versions and schema sources; run the same checks locally and in CI. |
 | **Reviewable merge commits** | A three-way merge needed synthesis. | Parent-specific and remerge comparisons provide complementary views of the result. | Record intent and validation alongside the merge. |
 | **Recorded recurring resolutions** | The same branch family repeatedly conflicts during release preparation. | `rerere` can reuse a previously recorded resolution, reducing repeated manual work. | The cache is local to each repository; review every reused result. |
@@ -429,9 +431,9 @@ Another pattern is layered validation after conflict resolution. Git combines te
 
 ## Decision Framework
 
-Choosing a merge approach starts with the shape of the graph. First ask whether your current branch tip is an ancestor of the incoming branch tip. If it is, a fast-forward moves the pointer without a merge commit. **Lesson advice.** If the graph has diverged, ask whether the branch is fresh enough for a normal three-way merge and whether the files are simple enough for line-based resolution. If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
+If your current branch tip is an ancestor of the incoming branch tip, a fast-forward moves the pointer without a merge commit. **Lesson advice.** If the graph has diverged, ask whether the files are simple enough for line-based resolution. If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
 
-The next decision is whether history shape or review shape matters more. A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
+A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
 
 **Lesson advice.** The table pairs common situations with a starting move and the validation to run on the result.
 
@@ -512,7 +514,7 @@ Age alone does not determine conflict size, and cherry-picks can conflict too. *
 
 In this local lab you build a small manifest repository, observe a fast-forward, resolve a merge that conflicts in two files, audit the recorded merge, and run an octopus merge that stops in two different ways. It changes no cluster: kubeconform checks the shape of each object, not whether it would work.
 
-The blocks run Bash, Git, `curl`, `tar`, `shasum`, `awk`, `grep` and `sed`, and both the kubeconform archive and the schemas kubeconform reads by default come from GitHub, so you need network access to GitHub. Later blocks use the variables and the directory that earlier blocks set, so run every block in one shell, in order. The setup downloads kubeconform v0.8.0 into the practice directory.
+Both the kubeconform archive and the schemas kubeconform reads by default come from GitHub, so you need network access to GitHub. The setup downloads kubeconform v0.8.0 into the practice directory. **Lesson advice.** Use one Bash session for the whole exercise and run the blocks in order.
 
 ### Setup
 
@@ -603,7 +605,7 @@ git commit -m "chore: add baseline api manifests"
 <details>
 <summary>Hint 1: Separate the decisions</summary>
 
-Each branch has its own intent. Write down what each one wanted for replicas, the probe and `FEATURE_MODE` before you look at the markers. A conflicted file can still contain hunks Git merged cleanly.
+Before you look at the markers, what did each branch want for replicas, the probe and `FEATURE_MODE`? A conflicted file can still contain hunks Git merged cleanly.
 
 </details>
 

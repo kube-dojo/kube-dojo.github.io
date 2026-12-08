@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
-  "page_sha256": "59b112442f815263a9aeb8fc4cb10ac604708f49889ae696fcdd616810e2c66e",
+  "page_sha256": "9b858f73eeabdb1dcc043214b74243126c595a9d60e597c4298c12dfab93c604",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 522,
+      "line": 524,
       "lang": "bash",
       "sha256": "9a21674526e3aca5997a413719964b1995cae53bdcc240340ea8d49f4d7b1de8",
       "statements": 8,
@@ -26,7 +26,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 535,
+      "line": 537,
       "lang": "bash",
       "sha256": "5a8d63a540acaacda71b141af1e668f5480fb305839e9b78688aad8280b62a35",
       "statements": 5,
@@ -43,7 +43,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 559,
+      "line": 561,
       "lang": "bash",
       "sha256": "6a6649ab497dd98ef4bf85344f47412d0fd508aa9dc2ee394c7b5a161cdc0c4c",
       "statements": 4,
@@ -57,7 +57,7 @@
     {
       "n": 4,
       "heading": "Tasks",
-      "line": 630,
+      "line": 632,
       "lang": "bash",
       "sha256": "ee59b87678e934568f7beb45e0c71d7498aaed29c1b73132157ee55c09aba93d",
       "statements": 7,
@@ -75,7 +75,7 @@
     {
       "n": 5,
       "heading": "Tasks",
-      "line": 649,
+      "line": 651,
       "lang": "bash",
       "sha256": "a846ed2c7e604d666f74f37894a18cb95a9450ad5cd6641ad9b39ab0d3bcbfef",
       "statements": 8,
@@ -94,7 +94,7 @@
     {
       "n": 6,
       "heading": "Tasks",
-      "line": 732,
+      "line": 734,
       "lang": "bash",
       "sha256": "a9406503e2108fe5282d3267e240106251a391527c83f583a601dd48d1cb4aee",
       "statements": 6,
@@ -124,7 +124,7 @@
     {
       "n": 7,
       "heading": "Tasks",
-      "line": 743,
+      "line": 745,
       "lang": "bash",
       "sha256": "0f2230551a829a492fba250da77cb9ed1ecd445e0f69c2136d0223635c449fea",
       "statements": 4,
@@ -149,7 +149,7 @@
     {
       "n": 8,
       "heading": "Tasks",
-      "line": 761,
+      "line": 763,
       "lang": "bash",
       "sha256": "d9b0c3668cffa886bad505332b5bc410ec6e6f9f77757649cdea0fffe0e148db",
       "statements": 3,
@@ -164,7 +164,7 @@
     {
       "n": 9,
       "heading": "Tasks",
-      "line": 803,
+      "line": 805,
       "lang": "bash",
       "sha256": "dc60e0b661a60f1060729836899516f1aecd4b8d96a035cde6badfb57e3c1642",
       "statements": 7,
@@ -188,7 +188,7 @@
     {
       "n": 10,
       "heading": "Tasks",
-      "line": 822,
+      "line": 824,
       "lang": "bash",
       "sha256": "245c42df51f3a08dbabff2377f6cc4f967d274c4700210d35cd92c432ea4e74e",
       "statements": 3,
@@ -206,7 +206,7 @@
     {
       "n": 11,
       "heading": "Tasks",
-      "line": 832,
+      "line": 834,
       "lang": "bash",
       "sha256": "6a8b65e561071c356f13f565d7bfaf2e5cc0c7cbf4a2126e6dd79fe8a88f1c6d",
       "statements": 3,
@@ -223,7 +223,7 @@
     {
       "n": 12,
       "heading": "Tasks",
-      "line": 849,
+      "line": 851,
       "lang": "bash",
       "sha256": "41b3fa5187d07d4ca4934b0e6b3b6859b33029250113dad4f141ba07c17206a1",
       "statements": 17,
@@ -238,7 +238,7 @@
     {
       "n": 13,
       "heading": "Tasks",
-      "line": 871,
+      "line": 873,
       "lang": "bash",
       "sha256": "73212ea0d137dae0a25e9630f43b12ea660e3efaeac3bf5567102146fa0e776b",
       "statements": 6,
@@ -265,7 +265,7 @@
     {
       "n": 14,
       "heading": "Tasks",
-      "line": 882,
+      "line": 884,
       "lang": "bash",
       "sha256": "b94ecbeb891237317a4b74d18b7a8a6f6c542316a76e40e0f14e125576e8addd",
       "statements": 3,
@@ -289,7 +289,7 @@
     {
       "n": 15,
       "heading": "Cleanup",
-      "line": 906,
+      "line": 908,
       "lang": "bash",
       "sha256": "765c44afe6bb692b8cc58d28b4103fab49f0ed9d4c2cf9a765221554a728a2de",
       "statements": 3,
