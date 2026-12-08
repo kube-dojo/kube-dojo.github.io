@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/kubernetes-basics/index.md",
   "module_key": "prerequisites/kubernetes-basics/index",
-  "page_sha256": "fcfe45b589afe4e971b6cf54e8527043d434cc135098611cc403ef8d6766dc00",
-  "page_commit": "4a9eb091def971d201776d5c9ae8c4356e21e495",
-  "page_blob": "ac4dd6ccd625e2ac01b5b971a46abbfcae4c0971",
+  "page_sha256": "6ad26a2e2f7c6ceebd8e7f5774251c5e6163bf9f1ea3d2fe8e552dc2f7fbd59a",
+  "page_commit": "97cc7a2753f9600f863bf4691f552cb4dd23351f",
+  "page_blob": "8f1288c02670071d17eda4340065d912581c0a0c",
   "author": {
     "identity": "Anthropic/Claude Code claude-opus-5-5; turn-kd-35-kbhub",
     "family": "anthropic",
@@ -122,7 +122,7 @@
     },
     {
       "claim_id": "KB011",
-      "claim_text": "We will start from the ground up by creating and inspecting a local practice cluster and learning how to interact with it using the standard command-line tool, kubectl.",
+      "claim_text": "We will start by creating and inspecting a local practice cluster and learning how to interact with it using the standard command-line tool, kubectl.",
       "line_start": 8,
       "line_end": 8,
       "kind": "internal",
@@ -452,7 +452,7 @@
     },
     {
       "claim_id": "KB040",
-      "claim_text": "The hands-on exercises use Bash and a local Docker engine; [Module 1.1's tool setup](module-1.1-first-cluster/#set-up-the-tools-for-your-platform) covers Docker, kind and kubectl.",
+      "claim_text": "The hands-on exercises use Bash, a local Docker engine, kind and kubectl; Modules 1.2–1.4 need Bash 4 or later, and Modules 1.2 and 1.3 also need curl.",
       "line_start": 6,
       "line_end": 6,
       "kind": "internal",
@@ -465,6 +465,17 @@
         "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
         "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
         "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+        "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435"
+      ]
+    },
+    {
+      "claim_id": "KB041",
+      "claim_text": "[Module 1.1's tool setup](module-1.1-first-cluster/#set-up-the-tools-for-your-platform) covers Docker, kind and kubectl.",
+      "line_start": 6,
+      "line_end": 6,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
         "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435"
       ]
     }
@@ -623,7 +634,7 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:76748958775ad1733d4fd8e1e2fa7f937cbdeb1ffe9d524abcd17e1a16ffbd19",
-    "page_digest": "sha256:b2ec231804eafe2d57a92163b02a770df99a21152cf699932c7f5ba898b3938f"
+    "seed_digest": "sha256:5bbe84c7372645b53782800c728f641d2bbf6ef85a8f77064e4b312df917531e",
+    "page_digest": "sha256:fcfe45b589afe4e971b6cf54e8527043d434cc135098611cc403ef8d6766dc00"
   }
 }
