@@ -110,7 +110,7 @@ The default lower bound is 20 alphanumeric characters for `-M` and 40 for `-C`. 
 
 A configured `blame.ignoreRevsFile` can fail when the file is absent in an older checkout. `--ignore-revs-file ""` clears previously read entries, so the earlier files must still be readable. With no stale file setting, `--ignore-rev <revision>` selects an explicit revision to ignore. For a single whole-file rename, `git log --follow -- <path>` can show the history beyond that rename.
 
-**Pause and predict.** Ordinary blame points to a commit that indented a copied configuration line. What would you compare to find the copy and the earlier source?
+**Pause and predict.** A new file was created with a line copied from an existing file. A later commit indented it, and ordinary blame points to that later commit. What would you compare to find the copy and the earlier source?
 
 <details>
 <summary>Check your prediction</summary>
@@ -162,7 +162,7 @@ A plain search from a repository subdirectory is scoped to it. Run from the repo
 
 Date limits apply to committer timestamps and include commits at the specified bounds. The default log format displays an author date. `git show --no-patch --format=fuller <revision>` shows both dates. `--since-as-filter` visits the whole selected range before filtering by the lower date bound. `--since` can stop traversal at an older commit. The lab includes a commit whose timestamp is older than its parent's.
 
-The placeholders `%h`, `%an`, `%aI`, `%cI` and `%s` display an abbreviated hash, author name, author date, committer date and subject. Separating them with literal commas does not escape commas in names or subjects.
+The placeholders `%h` and `%H` display an abbreviated and a full hash, respectively. `%an`, `%aI`, `%cI` and `%s` display the author name, author date, committer date and subject. Separating them with literal commas does not escape commas in names or subjects.
 
 A path-limited log can omit a merge whose result for the path is the same as a later parent's tree. Suppose a topic commit changes a manifest on December 18, then a merge brings it into the release branch on December 22. An audit of what changed on the release branch on December 22 needs that merge's diff against its first parent.
 
@@ -178,12 +178,11 @@ A path-limited log can omit a merge whose result for the path is the same as a l
 | Where did this existing line come from? | Start with `git blame -L` and compare attribution with the relevant patch. |
 | When did this setting disappear? | Use `git log -S` for a literal count change or `git log -G` for changed lines matching a pattern. |
 | Is the text present in the release tree? | Give `git grep` the release ref and the manifest path. |
-| Which changes to this directory fall in the audit window? | Use `git log --since-as-filter --until --name-status -- <path>` and verify the selected revision range. |
+| Which changes to this directory fall in the audit window? | Use `git log --since-as-filter=<start> --until=<end> --name-status -- <path>` and verify the selected revision range. |
 
 ## Did You Know?
 
 - `--pickaxe-all` shows all changes in a selected changeset once a file matches `-S` or `-G`. It can expose accompanying edits in other files.
-- `git bisect replay` can continue a recorded search after you reset the session and correct a recorded classification.
 
 ## Common Mistakes
 
@@ -196,30 +195,30 @@ A path-limited log can omit a merge whose result for the path is the same as a l
 ## Quiz
 
 <details>
-<summary><strong>Question 1</strong>. A historical build fails before the routing test starts. Which bisect status should the classifier return?</summary>
+<summary><strong>Question 1</strong>. One older revision has no input file for your classifier. Later you interrupt a slow test with Ctrl+C. Should these two events have the same effect on bisection?</summary>
 
-**Answer. Lesson advice.** Return `125` when the revision cannot run the routing test. A status of `1` marks the revision bad even though the routing test produced no result.
-
-</details>
-
-<details>
-<summary><strong>Question 2</strong>. A patch changes the value on one port declaration without changing the number of port declarations. Which pickaxe query can find it?</summary>
-
-**Answer.** `-G` can match the removed or added declaration line with a regular expression. `-S containerPort` looks for a change in the count of that literal string.
+**Answer. Lesson advice.** Use `125` for the revision with the missing input. Preserve the interrupt status so Git aborts the run. Mapping both events to `125` would turn a request to stop into a skipped revision and allow another test to start.
 
 </details>
 
 <details>
-<summary><strong>Question 3</strong>. Blame points to an indentation change. The file was created by copying a line from an unchanged file. How would you follow the line further?</summary>
+<summary><strong>Question 2</strong>. A setting exists on the release branch but the default pickaxe query returns no hits. You learn that the setting was added during a merge resolution. What comparison could find the addition?</summary>
 
-**Answer. Lesson advice.** Compare `-w` with `-w -C -C`. The latter also looks for copies from other files at creation. Read the source patch to check the attribution.
+**Answer.** A pickaxe query with `--diff-merges=first-parent` compares the merge result with the first parent. When that parent is the preceding release tip, the comparison can expose the setting added by the merge. The default query omits merge diffs.
 
 </details>
 
 <details>
-<summary><strong>Question 4</strong>. Can a classifier that calls the same live endpoint on every checkout identify the commit that changed the application?</summary>
+<summary><strong>Question 3</strong>. A commit moves a manifest to a different directory while leaving the entire file's contents identical. Should blame attribute its lines to that commit? How could you inspect the file's history across the move?</summary>
 
-**Answer.** The classifier needs to test the artifact associated with the selected revision. A response from a deployment independent of the checkout provides no result for that revision's artifact.
+**Answer. Lesson advice.** Start with plain `git blame` on the new path. It follows whole-file renames, so an unchanged line can still point to its earlier commit. Use `git log --follow -- <path>` for the history of the single renamed file and inspect the change that moved it.
+
+</details>
+
+<details>
+<summary><strong>Question 4</strong>. A classifier reads a rendered manifest cached at the failing tip. It gives the same answer when you run it at the known-good tag. What check exposed the flaw, and what input should change as Git moves between revisions?</summary>
+
+**Answer.** Preflighting identical code at opposite anchors exposed the shared input. Rendering the manifest from each selected checkout lets the classifier observe the revision's own artifact.
 
 </details>
 
@@ -414,13 +413,15 @@ fi
 BASH
 chmod +x "$lab_root/check-port"
 git show v1.0:deployment.yaml > "$lab_root/good/deployment.yaml"
-(cd "$lab_root/good" && "$lab_root/check-port")
-if "$lab_root/check-port"; then exit 1; else test "$?" -eq 1; fi
-if (cd "$lab_root/missing" && "$lab_root/check-port"); then
-  exit 1
-else
-  test "$?" -eq 125
-fi
+good_status=0
+(cd "$lab_root/good" && "$lab_root/check-port") || good_status=$?
+test "$good_status" -eq 0 || exit 1
+bad_status=0
+"$lab_root/check-port" || bad_status=$?
+test "$bad_status" -eq 1 || exit 1
+missing_status=0
+(cd "$lab_root/missing" && "$lab_root/check-port") || missing_status=$?
+test "$missing_status" -eq 125 || exit 1
 printf 'Classifier checks passed.\n'
 ```
 
@@ -453,17 +454,17 @@ Start a bisection with your verified anchors. Let Git run the classifier. Keep t
 git bisect start
 git bisect bad "$bad_tip"
 git bisect good v1.0
-git bisect run "$lab_root/check-port"
+git bisect run "$lab_root/check-port" || exit 1
 boundary=$(git rev-parse --verify refs/bisect/bad)
 git bisect log > "$lab_root/evidence/bisect.log"
 git show "$boundary:deployment.yaml" > "$lab_root/candidate/deployment.yaml"
 git show "$boundary^:deployment.yaml" > "$lab_root/parent/deployment.yaml"
-if (cd "$lab_root/candidate" && "$lab_root/check-port"); then
-  exit 1
-else
-  test "$?" -eq 1
-fi
-(cd "$lab_root/parent" && "$lab_root/check-port")
+candidate_status=0
+(cd "$lab_root/candidate" && "$lab_root/check-port") || candidate_status=$?
+test "$candidate_status" -eq 1 || exit 1
+parent_status=0
+(cd "$lab_root/parent" && "$lab_root/check-port") || parent_status=$?
+test "$parent_status" -eq 0 || exit 1
 git --no-pager show --format=fuller "$boundary" -- deployment.yaml
 git bisect reset
 test "$(git branch --show-current)" = main
@@ -541,7 +542,8 @@ git --no-pager show --format=fuller "$boundary" -- deployment.yaml
 {
   printf 'branch=%s\ngood=%s\nbad=%s\nboundary=%s\n' \
     "$(git branch --show-current)" "$(git rev-parse v1.0)" "$bad_tip" "$boundary"
-  printf '%s\n' 'anchor statuses: good=0 bad=1 missing=125' 'boundary statuses: candidate=1 parent=0'
+  printf 'anchor statuses: good=%s bad=%s missing=%s\n' "$good_status" "$bad_status" "$missing_status"
+  printf 'boundary statuses: candidate=%s parent=%s\n' "$candidate_status" "$parent_status"
   git blame -L '/containerPort:/',+1 -- deployment.yaml
 } > "$lab_root/evidence/investigation.txt"
 cat "$lab_root/evidence/investigation.txt"
@@ -561,12 +563,12 @@ Record the command, interval, ref range, boundary patch and one extra field you 
 
 ### Transfer Challenge
 
-A different repository has a passing release tag and a failing tip. Its frontend render is unavailable at the commit just before a known bad revision. A formatter later rewrote the template. The topic branch's manifest change has a committer date before the freeze, but its merge into the release branch falls inside the UTC freeze. Sketch your classifier, your attribution query and an audit query for the release branch. Explain the confidence you can claim about the boundary.
+A different repository has a passing release tag and a failing tip on a linear segment. You have a confirmed good revision, an untestable revision whose frontend render is unavailable, and a confirmed bad revision, in that order with no commits between them. A formatter later rewrote the template. A topic change has a committer date before the freeze, but its merge into the release branch falls inside the UTC freeze. Sketch your classifier, your attribution query and an audit query for the release branch. Explain the confidence you can claim about the boundary.
 
 <details>
 <summary>Check your plan</summary>
 
-**Lesson advice.** Return `125` when the required render is unavailable. Use the target assertion on both anchors and on any reported boundary candidates and parents that can be tested. Preserve the list of possible commits if the skipped revision leaves more than one candidate. Compare attribution with `-w` and inspect the patch. In the audit, name the fetched release ref and compare the merge with its first parent. Record the UTC bounds, relevant paths and both dates. Compare with the deployed render before drawing a runtime conclusion.
+**Lesson advice.** Return `125` when the required render is unavailable. In this linear segment, the skipped revision and its confirmed bad child are both possible first bad commits. Report both until a test classifies the skipped revision. Use `-w` for whitespace-only edits. For a known formatter commit that changed other text, compare ordinary blame with `--ignore-rev <formatter>` and inspect the formatter's patch before accepting earlier attribution. In the audit, name the fetched release ref and compare the merge with its first parent. Record the UTC bounds, relevant paths and both dates. Compare with the deployed render before drawing a runtime conclusion.
 
 </details>
 
@@ -577,6 +579,7 @@ A different repository has a passing release tag and a failing tip. Its frontend
 ```bash
 [[ "$(pwd -P)" == "$lab_root/repo" && "$lab_root" == */gdd6.???????? ]] &&
   cd "$lab_parent" &&
+  chmod -R u+w -- "$lab_root" &&
   rm -r -- "$lab_root"
 ```
 

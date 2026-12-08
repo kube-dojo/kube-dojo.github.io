@@ -49,6 +49,22 @@ The hosted Git reference is 2.56.1, the release reported by the prior main-push 
 
 ## Lab and source-round boundary
 
-Lab execution applies. The final inventory has eight blocks, seven required and one skipped interactive shell startup. The proof checks 42 learner statements, 43 state assertions and three cleanup preconditions. It checks the snapshots, the two distinct pickaxe results, positive and negative classifier cases, the first bad commit and its parent, branch and tip restoration, three different attribution outcomes, the audit entry and disposal of the practice root. The PR records the hosted workflow result; the next round can use observations from the main-push lab run.
+Lab execution applies. The final inventory has eight blocks, seven required and one skipped interactive shell startup. The proof checks 52 learner statements, 43 state assertions and three cleanup preconditions. It checks the snapshots, the two distinct pickaxe results, positive and negative classifier cases, the first bad commit and its parent, branch and tip restoration, three different attribution outcomes, the audit entry and disposal of the practice root. The PR records the hosted workflow result. The next round can use observations from the main-push lab run.
+
+The first cross-family review found one blocking terminal cleanup behavior (`GDD6-CLEANUP-TTY`). With the review head's Cleanup in a pseudo-terminal, GNU `rm` prompted 22 times about write-protected Git objects and left the directory behind (exit 1). The repaired block makes the guarded disposable tree writable before removing it. An interactive replay of the required blocks exited zero, emitted zero prompts and left no practice root. The Cleanup block is the lesson's only tree-removal command.
+
+The review also identified one report-quality issue (`GDD6-RECORD-HARDCODED`). All five classroom checks now save the observed statuses and stop the reference on a mismatch. The report writes those captured results. The lab proof checks the good, bad, missing-file and boundary status fields in the saved file.
+
+## First candidate editorial and repair
+
+Gemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` for `cfdc98804728776c08d789ce8035991daaa0c1f3`. Task `turn-kd-36-gdd6prep-ed2`, nonce `9aa92180d8e540c9934cd2fcf872a095`, reached `done` on 2026-12-08 at 11:06:32 UTC. Teaching scored 31/40 (D1–D8: 4, 4, 3, 5, 3, 4, 4, 4). The lab scored 21/25 (L1–L5: 4, 5, 4, 4, 4). The reply approved 34 of 35 guidance rows. Its verbatim SHA-256 is `325c4d266dcc87f08a868034fb14262beca8cc6ba2ffaed80dfd7db46c75dfab`.
+
+| Finding | Disposition |
+| --- | --- |
+| `ED-F1`. Equivalent quiz and prediction cases | Keep the three in-body predictions and specify that the copied line was present when its file was created. Replace the first four quiz questions with missing input versus interrupt, merge-only pickaxe, whole-file rename and cached-input preflight cases. Each requires a different decision from the in-body predictions. |
+| `ED-F2`. Missing boundary confidence and attribution distinctions in transfer | Give the transfer case adjacent good, skipped and bad revisions on a linear segment. The answer names both possible boundaries, distinguishes whitespace from a known formatter commit that changes text, and checks the formatter patch before trusting attribution. |
+| `ED-F3`. Whole-file rename assessment gap | Quiz question 3 asks the learner to trace unchanged contents across a rename and choose the single-path history query. The original outcome remains. |
+
+The repair also defines `%H`, supplies both date placeholders in the decision table and removes the duplicate replay fact. The final editorial reviews the repaired text, exercise and guidance IDs.
 
 The canonical seed covers exact quotes from the lesson. Labelled advice has stable claim IDs and premises from independent candidate sources. The lab-proof specification is excluded from candidate sources. The line census covers frontmatter, banners, lesson text, quiz answers, commands, source links and navigation. The evidence archive retains the proposal, captures, scratch packet and prepared batch plan. The first source batch checks the full-page omission census. Each batch contains at most twelve claims.

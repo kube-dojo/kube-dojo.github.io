@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md",
-  "page_sha256": "8bcd3b702dba0b91eab9dcf91dd1728c88bd66d39ff75c6e86d218ad6303bdcf",
+  "page_sha256": "2ba7e857441d1173b49b6a18e62b7c68ba2e64474add6acdd1b82e02d8aae1ad",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 256,
+      "line": 255,
       "lang": "bash",
       "sha256": "e04f47271c10acea6a4d3c3dc9489995cff741ae8a178333e3a22874c2ba018f",
       "run": "skip",
@@ -17,7 +17,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 262,
+      "line": 261,
       "lang": "bash",
       "sha256": "d8f586ea064bae0ec52cae6c5cc0b60311f17c84d2ddcf1c42dcf866c4925b9e",
       "statements": 1,
@@ -40,7 +40,7 @@
     {
       "n": 3,
       "heading": "Task 1. Compare snapshots and historical changes",
-      "line": 363,
+      "line": 362,
       "lang": "bash",
       "sha256": "7a29bcc1168d33392aa1099631dd1577f36f9336e0cd079eb8e9fea9cd02ec21",
       "statements": 7,
@@ -60,10 +60,10 @@
     {
       "n": 4,
       "heading": "Task 2. Preflight a classifier",
-      "line": 402,
+      "line": 401,
       "lang": "bash",
-      "sha256": "584e21a48ea4cb10e7291fb6b673ad3743ec2294eb69677768ac65cde00bad25",
-      "statements": 7,
+      "sha256": "d4d29714d9229b1b864743596bb070ba7a85abae9949c2e5e052e02d2dfb0ee7",
+      "statements": 13,
       "run": "required",
       "expect_output": [
         "Classifier checks passed.",
@@ -78,10 +78,10 @@
     {
       "n": 5,
       "heading": "Task 3. Find and verify the boundary",
-      "line": 453,
+      "line": 454,
       "lang": "bash",
-      "sha256": "407621ec9e3f57f8533b042ff8dfc3d9e3d38f7bc5abe0300741e98eb8bdb963",
-      "statements": 15,
+      "sha256": "b4d1186a0ebb44788d0cfbff6230e27118c8888892954640ea07e8e0d8b4ba9a",
+      "statements": 19,
       "run": "required",
       "expect_output": [
         "is the first",
@@ -105,7 +105,7 @@
     {
       "n": 6,
       "heading": "Task 4. Trace a current line",
-      "line": 500,
+      "line": 501,
       "lang": "bash",
       "sha256": "3b31916628b424ec04b9fcf1ab597c70bfdc4e9fa760ad42b36f6df7f7d1c03c",
       "statements": 6,
@@ -125,9 +125,9 @@
     {
       "n": 7,
       "heading": "Task 5. Produce an audit entry",
-      "line": 534,
+      "line": 535,
       "lang": "bash",
-      "sha256": "6b22504786608c227af45636e82b83c3705d3336da131f9ffa98da1ffb9be363",
+      "sha256": "79b93f4682d1b6f11da54c4fdf6aa007bb34247768b6719b9134d041f0ea7b88",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -154,9 +154,9 @@
     {
       "n": 8,
       "heading": "Cleanup",
-      "line": 578,
+      "line": 580,
       "lang": "bash",
-      "sha256": "a0e4f0d8f580897f4b13790ef1b03ea2652f55b423d391b7833595f4cd87f0bf",
+      "sha256": "28ad2cc9cd41ee8ec7a81662220f53756e1781cbd4678b992334ce60a7638589",
       "statements": 1,
       "run": "required",
       "preconditions": [
