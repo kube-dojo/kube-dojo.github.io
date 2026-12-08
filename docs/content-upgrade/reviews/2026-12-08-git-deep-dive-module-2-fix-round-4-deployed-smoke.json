@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
+  "page_digest": "sha256:52ecbe130c48111ae1632b8004e5e317d7f929bfcefe985bbf140840387698c0",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-2-advanced-merging/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T18:02:47.519022+00:00",
+      "html_sha256": "bb42e65d66240385eff6aa0966374ad355bb28636b8404aaf299fdb28ba524bc",
+      "checks": {
+        "Advanced Merging": true,
+        "when those lines appear near its beginning or end.": true,
+        "This workflow covers a text conflict that Git leaves with conflict markers.": true,
+        "Limits accumulated divergence.": true,
+        "but the replayed commits get new SHAs.": true,
+        "module-3-interactive-rebasing/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "ad8f499fec184377c21c88a32ea59d9749bd3286",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48122524999"
+      }
+    }
+  }
+}
