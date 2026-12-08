@@ -154,11 +154,11 @@ const units: readonly DailyUnit[] = [
       title: 'A web server and a helper in one Pod',
       language: 'text',
       code:
-        'web container      listens on port 80\n' +
+        'web container      listens on localhost, port 80\n' +
         'helper container   requests http://localhost:80  ->  answered by the web container\n' +
-        'helper container   listens on the same address and port 80, no socket sharing  ->  address-in-use error',
+        'helper container   tries to bind localhost, port 80, no socket sharing  ->  address-in-use error',
       takeaway:
-        'Both containers use one network namespace, so loopback reaches the neighbour, and the helper\'s bind on the web server\'s port fails.',
+        'Both containers use one network namespace, so a request to localhost reaches the web server listening there, and a second bind on the same address and port fails.',
     },
     checks: [
       {
@@ -203,16 +203,16 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Your web Pod shows Running, and you need to know whether it gets traffic and whether anything will restart it. Conditions give the detail the phase omits: a Pod can be Running with Ready=False while a web application opens its database connections and fails its readiness probe. A liveness probe detects a condition that restarting can fix; when it reaches its failure threshold, the container is killed and the restart policy applies. A readiness probe asks whether the container can serve traffic now; for ordinary Services, a Pod that becomes unready ceases to be an eligible backend for new traffic.',
+      'Your web Pod shows Running, and you need to know whether it gets traffic and whether anything will restart it. Conditions give the detail the phase omits: a Pod can be Running with Ready=False while it fails its readiness probe. A liveness probe detects a condition that restarting can fix; when it reaches its failure threshold, the container is killed and the restart policy applies. A readiness probe asks whether the container can serve traffic now; for ordinary Services, a Pod that becomes unready ceases to be an eligible backend for new traffic.',
     workedExample: {
       title: 'A web Pod during a database migration',
       language: 'text',
       code:
         'phase       Running        condition  Ready=False\n' +
         'liveness    succeeds   ->  the container keeps running\n' +
-        'readiness   fails      ->  not an eligible backend for new Service traffic',
+        'readiness   reaches its failure threshold  ->  unready: no new traffic from an ordinary Service',
       takeaway:
-        'Readiness keeps new Service traffic away while the container keeps running, and a restart would not complete the migration.',
+        'The unready Pod gets no new traffic from an ordinary Service, the container keeps running, and a restart would not complete the migration.',
     },
     checks: [
       {
@@ -225,7 +225,7 @@ const units: readonly DailyUnit[] = [
             label: 'The container is restarted, and new Service traffic waits',
             correct: false,
             explanation:
-              'Restarting follows a failed liveness probe, and liveness succeeds here. Readiness failure by itself leaves the existing container running.',
+              'Readiness failure by itself leaves the container running. A restart needs the liveness probe to reach its failure threshold, and liveness succeeds here.',
           },
           {
             id: 'b',
@@ -253,21 +253,21 @@ const units: readonly DailyUnit[] = [
             label: 'Readiness, which asks if it can serve now',
             correct: true,
             explanation:
-              'The app needs its database to handle requests, and readiness asks whether the container can serve traffic now. A readiness failure makes the Pod ineligible for new traffic from the ordinary Service and by itself leaves the container running.',
+              'The app needs its database to handle requests, and readiness asks whether the container can serve traffic now. Once readiness reaches its failure threshold, the Pod is not an eligible backend for new traffic from the ordinary Service, and the container keeps running.',
           },
           {
             id: 'b',
             label: 'Liveness, which asks if a restart would fix it',
             correct: false,
             explanation:
-              'If a liveness probe tests the database and reaches its failure threshold, the container is killed and the restart policy applies, although the healthy process was waiting for a dependency. Liveness fits faults a restart can fix.',
+              'If a liveness probe that tests the database reaches its failure threshold, the container is killed and the restart policy applies, though the process was healthy. Liveness fits faults a restart can fix.',
           },
           {
             id: 'c',
             label: 'Both, so each probe watches the database',
             correct: false,
             explanation:
-              'With the database check in liveness as well, reaching the liveness failure threshold can still restart the healthy process while it waits. The dependency fits readiness.',
+              'A liveness check on the database can still restart the healthy process once that check reaches its failure threshold. The dependency fits readiness.',
           },
         ],
       },
@@ -344,10 +344,10 @@ const units: readonly DailyUnit[] = [
       title: 'Memory spread across three nodes',
       language: 'text',
       code:
-        'node-a    3 GiB of memory not yet requested\n' +
-        'node-b    3 GiB of memory not yet requested\n' +
-        'node-c    3 GiB of memory not yet requested, lightly used right now\n' +
-        'new Pod   requests 4 GiB  ->  Pending',
+        'node-a    eligible, 3 GiB of memory not yet requested\n' +
+        'node-b    eligible, 3 GiB of memory not yet requested\n' +
+        'node-c    eligible, 3 GiB of memory not yet requested, lightly used right now\n' +
+        'new Pod   requests 4 GiB, no placement rules  ->  Pending',
       takeaway:
         'The request has to fit on one eligible node, so 9 GiB spread across three nodes leaves a 4 GiB request unscheduled.',
     },
@@ -394,7 +394,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 3,
     reviewMinutes: 1,
     idea:
-      'Your web Pod serves a page that a helper container writes into a shared volume, and you need to know which events the page survives. Storage follows the lifetime of the data. A fresh container has a fresh writable layer. An emptyDir survives a container restart and goes away when Kubernetes removes the Pod from its node. A PersistentVolume has a lifecycle independent of an individual Pod. So the useful question is which event the data has to outlast: a container restart inside the same Pod, or the replacement Pod that a Deployment creates after a node loss, which starts with a fresh volume.',
+      'Your web Pod serves a page that a helper container writes into a shared volume, and you need to know which events the page survives. Storage follows the lifetime of the data. A fresh container has a fresh writable layer. An emptyDir survives a container restart and goes away when Kubernetes removes the Pod from its node. A PersistentVolume has a lifecycle independent of an individual Pod. So the useful question is which event the data has to outlast: a container restart inside the same Pod, or the replacement Pod that a Deployment creates after a node loss, which starts with a fresh emptyDir.',
     workedExample: {
       title: 'Two recoveries compared',
       language: 'text',
@@ -412,21 +412,21 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'In an emptyDir volume the Pod mounts',
+            label: 'In an emptyDir volume the replacement mounts',
             correct: false,
             explanation:
-              'An emptyDir survives a container restart and goes away when Kubernetes removes the Pod from its node. The replacement Pod starts with a fresh volume.',
+              'An emptyDir survives a container restart and goes away when Kubernetes removes the Pod from its node, so the replacement Pod starts with a fresh volume.',
           },
           {
             id: 'b',
-            label: 'In a PersistentVolume the Pod mounts',
+            label: 'In a PersistentVolume the replacement mounts',
             correct: true,
             explanation:
-              'A PersistentVolume has a lifecycle independent of an individual Pod, so a page that has to survive Pod replacement fits there while its storage stays reachable.',
+              'A PersistentVolume has a lifecycle independent of an individual Pod, so when the replacement mounts the same volume and its storage stays reachable, the page survives Pod replacement.',
           },
           {
             id: 'c',
-            label: "In the container's own writable layer",
+            label: 'In the writable layer of the web container',
             correct: false,
             explanation:
               'A fresh container has a fresh writable layer, so the page would not carry over to the container of the replacement Pod.',
