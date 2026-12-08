@@ -49,11 +49,11 @@ The cuts remove the database incident, the second Deployment lab, interactive-re
 
 `scripts/labs/lab_proof.py inventory` on the baseline found seven required shell blocks and four YAML blocks the learner saved by hand. A local baseline run failed at block 4 (`git add configmap.yaml deployment.yaml`, exit 128) because no statement wrote the files; kubeconform was also absent. The exercise asks the learner to run commands, so the lab applies.
 
-The repaired exercise has 15 required shell blocks and 94 statements, three expected failures (the two-file conflict and both octopus attempts) and checks after every block. `scripts/labs/proofs/gdd-2-advanced-merging.json` binds page SHA-256 `c816d8c8d79b392fff74af284d8c9f42cf9031a14e4387a67c63746575bf43c3`; the proof SHA-256 is `982986f0af8e3a0266f49bcf73a693976866e95f3e0783449fd00d09d917b1d7`. The first hosted run on an earlier page revision passed every block with Git 2.56.1 ([run 47960660794](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47960660794)). The run on the final bytes is recorded in the pull request.
+The repaired exercise has 15 required shell blocks and 94 statements, three expected failures (the two-file conflict and both octopus attempts) and checks after every block. `scripts/labs/proofs/gdd-2-advanced-merging.json` binds page SHA-256 `b15755d360e8e12651d46ace88dad5f51571941ed657e36096f7bd3a75e80f8f`; the proof SHA-256 is `801f5fc07ed61cb076df6e9bc124b20cc5a788bf0d35fef068de43ab210b6b4d`. The first hosted run on an earlier page revision passed every block with Git 2.56.1 ([run 47960660794](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47960660794)). The run on the final bytes is recorded in the pull request.
 
 ## Omission census
 
-The author accounted for all 958 lines. Claims cover 500 lines; 222 are blank. The other 236 are 34 headings, 63 disclosure-markup lines, 44 fence delimiters, 50 Mermaid diagram lines, five frontmatter or banner rule lines, four table header or rule lines, five learning outcomes (scope declarations), nine prediction or reflection prompts, seven scenario stipulations or fragment labels, six task checklist items, six success criteria and three procedure lines (resolution steps 3 and 4 and the stipulated release-owner decision in Task 4). The census lists zero uncovered factual statements.
+The author accounted for all 958 lines. Claims cover 500 lines; 221 are blank. The other 237 are 34 headings, 63 disclosure-markup lines, 44 fence delimiters, 50 Mermaid diagram lines, five frontmatter or banner rule lines, four table header or rule lines, five learning outcomes (scope declarations), nine prediction or reflection prompts, seven scenario stipulations or fragment labels, six task checklist items, seven success criteria and three procedure lines (resolution steps 3 and 4 and the stipulated release-owner decision in Task 4). The census lists zero uncovered factual statements.
 
 | Repaired lines | Census focus |
 | --- | --- |
@@ -62,12 +62,26 @@ The author accounted for all 958 lines. Claims cover 500 lines; 222 are blank. T
 | 172–300 | Index stages, `AUTO_MERGE`, conflict shapes, the Kustomize fragments, rendering and schema limits, diff views, mergetool and rerere bind to Git, Kubernetes, Kustomize and kubeconform documentation. Scenario lines are stipulations. |
 | 301–446 | Octopus behaviour binds to the octopus strategy source and merge source; branching models to the GitFlow author, GitHub flow, trunk-based development and Git workflows; GitOps lines to Argo CD; the snapshot to GitHub and GitLab. |
 | 447–507 | Did You Know, mistakes and quiz answers bind their factual premises to the same references. |
-| 509–914 | Every command block binds to the reference of each tool it runs (Git, kubeconform, curl, tar, shasum, awk, sed, grep, mktemp, uname, dirname, mv, rm, Bash); each stated result binds to the Git or kubeconform source that prints it. |
-| 916–957 | Each source-list line binds to its capture; the next-module line names Module 3's exact title and route. |
+| 509–915 | Every command block binds to the reference of each tool it runs (Git, kubeconform, curl, tar, shasum, awk, sed, grep, mktemp, uname, dirname, mv, rm, Bash); each stated result binds to the Git or kubeconform source that prints it. |
+| 917–958 | Each source-list line binds to its capture; the next-module line names Module 3's exact title and route. |
 
 ## Frozen inventory
 
-The main builder produced the canonical seed and a scratch packet at page commit `9e2a4c81ca749935ed71bc63105b9c4afbab86c2` (blob `b4800d00d4036236c26064113e15357cd2b921ee`). The seed holds 204 claims, including 11 labelled advice claims (GDD2-021, 038, 060, 066, 087, 093, 095, 102, 106, 114 and 116), and 66 sources: 62 external captures and four repository objects. The packet reported zero uncovered literals and links with zero waivers. Seed SHA-256 `6271a73cc252bf3ca159a42faf5e9e879abf2bc017f4db343f67213c96e7f200`; packet SHA-256 `967319d14c9cb7a901972a31c239cef80c2dbb86e9264190bf6dc15ffbef8902`. No lab-proof file is a candidate. The round plans 17 batches of at most 12 claims in claim order; batch 1 also carries the whole-page omission census.
+The main builder produced the canonical seed and a scratch packet at page commit `e035b82330f3b5a6c2065c0a4811a7a0dd202a1c` (blob `7724a49baa634f010e2801f02e32e6d4beb4e502`). The seed holds 204 claims, including 11 labelled advice claims (GDD2-021, 038, 060, 066, 087, 093, 095, 102, 106, 114 and 116), and 66 sources: 62 external captures and four repository objects. The packet reported zero uncovered literals and links with zero waivers. Seed SHA-256 `014eb30b6135fe9586ab4d6116d2d0394568b44a407a8359035644a693e8605c`; packet SHA-256 `2c671664e145455dec4cdbbfaf497b779cade41f2c07dba21fc6f5e5c5dffcad`. No lab-proof file is a candidate. The round plans 17 batches of at most 12 claims in claim order; batch 1 also carries the whole-page omission census.
+
+## Final editorial
+
+Gemini 4 Neon High (Google, native AGY, high effort) reviewed head `b30c21d15dac3214acf392adb62acb8f737e8e56` in read-only task `turn-kd-35-gdd2prep-ed2`, nonce `0130d4f45a754719946d54e98897e6e8`, settled 01:44:31 UTC on 2026-12-08, sealed result SHA-256 `265f1c86e2932ebad535e45a5d5c0e78ddae22b6c72836ac7b9f8bd5ec74476a`. It found ED-01 to ED-20 resolved. D1–D8 were 4, 5, 5, 4, 4, 5, 4, 4 (35/40); L1–L5 were 4, 5, 5, 4, 4 (22/25). It returned `NEEDS_CHANGES` for one material finding and four nits, approved ten advice claims and rejected GDD2-021.
+
+| Finding | Disposition |
+| --- | --- |
+| ED2-01 (material) line 54 inverted fast-forward ancestry and what `--ff-only` prevents | Rewritten: the deployment branch stays an ancestor of the release branch, and a refused fast-forward prevents an automatic merge commit. Class census over every ancestor, descendant and pointer-move sentence found no other member. |
+| ED2-02 octopus state said "staged in the working tree" | Now "staged in the index and written to the working tree"; no other index or working-tree conflation on the page. |
+| ED2-03 outcome 5 version explanation not assessed | Success criterion added for the `recursive`/`ort` check on the learner's own version. |
+| ED2-04 `AUTO_MERGE` diff omitted the base line | Sentence names the removed base line; the lab proof checks it. |
+| ED2-05 one advice label used a colon | Normalized. |
+
+The repeat editorial call on the fixed bytes is recorded in the pull request and in the guidance editorial record beside this file.
 
 ## Hub and follow-up
 

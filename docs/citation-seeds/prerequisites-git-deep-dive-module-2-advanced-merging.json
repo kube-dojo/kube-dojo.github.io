@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
   "module_key": "prerequisites/git-deep-dive/module-2-advanced-merging",
-  "page_sha256": "c816d8c8d79b392fff74af284d8c9f42cf9031a14e4387a67c63746575bf43c3",
-  "page_commit": "9e2a4c81ca749935ed71bc63105b9c4afbab86c2",
-  "page_blob": "b4800d00d4036236c26064113e15357cd2b921ee",
+  "page_sha256": "b15755d360e8e12651d46ace88dad5f51571941ed657e36096f7bd3a75e80f8f",
+  "page_commit": "e035b82330f3b5a6c2065c0a4811a7a0dd202a1c",
+  "page_blob": "7724a49baa634f010e2801f02e32e6d4beb4e502",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -222,7 +222,7 @@
     },
     {
       "claim_id": "GDD2-021",
-      "claim_text": "**Lesson advice.** In automation, use `--ff-only` as a guardrail rather than a style preference. If a pipeline expects a deployment branch to be a strict descendant of a reviewed release branch, a refused fast-forward shows that someone added independent history, and the team needs a deliberate integration decision instead of a silent pointer move.",
+      "claim_text": "**Lesson advice.** In automation, use `--ff-only` as a guardrail rather than a style preference. If a pipeline expects a deployment branch to stay an ancestor of a reviewed release branch, a refused fast-forward shows that the branches have diverged, and the team needs a deliberate integration decision instead of an automatic merge commit.",
       "line_start": 54,
       "line_end": 54,
       "kind": "external",
@@ -231,7 +231,8 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "GDD2-021-P1": "--ff-only refuses to merge when the current branch cannot be fast-forwarded to the incoming commit, which happens when the current branch has commits the incoming one lacks."
+        "GDD2-021-P1": "--ff-only refuses to merge and exits non-zero when the current branch cannot be fast-forwarded to the incoming commit, instead of creating a merge commit.",
+        "GDD2-021-P2": "A fast-forward is possible only when the current branch head is an ancestor of the incoming commit."
       }
     },
     {
@@ -830,7 +831,7 @@
     },
     {
       "claim_id": "GDD2-075",
-      "claim_text": "When the last head conflicts, the octopus strategy stops with the conflict left for hand resolution. The `release` ref does not move, `MERGE_HEAD` lists the three incoming heads, the index holds unmerged entries for the conflicted file, and the cleanly merged changes from the other heads are staged in the working tree.",
+      "claim_text": "When the last head conflicts, the octopus strategy stops with the conflict left for hand resolution. The `release` ref does not move, `MERGE_HEAD` lists the three incoming heads, the index holds unmerged entries for the conflicted file, and the cleanly merged changes from the other heads are staged in the index and written to the working tree.",
       "line_start": 330,
       "line_end": 330,
       "kind": "external",
@@ -1127,7 +1128,7 @@
     },
     {
       "claim_id": "GDD2-102",
-      "claim_text": "**Lesson advice.** Treat every integration as a design decision instead of a keyboard shortcut.",
+      "claim_text": "**Lesson advice.** Treat every integration as a design decision instead of a keyboard shortcut. The Git command is the last visible action; the real work is deciding whether the branch is fresh enough to merge, whether the affected files are schema-sensitive, and whether the resulting history will help the next incident responder reconstruct intent.",
       "line_start": 409,
       "line_end": 409,
       "kind": "internal",
@@ -1264,7 +1265,7 @@
     },
     {
       "claim_id": "GDD2-114",
-      "claim_text": "**Lesson advice:** pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.",
+      "claim_text": "**Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.",
       "line_start": 434,
       "line_end": 434,
       "kind": "internal",
@@ -1698,7 +1699,7 @@
     },
     {
       "claim_id": "GDD2-150",
-      "claim_text": "The diff removes the marker lines and the `burst` value.",
+      "claim_text": "The diff removes the marker lines, the `standard` base line and the `burst` value.",
       "line_start": 797,
       "line_end": 797,
       "kind": "external",
@@ -1889,8 +1890,8 @@
     {
       "claim_id": "GDD2-166",
       "claim_text": "Leave the practice directory and remove it:\n\n```bash\ncd \"$(dirname \"$practice_root\")\"\nrm -rf -- \"$practice_root\"\ntest ! -e \"$practice_root\" && echo \"Practice workspace removed.\"",
-      "line_start": 899,
-      "line_end": 904,
+      "line_start": 900,
+      "line_end": 905,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/dirname.1.html",
@@ -1901,8 +1902,8 @@
     {
       "claim_id": "GDD2-167",
       "claim_text": "a schema check accepts any well-formed labels, so it cannot see a mismatch. If the Deployment already runs in a cluster, its selector cannot be changed in `apps/v1`, so a selector edit needs a new Deployment or a planned migration.",
-      "line_start": 912,
-      "line_end": 912,
+      "line_start": 913,
+      "line_end": 913,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/yannh/kubeconform/blob/v0.8.0/Readme.md",
@@ -1912,8 +1913,8 @@
     {
       "claim_id": "GDD2-168",
       "claim_text": "- [Git merge documentation](https://git-scm.com/docs/git-merge)",
-      "line_start": 918,
-      "line_end": 918,
+      "line_start": 919,
+      "line_end": 919,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-merge"
@@ -1922,8 +1923,8 @@
     {
       "claim_id": "GDD2-169",
       "claim_text": "- [Git merge-base documentation](https://git-scm.com/docs/git-merge-base)",
-      "line_start": 919,
-      "line_end": 919,
+      "line_start": 920,
+      "line_end": 920,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-merge-base"
@@ -1932,8 +1933,8 @@
     {
       "claim_id": "GDD2-170",
       "claim_text": "- [Git 2.56.0 merge strategies](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/merge-strategies.adoc)",
-      "line_start": 920,
-      "line_end": 920,
+      "line_start": 921,
+      "line_end": 921,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/merge-strategies.adoc"
@@ -1942,8 +1943,8 @@
     {
       "claim_id": "GDD2-171",
       "claim_text": "- [Git 2.50.0 release notes](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/RelNotes/2.50.0.adoc)",
-      "line_start": 921,
-      "line_end": 921,
+      "line_start": 922,
+      "line_end": 922,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/RelNotes/2.50.0.adoc"
@@ -1952,8 +1953,8 @@
     {
       "claim_id": "GDD2-172",
       "claim_text": "- [Git 2.56.0 octopus strategy implementation](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/git-merge-octopus.sh)",
-      "line_start": 922,
-      "line_end": 922,
+      "line_start": 923,
+      "line_end": 923,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/git-merge-octopus.sh"
@@ -1962,8 +1963,8 @@
     {
       "claim_id": "GDD2-173",
       "claim_text": "- [Git read-tree: three-way merge rules](https://git-scm.com/docs/git-read-tree)",
-      "line_start": 923,
-      "line_end": 923,
+      "line_start": 924,
+      "line_end": 924,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-read-tree"
@@ -1972,8 +1973,8 @@
     {
       "claim_id": "GDD2-174",
       "claim_text": "- [Git index entries and unmerged stages](https://git-scm.com/docs/git-ls-files)",
-      "line_start": 924,
-      "line_end": 924,
+      "line_start": 925,
+      "line_end": 925,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-ls-files"
@@ -1982,8 +1983,8 @@
     {
       "claim_id": "GDD2-175",
       "claim_text": "- [Git revisions: index stages and AUTO_MERGE](https://git-scm.com/docs/gitrevisions)",
-      "line_start": 925,
-      "line_end": 925,
+      "line_start": 926,
+      "line_end": 926,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/gitrevisions"
@@ -1992,8 +1993,8 @@
     {
       "claim_id": "GDD2-176",
       "claim_text": "- [Git diff documentation](https://git-scm.com/docs/git-diff)",
-      "line_start": 926,
-      "line_end": 926,
+      "line_start": 927,
+      "line_end": 927,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-diff"
@@ -2002,8 +2003,8 @@
     {
       "claim_id": "GDD2-177",
       "claim_text": "- [Git show documentation](https://git-scm.com/docs/git-show)",
-      "line_start": 927,
-      "line_end": 927,
+      "line_start": 928,
+      "line_end": 928,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-show"
@@ -2012,8 +2013,8 @@
     {
       "claim_id": "GDD2-178",
       "claim_text": "- [Git log documentation](https://git-scm.com/docs/git-log)",
-      "line_start": 928,
-      "line_end": 928,
+      "line_start": 929,
+      "line_end": 929,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-log"
@@ -2022,8 +2023,8 @@
     {
       "claim_id": "GDD2-179",
       "claim_text": "- [Git status documentation](https://git-scm.com/docs/git-status)",
-      "line_start": 929,
-      "line_end": 929,
+      "line_start": 930,
+      "line_end": 930,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-status"
@@ -2032,8 +2033,8 @@
     {
       "claim_id": "GDD2-180",
       "claim_text": "- [Git checkout documentation](https://git-scm.com/docs/git-checkout)",
-      "line_start": 930,
-      "line_end": 930,
+      "line_start": 931,
+      "line_end": 931,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-checkout"
@@ -2042,8 +2043,8 @@
     {
       "claim_id": "GDD2-181",
       "claim_text": "- [Git add documentation](https://git-scm.com/docs/git-add)",
-      "line_start": 931,
-      "line_end": 931,
+      "line_start": 932,
+      "line_end": 932,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-add"
@@ -2052,8 +2053,8 @@
     {
       "claim_id": "GDD2-182",
       "claim_text": "- [Git commit documentation](https://git-scm.com/docs/git-commit)",
-      "line_start": 932,
-      "line_end": 932,
+      "line_start": 933,
+      "line_end": 933,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-commit"
@@ -2062,8 +2063,8 @@
     {
       "claim_id": "GDD2-183",
       "claim_text": "- [Git init documentation](https://git-scm.com/docs/git-init)",
-      "line_start": 933,
-      "line_end": 933,
+      "line_start": 934,
+      "line_end": 934,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-init"
@@ -2072,8 +2073,8 @@
     {
       "claim_id": "GDD2-184",
       "claim_text": "- [Git mergetool manual](https://git-scm.com/docs/git-mergetool)",
-      "line_start": 934,
-      "line_end": 934,
+      "line_start": 935,
+      "line_end": 935,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-mergetool"
@@ -2082,8 +2083,8 @@
     {
       "claim_id": "GDD2-185",
       "claim_text": "- [Git rerere documentation](https://git-scm.com/docs/git-rerere)",
-      "line_start": 935,
-      "line_end": 935,
+      "line_start": 936,
+      "line_end": 936,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-rerere"
@@ -2092,8 +2093,8 @@
     {
       "claim_id": "GDD2-186",
       "claim_text": "- Git 2.56.0 configuration: [merge conflict styles](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/config/merge.adoc), [rerere](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/config/rerere.adoc), [rerere expiry defaults](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/config/gc.adoc)",
-      "line_start": 936,
-      "line_end": 936,
+      "line_start": 937,
+      "line_end": 937,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/config/merge.adoc",
@@ -2104,8 +2105,8 @@
     {
       "claim_id": "GDD2-187",
       "claim_text": "- [Git pull: fetch, then rebase or merge](https://git-scm.com/docs/git-pull)",
-      "line_start": 937,
-      "line_end": 937,
+      "line_start": 938,
+      "line_end": 938,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-pull"
@@ -2114,8 +2115,8 @@
     {
       "claim_id": "GDD2-188",
       "claim_text": "- [Git cherry-pick documentation](https://git-scm.com/docs/git-cherry-pick)",
-      "line_start": 938,
-      "line_end": 938,
+      "line_start": 939,
+      "line_end": 939,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-cherry-pick"
@@ -2124,8 +2125,8 @@
     {
       "claim_id": "GDD2-189",
       "claim_text": "- [Git workflow manual: topic, integration and maintenance branches](https://git-scm.com/docs/gitworkflows)",
-      "line_start": 939,
-      "line_end": 939,
+      "line_start": 940,
+      "line_end": 940,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/gitworkflows"
@@ -2134,8 +2135,8 @@
     {
       "claim_id": "GDD2-190",
       "claim_text": "- [GitFlow's original model and author's note on applicability](https://nvie.com/posts/a-successful-git-branching-model/)",
-      "line_start": 940,
-      "line_end": 940,
+      "line_start": 941,
+      "line_end": 941,
       "kind": "external",
       "candidate_source_refs": [
         "https://nvie.com/posts/a-successful-git-branching-model/"
@@ -2144,8 +2145,8 @@
     {
       "claim_id": "GDD2-191",
       "claim_text": "- [GitHub flow: branch, pull request and merge](https://docs.github.com/en/get-started/using-github/github-flow)",
-      "line_start": 941,
-      "line_end": 941,
+      "line_start": 942,
+      "line_end": 942,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/get-started/using-github/github-flow"
@@ -2154,8 +2155,8 @@
     {
       "claim_id": "GDD2-192",
       "claim_text": "- [Trunk-based development: shared trunk and short-lived branches](https://trunkbaseddevelopment.com/)",
-      "line_start": 942,
-      "line_end": 942,
+      "line_start": 943,
+      "line_end": 943,
       "kind": "external",
       "candidate_source_refs": [
         "https://trunkbaseddevelopment.com/"
@@ -2164,8 +2165,8 @@
     {
       "claim_id": "GDD2-193",
       "claim_text": "- [Argo CD tracking strategies: branches, tags and commit pinning](https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/)",
-      "line_start": 943,
-      "line_end": 943,
+      "line_start": 944,
+      "line_end": 944,
       "kind": "external",
       "candidate_source_refs": [
         "https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/"
@@ -2174,8 +2175,8 @@
     {
       "claim_id": "GDD2-194",
       "claim_text": "- [Argo CD automated sync policy](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)",
-      "line_start": 944,
-      "line_end": 944,
+      "line_start": 945,
+      "line_end": 945,
       "kind": "external",
       "candidate_source_refs": [
         "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/"
@@ -2184,8 +2185,8 @@
     {
       "claim_id": "GDD2-195",
       "claim_text": "- [GitHub pull request merge methods](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github)",
-      "line_start": 945,
-      "line_end": 945,
+      "line_start": 946,
+      "line_end": 946,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github"
@@ -2194,8 +2195,8 @@
     {
       "claim_id": "GDD2-196",
       "claim_text": "- [GitLab merge request methods](https://docs.gitlab.com/user/project/merge_requests/methods/)",
-      "line_start": 946,
-      "line_end": 946,
+      "line_start": 947,
+      "line_end": 947,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.gitlab.com/user/project/merge_requests/methods/"
@@ -2204,8 +2205,8 @@
     {
       "claim_id": "GDD2-197",
       "claim_text": "- [Kubeconform v0.8.0: usage and validation limits](https://github.com/yannh/kubeconform/blob/v0.8.0/Readme.md)",
-      "line_start": 947,
-      "line_end": 947,
+      "line_start": 948,
+      "line_end": 948,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/yannh/kubeconform/blob/v0.8.0/Readme.md"
@@ -2214,8 +2215,8 @@
     {
       "claim_id": "GDD2-198",
       "claim_text": "- [Kubernetes ConfigMaps and Pods](https://kubernetes.io/docs/concepts/configuration/configmap/)",
-      "line_start": 948,
-      "line_end": 948,
+      "line_start": 949,
+      "line_end": 949,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/configmap/"
@@ -2224,8 +2225,8 @@
     {
       "claim_id": "GDD2-199",
       "claim_text": "- [Kubernetes Deployment label selector updates](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)",
-      "line_start": 949,
-      "line_end": 949,
+      "line_start": 950,
+      "line_end": 950,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -2234,8 +2235,8 @@
     {
       "claim_id": "GDD2-200",
       "claim_text": "- [kubectl diff](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/)",
-      "line_start": 950,
-      "line_end": 950,
+      "line_start": 951,
+      "line_end": 951,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/"
@@ -2244,8 +2245,8 @@
     {
       "claim_id": "GDD2-201",
       "claim_text": "- [Managing Kubernetes objects with Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)",
-      "line_start": 951,
-      "line_end": 951,
+      "line_start": 952,
+      "line_end": 952,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
@@ -2254,8 +2255,8 @@
     {
       "claim_id": "GDD2-202",
       "claim_text": "- [Kustomize labels](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/)",
-      "line_start": 952,
-      "line_end": 952,
+      "line_start": 953,
+      "line_end": 953,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/"
@@ -2264,8 +2265,8 @@
     {
       "claim_id": "GDD2-203",
       "claim_text": "- [Kustomize commonLabels](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/)",
-      "line_start": 953,
-      "line_end": 953,
+      "line_start": 954,
+      "line_end": 954,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/"
@@ -2274,8 +2275,8 @@
     {
       "claim_id": "GDD2-204",
       "claim_text": "Continue to [Module 3: History as a Choice — Interactive Rebasing](../module-3-interactive-rebasing/).",
-      "line_start": 957,
-      "line_end": 957,
+      "line_start": 958,
+      "line_end": 958,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://e0fe855fcef1adb85137328a0d9a922ff058e51b"
