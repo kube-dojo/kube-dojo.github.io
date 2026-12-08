@@ -1,0 +1,173 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md",
+  "page_sha256": "8bcd3b702dba0b91eab9dcf91dd1728c88bd66d39ff75c6e86d218ad6303bdcf",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 256,
+      "lang": "bash",
+      "sha256": "e04f47271c10acea6a4d3c3dc9489995cff741ae8a178333e3a22874c2ba018f",
+      "run": "skip",
+      "reason": "The learner opens an interactive Bash. The harness already provides a separate Bash with startup files disabled."
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 262,
+      "lang": "bash",
+      "sha256": "d8f586ea064bae0ec52cae6c5cc0b60311f17c84d2ddcf1c42dcf866c4925b9e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Practice repository ready."
+      ],
+      "verify": [
+        "test \"$(pwd -P)\" = \"$lab_root/repo\"",
+        "test \"$(git rev-parse --absolute-git-dir)\" = \"$lab_root/repo/.git\"",
+        "test \"$(git branch --show-current)\" = main",
+        "test \"$(git rev-list --count HEAD)\" = 7",
+        "test \"$(git rev-list --count v1.0)\" = 1",
+        "test \"$(git config --local --get user.name)\" = \"Lab Learner\"",
+        "test \"$(git config --local --get user.email)\" = learner@example.invalid",
+        "test \"$(git ls-files)\" = $'defaults.env\ndeployment.yaml\nprod.env'",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1. Compare snapshots and historical changes",
+      "line": 363,
+      "lang": "bash",
+      "sha256": "7a29bcc1168d33392aa1099631dd1577f36f9336e0cd079eb8e9fea9cd02ec21",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "v1.0:deployment.yaml:18:        - containerPort: 80",
+        "HEAD:deployment.yaml:18:        - containerPort: 8080",
+        "fixture: update D\nfixture: update B",
+        "fixture: update C"
+      ],
+      "verify": [
+        "test \"$(git log --format='%s' -Slegacy-mode v1.0..HEAD -- deployment.yaml)\" = $'fixture: update D\nfixture: update B'",
+        "test -z \"$(git log --format='%s' -ScontainerPort v1.0..HEAD -- deployment.yaml)\"",
+        "test \"$(git log --format='%s' -G'containerPort:[[:blank:]]*[0-9]+' v1.0..HEAD -- deployment.yaml)\" = \"fixture: update C\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2. Preflight a classifier",
+      "line": 402,
+      "lang": "bash",
+      "sha256": "584e21a48ea4cb10e7291fb6b673ad3743ec2294eb69677768ac65cde00bad25",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "Classifier checks passed.",
+        "deployment.yaml: No such file or directory"
+      ],
+      "verify": [
+        "test -x \"$lab_root/check-port\"",
+        "test ! -e \"$lab_root/missing/deployment.yaml\"",
+        "test \"$(cat \"$lab_root/good/deployment.yaml\")\" = \"$(git show v1.0:deployment.yaml)\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3. Find and verify the boundary",
+      "line": 453,
+      "lang": "bash",
+      "sha256": "407621ec9e3f57f8533b042ff8dfc3d9e3d38f7bc5abe0300741e98eb8bdb963",
+      "statements": 15,
+      "run": "required",
+      "expect_output": [
+        "is the first",
+        "-        - containerPort: 80",
+        "+        - containerPort: 8080",
+        "AuthorDate:",
+        "CommitDate:"
+      ],
+      "verify": [
+        "test \"$(git show -s --format=%s \"$boundary\")\" = \"fixture: update C\"",
+        "test -s \"$lab_root/evidence/bisect.log\"",
+        "grep -Fq \"git bisect bad $bad_tip\" \"$lab_root/evidence/bisect.log\"",
+        "grep -Fq \"git bisect good $(git rev-parse v1.0)\" \"$lab_root/evidence/bisect.log\"",
+        "test \"$(cat \"$lab_root/candidate/deployment.yaml\")\" = \"$(git show \"$boundary:deployment.yaml\")\"",
+        "test \"$(cat \"$lab_root/parent/deployment.yaml\")\" = \"$(git show \"$boundary^:deployment.yaml\")\"",
+        "test \"$(git branch --show-current)\" = main",
+        "test \"$(git rev-parse HEAD)\" = \"$bad_tip\"",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 4. Trace a current line",
+      "line": 500,
+      "lang": "bash",
+      "sha256": "3b31916628b424ec04b9fcf1ab597c70bfdc4e9fa760ad42b36f6df7f7d1c03c",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "defaults.env",
+        "application_upstream_connection_timeout_milliseconds=5000"
+      ],
+      "verify": [
+        "read -r attributed _ < <(git blame --line-porcelain -L '/containerPort:/',+1 -- deployment.yaml) && test \"$attributed\" = \"$boundary\"",
+        "read -r attributed _ < <(git blame --line-porcelain -L '/application_upstream_connection_timeout/',+1 -- prod.env) && test \"$attributed\" = \"$formatter\"",
+        "read -r attributed _ < <(git blame --line-porcelain -w -L '/application_upstream_connection_timeout/',+1 -- prod.env) && test \"$(git show -s --format=%s \"$attributed\")\" = \"fixture: update A\"",
+        "read -r attributed _ < <(git blame --line-porcelain --ignore-rev \"$formatter\" -L '/application_upstream_connection_timeout/',+1 -- prod.env) && test \"$(git show -s --format=%s \"$attributed\")\" = \"fixture: update A\"",
+        "read -r attributed _ < <(git blame --line-porcelain -w -C -C -L '/application_upstream_connection_timeout/',+1 -- prod.env) && test \"$attributed\" = \"$(git rev-parse v1.0)\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 5. Produce an audit entry",
+      "line": 534,
+      "lang": "bash",
+      "sha256": "6b22504786608c227af45636e82b83c3705d3336da131f9ffa98da1ffb9be363",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        " author=2025-01-01T10:00:00Z committer=2025-01-05T10:00:00Z fixture: update C",
+        "M\tdeployment.yaml",
+        "AuthorDate:",
+        "CommitDate:"
+      ],
+      "verify": [
+        "test \"$(grep -c '^.* Lab Learner author=' \"$lab_root/evidence/audit.log\")\" -eq 3",
+        "test \"$(grep -Fxc $'M\tdeployment.yaml' \"$lab_root/evidence/audit.log\")\" -eq 3",
+        "grep -Fqx \"$boundary Lab Learner author=2025-01-01T10:00:00Z committer=2025-01-05T10:00:00Z fixture: update C\" \"$lab_root/evidence/audit.log\"",
+        "grep -Fq 'committer=2025-01-04T10:00:00Z fixture: update B' \"$lab_root/evidence/audit.log\"",
+        "grep -Fq 'committer=2025-01-06T10:00:00Z fixture: update D' \"$lab_root/evidence/audit.log\"",
+        "grep -Fxq \"branch=main\" \"$lab_root/evidence/investigation.txt\"",
+        "grep -Fxq \"good=$(git rev-parse v1.0)\" \"$lab_root/evidence/investigation.txt\"",
+        "grep -Fxq \"bad=$bad_tip\" \"$lab_root/evidence/investigation.txt\"",
+        "grep -Fxq \"boundary=$boundary\" \"$lab_root/evidence/investigation.txt\"",
+        "grep -Fxq \"anchor statuses: good=0 bad=1 missing=125\" \"$lab_root/evidence/investigation.txt\"",
+        "grep -Fxq \"boundary statuses: candidate=1 parent=0\" \"$lab_root/evidence/investigation.txt\"",
+        "grep -Fq \"containerPort: 8080\" \"$lab_root/evidence/investigation.txt\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Cleanup",
+      "line": 578,
+      "lang": "bash",
+      "sha256": "a0e4f0d8f580897f4b13790ef1b03ea2652f55b423d391b7833595f4cd87f0bf",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "test -s \"$lab_root/evidence/bisect.log\"",
+        "test -s \"$lab_root/evidence/audit.log\"",
+        "test -s \"$lab_root/evidence/investigation.txt\""
+      ],
+      "verify": [
+        "test \"$(pwd -P)\" = \"$lab_parent\"",
+        "test ! -e \"$lab_root\""
+      ]
+    }
+  ]
+}
