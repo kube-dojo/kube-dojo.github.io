@@ -97,8 +97,8 @@ Only `main` moves. `git commit` points the current branch at the new commit. `or
 
 | Command | Integration | Result when both sides have new commits |
 | --- | --- | --- |
-| `git pull --ff-only` | Fast-forward only | Fails. This is the default when no method is configured. |
-| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch. It can skip a commit whose change the fetched branch already has, and it stops if a commit conflicts. |
+| `git pull --ff-only` | Fast-forward only | Refuses to merge. This is the default when no method is configured. |
+| `git pull --rebase` | Runs `git rebase` | Can replay your local commits on the fetched branch. It can skip a commit whose change the fetched branch already has, and it stops if a commit conflicts. |
 | `git pull --no-rebase` | Runs `git merge` | When the merge succeeds, creates a merge commit with both histories as parents. The merge can stop instead, for example at a conflict. |
 | `git pull --squash` | Runs `git merge --squash` | When the merge succeeds, stages the combined changes without committing. |
 
@@ -118,7 +118,7 @@ sequenceDiagram
     LB-->>WT: Update files on disk
 ```
 
-A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge that completes records a new commit with two parents.
+A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, a merge can move the branch to that existing commit. When both sides have new commits, `git merge` can record the result in a new commit with both tips as parents.
 
 ```mermaid
 flowchart LR
@@ -185,7 +185,7 @@ GitHub can also protect a branch. By default, a branch protection rule disables 
 
 ## 4. Replace a Pushed Branch With a Lease
 
-Usually, `git push` refuses to update a remote branch that is not an ancestor of the commit being pushed. If an amend or a rebase replaced the commit that the remote branch points to, your branch no longer contains that commit, so an ordinary push is refused.
+Usually, `git push` refuses to update a remote branch that is not an ancestor of the commit being pushed. If an amend or a rebase replaced the commit that the remote branch points to, your branch no longer contains that commit, so Git usually refuses an ordinary push.
 
 `--force` disables that check and the checks in `--force-with-lease`. Git's documentation warns that it can cause the remote repository to lose commits. If someone built on your published history while you rebased, a forced push can lose their work.
 
@@ -242,7 +242,7 @@ git range-diff main old-tip new-tip
 
 On GitHub, the merge method decides which commits reach the base branch. **Squash and merge** combines the pull request's commits into one commit. GitHub notes that you lose information about when specific changes were originally made and who authored the squashed commits. GitHub's default **Merge pull request** option instead adds all of the branch's commits to the base branch in a merge commit, and **Rebase and merge** adds them individually without a merge commit, dropping any commit that was empty to begin with.
 
-In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history. When the branch has no upstream, `git branch -d` checks it against `HEAD`, so it refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, and reverting that commit reverses all of it.
+In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history. When the branch has no upstream, `git branch -d` checks it against `HEAD`, so it refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, so `git revert` of that commit reverts the changes of the whole pull request.
 
 ## 6. Conventional and Signed Commits
 
@@ -308,14 +308,14 @@ flowchart TD
     I --> J
 ```
 
-| Goal | Command | What it changes |
+| Goal | Command | Main effect |
 | --- | --- | --- |
-| See what the remote has now | `git ls-remote origin` | Nothing locally |
-| Update your record of the remote | `git fetch origin` | Remote-tracking branches |
-| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | The current branch, which should be local `main`, only by fast-forward |
-| Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | `<branch>` on `origin`, and the remote-tracking branch that the fetch configuration maps it to |
-| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | `<branch>` on `origin`, only if it still equals `<expect>`, and the remote-tracking branch that the fetch configuration maps it to |
-| Compare two versions of a series | `git range-diff` | Nothing |
+| See what the remote has now | `git ls-remote origin` | Prints the remote's references and changes nothing locally |
+| Update your record of the remote | `git fetch origin` | Updates remote-tracking branches |
+| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Can fast-forward the current branch, which should be local `main`, and refuses when a fast-forward is not possible |
+| Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` and the remote-tracking branch that the fetch configuration maps it to |
+| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | Updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |
+| Compare two versions of a series | `git range-diff` | Prints a comparison and changes nothing |
 
 ## Did You Know?
 
