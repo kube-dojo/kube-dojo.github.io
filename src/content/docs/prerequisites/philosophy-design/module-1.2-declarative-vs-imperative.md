@@ -332,10 +332,10 @@ YAML
 decl_lab apply -f "$DECL_FILE"
 decl_lab rollout status deployment/web --timeout=120s
 DECL_UID=$(decl_lab get deployment web -o jsonpath='{.metadata.uid}')
-decl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'
+decl_lab get deployment web -o 'custom-columns=UID:.metadata.uid,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'
 ```
 
-Expect a successful rollout and a row showing three desired and three available replicas. The UID identifies this particular Deployment. Keep it for the reapply comparison. The rollout checks Kubernetes availability for the lab container. An HTTP request would test the application separately.
+Expect a successful rollout and a row showing the Deployment UID, three desired replicas and three available replicas. Use that UID for the reapply comparison. The rollout checks Kubernetes availability for the lab container. An HTTP request would test the application separately.
 
 **Lesson advice.** If the rollout times out, use the clues in [Reading Ownership in a Declarative Failure](#reading-ownership-in-a-declarative-failure). Read scheduling events for a pending Pod, the pull error for an image failure, or the container status if it starts and exits.
 
@@ -368,6 +368,7 @@ decl_pods() {
 }
 
 DECL_BEFORE=$(decl_pods)
+printf 'Before deletion:\n%s\n' "$DECL_BEFORE"
 DECL_VICTIM=${DECL_BEFORE%% *}
 [[ -n $DECL_VICTIM ]]
 DECL_OWNER=$(decl_lab get pod "$DECL_VICTIM" -o jsonpath='{.metadata.ownerReferences[0].name}')
