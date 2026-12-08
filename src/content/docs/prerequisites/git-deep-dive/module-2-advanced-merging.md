@@ -183,7 +183,7 @@ After resolving, `git add deployment.yaml` replaces its unmerged entries with th
 
 Before starting a merge, commit or stash unrelated changes. If a merge is in progress, `git merge --abort` attempts to reconstruct the pre-merge state; uncommitted changes present when the merge started can make that reconstruction impossible in some cases.
 
-Hypothetical scenario: two teams change the same cache service. The fragments below are illustrative, not complete runnable resources. The image references use the reserved `example.com` domain, and the password is a dummy value shown in plaintext; do not store real secrets this way.
+Hypothetical scenario: two teams change the same cache service. The fragments below are illustrative, not complete runnable resources. The image references use a placeholder `example.com` registry, and the password is a dummy value shown in plaintext; do not store real secrets this way.
 
 `feature/cache-ha` changes `deployment.yaml`:
 
@@ -292,7 +292,7 @@ git commit -m "Merge cache-auth, keeping replicas, hardened image and Secret ref
 
 Hypothetical scenario: a platform engineer resolves the Deployment by hand, then runs `git checkout --ours kustomization.yaml`, stages that file and commits the merge. The Deployment now references a Secret that the chosen Kustomization no longer generates. Rendering exposes the missing relationship; a schema check does not, because it validates each object's shape, not references between objects. Neither proves that a referenced Secret exists in the target namespace. Use authorized server and runtime checks in the intended environment for those questions.
 
-Once the merge is committed, inspect its result from more than one perspective. By default, `git show <merge-commit-hash>` uses a dense combined diff for a merge. A combined diff lists files modified from all parents; the dense form also omits hunks where the parents have only two variants and the result picks one of them unchanged. It is therefore not a complete list of changes. `--diff-merges=separate` shows the diff against each parent in turn. Git 2.36 added `--remerge-diff` to `git log` and `git show`. For a two-parent merge, it re-creates the merge in a temporary tree, which can contain conflict markers, and compares that tree with the recorded result, so it shows how conflicts were resolved and any other changes made in the merge commit. Neither view records who made an edit or why.
+Once the merge is committed, inspect its result from more than one perspective. By default, `git show <merge-commit-hash>` uses a dense combined diff for a merge. A combined diff lists files modified from all parents; the dense form also omits hunks where the parents have only two variants and the result picks one of them unchanged. It is therefore not a complete list of changes. `--diff-merges=separate` shows the diff against each parent in turn. `--remerge-diff` handles a two-parent merge differently: it re-creates the merge in a temporary tree, which can contain conflict markers, and compares that tree with the recorded result, so it shows how conflicts were resolved and any other changes made in the merge commit. Neither view records who made an edit or why.
 
 `git mergetool` invokes an external merge tool, selected by configuration or from Git's available defaults. For a custom `mergetool.<tool>.cmd`, Git sets `BASE` (the common base, when available), `LOCAL`, `REMOTE` and `MERGED`. Git's `merge.conflictStyle` controls text markers: `diff3` includes the base, while `zdiff3` also moves lines that match on both sides out of the conflict region.
 
@@ -300,7 +300,7 @@ Git's `rerere` records and reuses conflict resolutions when enabled with `rerere
 
 ### The Octopus Merge: Taming Multiple Branches
 
-An octopus merge combines more than two heads in one merge commit. Git selects the `octopus` strategy by default when merging more than one incoming head. It refuses a merge that needs manual resolution of a complex conflict, so use it to bundle topic branches whose changes combine automatically. The diagram's arrows point from parent commits toward their child.
+An octopus merge combines more than two heads in one merge commit. Git selects the `octopus` strategy by default when merging more than one incoming head. Its documentation says it refuses a complex merge that needs manual resolution, so use it to bundle topic branches whose changes combine automatically. The diagram's arrows point from parent commits toward their child.
 
 ```mermaid
 graph LR
@@ -448,7 +448,7 @@ The next decision is whether history shape or review shape matters more. A merge
 
 1. The name `ort` is an acronym for "Ostensibly Recursive's Twin": it was written to replace the earlier default, `recursive`.
 2. `git rerere gc` keeps records of unresolved conflicts for 15 days and resolved ones for 60 days by default; `gc.rerereUnresolved` and `gc.rerereResolved` change those periods.
-3. `git merge-base --octopus` computes the best common ancestor of more than two commits, which is the base an octopus merge starts from.
+3. `git merge-base --octopus` computes the best common ancestors of all the commits you give it, in preparation for a merge of more than two heads.
 
 ## Common Mistakes
 
