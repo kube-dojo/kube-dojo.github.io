@@ -175,7 +175,7 @@ git push origin main
 <details>
 <summary>Check your prediction</summary>
 
-GitHub refuses the push. Its documentation describes the error "Permission to user/repo denied to other-user" for a key attached to an account that does not have access to the repository. Push to your fork and open a pull request instead.
+GitHub refuses the push. Its documentation describes the error "Permission to user/repo denied to other-user" for a key attached to an account that does not have access to the repository. **Lesson advice.** Push to your fork and open a pull request instead.
 
 </details>
 
@@ -287,14 +287,15 @@ The `%G?` placeholder prints `G` for a good signature and `N` for no signature. 
 ```mermaid
 flowchart TD
     A["Do you need the remote's current state?"] -->|Yes| B["git fetch remote"]
-    A -->|No| C["Integrate fetched commits?"]
+    A -->|No| C["Integrate fetched commits"]
     B --> C
     C -->|No local commits| D["git merge --ff-only"]
     C -->|Local commits too| E["Inspect main..origin/main"]
-    E --> F["Rebase unshared commits or merge"]
+    E --> K["Save and inspect the remote tip of your pushed branch"]
+    K --> F["Rebase unshared commits or merge"]
     F --> G["Was the pushed branch rewritten?"]
     D --> G
-    G -->|Yes| H["Save and inspect the remote tip, push with an explicit lease"]
+    G -->|Yes| H["Push with an explicit lease for the saved tip"]
     G -->|No| I["git push origin branch"]
     H --> J["Open or update the pull request"]
     I --> J
@@ -344,7 +345,7 @@ Answer: The pull fetches and then fails, because the default integration is fast
 </details>
 
 <details>
-<summary>Question 3: You saved <code>expected</code> from <code>origin/feat/web-tier</code>, amended your commit, and the lease push is refused with <code>stale info</code>. After a fetch, <code>git log --oneline HEAD.."$expected"</code> shows two commits: your pre-amend commit and a teammate's commit. What do you do?</summary>
+<summary>Question 3: You saved <code>expected</code> from <code>origin/feat/web-tier</code>, amended your commit, and the lease push is refused with <code>stale info</code>. After you fetch and save the new tip as <code>expected</code>, <code>git log --oneline HEAD.."$expected"</code> shows two commits: your pre-amend commit and a teammate's commit. What do you do?</summary>
 
 Answer: The pre-amend commit is the old version of your own work, which the amend replaces. The teammate's commit is new work you lack. **Lesson advice.** Integrate it, for example with `git cherry-pick`, then push again with the newly saved `expected` as the lease value.
 
@@ -410,7 +411,7 @@ git remote -v
 
 ### Task 1. Diagnose a stale record and sync your fork
 
-The maintainer pushes a commit to the project. Before you fetch, predict which of the next two commands shows the new commit.
+The maintainer pushes a commit to the project. Before you run the block, predict which of its last two commands shows the new commit.
 
 ```bash
 printf '%s\n' 'Web service settings for the practice project.' > "$lab_root/maintainer/README.md"
@@ -421,7 +422,24 @@ git rev-parse upstream/main
 git ls-remote upstream refs/heads/main
 ```
 
-Now refresh your record, read what arrived and bring your fork's `main` up to date.
+<details>
+<summary>Check your prediction</summary>
+
+`git rev-parse upstream/main` prints the old commit, your record from the last fetch. `git ls-remote` asks the remote and prints the maintainer's new commit.
+
+</details>
+
+Your goal: refresh your record of `upstream`, list the commits that arrived, move local `main` forward without a merge commit and update `main` on your fork. Write your commands before you open the hints.
+
+<details>
+<summary>Hint</summary>
+
+Section 2 shows how to list what arrived with a two-dot range. Section 3 shows the fork sync with `--ff-only`.
+
+</details>
+
+<details>
+<summary>Solution for Task 1</summary>
 
 ```bash
 git fetch upstream
@@ -430,27 +448,37 @@ git merge --ff-only upstream/main
 git push origin main
 ```
 
-<details>
-<summary>Hint</summary>
-
-Compare the two commit IDs. One comes from your remote-tracking branch and the other from the remote itself.
-
 </details>
 
 <details>
 <summary>Check your result</summary>
 
-Before the fetch, `git rev-parse upstream/main` printed the old commit, while `git ls-remote` printed the maintainer's new commit. After the fetch, `git log` lists `docs: describe the settings`, the fast-forward moves `main` to it, and the push updates `main` on your fork.
+`git log` lists `docs: describe the settings`, the fast-forward moves `main` to it, and the push updates `main` on your fork.
 
 </details>
 
 ### Task 2. Make signed, atomic commits
 
-Create a practice SSH key, an allowed signers file and local signing settings. Then make two commits on a feature branch, each with one purpose and a Conventional Commits message, and sign both with `-S`.
+This block creates a practice SSH key and an allowed signers file. The key has no passphrase and exists only for this exercise. `namespaces="git"` limits the key in the allowed signers file to Git signatures.
 
 ```bash
 ssh-keygen -q -t ed25519 -N '' -C 'practice signing key' -f "$lab_root/signing_key"
 printf '%s namespaces="git" %s\n' learner@example.invalid "$(cat "$lab_root/signing_key.pub")" > "$lab_root/allowed_signers"
+```
+
+Your goal: configure SSH signing for this repository only, using the private key `$lab_root/signing_key` and the allowed signers file. On a new branch `feat/web-tier`, make two signed commits with Conventional Commits messages. The first adds `namespace.yaml` containing `name: web-tier`. The second appends `namespace: web-tier` to `deployment.yaml`. Verify both signatures and push the branch to your fork.
+
+<details>
+<summary>Hint</summary>
+
+Section 6 lists the three settings, `git commit -S` signs one commit, and `%G?` shows each commit's signature status. Stage each file on its own.
+
+</details>
+
+<details>
+<summary>Solution for Task 2</summary>
+
+```bash
 git config gpg.format ssh
 git config user.signingKey "$lab_root/signing_key"
 git config gpg.ssh.allowedSignersFile "$lab_root/allowed_signers"
@@ -466,7 +494,7 @@ git verify-commit HEAD
 git push origin feat/web-tier
 ```
 
-The key has no passphrase and exists only for this exercise. `namespaces="git"` limits the key in the allowed signers file to Git signatures.
+</details>
 
 <details>
 <summary>Check your result</summary>
@@ -477,7 +505,7 @@ The key has no passphrase and exists only for this exercise. `namespaces="git"` 
 
 ### Task 3. Recover from a refused lease
 
-A reviewer asks for three replicas. Save the tip you are about to replace. Meanwhile, a teammate clones your fork and pushes a notes file to the same branch. Predict what the lease push does.
+A reviewer asks for three replicas. This block saves the tip you are about to replace and checks that it holds nothing you lack. Then a teammate clones your fork and pushes a notes file to the same branch, and you amend your commit and push with the saved tip as the lease. Predict what the lease push does.
 
 ```bash
 git fetch origin
@@ -501,7 +529,24 @@ else
 fi
 ```
 
-The first `git log` prints nothing because, at that moment, the remote branch holds nothing you lack. Now follow the recovery loop: fetch, save the new tip, inspect it, integrate what you lack and push with the new expectation.
+<details>
+<summary>Check your prediction</summary>
+
+The first `git log` prints nothing, because at that moment the remote branch holds nothing you lack. The push is refused with `stale info`, because the teammate's push moved the branch away from the saved tip.
+
+</details>
+
+Your goal: follow the recovery loop from Section 4. Fetch, save the new tip, list the commits it has that your branch lacks, bring the teammate's work into your branch and push again with the new saved tip as the lease.
+
+<details>
+<summary>Hint</summary>
+
+The new tip is the teammate's commit. Its parent is your pre-amend commit, which your amended commit already replaces, so you need only the tip.
+
+</details>
+
+<details>
+<summary>Solution for Task 3</summary>
 
 ```bash
 git fetch origin
@@ -512,23 +557,28 @@ git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin feat/web
 git log --format='%h %G? %an %s' main..HEAD
 ```
 
-<details>
-<summary>Hint</summary>
-
-The saved tip is the teammate's commit. Its parent is your pre-amend commit, which your amended commit replaces.
-
 </details>
 
 <details>
 <summary>Check your result</summary>
 
-The first push is refused with `stale info`. The inspection lists the teammate's `docs: add rollout notes` and your pre-amend commit. After the cherry-pick, the second push succeeds. The final log shows your two commits with `G` and the teammate's commit with `N`, because you did not sign the cherry-picked copy. A GitHub branch that requires signed commits would refuse that unsigned commit.
+The inspection lists the teammate's `docs: add rollout notes` and your pre-amend commit. After the cherry-pick, the second push succeeds. The final log shows your two commits with `G` and the teammate's commit with `N`, because you did not sign the cherry-picked copy. A GitHub branch that requires signed commits would refuse that unsigned commit.
 
 </details>
 
 ### Task 4. Squash-merge as the maintainer
 
-The maintainer fetches your branch from the fork, squashes it into one commit with a Conventional Commits message and pushes it to the project.
+Your goal: act as the maintainer in `$lab_root/maintainer`. Fetch `feat/web-tier` from the fork, stage its combined changes as a squash, commit them as one commit with the subject `feat(web): run the web service in its own namespace` and the footer `Refs: #1`, and push `main` to the project. Then show the new commit's parents.
+
+<details>
+<summary>Hint</summary>
+
+`git -C` runs a command in another repository. `git merge --squash` stages the changes without committing. A second `-m` on `git commit` adds a separate paragraph, and the `%p` placeholder prints parent IDs.
+
+</details>
+
+<details>
+<summary>Solution for Task 4</summary>
 
 ```bash
 git -C "$lab_root/maintainer" fetch -q "$lab_root/fork.git" feat/web-tier
@@ -539,6 +589,8 @@ git -C "$lab_root/maintainer" push -q "$lab_root/upstream.git" main
 git -C "$lab_root/maintainer" log --format='%h %p %s' -1
 ```
 
+</details>
+
 <details>
 <summary>Check your result</summary>
 
@@ -548,7 +600,17 @@ git -C "$lab_root/maintainer" log --format='%h %p %s' -1
 
 ### Task 5. Sync and clean up the branch
 
-Bring your fork's `main` up to date, then remove the feature branch locally and on your fork. Predict whether `git branch -d` succeeds.
+Your goal: bring local `main` and your fork's `main` up to date with the project. Then try `git branch -d feat/web-tier` and predict whether it succeeds. Confirm that the squashed content is on `main`, then delete the branch locally and on your fork, and list the fork's branches.
+
+<details>
+<summary>Hint</summary>
+
+Reuse the sync from Task 1. `git show main:deployment.yaml` prints the file as committed on `main`. `git push origin --delete` removes a branch on a remote.
+
+</details>
+
+<details>
+<summary>Solution for Task 5</summary>
 
 ```bash
 git fetch upstream
@@ -565,6 +627,8 @@ git branch -D feat/web-tier
 git push origin --delete feat/web-tier
 git ls-remote --heads origin
 ```
+
+</details>
 
 <details>
 <summary>Check your result</summary>
@@ -583,7 +647,14 @@ git ls-remote --heads origin
 
 ### Transfer Challenge
 
-Your editor fetches in the background every few minutes. A teammate sometimes pushes fixes to your review branch. Write the commands you would run before replacing that branch after a rebase, and say which push form you would use and why. Then name one setting on a GitHub protected branch that would stop a forced push entirely.
+Your editor fetches in the background every few minutes. A teammate sometimes pushes fixes to your review branch. Write the commands you would run before replacing that branch after a rebase, and say which push form you would use and why. Then name one GitHub branch protection behaviour that stops a forced push entirely.
+
+<details>
+<summary>Check your reasoning</summary>
+
+**Lesson advice.** Fetch, save the branch's tip with `git rev-parse --verify`, and inspect `HEAD.."$expected"` before you rebase. Push with `--force-with-lease=<refname>:<expect>`, because a background fetch can move your remote-tracking branch but not the value you saved. On GitHub, a branch protection rule disables force pushes to the matching branches by default.
+
+</details>
 
 ### Cleanup
 

@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "586489ade0c43010ec4ffddc90088993aa62734304fc263304056eb90232cdfa",
+  "page_sha256": "ef9568d4978835c6ee34a677c319560549ea7ccd7d823b07869dd574a05ccd37",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 383,
+      "line": 384,
       "lang": "bash",
       "sha256": "8c1f185b936f6c697d21ac57d1971f28cd798e0810baf45ba1b319868466d509",
       "statements": 21,
@@ -34,7 +34,7 @@
     {
       "n": 2,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 416,
+      "line": 417,
       "lang": "bash",
       "sha256": "fe1952f171aca5e2ebe1081f6eec65ab6c9b6352678d6c8de81d2f8656c8a8e7",
       "statements": 6,
@@ -49,7 +49,7 @@
     {
       "n": 3,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 427,
+      "line": 445,
       "lang": "bash",
       "sha256": "976558d1aa6f56113b9aa95c828636ba1396ddca387a3ba76838d8d9284dc163",
       "statements": 4,
@@ -70,10 +70,25 @@
     {
       "n": 4,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 452,
+      "line": 465,
       "lang": "bash",
-      "sha256": "1b637158bf21ee53215801d744233247a0413bae37c472b1d4004af91e6a20fa",
-      "statements": 15,
+      "sha256": "28e82cc9b789f7417f0a0a2cbe69b368749e594d0dd6d0747d5189c4ddcc32dc",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test \"$(pwd -P)\" = \"$lab_root/work\"",
+        "test -s \"$lab_root/signing_key\"",
+        "test -s \"$lab_root/signing_key.pub\"",
+        "grep -q \"^learner@example.invalid namespaces=.git. ssh-ed25519 \" \"$lab_root/allowed_signers\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2. Make signed, atomic commits",
+      "line": 482,
+      "lang": "bash",
+      "sha256": "a358ca6bc0247ef34039083ea08cf276b27db8821c9bf77bdd54a00241cd1e78",
+      "statements": 13,
       "run": "required",
       "expect_output": [
         "G feat(web): run the deployment in web-tier",
@@ -88,14 +103,13 @@
         "test \"$(git diff-tree --no-commit-id --name-only -r HEAD~1)\" = namespace.yaml",
         "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = deployment.yaml",
         "test \"$(git -C \"$lab_root/fork.git\" rev-parse refs/heads/feat/web-tier)\" = \"$(git rev-parse HEAD)\"",
-        "test -s \"$lab_root/allowed_signers\"",
         "test -z \"$(git status --porcelain --untracked-files=all)\""
       ]
     },
     {
-      "n": 5,
+      "n": 6,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 483,
+      "line": 511,
       "lang": "bash",
       "sha256": "db8ff4e413ee8928ee604126ab3f93bf23f8e040d1c62a1f571885c09d030866",
       "statements": 15,
@@ -113,9 +127,9 @@
       ]
     },
     {
-      "n": 6,
+      "n": 7,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 507,
+      "line": 552,
       "lang": "bash",
       "sha256": "6a3ea373f917107e182d98cd88773f89b78732fa7ad19ccf42edde2c669e940c",
       "statements": 6,
@@ -135,9 +149,9 @@
       ]
     },
     {
-      "n": 7,
+      "n": 8,
       "heading": "Task 4. Squash-merge as the maintainer",
-      "line": 534,
+      "line": 584,
       "lang": "bash",
       "sha256": "3799d5d59798d1817ecc54b771b813fc3c60ddaaed16c234d29165ac460f5373",
       "statements": 6,
@@ -156,9 +170,9 @@
       ]
     },
     {
-      "n": 8,
+      "n": 9,
       "heading": "Task 5. Sync and clean up the branch",
-      "line": 554,
+      "line": 616,
       "lang": "bash",
       "sha256": "e9fb3fd17934c2f93a8aed148616ea9b8ca8f14d856cfa5ed5478a9ea40b3812",
       "statements": 9,
@@ -181,9 +195,9 @@
       ]
     },
     {
-      "n": 9,
+      "n": 10,
       "heading": "Cleanup",
-      "line": 593,
+      "line": 664,
       "lang": "bash",
       "sha256": "5f9e33ce53c4fd4968960051cac0c94dea982fc8b469a8cc158569d2f5e6355b",
       "statements": 1,
