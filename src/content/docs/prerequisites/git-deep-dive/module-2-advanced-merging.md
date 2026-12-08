@@ -51,7 +51,7 @@ Task 1 of the exercise runs this case in a practice repository and checks that `
 
 When a fast-forward is possible but you want a merge commit to retain branch context, use `git merge --no-ff`. Divergent histories already need a merge commit. If the incoming tip is already an ancestor of the current tip, Git reports that it is already up to date; `--no-ff` does not create a redundant merge. `git merge --ff-only` permits a fast-forward or an already-up-to-date no-op and refuses a divergent history. An annotated tag outside `refs/tags/` also suppresses fast-forward by default.
 
-**Lesson advice.** In automation, use `--ff-only` as a guardrail rather than a style preference. If a pipeline expects a deployment branch to be a strict descendant of a reviewed release branch, a refused fast-forward shows that someone added independent history, and the team needs a deliberate integration decision instead of a silent pointer move.
+**Lesson advice.** In automation, use `--ff-only` as a guardrail rather than a style preference. If a pipeline expects a deployment branch to stay an ancestor of a reviewed release branch, a refused fast-forward shows that the branches have diverged, and the team needs a deliberate integration decision instead of an automatic merge commit.
 
 **Pause and predict:** `main` has not moved since `feature/add-metadata` branched from it. Sketch the graph you expect `git log --oneline --graph` to print after the merge above, and mark where each branch name points. Will there be a fork and a merge commit?
 
@@ -327,7 +327,7 @@ git merge feature/ingress feature/autoscaling feature/network-policies
 <details>
 <summary>Check your prediction</summary>
 
-When the last head conflicts, the octopus strategy stops with the conflict left for hand resolution. The `release` ref does not move, `MERGE_HEAD` lists the three incoming heads, the index holds unmerged entries for the conflicted file, and the cleanly merged changes from the other heads are staged in the working tree. When an earlier head conflicts, the strategy reports "Should not be doing an octopus." and gives up. Git then restores the pre-merge state, without `MERGE_HEAD` or unmerged entries. Task 6 of the exercise runs both cases.
+When the last head conflicts, the octopus strategy stops with the conflict left for hand resolution. The `release` ref does not move, `MERGE_HEAD` lists the three incoming heads, the index holds unmerged entries for the conflicted file, and the cleanly merged changes from the other heads are staged in the index and written to the working tree. When an earlier head conflicts, the strategy reports "Should not be doing an octopus." and gives up. Git then restores the pre-merge state, without `MERGE_HEAD` or unmerged entries. Task 6 of the exercise runs both cases.
 
 </details>
 
@@ -431,7 +431,7 @@ The third anti-pattern is treating automatic merge success as proof of semantic 
 
 Choosing a merge approach starts with the shape of the graph. First ask whether your current branch tip is an ancestor of the incoming branch tip. If it is, a fast-forward moves the pointer without a merge commit. If the graph has diverged, ask whether the branch is fresh enough for a normal three-way merge and whether the files are simple enough for line-based resolution. If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
 
-The next decision is whether history shape or review shape matters more. A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. Rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones. **Lesson advice:** pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
+The next decision is whether history shape or review shape matters more. A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. Rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
 
 | Situation | Preferred Move | Why | Validation Before Commit |
 | :--- | :--- | :--- | :--- |
@@ -794,7 +794,7 @@ EOF
 git diff AUTO_MERGE -- configmap.yaml
 ```
 
-The diff removes the marker lines and the `burst` value. Validate, compare the reference, then record the merge:
+The diff removes the marker lines, the `standard` base line and the `burst` value. Validate, compare the reference, then record the merge:
 
 ```bash
 git diff --check
@@ -887,6 +887,7 @@ This time the merge prints `Should not be doing an octopus.` and `Merge with str
 
 ### Success Criteria
 
+- [ ] You checked the `git --version` printed in Setup and stated whether `recursive` names `ort` on that version.
 - [ ] You recorded the merge base for Task 3 and explained why it equals the commit `main` points at.
 - [ ] You identified both conflicted files from their `UU` status and named what stages 1, 2 and 3 held for `deployment.yaml`.
 - [ ] The merge commit has two parents, five replicas, the readiness probe and `FEATURE_MODE: "strict"`, with no unmerged paths left.

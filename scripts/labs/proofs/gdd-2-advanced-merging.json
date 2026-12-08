@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
-  "page_sha256": "c816d8c8d79b392fff74af284d8c9f42cf9031a14e4387a67c63746575bf43c3",
+  "page_sha256": "b15755d360e8e12651d46ace88dad5f51571941ed657e36096f7bd3a75e80f8f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -155,6 +155,8 @@
       "run": "required",
       "expect_output": [
         "-<<<<<<< ",
+        "-||||||| ",
+        "-  FEATURE_MODE: \"standard\"",
         "-  FEATURE_MODE: \"burst\""
       ]
     },
@@ -286,7 +288,7 @@
     {
       "n": 15,
       "heading": "Cleanup",
-      "line": 902,
+      "line": 903,
       "lang": "bash",
       "sha256": "765c44afe6bb692b8cc58d28b4103fab49f0ed9d4c2cf9a765221554a728a2de",
       "statements": 3,
