@@ -21,7 +21,7 @@
         "git grep -F -q dojo-only-fixture HEAD~4 -- configmap.yaml",
         "test -z \"$(git remote)\"",
         "test -z \"$(git status --porcelain --untracked-files=all)\"",
-        "set -o pipefail\nfixture=$(mktemp -d \"$practice_parent/git-dir-control.XXXXXX\") &&\ncontrol=\"$fixture/control\" &&\ngit init --quiet -b control \"$control\" &&\nbefore=$(tar -C \"$control\" -cf - . | sha256sum) &&\n# Replay the exact setup statements recorded by the runner in a fresh Bash.\nfor ((step=1; ; step++)); do\n  statement=\"$__lp_out/b1s$step.sh\"\n  [[ -f $statement ]] || break\n  cat \"$statement\" || exit\ndone | GIT_DIR=\"$control/.git\" TMPDIR=\"$fixture\" bash --noprofile --norc -e &&\nafter=$(tar -C \"$control\" -cf - . | sha256sum) &&\ntest \"$before\" = \"$after\""
+        "set -o pipefail\nfixture=$(mktemp -d \"$practice_parent/git-dir-control.XXXXXX\") &&\ncontrol=\"$fixture/control\" &&\ngit init --quiet -b control \"$control\" &&\nbefore=$(tar -C \"$control\" -cf - . | sha256sum) &&\n# Replay the exact setup statements recorded by the runner in a fresh Bash.\n{\n  for ((step=1; ; step++)); do\n    statement=\"$__lp_out/b1s$step.sh\"\n    [[ -f $statement ]] || break\n    cat \"$statement\" || exit\n  done\n  printf '%s\\n' 'test -n \"$practice_root\" && test \"$PWD\" = \"$practice_root/story\" && test \"$(git rev-list --count main..HEAD)\" = 6'\n} | GIT_DIR=\"$control/.git\" TMPDIR=\"$fixture\" bash --noprofile --norc -e &&\nafter=$(tar -C \"$control\" -cf - . | sha256sum) &&\ntest \"$before\" = \"$after\""
       ]
     },
     {
