@@ -419,7 +419,7 @@ Git combines text, `kubectl kustomize` renders resources, and [kubeconform valid
 | Pattern | Use When | Why It Works | Scaling Consideration |
 | :--- | :--- | :--- | :--- |
 | **Short-lived review branches** | Engineers want frequent integration with review before merge. | Limits accumulated divergence. | Use a build server to check commits on review branches and after they land in the trunk. |
-| **Layered conflict validation** | The merge touches Kubernetes YAML, Helm output or Kustomize overlays. | Rendering builds the final objects, a schema check validates each object's shape, and server-side checks cover rules the schema does not. | Record versions and schema sources; run the same checks locally and in CI. |
+| **Layered conflict validation** | The merge touches Kubernetes YAML or Kustomize overlays. | Rendering builds the final objects, a schema check validates each object's shape, and server-side checks cover rules the schema does not. | Record versions and schema sources; run the same checks locally and in CI. |
 | **Reviewable merge commits** | A three-way merge needed synthesis. | Parent-specific and remerge comparisons provide complementary views of the result. | Record intent and validation alongside the merge. |
 | **Recorded recurring resolutions** | The same branch family repeatedly conflicts during release preparation. | `rerere` can reuse a previously recorded resolution, reducing repeated manual work. | The cache is local to each repository; review every reused result. |
 
