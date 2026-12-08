@@ -297,7 +297,7 @@ cd -- ../project || exit
 git switch -c replay-attempt hotfix/image-patch || exit
 ```
 
-**Lesson advice.** The next command deliberately attempts to replay a conflicting edit. The saved change and the hotfix replace the same original image line with different values. At the conflict, check the unmerged path and stash list before recovery.
+**Lesson advice.** Compare the hotfix image line with the saved patch. Different edits to the same line can conflict during replay. If Git reports a conflict, check the unmerged path and stash list before recovery.
 
 ```bash
 git stash pop 'stash@{0}'
@@ -344,12 +344,12 @@ git status --short
 
 ### Success criteria and cleanup
 
-- Show the hotfix commit's patched image and the unchanged staged feature image from Task 1.
-- Explain why the moved checkout needed repair and the deleted checkout needed prune.
-- Identify which files the plain stash and the stash with `-u` saved. Explain what the conflict and the later recovery did to the stack.
+- Use your Task 1 checks to show the image in the hotfix commit and whether the staged feature image changed.
+- Compare the registered path before and after repair. Explain why prune applies to the deleted checkout.
+- Compare the files in the plain stash and the stash with `-u`. Show what happened to the stash list after the replay and after recovery.
 - Explain the port choice in your runbook.
 
-**Lesson advice**. After checking your results, close any terminals inside the practice directory. The following commands intentionally discard the disposable repository, including the conflicted replay and the older stash. Use them only with the temporary root from setup.
+**Lesson advice**. From `project`, run `git worktree list` and confirm that `project` is the only registered checkout. Close any other terminals inside the practice directory. Run the following cleanup only with the temporary root from setup. It removes `project` and then removes the temporary root if it is empty.
 
 ```bash
 cd -- "$practice_root" &&

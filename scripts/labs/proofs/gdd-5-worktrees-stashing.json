@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md",
-  "page_sha256": "62020ce9e02d92e7c536b79bd8fa132f9ba1018a057102f8fd61f8b95f489ff8",
+  "page_sha256": "43c434ecdcd799e4ebe5a795e79d0b49918c3a75c1c1ce828c2b20a5b9d70eec",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -234,6 +234,9 @@
         "Check startup time before release.",
         "Tracked image only",
         "UU release.env"
+      ],
+      "verify": [
+        "test \"$(git worktree list --porcelain | sed -n 's/^worktree //p')\" = \"$practice_root/project\""
       ]
     },
     {
