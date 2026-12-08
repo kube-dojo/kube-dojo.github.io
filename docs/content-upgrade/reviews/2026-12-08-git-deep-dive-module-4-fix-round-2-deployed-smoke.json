@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md",
+  "page_digest": "sha256:a81493848a3a2d62f7597f1ccf5be662f2f9bcfb2439b53537b853ebfeca5c81",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-4-undo-recovery/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T13:01:34.075359+00:00",
+      "html_sha256": "24f51d9fc2d7021947094829137e4f1b5a44797928eb4a1f851cac65feb02008",
+      "checks": {
+        "applies cleanly but leaves the current branch": true,
+        "Cherry-picking a change the target already made in another commit": true,
+        "If the commit applies cleanly and leaves the files unchanged": true,
+        "git rev-parse --local-env-vars": true,
+        "href=\"/prerequisites/git-deep-dive/module-5-worktrees-stashing/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "517a205cf82bb749df531f56155bed30ddb0022f",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48062267390"
+      }
+    }
+  }
+}
