@@ -433,7 +433,7 @@ git -C shallow rev-parse --verify -q 'HEAD~1' || echo 'shallow: no HEAD~1'
 <details>
 <summary>Check your prediction</summary>
 
-The shallow clone counts `1` commit and the partial clone `2`, and the shallow clone has no `HEAD~1`. The `rev-list` pipeline counts the objects the partial clone has not downloaded: `22`, one blob for each of the 21 files in the newest commit and one for the older version of `service-7`.
+The shallow clone counts `1` commit and the partial clone `2`. The `rev-list` pipeline counts the objects the partial clone has not downloaded: `22`, one blob for each of the 21 files in the newest commit and one for the older version of `service-7`. The last command prints `shallow: no HEAD~1`, because the shallow clone has no `HEAD~1`.
 
 </details>
 
