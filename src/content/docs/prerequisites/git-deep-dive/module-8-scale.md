@@ -117,7 +117,7 @@ git clone --filter=blob:none <url> ci-checkout
 git clone --filter=tree:0 <url> ci-checkout
 ```
 
-The server must support filtering. A Git server allows it with `uploadpack.allowFilter`. When a server does not support filtering, the Git client prints the warning `filtering not recognized by server, ignoring` and the fetch continues without the filter. A plain local path is a special case: `git clone` then copies the repository directly and warns that `--depth` and `--filter` are "ignored in local clones; use file:// instead." The exercise uses a `file://` URL for that reason.
+The server must support filtering. A Git server allows it with `uploadpack.allowFilter`. When a server does not support filtering, the Git client prints the warning `filtering not recognized by server, ignoring` and the fetch continues without the filter. A plain local path is a special case: `git clone` then copies the repository directly and prints `warning: --depth is ignored in local clones; use file:// instead.`, and the same warning for `--filter`. The exercise uses a `file://` URL for that reason.
 
 **Pause and predict:** You run `git clone --filter=blob:none`, check out the default branch, then run `git diff HEAD~5 -- some/path` on a file that changed five commits ago. What does the local repository already have, and what might it still need?
 
