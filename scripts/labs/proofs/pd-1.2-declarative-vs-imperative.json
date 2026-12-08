@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
-  "page_sha256": "38149ebb9c32ab0b0fe999a4fd88476304022af941805f20f76dd256aaba9fcd",
+  "page_sha256": "596c58def01d3dbabb92dcb2eb3f8995f8c5bc863c68ac9045e4dd49da622df9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 239,
+      "line": 243,
       "lang": "bash",
       "sha256": "c986d74353ffa3a22275d417d0711360d9fe6e8ead99bd90eecf3fc04217c2e9",
       "statements": 4,
@@ -29,16 +29,17 @@
     {
       "n": 2,
       "heading": "Task 1. Declare and observe three replicas",
-      "line": 307,
+      "line": 311,
       "lang": "bash",
-      "sha256": "7f7d76556b2f875bdf911de5d07bc8d8e3b8149ebe3244cb9fe28a2ef55b3040",
+      "sha256": "5b1e495a07477555d1886e865e37a4af1b2572db80924cc7d2fc13c9907123ba",
       "statements": 5,
       "run": "required",
       "expect_output": [
         "deployment.apps/web created",
         "deployment \"web\" successfully rolled out",
         "DESIRED",
-        "AVAILABLE"
+        "AVAILABLE",
+        "UID"
       ],
       "verify": [
         "[[ -n $DECL_UID && $(decl_lab get deployment web -o jsonpath='{.metadata.uid},{.spec.replicas},{.status.availableReplicas}') == \"$DECL_UID,3,3\" ]]",
@@ -48,17 +49,18 @@
     {
       "n": 3,
       "heading": "Task 2. Observe replacement without another apply",
-      "line": 362,
+      "line": 366,
       "lang": "bash",
-      "sha256": "e1ab2760d1c59745eb68eaf74a7b7f7a875aa2d95e7a8d22d90d420d5ef6138d",
-      "statements": 12,
+      "sha256": "e839a825dd532c1d6d3c544c504caf507977026d18a96c240190e1c2980cf474",
+      "statements": 13,
       "run": "required",
       "expect_output": [
         "Deployment owner: web",
         "Ready replacement:",
         "deployment \"web\" successfully rolled out",
         "DESIRED",
-        "AVAILABLE"
+        "AVAILABLE",
+        "Before deletion:"
       ],
       "verify": [
         "after=$(decl_pods) && mapfile -t before_names <<<\"$DECL_BEFORE\" && mapfile -t after_names <<<\"$after\" && [[ ${#before_names[@]} == 3 && ${#after_names[@]} == 3 && -n $DECL_VICTIM ]]",
@@ -69,7 +71,7 @@
     {
       "n": 4,
       "heading": "Task 3. Reapply, create drift and correct the file",
-      "line": 424,
+      "line": 429,
       "lang": "bash",
       "sha256": "f658ac6ee41924ff3541212082b0a80eb2530b74b78095f39d7b2504f386490f",
       "statements": 4,
@@ -87,7 +89,7 @@
     {
       "n": 5,
       "heading": "Task 3. Reapply, create drift and correct the file",
-      "line": 436,
+      "line": 441,
       "lang": "bash",
       "sha256": "6292a6c9c9f8bdf14c44c599f08d8a0312e5b662c74571b84203691c7d13a7e5",
       "statements": 4,
@@ -115,7 +117,7 @@
     {
       "n": 6,
       "heading": "Task 3. Reapply, create drift and correct the file",
-      "line": 445,
+      "line": 450,
       "lang": "bash",
       "sha256": "a270f7ca7d2d2ffcbfa00cd830ad77dafe64a0eea287febb732e2fe9342a2a9e",
       "statements": 2,
@@ -132,7 +134,7 @@
     {
       "n": 7,
       "heading": "Task 3. Reapply, create drift and correct the file",
-      "line": 452,
+      "line": 457,
       "lang": "bash",
       "sha256": "9fcde7aa1c0feab9765939211aa0aadd276cc53170129bf1403a45ef4b62ed51",
       "statements": 5,
@@ -151,7 +153,7 @@
     {
       "n": 8,
       "heading": "Task 4. Diagnose a competing writer",
-      "line": 479,
+      "line": 486,
       "lang": "bash",
       "sha256": "ce3ba351e590861fcfa401743a574b3c2937067774ed0383e7050c50e83d5c31",
       "statements": 3,
@@ -178,7 +180,7 @@
     {
       "n": 9,
       "heading": "Cleanup",
-      "line": 528,
+      "line": 535,
       "lang": "bash",
       "sha256": "f4b15701535db33ccf4ca8e3ae35c74b44e659695ed08660b5f8b45dac928d9a",
       "statements": 2,

@@ -1,0 +1,1042 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:fcfe45b589afe4e971b6cf54e8527043d434cc135098611cc403ef8d6766dc00",
+  "seed_digest": "sha256:5bbe84c7372645b53782800c728f641d2bbf6ef85a8f77064e4b312df917531e",
+  "packet_digest": "sha256:a6fcb0db5cc5ae8bce78136f25d41194cbd5b155cadb3b94ea171c900bb19dbc",
+  "verifier": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai"
+  },
+  "coverage_complete": true,
+  "omissions": [],
+  "run": {
+    "identity": "turn-kd-35-kbhub",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-35-kbhub-r2b1",
+        "run_nonce": "05d4571863a24d389b017521f5e76854",
+        "timing": {
+          "started_at": "2026-12-08T00:28:43.825963+00:00",
+          "finished_at": "2026-12-08T00:31:38.103050+00:00",
+          "duration_s": 165.293
+        },
+        "verifier": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai"
+        },
+        "claim_ids": [
+          "KB001",
+          "KB002",
+          "KB003",
+          "KB004",
+          "KB005",
+          "KB006",
+          "KB007",
+          "KB008",
+          "KB009",
+          "KB010",
+          "KB011",
+          "KB012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-35-kbhub-r2b2r",
+        "run_nonce": "5d54130c8c384ada81c25f849e215aca",
+        "timing": {
+          "started_at": "2026-12-08T00:34:01.190360+00:00",
+          "finished_at": "2026-12-08T00:37:48.273947+00:00",
+          "duration_s": 217.96
+        },
+        "verifier": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai"
+        },
+        "claim_ids": [
+          "KB013",
+          "KB014",
+          "KB015",
+          "KB016",
+          "KB017",
+          "KB018",
+          "KB019",
+          "KB020",
+          "KB021",
+          "KB022",
+          "KB023",
+          "KB024"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-35-kbhub-r2b3",
+        "run_nonce": "89ba79ccf699447181d8786412852048",
+        "timing": {
+          "started_at": "2026-12-08T00:29:33.939345+00:00",
+          "finished_at": "2026-12-08T00:33:50.523939+00:00",
+          "duration_s": 247.699
+        },
+        "verifier": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai"
+        },
+        "claim_ids": [
+          "KB025",
+          "KB026",
+          "KB027",
+          "KB028",
+          "KB029",
+          "KB030",
+          "KB031",
+          "KB032",
+          "KB033",
+          "KB034",
+          "KB035",
+          "KB036"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-35-kbhub-r2b4",
+        "run_nonce": "9a0039e6116a43a796bcb3b770e283cf",
+        "timing": {
+          "started_at": "2026-12-08T00:33:00.905639+00:00",
+          "finished_at": "2026-12-08T00:36:16.565956+00:00",
+          "duration_s": 186.576
+        },
+        "verifier": {
+          "identity": "gpt-6.2-sol",
+          "family": "openai"
+        },
+        "claim_ids": [
+          "KB037",
+          "KB038",
+          "KB039",
+          "KB040"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "KB001",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "1. Create a version-pinned local Kubernetes cluster with kind and verify its API, node, and system Pods.",
+        "locator": "line 22"
+      },
+      "rationale": "The number and link label together match the title, the relative target resolves to the slug, and the time header gives 80–110 minutes. The lesson teaches creating and verifying a local cluster."
+    },
+    {
+      "claim_id": "KB002",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+        "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+        "quote": "In `kubectl get pods -n shop`, `get` is the action, `pods` is the resource type and `-n shop` sets the namespace.",
+        "locator": "line 60"
+      },
+      "rationale": "The number and link label together match the title, the target resolves to the slug, and the time header gives 75–105 minutes. The lesson teaches kubectl queries, inspection, and changes."
+    },
+    {
+      "claim_id": "KB003",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+        "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+        "quote": "A Pod is the smallest deployable unit in Kubernetes.",
+        "locator": "line 33"
+      },
+      "rationale": "The number and link label together match the title, the target resolves to the slug, and the time header gives 65–90 minutes. The lesson identifies Pods as the smallest deployable unit and teaches writing and diagnosing them."
+    },
+    {
+      "claim_id": "KB004",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+        "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+        "quote": "- **Scale** a Deployment and diagnose how ReplicaSets create, replace, and balance Pods underneath it.\n- **Evaluate** rolling update settings, rollback behavior, and rollout progress when a release becomes unhealthy.",
+        "locator": "lines 27–28"
+      },
+      "rationale": "The number and link label together match the title, the target resolves to the slug, and the time header gives 75–105 minutes. The lesson covers replacing and scaling replicas, monitoring rollouts, and rolling back changes."
+    },
+    {
+      "claim_id": "KB005",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+        "snapshot_digest": "sha256:475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+        "quote": "A Service with a cluster IP gives clients a virtual IP and a DNS name while its selected Pods can change.",
+        "locator": "line 35"
+      },
+      "rationale": "The number and link label together match the title, the target resolves to the slug, and the time header gives 70–100 minutes. The lesson explains stable addresses and how the Service data plane selects a backend per connection."
+    },
+    {
+      "claim_id": "KB006",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+        "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+        "quote": "The ConfigMap holds `LOG_LEVEL`, while the Secret's stable key is `DB_PASS`. This container fragment imports the ConfigMap and maps the one Secret key to the name the process expects.",
+        "locator": "line 114"
+      },
+      "rationale": "The number and link label together match the title, the target resolves to the slug, and the time header gives 60–90 minutes. The worked example moves configuration and a sensitive value out of the image into separate objects the container consumes."
+    },
+    {
+      "claim_id": "KB007",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+        "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+        "quote": "- Segment workloads into namespaces and identify which resources remain cluster-scoped.\n- Design labels that let Services, Deployments, and operational tools select the intended Pods.",
+        "locator": "lines 18–19"
+      },
+      "rationale": "The number and link label together match the title, the target resolves to the slug, and the time header gives 65–95 minutes. The lesson uses namespaces to organize workloads and labels and selectors to group and select resources."
+    },
+    {
+      "claim_id": "KB008",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+        "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+        "quote": "1. **Construct** structurally sound Kubernetes manifests using YAML scalars, mappings, sequences, multi-line strings, and multi-document files.\n2. **Deconstruct** common Kubernetes manifest fields (`apiVersion`, `kind`, and `metadata`) and resource-specific payloads such as Deployment `spec` or ConfigMap `data`, so you can explain how documents become API objects.",
+        "locator": "lines 22–23"
+      },
+      "rationale": "The number and link label together match the title, the target resolves to the slug, and the time header gives 60–90 minutes. The learning outcomes cover writing structured YAML manifests and understanding how their fields become API objects."
+    },
+    {
+      "claim_id": "KB009",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a",
+        "quote": "### [Kubernetes Basics](kubernetes-basics/) — 8 modules",
+        "locator": "line 56"
+      },
+      "rationale": "The parent navigation labels the hub Kubernetes Basics and links to the hub route."
+    },
+    {
+      "claim_id": "KB010",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a",
+        "quote": "### [Kubernetes Basics](kubernetes-basics/) — 8 modules\nThe practical Kubernetes starter path with `kubectl`, Pods, Deployments, Services, config, and YAML.",
+        "locator": "lines 56–57"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435",
+          "snapshot_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+          "quote": "Then continue to [Kubernetes Basics](../kubernetes-basics/) after Cloud Native 101.",
+          "locator": "line 23"
+        }
+      ],
+      "rationale": "The parent describes a practical Kubernetes starter path and names its topics. Cloud Native 101 teaches container fundamentals and directs learners to Kubernetes Basics afterward."
+    },
+    {
+      "claim_id": "KB011",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "1. Create a version-pinned local Kubernetes cluster with kind and verify its API, node, and system Pods.",
+        "locator": "line 22"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "`kubectl` is a client of the Kubernetes API server.",
+          "locator": "line 33"
+        }
+      ],
+      "rationale": "Module 1.1 starts with creating a local cluster and checking its API, node, and system Pods via kubectl. Module 1.2 explains and practices using kubectl to interact with that API."
+    },
+    {
+      "claim_id": "KB012",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/",
+        "snapshot_digest": "sha256:1dabd57bf9554d7d05b0c40f493a5d16e951a7de8bfd4251cf32d1e51e614bd5",
+        "quote": "Kubernetes provides a command line tool for communicating with a Kubernetes cluster's\ncontrol plane,\nusing the Kubernetes API.\nThis tool is named kubectl.",
+        "locator": "lines 6–9"
+      },
+      "rationale": "The Kubernetes reference identifies kubectl as the Kubernetes-provided command-line tool for communicating with the control plane through the Kubernetes API."
+    },
+    {
+      "claim_id": "KB013",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+        "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904",
+        "quote": "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes.",
+        "locator": "Pods, line 7"
+      },
+      "rationale": "The upstream Pods overview defines a Pod as the smallest deployable unit, which is the sense of atomic unit in the hub."
+    },
+    {
+      "claim_id": "KB014",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+        "quote": "A Deployment may terminate Pods whose labels match the selector if their template is different\nfrom .spec.template or if the total number of such Pods exceeds .spec.replicas. It brings up new\nPods with .spec.template if the number of Pods is less than the desired number.",
+        "locator": "Selector, lines 822–824"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+          "quote": "While the actual Pods that compose the backend set may change, the\nfrontend clients should not need to be aware of that, nor should they need to keep\ntrack of the set of backends themselves.\nThe Service abstraction enables this decoupling.",
+          "locator": "Services in Kubernetes, lines 36–39"
+        }
+      ],
+      "rationale": "The Deployment guide describes reconciling the replica count and rolling out template changes through ReplicaSets. The Service guide explains how the Service keeps the client-facing endpoint independent of changing backend Pods."
+    },
+    {
+      "claim_id": "KB015",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+        "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+        "quote": "- Design a workload that supplies environment-specific settings and credentials without rebuilding the container image.",
+        "locator": "What You'll Be Able to Do, line 17"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "- Segment workloads into namespaces and identify which resources remain cluster-scoped.\n- Design labels that let Services, Deployments, and operational tools select the intended Pods.",
+          "locator": "What You'll Be Able to Do, lines 18–19"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "1. **Construct** structurally sound Kubernetes manifests using YAML scalars, mappings, sequences, multi-line strings, and multi-document files.\n2. **Deconstruct** common Kubernetes manifest fields (`apiVersion`, `kind`, and `metadata`) and resource-specific payloads such as Deployment `spec` or ConfigMap `data`, so you can explain how documents become API objects.",
+          "locator": "What You'll Be Able to Do, lines 22–23"
+        }
+      ],
+      "rationale": "The committed modules teach supplying settings and credentials without rebuilding images, organizing workloads with namespace scope and labels, and writing YAML manifests that declare resource specifications."
+    },
+    {
+      "claim_id": "KB016",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+        "snapshot_digest": "sha256:16bd2df4a051d05bce6124035c7f21e512abf077cf52009dff1ae8c34283ddc8",
+        "quote": "A ConfigMap allows you to decouple environment-specific configuration from your container images, so that your applications are easily portable.",
+        "locator": "ConfigMaps, line 12"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+          "snapshot_digest": "sha256:faf0cf4082a3f59be756b5dd63edb610b8becec13454474f1f233add06c2f491",
+          "quote": "A Pod can reference the Secret in\na variety of ways, such as in a volume mount or as an environment variable.",
+          "locator": "Good practices for Kubernetes Secrets, lines 14–15"
+        }
+      ],
+      "rationale": "The ConfigMap guide explicitly separates environment-specific configuration from the image. The Secret guide describes supplying the confidential portion at runtime through Pod volume mounts or environment variables."
+    },
+    {
+      "claim_id": "KB017",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+        "snapshot_digest": "sha256:4f028c814be632106c64f016c78dc957c22404299875bfa0a95a8bcb66f9ad7c",
+        "quote": "In Kubernetes, namespaces provide a mechanism for isolating groups of resources within a single cluster.",
+        "locator": "Namespaces, line 8"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/",
+          "snapshot_digest": "sha256:6591218885e7ce48f3055ae944215f27ce8370a831d9a6e48404d0c1ee2be7ac",
+          "quote": "Labels can be used to organize and to select subsets of\nobjects.",
+          "locator": "Labels and Selectors, lines 12–13"
+        }
+      ],
+      "rationale": "The namespace guide describes grouping resources within a cluster by namespace scope, and the label guide explicitly describes organizing and selecting subsets of objects."
+    },
+    {
+      "claim_id": "KB018",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/",
+        "snapshot_digest": "sha256:133fb9006565cb2b608bbca1f42c759a8ceb35989ef8d44cc416e9a14271ec13",
+        "quote": "When you create an object in Kubernetes, you must provide the object spec that describes its\ndesired state, as well as some basic information about the object (such as a name). When you use\nthe Kubernetes API to create the object (either directly or via kubectl), that API request must\ninclude that information as JSON in the request body.\nMost often, you provide the information to kubectl in a file known as a manifest.\nBy convention, manifests are YAML (you could also use JSON format).",
+        "locator": "Describing a Kubernetes object, lines 48–53"
+      },
+      "rationale": "The object guide identifies the spec as the desired state and explains that a manifest conveys it to kubectl, with YAML as the convention."
+    },
+    {
+      "claim_id": "KB019",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+        "snapshot_digest": "sha256:faf0cf4082a3f59be756b5dd63edb610b8becec13454474f1f233add06c2f491",
+        "quote": "By default, Secret objects are stored unencrypted in etcd. You should configure encryption of your Secret\ndata in etcd. For instructions, refer to\nEncrypt Secret Data at Rest.\nConfigure least-privilege access to Secrets",
+        "locator": "Cluster administrators, lines 27–30"
+      },
+      "rationale": "The guide says Secrets are stored unencrypted by default and directs administrators to configure encryption at rest and restrict access through least-privilege controls."
+    },
+    {
+      "claim_id": "KB020",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+        "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+        "quote": "You are checking a checkout rollout on a disposable cluster. Deploy a workload directly and another from a file. When the first rollout fails, use Pod evidence to choose the repair. Finish by checking that one ready Pod responds and removing the resources you own.",
+        "locator": "Hands-On Exercise, line 203"
+      },
+      "rationale": "The kubectl lab has learners deploy and inspect two workloads, update the image to repair a failed rollout, and remove their resources in a disposable cluster."
+    },
+    {
+      "claim_id": "KB021",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "1. Create a version-pinned local Kubernetes cluster with kind and verify its API, node, and system Pods.",
+        "locator": "What You'll Be Able to Do, line 22"
+      },
+      "rationale": "The committed lesson teaches creating a local kind cluster and exploring it through API, node, and system Pod checks."
+    },
+    {
+      "claim_id": "KB022",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+        "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+        "quote": "- Create a namespace, deploy and inspect two workloads, repair one broken rollout, check one Pod through a temporary tunnel, and verify cleanup.",
+        "locator": "What you'll be able to do, line 27"
+      },
+      "rationale": "The kubectl lesson teaches essential cluster queries such as get and describe alongside commands for deploying and repairing workloads in the exercise."
+    },
+    {
+      "claim_id": "KB023",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+        "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+        "quote": "A Pod is the smallest deployable unit in Kubernetes.",
+        "locator": "Why This Module Matters, line 33"
+      },
+      "rationale": "The lesson identifies Pods as the smallest deployable units and teaches learners to create, inspect, troubleshoot, and remove them."
+    },
+    {
+      "claim_id": "KB024",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+        "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+        "quote": "- **Scale** a Deployment and diagnose how ReplicaSets create, replace, and balance Pods underneath it.\n- **Evaluate** rolling update settings, rollback behavior, and rollout progress when a release becomes unhealthy.",
+        "locator": "What You'll Be Able to Do, lines 27–28"
+      },
+      "rationale": "The Deployment lesson teaches scaling and ReplicaSet replacement behavior alongside rolling updates, rollout progress, and rollback."
+    },
+    {
+      "claim_id": "KB025",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+        "snapshot_digest": "sha256:475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+        "quote": "DNS returns the Service address. When the client connects to that address and port, the Service data plane picks a backend for the connection.",
+        "locator": "The Problem Services Solve, lines 35–55"
+      },
+      "rationale": "The lesson shows how a stable Service address survives changes to the selected Pods and how the data plane chooses a ready backend for each connection."
+    },
+    {
+      "claim_id": "KB026",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+        "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+        "quote": "A ConfigMap is for ordinary configuration such as log levels or text settings files. A Secret holds sensitive values such as a password, token, or private key.",
+        "locator": "Why This Module Matters, lines 25–37"
+      },
+      "rationale": "The lesson shows how Pods can use the same image with different runtime settings and how workloads consume sensitive values from Secrets."
+    },
+    {
+      "claim_id": "KB027",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+        "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+        "quote": "- Segment workloads into namespaces and identify which resources remain cluster-scoped.\n- Design labels that let Services, Deployments, and operational tools select the intended Pods.\n- Compare equality-based and set-based selectors and use them to inspect Pods before cleanup.",
+        "locator": "What You'll Be Able to Do, lines 18–20"
+      },
+      "rationale": "The module teaches namespace scoping and uses labels and selectors to group workloads and select the intended Pods."
+    },
+    {
+      "claim_id": "KB028",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+        "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+        "quote": "1. **Construct** structurally sound Kubernetes manifests using YAML scalars, mappings, sequences, multi-line strings, and multi-document files.\n2. **Deconstruct** common Kubernetes manifest fields (`apiVersion`, `kind`, and `metadata`) and resource-specific payloads such as Deployment `spec` or ConfigMap `data`, so you can explain how documents become API objects.",
+        "locator": "What You'll Be Able to Do, lines 22–26"
+      },
+      "rationale": "The module teaches learners to write structured YAML manifests and interpret how their fields describe Kubernetes API objects."
+    },
+    {
+      "claim_id": "KB029",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "**Time to Complete**: 80–110 minutes",
+        "locator": "Time to Complete header"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "**Time to Complete**: 75–105 minutes",
+          "locator": "Time to Complete header"
+        },
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "**Time to Complete**: 65–90 minutes",
+          "locator": "Time to Complete header"
+        },
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "**Time to Complete**: 75–105 minutes",
+          "locator": "Time to Complete header"
+        },
+        {
+          "retrieval_uri": "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+          "snapshot_digest": "sha256:475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+          "quote": "**Time to Complete**: 70–100 minutes",
+          "locator": "Time to Complete header"
+        },
+        {
+          "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+          "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+          "quote": "**Time to Complete**: 60–90 minutes",
+          "locator": "Time to Complete header"
+        },
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "**Time to Complete**: 65–95 minutes",
+          "locator": "Time to Complete header"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "**Time to Complete**: 60–90 minutes",
+          "locator": "Time to Complete header"
+        }
+      ],
+      "rationale": "Each table range matches its module’s Time to Complete header. The lower limits add to 550 minutes (9 h 10 min) and the upper limits to 785 minutes (13 h 5 min). The headers give planning ranges for activities such as setup, reading and practice."
+    },
+    {
+      "claim_id": "KB030",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/withastro/starlight/afe57bbbc254b957b969d581d0f861925035bdcf/docs/src/content/docs/reference/frontmatter.md",
+        "snapshot_digest": "sha256:0571ffb3fa9c5f82a4f5389a8f762b9fde65b34586374296c788ffab18656e5d",
+        "quote": "Control the order of this page when sorting an autogenerated group of links.\nLower numbers are displayed higher up in the link group.",
+        "locator": "sidebar.order, lines 327–328"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+          "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+          "quote": "sidebar:\n  order: 2",
+          "locator": "Frontmatter, sidebar.order"
+        },
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "sidebar:\n  order: 3",
+          "locator": "Frontmatter, sidebar.order"
+        },
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "sidebar:\n  order: 4",
+          "locator": "Frontmatter, sidebar.order"
+        },
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "sidebar:\n  order: 5",
+          "locator": "Frontmatter, sidebar.order"
+        },
+        {
+          "retrieval_uri": "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+          "snapshot_digest": "sha256:475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+          "quote": "sidebar:\n  order: 6",
+          "locator": "Frontmatter, sidebar.order"
+        },
+        {
+          "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+          "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+          "quote": "sidebar:\n  order: 7",
+          "locator": "Frontmatter, sidebar.order"
+        },
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "sidebar:\n  order: 8",
+          "locator": "Frontmatter, sidebar.order"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "sidebar:\n  order: 9",
+          "locator": "Frontmatter, sidebar.order"
+        }
+      ],
+      "rationale": "Starlight sorts links in an autogenerated group by placing lower order values first. The hub’s 0 sorts ahead of the eight module orders, which run from 2 through 9."
+    },
+    {
+      "claim_id": "KB031",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435",
+        "snapshot_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+        "quote": "Module 1.1 requires no prior container knowledge. You will learn to explain containers, Docker images, what Kubernetes adds, and when microservices are worth their cost.",
+        "locator": "Introduction, line 9"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+          "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+          "quote": "Review [Cloud Native 101](/prerequisites/cloud-native-101/) as needed.",
+          "locator": "Lesson guidance, line 18"
+        }
+      ],
+      "rationale": "The relative link resolves to the Cloud Native 101 hub, whose first module assumes no container background. The first Kubernetes Basics module explicitly directs learners to review that hub as needed."
+    },
+    {
+      "claim_id": "KB032",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+        "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+        "quote": "A Pod is the smallest deployable unit in Kubernetes.",
+        "locator": "Why This Module Matters, line 33"
+      },
+      "rationale": "The lesson follows kubectl Basics and explains the Pod as the smallest unit Kubernetes deploys, including its placement and replacement boundary."
+    },
+    {
+      "claim_id": "KB033",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+        "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+        "quote": "In `kubectl get pods -n shop`, `get` is the action, `pods` is the resource type and `-n shop` sets the namespace. `kubectl get pod checkout-abc -n shop` adds the name of one object.",
+        "locator": "Read the workload in stages, line 60"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/",
+          "snapshot_digest": "sha256:1dabd57bf9554d7d05b0c40f493a5d16e951a7de8bfd4251cf32d1e51e614bd5",
+          "quote": "command: Specifies the operation that you want to perform on one or more resources,\nfor example create, get, describe, delete.",
+          "locator": "Syntax, lines 28–29"
+        }
+      ],
+      "rationale": "The module teaches core kubectl queries for cluster resources. The upstream command reference lists get and describe alongside commands that create or delete resources."
+    },
+    {
+      "claim_id": "KB034",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+        "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+        "quote": "- Implement declarative Pod manifests with labels, annotations, volumes, probes, `securityContext` and service accounts.",
+        "locator": "What You'll Be Able to Do, lines 23–27"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/",
+          "snapshot_digest": "sha256:2f39d302650297bf473caf993a32bf5bf930059931da36696db5a87046beb904",
+          "quote": "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes.",
+          "locator": "Pods introduction, line 7"
+        }
+      ],
+      "rationale": "The module teaches learners to define and diagnose Pods. The upstream documentation identifies Pods as the smallest deployable units that users can create and manage."
+    },
+    {
+      "claim_id": "KB035",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+        "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+        "quote": "- **Scale** a Deployment and diagnose how ReplicaSets create, replace, and balance Pods underneath it.\n- **Evaluate** rolling update settings, rollback behavior, and rollout progress when a release becomes unhealthy.",
+        "locator": "What You'll Be Able to Do, lines 27–28"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "snapshot_digest": "sha256:bcc206709737fc3ba4ea04f6dbdc57856a270e3e4e5e5f15f769f4a8bff9aaa2",
+          "quote": "A new ReplicaSet is created, and the Deployment gradually scales it up while scaling down the old ReplicaSet, ensuring Pods are replaced at a controlled rate.",
+          "locator": "Use Case, line 17"
+        }
+      ],
+      "rationale": "The module teaches replica scaling, replacement and rollout management. Upstream documents how a Deployment rolls out changes by scaling the new ReplicaSet up and the old one down."
+    },
+    {
+      "claim_id": "KB036",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+        "snapshot_digest": "sha256:475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+        "quote": "A Service with a cluster IP gives clients a virtual IP and a DNS name while its selected Pods can change.",
+        "locator": "The Problem Services Solve, lines 35–48"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/services-networking/service/",
+          "snapshot_digest": "sha256:dda89bd978bb6261f1391b7e6ec38987bed4a233bf5ff215ca123de6ebca68dd",
+          "quote": "Kubernetes updates the EndpointSlices for a Service\nwhenever the set of Pods in a Service changes.\nFor non-native applications, Kubernetes offers ways to place a network port or load\nbalancer in between your application and the backend Pods.",
+          "locator": "Cloud-native service discovery, lines 61–64"
+        }
+      ],
+      "rationale": "The lesson shows stable Service addressing and per-connection routing across changing Pod backends. Upstream explains how a Service tracks backend changes and can put a load balancer between the client and the Pods."
+    },
+    {
+      "claim_id": "KB037",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+        "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+        "quote": "A ConfigMap is for ordinary configuration such as log levels or text settings files. A Secret holds sensitive values such as a password, token, or private key.",
+        "locator": "Why This Module Matters"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+          "snapshot_digest": "sha256:16bd2df4a051d05bce6124035c7f21e512abf077cf52009dff1ae8c34283ddc8",
+          "quote": "A ConfigMap allows you to decouple environment-specific configuration from your container images, so that your applications are easily portable.",
+          "locator": "ConfigMaps"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+          "snapshot_digest": "sha256:faf0cf4082a3f59be756b5dd63edb610b8becec13454474f1f233add06c2f491",
+          "quote": "In Kubernetes, a Secret is an object that stores sensitive information, such as passwords, OAuth tokens, and SSH keys.",
+          "locator": "Good practices for Kubernetes Secrets"
+        }
+      ],
+      "rationale": "Module 1.6 teaches supplying settings and credentials without rebuilding the image. The upstream snapshots confirm that ConfigMaps separate configuration from the image and Secrets hold sensitive values for workloads to consume."
+    },
+    {
+      "claim_id": "KB038",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+        "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+        "quote": "- Segment workloads into namespaces and identify which resources remain cluster-scoped.\n- Design labels that let Services, Deployments, and operational tools select the intended Pods.",
+        "locator": "What You'll Be Able to Do"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+          "snapshot_digest": "sha256:4f028c814be632106c64f016c78dc957c22404299875bfa0a95a8bcb66f9ad7c",
+          "quote": "In Kubernetes, namespaces provide a mechanism for isolating groups of resources within a single cluster.",
+          "locator": "Namespaces"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/",
+          "snapshot_digest": "sha256:6591218885e7ce48f3055ae944215f27ce8370a831d9a6e48404d0c1ee2be7ac",
+          "quote": "Labels can be used to organize and to select subsets of\nobjects.",
+          "locator": "Labels and Selectors"
+        }
+      ],
+      "rationale": "Module 1.7 teaches namespace scoping and label-based selection. The upstream snapshots confirm grouping namespaced resources within a cluster and using labels to organize and select subsets of objects."
+    },
+    {
+      "claim_id": "KB039",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+        "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+        "quote": "1. **Construct** structurally sound Kubernetes manifests using YAML scalars, mappings, sequences, multi-line strings, and multi-document files.\n2. **Deconstruct** common Kubernetes manifest fields (`apiVersion`, `kind`, and `metadata`) and resource-specific payloads such as Deployment `spec` or ConfigMap `data`, so you can explain how documents become API objects.",
+        "locator": "What You'll Be Able to Do"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/overview/working-with-objects/",
+          "snapshot_digest": "sha256:133fb9006565cb2b608bbca1f42c759a8ceb35989ef8d44cc416e9a14271ec13",
+          "quote": "Most often, you provide the information to kubectl in a file known as a manifest.\nBy convention, manifests are YAML (you could also use JSON format).",
+          "locator": "Describing a Kubernetes object"
+        }
+      ],
+      "rationale": "Module 1.8 teaches constructing YAML manifests and interpreting their structure and fields. The upstream snapshot explains that the manifest supplies Kubernetes with the object's desired state and identifying information."
+    },
+    {
+      "claim_id": "KB040",
+      "verdict": "SUPPORTED",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "### Set up the tools for your platform\n\nFollow [Installing Docker](/prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#installing-docker) if the engine is missing. On macOS, download and start [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) for your processor. On Linux, follow the [Docker Engine installation guide](https://docs.docker.com/engine/install/) for your distribution. Confirm the Docker client can reach the local engine before creating a cluster.\n\nOn Windows, open Bash in [WSL 2](https://kind.sigs.k8s.io/docs/user/using-wsl2/) and use the Linux kind and kubectl downloads.",
+        "locator": "Section 4: Bootstrapping and Verifying the First Cluster > Set up the tools for your platform"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+          "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+          "quote": "The local exercise needs Bash 4 or later, kind, a local Docker Engine for Linux containers, kubectl, and curl.",
+          "locator": "Prerequisites"
+        },
+        {
+          "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+          "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+          "quote": "Use a dedicated Bash terminal and a local Docker engine you control.",
+          "locator": "Hands-On Exercise: Debug a web logger > Setup"
+        },
+        {
+          "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+          "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+          "quote": "For the exercise, bring Bash 4 or newer, kind, kubectl and a local Docker Engine under your control, with access to pull the lab images.",
+          "locator": "Prerequisites"
+        },
+        {
+          "retrieval_uri": "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+          "snapshot_digest": "sha256:475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+          "quote": "For local practice, have Bash, kind, kubectl, and a local Docker Engine with access to pull the lab images.",
+          "locator": "Prerequisites"
+        },
+        {
+          "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+          "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+          "quote": "Use one dedicated Bash terminal. Use a Docker context with a local Unix socket and leave `DOCKER_HOST` unset for this lab.",
+          "locator": "Hands-On Exercise > Setup"
+        },
+        {
+          "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+          "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+          "quote": "This exercise uses Bash, local Docker, kind v0.33.0, and a Kubernetes v1.37 kubectl client.",
+          "locator": "Hands-On Exercise: A namespace budget and a canary > Setup"
+        },
+        {
+          "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+          "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+          "quote": "It requires Bash and a local Docker Engine.",
+          "locator": "Hands-On Exercise > Setup"
+        }
+      ],
+      "rationale": "All eight local exercises specify Bash and a local Docker engine or socket. The Module 1.1 slug resolves the hub's relative link, and its setup heading matches the fragment. That section covers Docker installation and connection checks as well as kind and kubectl downloads."
+    }
+  ],
+  "lineage": {
+    "parent_seed_digest": "sha256:76748958775ad1733d4fd8e1e2fa7f937cbdeb1ffe9d524abcd17e1a16ffbd19",
+    "parent_page_digest": "sha256:b2ec231804eafe2d57a92163b02a770df99a21152cf699932c7f5ba898b3938f",
+    "prior_verdicts_digest": "sha256:28f7f428057d178c5765c1a6be34b55e2b56220088d840f533a8194ea8bcf995",
+    "census_scope": "page",
+    "changed_ranges": [
+      {
+        "line_start": 1,
+        "line_end": 25
+      }
+    ],
+    "removed_claim_ids": [],
+    "requested": [],
+    "reverified": [
+      {
+        "claim_id": "KB001",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB002",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB003",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB004",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB005",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB006",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB007",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB008",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB009",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB010",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "KB011",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "KB012",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "KB013",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "KB014",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "KB015",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB016",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB017",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB018",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB019",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB020",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB021",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB022",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB023",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB024",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB025",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB026",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB027",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB028",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB029",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB030",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB031",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "KB032",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "KB033",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB034",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB035",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB036",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB037",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB038",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB039",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "KB040",
+        "reason": "added"
+      }
+    ],
+    "carried": [],
+    "adjudications": []
+  }
+}

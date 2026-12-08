@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.3-what-we-dont-cover.md",
+  "page_digest": "sha256:7d1a2ec54ddbe603bdbba0116d0364d9bc161d04afebbb1cca54aef762ef4ead",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/philosophy-design/module-1.3-what-we-dont-cover/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T04:10:38.727918+00:00",
+      "html_sha256": "ef23ccef1e9c15333105295027853202b480561e9d52e3df0cfc36d1b96677f2",
+      "checks": {
+        "Module 1.3: Plan Study Scope by Goal": true,
+        "href=\"../module-1.1-why-kubernetes-won/\">Module 1.1: Kubernetes Origins and Orchestration Tradeoffs</a>": true,
+        "The table summarizes selected objectives from the linked Linux Foundation exam outlines.": true,
+        "<strong>Study advice.</strong> Before choosing practice, recheck the FAQ for the exam environment": true,
+        "Fictional exercise premise": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "ac8e35d28f1a901c80177c1d98c5e35c8859ac4b",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47983237525"
+      }
+    }
+  }
+}

@@ -59,7 +59,7 @@ These are examples of work an orchestrator can coordinate. The projects below ex
 
 **Docker Swarm mode.** Docker Engine includes [Swarm mode](https://docs.docker.com/engine/swarm/). Teams declare services with a replica count. Swarm replaces failed replicas and connects services across hosts. Docker builds this orchestration layer on [SwarmKit](https://docs.docker.com/engine/swarm/key-concepts/), whose source carries an [Apache 2.0 license](https://raw.githubusercontent.com/moby/swarmkit/074508be6b394a83397ac7896054a481c5b663ba/LICENSE).
 
-Docker's [Classic Swarm archive](https://raw.githubusercontent.com/docker-archive/classicswarm/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md) dates that earlier, separate project to 2014. The comparison here uses Swarm mode in Docker Engine.
+Docker's [Classic Swarm README](https://raw.githubusercontent.com/docker-archive/classicswarm/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md) dates that earlier, separate project to 2014. The comparison here uses Swarm mode in Docker Engine.
 
 **Apache Mesos with Marathon.** In the [Mesos architecture](https://mesos.apache.org/documentation/architecture/), the Mesos master offered resources to framework schedulers, and each framework chose which tasks to run on the resources it accepted. [Marathon](https://raw.githubusercontent.com/d2iq-archive/marathon/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) managed long-running applications and exposed an API to scale them. [Chronos](https://raw.githubusercontent.com/mesos/chronos/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md) handled scheduled jobs with dependencies. These are historical examples. [Apache retired Mesos in August 2025](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html), and the [move to the Attic finished in October 2025](https://attic.apache.org/projects/mesos.html).
 
@@ -108,7 +108,7 @@ The declared intent and the API's report on current state answer different quest
 
 ## Experience, governance, and managed services
 
-Google's [Borg paper](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/) describes a cluster manager that placed and managed jobs on shared machines. The [Omega paper](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/) describes schedulers that work in parallel against shared cluster state. The [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) traces the project's start to Google engineers familiar with Borg and Omega. A [Google Research article](https://research.google/pubs/borg-omega-and-kubernetes/) presents lessons from all three systems.
+Google's [Borg paper abstract](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/) describes a cluster manager that placed and managed jobs on shared machines. The [Omega paper abstract](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/) describes schedulers that work in parallel against shared cluster state. The [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) traces the project's start to Google engineers familiar with Borg and Omega. The [Google Research entry for Borg, Omega, and Kubernetes](https://research.google/pubs/borg-omega-and-kubernetes/) introduces an article about lessons from all three systems.
 
 The engineers' [account of Borg's influence](https://kubernetes.io/blog/2015/04/borg-predecessor-to-kubernetes/) discusses four features. Two of them are Pods and labels. Borg could place a web server and its log collector together. In Kubernetes, containers in the same [Pod](https://kubernetes.io/docs/concepts/workloads/pods/) are likewise scheduled together. With labels, users can tag the same Pod with both its service name and its environment, such as staging or production.
 
@@ -308,7 +308,7 @@ Practise diagnosing the operating risk of a manual change. During a different in
 
 ## Sources
 
-- [Docker documentation on images](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/)
+- [Docker's container guide, including images](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/)
 - [Kubernetes scheduler](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/)
 - [Kubernetes ReplicaSet](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/)
 - [Kubernetes Service](https://kubernetes.io/docs/concepts/services-networking/service/)
@@ -316,7 +316,7 @@ Practise diagnosing the operating risk of a manual change. During a different in
 - [Docker Engine Swarm mode](https://docs.docker.com/engine/swarm/)
 - [Docker Swarm mode concepts](https://docs.docker.com/engine/swarm/key-concepts/)
 - [SwarmKit license](https://raw.githubusercontent.com/moby/swarmkit/074508be6b394a83397ac7896054a481c5b663ba/LICENSE)
-- [Classic Swarm archive](https://raw.githubusercontent.com/docker-archive/classicswarm/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md)
+- [Classic Swarm README](https://raw.githubusercontent.com/docker-archive/classicswarm/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md)
 - [Apache Mesos architecture](https://mesos.apache.org/documentation/architecture/)
 - [Marathon project README](https://raw.githubusercontent.com/d2iq-archive/marathon/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md)
 - [Chronos project README](https://raw.githubusercontent.com/mesos/chronos/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md)
@@ -332,10 +332,10 @@ Practise diagnosing the operating risk of a manual change. During a different in
 - [Docker Swarm mode reconciliation](https://docs.docker.com/engine/swarm/#desired-state-reconciliation)
 - [Kubernetes cluster architecture](https://kubernetes.io/docs/concepts/architecture/)
 - [Kubernetes Deployment status](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#deployment-status)
-- [Google's Borg paper](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/)
-- [Google's Omega paper](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/)
+- [Google's Borg paper abstract](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/)
+- [Google's Omega paper abstract](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/)
 - [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/)
-- [Google research on Borg, Omega, and Kubernetes](https://research.google/pubs/borg-omega-and-kubernetes/)
+- [Google Research publication entry for Borg, Omega, and Kubernetes](https://research.google/pubs/borg-omega-and-kubernetes/)
 - [Kubernetes project account of Borg's influence](https://kubernetes.io/blog/2015/04/borg-predecessor-to-kubernetes/)
 - [Kubernetes Pods](https://kubernetes.io/docs/concepts/workloads/pods/)
 - [Kubernetes Steering Committee charter](https://raw.githubusercontent.com/kubernetes/steering/main/charter.md)
@@ -347,7 +347,7 @@ Practise diagnosing the operating risk of a manual change. During a different in
 - [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
 - [Kubernetes role-based access control](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
 - [Docker's account of the DockerCon announcement](https://www.docker.com/blog/10-years-since-kubernetes-launched-at-dockercon/)
-- [Mesos 0.20.0 release notes](https://mesos.apache.org/blog/mesos-0-20-0-released/)
+- [Mesos 0.20.0 release announcement](https://mesos.apache.org/blog/mesos-0-20-0-released/)
 - [Google Kubernetes Engine release notes archive](https://docs.cloud.google.com/kubernetes-engine/docs/release-notes-archive)
 - [Kubernetes project history of Google Kubernetes Engine (GKE)](https://kubernetes.io/blog/2019/05/17/kubernetes-cloud-native-and-the-future-of-software/)
 - [CNCF founding announcement](https://www.cncf.io/announcements/2015/06/21/new-cloud-native-computing-foundation-to-drive-alignment-among-container-technologies/)
