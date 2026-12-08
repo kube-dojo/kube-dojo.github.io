@@ -186,28 +186,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-7-r1-namespace-from-the-context-q1',
         prompt:
-          'Your current kubeconfig context names the namespace staging. A moment ago you ran kubectl get pods -n production. Now you run kubectl get pods with no namespace flag. Which namespace does this command read?',
+          'Before you ran kubectl get pods -n production, your kubeconfig context named the namespace staging. Now you run kubectl get pods with no namespace flag. Which namespace does this command read?',
         options: [
           {
             id: 'a',
-            label: 'default, as the command names no namespace',
+            label: 'default, the namespace for a command without -n',
             correct: false,
             explanation:
-              'A context without a namespace defaults to default. This context names staging, so the command inherits staging.',
+              'A context without a namespace defaults to default. This context names staging, and a command without a flag inherits it.',
           },
           {
             id: 'b',
-            label: 'production, as -n changed the saved context',
+            label: 'production, the namespace of the earlier -n flag',
             correct: false,
             explanation:
-              'A command with -n targets that namespace without changing the saved context, so the next command without a flag reads the context\'s namespace again.',
+              'A command with -n targets that namespace without changing the saved context, so the earlier flag does not carry over to the next command.',
           },
           {
             id: 'c',
-            label: 'staging, as the saved context names it',
+            label: 'staging, the namespace saved in the context',
             correct: true,
             explanation:
-              'With no explicit namespace flag, the command inherits the namespace the kubeconfig context names, and the earlier -n production did not change it.',
+              'With no explicit namespace flag, the command inherits the namespace the kubeconfig context names, and -n production did not change the saved context.',
           },
         ],
       },
@@ -470,7 +470,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-7-r1-refused-at-admission-q1',
         prompt:
-          'In a namespace with no other usage, a LimitRange defaults each container\'s CPU request to 500m and a ResourceQuota allows 4 CPU in requests. A Deployment of single-container Pods that set no CPU request scales to nine replicas. What happens to the ninth Pod?',
+          'In a namespace with no other usage, a LimitRange defaults each container\'s CPU request to 500m and a ResourceQuota allows 4 CPU in requests. An accepted Deployment runs eight single-container Pods that set no CPU request or limit, each counted at 500m. It is scaled to nine replicas. What happens to the ninth Pod?',
         options: [
           {
             id: 'a',
@@ -484,14 +484,14 @@ const units: readonly DailyUnit[] = [
             label: 'It is refused at admission, before scheduling',
             correct: true,
             explanation:
-              'The LimitRange gives each Pod a 500m request before the quota counts it. Eight Pods reach 4000m, and the ninth exceeds the budget, so its create request is rejected.',
+              'The LimitRange gives the ninth Pod a 500m request before the quota counts it. With eight Pods at 4000m, the ninth exceeds the budget, so its create request is rejected.',
           },
           {
             id: 'c',
-            label: 'It is admitted, since the quota skips defaults',
+            label: 'It is created, as the Deployment was accepted',
             correct: false,
             explanation:
-              'LimitRange defaults take effect before the ResourceQuota check counts the Pod, so the quota counts the ninth Pod\'s defaulted 500m request.',
+              'A Deployment request can succeed even if there is insufficient quota for the ReplicaSet to create all its Pods. The ninth Pod\'s own create request is checked against the quota.',
           },
         ],
       },
@@ -505,21 +505,21 @@ const units: readonly DailyUnit[] = [
             label: 'They gain the default limit in place',
             correct: false,
             explanation:
-              'Adding a LimitRange does not rewrite existing Pods. An existing Pod\'s specification remains as it was.',
+              'Adding a LimitRange does not rewrite existing Pods.',
           },
           {
             id: 'b',
             label: 'They are replaced by Pods with the default',
             correct: false,
             explanation:
-              'Adding a LimitRange leaves an existing Pod\'s specification as it was. Replacement Pods come from a change such as a Deployment template change, and those that omit the limit get the default when created.',
+              'Replacement Pods follow a change such as a Deployment template change; adding a LimitRange leaves existing Pods as they were.',
           },
           {
             id: 'c',
             label: 'They keep the specifications they had',
             correct: true,
             explanation:
-              'New Pods that omit the relevant limit receive the default when they are created. An existing Pod\'s specification remains as it was.',
+              'An existing Pod\'s specification remains as it was; new Pods that omit the limit get the default.',
           },
         ],
       },
