@@ -1,0 +1,57 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md",
+  "old": {
+    "page": "9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+    "seed": "e4ddcd10ba3a3d7502d7aef9b3dff73efd7b956b34cd5b1ba9951f8c795d723d",
+    "ledger_row": "162c5afe8b3f961136ccf9a608650ca4effe1cb52956d3b4718c6933eeea642e"
+  },
+  "new": {
+    "page": "22bff2918931caccec29982c9fda5ba8bacf399c34fcf20f7e1faaf2155502c3",
+    "seed": "1b38102d1ebd1aaa7c7b54f81c8b85afc21e1fdba41993afabf3b66d0c04ea7d",
+    "ledger_row": "08f1939b6962c0b8871499e5d38e407bb6f852db69f648a56f43a4ffee7a92d2"
+  },
+  "review": {
+    "identity": "gemini-4-neon-high",
+    "family": "google",
+    "reference": "dispatch:turn-kd-38-kb18rec-review",
+    "verdict": "APPROVE",
+    "receipt_sha256": "cf4df4f0f1ffe27b9ce44492dadcbfa6e0dbddd713617b006c27749ad18f7678"
+  },
+  "pending_deployment": {
+    "pull_request": 4518,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2026-12-10T22:00:00Z",
+    "expect": [
+      "Continue to <a href=\"/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/\">Module 1.1: Kubernetes Origins and Orchestration Tradeoffs</a>."
+    ],
+    "links": [
+      "changelog/",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#1-yaml-fundamentals-for-infrastructure",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#2-the-anatomy-of-a-kubernetes-manifest",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#3-exploring-the-schema-with-kubectl-explain",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#4-common-yaml-patterns-in-kubernetes",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#5-multi-resource-files",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#6-client-side-and-server-side-validation",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#cleanup",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#exercise-success-checklist",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#hands-on-exercise",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#multi-line-strings-the--and--operators",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#next-module",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#quiz",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#setup",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#sources",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#task-1-identify-the-api-version",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#task-2-compare-parsing-type-and-shape-errors",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#task-3-add-a-service",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#task-4-add-an-input-and-match-the-selector",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#task-5-compare-the-previews",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#transfer-check",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#what-youll-be-able-to-do",
+      "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/#why-this-module-matters",
+      "prerequisites/philosophy-design/module-1.1-why-kubernetes-won/",
+      "progress/",
+      "status/"
+    ]
+  }
+}
