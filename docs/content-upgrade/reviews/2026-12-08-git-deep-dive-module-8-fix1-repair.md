@@ -66,3 +66,7 @@ The repaired page is blob `64deb4e0cf2eacbd984d8ac271524af9d47d775e`, SHA-256 `5
 ## Lab proof
 
 The proof binds the repaired page and adds block 8 (Task 5) with checks that the clone has `policy.yaml` and no `.gitmodules`, that `app-subtree` has 3 commits including one merge, and that the imported blob equals `shared`'s. A local run with Git 2.53.0 passed 10 of 10 blocks and 84 of 84 statements.
+
+## Editorial
+
+Gemini 4 Neon High (Google) approved the final page bytes in one call: D 37/40, L 23/25, all 16 guidance claims approved, its own lab run 10 of 10 blocks and 84 of 84 statements, and three NITs, each declined with its reason in the [final editorial](2026-12-08-git-deep-dive-module-8-fix1-final-editorial.md). The [guidance record](2026-12-08-git-deep-dive-module-8-fix1-guidance-editorial.json) binds page SHA-256 `56cb43f79532a84636638543940710765bf9f242843b7305731e700b21f3056a`.
