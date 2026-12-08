@@ -85,7 +85,7 @@ git commit -m "Add backend configuration"
 
 **Hard reset.** `git reset --hard <commit>` overwrites tracked files and directories with the version from the target commit. Tracked files that do not exist in the target are removed. Untracked files can also be overwritten. The revert manual warns that this alternative discards uncommitted changes in your working directory. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc) · [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc)
 
-**Lesson advice.** Before a hard reset, run `git status` and `git diff`. Keep anything valuable with `git stash`, which records the working directory and the index and returns you to a clean working directory, or commit it on a branch. [Git 2.56.1: stash](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc)
+**Lesson advice.** Before a hard reset, run `git status` and `git diff`. Plain `git status` does not list files that an ignore rule matches; `git status --ignored` does. Keep anything valuable with `git stash --include-untracked`, which also saves untracked files, or commit it on a branch. [Git 2.56.1: stash](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc) · [Git 2.56.1: status](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc)
 
 ## 2. `git reflog`: Finding Where a Branch Used to Point
 
@@ -276,7 +276,7 @@ Need to undo or recover?
 ## Did You Know?
 
 1. **One restore can fix both places.** `git restore --staged --worktree <path>` restores the index and the working tree together. With `--staged` and no `--source`, the content comes from `HEAD`. [Git 2.56.1: restore](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-restore.adoc)
-2. **Stash can take untracked files too.** `git stash --include-untracked` (`-u`) also stashes untracked files and then cleans them from the working tree. [Git 2.56.1: stash](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc)
+2. **Stash can take untracked files too.** `git stash --include-untracked` (`-u`) also stashes untracked files and then cleans them from the working tree. Files that an ignore rule matches need `--all` instead. [Git 2.56.1: stash](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc)
 3. **Repeated reverts get long subjects.** Reverting a revert produces a subject starting `Reapply "`, and repeating the cycle nests the quotes. The revert manual suggests rewording such subjects. [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc)
 4. **`git reset <path>` is the opposite of `git add <path>`.** It updates only the index and is equivalent to `git restore --staged <path>`. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
 5. **A cherry-pick can say where it came from.** `git cherry-pick -x` appends a line `(cherry picked from commit ...)` to the message, for picks without conflicts. The manual suggests it when picking between two public branches, not from a private branch. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc)
@@ -285,7 +285,7 @@ Need to undo or recover?
 
 | Mistake | What happens | Lesson advice |
 | --- | --- | --- |
-| Running `git reset --hard` to "clean up" uncommitted work | Uncommitted changes to tracked files are discarded, and untracked files can be overwritten. | Inspect `git status` and `git diff` first, and stash or commit anything you want to keep. |
+| Running `git reset --hard` to "clean up" uncommitted work | Uncommitted changes to tracked files are discarded, and untracked files can be overwritten. | Inspect `git status`, `git status --ignored` and `git diff` first, and keep anything you need with `git stash --include-untracked` or a commit. |
 | Resetting a branch that others have based work on | Rewriting it forces them to fix their history by hand. | Use `git revert` on shared branches. |
 | Assuming a deleted branch is gone | `git branch -D` deletes the branch and its reflog, but the `HEAD` reflog can still list its commits. | Search `git reflog` for the old tip and recreate the branch with `git branch <name> <commit>`. |
 | Cherry-picking a change the target already has | The pick stops because the commit's changes are already in the current history. | Compare first with `git log --left-right --cherry-mark <target>...<source>`. |
