@@ -130,14 +130,14 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-4-r1-what-each-reset-mode-keeps-q1',
         prompt:
-          'You committed three files, then noticed a fourth file that belongs in the same commit. Nothing is staged. You want to undo that commit with the three files still staged, so that you can add the fourth file and commit all four together. Which command do you run?',
+          'You committed three files, then noticed a fourth file that belongs in the same commit. Nothing is staged. You want to undo that commit and keep the three files’ changes staged, so that you can add the fourth file and commit all four together. Which command do you run?',
         options: [
           {
             id: 'a',
             label: 'git reset --soft HEAD~1',
             correct: true,
             explanation:
-              'A soft reset moves your branch back and leaves the index unchanged, so your three files stay staged and the fourth file joins them in the next commit.',
+              'A soft reset moves your branch back and leaves the index unchanged, so the three files’ changes stay staged and the fourth file joins them in the next commit.',
           },
           {
             id: 'b',
@@ -308,7 +308,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-4-r1-revert-a-shared-merge-q1',
         prompt:
-          'You ran git merge feature-probe on main, and teammates pulled main and based work on it before you found that the merge brought in a broken change. The merge is still the newest commit on main. git log --oneline -1 shows Add statefulset with one replica, the previous tip of main, for the merge’s ^1 and Add readiness probe for its ^2. Which command undoes the merge’s changes while every commit already on main, the merge included, stays in its history?',
+          'You ran git merge feature-probe on main, and teammates based work on main before you found that the merge brought in a broken change. The merge is still the newest commit on main, and your working tree is clean. git log --oneline -1 shows Add statefulset with one replica, the previous tip of main, for the merge’s ^1 and Add readiness probe for its ^2. Which command undoes the merge’s changes and keeps the merge and the commits before it in main’s history?',
         options: [
           {
             id: 'a',
@@ -322,14 +322,14 @@ const units: readonly DailyUnit[] = [
             label: 'git revert -m 1 HEAD',
             correct: true,
             explanation:
-              'Your teammates already based work on main, so a revert adds a new commit instead of rewriting it, and -m 1 names the previous tip of main as the mainline, so Git reverses the change relative to it.',
+              'A revert adds a new commit instead of rewriting the main your teammates based work on, and -m 1 names the previous tip of main as the mainline that Git reverses the change relative to.',
           },
           {
             id: 'c',
             label: 'git revert -m 2 HEAD',
             correct: false,
             explanation:
-              'The revert reverses the change relative to the parent you name, and -m 2 names the feature-probe tip rather than the previous tip of main.',
+              'The revert reverses the change relative to the parent you name; -m 2 names the feature-probe tip, while the merge’s changes to main are relative to parent 1, the previous tip of main.',
           },
         ],
       },
@@ -337,28 +337,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-4-r1-revert-a-shared-merge-q2',
         variantOf: 'gdd-4-r1-revert-a-shared-merge-q1',
         prompt:
-          'You ran git merge hotfix on the shared branch release, which teammates have based work on, and it brought in a broken change. The merge’s ID is 4f2c9e1, and two more commits were made on release after it. git log --oneline -1 shows Raise retry limit, the previous tip of release, for 4f2c9e1^1 and Patch timeout for 4f2c9e1^2. Which command undoes the merge’s changes while every commit already on release, the merge and the two later ones included, stays in its history?',
+          'You ran git merge hotfix on the shared branch release, which teammates have based work on, and it brought in a broken change. The merge’s ID is 4f2c9e1; two later commits on release changed none of the files the merge touched, and your working tree is clean. git log --oneline -1 shows Raise retry limit, the previous tip of release, for 4f2c9e1^1 and Patch timeout for 4f2c9e1^2. Which command undoes the merge’s changes and keeps the merge and both later commits in release’s history?',
         options: [
           {
             id: 'a',
             label: 'git revert -m 1 4f2c9e1',
             correct: true,
             explanation:
-              'Your teammates based work on release, so a revert adds a new commit instead of rewriting it, and -m 1 names the previous tip of release as the mainline, so Git reverses the change relative to it.',
+              'A revert adds a new commit instead of rewriting the release your teammates based work on, and -m 1 names the previous tip of release as the mainline that Git reverses the change relative to.',
           },
           {
             id: 'b',
             label: 'git revert -m 2 4f2c9e1',
             correct: false,
             explanation:
-              'The revert reverses the change relative to the parent you name, and -m 2 names the hotfix tip rather than the previous tip of release.',
+              'The revert reverses the change relative to the parent you name; -m 2 names the hotfix tip, while the merge’s changes to release are relative to parent 1, the previous tip of release.',
           },
           {
             id: 'c',
             label: 'git reset --hard 4f2c9e1^1',
             correct: false,
             explanation:
-              'A hard reset moves release back past the merge and the two later commits, so it rewrites history your teammates based work on and forces them to fix their history by hand.',
+              'A hard reset moves release back past the merge and both later commits, so it rewrites history your teammates based work on and forces them to fix their history by hand.',
           },
         ],
       },
@@ -422,28 +422,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-4-r1-where-a-restore-writes-q2',
         variantOf: 'gdd-4-r1-where-a-restore-writes-q1',
         prompt:
-          'Commit 7c41d2e deleted dashboard.json, so neither your index nor your working tree has it now, while that commit’s first parent, 7c41d2e^, still has the file. You run git restore --source=7c41d2e^ dashboard.json. Right after the restore, where is dashboard.json?',
+          'Commit 7c41d2e deleted dashboard.json, so neither your index nor your working tree has it now, while that commit’s first parent, 7c41d2e^, still has the file. You have also staged an edit to app.yaml. You run git restore --source=7c41d2e^ dashboard.json and then git commit. What does the new commit record?',
         options: [
           {
             id: 'a',
-            label: 'In the index only, so your working tree still lacks it',
+            label: 'The app.yaml edit and dashboard.json',
             correct: false,
             explanation:
-              'Restoring the index takes --staged; without it, git restore writes your working tree, so the file appears there and not in the index.',
+              'Without --staged, git restore leaves your index as it was, so dashboard.json is not staged; it is the git checkout form with a commit and -- that also adds a file to the index.',
           },
           {
             id: 'b',
-            label: 'In your working tree only, so it is not staged yet',
+            label: 'The app.yaml edit but not dashboard.json',
             correct: true,
             explanation:
-              'Without --staged, the restore writes only your working tree, so your recovered file stays unstaged until you stage it with git add.',
+              'The restore wrote only your working tree, so dashboard.json is not staged, and a commit records the current contents of the index, which holds your app.yaml edit.',
           },
           {
             id: 'c',
-            label: 'In your working tree and the index, so it is staged',
+            label: 'dashboard.json but not the app.yaml edit',
             correct: false,
             explanation:
-              'Without --staged, git restore leaves your index as it was; it is the git checkout form with a commit and -- that also adds the file to the index.',
+              'The restore leaves your index as it was, so your staged app.yaml edit goes into the commit, while dashboard.json, written only to your working tree, does not.',
           },
         ],
       },
@@ -477,7 +477,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-4-r1-pick-in-dependency-order-q1',
         prompt:
-          'Your branch feature-scaling has two commits that main lacks: first Add HPA manifest, which adds hpa.yaml, and then Set HPA CPU threshold, which changes that file. main has no hpa.yaml. You want the CPU threshold setting on main. What do you cherry-pick onto main?',
+          'Your branch feature-scaling has two commits that main lacks: first Add HPA manifest, which adds hpa.yaml and changes no other file, and then Set HPA CPU threshold, which changes that file and no other. main has no hpa.yaml, and your working tree is clean. You want the CPU threshold setting on main. What do you cherry-pick onto main?',
         options: [
           {
             id: 'a',
@@ -506,7 +506,7 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-4-r1-pick-in-dependency-order-q2',
         variantOf: 'gdd-4-r1-pick-in-dependency-order-q1',
         prompt:
-          'Your feature branch has five commits. The third fixes a memory leak that main needs now, and it changes cache.go, a file that only the second commit adds. The other commits are unfinished, and main has no cache.go. What do you cherry-pick onto main?',
+          'Your feature branch has five commits. The third fixes a memory leak that main needs now by changing cache.go and no other file, and cache.go is a file that only the second commit adds; the second commit makes no other change. The other commits are unfinished, main has no cache.go, and your working tree is clean. What do you cherry-pick onto main?',
         options: [
           {
             id: 'a',
@@ -543,7 +543,7 @@ const units: readonly DailyUnit[] = [
 export const GIT_DEEP_DIVE_UNDO_RECOVERY_PACK: DailyPack = {
   id: 'git-deep-dive-undo-recovery',
   title: 'Undo and Recovery',
-  subtitle: 'Choose a reset mode, recover lost commits, revert a shared merge, restore one file and cherry-pick in order.',
+  subtitle: 'Practice undoing changes and recovering work in Git.',
   parentModulePath: MODULE_PATH,
   parentModuleTitle: 'Module 4: The Safety Net — Undo and Recovery',
   labId: LAB_ID,
