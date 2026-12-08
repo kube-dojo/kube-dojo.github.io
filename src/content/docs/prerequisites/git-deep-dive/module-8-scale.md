@@ -74,7 +74,7 @@ git sparse-checkout list
 git sparse-checkout disable
 ```
 
-Older guides start with `git sparse-checkout init`. The Git 2.56.1 manual calls `init` a "Deprecated command that behaves like `set` with no specified paths," so use `set` or `clone --sparse` instead.
+Older guides start with `git sparse-checkout init`. The Git 2.56.1 manual calls `init` a "Deprecated command that behaves like `set` with no specified paths," and `set` or `clone --sparse` replaces it.
 
 Other commands also change their behaviour inside a sparse checkout. The manual names two: "switching branches will not update paths outside the sparse-checkout directories/patterns, and `git commit -a` will not record paths outside the sparse-checkout directories/patterns as deleted."
 
@@ -100,7 +100,7 @@ A shallow clone truncates history. `git clone --depth=<depth>` creates "a 'shall
 git clone --depth=1 <url> ci-checkout
 ```
 
-A partial clone keeps all commits but leaves some objects out. `git clone --filter=blob:none` "will filter out all blobs (file contents) until needed by Git." The form `--filter=tree:<depth>` omits all blobs and trees whose depth from the root tree is at least `<depth>`, so `--filter=tree:0` omits every tree and blob until Git needs them. A checkout still needs the current files, so Git fetches those blobs during the checkout. Later commands that need other missing objects, such as a diff against an old commit, fetch them on demand from the remote. Git's partial clone design notes state the consequence: "Use of partial clone requires that the user be online and the origin remote or other promisor remotes be available for on-demand fetching of missing objects."
+A partial clone keeps all commits but leaves some objects out. `git clone --filter=blob:none` "will filter out all blobs (file contents) until needed by Git." The form `--filter=tree:<depth>` omits all blobs and trees whose depth from the root tree is at least `<depth>`, so `--filter=tree:0` omits every tree and blob until Git needs them. A checkout still needs the current files, so Git fetches the trees and blobs it needs during the checkout. Later commands that need other missing objects, such as a diff against an old commit, fetch them on demand from the remote. Git's partial clone design notes state the consequence: "Use of partial clone requires that the user be online and the origin remote or other promisor remotes be available for on-demand fetching of missing objects."
 
 ```mermaid
 graph TD
@@ -137,13 +137,13 @@ Partial clone and sparse checkout combine well because they limit different thin
 <details>
 <summary>Check your prediction</summary>
 
-A depth-one shallow clone lacks the history the scanner reads. A blobless partial clone keeps all commits and trees and fetches old file contents when the scanner reads them. Watch how many blobs it fetches: if the scanner reads most old versions, a full clone may finish sooner than many on-demand fetches.
+A depth-one shallow clone lacks the history the scanner reads. A blobless partial clone keeps all commits and trees and fetches old file contents on demand when the scanner reads them.
 
 </details>
 
 ## Core Content: Git LFS for Large Binary Files
 
-Git stores every version of every file as a blob, and a full clone transfers all of them. A packaged chart archive, a disk image or a database dump that changes several times leaves each committed version in history, even after a later commit deletes the file.
+Git stores every committed version of a file as a blob, and a full clone transfers the blobs of every commit it fetches. A packaged chart archive, a disk image or a database dump that changes several times leaves each committed version in history, even after a later commit deletes the file.
 
 Git LFS (Large File Storage) is a command-line extension to Git with its own releases. This section follows its documentation at release v3.8.1. Its specification describes the idea: "instead of writing large blobs to a Git repository, only a pointer file is written." A pointer file is a short text file whose first line is the specification version, followed by the content's SHA-256 object ID and its size in bytes:
 
@@ -187,7 +187,7 @@ git add .gitattributes
 git commit -m "Track chart archives with Git LFS"
 ```
 
-For the pattern `*.tgz`, the line Git LFS writes is `*.tgz filter=lfs diff=lfs merge=lfs -text`. Commit `.gitattributes` with or before the first matching file, because the rule is part of the repository: a clone without it adds matching files as ordinary blobs. Everyone who needs the real content needs Git LFS installed. A clone made without it has the pointer text in place of the file.
+For the pattern `*.tgz`, the line Git LFS writes is `*.tgz filter=lfs diff=lfs merge=lfs -text`. The rule reaches other clones only through the committed `.gitattributes` file; a clone without it adds matching files as ordinary blobs. Everyone who needs the real content needs Git LFS installed. A clone made without it has the pointer text in place of the file.
 
 A tracking rule applies to files you add from then on. Versions committed earlier stay in history as ordinary blobs. `git lfs migrate import` converts them by rewriting history; the git-lfs manual calls the `import` and `export` modes "generally 'destructive' in the sense that they rewrite your Git history, changing commits and generating new commit SHAs." By default it works only on the checked-out branch and only on files added in commits that do not exist on any remote, so for history you have already pushed, name the branches with `--include-ref` or pass `--everything`. It changes only your local repository, so you must force-push every rewritten branch afterwards.
 
@@ -260,7 +260,7 @@ Git's design notes call the commit-graph file "a supplemental data structure tha
 git commit-graph write --reachable
 ```
 
-`git maintenance start` registers the repository in your global configuration and asks the system scheduler to run `git maintenance run --scheduled` every hour. When no strategy is configured, it sets `maintenance.strategy` to `incremental`, which schedules `commit-graph` and `prefetch` hourly and `loose-objects` and `incremental-repack` daily, and it disables `gc`. The `prefetch` task runs `git fetch` for each remote with the fetched refs placed under `refs/prefetch/`, so it downloads new objects without moving your remote-tracking branches.
+`git maintenance start` registers the repository in your global configuration and asks the system scheduler for hourly, daily and weekly runs of `git maintenance run --schedule=<frequency>` on every registered repository. When no strategy is configured, it sets `maintenance.strategy` to `incremental`, whose schedule the manual lists as `commit-graph` and `prefetch` hourly, `loose-objects` and `incremental-repack` daily, and `gc` disabled. The `prefetch` task runs `git fetch` for each remote with the fetched refs placed under `refs/prefetch/`, so it downloads new objects without moving your remote-tracking branches.
 
 ```bash
 # Illustrative: run in a long-lived clone you use every day.
@@ -272,7 +272,7 @@ git maintenance start
 <details>
 <summary>Check your prediction</summary>
 
-`git gc` packs the loose objects and, because `gc.writeCommitGraph` defaults to true, also writes the commit-graph. A separate commit-graph write is not needed after it. Measure the slow command before and after, because the gain depends on the repository and the command.
+`git gc` packs the loose objects and, because `gc.writeCommitGraph` defaults to true, also writes the commit-graph. A separate commit-graph write is not needed after it.
 
 </details>
 
@@ -295,7 +295,7 @@ git maintenance start
 
 * **Depth implies one branch:** `git clone --depth` implies `--single-branch` unless you pass `--no-single-branch`, so by default a `--depth` clone fetches the history of one branch.
 * **Pointer size limit:** The Git LFS specification requires pointer files to be less than 1024 bytes, including any extension lines.
-* **Missing objects are visible:** `git rev-list --objects --missing=print` lists the objects a partial clone has not downloaded yet, each prefixed with `?`. The exercise uses it.
+* **Missing objects are visible:** `git rev-list --objects --missing=print HEAD` lists the objects reachable from `HEAD` and prefixes each one that a partial clone has not downloaded yet with `?`. The exercise counts those lines.
 
 ## Common Mistakes
 
@@ -313,7 +313,7 @@ git maintenance start
 
 <details><summary>Question 1: A job lints every YAML file under manifests/ at the current commit. It reads no history and builds nothing. Which clone shape would you test first, and what would you check?</summary>
 
-Answer: A partial clone with `--filter=tree:0` or `--filter=blob:none`, because the job reads only the checked-out files. Adding `--sparse` and then `git sparse-checkout set manifests` limits the blobs the checkout downloads to that directory and the top-level files. Check that the server supports filtering (no `filtering not recognized by server` warning), and watch whether a later step triggers on-demand fetches, which would need network access during the job.
+Answer: A partial clone with `--filter=tree:0` or `--filter=blob:none` fits, because the job reads only the checked-out files. Adding `--sparse` and then `git sparse-checkout set manifests` limits the blobs the checkout downloads to that directory and the top-level files. The filter works only if the server supports it; otherwise Git warns `filtering not recognized by server, ignoring`. A later step that needs missing objects fetches them from the remote during the job.
 
 </details>
 
@@ -337,13 +337,13 @@ Answer: The rule affects files added from now on. The earlier versions stay in h
 
 <details><summary>Question 5: A release job reads tags and merge bases to write release notes. A teammate proposes --depth=1 because the checkout is slow. How do you respond?</summary>
 
-Answer: **Lesson advice.** Decline it. A depth-one clone lacks the older commits that the job's tag and merge-base lookups need. Test a blobless partial clone instead, which keeps every commit, and measure how many old blobs the job fetches.
+Answer: **Lesson advice.** Decline it. A depth-one clone lacks the older commits that the job's tag and merge-base lookups need. A blobless partial clone keeps every commit and clones tags by default, and lookups that read only commits and tags need no old file contents, which a blobless clone fetches only on demand.
 
 </details>
 
-<details><summary>Question 6: git log --graph is slow in a long-lived clone, and count-objects shows many loose objects. You plan git gc followed by git commit-graph write --reachable. What would you change?</summary>
+<details><summary>Question 6: A teammate proposes a weekly git gc --aggressive on every developer's long-lived clone to keep them fast. What does the gc manual say about --aggressive, and what would you propose instead?</summary>
 
-Answer: Drop the second command. `git gc` packs the loose objects and also rewrites the commit-graph, because `gc.writeCommitGraph` defaults to true. For a clone you use every day, `git maintenance start` keeps the commit-graph and packs updated in the background.
+Answer: `--aggressive` throws away existing deltas and recomputes them, which takes much more time, and the manual says it is "probably not worth it" without tailored performance benchmarks. **Lesson advice.** Propose `git maintenance start` instead: its background schedule updates the commit-graph and packs loose objects without anyone waiting on a full `git gc`.
 
 </details>
 
@@ -427,12 +427,13 @@ git -C shallow rev-list --count HEAD
 git clone -q --filter=blob:none --no-checkout "file://$lab_root/remote.git" partial
 git -C partial rev-list --count HEAD
 git -C partial rev-list --objects --missing=print HEAD | grep '^?' | wc -l
+git -C shallow rev-parse --verify -q 'HEAD~1' || echo 'shallow: no HEAD~1'
 ```
 
 <details>
 <summary>Check your prediction</summary>
 
-The shallow clone counts `1` commit and the partial clone `2`. The last command counts the objects the partial clone has not downloaded: `22`, one blob for each of the 21 files in the newest commit and one for the older version of `service-7`.
+The shallow clone counts `1` commit and the partial clone `2`, and the shallow clone has no `HEAD~1`. The last command counts the objects the partial clone has not downloaded: `22`, one blob for each of the 21 files in the newest commit and one for the older version of `service-7`.
 
 </details>
 
@@ -460,7 +461,7 @@ git -C partial rev-list --objects --missing=print HEAD | grep '^?' | wc -l
 <details>
 <summary>Check your result</summary>
 
-After the checkout one object is missing, the older blob of `service-7`. The diff replaces `replicas: 1` with `replicas: 3`, and Git fetches the older blob from `remote.git` to show it, so the last count is `0`. The shallow clone has no `HEAD~1` and cannot show this diff.
+After the checkout one object is missing, the older blob of `service-7`. The diff replaces `replicas: 1` with `replicas: 3`, and Git fetches the older blob from `remote.git` to show it, so the last count is `0`. The shallow clone, which has no `HEAD~1`, cannot show this diff.
 
 </details>
 
@@ -499,7 +500,7 @@ git status --short
 <details>
 <summary>Check your result</summary>
 
-`.gitattributes` contains `*.tgz filter=lfs diff=lfs merge=lfs -text`. `git cat-file` prints a pointer: a `version https://git-lfs.github.com/spec/v1` line, an `oid sha256:` line and a `size` line. `git lfs ls-files` lists the archive with `*`, which means the full object is present locally. `git status --short` prints nothing.
+`.gitattributes` contains `*.tgz filter=lfs diff=lfs merge=lfs -text`. `git cat-file` prints a pointer: a `version https://git-lfs.github.com/spec/v1` line, an `oid sha256:` line and a `size` line. `git lfs ls-files` lists the archive with `*` after the object ID, which marks a full object rather than a pointer. `git status --short` prints nothing.
 
 </details>
 
@@ -527,7 +528,7 @@ Your goal: clone `app` into `app-copy`, show that `vendor/shared` is empty, then
 <details>
 <summary>Hint</summary>
 
-`ls -A` lists every entry, including hidden ones. `git submodule update --init` populates the submodule; add the same `-c` option.
+`ls -A` also lists hidden entries, except `.` and `..`. `git submodule update --init` populates the submodule; add the same `-c` option.
 
 </details>
 
