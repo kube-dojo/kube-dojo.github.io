@@ -51,7 +51,7 @@ A container [image packages application files and dependencies](https://docs.doc
 
 </details>
 
-These are examples of work an orchestrator can coordinate. The projects below expose different ways to declare work, place it on machines and keep track of it as conditions change.
+These are examples of work an orchestrator can coordinate. The projects below give teams different ways to submit work, place it on machines and keep track of it as conditions change.
 
 ---
 
@@ -61,7 +61,7 @@ These are examples of work an orchestrator can coordinate. The projects below ex
 
 Docker's [Classic Swarm README](https://raw.githubusercontent.com/docker-archive/classicswarm/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md) dates that earlier, separate project to 2014. The comparison here uses Swarm mode in Docker Engine.
 
-**Apache Mesos with Marathon.** In the [Mesos architecture](https://mesos.apache.org/documentation/architecture/), the Mesos master offered resources to framework schedulers, and each framework chose which tasks to run on the resources it accepted. [Marathon](https://raw.githubusercontent.com/d2iq-archive/marathon/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) managed long-running applications and exposed an API to scale them. [Chronos](https://raw.githubusercontent.com/mesos/chronos/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md) handled scheduled jobs with dependencies. These are historical examples. [Apache retired Mesos in August 2025](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html), and the [move to the Attic finished in October 2025](https://attic.apache.org/projects/mesos.html).
+**Apache Mesos with Marathon.** In the [Mesos architecture](https://mesos.apache.org/documentation/architecture/), the Mesos master offered resources to framework schedulers, and each framework chose which tasks to run on the resources it accepted. [Marathon](https://raw.githubusercontent.com/d2iq-archive/marathon/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) provided a REST API to start, stop and scale applications. [Chronos](https://raw.githubusercontent.com/mesos/chronos/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md) ran on Mesos and could schedule jobs to run after other jobs completed. [Apache retired Mesos in August 2025](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html), and the [move to the Attic finished in October 2025](https://attic.apache.org/projects/mesos.html).
 
 **HashiCorp Nomad.** The [Nomad documentation](https://developer.hashicorp.com/nomad/docs/what-is-nomad) describes a single-binary scheduler with a declarative job specification. A [task driver](https://developer.hashicorp.com/nomad/docs/job-declare/task-driver) is the component that runs a task. The documented built-in drivers include Docker for containers and Java for JAR files. The [Java driver](https://developer.hashicorp.com/nomad/docs/drivers/java) needs a Java installation on the client.
 
@@ -69,10 +69,10 @@ Docker's [Classic Swarm README](https://raw.githubusercontent.com/docker-archive
 
 > **Capability snapshot as of 2026-12.** The Mesos row describes the historical design. **Lesson advice.** Check the current upstream documentation before choosing a platform.
 
-| Project | What the team declares | Operating dependency to trace |
+| Project | What the team submits | Operating dependency to trace |
 | --- | --- | --- |
 | Swarm mode | A Docker service with a desired replica count | Docker Engines in the swarm and a manager that reconciles services |
-| Mesos with Marathon | A long-running app in Marathon | A framework scheduler that accepts resource offers from Mesos |
+| Mesos with Marathon | A request to the Marathon API to start, stop or scale an application | A framework scheduler that accepts resource offers from Mesos |
 | Nomad | A job with a task driver for each task | Clients with the dependencies of the selected drivers, such as Java |
 | Kubernetes | A Deployment with a Pod template and replica count | A control plane, including controllers and a scheduler, and nodes that run the containers |
 
@@ -262,7 +262,7 @@ Spotify's account describes its maintenance concerns and the decision to migrate
 Write a short recommendation for the hypothetical launch team using the lesson and its linked sources. The deliverable is a written comparison.
 
 1. **Name the operating problem.** The team already has container images. Its web service needs three replicas and must recover from the loss of one host. Describe one placement or recovery job a restart script would have to handle, and who would maintain it.
-2. **Compare two options.** Compare Kubernetes with a second option from the lesson. Pick a requirement that could change the choice. For each option, identify the declared target, the component that acts on a mismatch, and one extension, governance, or provider responsibility.
+2. **Compare two options.** Compare Kubernetes with a second option from the lesson. Pick a requirement that could change the choice. For each option, identify what the team submits, the component that acts on it, and one extension, governance, or provider responsibility. For Kubernetes, distinguish the declared target from what a controller does when the current state differs.
 3. **Make the recommendation.** Cite a technical mechanism and a historical source. If you use Spotify, say what was still in progress at the time of the account. Explain what each source establishes, label your inference, and propose one test that could change your recommendation.
 4. **Change a constraint.** Suppose the service can tolerate a whole host being unavailable until an operator intervenes. Revisit your choice. Explain when the simpler platform fits and who would own recovery.
 
