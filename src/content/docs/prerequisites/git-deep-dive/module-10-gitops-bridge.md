@@ -190,7 +190,7 @@ spec:
       selfHeal: true
 ```
 
-The Application is itself a Kubernetes resource, so changing `targetRevision` changes that resource. Argo CD's cluster bootstrapping guide describes the "app of apps" pattern: one Argo CD app that consists only of other apps, so Application manifests can be kept and changed in Git too. The guide calls it an admin-only tool: only admins should have push access to the parent Application's source repository. The diagram below is an illustrative promotion flow: staging tracks `main`, and production moves only when its tracked tag changes.
+The Application is itself a Kubernetes resource, so changing `targetRevision` changes that resource. Argo CD's cluster bootstrapping guide describes the "app of apps" pattern: one Argo CD app that consists only of other apps, so Application manifests can be kept and changed in Git too. The guide calls it an admin-only tool: only admins should have push access to the parent Application's source repository. The diagram below is an illustrative promotion flow: staging tracks `main`, and production's desired state changes only when its tracked tag changes.
 
 ```mermaid
 sequenceDiagram
@@ -313,7 +313,7 @@ Some fields are owned by another controller. The Kubernetes HorizontalPodAutosca
 | Release checked for this lesson | v3.6.4 | kustomize-controller v1.10.2 |
 | CNCF maturity | Graduated (as part of the Argo project) | Graduated |
 | Resource that tracks a Git path | `Application` | `GitRepository` source plus `Kustomization` |
-| Default change detection | Polls repositories every three minutes; webhooks remove the delay | Reconciles at each Kustomization's `.spec.interval` |
+| Default change detection | Polls repositories at most every three minutes (120 seconds plus up to 60 seconds of jitter); webhooks remove the polling delay | Reconciles at each Kustomization's `.spec.interval` |
 
 ## Did You Know?
 
@@ -323,17 +323,17 @@ Some fields are owned by another controller. The Kubernetes HorizontalPodAutosca
 
 ## Common Mistakes
 
-| Mistake | Why it happens | Lesson advice |
+| Mistake | What goes wrong | Lesson advice |
 | :--- | :--- | :--- |
-| **Storing plaintext Secrets in Git** | Secret manifests look like other YAML, and base64 looks encoded. | Commit encrypted values or secret-store references. |
-| **Deploying `latest`** | Teams want the newest build without editing manifests. | Promote a specific tag or digest through a reviewed commit; the Kubernetes images documentation advises against `:latest` in production because it is harder to track which version runs and to roll back. |
-| **One branch per environment** | Branches look like a natural way to separate environments. | Use overlay directories on one branch. |
-| **Leaving manual changes in place** | An engineer fixes production by hand and forgets to update Git. | Commit the intended state to Git, or let the controller restore it. |
-| **Forgetting pruning** | Automated sync is enabled but deletion is not. | Decide on pruning per application and test it on a non-production environment. |
-| **Mixing application source and manifests** | One repository feels simpler. | Keep manifests in their own repository. |
-| **Cluster-admin credentials in CI "just for bootstrap"** | A shortcut for the first install is never removed. | Install the controller once, then remove the CI job's write access. |
-| **Pressing sync repeatedly** | A sync button is quicker than diagnosis. | Find the failed step on the path of intent first. |
-| **Fighting the HPA** | Git keeps a fixed replica count. | Remove `spec.replicas` from the manifest, or ignore it in both the diff and the sync. |
+| **Storing plaintext Secrets in Git** | Base64 is not encryption, so everyone who can read the manifest can read the value. | Commit encrypted values or secret-store references. |
+| **Deploying `latest`** | The Kubernetes images documentation says it is harder to track which version of the image runs and to roll back. | Promote a specific tag or digest through a reviewed commit. |
+| **One branch per environment** | Each environment's difference from the shared configuration lives in branch history instead of one overlay patch. | Use overlay directories on one branch. |
+| **Leaving manual changes in place** | The live object no longer matches Git, and without self-healing, Argo CD's automated sync does not correct it. | Commit the intended state to Git, or let the controller restore it. |
+| **Forgetting pruning** | Argo CD's automated sync does not delete resources that were removed from Git unless pruning is enabled. | Decide on pruning per application and test it on a non-production environment. |
+| **Mixing application source and manifests** | A CI job that pushes manifest changes to the same repository can trigger an endless loop of builds and commits. | Keep manifests in their own repository. |
+| **Cluster-admin credentials in CI "just for bootstrap"** | The CI job still holds credentials that can change the cluster, as in a push pipeline. | Install the controller once, then remove the CI job's write access. |
+| **Pressing sync repeatedly** | Argo CD's automated sync does not retry a sync that failed against the same commit and parameters. | Find the failed step on the path of intent first. |
+| **Fighting the HPA** | Each apply of a manifest with `spec.replicas` scales the Deployment back to that value. | Remove `spec.replicas` from the manifest, or ignore it in both the diff and the sync. |
 
 ## Quiz
 
