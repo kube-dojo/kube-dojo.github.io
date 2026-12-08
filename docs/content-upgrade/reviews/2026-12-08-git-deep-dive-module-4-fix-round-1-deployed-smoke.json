@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md",
+  "page_digest": "sha256:bb4f1896257715261c2d331afe429796c5bb1f917fbbf4ca178f20f549ee3cd6",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-4-undo-recovery/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T11:34:52.914818+00:00",
+      "html_sha256": "532ab722c675922ef179ad4cf5658c94d79454ece113e95853a173f58d151dff",
+      "checks": {
+        "git rev-parse --local-env-vars": true,
+        "--topo-order --reverse": true,
+        "On a branch with no merge commits": true,
+        "If nothing was staged before the reset": true,
+        "href=\"/prerequisites/git-deep-dive/module-5-worktrees-stashing/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "d5a58026dfd1eb99581f2481f42769cdde99ca69",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48049874231"
+      }
+    }
+  }
+}
