@@ -32,7 +32,7 @@ External sources reuse the retained fix-round-1 captures, byte for byte, so a cl
 | Implied premise of labelled advice without a source | GDD2-066 (I3) | Seed only. New premise P4 cites the kubectl apply reference: a server dry run does not persist the resource. |
 | | GDD2-093 (P4) | The bullet is narrowed to GitHub flow's own tip, "Make a separate branch for each set of unrelated changes", with its stated outcome (easier review feedback). The deployment approval and recovery clause is cut. One premise, quoted from the GitHub flow page. |
 | | GDD2-107 (I4) | "or policy-as-code" is cut from the table's Use When cell, so the rendering, schema and server checks apply to Kubernetes YAML, Helm output and Kustomize overlays only. |
-| | GDD2-128 (I1) | Seed only. `merge-ort.c` at commit `a018953` is added: a modify/delete conflict keeps the modified stage as the result and reports "Version %s of %s left in tree". |
+| | GDD2-128 (I1) | Seed only. `merge-ort.c` at commit `a018953` is added: a modify/delete conflict keeps the modified stage as the result and reports "Version %s of %s left in tree". The seed now declares the claim as guidance (review F1 below), with that premise as P1. |
 | | GDD2-209 (P4) | "Validate syntax and behavior separately." is cut from step 4. |
 | | GDD2-213 (P5) | Seed only. kubeconform's `main.go` (stdin when the only file argument is `-`) and the 1.37.0 strict Deployment and Secret schemas are added, with premises P4 and P5. |
 | | GDD2-216 (P3) | The second sentence (short-lived branches simplify integration; maintenance branches; no ranking) is cut. |
@@ -66,7 +66,8 @@ Each class was checked over the whole page and seed, not only its listed members
 | Class | Census result |
 | --- | --- |
 | Advice without a visible label | Line 162 is cut (Omission 4). Line 182's "commit or stash unrelated changes" is restated as the merge manual's own warning (GDD2-052). Line 390's GitOps instruction is restated as a fact about the controller (GDD2-096). Line 168's unclaimed "validation must establish" sentence is cut. The other imperatives are command how-tos, lab directions or the Common Mistakes fix column, all with supported claims. |
-| Labelled advice premises | All 35 guidance claims were rechecked. The members above gained premises or were narrowed. No label was added, and none was moved. |
+| Labelled advice premises | All guidance claims were rechecked. The members above gained premises or were narrowed. No label was added, and none was moved. |
+| Claims sharing a line with an advice label | 35 seeded-factual claims sat on a labelled line. The fix round 1 verifier judged four of them as advice: GDD2-109, 112, 125 and 128. The seed now declares those four as guidance (review F1 below). The editorial also decided the other 31 as contingent advice. |
 | Technical premises inside hypothetical examples | Line 184 (Omission 5) and line 283 (Omission 6) are fixed. Lines 291, 392 and 424 rest on supported claims (GDD2-065, 098 and 108). |
 | Two-tool conjunctive premises | GDD2-213 now sources both tools in its pipeline: Kustomize and kubeconform, including standard input. GDD2-066 sources kubeconform and kubectl separately. |
 | Lab commands and fields without a candidate | GDD2-158, 162 and 227 above. The 15 blocks did not change. |
@@ -89,10 +90,10 @@ The seed was rebuilt with main's builder from the parent seed above (`--parent-s
 | Output | Value |
 | --- | --- |
 | Page | blob `8bdb854b2fd027d77779ac04d02beeb43c679188`, SHA-256 `59b112442f815263a9aeb8fc4cb10ac604708f49889ae696fcdd616810e2c66e`, 961 lines |
-| Seed | SHA-256 `e3b80e1c966381c2ba9a2f4c8f662689ab11d3f42f81df6795b9cc04e3c423a0`, 229 claims, 35 guidance, 86 sources |
+| Seed | SHA-256 `2f14d1191f5a650a47b1caff7019cba3352dc46654545566d3253c73cc684982`, 229 claims, 39 guidance, 86 sources |
 | Lab proof | SHA-256 `b098823d6c267bb40af63fa54b562298eb29c600a879fd25d27f9fa86e2bf18f` (page digest rebound only) |
 
-A scratch packet from main's builder (`--prior-seed` the parent seed, `--prior-verdicts` the fix round 1 set, `--full-census`) exited 0. Its SHA-256 is `6f867ac0c2631378a01d3821d5757b1dbf5b12f44f6b87767f724a9db5dde0b4`, and it has no candidate coverage gap and no waiver. It carries 86 judgments and re-verifies 143 claims: 106 `affected`, 24 `touched`, 11 `source_changed`, 1 `prior_disputed` (GDD2-101, adjudicated in fix round 1) and 1 `added` (GDD2-231). GDD2-051 is removed. The census scope is `page`.
+A scratch packet from main's builder (`--prior-seed` the parent seed, `--prior-verdicts` the fix round 1 set, `--full-census`) exited 0. Its SHA-256 is `23eb1b3812b2930ac47bebc69245f2eb6e191f575be925d10d556bb4419d743f`, and it has no candidate coverage gap and no waiver. It carries 86 judgments and re-verifies 143 claims: 104 `affected`, 23 `touched`, 10 `source_changed`, 4 `claim_class_changed` (GDD2-109, 112, 125 and 128), 1 `prior_disputed` (GDD2-101, adjudicated in fix round 1) and 1 `added` (GDD2-231). GDD2-051 is removed. The census scope is `page`.
 
 ### Fix round 2 batch plan
 
@@ -112,6 +113,10 @@ The builder's plan is fixed: claim order, at most 12 claims per batch, 12 batche
 | 10 | GDD2-157 to GDD2-206 |
 | 11 | GDD2-207 to GDD2-219 |
 | 12 | GDD2-220 to GDD2-231 (11 claims) |
+
+## Review round 1 fix
+
+Review round 1 (Gemini 4 Neon High, task `turn-kd-36-gdd2fix2-rv1`, head `8a278a2e`) requested changes for one P2 finding, F1. The builder's `guidance_bindings` requires the editorial record to name exactly the claims the verifier judges as advice. The fix round 1 verifier had judged four seeded-factual claims as advice (GDD2-109, 112, 125 and 128), so a 35-claim record would refuse the receipt with `guidance_editorial_claim_mismatch`. The seed now declares those four as guidance, with the premises the fix round 1 verifier listed. GDD2-128's first premise is the one this repair sources from `merge-ort.c`. A second editorial call decided all 39 guidance claims. It also gave contingent advice decisions on the other 31 factual claims that share a line with an advice label. If the fix round 2 verifier judges a different set as advice, the record PR can write an editorial record that names exactly that set from approved decisions, or report the mismatch. The page and lab proof are unchanged.
 
 ## Editorial
 

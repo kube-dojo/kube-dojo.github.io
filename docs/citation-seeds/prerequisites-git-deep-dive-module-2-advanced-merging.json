@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
   "module_key": "prerequisites/git-deep-dive/module-2-advanced-merging",
   "page_sha256": "59b112442f815263a9aeb8fc4cb10ac604708f49889ae696fcdd616810e2c66e",
-  "page_commit": "7b0a6f8393490280edaed506e0b8e93feaf3ff3f",
+  "page_commit": "8a278a2ec38c226c11ab5eb6a9f3c176a03fc280",
   "page_blob": "8bdb854b2fd027d77779ac04d02beeb43c679188",
   "author": {
     "identity": "claude-opus-5-5",
@@ -1240,7 +1240,12 @@
       "candidate_source_refs": [
         "https://git-scm.com/docs/gitworkflows",
         "https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/"
-      ]
+      ],
+      "claim_class": "author_guidance",
+      "premises": {
+        "GDD2-109-P1": "A fix missing from a supported release branch can be omitted from that release.",
+        "GDD2-109-P2": "A GitOps controller such as Argo CD selects manifests from its configured revision, which may differ from main."
+      }
     },
     {
       "claim_id": "GDD2-110",
@@ -1272,7 +1277,12 @@
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-diff",
         "https://git-scm.com/docs/git-cherry-pick"
-      ]
+      ],
+      "claim_class": "author_guidance",
+      "premises": {
+        "GDD2-112-P1": "A two-endpoint diff from the merge base to the branch tip shows the branch's net textual changes.",
+        "GDD2-112-P2": "Selected commits can be replayed as new commits on a fresh branch."
+      }
     },
     {
       "claim_id": "GDD2-113",
@@ -1450,7 +1460,11 @@
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-pull",
         "https://git-scm.com/docs/git-rebase"
-      ]
+      ],
+      "claim_class": "author_guidance",
+      "premises": {
+        "GDD2-125-P1": "git pull --rebase origin main fetches main from origin and rebases applicable local commits onto it. Conflicts can stop the replay."
+      }
     },
     {
       "claim_id": "GDD2-126",
@@ -1487,7 +1501,13 @@
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/wt-status.c",
         "https://git-scm.com/docs/git-rm",
         "https://raw.githubusercontent.com/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/merge-ort.c"
-      ]
+      ],
+      "claim_class": "author_guidance",
+      "premises": {
+        "GDD2-128-P1": "In a modify/delete conflict, Git keeps the modified side's version of the file in the working tree, so adding it without editing keeps that version.",
+        "GDD2-128-P2": "For a modify/delete conflict, git add records the working file if it is kept, and git rm records the deletion if chosen.",
+        "GDD2-128-P3": "After recording the resolution, git commit can finish the interrupted merge."
+      }
     },
     {
       "claim_id": "GDD2-129",
