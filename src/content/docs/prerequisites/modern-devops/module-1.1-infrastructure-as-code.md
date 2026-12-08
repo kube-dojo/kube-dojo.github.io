@@ -24,7 +24,7 @@ sidebar:
 
 **Hypothetical scenario:** Two environments have the same setup checklist. During an incident, an operator raises the replica count in one environment. The next person can see the new count in the console but finds the old count in the repository. Which value should the next deployment use, and what evidence would let the team decide?
 
-Infrastructure as Code (IaC) describes infrastructure in files you can review, version and apply. Those files hold **desired state**: the resource settings you intend. The live system holds **actual state**: the resources and values you observe. A repository records the change to the definition. A deployment record tells you which revision a job tried to apply. A live read tells you what exists now.
+Infrastructure as Code (IaC) describes infrastructure in files you can review, version and apply. Those files hold **desired state**: the resource settings you intend. The live system holds **actual state**: the resources and values you observe. A repository records the change to the definition. A deployment record can identify the target environment and the revision requested for it. A live read tells you what exists now.
 
 **Lesson advice.** When a setting surprises you, compare those three records before choosing a repair.
 
@@ -58,7 +58,7 @@ In tools that keep a state record, state maps a resource declared in code to the
 | Committed configuration and environment values | What did we intend for this target? |
 | Tool state or API object identity | Which object does the declaration refer to? |
 | Live query | What settings does that object have now? |
-| Deployment record | Which definition did the pipeline try to apply here? |
+| Deployment record | Which revision was requested for this environment? |
 
 A **plan** previews changes for a target. A plan can propose creating, updating, deleting or replacing resources. An **apply** performs the change. A plan shows what the tool proposes from the inputs it inspected. Live verification after apply checks which changes took effect.
 
@@ -105,7 +105,7 @@ The files show the difference. A reviewed change with its reason and target woul
 
 **Lesson advice.** Use this order for a shared environment: write the desired change, preview it against the named target, check policy, review the plan, apply the reviewed change, and verify the live result. Put a reason in the review for each destructive operation and an explicit success check after apply.
 
-Policy as code turns a rule into an executable check. An admission policy, for example, can reject a request when a condition on an incoming object fails. A policy check and a rollout check answer different questions: whether the requested configuration meets a rule and whether the workload actually becomes available.
+Policy as code turns a rule into an executable check. An admission policy, for example, can reject a request when a condition on an incoming object fails. A policy check asks whether the requested configuration meets a rule. A Deployment rollout check watches for completion, which requires the updated replicas to be available.
 
 **Hypothetical scenario:** Production Deployments must declare at least two replicas. A proposed configuration declares one. A policy configured to deny requests below that threshold can reject it.
 
@@ -331,7 +331,7 @@ test "$(iac_kubectl get deployment iac-demo -o jsonpath='{.spec.replicas}')" = 2
 test "$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')" = 2
 ```
 
-The checks require the same UID and one ready replica after the unchanged apply. The live spec stays at one during the preview. It changes to two after apply, and the rollout and status checks verify readiness.
+The checks compare the Deployment UID with the saved UID and read the ready count after the unchanged apply. They read the live desired count after the preview, then check the desired and ready counts after applying the edited file.
 
 </details>
 
@@ -368,7 +368,7 @@ iac_kubectl apply -f "$IAC_DIR/config.yaml"
 test "$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')" = dark
 ```
 
-The checks establish the sequence `dark` → `light` → `dark` on the live object. The diff previews restoring `dark`. The incident record supplies the reason to restore it, and the final read confirms the new live value.
+Read the live value after each apply and after the patch. Compare it with the file and use the diff to preview the restore. Use the incident record to explain why restoring the declared value is the right repair in this exercise.
 
 </details>
 
@@ -440,10 +440,10 @@ Suppose `light` was an approved emergency setting in production, and staging sho
 
 ### Success criteria
 
-- [ ] One replica became ready and the repeat apply left the Deployment UID and ready count unchanged.
-- [ ] The preview left the live count at one. Applying the edited file moved the desired and ready counts to two.
-- [ ] The ConfigMap read `dark`, then `light`, then `dark` as you applied, patched and reapplied.
-- [ ] The lab resources and private workspace were removed.
+- [ ] Check the ready count after the first apply. Compare the Deployment UID and ready count before and after the repeat apply.
+- [ ] Read the live desired count after the preview. After applying the edited file, check the desired and ready counts against the file.
+- [ ] Read the ConfigMap value after each apply and after the patch. Compare the reads with the file and the patch.
+- [ ] Confirm the lab cluster is gone and the private workspace has been removed.
 
 ## Sources
 
