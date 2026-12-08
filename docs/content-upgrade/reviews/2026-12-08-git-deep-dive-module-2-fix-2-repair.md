@@ -120,13 +120,20 @@ Review round 1 (Gemini 4 Neon High, task `turn-kd-36-gdd2fix2-rv1`, head `8a278a
 
 ## Editorial
 
-Gemini 4 Neon High (Google) on AGY, read-only task `turn-kd-36-gdd2fix2-ed1` (run nonce `c55de0fee0f0449786258a29feb10d43`), pinned to head `5fdd0c60b258276ea0788a80c6d716a26619d8dd`, approved the page bytes above. The route attested `gemini-4-neon-high`, and the reply has SHA-256 `fb95d841b8ed4c6200a44e64aacac2510c061bd658a3827774a1d8b20a1bf18d`. It scored D 37/40 (D1 5, D2 5, D3 5, D4 4, D5 5, D6 5, D7 4, D8 4) and L 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4), with every score at least 4. It approved all 35 guidance claims and found no material finding. Its three nits carry from the fix-1 editorial and stay as they are:
+Gemini 4 Neon High (Google) on AGY made two read-only calls on the page bytes above. The route attested `gemini-4-neon-high` both times.
+
+| Call | Task, run nonce | Pinned head | Reply SHA-256 | Result |
+| --- | --- | --- | --- | --- |
+| 1 | `turn-kd-36-gdd2fix2-ed1`, `c55de0fee0f0449786258a29feb10d43` | `5fdd0c60b258276ea0788a80c6d716a26619d8dd` | `fb95d841b8ed4c6200a44e64aacac2510c061bd658a3827774a1d8b20a1bf18d` | APPROVE; 35 of 35 then-seeded guidance claims approved |
+| 2 (review F1) | `turn-kd-36-gdd2fix2-ed2`, `1f3341de661c4386b5bbd51982c2e079` | `717b2d9e4d9c41ad3782545485f628ce03089f74` | `cba0b96340b51e1cb56a688b65117a68a054854ca0b26a8977e97ddbfb1a4699` | APPROVE; 39 of 39 guidance claims and 31 of 31 contingent advice decisions approved |
+
+Both calls scored D 37/40 (D1 5, D2 5, D3 5, D4 4, D5 5, D6 5, D7 4, D8 4) and L 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4), with every score at least 4. Neither call found a material finding. The 31 contingent claims are GDD2-013, 036, 037, 039, 047, 048, 049, 058, 059, 063, 065, 071, 072, 077, 078, 086, 088, 098, 103, 104, 105, 108, 110, 111, 113, 127, 130, 131, 132, 167 and 229. The three nits carry from the fix-1 editorial and stay as they are:
 
 - **Advice-label density in lines 407-447.** The labels mark each advice sentence for the source verifier, so merging them would hide that boundary.
 - **The GitFlow Tradeoff bullet's form.** Adding an advice bullet would add an advice claim with new implied premises.
 - **An unsupported `kc_platform` still downloads before the digest check refuses it.** The block still fails closed, and the lab blocks stay unchanged so the proof's statement digests hold.
 
-The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-2-guidance-editorial.json) binds the page digest and names the 35 approved claim IDs.
+The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-2-guidance-editorial.json) comes from call 2. It binds the page digest and names the 39 seeded guidance claim IDs.
 
 ## Lab
 
