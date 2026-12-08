@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md",
-  "page_sha256": "805aafa6a9222cadaf91052ae2c77b2dcedd0456d20c61412d0792b2313bc4dc",
+  "page_sha256": "23ea8cf920b07f6f7d5bc707a081249c5dc235aee69abf2bbc4edd000a66221f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 355,
+      "line": 359,
       "lang": "bash",
-      "sha256": "f801a14c4bf3f3455e7896df2eddd2ce941f34d1fba4652750201c03584bead9",
+      "sha256": "111391aec28039dd17556c25c6995f598e89b77ad08a8317a3e088f7c6885cc5",
       "statements": 30,
       "run": "required",
       "expect_output": [
@@ -29,7 +29,7 @@
     {
       "n": 2,
       "heading": "Task 1. Accept a staged file and record a status alias",
-      "line": 458,
+      "line": 471,
       "lang": "bash",
       "sha256": "2c0df66aec769d3c1fed97f5c553bf99749ef85bcd014b52b34665e4206c7001",
       "statements": 6,
@@ -49,20 +49,23 @@
     {
       "n": 3,
       "heading": "Task 2. Reject a token and a large blob",
-      "line": 489,
+      "line": 513,
       "lang": "bash",
-      "sha256": "45ad664d1621ab0897ccb0c76dbf7e65a2a4f5ff40779a12f1e5af460f60bac6",
-      "statements": 12,
+      "sha256": "8a5472f625b15234b422767446dd506f1cbc27500e1ad863f333e73f3da87f76",
+      "statements": 18,
       "run": "required",
       "expect_output": [
         "FATAL: Forbidden token identified in secret.sh",
         "COMMIT ABORTED: Quality gates failed.",
         "check: secret rejected",
+        "FATAL: Forbidden token identified in wide.sh",
+        "check: wide token rejected",
         "FATAL: File huge.bin is larger than 1048576 bytes (2097152 bytes).",
         "check: large rejected"
       ],
       "verify": [
         "test ! -e secret.sh",
+        "test ! -e wide.sh",
         "test ! -e huge.bin",
         "test -z \"$(git status --porcelain --untracked-files=all)\"",
         "test \"$(git log -1 --format=%s)\" = 'feat: add the clean manifest'"
@@ -71,7 +74,7 @@
     {
       "n": 4,
       "heading": "Task 3. Bypass both hooks",
-      "line": 532,
+      "line": 579,
       "lang": "bash",
       "sha256": "f7c1f84123c9e3833d263f36d46ca9207f49ec0c6f4a630b91ac6e4c1ac4784f",
       "statements": 5,
@@ -88,7 +91,7 @@
     {
       "n": 5,
       "heading": "Task 4. A renamed hook and a non-executable hook",
-      "line": 562,
+      "line": 620,
       "lang": "bash",
       "sha256": "2ed5b24206f96384400ef28795812bc627f9623f413c9c7c52ae441ae9042f30",
       "statements": 14,
@@ -106,7 +109,7 @@
     {
       "n": 6,
       "heading": "Task 5. Reject one first line and accept another",
-      "line": 601,
+      "line": 670,
       "lang": "bash",
       "sha256": "5e6cc233008eaa3b7bfbf4ea66cd83152f756060c2525dc2f47c49e7a47a5469",
       "statements": 4,
@@ -125,7 +128,7 @@
     {
       "n": 7,
       "heading": "Task 6. Staged content, one hooks path, and a hook that cannot reject",
-      "line": 642,
+      "line": 724,
       "lang": "bash",
       "sha256": "5ddcb07fcc362603008ac24c2984183bd8d22e704250cf0ad2ce7b8d954957ed",
       "statements": 20,
@@ -150,7 +153,7 @@
     {
       "n": 8,
       "heading": "Task 7. Record a resolution and replay it",
-      "line": 704,
+      "line": 806,
       "lang": "bash",
       "sha256": "9cace73600a9074aadca993a45662d3cc910e9862cd015b8a43e6315e0ed23be",
       "statements": 30,
@@ -178,7 +181,7 @@
     {
       "n": 9,
       "heading": "Task 8. Remove the temporary directory",
-      "line": 770,
+      "line": 874,
       "lang": "bash",
       "sha256": "bb8c923528be30170e5b28bac69b4993c26e8316903ab6c45939ab9e564fc0fe",
       "statements": 3,

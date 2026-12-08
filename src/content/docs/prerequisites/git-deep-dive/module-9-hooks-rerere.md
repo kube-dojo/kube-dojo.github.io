@@ -76,7 +76,7 @@ That drawing is only the `git commit` path. `pre-commit` runs before Git obtains
 
 The exercise lists staged paths with `git diff --cached --name-only --diff-filter=ACM -z`. In the diff manual, `A` is added, `C` is copied and `M` is modified. With `--name-only`, `-z` uses NUL as the output field terminator instead of quoting unusual path characters. The hook does not list deleted paths, because `D` is not in that filter.
 
-For each path, `git show ":$file"` reads the blob in the index. The revisions manual says a colon followed by a path "names a blob object in the index at the given path," and a missing stage number names the stage 0 entry. The hook searches that blob for the exercise token `LAB_FORBIDDEN_TOKEN` and rejects a blob larger than 1048576 bytes. Both limits are the exercise's. They are not Git settings.
+For each path, `git show ":$file"` reads the blob in the index. The revisions manual says a colon followed by a path "names a blob object in the index at the given path," and a missing stage number names the stage 0 entry. The hook searches that blob for the exercise token `LAB_FORBIDDEN_TOKEN` with `grep -F`, reading the whole blob, and rejects a blob larger than 1048576 bytes. Both limits are the exercise's. They are not Git settings.
 
 ```text
 #!/bin/bash
@@ -89,7 +89,7 @@ while IFS= read -r -d '' file; do
     printf '%s\n' "FATAL: File $file is larger than 1048576 bytes ($bytes bytes)." >&2
     error=1
   fi
-  if git show ":$file" | grep -q 'LAB_FORBIDDEN_TOKEN'; then
+  if git show ":$file" | grep -F 'LAB_FORBIDDEN_TOKEN' >/dev/null; then
     printf '%s\n' "FATAL: Forbidden token identified in $file" >&2
     error=1
   fi
@@ -117,7 +117,7 @@ The exercise hook does not implement that whole specification. It reads the mess
 * an optional `!`;
 * a colon, a space and a description.
 
-A later line, including a `BREAKING CHANGE` footer, is not checked. A default merge message does not match this first-line pattern. A message you pass yourself can still match it. The rerere repository in the exercise is created with an empty template directory and does not have this hook.
+A later line, including a `BREAKING CHANGE` footer, is not checked. This exercise passes the message with `-m`. The first-line check reads that file. It does not describe a message Git generated for a merge. The rerere repository in the exercise is created with an empty template directory and does not have this hook.
 
 ```text
 #!/bin/bash
@@ -213,7 +213,7 @@ The template copy runs when `git init` creates `$GIT_DIR`. Rerunning `git init` 
 
 `git hook` can run programs named in configuration. `hook.<name>.command` is the program and `hook.<name>.event` is the hook event. The `git-hook` manual says configured hooks run "in the order they are discovered during the config parse," and "the default `<hook-name>` from the hookdir is run last." An event name Git does not recognize is ignored, so a wrapper can store its own events. This lesson does not describe a separately installed hook manager. Those are other programs, with their own releases, and this page does not state what they do.
 
-**Illustrative.** This is the manual's shape for a configured hook, with a path inside a repository instead of a home directory. The exercise does not run these two lines. Question 6 asks for the order the `git-hook` manual states: configured commands in the order they are discovered during the config parse, and the hookdir script last.
+**Illustrative.** This is the manual's shape for a configured hook, with a path inside a repository instead of a home directory. This exercise does not run these two lines: on the Git that runs the exercise, `git hook run` did not execute a configured `hook.<name>.command`. Question 6 asks for the order the `git-hook` manual states: configured commands in the order they are discovered during the config parse, and the hookdir script last.
 
 ```text
 git config set hook.check-message.command ./hooks/commit-msg
@@ -226,7 +226,7 @@ Aliases are a different kind of customization. An alias such as `co = checkout` 
 
 `git config --global` writes the global configuration file: `~/.gitconfig`, or `$XDG_CONFIG_HOME/git/config` when that file exists and `~/.gitconfig` does not. When `GIT_CONFIG_GLOBAL` is set, Git does not read `$HOME/.gitconfig` or `$XDG_CONFIG_HOME/git/config`. It takes the global configuration from the given file. `GIT_CONFIG_NOSYSTEM` skips the system-wide file. The exercise sets both, points `GIT_CONFIG_GLOBAL` at a file inside a new temporary directory, and checks `git config --global --show-origin` before it writes `init.templateDir`.
 
-The initial branch name, when you do not pass `-b`, "is currently `master`, but this will change to `main` when Git 3.0 is released." `init.defaultBranch` overrides that default. The exercise still passes `git init -b main`, so the branch name does not depend on the default.
+When you do not pass `-b`, the initial branch name is the manual's default (currently `master`, but this will change to `main` when Git 3.0 is released). `init.defaultBranch` overrides that default. The exercise still passes `git init -b main`, so the branch name does not depend on the default.
 
 **Lesson advice.** Use `core.hooksPath` when repositories that already exist must share one hooks directory. Use `init.templateDir` when you want `git init` to copy hook files into the new `$GIT_DIR`. Use `git hook` configuration when the hookdir script should run after configured commands. Do not point either path at a directory you do not mean to trust: Git will run the executable files it finds there.
 
@@ -251,6 +251,10 @@ A `pre-commit` pattern is to read the stage 0 blob. The revisions manual says a 
 An anti-pattern is to read a successful `git commit --no-verify` as evidence that `pre-commit` ran and allowed the commit. That option bypasses `pre-commit` and `commit-msg`, so those hooks did not run.
 
 An anti-pattern is to expect `init.templateDir` to change a repository that already exists without another `git init`. Rerunning `git init` picks up newly added templates and does not overwrite things that are already there. For a repository you will not reinitialize, `core.hooksPath` points Git at another hooks directory without copying files into `$GIT_DIR`.
+
+A rerere pattern is to read the worktree file and run `git diff` before `git add`. The manual says `git rerere` leaves the index file alone, and `rerere.autoUpdate` defaults to false. When that variable is true, rerere updates the index after a clean reuse of a recorded resolution.
+
+An anti-pattern is to use `post-commit` or `post-receive` to reject the operation. The manuals say those hooks cannot affect that outcome. A rejecting check belongs in `pre-commit` or `commit-msg`.
 
 ## Decision Framework
 
@@ -307,9 +311,9 @@ Answer: None of the refs changed. `git-receive-pack` runs `pre-receive` in the r
 
 </details>
 
-<details><summary>Question 4. After a replay, the worktree file shows the recorded resolution and git diff --diff-filter=U still lists that path. rerere.autoUpdate is unset. What is true of the index?</summary>
+<details><summary>Question 4. rerere.autoUpdate is true, and a later conflict is a clean reuse of a recorded resolution. What does rerere do to the index?</summary>
 
-Answer: The path is still unmerged. `git rerere` leaves the index file alone unless `rerere.autoUpdate` is true, and that variable defaults to false. You run `git diff` or `git diff -c`, then `git add` when you are satisfied.
+Answer: It updates the index with the resulting contents. That is the opposite of the default. When the variable is unset, `git rerere` leaves the index file alone until you add the path.
 
 </details>
 
@@ -329,7 +333,7 @@ Answer: `git -c core.hooksPath=/dev/null` skips hooks for one command. The manua
 
 **Hypothetical scenario.** You have a new temporary directory and no network. A repository you are about to create must refuse a staged token and a staged blob over 1048576 bytes, accept one clean file, and still let you see what `--no-verify`, a renamed hook and a missing executable bit each change. A second repository, with those hooks absent, must record one rerere resolution and replay it. Along the way you compare the hooks directory in `$GIT_DIR` with `core.hooksPath`.
 
-You need Bash and Git. Work in one fresh Bash session. Each task states the goal first. Two closed hints sit above the block that performs the check. Stop if a command fails. The setup clears Git's local environment variables, one name per line, drops aliases, and points Git at configuration files inside the temporary directory. Those changes last until you close the session. `GIT_CONFIG_GLOBAL` is a file in that directory, so `git config --global` in this exercise does not write `$HOME/.gitconfig`.
+You need Bash and Git. Work in one fresh Bash session. Each task states the goal first. Closed hints come before a closed solution. Write the commands for the goal before you open a hint or the solution. Stop if a command fails. Setup and the cleanup task stay open, because every later check depends on that session. The setup clears Git's local environment variables, one name per line, drops aliases, and points Git at configuration files inside the temporary directory. Those changes last until you close the session. `GIT_CONFIG_GLOBAL` is a file in that directory, so `git config --global` in this exercise does not write `$HOME/.gitconfig`.
 
 ### Setup
 
@@ -390,7 +394,7 @@ while IFS= read -r -d '' file; do
     printf '%s\n' "FATAL: File $file is larger than 1048576 bytes ($bytes bytes)." >&2
     error=1
   fi
-  if git show ":$file" | grep -q 'LAB_FORBIDDEN_TOKEN'; then
+  if git show ":$file" | grep -F 'LAB_FORBIDDEN_TOKEN' >/dev/null; then
     printf '%s\n' "FATAL: Forbidden token identified in $file" >&2
     error=1
   fi
@@ -452,7 +456,16 @@ The exercise pattern accepts a type from its named list, then a colon, a space a
 
 </details>
 
-The block below is the complete check for this goal.
+<details>
+<summary>Hint 3. If the commit aborts</summary>
+
+`git add` the file, then `git commit -m` with a first line of the form `feat:` plus a description. If you see `FATAL:`, the staged blob failed the exercise hook. Record the alias with `git config --global alias.st status`.
+
+</details>
+
+Write the commands before you open the solution.
+<details>
+<summary>Solution for Task 1</summary>
 
 ```bash
 printf '%s\n' 'apiVersion: v1' > clean.yaml
@@ -463,11 +476,13 @@ git config --global --get alias.st
 printf '%s\n' 'check: alias recorded'
 ```
 
+</details>
+
 The hook prints `Pre-commit validation passed.` The commit subject is `feat: add the clean manifest`. `git config --global --get alias.st` prints `status`. The alias manual says that with `st = status`, `git st` is equivalent to `git status`. This exercise records the alias and does not run it.
 
 ### Task 2. Reject a token and a large blob
 
-Goal: make one commit abort because the staged blob contains `LAB_FORBIDDEN_TOKEN`, and another abort because the staged blob is larger than 1048576 bytes.
+Goal: make commits abort for a small staged token, for a staged token in a file that is still under 1048576 bytes, and for a staged blob larger than 1048576 bytes.
 
 <details>
 <summary>Hint 1. What a non-zero pre-commit does</summary>
@@ -483,7 +498,16 @@ After each aborted commit, remove the staged path from the index and delete the 
 
 </details>
 
-The block below is the complete check for this goal.
+<details>
+<summary>Hint 3. If a token file under the cap is accepted</summary>
+
+Stage the small token file and expect the commit to abort, then remove it from the index and the worktree. Do the same for a file that stays under 1048576 bytes and starts with the token, and for a file larger than that cap. If the file under the cap is accepted, the search did not read the whole blob.
+
+</details>
+
+Write the commands before you open the solution.
+<details>
+<summary>Solution for Task 2</summary>
 
 ```bash
 printf '%s\n' 'token=LAB_FORBIDDEN_TOKEN' > secret.sh
@@ -495,6 +519,18 @@ fi
 printf '%s\n' 'check: secret rejected'
 git rm --cached -q -f secret.sh
 rm -f secret.sh
+{
+  printf '%s\n' 'LAB_FORBIDDEN_TOKEN'
+  dd if=/dev/zero bs=1024 count=200 status=none
+} > wide.sh
+git add wide.sh
+if git commit -m 'feat: add a wide token file'; then
+  printf '%s\n' 'check: wide token accepted'
+  exit 1
+fi
+printf '%s\n' 'check: wide token rejected'
+git rm --cached -q -f wide.sh
+rm -f wide.sh
 dd if=/dev/zero of=huge.bin bs=1048576 count=2 status=none
 git add huge.bin
 if git commit -m 'feat: add a large file'; then
@@ -506,7 +542,9 @@ git rm --cached -q -f huge.bin
 rm -f huge.bin
 ```
 
-The token commit prints `FATAL: Forbidden token identified in secret.sh` and `COMMIT ABORTED: Quality gates failed.` The large-file commit names `huge.bin` and the byte count `2097152`.
+</details>
+
+The token commit prints `FATAL: Forbidden token identified in secret.sh` and `COMMIT ABORTED: Quality gates failed.` The wide file prints `FATAL: Forbidden token identified in wide.sh`. That file stays under 1048576 bytes, so the size check is not what rejects it. The large-file commit names `huge.bin` and the byte count `2097152`.
 
 ### Task 3. Bypass both hooks
 
@@ -526,7 +564,16 @@ Goal: create one commit that both hooks would have rejected, then return the bra
 
 </details>
 
-The block below is the complete check for this goal.
+<details>
+<summary>Hint 3. If the commit is refused</summary>
+
+Pass `--no-verify` on `git commit`, then return to the previous commit with `git reset --hard HEAD~1`. If the commit is refused, that option was not the one this task uses.
+
+</details>
+
+Write the commands before you open the solution.
+<details>
+<summary>Solution for Task 3</summary>
 
 ```bash
 printf '%s\n' 'token=LAB_FORBIDDEN_TOKEN' > secret.sh
@@ -535,6 +582,8 @@ git commit --no-verify -m 'not a conventional message'
 printf '%s\n' 'check: no-verify committed'
 git reset --hard HEAD~1
 ```
+
+</details>
 
 `--no-verify` bypasses `pre-commit` and `commit-msg`, so this commit is created with a message the exercise pattern would reject and a blob the token check would reject. `git reset --hard HEAD~1` returns the branch to the previous commit. The manual says `--hard` overwrites tracked files with that commit and updates the index.
 
@@ -556,7 +605,16 @@ Hooks that do not have the executable bit set are ignored. `commit-msg` still ru
 
 </details>
 
-The block below is the complete check for this goal.
+<details>
+<summary>Hint 3. If the token is still rejected</summary>
+
+Move `pre-commit` aside, commit, return with `git reset --hard HEAD~1`, move the file back, clear the executable bit, and commit again. Restore the bit at the end. If the token is rejected, the file is still the name Git runs, or the bit is still set.
+
+</details>
+
+Write the commands before you open the solution.
+<details>
+<summary>Solution for Task 4</summary>
 
 ```bash
 mv .git/hooks/pre-commit .git/hooks/pre-commit.bak
@@ -574,6 +632,8 @@ printf '%s\n' 'check: non-executable hook did not run'
 git reset --hard HEAD~1
 chmod +x .git/hooks/pre-commit
 ```
+
+</details>
 
 Both commits succeed. The first has no `pre-commit` file under that name. The second has the file, and the executable bit is unset, so Git ignores it. `chmod +x` restores the bit for the next task. `commit-msg` still runs in this task, and both messages match the exercise pattern, which is why the commits are not rejected for their first line.
 
@@ -595,7 +655,16 @@ An empty commit still runs `pre-commit` and then `commit-msg`. The first line is
 
 </details>
 
-The block below is the complete check for this goal.
+<details>
+<summary>Hint 3. If you see COMMIT REJECTED</summary>
+
+Use `git commit --allow-empty -m` with `WIP: fixing stuff`, then the same form with `docs: record an empty note`. `COMMIT REJECTED` means the first line missed the exercise pattern.
+
+</details>
+
+Write the commands before you open the solution.
+<details>
+<summary>Solution for Task 5</summary>
 
 ```bash
 if git commit --allow-empty -m 'WIP: fixing stuff'; then
@@ -606,6 +675,8 @@ printf '%s\n' 'check: bad message rejected'
 git commit --allow-empty -m 'docs: record an empty note'
 printf '%s\n' 'check: good message committed'
 ```
+
+</details>
 
 `WIP: fixing stuff` does not match the exercise pattern, so the hook prints `COMMIT REJECTED: Invalid commit message format.` `docs: record an empty note` matches. `pre-commit` runs before `commit-msg`, so a message that is rejected still comes after `pre-commit` has exited zero. The success line from that hook is `Pre-commit validation passed.`
 
@@ -636,7 +707,18 @@ Goal: confirm an unstaged token does not abort a commit, confirm one command wit
 
 </details>
 
-The block below is the complete check for this goal. This exercise does not run `git hook`.
+<details>
+<summary>Hint 3. If the unstaged token is rejected</summary>
+
+Append the token without `git add`, then commit with `--allow-empty`. A later commit sets `core.hooksPath` to `/dev/null` for that command only. If you see `check: unstaged token rejected`, the token was staged.
+
+</details>
+
+This exercise does not run `git hook`: on the Git that runs the exercise, `git hook run` did not execute a configured `hook.<name>.command`.
+
+Write the commands before you open the solution.
+<details>
+<summary>Solution for Task 6</summary>
 
 ```bash
 printf '%s\n' 'token=LAB_FORBIDDEN_TOKEN' >> clean.yaml
@@ -676,6 +758,8 @@ else
 fi
 ```
 
+</details>
+
 `check: unstaged token ignored` means the token was only in the worktree. `check: hooks path disabled` means the staged token was committed while `core.hooksPath` was `/dev/null`. `central pre-commit ran` is the script in the second hooks directory. `check: post-commit exit ignored` means the commit exists even though `post-commit` exited 1. `check: selected repository` means the shell is at the work tree root of the repository Git is using. `git checkout` restored `clean.yaml` from the index before the later commits.
 
 ### Task 7. Record a resolution and replay it
@@ -698,7 +782,25 @@ Goal: record one resolution, replay it on the same conflict during a rebase, and
 
 </details>
 
-The block below is the complete check for this goal.
+Before this block, write what you expect `git diff --diff-filter=U` to list after the rebase stops. Part 6 predicted the index when `rerere.autoUpdate` is unset.
+
+<details>
+<summary>Check this prediction</summary>
+
+The replay can show the recorded line in the worktree while `git diff --diff-filter=U` still lists the path. `rerere.autoUpdate` defaults to false.
+
+</details>
+
+<details>
+<summary>Hint 3. If continue will not finish</summary>
+
+After the rebase stops, read the worktree file and `git diff --name-only --diff-filter=U`. Then run `git rerere forget`, `git add`, and `git rebase --continue`. If continue refuses to finish, the path is still unmerged.
+
+</details>
+
+Write the commands before you open the solution.
+<details>
+<summary>Solution for Task 7</summary>
 
 ```bash
 cd -- "$lab_root" || exit
@@ -744,6 +846,8 @@ git rebase --continue
 printf '%s\n' 'check: rebase continued'
 ```
 
+</details>
+
 The conflicted merge prints `Recorded preimage for 'app-config.yaml'` with no period. The merge commit prints `Recorded resolution for 'app-config.yaml'.` with a period. The rebase prints `Resolved 'app-config.yaml' using previous resolution.` and stops, because the index is still unmerged. `unmerged:app-config.yaml` is that unmerged path. `git rerere forget` then prints `Updated preimage for 'app-config.yaml'` and `Forgot resolution for 'app-config.yaml'`. The last `git add` and `git rebase --continue` finish the rebase. `GIT_EDITOR=true` was set in setup so continue does not open an editor.
 
 ### Task 8. Remove the temporary directory
@@ -760,7 +864,7 @@ The setup created the directory with `mktemp`. Remove it only after you are no l
 <details>
 <summary>Hint 2. What success looks like</summary>
 
-The directory path is empty afterwards. This exercise does not write `$HOME/.gitconfig`.
+The directory no longer exists afterwards. This exercise does not write `$HOME/.gitconfig`.
 
 </details>
 
@@ -779,12 +883,19 @@ fi
 
 This exercise removes the temporary directory after the last check.
 
-**Reflect.** Setup copied hooks with `init.templateDir`. One commit set `core.hooksPath` to `/dev/null`, and another pointed that variable at a second hooks directory. The configured `git hook` lines in Part 7 were not run. Write one sentence naming which mechanism you would use for a repository that already exists and that you will not reinitialize. Write a second sentence naming what would break if that path were a directory you do not trust.
+**Reflect.** The same choice applies when the repositories are not this temporary directory. A team keeps three repositories that already exist and will create two more. They want the same hook programs in all five. They will not run `git init` again in the three that already exist. The hooks directory would be maintained by another group. Write which mechanism you would use for the three existing repositories, which mechanism can copy hook files into the two new ones, and what breaks if that shared directory is one you do not trust.
+
+<details>
+<summary>Self-check</summary>
+
+For a repository you will not reinitialize, `core.hooksPath` points Git at one hooks directory without copying files into `$GIT_DIR`. `init.templateDir` copies files whose names do not start with a dot when `git init` creates `$GIT_DIR`, and a later `git init` picks up newly added templates without overwriting files that are already there. This exercise does not run `git hook`. If the path is a directory you do not trust, Git runs the executable files it finds there.
+
+</details>
 
 **Success Criteria:**
 
 - [ ] `check: global config is the lab file` and `check: hooks executable` both printed.
-- [ ] The token commit and the 2097152-byte commit aborted, and `git commit --no-verify` created a commit.
+- [ ] The token commit, the wide token file under 1048576 bytes, and the 2097152-byte commit aborted, and `git commit --no-verify` created a commit.
 - [ ] The renamed hook and the non-executable hook did not reject the token.
 - [ ] `WIP: fixing stuff` was rejected and `docs: record an empty note` was committed.
 - [ ] An unstaged token did not abort a commit, `core.hooksPath=/dev/null` committed a staged token, the second hooks directory printed `central pre-commit ran`, and `post-commit` exiting 1 still left a commit.
