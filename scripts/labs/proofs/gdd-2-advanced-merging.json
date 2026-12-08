@@ -1,0 +1,116 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
+  "page_sha256": "5915334161660ef0281f02c363559d2391bbd6128694c4bc97386b3d49a9bace",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "",
+      "line": 666,
+      "lang": "bash",
+      "sha256": "9bfcb9fc574d1ce05879d1e5524743e07434df7ad5f5a16173296c63b5bed684",
+      "statements": 7,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "",
+      "line": 676,
+      "lang": "yaml",
+      "sha256": "b206db8fd3a205a7f564da8ed16089ef578e2d8be9e419175f3ef0fb0a10ba84",
+      "run": "skip",
+      "reason": "Diagnostic baseline: the page asks the learner to save this YAML by hand; no shell statement writes it."
+    },
+    {
+      "n": 3,
+      "heading": "",
+      "line": 688,
+      "lang": "yaml",
+      "sha256": "6aa485caefbef893d66584931a03582b8e3b40968f6fb2c3b0d9831c27072ac9",
+      "run": "skip",
+      "reason": "Diagnostic baseline: the page asks the learner to save this YAML by hand; no shell statement writes it."
+    },
+    {
+      "n": 4,
+      "heading": "",
+      "line": 713,
+      "lang": "bash",
+      "sha256": "2ac27950c7661018c7b5af84565d948bc4afb9bb6fcfbfc5fa24f609d84fdbee",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "",
+      "line": 720,
+      "lang": "bash",
+      "sha256": "589553d239a321c75d1df94c3c5cb505bb373bfaa3bf9d82e14f1aa03c2d950e",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "",
+      "line": 730,
+      "lang": "bash",
+      "sha256": "bcfc3d6721971a24bd6d5f6d0764e7c8cc925419efd09e61c0353af6c6b05b2a",
+      "statements": 6,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "",
+      "line": 741,
+      "lang": "bash",
+      "sha256": "fdb913095c73df4681ecea441f027063f89c49263b4ebd01b676e477a571c3a5",
+      "statements": 4,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "CONFLICT (content): Merge conflict in configmap.yaml"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "",
+      "line": 750,
+      "lang": "yaml",
+      "sha256": "866d5e0d7d5e48f8560dc30046b8925126b082c690615787ee9901fe771cf520",
+      "run": "skip",
+      "reason": "Diagnostic baseline: the page asks the learner to save this YAML by hand; no shell statement writes it."
+    },
+    {
+      "n": 9,
+      "heading": "",
+      "line": 781,
+      "lang": "yaml",
+      "sha256": "7c4ee6981c3f49bda61978652502f4e1d62038967322a74799626add09ffd671",
+      "run": "skip",
+      "reason": "Diagnostic baseline: the page asks the learner to save this YAML by hand; no shell statement writes it."
+    },
+    {
+      "n": 10,
+      "heading": "",
+      "line": 793,
+      "lang": "bash",
+      "sha256": "7f69f99042b3a501c843601afd6595e5c9e89ed364df5c1d1c84cd171ee9f225",
+      "statements": 6,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "",
+      "line": 844,
+      "lang": "bash",
+      "sha256": "f27e14a982e56c57c97e759c31eee34d55b5f060c341b4d17a5ab8e98e016d65",
+      "statements": 2,
+      "run": "required"
+    }
+  ]
+}
