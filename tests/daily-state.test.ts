@@ -506,6 +506,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/Homebrew/brew/blob/7.0.19/docs/FAQ.md',
     '/Homebrew/brew/blob/7.0.19/docs/Installation.md',
     '/cncf/landscape',
+    '/containernetworking/cni',
   ],
   'grafana.com': [
     '/docs/learning-paths/explore-time-series/read-time/',
@@ -603,6 +604,11 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/en-gb/visio/create-a-basic-flowchart-in-visio',
     '/en-us/office/collab-files/what-is-autosave',
     '/en-us/windows/tips-to-improve-pc-performance-in-windows-b3b3ef5b-5953-fb6a-2528-4bbed82fba96',
+  ],
+  'training.linuxfoundation.org': [
+    '/certification/certified-kubernetes-administrator-cka/',
+    '/certification/certified-kubernetes-application-developer-ckad/',
+    '/certification/certified-kubernetes-security-specialist/',
   ],
   'v1-35.docs.kubernetes.io': [
     '/docs/concepts/containers/cri/',
