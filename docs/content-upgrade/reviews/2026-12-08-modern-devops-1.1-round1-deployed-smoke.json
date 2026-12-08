@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.1-infrastructure-as-code.md",
+  "page_digest": "sha256:3c729d5429ea612544fe1a3f5c10363ce3d17487a387c2fe14301995f657d45b",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.1-infrastructure-as-code/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T22:35:01.917440+00:00",
+      "html_sha256": "10ca1796bfa169090d017816ce3ff5633670f09331e0eb9d8f26c2e96dbf794a",
+      "checks": {
+        "Module 1.1: Infrastructure as Code": true,
+        "the resource settings you intend": true,
+        "Reapply, preview and change the desired count": true,
+        "Investigate and repair drift": true,
+        "module-1.2-gitops/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "6dec2205f4d7fd36dd270c8766c2e9c8166094d6",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48175807103"
+      }
+    }
+  }
+}
