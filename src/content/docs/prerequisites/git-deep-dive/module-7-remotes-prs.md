@@ -240,7 +240,7 @@ git range-diff main old-tip new-tip
 
 On GitHub, the merge method decides which commits reach the base branch. **Squash and merge** combines the pull request's commits into one commit. GitHub notes that you lose information about when specific changes were originally made and who authored the squashed commits. GitHub's default **Merge pull request** option instead adds all of the branch's commits to the base branch in a merge commit, and **Rebase and merge** adds them individually without a merge commit.
 
-In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history, so `git branch -d` refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, and reverting that commit reverses all of it.
+In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history. When the branch has no upstream, `git branch -d` checks it against `HEAD`, so it refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, and reverting that commit reverses all of it.
 
 ## 6. Conventional and Signed Commits
 
@@ -326,7 +326,7 @@ flowchart TD
 | Retrying a refused lease with `--force` | The refusal means the branch moved. | Fetch, inspect the new tip and integrate before retrying. |
 | Committing on your fork's `main` | Later syncs cannot fast-forward. | Keep `main` following `upstream` and work on feature branches. |
 | Setting up SSH signing without an allowed signers file | `git verify-commit` cannot verify the signature. | Set `gpg.ssh.allowedSignersFile` to a file listing your principal and public key. |
-| Using `git branch -d` after a squash merge and expecting it to work | The squash commit has one parent, so the branch is not merged by ancestry. | Confirm the squashed content is on `main`, then use `git branch -D`. |
+| Expecting `git branch -d` to accept a squash-merged branch that has no upstream | `-d` then checks the branch against `HEAD`, and the squash commit does not contain the branch tip, so `-d` refuses. | Confirm the squashed content is on `main`, then use `git branch -D`. |
 
 ## Quiz
 
@@ -429,7 +429,7 @@ git ls-remote upstream refs/heads/main
 
 </details>
 
-Your goal: refresh your record of `upstream`, list the commits that arrived, move local `main` forward without a merge commit and update `main` on your fork. Write your commands before you open the hints.
+Your goal: refresh your record of `upstream`, list the commits that arrived, move local `main` forward without a merge commit and update `main` on your fork. Write your commands before you open the hint or solution.
 
 <details>
 <summary>Hint</summary>
@@ -633,7 +633,7 @@ git ls-remote --heads origin
 <details>
 <summary>Check your result</summary>
 
-`git branch -d` refuses because the branch is not fully merged. `git show` prints `replicas: 3` and `namespace: web-tier`, so the squashed content is on `main`, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.
+You pushed `feat/web-tier` without `-u`, so it has no upstream, and `git branch -d` checks it against `HEAD`. The squash commit does not contain the branch tip, so `-d` refuses. `git show` prints `replicas: 3` and `namespace: web-tier`, so the squashed content is on `main`, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.
 
 </details>
 
