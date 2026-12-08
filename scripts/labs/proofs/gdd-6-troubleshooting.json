@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md",
-  "page_sha256": "2ba7e857441d1173b49b6a18e62b7c68ba2e64474add6acdd1b82e02d8aae1ad",
+  "page_sha256": "d77d2c54286b7fcbd97bcf4e45b7e3881d906d83d17d260be65042235b34d7e8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -19,7 +19,7 @@
       "heading": "Setup",
       "line": 261,
       "lang": "bash",
-      "sha256": "d8f586ea064bae0ec52cae6c5cc0b60311f17c84d2ddcf1c42dcf866c4925b9e",
+      "sha256": "8f8fa6f911920497ccc62ba95db7d49ac3bb3f5ee9bbbc3fcc6086cc3d54bb70",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -28,6 +28,9 @@
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/repo\"",
         "test \"$(git rev-parse --absolute-git-dir)\" = \"$lab_root/repo/.git\"",
+        "test -z \"${GIT_DIR+x}${GIT_WORK_TREE+x}${GIT_INDEX_FILE+x}\"",
+        "test \"$(git rev-parse --git-path index)\" = .git/index",
+        "test \"$(git show --format= --name-only \"$formatter\")\" = prod.env && test \"$(git show -s --format=%s \"$formatter\")\" = 'fixture: update E'",
         "test \"$(git branch --show-current)\" = main",
         "test \"$(git rev-list --count HEAD)\" = 7",
         "test \"$(git rev-list --count v1.0)\" = 1",
@@ -40,7 +43,7 @@
     {
       "n": 3,
       "heading": "Task 1. Compare snapshots and historical changes",
-      "line": 362,
+      "line": 363,
       "lang": "bash",
       "sha256": "7a29bcc1168d33392aa1099631dd1577f36f9336e0cd079eb8e9fea9cd02ec21",
       "statements": 7,
@@ -60,7 +63,7 @@
     {
       "n": 4,
       "heading": "Task 2. Preflight a classifier",
-      "line": 401,
+      "line": 402,
       "lang": "bash",
       "sha256": "d4d29714d9229b1b864743596bb070ba7a85abae9949c2e5e052e02d2dfb0ee7",
       "statements": 13,
@@ -78,10 +81,10 @@
     {
       "n": 5,
       "heading": "Task 3. Find and verify the boundary",
-      "line": 454,
+      "line": 455,
       "lang": "bash",
-      "sha256": "b4d1186a0ebb44788d0cfbff6230e27118c8888892954640ea07e8e0d8b4ba9a",
-      "statements": 19,
+      "sha256": "3462853136a7d5fefa3870a8908d0c8599b9d94e538057a760090cd051c26ddc",
+      "statements": 20,
       "run": "required",
       "expect_output": [
         "is the first",
@@ -97,6 +100,8 @@
         "grep -Fq \"git bisect good $(git rev-parse v1.0)\" \"$lab_root/evidence/bisect.log\"",
         "test \"$(cat \"$lab_root/candidate/deployment.yaml\")\" = \"$(git show \"$boundary:deployment.yaml\")\"",
         "test \"$(cat \"$lab_root/parent/deployment.yaml\")\" = \"$(git show \"$boundary^:deployment.yaml\")\"",
+        "test \"$candidate_status\" -eq 1 && test \"$parent_status\" -eq 0",
+        "test \"$start_branch\" = main",
         "test \"$(git branch --show-current)\" = main",
         "test \"$(git rev-parse HEAD)\" = \"$bad_tip\"",
         "test -z \"$(git status --porcelain --untracked-files=all)\""
@@ -105,10 +110,10 @@
     {
       "n": 6,
       "heading": "Task 4. Trace a current line",
-      "line": 501,
+      "line": 503,
       "lang": "bash",
-      "sha256": "3b31916628b424ec04b9fcf1ab597c70bfdc4e9fa760ad42b36f6df7f7d1c03c",
-      "statements": 6,
+      "sha256": "fe692743badf92fc88608fc2d871ca9744ad25f0c76571594b4fdae450fc00f0",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "defaults.env",
@@ -125,7 +130,7 @@
     {
       "n": 7,
       "heading": "Task 5. Produce an audit entry",
-      "line": 535,
+      "line": 536,
       "lang": "bash",
       "sha256": "79b93f4682d1b6f11da54c4fdf6aa007bb34247768b6719b9134d041f0ea7b88",
       "statements": 5,
@@ -154,7 +159,7 @@
     {
       "n": 8,
       "heading": "Cleanup",
-      "line": 580,
+      "line": 581,
       "lang": "bash",
       "sha256": "28ad2cc9cd41ee8ec7a81662220f53756e1781cbd4678b992334ce60a7638589",
       "statements": 1,

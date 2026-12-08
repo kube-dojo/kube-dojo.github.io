@@ -56,7 +56,7 @@ flowchart TD
 
 After a successful search, `HEAD` may still point to the last tested commit. That commit can be good, as C3 is in the example. In an unambiguous default run the printed first bad commit and `refs/bisect/bad` identify the boundary. When skips leave several candidates, the command prints the candidate list and exits unsuccessfully. The bad ref alone does not capture that uncertainty.
 
-Bisection finds a transition in the history and classifications you supplied. A fix followed by a reintroduction breaks the assumption of a single good-to-bad transition. A merge can also change the result of the test compared with its parents. `git bisect start --first-parent` restricts the search to first-parent history when following merges into an integration branch.
+Bisection finds a transition in the history and classifications you supplied. A merge can also change the result of the test compared with its parents. `git bisect start --first-parent` restricts the search to first-parent history when following merges into an integration branch.
 
 **Lesson advice.** Choose anchors with observed results for the same test. On a shared repository, inspect or preserve local changes before starting. Check the reported boundary and relevant parents with the original test before describing the transition.
 
@@ -108,7 +108,7 @@ Suppose a historical build fails before it runs a routing test. Returning `1` wo
 
 The default lower bound is 20 alphanumeric characters for `-M` and 40 for `-C`. A short copied line may fall below the threshold. In ordinary blame output a caret marks a boundary commit. With ignored revisions, Git can also report lines it could not attribute.
 
-A configured `blame.ignoreRevsFile` can fail when the file is absent in an older checkout. `--ignore-revs-file ""` clears previously read entries, so the earlier files must still be readable. With no stale file setting, `--ignore-rev <revision>` selects an explicit revision to ignore. For a single whole-file rename, `git log --follow -- <path>` can show the history beyond that rename.
+A missing file in `blame.ignoreRevsFile` can make blame fail. `--ignore-revs-file ""` clears previously read entries, so Git still tries to open each earlier file. `--ignore-rev <revision>` selects an explicit revision to ignore. For a single whole-file rename, `git log --follow -- <path>` can show the history beyond that rename.
 
 **Pause and predict.** A new file was created with a line copied from an existing file. A later commit indented it, and ordinary blame points to that later commit. What would you compare to find the copy and the earlier source?
 
@@ -195,9 +195,9 @@ A path-limited log can omit a merge whose result for the path is the same as a l
 ## Quiz
 
 <details>
-<summary><strong>Question 1</strong>. One older revision has no input file for your classifier. Later you interrupt a slow test with Ctrl+C. Should these two events have the same effect on bisection?</summary>
+<summary><strong>Question 1</strong>. One older revision has no input file for your classifier. Later, a test command exits with status 130. How should the classifier handle each result?</summary>
 
-**Answer. Lesson advice.** Use `125` for the revision with the missing input. Preserve the interrupt status so Git aborts the run. Mapping both events to `125` would turn a request to stop into a skipped revision and allow another test to start.
+**Answer. Lesson advice.** Return `125` for the revision with the missing input. Pass through `130` to abort the run. Git reserves `125` for a skip and aborts on statuses of `128` or higher.
 
 </details>
 
@@ -327,6 +327,7 @@ sed 's/^/  /' prod.env > prod.next
 mv prod.next prod.env
 git add prod.env
 fixture_commit 02 'fixture: update E'
+formatter=$(git rev-parse HEAD)
 
 printf '# Rollout note\n' >> deployment.yaml
 git add deployment.yaml
@@ -451,6 +452,7 @@ Start a bisection with your verified anchors. Let Git run the classifier. Keep t
 <summary>Compare your boundary check</summary>
 
 ```bash
+start_branch=$(git branch --show-current)
 git bisect start
 git bisect bad "$bad_tip"
 git bisect good v1.0
@@ -461,13 +463,13 @@ git show "$boundary:deployment.yaml" > "$lab_root/candidate/deployment.yaml"
 git show "$boundary^:deployment.yaml" > "$lab_root/parent/deployment.yaml"
 candidate_status=0
 (cd "$lab_root/candidate" && "$lab_root/check-port") || candidate_status=$?
-test "$candidate_status" -eq 1 || exit 1
+test "$candidate_status" -eq "$bad_status" || exit 1
 parent_status=0
 (cd "$lab_root/parent" && "$lab_root/check-port") || parent_status=$?
-test "$parent_status" -eq 0 || exit 1
+test "$parent_status" -eq "$good_status" || exit 1
 git --no-pager show --format=fuller "$boundary" -- deployment.yaml
 git bisect reset
-test "$(git branch --show-current)" = main
+test "$(git branch --show-current)" = "$start_branch"
 test "$(git rev-parse HEAD)" = "$bad_tip"
 test -z "$(git status --porcelain)"
 ```
@@ -490,7 +492,7 @@ Compare the declaration's attribution with the boundary. Then see how the attrib
 <details>
 <summary>Hint 2. Choose a query</summary>
 
-**Lesson advice.** Limit blame to the matching line. Use the last commit that touched `prod.env` as the formatting revision in this fixture. Compare the commit and the filename attributed by the broader copy search.
+**Lesson advice.** Limit blame to the matching line. Compare the commit and filename attributed by the broader copy search.
 
 </details>
 
@@ -499,7 +501,6 @@ Compare the declaration's attribution with the boundary. Then see how the attrib
 
 ```bash
 git blame -L '/containerPort:/',+1 -- deployment.yaml
-formatter=$(git log -1 --format='%H' -- prod.env)
 git blame -L '/application_upstream_connection_timeout/',+1 -- prod.env
 git blame -w -L '/application_upstream_connection_timeout/',+1 -- prod.env
 git blame --ignore-rev "$formatter" -L '/application_upstream_connection_timeout/',+1 -- prod.env
