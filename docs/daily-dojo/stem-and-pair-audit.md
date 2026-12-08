@@ -1,0 +1,253 @@
+# Daily Dojo stem and pair audit (DD-2)
+
+Card #4424 (design #4417, sections 4.1, 4.2, 7 card 2 and 7a item 4). Base: `b53c1a503`, the registry as it stood
+then: 28 packs, 145 units, 165 items. Written 2026-12-08T02:50Z.
+
+This audit does two jobs before closed-book review (DD-3) and variant groups (DD-4) land:
+
+1. **Stems (Q7a).** A review hides the unit's idea and worked example, so every stem must still make sense alone.
+   Each stem was read, not pattern-scanned, against pack-spec Q7a and fixed where it failed.
+2. **Pairs (Q9).** Every unit with two items is classified V, B or D by the idea sentence each item is answered
+   from, so DD-4 and DD-5 know which pairs may rotate and how many variants to write.
+
+The Kubernetes Basics 1.5 pack is not registered at the base (withdrawn since #4391; its rebuild is in flight), so
+it is outside this audit. Its writer applies Q7a and adds its multi-item units to the classification below.
+
+## 1. How a stem was judged
+
+A stem **fails Q7a** when, with the idea and example hidden, either of these holds:
+
+- it refers to the example, to "above" or to another item ("that cluster", "the previous question"); or
+- it leans on a situation only the idea or example describes: it names something from that story as if the reader
+  had seen it ("the pilot", "the missing library"), or its correct option or a distractor depends on a fact of the
+  situation that the stem never states.
+
+Knowing the rule the idea teaches is not hidden context. Recalling it is the point of a closed-book review.
+A stem passes when its own words, read with its options, give every fact of the situation that the answer and the
+distractors depend on.
+
+## 2. Reading table
+
+Every stem in the registry at the base was read against section 1 by the writer. The reviewer of record reads them
+again. "Considered" lists the stems that came closest to failing, and why they pass.
+
+| Pack | Stems | Failed | Considered and passed |
+|---|---|---|---|
+| ztt-module-0.1 | 4 | 0 | none |
+| ztt-module-0.2 | 4 | 0 | `pick-the-interface-q1`: "three jobs" are the three options, all shown with the stem |
+| ztt-module-0.3 | 4 | 0 | none |
+| ztt-module-0.4 | 4 | 0 | none |
+| ztt-module-0.5 | 4 | 0 | none |
+| ztt-module-0.6 | 5 | 0 | none |
+| ztt-module-0.7 | 4 | 0 | none |
+| ztt-module-0.8 | 4 | 0 | none |
+| ztt-module-0.9 | 8 | 0 | `refresh-then-upgrade-q1`: "the available upgrades" is general, and each option is a single command |
+| ztt-module-0.10 | 4 | 0 | none |
+| ztt-module-0.11 | 4 | 0 | none |
+| cloud-native-101-module-1.1 | 6 | 1 | `image-and-settings-q1` failed (section 3) |
+| cloud-native-101-module-1.2 | 7 | 0 | `follow-the-port-q1`: the notes it contrasts with are stated in the stem; `exited-container-evidence-q1`: "the app container" needs nothing from the example |
+| cloud-native-101-module-1.3 | 6 | 0 | `who-operates-q1`: "this mode" in an option is the managed mode the stem names |
+| cloud-native-101-module-1.4 | 7 | 0 | none |
+| cloud-native-101-module-1.5 | 6 | 2 | `ask-the-owner-q1` and `way-back-q1` failed (section 3); `started-not-ready-q1` and `entry-beside-between-q1`: "preview" is only a name, and each stem states its whole situation |
+| kubernetes-basics-module-1.1 | 8 | 1 | `nodes-for-the-test-q2` failed (section 3); `who-has-the-work-q2` defines both Pods it compares |
+| kubernetes-basics-module-1.2 | 8 | 0 | `where-the-command-goes-q1`: "run in shop" reads as a namespace, and the options name the namespace the request read |
+| kubernetes-basics-module-1.3 | 7 | 0 | none |
+| kubernetes-basics-module-1.4 | 9 | 0 | `stuck-rollout-cause-q1`: "the new ReplicaSet" is the rollout's own, named in the stem |
+| kubernetes-basics-module-1.6 | 8 | 0 | none |
+| kubernetes-basics-module-1.7 | 8 | 0 | none |
+| kubernetes-basics-module-1.8 | 7 | 0 | none |
+| philosophy-dead-ends | 4 | 0 | `compose-production-q1`: "this setup" is the setup the same stem describes |
+| git-deep-dive-internals | 5 | 0 | none |
+| cka-module-2.1 | 8 | 0 | none |
+| cka-module-2.2 | 6 | 0 | `history-before-undo-q1`: "the history list" is the Deployment's rollout history, not the example |
+| cka-module-2.6 | 6 | 0 | `reserve-a-pool-q1`: "the database Pod" is introduced by the stem itself |
+| **Total** | **165** | **4** | |
+
+## 3. Rewritten stems
+
+Only the stem text changed. Options, explanations, claim IDs and unit ids are unchanged, and no rewrite made an
+option untrue. Each new stem is in the second person, states every fact its answer and distractors depend on, and
+does not name the answer.
+
+| Item | Before | After | Why it failed |
+|---|---|---|---|
+| `k8s-basics-1-1-r1-nodes-for-the-test-q2` | You deploy two replicas on that two-worker cluster, and both are Ready. Have you shown that they run on different workers? | You create a kind cluster with two workers and deploy two replicas to it, and both are Ready. Have you shown that they run on different workers? | "that two-worker cluster" points at item 1 and the example |
+| `cn101-1-1-r2-image-and-settings-q1` | After you add the missing library to the image, the service starts on the test server but connects to the wrong database address. What do you change? | Your service fails on a test server because its image lacks a library. After you add that library to the image, the service starts there but connects to the wrong database address. What do you change? | "the missing library" and "the test server" come from the idea's story, which the review hides |
+| `cn101-1-5-r1-ask-the-owner-q1` | During the pilot, catalog needs to know whether a particular preview is ready. How should catalog find out? | You have moved preview generation out of a monolith into its own preview service. The catalog service submits an image, and the preview service accepts the job and returns a status URL for it. How should catalog find out whether that preview is ready? | "the pilot" and "catalog" come from the idea, and the correct option uses a status URL the stem never mentioned |
+| `cn101-1-5-r1-way-back-q1` | Previews pass the agreed wait limit, and the monolith can still take requests. What happens to new preview requests and to jobs already accepted? | Your team pilots a new preview service beside its monolith. A routing layer sends each new preview request to one or the other, and jobs the new service accepts wait in its worker’s queue. Before the pilot, the team agreed on the longest preview wait it would accept. Previews now take longer than that, while the monolith can still take requests. What should happen to new preview requests and to jobs already accepted? | "the agreed wait limit" and "the monolith" come from the idea, and the options depend on a routing layer and a worker queue the stem never mentioned |
+
+In `ask-the-owner-q1` the stem now states the status URL because the correct option depends on it. It states the
+acceptance just as plainly, which is what the second distractor relies on, so the learner still has to know which
+of the two shows that the preview is ready. In `way-back-q1` the question now asks what *should* happen, because the
+answer is the response the team planned before the pilot.
+
+## 4. Pair classification (V, B, D)
+
+Sentence numbers count the unit's `idea` from 1, splitting after each `.`, `!` or `?` followed by a space.
+
+- **V**: both items are answered from the same sentence or sentences, in different situations.
+- **B**: the items are answered from different sentences, and the idea states, in a sentence of its own, one choice
+  whose branches those sentences are. Each item takes a different branch.
+- **D**: the items are answered from different sentences, and no sentence of the idea frames them as branches of one
+  choice.
+
+B and D have the same consequence under R6: two groups, both items asked every review until each has its own variant,
+and two variants to write. Moving a unit between B and D therefore changes no estimate. Only V rotates.
+
+| Unit | Class | Section 4.2 | Item 1 is answered from | Item 2 is answered from |
+|---|---|---|---|---|
+| `ztt-0-9-r1-when-install-needs-sudo` | B | B, confirmed | S2, S4: APT needs root; plain `apt install` stops with an error | S5–S7: Homebrew installs without `sudo`; adding it is not harmless. Choice: S1 ("depends on the package manager") |
+| `ztt-0-9-r1-refresh-then-upgrade` | D | B, corrected | S5–S6: `apt upgrade` never removes a package; `full-upgrade` can | S1–S2: refreshing is its own step, and upgrades work from what it downloaded. No sentence frames the two as one choice |
+| `ztt-0-9-r1-which-htop` | B | B, confirmed | S5: `apt-cache policy` compares installed and candidate | S3: `command -v` reports what the shell runs. Choice: S2 ("pick the command that answers yours") |
+| `cn101-1-2-r1-compose-or-kubernetes` | D | D, confirmed | S4: services call each other by service name; the host uses the published port | S5: replicas on a pool of machines with recovery are a job for Kubernetes |
+| `cn101-1-4-r1-security-stage` | B | B, confirmed | S3: admission rejects a request before it is stored | S2: the image scanner checks the built image. Choice: S1 and S5 (match the problem to the point) |
+| `k8s-basics-1-1-r1-who-has-the-work` | D | D, confirmed | S3, with S4: controllers create the Pod object; only node selection waits for the scheduler | S7–S8: a Pending Pod with a node is the kubelet's work, not the scheduler's |
+| `k8s-basics-1-1-r1-nodes-for-the-test` | D | D, confirmed | S2–S4: one node serves the API; add workers to test placement | S5: extra nodes impose no placement rule, so check where each replica runs |
+| `k8s-basics-1-1-r1-find-the-failing-layer` | B | B, confirmed | S3: Docker client without a server: check the Docker context and engine | S5: API answers, node `NotReady`: `kubectl describe node`. Choice: S2 (find the failing layer) |
+| `k8s-basics-1-2-r1-where-the-command-goes` | D | B, corrected | S3–S4: with no flag, kubectl reads the context's namespace | S5: `--context` and `-n` name the target for one invocation (S3 for one distractor). No sentence frames the two as one choice |
+| `k8s-basics-1-2-r1-next-check-by-symptom` | B | B, confirmed | S5: a restarted container: last state and `--previous` logs | S2: no node: the scheduler's reason (S6 for one distractor). Choice: S1 ("Different observations point to different first checks") |
+| `k8s-basics-1-3-r1-running-is-not-ready` | V | V, confirmed | S3, S4: liveness restarts; readiness removes the Pod from new traffic | S4, S3: the same two sentences, applied to choosing the probe |
+| `k8s-basics-1-4-r1-selector-matches-template` | D | D, confirmed | S5: the API rejects a selector that misses the template labels | S6–S7: the selector cannot change in place; plan a replacement |
+| `k8s-basics-1-4-r1-scale-through-deployment` | D | B, corrected | S4–S5: the Deployment sets its ReplicaSet's count back | S2: scaling grows the same ReplicaSet and starts no revision. No sentence frames the two as one choice |
+| `k8s-basics-1-4-r1-stuck-rollout-cause` | D | B, corrected | S5: no node: the scheduler's reason and requests against capacity | S8, with S2: correct the image or undo, since Kubernetes does not undo. Item 2 asks for the fix, not for a branch of the S5–S7 check map |
+| `k8s-basics-1-6-r1-find-the-missing-input` | D | B, corrected | S2: references resolve in the Pod's own namespace | S4: `optional` lets the container start without the value. No sentence frames the two as one choice |
+| `k8s-basics-1-6-r1-when-values-change` | D | D, confirmed | S3: a running container keeps its environment | S5: a `subPath` mount gets no updates; a replacement Pod does |
+| `k8s-basics-1-7-r1-selectors-and-absent-keys` | D | new | S3–S4: requirements combine with AND; `notin` matches an absent key | S2, S5–S6: a Service uses every matching Pod; membership is not traffic share |
+| `k8s-basics-1-7-r1-label-or-annotation` | D | new | S2, S4: label selectors read labels, so a key under annotations is missed | S6 (with S3, S5): a value needed only after finding the object is an annotation with a tool-owned prefix |
+| `k8s-basics-1-7-r1-refused-at-admission` | D | new | S2–S4: a Pod over the quota is refused at create, after LimitRange defaults | S5: LimitRange defaults do not rewrite existing Pods |
+| `k8s-basics-1-8-r1-version-kind-and-nesting` | D | new | S3, S5: discovery maps the pair before submission, so `v1` with `Deployment` fails there | S7 (S8 for one distractor): `image` belongs in a container entry of the template's spec |
+
+**Totals:** 20 multi-item units, all with two items: V 1, B 5, D 14. Against section 4.2, the 16 units still
+registered keep their V-or-not status. Five B rows become D, because no sentence of their idea frames the two items
+as branches of one choice. Section 4.2 also listed three Kubernetes Basics 1.5 units, which are not registered at
+the base. The three Kubernetes Basics 1.7 units and the Kubernetes Basics 1.8 unit are new rows.
+
+## 5. Giveaway census
+
+Section 4.2's class F4: text shown between a unit's scored items. Today the player shows the first item's
+explanations before the second item, so each row reads item 1's option explanations against item 2's answer.
+R4 and R5 (DD-3) defer all of it in reviews, and section 8 of the design rules out explanation rewrites, so this
+census records exposure and changes no content.
+
+| Unit | Item 1 text shown before item 2 | Result | Section 4.2 |
+|---|---|---|---|
+| `ztt-0-9-r1-when-install-needs-sudo` | "Homebrew installs formulae into its own prefix without `sudo`" | answers item 2 | confirmed |
+| `ztt-0-9-r1-refresh-then-upgrade` | "`apt update` only downloads package information from the configured sources. Installing the upgrades is a separate step." | answers item 2 | confirmed |
+| `ztt-0-9-r1-which-htop` | "`command -v` reports what the shell would run for the name, such as a file path" | answers item 2 | confirmed |
+| `cn101-1-4-r1-security-stage` | "The scanner checks the built image for known vulnerabilities" | answers item 2 | confirmed |
+| `k8s-basics-1-1-r1-find-the-failing-layer` | "Node conditions need an API that answers and a node that exists." | answers item 2 | confirmed |
+| `k8s-basics-1-2-r1-next-check-by-symptom` | "The scheduler's reason is the first check for a Pod with no node assignment and a scheduling event." | answers item 2 | confirmed |
+| `k8s-basics-1-6-r1-find-the-missing-input` | "Optional lets the container start without the value, so the application would still lack the setting it needs." | answers item 2 | confirmed |
+| `k8s-basics-1-1-r1-who-has-the-work` | "Selecting a node is the scheduler's job, so the Pod waits for an assignment." | hints | confirmed |
+| `k8s-basics-1-2-r1-where-the-command-goes` | "Run the listing again with -n shop." gives the `-n` half of item 2's answer, not `--context` | hints | confirmed |
+| `k8s-basics-1-4-r1-scale-through-deployment` | "A template change starts a rollout" implies that scaling starts no new revision | hints | confirmed |
+| `k8s-basics-1-3-r1-running-is-not-ready` | "Readiness failure by itself leaves the existing container running, and the unready Pod is not an eligible backend" states the rule item 2 applies, as expected in a V unit | hints | corrected (absent) |
+| `k8s-basics-1-4-r1-selector-matches-template` | "The selector has to match the Pod template labels." rules out item 2's template-label distractor, not its answer | hints | corrected (absent) |
+| `k8s-basics-1-7-r1-label-or-annotation` | "Annotations do not participate in label selection." points away from a label, not to the tool-owned prefix | hints | new |
+| `cn101-1-2-r1-compose-or-kubernetes` | Item 1's explanations cover Compose addresses only. The idea's S5 answers item 2 | idea answers item 2 | confirmed (reviewer's row) |
+| `k8s-basics-1-1-r1-nodes-for-the-test` | nothing about checking placement | none | confirmed (absent) |
+| `k8s-basics-1-4-r1-stuck-rollout-cause` | "An image pull failure belongs to a Pod that already has a node." says nothing about the fix | none | confirmed (absent) |
+| `k8s-basics-1-6-r1-when-values-change` | "Eventual updates apply to files in an ordinary volume." does not cover `subPath` | none | confirmed (absent) |
+| `k8s-basics-1-7-r1-selectors-and-absent-keys` | selector matching only | none | new |
+| `k8s-basics-1-7-r1-refused-at-admission` | quota admission only | none | new |
+| `k8s-basics-1-8-r1-version-kind-and-nesting` | discovery only | none | new |
+
+**Totals:** 7 answer item 2, 6 hint at it, 1 is answered by the idea, and 6 show nothing. Section 4.2's seven
+direct rows all hold. Of its four hint rows, three hold and the fourth (`k8s-basics-1-5-r1-selector-and-ports`) is
+not registered at the base. Two registered units it did not list also hint, and so does one new unit.
+
+## 6. Variant estimate
+
+The estimate is one variant per single-item unit, plus one per item of each B or D unit, and none for a V unit. The
+script below reads `src/data/daily/registry.ts` and every pack file it registers. It fails if a multi-item unit has
+no class, or if a classified unit is no longer registered, so it cannot silently skip a pack.
+
+**At `b53c1a503`: 163 variants.** That is 125 single-item units plus 2 items in each of 19 B or D units. It replaces
+section 4.2's hand figure (158–164 at `87e071461`). That figure counted Kubernetes Basics 1.5, which is not
+registered at this base, and did not count Kubernetes Basics 1.8, which is. When the Kubernetes Basics 1.5 rebuild
+lands, add its multi-item units to `CLASS` and run the script again.
+
+Output at `b53c1a503`:
+
+```json
+{"packs":28,"units":145,"items":165,"singleItemUnits":125,"multiItemUnits":20,"V":1,"B":5,"D":14,"variants":163}
+```
+
+Save the script outside the repository and run it from the repository root with
+`node --experimental-strip-types variant-estimate.mjs`. Pack files import only types, so Node loads them directly.
+
+```js
+// Variant estimate for the Daily Dojo backfill (design #4417 §4.2, §7a item 4).
+// Run from the repository root: node --experimental-strip-types variant-estimate.mjs
+// One variant per single-item unit, plus one per item of each B or D unit; a V unit needs none.
+// The class of each multi-item unit comes from the reading in docs/daily-dojo/stem-and-pair-audit.md.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const CLASS = {
+  'ztt-0-9-r1-when-install-needs-sudo': 'B',
+  'ztt-0-9-r1-refresh-then-upgrade': 'D',
+  'ztt-0-9-r1-which-htop': 'B',
+  'cn101-1-2-r1-compose-or-kubernetes': 'D',
+  'cn101-1-4-r1-security-stage': 'B',
+  'k8s-basics-1-1-r1-who-has-the-work': 'D',
+  'k8s-basics-1-1-r1-nodes-for-the-test': 'D',
+  'k8s-basics-1-1-r1-find-the-failing-layer': 'B',
+  'k8s-basics-1-2-r1-where-the-command-goes': 'D',
+  'k8s-basics-1-2-r1-next-check-by-symptom': 'B',
+  'k8s-basics-1-3-r1-running-is-not-ready': 'V',
+  'k8s-basics-1-4-r1-selector-matches-template': 'D',
+  'k8s-basics-1-4-r1-scale-through-deployment': 'D',
+  'k8s-basics-1-4-r1-stuck-rollout-cause': 'D',
+  'k8s-basics-1-6-r1-find-the-missing-input': 'D',
+  'k8s-basics-1-6-r1-when-values-change': 'D',
+  'k8s-basics-1-7-r1-selectors-and-absent-keys': 'D',
+  'k8s-basics-1-7-r1-label-or-annotation': 'D',
+  'k8s-basics-1-7-r1-refused-at-admission': 'D',
+  'k8s-basics-1-8-r1-version-kind-and-nesting': 'D',
+};
+
+const registry = readFileSync(resolve('src/data/daily/registry.ts'), 'utf8');
+const exports = [...registry.matchAll(/^export \{ (\w+) \} from '\.\/([^']+)';$/gm)];
+let packs = 0, units = 0, items = 0, single = 0, variants = 0;
+const counts = { V: 0, B: 0, D: 0 };
+const seen = new Set();
+for (const [, name, file] of exports) {
+  // Pack files import only types, so Node can load each one directly with type stripping.
+  const pack = (await import(pathToFileURL(resolve('src/data/daily', `${file}.ts`)).href))[name];
+  packs += 1;
+  for (const unit of pack.units) {
+    units += 1;
+    items += unit.checks.length;
+    if (unit.checks.length === 1) { single += 1; variants += 1; continue; }
+    const cls = CLASS[unit.id];
+    if (!cls) throw new Error(`unclassified multi-item unit ${unit.id}: read it and add its class`);
+    seen.add(unit.id);
+    counts[cls] += 1;
+    if (cls !== 'V') variants += unit.checks.length;
+  }
+}
+const stale = Object.keys(CLASS).filter((id) => !seen.has(id));
+if (stale.length > 0) throw new Error(`classified units not in the registry: ${stale.join(', ')}`);
+console.log(JSON.stringify({ packs, units, items, singleItemUnits: single, multiItemUnits: seen.size, ...counts, variants }));
+```
+
+## 7. The Q7a lint
+
+`tests/daily-state.test.ts` gains one case, approved by claude-cto for this card: "every review stem stands alone with
+the idea and example hidden". Its defect class is a review stem that depends on hidden context: the example, "above",
+or another item. It flags "above", "the example", "previous question" and similar phrases, and a demonstrative such as
+"that two-worker cluster" whose noun the stem has not introduced before it. The build-time pack validation in
+`src/data/daily/packs.ts` was not used because that file is outside this card's paths (DD-1 is changing it).
+
+On the base's pack data, before the rewrites, the case fails on exactly one stem:
+
+```text
+AssertionError: stems that refer to hidden context (pack-spec Q7a): expected [ Array(1) ] to deeply equal []
++   "k8s-basics-1-1-r1-nodes-for-the-test-q2: that two-worker cluster",
+```
+
+After the rewrites it passes, and its planted inputs pin the old stem as flagged. The lint is a backstop, not the
+reading: none of the three CN101 stems in section 3 contains a phrase a pattern can find. Q7a's enforcement in the
+pack spec therefore keeps the reading by the writer and the reviewer.
