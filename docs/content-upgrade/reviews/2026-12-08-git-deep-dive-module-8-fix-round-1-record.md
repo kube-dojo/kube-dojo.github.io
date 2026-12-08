@@ -1,6 +1,6 @@
 # Git Deep Dive 8 source fix round 1
 
-GPT-6.2 Sol (OpenAI, Codex) re-verified 155 of 205 claims after the fix-1 repair; 50 carried from round 1. The combined set has 196 supported, 8 unsupported and 1 contradicted claims, and 76 of 77 premise judgments supported (1 contradicted). Two claims flipped against their round-1 verdicts; Gemini 4 Neon High (Google) adjudicated GDD8-082 as supported and GDD8-130 as unsupported. The changed-line census reported 2 material omissions, so the source receipt builder exited 1 with `material_omissions` (`retryable: false`). The round produced no receipt for the ledger check. Round 1 had 42 negatives; this round has 9 claim negatives, 1 premise negative and 2 omissions. [Combined verdicts](2026-12-08-git-deep-dive-module-8-fix-round-1-source-verdicts.json)
+GPT-6.2 Sol (OpenAI, Codex) re-verified 155 of 205 claims after the fix-1 repair; 50 carried from round 1. The combined set has 196 supported, 8 unsupported and 1 contradicted claims, and 76 of 77 premise judgments supported (1 contradicted). Three claims flipped against their round-1 verdicts; Gemini 4 Neon High (Google) adjudicated GDD8-002 and GDD8-082 as supported and GDD8-130 as unsupported. The changed-line census reported 2 material omissions, so the source receipt builder exited 1 with `material_omissions` (`retryable: false`). The round produced no receipt for the ledger check. Round 1 had 42 negatives; this round has 9 claim negatives, 1 premise negative and 2 omissions. [Combined verdicts](2026-12-08-git-deep-dive-module-8-fix-round-1-source-verdicts.json)
 
 ## Frozen inputs
 
@@ -30,14 +30,15 @@ All accepted replies came from GPT-6.2 Sol (OpenAI) on Codex at high effort, rea
 | 12 | `turn-kd-38-gdd8fix1-b12c` | `f7398e5762eb444abc33aaa2f7fc9b85` | 10 | 2 | 0 | 0 |
 | 13 | `turn-kd-38-gdd8fix1-b13b` | `390d20abae094ed9a58d6ddc2765cb43` | 9 | 2 | 0 | 0 |
 
-The combined verdicts have SHA-256 `d4dcec23603071c19ecf3f227c8a52c7cfbb9679549643a0638ff1a92dfd8da4`. Each accepted reply passed the packet binding, coverage, model and literal quotation checks, including the citations on negative judgments and the lab-record locators. `merge-batches` accepted the OpenAI verifier as independent of the Anthropic author. The receipt refusal comes before the capture replay, so a separate run of the builder's `verify_retained` replayed the retained captures: it rebuilt all 68 external sources without error.
+The combined verdicts have SHA-256 `46adcdea80d2a5de32fc34585cf840744dfe401d05c7c849f5c00875a2c92083`. Each accepted reply passed the packet binding, coverage, model and literal quotation checks, including the citations on negative judgments and the lab-record locators. `merge-batches` accepted the OpenAI verifier as independent of the Anthropic author. The receipt refusal comes before the capture replay, so a separate run of the builder's `verify_retained` replayed the retained captures: it rebuilt all 68 external sources without error.
 
 ## Adjudications
 
-Two re-verified claims kept their claim digest and changed verdict. Each went to a blind adjudication on Gemini 4 Neon High (Google, native AGY, high effort, read-only, same pin), outside the Anthropic author's and the OpenAI verifier's families.
+Three re-verified claims kept their claim digest and changed verdict. Each went to a blind adjudication on Gemini 4 Neon High (Google, native AGY, high effort, read-only, same pin), outside the Anthropic author's and the OpenAI verifier's families. The receipt builder refuses `material_omissions` before it checks flips, so the first record head listed only GDD8-082 and GDD8-130; the review of record found that GDD8-002, whose frozen first-block text kept its digest, also changed from its round-1 UNSUPPORTED, and it was adjudicated before this record was finalized. The builder's parent-set guard reports no open flip in the combined verdicts.
 
 | Claim | Round 1 | This round | Adjudication task | Run nonce | Decision |
 | --- | --- | --- | --- | --- | --- |
+| GDD8-002 | UNSUPPORTED | SUPPORTED | `turn-kd-38-gdd8fix1-adj002a` | `e567f13b15f540c0b8c325ab91b4843c` | SUPPORTED |
 | GDD8-082 | SUPPORTED | UNSUPPORTED | `turn-kd-38-gdd8fix1-adj082a` | `4d65c5b44f624e5c9b8b3fae9ed9b3cf` | SUPPORTED |
 | GDD8-130 | SUPPORTED | UNSUPPORTED | `turn-kd-38-gdd8fix1-adj130a` | `d20519502dbe4c73a3c6e52af7cd8a5a` | UNSUPPORTED |
 
@@ -51,7 +52,7 @@ Two re-verified claims kept their claim digest and changed verdict. Each went to
 | Command location evidence | The Git command list supports the absence of `git subtree` from the main manual's lists, but the captures place only the subtree manual under `contrib/subtree`, not the command's implementation. | `GDD8-094` |
 | Migration scope for remote-only branches | `--everything` rewrites local refs only, so the advice to migrate and force-push every rewritten branch misses branches that exist only on a remote. | `GDD8-G08`, `GDD8-G08.I3` |
 | Empty submodule directory and clone outputs | The captures establish that an ordinary clone does not populate a submodule, but not that it leaves an empty directory at the submodule path, that `git status` then reports nothing to commit, or that the update must run from the top level; and an empty directory with a clean status does not by itself show that the path is a registered submodule. | `GDD8-130`, `GDD8-181` |
-| Lab results in `seed` without a lab record | Statements about the `seed` repository's loose objects and commit-graph after `git gc` rest on manuals that describe the commit-graph update as conditional, leave its default unresolved for `seed` and do not establish the lab's exact counts; these claims cite no lab record. | `GDD8-169`, `GDD8-182` |
+| Lab results in `seed` without a lab record | Statements about the `seed` repository after `git gc` that cite manuals but no lab record. GDD8-169: the gc manual describes the commit-graph update as conditional, and the captured configuration leaves its default unresolved for `seed`. GDD8-182: no candidate establishes that `seed` reaches exactly zero loose objects. | `GDD8-169`, `GDD8-182` |
 | Command option evidence missing | The Task 5 solution runs every command with `git -C`, and no candidate documents that option. | `GDD8-189` |
 
 ## Verifier findings

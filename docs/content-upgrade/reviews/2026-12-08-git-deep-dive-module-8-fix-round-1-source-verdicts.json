@@ -401,10 +401,10 @@
       "source": {
         "retrieval_uri": "git-object://6c7d809986cad127ade1cc5a4de0fd1e48b09573",
         "snapshot_digest": "sha256:77b8ad4d7211373c497eda736aaa747db387074da1545998823e302e836d172d",
-        "quote": "A summary of the lesson's five outcomes and its exercise, which uses only local repositories.",
-        "locator": "Metadata table, Description, line 8"
+        "quote": "sparse checkout, shallow and partial clones, Git LFS, submodules and subtrees, and repository maintenance, and practise each on local repositories.",
+        "locator": "metadata table, Description row (line 8)"
       },
-      "rationale": "The metadata record defines the description as a summary of the lesson outcomes and local exercise. The page includes practice for each named technique, with submodules and subtrees in separate tasks."
+      "rationale": "The internal metadata record (line 8, Description row; line 15, Exercise tools row) fixes this exact description for the five outcomes and local exercise. Full page context confirms every part: Core Content and the Decision Framework teach choosing among sparse checkout, shallow and partial clones, Git LFS, submodules, subtrees, and repository maintenance, while Tasks 1 to 6 practise each (including subtrees in Task 5 and git gc in Task 6) on local repositories."
     },
     {
       "claim_id": "GDD8-003",
@@ -7280,6 +7280,45 @@
       "current": "author-guidance-v1"
     },
     "adjudications": [
+      {
+        "claim_id": "GDD8-002",
+        "claim_digest": "sha256:a10e002dbd2a18823e0dc89006f8f2f7d93d5a11249613056e2c88899768558b",
+        "prior": {
+          "verdict": "UNSUPPORTED",
+          "judged_by": {
+            "identity": "gpt-6.2-sol",
+            "family": "openai",
+            "run": "turn-kd-37-gdd8rounds1",
+            "task": "turn-kd-37-gdd8rounds1-b01a",
+            "run_nonce": "3bf906007e584010839528fadb77bf52"
+          }
+        },
+        "flipped": {
+          "verdict": "SUPPORTED",
+          "judged_by": {
+            "identity": "gpt-6.2-sol",
+            "family": "openai",
+            "run": "turn-kd-38-gdd8fix1",
+            "task": "turn-kd-38-gdd8fix1-b01a",
+            "run_nonce": "6ad9e32d0f4b4c41858698023eaf2186"
+          }
+        },
+        "decision": {
+          "verdict": "SUPPORTED",
+          "judged_by": {
+            "identity": "gemini-4-neon-high",
+            "family": "google",
+            "run": "turn-kd-38-gdd8fix1",
+            "task": "turn-kd-38-gdd8fix1-adj002a",
+            "run_nonce": "e567f13b15f540c0b8c325ab91b4843c",
+            "timing": {
+              "started_at": "2026-12-08T23:28:39.141787+00:00",
+              "finished_at": "2026-12-08T23:32:28.542844+00:00",
+              "duration_s": 219.663
+            }
+          }
+        }
+      },
       {
         "claim_id": "GDD8-082",
         "claim_digest": "sha256:080f5d31a5fef905a6a24c8f2a4ca35abf70e5185ec92c8e6e8e7c9e733420ed",
