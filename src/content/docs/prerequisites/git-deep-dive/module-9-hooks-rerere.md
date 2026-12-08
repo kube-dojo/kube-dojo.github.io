@@ -102,7 +102,7 @@ printf '%s\n' 'Pre-commit validation passed.'
 exit 0
 ```
 
-`set -eu` is the exercise's shell setting for this file. A non-zero exit from the script is what makes `git commit` abort. The messages are the exercise's text, written to standard error on failure.
+`set -eu` and `set -o pipefail` are the exercise's shell settings for this file. A non-zero exit from the script is what makes `git commit` abort. The messages are the exercise's text, written to standard error on failure.
 
 **Lesson advice.** Read the index blob, not the working-tree file, when the check is about what `git commit` will record. A path can differ between the working tree and the index.
 
@@ -177,7 +177,7 @@ On a later conflict with the same shape, a clean three-way merge of the earlier 
 
 `rerere.autoUpdate` defaults to false. When it is true, rerere "updates the index with the resulting contents after it cleanly resolves conflicts using previously recorded resolutions." The exercise leaves the variable unset, so the replay updates the worktree file and leaves the index unmerged until `git add`.
 
-`git rerere` with no arguments is the usual form. These subcommands are the ones the exercise relies on or names:
+`git rerere` with no arguments is the usual form. Of these subcommands, the exercise runs `forget`. It does not run `status`, `diff` or `gc`:
 
 | Subcommand | What the manual says |
 | --- | --- |
