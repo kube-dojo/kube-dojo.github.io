@@ -1,0 +1,1673 @@
+{
+  "schema": "kubedojo.source_acceptance.v1",
+  "schema_version": 1,
+  "disposition": "applicable",
+  "page_digest": "sha256:4ebc984ad819ca8d0b904b3e5714b1aa8fdef5033b0510b8861d322f6c1a5946",
+  "seed_digest": "sha256:f054673a7ea07a8eb98525b9bbfb29e61b032d7273aa9db734b84e3f0c237dd0",
+  "coverage": {
+    "material_claim_ids": [
+      "PI001",
+      "PI004",
+      "PI006",
+      "PI007",
+      "PI010",
+      "PI013",
+      "PI014",
+      "PI015",
+      "PI016",
+      "PI017",
+      "PI018",
+      "PI019",
+      "PI020",
+      "PI021",
+      "PI022",
+      "PI023",
+      "PI024",
+      "PI025",
+      "PI026",
+      "PI027",
+      "PI028",
+      "PI029",
+      "PI030",
+      "PI031",
+      "PI032",
+      "PI033",
+      "PI034",
+      "PI035",
+      "PI036",
+      "PI037",
+      "PI038",
+      "PI039",
+      "PI040",
+      "PI041",
+      "PI042",
+      "PI043",
+      "PI044",
+      "PI045",
+      "PI046",
+      "PI047",
+      "PI048",
+      "PI049",
+      "PI050",
+      "PI051",
+      "PI052",
+      "PI053",
+      "PI054",
+      "PI055",
+      "PI056",
+      "PI057",
+      "PI058",
+      "PI059",
+      "PI060",
+      "PI061",
+      "PI062",
+      "PI063",
+      "PI064",
+      "PI065",
+      "PI066",
+      "PI067",
+      "PI068",
+      "PI069",
+      "PI070",
+      "PI071",
+      "PI072",
+      "PI073",
+      "PI074",
+      "PI088",
+      "PI075",
+      "PI076",
+      "PI077",
+      "PI078",
+      "PI079",
+      "PI080",
+      "PI081",
+      "PI082",
+      "PI083",
+      "PI084",
+      "PI085",
+      "PI086",
+      "PI087"
+    ],
+    "reviewed_claim_ids": [
+      "PI001",
+      "PI004",
+      "PI006",
+      "PI007",
+      "PI010",
+      "PI013",
+      "PI014",
+      "PI015",
+      "PI016",
+      "PI017",
+      "PI018",
+      "PI019",
+      "PI020",
+      "PI021",
+      "PI022",
+      "PI023",
+      "PI024",
+      "PI025",
+      "PI026",
+      "PI027",
+      "PI028",
+      "PI029",
+      "PI030",
+      "PI031",
+      "PI032",
+      "PI033",
+      "PI034",
+      "PI035",
+      "PI036",
+      "PI037",
+      "PI038",
+      "PI039",
+      "PI040",
+      "PI041",
+      "PI042",
+      "PI043",
+      "PI044",
+      "PI045",
+      "PI046",
+      "PI047",
+      "PI048",
+      "PI049",
+      "PI050",
+      "PI051",
+      "PI052",
+      "PI053",
+      "PI054",
+      "PI055",
+      "PI056",
+      "PI057",
+      "PI058",
+      "PI059",
+      "PI060",
+      "PI061",
+      "PI062",
+      "PI063",
+      "PI064",
+      "PI065",
+      "PI066",
+      "PI067",
+      "PI068",
+      "PI069",
+      "PI070",
+      "PI071",
+      "PI072",
+      "PI073",
+      "PI074",
+      "PI088",
+      "PI075",
+      "PI076",
+      "PI077",
+      "PI078",
+      "PI079",
+      "PI080",
+      "PI081",
+      "PI082",
+      "PI083",
+      "PI084",
+      "PI085",
+      "PI086",
+      "PI087"
+    ],
+    "uncovered_claim_ids": []
+  },
+  "claims": [
+    {
+      "claim_id": "PI001",
+      "verdict": "SUPPORTED",
+      "rationale": "The page title is a navigation label. The Kubernetes Certifications hub calls the /prerequisites/ page 'Prerequisites' and sends beginners there.",
+      "source": {
+        "retrieval_uri": "git-object://50822a01865536e2b4ce7c80b142fde657b12525",
+        "snapshot_digest": "sha256:fadb4e267261a2fb16627d016ad16fa2293943950fab159cb80cdd60a82492d6",
+        "quote": "If that is your situation, start with [Prerequisites](/prerequisites/) first.",
+        "locator": "src/content/docs/k8s/index.md, Do Not Start Here First If"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://d9a3250cfbe75f5c70ad941c98e765d9083db77f",
+          "snapshot_digest": "sha256:5ad580bcf4f821b3c89b46335f26250f05047334e684221da3565c192173c4d4",
+          "quote": "start with [Prerequisites](../prerequisites/) first and then come back here with stronger Kubernetes basics.",
+          "locator": "src/content/docs/cloud/index.md line 49"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI004",
+      "verdict": "SUPPORTED",
+      "rationale": "This is navigation advice. The Platform hub sends people who are still learning the basics to this hub and gives a route from Fundamentals through Kubernetes Basics to Platform Engineering. The homepage card for this hub says 'Start here if you're new.'",
+      "source": {
+        "retrieval_uri": "git-object://b5e29acf92289936a433660aa294a41c39df72a4",
+        "snapshot_digest": "sha256:a271f9a86e5ccdefc031ed79495dc56a83c46895d4a5bd227b2beb8fa7cb1ddd",
+        "quote": "Start with [Fundamentals](/prerequisites/) if you are still learning the terminal, Git, containers, Kubernetes objects, YAML, or basic networking.",
+        "locator": "src/content/docs/platform/index.md, Do Not Start Here Yet"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://a0130b8893f35f07d3663b215035ecc64b4ad2b0",
+          "snapshot_digest": "sha256:2c9ed8bb8d87817540187e5941e6ece158c47b031022b7847de643d7b5fad6eb",
+          "quote": "trackFundDesc: \"Zero to Terminal, Cloud Native 101, K8s Basics. Start here if you're new.\"",
+          "locator": "src/i18n/homepage.ts, en translations"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI006",
+      "verdict": "SUPPORTED",
+      "rationale": "This inventories the hub's sections. Each topic matches a sub-track index: terminal (Zero to Terminal), containers (Cloud Native 101), Kubernetes basics (Kubernetes Basics), declarative thinking (Philosophy & Design Module 1.2), Git (Git Deep Dive) and delivery practices (Modern DevOps).",
+      "source": {
+        "retrieval_uri": "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435",
+        "snapshot_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+        "quote": "This section covers containers, Kubernetes, and cloud native architecture.",
+        "locator": "src/content/docs/prerequisites/cloud-native-101/index.md, intro"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+          "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+          "quote": "Use the terminal (command line) to navigate, create, and manage files",
+          "locator": "zero-to-terminal/index.md, What You'll Learn"
+        },
+        {
+          "retrieval_uri": "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+          "snapshot_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+          "quote": "This section teaches Kubernetes concepts and practical skills for people who know containers and want to learn Kubernetes.",
+          "locator": "kubernetes-basics/index.md, intro"
+        },
+        {
+          "retrieval_uri": "git-object://3e659ec2a0c05a0acbffda2e6700944cb35c5d09",
+          "snapshot_digest": "sha256:a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842",
+          "quote": "Module 1.2 compares imperative commands with declarative management",
+          "locator": "philosophy-design/index.md, intro"
+        },
+        {
+          "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+          "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+          "quote": "Go deeper with Git, from repository internals to team workflows.",
+          "locator": "git-deep-dive/index.md, lead"
+        },
+        {
+          "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+          "snapshot_digest": "sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
+          "quote": "This section connects infrastructure, delivery, observation, platform, and security practices.",
+          "locator": "modern-devops/index.md, intro"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI007",
+      "verdict": "SUPPORTED",
+      "rationale": "This says who the hub is for. The entry track says it is for absolute beginners and that Module 0.1 needs no experience. 'A real starting point' is framing language, not a separate factual claim.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "This track is for **absolute beginners**. Module 0.1 needs no technical experience.",
+        "locator": "zero-to-terminal/index.md, Who Is This Track For?"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://a0130b8893f35f07d3663b215035ecc64b4ad2b0",
+          "snapshot_digest": "sha256:2c9ed8bb8d87817540187e5941e6ece158c47b031022b7847de643d7b5fad6eb",
+          "quote": "Start here if you're new.",
+          "locator": "src/i18n/homepage.ts, en trackFundDesc"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI010",
+      "verdict": "SUPPORTED",
+      "rationale": "This is navigation advice. The Kubernetes Certifications hub uses exactly this condition to send learners to Prerequisites first.",
+      "source": {
+        "retrieval_uri": "git-object://50822a01865536e2b4ce7c80b142fde657b12525",
+        "snapshot_digest": "sha256:fadb4e267261a2fb16627d016ad16fa2293943950fab159cb80cdd60a82492d6",
+        "quote": "- you are still uncomfortable with the terminal, SSH, files, and packages",
+        "locator": "src/content/docs/k8s/index.md, Do Not Start Here First If (followed by 'start with [Prerequisites](/prerequisites/) first')"
+      }
+    },
+    {
+      "claim_id": "PI013",
+      "verdict": "SUPPORTED",
+      "rationale": "Several later track hubs point back to this hub for missing foundations: Kubernetes Certifications, Cloud, Platform, On-Premises, AI and AI/ML Engineering. That backs the claims of a shared foundation and of using it when these topics are unfamiliar.",
+      "source": {
+        "retrieval_uri": "git-object://d9a3250cfbe75f5c70ad941c98e765d9083db77f",
+        "snapshot_digest": "sha256:5ad580bcf4f821b3c89b46335f26250f05047334e684221da3565c192173c4d4",
+        "quote": "- [Fundamentals](../prerequisites/) — Cloud Native 101, Docker, basic K8s",
+        "locator": "src/content/docs/cloud/index.md, Prerequisites"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://c9ba039493965a1e626adf8e84f8ef53e5086920",
+          "snapshot_digest": "sha256:d116819b4ca1c35f63566dda2a39df4abafac23e46aff6d3127d04be1911d7cb",
+          "quote": "strengthen those areas first through [Prerequisites](../prerequisites/), [Linux](../linux/), [Kubernetes Certifications](../k8s/)",
+          "locator": "src/content/docs/on-premises/index.md line 63"
+        },
+        {
+          "retrieval_uri": "git-object://31beabf7c2c33c5117aadf401cd3a265f9fc4711",
+          "snapshot_digest": "sha256:bb8ce692fdf5ab4ccdf7121cf3887cddf2fdeac3a566c01070a228647c95cdea",
+          "quote": "In those cases, strengthen [Prerequisites](../prerequisites/) or the AI/ML [Prerequisites](prerequisites/) phase first.",
+          "locator": "src/content/docs/ai-ml-engineering/index.md line 49"
+        },
+        {
+          "retrieval_uri": "git-object://b2faf2de07db9098c3972a49e6f13a8e8fc28aee",
+          "snapshot_digest": "sha256:bf15204e193f686612360d995933e29c8bbe52cebb359861c3ee566740dbee9a",
+          "quote": "| Strengthen technical foundations first | go to [Prerequisites](../prerequisites/) or [Linux](../linux/) |",
+          "locator": "src/content/docs/ai/index.md line 151"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI014",
+      "verdict": "SUPPORTED",
+      "rationale": "The Zero to Terminal hub offers the same optional preview with the same two links. Both anchors match Module 0.2 headings: 'Opening the Terminal and Reading the Prompt' and 'Hands-On Exercise: Your First Terminal Session'.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "Before starting the ordered route, you may preview the [terminal opening and prompt guide](module-0.2-what-is-a-terminal/#opening-the-terminal-and-reading-the-prompt) and [first safe-command exercise](module-0.2-what-is-a-terminal/#hands-on-exercise-your-first-terminal-session).",
+        "locator": "zero-to-terminal/index.md, Optional first-terminal preview"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
+          "snapshot_digest": "sha256:f7a7b0ab482fdd18d1fe50b26026dd1ba4dc3f49c563bb3677fc4ccbf0c5509a",
+          "quote": "## Hands-On Exercise: Your First Terminal Session",
+          "locator": "module-0.2-what-is-a-terminal.md line 416 (also '## Opening the Terminal and Reading the Prompt' line 77)"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI015",
+      "verdict": "SUPPORTED",
+      "rationale": "The Zero to Terminal hub tells learners to go back to Module 0.1 after the preview and work through the modules in order.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "Then return to Module 0.1 and complete the modules in order; the preview does not replace the track.",
+        "locator": "zero-to-terminal/index.md, Optional first-terminal preview"
+      }
+    },
+    {
+      "claim_id": "PI016",
+      "verdict": "SUPPORTED",
+      "rationale": "The track hub says the preview does not replace the track. That means the same as 'does not replace its modules'.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "the preview does not replace the track.",
+        "locator": "zero-to-terminal/index.md, Optional first-terminal preview"
+      }
+    },
+    {
+      "claim_id": "PI017",
+      "verdict": "SUPPORTED",
+      "rationale": "The anchor #who-is-this-track-for matches the track hub's 'Who Is This Track For?' heading. That section contains the setup guidance (WSL/Windows, Docker, authorized VM) and tells readers to check platform and cost notes before exercises.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "Before exercises, read each module's platform and cost notes where applicable.",
+        "locator": "zero-to-terminal/index.md, ## Who Is This Track For?"
+      }
+    },
+    {
+      "claim_id": "PI018",
+      "verdict": "SUPPORTED",
+      "rationale": "This counts the section's modules. The track's module table lists 0.1 through 0.11, and the hub mentions the eleven module headers. The packet also contains eleven module files, 0.1 to 0.11.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "These ranges are the Time to Complete values from the eleven module headers.",
+        "locator": "zero-to-terminal/index.md, Modules table footnote"
+      }
+    },
+    {
+      "claim_id": "PI019",
+      "verdict": "SUPPORTED",
+      "rationale": "The track hub names absolute beginners as the audience. It covers computer and terminal fundamentals and ends with a capstone that serves a website, either locally on loopback or on an authorized cloud VM. Module 0.11's paths confirm this.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "**Use terminal commands to serve a website and check it in a browser**: locally on loopback, or on an authorized cloud VM for a public test",
+        "locator": "zero-to-terminal/index.md, What You'll Learn"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://600c10f82389c5b7cc6687f3dc7a9771c9c507cd",
+          "snapshot_digest": "sha256:25433e13347298f8dcfc1000370196a99073fa444dddb6bbc0c18b3e6a34bf7c",
+          "quote": "**A. Local Docker.** The exercise publishes the port on IPv4 loopback.",
+          "locator": "module-0.11-your-first-server.md line 54"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI020",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.1-what-is-a-computer/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.1-what-is-a-computer), and the label \"What is a Computer?\" matches its title. The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://e94ddf8a3355e196ca9ce267d75296087e3a1fa2",
+        "snapshot_digest": "sha256:0f2a87e49cf1fbab45b5907dc5016057dd9a26084323fbcb77603e210b62d4e8",
+        "quote": "title: \"Module 0.1: What is a Computer?\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI021",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.2-what-is-a-terminal/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal), and the label \"What is a Terminal?\" matches its title. The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://184d4ab7c4f31903b87033afc2485cd665c06dfc",
+        "snapshot_digest": "sha256:f7a7b0ab482fdd18d1fe50b26026dd1ba4dc3f49c563bb3677fc4ccbf0c5509a",
+        "quote": "title: \"Module 0.2: What is a Terminal?\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI022",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.3-first-commands/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.3-first-commands), and the label \"First Terminal Commands\" matches its title. The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://5feddb7ca22e906740c59a21a9bdc0282c1e60e3",
+        "snapshot_digest": "sha256:758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
+        "quote": "title: \"Module 0.3: First Terminal Commands\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI023",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.4-files-and-directories/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.4-files-and-directories), and the label \"Files and Directories\" matches its title. The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://dcb488241401d7f332aee993be53f1e7b3494660",
+        "snapshot_digest": "sha256:5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
+        "quote": "title: \"Module 0.4: Files and Directories\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI024",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.5-editing-files/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.5-editing-files), and the label \"Editing Files\" matches its title. The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://c6fb3328b0541814a6da2f722fe49388d452cb6c",
+        "snapshot_digest": "sha256:03ce7a8673c8144a0043bf24e08e72c3e0b6431657605fd1b035a99b18e62dac",
+        "quote": "title: \"Module 0.5: Editing Files\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI025",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.6-git-basics/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.6-git-basics), and the label \"Git Basics\" matches its title (exact topic phrase before the ornamental subtitle \"Track Your Work\"). The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
+        "snapshot_digest": "sha256:acbc83f0edf03385600a020a46e7713c51b42db0e927eb0205edfd3a2091da33",
+        "quote": "title: \"Module 0.6: Git Basics — Track Your Work\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI026",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.7-what-is-networking/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.7-what-is-networking), and the label \"What is Networking?\" matches its title. The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://a71b904b0b4e766e299c2dce00a81dc18a600434",
+        "snapshot_digest": "sha256:0f893d2c49113a00f0056b6475fbf37308eb07c2e71a028d85bd16bdd1c0acaa",
+        "quote": "title: \"Module 0.7: What is Networking?\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI027",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.8-servers-and-ssh/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.8-servers-and-ssh), and the label \"Servers and SSH\" matches its title. The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://9e6617854efbd35b45afc8f6e502cbc08da563a7",
+        "snapshot_digest": "sha256:7296f9d89bfc433e734747662441f63065663595b6ebd7a05c4ec83ce626de5f",
+        "quote": "title: \"Module 0.8: Servers and SSH\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI028",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.9-software-and-packages/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.9-software-and-packages), and the label \"Software and Packages\" matches its title. The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://00b807cfcf944b9fd5d7f5237bbbcff10aade83e",
+        "snapshot_digest": "sha256:37b753f5d696db674b1c2f91ecd51b4f999febdddf86ce4dcde4a17384649b71",
+        "quote": "title: \"Module 0.9: Software and Packages\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI029",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.10-what-is-the-cloud/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud), and the label \"What is the Cloud?\" matches its title. The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://e47d47703b68e98543a34ec12c891dc79dabb30d",
+        "snapshot_digest": "sha256:1d9d2ff4d9bb89655300621d9566e2f8037655d0d8b49d349fd3bf0013384eed",
+        "quote": "title: \"Module 0.10: What is the Cloud?\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI030",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation row: the linked target zero-to-terminal/module-0.11-your-first-server/ resolves to this source (slug prerequisites/zero-to-terminal/module-0.11-your-first-server), and the label \"Your First Server\" matches its title (exact topic phrase before the ornamental subtitle \"Putting It All Together\"). The module number in the first column matches the title prefix.",
+      "source": {
+        "retrieval_uri": "git-object://600c10f82389c5b7cc6687f3dc7a9771c9c507cd",
+        "snapshot_digest": "sha256:25433e13347298f8dcfc1000370196a99073fa444dddb6bbc0c18b3e6a34bf7c",
+        "quote": "title: \"Module 0.11: Your First Server -- Putting It All Together\"",
+        "locator": "frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI031",
+      "verdict": "SUPPORTED",
+      "rationale": "Section-inventory heading: the cloud-native-101/ link resolves to the Cloud Native 101 index, whose Modules table lists exactly five modules (1.1-1.5), each backed by a module source file in the packet, and whose text explicitly references the five module headers. The count of 5 therefore matches the section.",
+      "source": {
+        "retrieval_uri": "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435",
+        "snapshot_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+        "quote": "These ranges are the Time to Complete values from the five module headers.",
+        "locator": "cloud-native-101/index.md line 25 (Modules table lines 15-21 lists 1.1-1.5)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592",
+          "snapshot_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+          "quote": "title: \"Module 1.5: From Monolith to Microservices\"",
+          "locator": "frontmatter title (line 3); highest-numbered module in the section"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI032",
+      "verdict": "SUPPORTED",
+      "rationale": "This section summary sits under the Cloud Native 101 heading at line 45. The Cloud Native 101 hub's overview names containers, Docker images and running containers, Kubernetes, and the broader CNCF ecosystem, in that order. The page's line adds no claim beyond that.",
+      "source": {
+        "retrieval_uri": "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435",
+        "snapshot_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+        "quote": "We begin with containers and how they isolate processes. We then examine building Docker images and running containers, before learning to evaluate whether Kubernetes is justified for a workload. Finally, we will map out the broader Cloud Native Computing Foundation (CNCF) ecosystem",
+        "locator": "src/content/docs/prerequisites/cloud-native-101/index.md line 11"
+      }
+    },
+    {
+      "claim_id": "PI033",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. Its number, title and relative link match the module's frontmatter title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
+        "snapshot_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+        "quote": "title: \"Module 1.1: What Are Containers?\"",
+        "locator": "src/content/docs/prerequisites/cloud-native-101/module-1.1-what-are-containers.md frontmatter title (slug prerequisites/cloud-native-101/module-1.1-what-are-containers)"
+      }
+    },
+    {
+      "claim_id": "PI034",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. Its number, title and link match the module's frontmatter title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://ab07dbcfef608bec418d8a7fe64d101b604dd9be",
+        "snapshot_digest": "sha256:1be4b3eefcb5e64a3d41789f657b45420a62d056daf12ad0fcbe8f55e34285d1",
+        "quote": "title: \"Module 1.2: Docker Fundamentals\"",
+        "locator": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md frontmatter title (slug prerequisites/cloud-native-101/module-1.2-docker-fundamentals)"
+      }
+    },
+    {
+      "claim_id": "PI035",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. Its number, title and link match the module's frontmatter title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://f0987e51d0d80cc8fc1dc04883e67c2460be67b6",
+        "snapshot_digest": "sha256:ec2b27759e5ceb42f9a62e400fee5e4bcb689876f6239cefac3b8f49c031fa19",
+        "quote": "title: \"Module 1.3: What Is Kubernetes?\"",
+        "locator": "src/content/docs/prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md frontmatter title (slug prerequisites/cloud-native-101/module-1.3-what-is-kubernetes)"
+      }
+    },
+    {
+      "claim_id": "PI036",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. Its number, title and link match the module's frontmatter title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://eeefb9bf9f649a8019f1d4e45834ee370d33b46b",
+        "snapshot_digest": "sha256:37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+        "quote": "title: \"Module 1.4: The Cloud Native Ecosystem\"",
+        "locator": "src/content/docs/prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md frontmatter title (slug prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem)"
+      }
+    },
+    {
+      "claim_id": "PI037",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. Its number, title and link match the module's frontmatter title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://51c8433fbd0dc9f73824e9e558959bc21071f592",
+        "snapshot_digest": "sha256:3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+        "quote": "title: \"Module 1.5: From Monolith to Microservices\"",
+        "locator": "src/content/docs/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md frontmatter title (slug prerequisites/cloud-native-101/module-1.5-monolith-to-microservices)"
+      }
+    },
+    {
+      "claim_id": "PI038",
+      "verdict": "SUPPORTED",
+      "rationale": "This section heading links to kubernetes-basics/ and gives a count of 8 modules. The Kubernetes Basics hub's module table lists exactly modules 1.1 to 1.8, and the hub text refers to eight module headers. The eight cited module files (1.1 to 1.8) all exist in the packet.",
+      "source": {
+        "retrieval_uri": "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "snapshot_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "quote": "These are planning estimates copied from the eight module headers",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/index.md line 25 (module table lines 14-23)"
+      }
+    },
+    {
+      "claim_id": "PI039",
+      "verdict": "SUPPORTED",
+      "rationale": "This section summary has three parts. (1) 'Practical starter path': the hub teaches practical Kubernetes skills to people who know containers, and readers coming from Cloud Native 101 continue here. (2) The hub names kubectl, Pods, Deployments and Services in its overview. (3) It covers configuration through ConfigMaps and Secrets, and YAML manifests. Every listed topic is supported; none is invented.",
+      "source": {
+        "retrieval_uri": "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "snapshot_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "quote": "learning how to interact with it using the standard command-line tool, kubectl. From there, we will explore the atomic units of Kubernetes, known as Pods. Deployments maintain the desired number of Pod replicas and manage rollouts, while Services provide a stable endpoint as backing Pods change.",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/index.md line 8"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+          "snapshot_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+          "quote": "separate application configuration from container images using ConfigMaps and Secrets, organize resources using Namespaces and Labels, and describe desired state using YAML manifests",
+          "locator": "src/content/docs/prerequisites/kubernetes-basics/index.md line 10"
+        },
+        {
+          "retrieval_uri": "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+          "snapshot_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+          "quote": "This section teaches Kubernetes concepts and practical skills for people who know containers and want to learn Kubernetes.",
+          "locator": "src/content/docs/prerequisites/kubernetes-basics/index.md line 6"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI040",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. Its number, title and link match the module's frontmatter title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://e7f2a4030d56c718dc03afb2c4a618e9b9e1cb2e",
+        "snapshot_digest": "sha256:9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+        "quote": "title: \"Module 1.1: Your First Cluster\"",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/module-1.1-first-cluster.md frontmatter title (slug prerequisites/kubernetes-basics/module-1.1-first-cluster)"
+      }
+    },
+    {
+      "claim_id": "PI041",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. Its number, title and link match the module's frontmatter title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
+        "snapshot_digest": "sha256:59fce8867389eba84c4736487c2b4196ffe9715fd98e29bc91949bdb1e5daa51",
+        "quote": "title: \"Module 1.2: kubectl Basics\"",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md frontmatter title (slug prerequisites/kubernetes-basics/module-1.2-kubectl-basics)"
+      }
+    },
+    {
+      "claim_id": "PI042",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. Its number, title and link match the module's frontmatter title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
+        "snapshot_digest": "sha256:e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+        "quote": "title: \"Module 1.3: Pods - The Atomic Unit\"",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/module-1.3-pods.md frontmatter title (slug prerequisites/kubernetes-basics/module-1.3-pods)"
+      }
+    },
+    {
+      "claim_id": "PI043",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. Its number, title and link match the module's frontmatter title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://caede7181980c81b7994b9041e9db619fb55da98",
+        "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+        "quote": "title: \"Module 1.4: Deployments - Managing Applications\"",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/module-1.4-deployments.md frontmatter title (slug prerequisites/kubernetes-basics/module-1.4-deployments)"
+      }
+    },
+    {
+      "claim_id": "PI044",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. The number 1.5, the label and the link slug match the module's frontmatter title and slug. The label drops only the 'Module 1.5:' prefix.",
+      "source": {
+        "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+        "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+        "quote": "title: \"Module 1.5: Services - Stable Networking\"",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/module-1.5-services.md:3 (frontmatter title)"
+      }
+    },
+    {
+      "claim_id": "PI045",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. The number 1.6, the label and the slug match the module's title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
+        "snapshot_digest": "sha256:2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+        "quote": "title: \"Module 1.6: ConfigMaps and Secrets\"",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/module-1.6-configmaps-secrets.md:2 (frontmatter title)"
+      }
+    },
+    {
+      "claim_id": "PI046",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. The number 1.7, the label and the slug match the module's title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
+        "snapshot_digest": "sha256:b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+        "quote": "title: \"Module 1.7: Namespaces and Labels\"",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md:2 (frontmatter title)"
+      }
+    },
+    {
+      "claim_id": "PI047",
+      "verdict": "SUPPORTED",
+      "rationale": "This is a section-inventory row. The number 1.8, the label and the slug match the module's title and slug.",
+      "source": {
+        "retrieval_uri": "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
+        "snapshot_digest": "sha256:9a3a79dda22a5a767a6b04c5fe23fd9575d20ea186d258bc5464dd7a60102089",
+        "quote": "title: \"Module 1.8: YAML for Kubernetes\"",
+        "locator": "src/content/docs/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md:2 (frontmatter title)"
+      }
+    },
+    {
+      "claim_id": "PI048",
+      "verdict": "SUPPORTED",
+      "rationale": "This section heading is inventory. The Philosophy & Design hub title and its Modules table list exactly four modules (1.1–1.4), and the hub states the time estimates come from four module headers. Separate blobs exist for all four modules at the candidate. astro.config.mjs only contains redirects and is not needed.",
+      "source": {
+        "retrieval_uri": "git-object://3e659ec2a0c05a0acbffda2e6700944cb35c5d09",
+        "snapshot_digest": "sha256:a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842",
+        "quote": "These are planning estimates copied from the four module headers, not measured learner completion times.",
+        "locator": "src/content/docs/prerequisites/philosophy-design/index.md:22 (Modules section; table rows 1.1-1.4 at lines 17-20; title line 2)"
+      }
+    },
+    {
+      "claim_id": "PI049",
+      "verdict": "SUPPORTED",
+      "rationale": "This section description mixes a factual summary with advice. 'Kubernetes design choices' appears verbatim in the hub. 'Goal-based study planning' paraphrases the Module 1.3 description. 'Technology tradeoffs' is supported by the Module 1.1 orchestration-tradeoffs title and Module 1.4's practice in evaluating adoption or replacement. The advice to assess a technology's value in your own context restates the hub's last sentence.",
+      "source": {
+        "retrieval_uri": "git-object://3e659ec2a0c05a0acbffda2e6700944cb35c5d09",
+        "snapshot_digest": "sha256:a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842",
+        "quote": "Module 1.3 helps you plan study scope by goal and points to related lessons. Module 1.4 uses technologies the curriculum skips to practice checking lifecycle, operational fit, and ownership before you adopt or replace a tool. The value of a technology in your own environment requires its own assessment.",
+        "locator": "src/content/docs/prerequisites/philosophy-design/index.md:11"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://3e659ec2a0c05a0acbffda2e6700944cb35c5d09",
+          "snapshot_digest": "sha256:a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842",
+          "quote": "this section examines the history of container orchestration, Kubernetes design choices, and the learning priorities of this curriculum.",
+          "locator": "src/content/docs/prerequisites/philosophy-design/index.md:7"
+        },
+        {
+          "retrieval_uri": "git-object://1bd0cf33bfcfd1c1e07c21da5f085d53ff1e468d",
+          "snapshot_digest": "sha256:4b0216fc94690e8901f092e17d2799411c7058f3b76f03ab5c576916d0065c06",
+          "quote": "title: \"Module 1.1: Kubernetes Origins and Orchestration Tradeoffs\"",
+          "locator": "src/content/docs/prerequisites/philosophy-design/module-1.1-why-kubernetes-won.md:2"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI050",
+      "verdict": "SUPPORTED",
+      "rationale": "This is an inventory row. The label exactly matches the module title after the 'Module 1.1:' prefix, and the slug matches.",
+      "source": {
+        "retrieval_uri": "git-object://1bd0cf33bfcfd1c1e07c21da5f085d53ff1e468d",
+        "snapshot_digest": "sha256:4b0216fc94690e8901f092e17d2799411c7058f3b76f03ab5c576916d0065c06",
+        "quote": "title: \"Module 1.1: Kubernetes Origins and Orchestration Tradeoffs\"",
+        "locator": "src/content/docs/prerequisites/philosophy-design/module-1.1-why-kubernetes-won.md:2 (frontmatter title)"
+      }
+    },
+    {
+      "claim_id": "PI051",
+      "verdict": "SUPPORTED",
+      "rationale": "This is an inventory row. The label quotes the exact topic phrase from the full title. It omits only the ornamental suffix ' - The Philosophy', which is allowed for topic labels. The slug matches.",
+      "source": {
+        "retrieval_uri": "git-object://9de60618df9961b6799a67d17a0b37d82d945b76",
+        "snapshot_digest": "sha256:c572e1b829c25bb8fefc976256483416a08378d1b6367d6adc7f8474ea27baf7",
+        "quote": "title: \"Module 1.2: Declarative vs Imperative - The Philosophy\"",
+        "locator": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md:2 (frontmatter title)"
+      }
+    },
+    {
+      "claim_id": "PI052",
+      "verdict": "SUPPORTED",
+      "rationale": "This is an inventory row. The label exactly matches the module title. The link uses the existing slug module-1.3-what-we-dont-cover.",
+      "source": {
+        "retrieval_uri": "git-object://a1f3378370300c5206c1d66d9cc94b574087b56f",
+        "snapshot_digest": "sha256:7d1a2ec54ddbe603bdbba0116d0364d9bc161d04afebbb1cca54aef762ef4ead",
+        "quote": "title: \"Module 1.3: Plan Study Scope by Goal\"",
+        "locator": "src/content/docs/prerequisites/philosophy-design/module-1.3-what-we-dont-cover.md:2 (frontmatter title)"
+      }
+    },
+    {
+      "claim_id": "PI053",
+      "verdict": "SUPPORTED",
+      "rationale": "This is an inventory row. The label exactly matches the module title, and the slug matches.",
+      "source": {
+        "retrieval_uri": "git-object://93cc7ce37511de73e0c1852bf61ac7600d31bf3c",
+        "snapshot_digest": "sha256:a80f36e05df3486b39943837d458d6b9677180a01823549d639bdfd661d42ca7",
+        "quote": "title: \"Module 1.4: Dead Ends - Technologies We Skip\"",
+        "locator": "src/content/docs/prerequisites/philosophy-design/module-1.4-dead-ends.md:3 (frontmatter title)"
+      }
+    },
+    {
+      "claim_id": "PI054",
+      "verdict": "SUPPORTED",
+      "rationale": "This section heading is inventory. The Git Deep Dive hub title and its Modules table list modules 1–10, and the hub cites ten module headers. Ten module blobs are present at the candidate. astro.config.mjs is not needed.",
+      "source": {
+        "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+        "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+        "quote": "These are planning estimates copied from the ten module headers, not measured learner completion times.",
+        "locator": "src/content/docs/prerequisites/git-deep-dive/index.md:30 (Modules table rows 1-10 at lines 18-27; title line 2)"
+      }
+    },
+    {
+      "claim_id": "PI055",
+      "verdict": "SUPPORTED",
+      "rationale": "This section description is a factual summary. The hub covers how Git stores work (internals), how history changes (rebasing) and recovery and collaboration tools. Module titles confirm Git Internals (M1), Interactive Rebasing (M3), Efficiency at Scale (M8), Professional Collaboration (M7) and Bridge to GitOps (M10).",
+      "source": {
+        "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+        "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+        "quote": "Explore how Git stores work, how history changes, and how to choose recovery and collaboration tools for a particular situation.",
+        "locator": "src/content/docs/prerequisites/git-deep-dive/index.md:9"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://452fb00f0572d6cc29f02e476549f2eb3195413b",
+          "snapshot_digest": "sha256:ab633824905e959a0b9ded6ed6e3ae71bf60106c0ae7337500d607d548149da8",
+          "quote": "title: \"Module 1: The Ghost in the Machine — Git Internals\"",
+          "locator": "src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md:3"
+        },
+        {
+          "retrieval_uri": "git-object://69b0905542caf13c669ad9f08a5930634c7a3793",
+          "snapshot_digest": "sha256:259bfae303ce44d77f8e3e34ca231cb28249c40a736d41c6916ff0ed82547495",
+          "quote": "title: \"Module 3: History as a Choice — Interactive Rebasing\"",
+          "locator": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md:2"
+        },
+        {
+          "retrieval_uri": "git-object://1063caff15e6833ad6c8281a47e717d2461c0693",
+          "snapshot_digest": "sha256:8c2b5fb363610a161e57285896e01127e77d5ec0d67aa8eb32ff163a6ca90955",
+          "quote": "title: \"Module 8: Efficiency at Scale — Sparse Checkout and LFS\"",
+          "locator": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md:2"
+        },
+        {
+          "retrieval_uri": "git-object://700fbcf0e00b06a2e92d3d235bfa6dc60e29573d",
+          "snapshot_digest": "sha256:09b11a67c265ce9e0f1565b78e25626eca014842e84229003a368f03e8d9ecca",
+          "quote": "title: \"Module 7: Professional Collaboration - Remotes and PRs\"",
+          "locator": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md:2"
+        },
+        {
+          "retrieval_uri": "git-object://b3d6784bee20a7dc0b17cc5f1e8f97688205db8a",
+          "snapshot_digest": "sha256:0c267693186005b321137d85e4995e39b2d6ae1d16688d44fb4e233e7ecc61e4",
+          "quote": "title: \"Module 10: Bridge to GitOps — The Infrastructure Source\"",
+          "locator": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md:2"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI056",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. Module 1 frontmatter has number 1, the topic 'Git Internals' and slug prerequisites/git-deep-dive/module-1-git-internals, which matches the relative link from the hub. The label quotes the exact topic phrase after the ornamental prefix.",
+      "source": {
+        "retrieval_uri": "git-object://452fb00f0572d6cc29f02e476549f2eb3195413b",
+        "snapshot_digest": "sha256:ab633824905e959a0b9ded6ed6e3ae71bf60106c0ae7337500d607d548149da8",
+        "quote": "title: \"Module 1: The Ghost in the Machine — Git Internals\"",
+        "locator": "module-1-git-internals.md frontmatter title (line 3); slug line 4"
+      }
+    },
+    {
+      "claim_id": "PI057",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. The source file module-2-advanced-merging.md is titled Module 2 with the topic 'Advanced Merging'. The link path matches the file path. Sidebar order is 2.",
+      "source": {
+        "retrieval_uri": "git-object://8bdb854b2fd027d77779ac04d02beeb43c679188",
+        "snapshot_digest": "sha256:59b112442f815263a9aeb8fc4cb10ac604708f49889ae696fcdd616810e2c66e",
+        "quote": "title: \"Module 2: The Art of the Branch — Advanced Merging\"",
+        "locator": "module-2-advanced-merging.md frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI058",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. The title confirms Module 3 with the topic 'Interactive Rebasing'. Slug prerequisites/git-deep-dive/module-3-interactive-rebasing matches the hub link.",
+      "source": {
+        "retrieval_uri": "git-object://69b0905542caf13c669ad9f08a5930634c7a3793",
+        "snapshot_digest": "sha256:259bfae303ce44d77f8e3e34ca231cb28249c40a736d41c6916ff0ed82547495",
+        "quote": "title: \"Module 3: History as a Choice — Interactive Rebasing\"",
+        "locator": "module-3-interactive-rebasing.md frontmatter title (line 2); slug line 3"
+      }
+    },
+    {
+      "claim_id": "PI059",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. The title confirms Module 4 with the topic 'Undo and Recovery'. Slug prerequisites/git-deep-dive/module-4-undo-recovery matches the hub link.",
+      "source": {
+        "retrieval_uri": "git-object://ad290c4d84c2e8567b0a21f36c1344ad1d768874",
+        "snapshot_digest": "sha256:bb4f1896257715261c2d331afe429796c5bb1f917fbbf4ca178f20f549ee3cd6",
+        "quote": "title: \"Module 4: The Safety Net — Undo and Recovery\"",
+        "locator": "module-4-undo-recovery.md frontmatter title (line 2); slug line 3"
+      }
+    },
+    {
+      "claim_id": "PI060",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. The title confirms Module 5 with the topic 'Worktrees and Stashing'. The file path module-5-worktrees-stashing matches the hub link. Sidebar order is 5.",
+      "source": {
+        "retrieval_uri": "git-object://c179a1fac5cba222a1762ec45b25e45295b7d204",
+        "snapshot_digest": "sha256:43c434ecdcd799e4ebe5a795e79d0b49918c3a75c1c1ce828c2b20a5b9d70eec",
+        "quote": "title: \"Module 5: Multi-Tasking Mastery - Worktrees and Stashing\"",
+        "locator": "module-5-worktrees-stashing.md frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI061",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. The title confirms Module 6 with the topic 'Troubleshooting and Search'. Slug prerequisites/git-deep-dive/module-6-troubleshooting matches the hub link.",
+      "source": {
+        "retrieval_uri": "git-object://5b8cf13f313f91daa0da6902ac67a8eeb82ab641",
+        "snapshot_digest": "sha256:2ba7e857441d1173b49b6a18e62b7c68ba2e64474add6acdd1b82e02d8aae1ad",
+        "quote": "title: \"Module 6: The Digital Detective — Troubleshooting and Search\"",
+        "locator": "module-6-troubleshooting.md frontmatter title (line 2); slug line 4"
+      }
+    },
+    {
+      "claim_id": "PI062",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. The title confirms Module 7 with the topic 'Remotes and PRs'. Slug prerequisites/git-deep-dive/module-7-remotes-prs matches the hub link.",
+      "source": {
+        "retrieval_uri": "git-object://700fbcf0e00b06a2e92d3d235bfa6dc60e29573d",
+        "snapshot_digest": "sha256:09b11a67c265ce9e0f1565b78e25626eca014842e84229003a368f03e8d9ecca",
+        "quote": "title: \"Module 7: Professional Collaboration - Remotes and PRs\"",
+        "locator": "module-7-remotes-prs.md frontmatter title (line 2); slug line 4"
+      }
+    },
+    {
+      "claim_id": "PI063",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. The title confirms Module 8 with the topic 'Sparse Checkout and LFS'. The file path module-8-scale matches the hub link, and the file has no slug override. Sidebar order is 8.",
+      "source": {
+        "retrieval_uri": "git-object://1063caff15e6833ad6c8281a47e717d2461c0693",
+        "snapshot_digest": "sha256:8c2b5fb363610a161e57285896e01127e77d5ec0d67aa8eb32ff163a6ca90955",
+        "quote": "title: \"Module 8: Efficiency at Scale — Sparse Checkout and LFS\"",
+        "locator": "module-8-scale.md frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI064",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. The title confirms Module 9 with the topic 'Hooks and Rerere'. Slug prerequisites/git-deep-dive/module-9-hooks-rerere matches the hub link.",
+      "source": {
+        "retrieval_uri": "git-object://a633c3b2a3f2d1cafcae6861ab4b3d9f2216944c",
+        "snapshot_digest": "sha256:de39a695cf679c08a921880367c2f6aa0f04e5188e482ea7ee43fc47eb52607d",
+        "quote": "title: \"Module 9: Automation and Customization — Hooks and Rerere\"",
+        "locator": "module-9-hooks-rerere.md frontmatter title (line 2); slug line 4"
+      }
+    },
+    {
+      "claim_id": "PI065",
+      "verdict": "SUPPORTED",
+      "rationale": "Section inventory row. The title confirms Module 10 with the topic 'Bridge to GitOps'. The file path module-10-gitops-bridge matches the hub link. Sidebar order is 10.",
+      "source": {
+        "retrieval_uri": "git-object://b3d6784bee20a7dc0b17cc5f1e8f97688205db8a",
+        "snapshot_digest": "sha256:0c267693186005b321137d85e4995e39b2d6ae1d16688d44fb4e233e7ecc61e4",
+        "quote": "title: \"Module 10: Bridge to GitOps — The Infrastructure Source\"",
+        "locator": "module-10-gitops-bridge.md frontmatter title (line 2)"
+      }
+    },
+    {
+      "claim_id": "PI066",
+      "verdict": "SUPPORTED",
+      "rationale": "Section heading, link and count. The Modern DevOps index is titled 'Modern DevOps'. Its Modules table lists exactly six modules, 1.1 to 1.6, and its text refers to six module headers. Each of the six module files exists with a matching title and slug. astro.config autogenerates the 'Modern DevOps' sidebar from prerequisites/modern-devops, so the link modern-devops/ resolves to this section.",
+      "source": {
+        "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+        "snapshot_digest": "sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
+        "quote": "These are planning estimates copied from the six module headers, not measured learner completion times.",
+        "locator": "modern-devops/index.md, ## Modules, paragraph after the table"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://b4bd46c0fb33dac8b613d96a78fe32af040a7d32",
+          "snapshot_digest": "sha256:e646178b849af22df8c65ffb6f927f4c7176705584d63f8d006695dd802c950e",
+          "quote": "{ label: 'Modern DevOps', collapsed: true, items: [{ autogenerate: { directory: 'prerequisites/modern-devops', collapsed: true } }] },",
+          "locator": "astro.config.mjs line 1955, prerequisites sidebar"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI067",
+      "verdict": "SUPPORTED",
+      "rationale": "Section description. Each of the six listed topics corresponds to one module title: IaC (1.1 Infrastructure as Code), GitOps (1.2), CI/CD (1.3 CI/CD Pipelines), observability (1.4 Observability Fundamentals), platform engineering (1.5 Platform Engineering Concepts) and DevSecOps (1.6 Security Practices (DevSecOps)). The section index's own summary agrees. No topic in the claim lacks a source.",
+      "source": {
+        "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+        "snapshot_digest": "sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
+        "quote": "This section connects infrastructure, delivery, observation, platform, and security practices.",
+        "locator": "modern-devops/index.md, opening paragraph (line 7)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
+          "snapshot_digest": "sha256:86a43811b7bb6c80fd1d2e15f9016e38446e7b7bbdc66259fe5142816f92888c",
+          "quote": "title: \"Module 1.1: Infrastructure as Code\"",
+          "locator": "module-1.1-infrastructure-as-code.md frontmatter title"
+        },
+        {
+          "retrieval_uri": "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
+          "snapshot_digest": "sha256:24f4fd2fae7403dd2182fcc7619d5b507e4ecf43afa49b319277e25bb75fb51a",
+          "quote": "title: \"Module 1.2: GitOps\"",
+          "locator": "module-1.2-gitops.md frontmatter title"
+        },
+        {
+          "retrieval_uri": "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
+          "snapshot_digest": "sha256:189518539c532b8202b35f7a0684def42edf447f34860e1fbfea1b0be0ca26ce",
+          "quote": "title: \"Module 1.3: CI/CD Pipelines\"",
+          "locator": "module-1.3-cicd-pipelines.md frontmatter title"
+        },
+        {
+          "retrieval_uri": "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
+          "snapshot_digest": "sha256:1f6ff2a47c0bc31096c0cd76ee229ce9c04c72f13c95d2431537a049650a874c",
+          "quote": "title: \"Module 1.4: Observability Fundamentals\"",
+          "locator": "module-1.4-observability.md frontmatter title"
+        },
+        {
+          "retrieval_uri": "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
+          "snapshot_digest": "sha256:ba0182d8e1ebb5a5801914016cbd3822032a59ad74e213555d8f7637a91d50dc",
+          "quote": "title: \"Module 1.5: Platform Engineering Concepts\"",
+          "locator": "module-1.5-platform-engineering.md frontmatter title"
+        },
+        {
+          "retrieval_uri": "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7",
+          "snapshot_digest": "sha256:3927a1a9346cf9b599f02ca81c48de6f94711f417951af196cb12008489095c1",
+          "quote": "title: \"Module 1.6: Security Practices (DevSecOps)\"",
+          "locator": "module-1.6-devsecops.md frontmatter title"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI068",
+      "verdict": "SUPPORTED",
+      "rationale": "Section-inventory row. The module frontmatter title, number 1.1 and slug match the label and the relative link target (prerequisites/modern-devops/module-1.1-infrastructure-as-code). The Modern DevOps hub table lists the same entry at 1.1.",
+      "source": {
+        "retrieval_uri": "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
+        "snapshot_digest": "sha256:86a43811b7bb6c80fd1d2e15f9016e38446e7b7bbdc66259fe5142816f92888c",
+        "quote": "title: \"Module 1.1: Infrastructure as Code\"\nslug: prerequisites/modern-devops/module-1.1-infrastructure-as-code",
+        "locator": "frontmatter lines 3-4"
+      }
+    },
+    {
+      "claim_id": "PI069",
+      "verdict": "SUPPORTED",
+      "rationale": "Section-inventory row. The module title 'Module 1.2: GitOps' and its slug match the label, the number and the link target.",
+      "source": {
+        "retrieval_uri": "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
+        "snapshot_digest": "sha256:24f4fd2fae7403dd2182fcc7619d5b507e4ecf43afa49b319277e25bb75fb51a",
+        "quote": "title: \"Module 1.2: GitOps\"\nslug: prerequisites/modern-devops/module-1.2-gitops",
+        "locator": "frontmatter lines 2-3"
+      }
+    },
+    {
+      "claim_id": "PI070",
+      "verdict": "SUPPORTED",
+      "rationale": "Section-inventory row. The module title and slug match the 1.3 'CI/CD Pipelines' label and the link target.",
+      "source": {
+        "retrieval_uri": "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
+        "snapshot_digest": "sha256:189518539c532b8202b35f7a0684def42edf447f34860e1fbfea1b0be0ca26ce",
+        "quote": "title: \"Module 1.3: CI/CD Pipelines\"\nslug: prerequisites/modern-devops/module-1.3-cicd-pipelines",
+        "locator": "frontmatter lines 2-3"
+      }
+    },
+    {
+      "claim_id": "PI071",
+      "verdict": "SUPPORTED",
+      "rationale": "Section-inventory row. The module title and slug match the 1.4 'Observability Fundamentals' label and the link target (module-1.4-observability).",
+      "source": {
+        "retrieval_uri": "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
+        "snapshot_digest": "sha256:1f6ff2a47c0bc31096c0cd76ee229ce9c04c72f13c95d2431537a049650a874c",
+        "quote": "title: \"Module 1.4: Observability Fundamentals\"\nslug: prerequisites/modern-devops/module-1.4-observability",
+        "locator": "frontmatter lines 2-3"
+      }
+    },
+    {
+      "claim_id": "PI072",
+      "verdict": "SUPPORTED",
+      "rationale": "Section-inventory row. The module title and slug match the 1.5 'Platform Engineering Concepts' label and the link target.",
+      "source": {
+        "retrieval_uri": "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
+        "snapshot_digest": "sha256:ba0182d8e1ebb5a5801914016cbd3822032a59ad74e213555d8f7637a91d50dc",
+        "quote": "title: \"Module 1.5: Platform Engineering Concepts\"\nslug: prerequisites/modern-devops/module-1.5-platform-engineering",
+        "locator": "frontmatter lines 2-3"
+      }
+    },
+    {
+      "claim_id": "PI073",
+      "verdict": "SUPPORTED",
+      "rationale": "Section-inventory row. The module title and slug match the 1.6 'Security Practices (DevSecOps)' label and the link target.",
+      "source": {
+        "retrieval_uri": "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7",
+        "snapshot_digest": "sha256:3927a1a9346cf9b599f02ca81c48de6f94711f417951af196cb12008489095c1",
+        "quote": "title: \"Module 1.6: Security Practices (DevSecOps)\"\nslug: prerequisites/modern-devops/module-1.6-devsecops",
+        "locator": "frontmatter lines 2-3"
+      }
+    },
+    {
+      "claim_id": "PI074",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation advice shown as a two-branch route diagram, and each edge is backed by a hub's own recommendation. In the first branch, Zero to Terminal leads to Cloud Native 101 and then Kubernetes Basics, with Linux as an optional deeper-systems fork. Philosophy & Design comes after hands-on work in Cloud Native 101 and Kubernetes Basics. In the second branch, Git Deep Dive lists Zero to Terminal as its prerequisite and names Modern DevOps as the next step. Philosophy & Design also suggests continuing to Git Deep Dive, which fits the diagram because the diagram presents a suggested route, not a strict order.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "This track leads into the main prerequisites route — **Cloud Native 101** and then **Kubernetes Basics** — with **Linux** as an optional systems fork you can pick up anytime.",
+        "locator": "What You'll Learn, line 31; also What's Next line 90 'Optional fork: [Linux](../../linux/) if you want deeper systems knowledge.'"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://3e659ec2a0c05a0acbffda2e6700944cb35c5d09",
+          "snapshot_digest": "sha256:a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842",
+          "quote": "After hands-on work in [Cloud Native 101](/prerequisites/cloud-native-101/) and [Kubernetes Basics](/prerequisites/kubernetes-basics/), this section examines the history of container orchestration",
+          "locator": "intro line 7"
+        },
+        {
+          "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+          "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+          "quote": "- [Zero to Terminal](../zero-to-terminal/) — especially Module 0.6 (Git Basics)",
+          "locator": "Prerequisites, line 36"
+        },
+        {
+          "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+          "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+          "quote": "- [Modern DevOps](../modern-devops/) — the next step on the prerequisites route; CI/CD and GitOps build directly on this course",
+          "locator": "Continue Learning, line 42"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI088",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation advice. The Modern DevOps hub's Before You Start section gives the same instruction with the same three topics. The Kubernetes Basics modules 1.4, 1.5 and 1.8 cover deployments, Services and YAML manifests.",
+      "source": {
+        "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+        "snapshot_digest": "sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
+        "quote": "Review [Kubernetes Basics](/prerequisites/kubernetes-basics/) for deployments, Services, and manifests; GitOps also lists Kubernetes fundamentals as preparation.",
+        "locator": "Before You Start, line 11"
+      }
+    },
+    {
+      "claim_id": "PI075",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation advice. The Git Deep Dive hub says to start after practising basic Git commands and lists Zero to Terminal, especially 0.6 Git Basics, as its prerequisite. The header of Module 1 agrees.",
+      "source": {
+        "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+        "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+        "quote": "Start here after practicing `git add`, `git commit`, and `git push`.",
+        "locator": "intro line 9; Prerequisites line 36"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://452fb00f0572d6cc29f02e476549f2eb3195413b",
+          "snapshot_digest": "sha256:ab633824905e959a0b9ded6ed6e3ae71bf60106c0ae7337500d607d548149da8",
+          "quote": "> **Prerequisites**: [Zero to Terminal Module 0.6: Git Basics](../../zero-to-terminal/module-0.6-git-basics/) (init, add, commit, push, pull)",
+          "locator": "module header line 13"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI076",
+      "verdict": "SUPPORTED",
+      "rationale": "A claim about entry requirements. Zero to Terminal sends learners straight to Cloud Native 101 as the default next step. Cloud Native 101 Module 1.1 needs no prior container knowledge, and its stated setup is a terminal, Docker and kind, with no Git Deep Dive. The Kubernetes Basics hub names only the Cloud Native 101 container foundation and tools such as Bash, Docker, kind, kubectl and curl. The Module 1.1 lesson guidance points to Cloud Native 101. No checked source lists Git Deep Dive as a requirement for either track.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "**Default next step:** [Cloud Native 101](../cloud-native-101/module-1.1-what-are-containers/) — containers, Docker, and the cloud-native ecosystem.",
+        "locator": "What's Next, line 88"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://d9df52c4f016a266f86e9a64ef1cfab7d978f3f6",
+          "snapshot_digest": "sha256:2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+          "quote": "> **Prerequisites**: No prior container knowledge. For the hands-on exercise, use a Bash terminal on a disposable Linux machine with Docker already set up for you.",
+          "locator": "module header line 12"
+        },
+        {
+          "retrieval_uri": "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+          "snapshot_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+          "quote": "If you need that container foundation first, start with [Cloud Native 101](../cloud-native-101/). The hands-on exercises use Bash, a local Docker engine, kind and kubectl.",
+          "locator": "intro line 6"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI077",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation advice framed as the curriculum's recommendation. The Git Deep Dive hub names Modern DevOps as the next step on the route and says CI/CD and GitOps build directly on it. The Modern DevOps hub names IaC, GitOps and CI/CD as its foundation modules 1.1 to 1.3, so a recommendation before Modern DevOps covers IaC too. The page says 'recommends', not 'requires', which matches the IaC module asking only for Git basics. I did not rely on the Modern DevOps hub sentence that cites the prerequisites route, because that sentence refers back to this index.",
+      "source": {
+        "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+        "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+        "quote": "- [Modern DevOps](../modern-devops/) — the next step on the prerequisites route; CI/CD and GitOps build directly on this course",
+        "locator": "Continue Learning, line 42"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+          "snapshot_digest": "sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
+          "quote": "For the section's foundation, start with **1.1–1.4** in order: IaC, GitOps, CI/CD, then observability.",
+          "locator": "Choose Your Route, line 15"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI078",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation advice. The Linux hub presents itself as deep systems knowledge and as a depth track, and Zero to Terminal calls Linux an optional fork for deeper systems knowledge.",
+      "source": {
+        "retrieval_uri": "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc",
+        "snapshot_digest": "sha256:af35dfe498ae28f0f036be236a01dca29ab6e37748891d146db8e20e27404f35",
+        "quote": "This track gives you the deep system knowledge that separates operators from debuggers.",
+        "locator": "intro, after title; also 'Many learners should take Linux as a depth track'"
+      }
+    },
+    {
+      "claim_id": "PI079",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation label (line 137). The Kubernetes Certifications hub positions itself for learners who want external certification goals and exam-shaped structure; 'certification-oriented study' matches that purpose.",
+      "source": {
+        "retrieval_uri": "git-object://50822a01865536e2b4ce7c80b142fde657b12525",
+        "snapshot_digest": "sha256:fadb4e267261a2fb16627d016ad16fa2293943950fab159cb80cdd60a82492d6",
+        "quote": "you want external certification goals and exam-shaped structure",
+        "locator": "src/content/docs/k8s/index.md:112 (Start Here If)"
+      }
+    },
+    {
+      "claim_id": "PI080",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation label (line 138). The Cloud hub describes a path from cloud fundamentals to managed Kubernetes operations and tells learners to learn the essentials of one provider, matching 'provider-specific cloud foundations and managed Kubernetes topics'.",
+      "source": {
+        "retrieval_uri": "git-object://d9a3250cfbe75f5c70ad941c98e765d9083db77f",
+        "snapshot_digest": "sha256:5ad580bcf4f821b3c89b46335f26250f05047334e684221da3565c192173c4d4",
+        "quote": "This track takes you from cloud fundamentals to managed Kubernetes operations",
+        "locator": "src/content/docs/cloud/index.md:8"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://d9a3250cfbe75f5c70ad941c98e765d9083db77f",
+          "snapshot_digest": "sha256:5ad580bcf4f821b3c89b46335f26250f05047334e684221da3565c192173c4d4",
+          "quote": "Learn the essentials for the cloud you actually use, then go deep on its managed Kubernetes offering",
+          "locator": "src/content/docs/cloud/index.md:35"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI081",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation label (line 139). The On-Premises hub states its scope is running Kubernetes on organizations' own hardware. Its advanced-entry readiness requirements are covered by the page's line-145 advice to check entry requirements.",
+      "source": {
+        "retrieval_uri": "git-object://c9ba039493965a1e626adf8e84f8ef53e5086920",
+        "snapshot_digest": "sha256:d116819b4ca1c35f63566dda2a39df4abafac23e46aff6d3127d04be1911d7cb",
+        "quote": "drive enterprises to run Kubernetes on their own hardware",
+        "locator": "src/content/docs/on-premises/index.md:9"
+      }
+    },
+    {
+      "claim_id": "PI082",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation label (line 140). The AI hub calls itself the accessible entry point, lists learners with zero AI background and people who want to use AI well in daily work, and summarizes its job as literacy and disciplined use. That matches 'beginner-oriented AI literacy and AI working habits'.",
+      "source": {
+        "retrieval_uri": "git-object://b2faf2de07db9098c3972a49e6f13a8e8fc28aee",
+        "snapshot_digest": "sha256:bf15204e193f686612360d995933e29c8bbe52cebb359861c3ee566740dbee9a",
+        "quote": "This is the accessible entry point for learning AI at KubeDojo.",
+        "locator": "src/content/docs/ai/index.md:13"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://b2faf2de07db9098c3972a49e6f13a8e8fc28aee",
+          "snapshot_digest": "sha256:bf15204e193f686612360d995933e29c8bbe52cebb359861c3ee566740dbee9a",
+          "quote": "learners starting from zero AI background",
+          "locator": "src/content/docs/ai/index.md:24"
+        },
+        {
+          "retrieval_uri": "git-object://b2faf2de07db9098c3972a49e6f13a8e8fc28aee",
+          "snapshot_digest": "sha256:bf15204e193f686612360d995933e29c8bbe52cebb359861c3ee566740dbee9a",
+          "quote": "`AI` = literacy, disciplined use, and practical bridge work",
+          "locator": "src/content/docs/ai/index.md:130"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI083",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation label (line 141). The AI/ML Engineering hub targets engineers who build AI/ML systems. Its entry routes include local-first AI and MLOps, matching 'building AI systems, local models, or MLOps'.",
+      "source": {
+        "retrieval_uri": "git-object://31beabf7c2c33c5117aadf401cd3a265f9fc4711",
+        "snapshot_digest": "sha256:bb8ce692fdf5ab4ccdf7121cf3887cddf2fdeac3a566c01070a228647c95cdea",
+        "quote": "A complete curriculum for engineers building AI and ML systems in production.",
+        "locator": "src/content/docs/ai-ml-engineering/index.md:12"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://31beabf7c2c33c5117aadf401cd3a265f9fc4711",
+          "snapshot_digest": "sha256:bb8ce692fdf5ab4ccdf7121cf3887cddf2fdeac3a566c01070a228647c95cdea",
+          "quote": "Learn local-first AI from a laptop or workstation",
+          "locator": "src/content/docs/ai-ml-engineering/index.md:60 (Start Here table)"
+        },
+        {
+          "retrieval_uri": "git-object://31beabf7c2c33c5117aadf401cd3a265f9fc4711",
+          "snapshot_digest": "sha256:bb8ce692fdf5ab4ccdf7121cf3887cddf2fdeac3a566c01070a228647c95cdea",
+          "quote": "Move into MLOps / AI platform work",
+          "locator": "src/content/docs/ai-ml-engineering/index.md:61 (Start Here table)"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI084",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation advice (line 143). The Platform hub's readiness list requires comfort with kubectl and core Kubernetes objects, Linux troubleshooting, Git as a collaboration workflow, and cloud-native vocabulary. The page summarizes these four areas faithfully.",
+      "source": {
+        "retrieval_uri": "git-object://b5e29acf92289936a433660aa294a41c39df72a4",
+        "snapshot_digest": "sha256:a271f9a86e5ccdefc031ed79495dc56a83c46895d4a5bd227b2beb8fa7cb1ddd",
+        "quote": "Before this track, you should already be comfortable with:",
+        "locator": "src/content/docs/platform/index.md:13 (Do Not Start Here Yet)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://b5e29acf92289936a433660aa294a41c39df72a4",
+          "snapshot_digest": "sha256:a271f9a86e5ccdefc031ed79495dc56a83c46895d4a5bd227b2beb8fa7cb1ddd",
+          "quote": "`kubectl`, Pods, Deployments, Services, ConfigMaps, Secrets, namespaces, and labels",
+          "locator": "src/content/docs/platform/index.md:15"
+        },
+        {
+          "retrieval_uri": "git-object://b5e29acf92289936a433660aa294a41c39df72a4",
+          "snapshot_digest": "sha256:a271f9a86e5ccdefc031ed79495dc56a83c46895d4a5bd227b2beb8fa7cb1ddd",
+          "quote": "basic Linux process, file, package, service, and network troubleshooting",
+          "locator": "src/content/docs/platform/index.md:16"
+        },
+        {
+          "retrieval_uri": "git-object://b5e29acf92289936a433660aa294a41c39df72a4",
+          "snapshot_digest": "sha256:a271f9a86e5ccdefc031ed79495dc56a83c46895d4a5bd227b2beb8fa7cb1ddd",
+          "quote": "Git as a collaboration workflow, not only a file backup tool",
+          "locator": "src/content/docs/platform/index.md:17"
+        },
+        {
+          "retrieval_uri": "git-object://b5e29acf92289936a433660aa294a41c39df72a4",
+          "snapshot_digest": "sha256:a271f9a86e5ccdefc031ed79495dc56a83c46895d4a5bd227b2beb8fa7cb1ddd",
+          "quote": "cloud-native vocabulary: containers, clusters, declarative configuration, CI/CD, and observability",
+          "locator": "src/content/docs/platform/index.md:18"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI085",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation advice (line 143). The Platform hub has a 'Do Not Start Here Yet' section, which matches the #do-not-start-here-yet anchor. It holds the readiness list, and the hub itself calls it 'the readiness check above', so 'entry checklist' to assess readiness is accurate.",
+      "source": {
+        "retrieval_uri": "git-object://b5e29acf92289936a433660aa294a41c39df72a4",
+        "snapshot_digest": "sha256:a271f9a86e5ccdefc031ed79495dc56a83c46895d4a5bd227b2beb8fa7cb1ddd",
+        "quote": "## Do Not Start Here Yet",
+        "locator": "src/content/docs/platform/index.md:9"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://b5e29acf92289936a433660aa294a41c39df72a4",
+          "snapshot_digest": "sha256:a271f9a86e5ccdefc031ed79495dc56a83c46895d4a5bd227b2beb8fa7cb1ddd",
+          "quote": "skipping the readiness check above",
+          "locator": "src/content/docs/platform/index.md:107 (Common Entry Mistakes)"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI086",
+      "verdict": "SUPPORTED",
+      "rationale": "Navigation advice (line 145). Each destination hub publishes its own entry requirements: Start Here / Do Not Start Here sections and readiness checks. The Linux hub tells learners to prioritize foundations by goal. That backs 'check each destination's entry requirements and choose the foundations that fit your goal'.",
+      "source": {
+        "retrieval_uri": "git-object://cdba9c50780e7caf071ae67a4ef18a3fba767ebc",
+        "snapshot_digest": "sha256:af35dfe498ae28f0f036be236a01dca29ab6e37748891d146db8e20e27404f35",
+        "quote": "Many learners should take Linux as a depth track, not as a complete blocker before every other path.",
+        "locator": "src/content/docs/linux/index.md:24"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://c9ba039493965a1e626adf8e84f8ef53e5086920",
+          "snapshot_digest": "sha256:d116819b4ca1c35f63566dda2a39df4abafac23e46aff6d3127d04be1911d7cb",
+          "quote": "## Readiness Check",
+          "locator": "src/content/docs/on-premises/index.md:56"
+        },
+        {
+          "retrieval_uri": "git-object://50822a01865536e2b4ce7c80b142fde657b12525",
+          "snapshot_digest": "sha256:fadb4e267261a2fb16627d016ad16fa2293943950fab159cb80cdd60a82492d6",
+          "quote": "## Do Not Start Here First If",
+          "locator": "src/content/docs/k8s/index.md:116"
+        },
+        {
+          "retrieval_uri": "git-object://b2faf2de07db9098c3972a49e6f13a8e8fc28aee",
+          "snapshot_digest": "sha256:bf15204e193f686612360d995933e29c8bbe52cebb359861c3ee566740dbee9a",
+          "quote": "## Do Not Start Here If",
+          "locator": "src/content/docs/ai/index.md:29"
+        }
+      ]
+    },
+    {
+      "claim_id": "PI087",
+      "verdict": "SUPPORTED",
+      "rationale": "Mixed claim (line 145): count plus navigation advice. Count: the six section indexes list 11+5+8+4+10+6 = 44 modules, which matches the page's six sections. Non-requirement: destination hubs ask for subsets or equivalents rather than all of Prerequisites. Cloud cites a cloud-facing subset, On-Prem says not every module, and Linux says it is not a blocker. The AI hub targets learners with zero AI background and lists Prerequisites only as an optional 'strengthen foundations' next step, which supports 'including beginner AI'.",
+      "source": {
+        "retrieval_uri": "git-object://b2faf2de07db9098c3972a49e6f13a8e8fc28aee",
+        "snapshot_digest": "sha256:bf15204e193f686612360d995933e29c8bbe52cebb359861c3ee566740dbee9a",
+        "quote": "| Strengthen technical foundations first | go to [Prerequisites](../prerequisites/) or [Linux](../linux/) |",
+        "locator": "src/content/docs/ai/index.md:151 (After This Track)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://d9a3250cfbe75f5c70ad941c98e765d9083db77f",
+          "snapshot_digest": "sha256:5ad580bcf4f821b3c89b46335f26250f05047334e684221da3565c192173c4d4",
+          "quote": "`~6-8 hours` if you only need the cloud-facing subset",
+          "locator": "src/content/docs/cloud/index.md:126"
+        },
+        {
+          "retrieval_uri": "git-object://c9ba039493965a1e626adf8e84f8ef53e5086920",
+          "snapshot_digest": "sha256:d116819b4ca1c35f63566dda2a39df4abafac23e46aff6d3127d04be1911d7cb",
+          "quote": "You do not need to finish every module in those tracks first",
+          "locator": "src/content/docs/on-premises/index.md:79"
+        },
+        {
+          "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+          "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+          "quote": "| 0.11 | [Your First Server -- Putting It All Together](module-0.11-your-first-server/)",
+          "locator": "src/content/docs/prerequisites/zero-to-terminal/index.md:61-71 (rows 0.1-0.11)"
+        },
+        {
+          "retrieval_uri": "git-object://62fbec92ff8ca2b83f1dcd7bddb3bc6b3c132435",
+          "snapshot_digest": "sha256:866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+          "quote": "| 1.5 | [From Monolith to Microservices](module-1.5-monolith-to-microservices/)",
+          "locator": "src/content/docs/prerequisites/cloud-native-101/index.md:17-21 (rows 1.1-1.5)"
+        },
+        {
+          "retrieval_uri": "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+          "snapshot_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+          "quote": "| 1.8 | [YAML for Kubernetes](module-1.8-yaml-kubernetes/)",
+          "locator": "src/content/docs/prerequisites/kubernetes-basics/index.md:16-23 (rows 1.1-1.8)"
+        },
+        {
+          "retrieval_uri": "git-object://3e659ec2a0c05a0acbffda2e6700944cb35c5d09",
+          "snapshot_digest": "sha256:a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842",
+          "quote": "| 1.4 | [Module 1.4: Dead Ends - Technologies We Skip](module-1.4-dead-ends/)",
+          "locator": "src/content/docs/prerequisites/philosophy-design/index.md:17-20 (rows 1.1-1.4)"
+        },
+        {
+          "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+          "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+          "quote": "| 10 | [Module 10: Bridge to GitOps — The Infrastructure Source](module-10-gitops-bridge/)",
+          "locator": "src/content/docs/prerequisites/git-deep-dive/index.md:19-28 (rows 1-10)"
+        },
+        {
+          "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
+          "snapshot_digest": "sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
+          "quote": "| 1.6 | [Security Practices (DevSecOps)](module-1.6-devsecops/)",
+          "locator": "src/content/docs/prerequisites/modern-devops/index.md:21-26 (rows 1.1-1.6)"
+        }
+      ]
+    }
+  ],
+  "author": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-08-prerequisites-index-candidate.md"
+  },
+  "verifier": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic"
+  },
+  "run": {
+    "identity": "turn-kd-36-prereqhub",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-36-prereqhub-src1",
+        "run_nonce": "42f984d6fb8d4dce98784b85fbe51246",
+        "timing": {
+          "started_at": "2026-12-08T12:22:43.055778+00:00",
+          "finished_at": "2026-12-08T12:25:11.356526+00:00",
+          "duration_s": 137.631
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PI001",
+          "PI004",
+          "PI006",
+          "PI007",
+          "PI010",
+          "PI013",
+          "PI014",
+          "PI015",
+          "PI016",
+          "PI017",
+          "PI018",
+          "PI019"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-36-prereqhub-src2",
+        "run_nonce": "98c0d1386f954e78bc6572889963a876",
+        "timing": {
+          "started_at": "2026-12-08T12:23:42.992501+00:00",
+          "finished_at": "2026-12-08T12:25:11.367119+00:00",
+          "duration_s": 77.6
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PI020",
+          "PI021",
+          "PI022",
+          "PI023",
+          "PI024",
+          "PI025",
+          "PI026",
+          "PI027",
+          "PI028",
+          "PI029",
+          "PI030",
+          "PI031"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-36-prereqhub-src3",
+        "run_nonce": "e29f93d9ee0b45e0b45504fbc580041a",
+        "timing": {
+          "started_at": "2026-12-08T12:28:09.972241+00:00",
+          "finished_at": "2026-12-08T12:29:51.054553+00:00",
+          "duration_s": 90.324
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PI032",
+          "PI033",
+          "PI034",
+          "PI035",
+          "PI036",
+          "PI037",
+          "PI038",
+          "PI039",
+          "PI040",
+          "PI041",
+          "PI042",
+          "PI043"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-36-prereqhub-src4",
+        "run_nonce": "35c2c13ab41345818897e92bd81f7378",
+        "timing": {
+          "started_at": "2026-12-08T12:28:22.112410+00:00",
+          "finished_at": "2026-12-08T12:30:21.081924+00:00",
+          "duration_s": 106.183
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PI044",
+          "PI045",
+          "PI046",
+          "PI047",
+          "PI048",
+          "PI049",
+          "PI050",
+          "PI051",
+          "PI052",
+          "PI053",
+          "PI054",
+          "PI055"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-36-prereqhub-src5-retry1",
+        "run_nonce": "d29ff2c3dfd346138b8113f9e68b4ede",
+        "timing": {
+          "started_at": "2026-12-08T12:35:45.498565+00:00",
+          "finished_at": "2026-12-08T12:37:14.398760+00:00",
+          "duration_s": 78.036
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PI056",
+          "PI057",
+          "PI058",
+          "PI059",
+          "PI060",
+          "PI061",
+          "PI062",
+          "PI063",
+          "PI064",
+          "PI065",
+          "PI066",
+          "PI067"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-36-prereqhub-src6",
+        "run_nonce": "30d4ffe0471b4215b3c7b05459bfc539",
+        "timing": {
+          "started_at": "2026-12-08T12:32:29.223329+00:00",
+          "finished_at": "2026-12-08T12:34:37.146809+00:00",
+          "duration_s": 117.528
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PI068",
+          "PI069",
+          "PI070",
+          "PI071",
+          "PI072",
+          "PI073",
+          "PI074",
+          "PI088",
+          "PI075",
+          "PI076",
+          "PI077",
+          "PI078"
+        ]
+      },
+      {
+        "batch": 7,
+        "task": "turn-kd-36-prereqhub-src7",
+        "run_nonce": "62bcdea7e14f4d9890e994df0fe76174",
+        "timing": {
+          "started_at": "2026-12-08T12:36:40.653115+00:00",
+          "finished_at": "2026-12-08T12:40:14.978900+00:00",
+          "duration_s": 203.628
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "PI079",
+          "PI080",
+          "PI081",
+          "PI082",
+          "PI083",
+          "PI084",
+          "PI085",
+          "PI086",
+          "PI087"
+        ]
+      }
+    ]
+  }
+}
