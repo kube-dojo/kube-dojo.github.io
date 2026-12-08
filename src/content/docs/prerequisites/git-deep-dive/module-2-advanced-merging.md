@@ -404,7 +404,7 @@ GitHub and GitLab let repository administrators restrict which integration metho
 
 ## Patterns & Anti-Patterns
 
-**Lesson advice.** Treat every integration as a design decision instead of a keyboard shortcut. The Git command is the last visible action; the real work is deciding whether the branch can fast-forward or needs a true merge, whether the affected files need schema validation, and which history shape the next incident responder will need.
+**Lesson advice.** Treat every integration as a design decision instead of a keyboard shortcut. The Git command is the last visible action; the real work is deciding whether the affected files need schema validation and which history shape the next incident responder will need.
 
 **Lesson advice.** One useful pattern is frequent integration into a protected trunk. A short-lived review branch can reduce accumulated divergence, although conflict size still depends on which changes overlap.
 
@@ -431,7 +431,7 @@ Git combines text, `kubectl kustomize` renders resources, and [kubeconform valid
 
 ## Decision Framework
 
-If your current branch tip is an ancestor of the incoming branch tip, a fast-forward moves the pointer without a merge commit. **Lesson advice.** If the graph has diverged, ask whether the files are simple enough for line-based resolution. If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
+If your current branch tip is an ancestor of the incoming branch tip, a fast-forward moves the pointer without a merge commit. **Lesson advice.** If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
 
 A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
 
@@ -514,11 +514,11 @@ Age alone does not determine conflict size, and cherry-picks can conflict too. *
 
 In this local lab you build a small manifest repository, observe a fast-forward, resolve a merge that conflicts in two files, audit the recorded merge, and run an octopus merge that stops in two different ways. It changes no cluster: kubeconform checks the shape of each object, not whether it would work.
 
-Both the kubeconform archive and the schemas kubeconform reads by default come from GitHub, so you need network access to GitHub. The setup downloads kubeconform v0.8.0 into the practice directory. **Lesson advice.** Use one Bash session for the whole exercise and run the blocks in order.
+Both the kubeconform archive and the schemas kubeconform reads by default come from GitHub, so you need network access to GitHub. The setup downloads kubeconform v0.8.0 into the practice directory.
 
 ### Setup
 
-Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints.
+Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints.
 
 ```bash
 practice_root=$(mktemp -d "${TMPDIR:-/tmp}/gdd-merge.XXXXXX")
