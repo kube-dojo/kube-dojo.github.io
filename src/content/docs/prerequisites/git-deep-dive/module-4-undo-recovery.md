@@ -1,5 +1,6 @@
 ---
 title: "Module 4: The Safety Net — Undo and Recovery"
+slug: prerequisites/git-deep-dive/module-4-undo-recovery
 sidebar:
   order: 4
 revision_pending: false
@@ -7,642 +8,565 @@ revision_pending: false
 
 > **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 100–130 minutes (estimate for reading and practice, not measured learner timing)
+> **Time to Complete**: 100–130 minutes (planning estimate for reading, practice and quiz)
 >
-> **Prerequisites**: Module 3 of Git Deep Dive and Git 2.28 or later (the lab uses `git init -b`).
+> **Prerequisites**: [Module 3: History as a Choice — Interactive Rebasing](../module-3-interactive-rebasing/). You should be able to stage a file, make a commit, switch branches and read `git log --oneline`.
 
 ---
 
 ## What You'll Be Able to Do
 
-- Implement `git reset` with `--soft`, `--mixed`, and `--hard` flags to intentionally manipulate the working directory, staging area, and commit history in order to correct architectural mistakes.
-- Diagnose and recover from accidental hard resets using `git reflog` to trace and restore orphaned commits.
-- Choose `git revert` or `git reset` based on whether history is shared and needs a visible repair.
-- Execute surgical file-level recovery operations using `git restore` and `git checkout` to retrieve specific file states from past commits without disrupting the overall branch history.
-- Transplant specific commits across branches using `git cherry-pick` to resolve misaligned feature branches and backport critical security patches.
+- Choose `git reset --soft`, `--mixed` or `--hard` by predicting what each mode leaves in the working tree and the index.
+- Recover commits after an accidental hard reset by reading the reflog and preserving the old tip on a branch.
+- Choose `git revert` or `git reset` based on whether a commit has been shared, including the mainline choice for a merge.
+- Restore one file from the index or from a commit with `git restore`, and recognize the equivalent `git checkout` path form.
+- Copy selected commits to another branch with `git cherry-pick` in dependency order.
 
 ## Why This Module Matters
 
-On April 5, 2022, starting at 7:38 UTC, an Atlassian maintenance script sent site IDs to a deletion API, deleting 883 sites representing 775 customers that should have been left alone. Backups existed. Restoration still took up to 14 days for the longest-affected sites. The [incident review](https://www.atlassian.com/blog/how-we-build/post-incident-review-april-2022-outage) illustrates the gap between recoverable data and restored service. On your own laptop, Git recovery also requires knowing which commands move a pointer and which can destroy work Git never recorded.
+**Hypothetical scenario.** An engineer meant to unstage one file before lunch. Instead they ran `git reset --hard HEAD~3` on a feature branch. Three commits vanished from `git log`, and a new configuration file disappeared from disk. A teammate asks two questions: can the commits be recovered, and should the fix rewrite the branch or add a new commit?
 
-This module turns Git undo from superstition into engineering judgment. You will learn why `reset`, `restore`, `revert`, `reflog`, and `cherry-pick` are not interchangeable synonyms for "go back." Each command edits a different part of Git's state model, and each has a different collaboration contract. By the end, you should be able to look at a broken branch, decide whether you need to move a pointer, create an inverse commit, restore one file, or copy a patch across histories, and then explain that decision to a teammate under incident pressure.
+Answering both questions starts with knowing what each command changes. Git's own overview separates three similarly named commands. `git revert` makes a new commit that reverts the changes made by other commits. `git restore` restores files in the working tree from the index or another commit and does not update your branch. `git reset` updates your branch by moving its tip, and it can also restore the index. [Reset, restore and revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc)
 
-The conceptual command snippets below are independent scenarios with illustrative hashes and output; they are not a sequence to copy into an existing repository. Run destructive practice only in the disposable repository created in the hands-on exercise. Its YAML fragments demonstrate Git history, are not deployable manifests, and require no Kubernetes cluster.
+The commands in sections 1 to 5 are illustrations, not a sequence to run in an existing repository. Their file names and commit names are examples, and any hashes are placeholders. The YAML snippets in this lesson are practice data for reading diffs. They are not complete manifests and need no cluster. Git 2.56.1 is the reference release for the commands and defaults described here.
 
-## 1. The Three Trees of Git and `git reset`
+**Lesson advice.** Run destructive commands only in the disposable repository that the hands-on exercise creates.
 
-`git reset` is frightening when it is treated as a single dangerous command, but it becomes predictable when you see the three pieces of repository state it can touch. Git keeps your current files in the working directory, the proposed next snapshot in the staging area, and the current branch tip in `HEAD`. Those three areas are often called Git's three trees, even though the working directory is normal files on disk and the staging area is Git's index. Reset moves `HEAD` first, then optionally rewrites the index and working directory to match that new point in history.
+## 1. The Three Trees and `git reset`
 
-Think of the working directory as the room where parts are scattered, the staging area as the loading dock where finished boxes are labeled for shipment, and `HEAD` as the truck already carrying the last accepted shipment. When you run `git add`, you are not saving work permanently; you are choosing which current file snapshots should go on the loading dock. When you run `git commit`, Git records the staged snapshot as a durable commit and moves the branch pointer to that new object. A reset command moves the truck label backward or sideways, then decides whether the loading dock and room should be left alone, unpacked, or overwritten.
-
-1. **The Working Directory**: This is the file system you see and edit in your IDE or terminal. It is your scratchpad. It represents the current state of the files on your disk.
-2. **The Staging Area (Index)**: This is the loading dock. You selectively move files here, using `git add`, to prepare them for the next commit. It is a precise snapshot of what the next commit will look like.
-3. **HEAD**: This identifies the current commit, normally through the current branch reference. It can move when you commit, switch branches, or reset; it is not a permanent record.
-
-The important lesson is that reset does not mean "delete my work" by default. It means "move my current branch reference to another commit, then reconcile some local state with that target." If you know which layers are rewritten, you can use reset to reshape local history without losing useful edits. If you guess, the same command can erase an uncommitted manifest rewrite that Git never had a chance to protect.
+Pro Git explains reset through three collections of files that Git manages. `HEAD` is the last commit snapshot and the next parent. The index is the proposed next commit snapshot. The working directory is a sandbox where you try changes before you stage and commit them. [Reset Demystified](https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified)
 
 ```mermaid
 graph LR
-    WD["Working directory<br>(files on disk)"] -- "add" --> SA["Staging area<br>(index)"]
-    SA -- "commit" --> HEAD["HEAD (History)<br>(The Moving Truck)"]
+    WD["Working directory<br>(sandbox)"] -- "git add" --> SA["Index<br>(proposed next commit)"]
+    SA -- "git commit" --> HEAD["HEAD<br>(last commit, next parent)"]
 
-    Hard["--hard: move HEAD, reset index<br>and working files to target"] -.-> WD
-    Mixed["--mixed: move HEAD<br>and reset index to target"] -.-> SA
-    Soft["--soft: move HEAD only"] -.-> HEAD
+    Hard["--hard: move the branch, then update<br>the index and working tree"] -.-> WD
+    Mixed["--mixed: move the branch,<br>then update the index"] -.-> SA
+    Soft["--soft: move the branch only"] -.-> HEAD
 ```
 
-`git reset --soft` only moves the branch tip. The index and working directory remain exactly as they were before the command, which means the changes from the commits you backed out are still staged and ready to be committed again. This is useful when the commit boundary was wrong but the staged content was mostly right. You might have committed a Deployment and Service together, then realized one environment variable belongs in the same logical change because reviewers need to inspect the application rollout as a single unit.
+`git reset <mode> <commit>` sets the current branch head to the named commit. Depending on the mode, it also updates the index, the working directory or both. Before it moves the branch, Git sets `ORIG_HEAD` to the old tip. The default mode is `--mixed`. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
 
-The soft reset is a history-editing tool, not a file-editing tool. It is the Git equivalent of saying, "I want the last commit message and object hash to stop existing on this local branch, but I still want the exact proposed snapshot on the loading dock." Because the index remains populated, an immediate `git commit` after a soft reset recreates a commit with the same file state. The hash may differ if commit metadata changes, but the content snapshot can be identical.
+| Mode | Branch tip | Index | Working tree |
+| --- | --- | --- | --- |
+| `--soft` | Moves to the target | Unchanged | Unchanged |
+| `--mixed` (default) | Moves to the target | Updated to match the target, so nothing is staged | Unchanged |
+| `--hard` | Moves to the target | Updated to match the target | Tracked files overwritten to match the target; tracked files absent from the target are removed; untracked files may be overwritten |
+
+**Soft reset.** After `git reset --soft HEAD~1`, the index still holds the snapshot you had prepared for the removed commit. The changes it introduced therefore show as staged against the new tip. The reset manual gives a related example: with no staged changes, `git reset --soft HEAD~5` followed by `git commit` combines the last five commits into one. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
 
 ```bash
-# View current log to see the commit we want to undo
-git log --oneline
-# 3a2b1c4 (HEAD -> main) Deploy backend services and DB
-# 9f8e7d2 Base project setup
-
-# Oops, forgot the DB_PASSWORD env var. 
-# Undo the commit, but keep changes in the staging area.
+# Illustrative: uncommit the last commit and keep its changes staged
 git reset --soft HEAD~1
-
-# Check status. The changes from 3a2b1c4 are sitting in the staging area, exactly as they were.
-git status
-# On branch main
-# Changes to be committed:
-#   (use "git restore --staged <file>..." to unstage)
-#   new file:   deployment.yaml
-#   new file:   service.yaml
+git add configmap.yaml
+git commit -m "Deploy backend with its configuration"
 ```
 
-**Pause and predict:** What do you think happens if you run `git commit -m "Same thing"` immediately after a `git reset --soft HEAD~1`?
+**Pause and predict:** You run `git reset --soft HEAD~1` and then `git commit -m "Same thing"` without staging anything else. How does the new commit compare with the one you removed?
 
 <details>
 <summary>Check your prediction</summary>
 
-You would recreate the same file snapshot you just removed from the branch tip, because `--soft` leaves the staging area untouched. The new commit may have a different hash, author timestamp, or message, but the tree recorded by the commit will match unless you edit or restage something first.
+It records the same tree, because the soft reset left the index unchanged. Its commit ID differs whenever any commit metadata differs, such as the message or the commit timestamp. A commit object stores its tree, parent, author, committer and message, so a change to any of them produces a different object. [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)
 
 </details>
 
-`git reset --mixed` is the default reset mode, so `git reset HEAD~1` behaves like `git reset --mixed HEAD~1`. It moves `HEAD` and rewrites the staging area to match the target commit, but it leaves the working directory files alone. In practical terms, the content from the removed commits becomes unstaged local modifications. You have not lost the YAML, scripts, or docs; you have only unpacked them from the index so you can sort them into better commits.
-
-Mixed reset is the safest everyday command for reshaping local commits because it gives you another chance to choose boundaries. Suppose a review points out that one commit changed a Deployment, ConfigMap, Ingress, and Secret all at once. That commit is difficult to review because each file carries a different operational risk. A mixed reset lets you take the combined patch back into the working directory, then restage one intent at a time so reviewers can validate the rollout plan, configuration surface, routing rule, and secret handling separately.
+**Mixed reset.** `git reset HEAD~1` is the same as `git reset --mixed HEAD~1`. It moves the branch and updates the index to the target, so nothing is staged. The working tree keeps your files, and the changes from the removed commit show as unstaged modifications. You can then stage and commit them in smaller groups.
 
 ```bash
-# We have a monolithic commit we want to break apart into smaller pieces
+# Illustrative: split one commit into two
 git reset HEAD~1
-
-# The files are now modified in your working directory, but they are no longer staged.
-git status
-# Changes not staged for commit:
-#   (use "git add <file>..." to update what will be committed)
-#   (use "git restore <file>..." to discard changes in working directory)
-#   modified:   deployment.yaml
-#   modified:   configmap.yaml
-#   modified:   ingress.yaml
-#   modified:   secret.yaml
-
-# Now you can add them individually and create clean, atomic commits
 git add deployment.yaml
 git commit -m "Configure backend deployment"
 git add configmap.yaml
-git commit -m "Add backend environment configuration"
+git commit -m "Add backend configuration"
 ```
 
-`git reset --hard` moves `HEAD`, resets the index, and overwrites tracked files in the working directory to match the target commit. If the changes you care about are committed and preserved elsewhere, it can return a disposable working tree to a known state. Uncommitted work can be destroyed: `git add` stores staged content as blobs, but that does not guarantee easy recovery or preserve later unstaged edits; a branch reference preserves commits, not uncommitted work.
+**Hard reset.** `git reset --hard <commit>` overwrites tracked files and directories with the version from the target commit. Tracked files that do not exist in the target are removed. Untracked files can also be overwritten. The revert manual warns that this alternative discards uncommitted changes in your working directory. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc) · [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc)
 
-Hard reset may overwrite untracked files as well as replacing tracked files. A scratch note may survive while an important tracked Deployment patch disappears, so inspect both tracked and untracked work before resetting and preserve anything valuable elsewhere. See the [Git reset documentation](https://git-scm.com/docs/git-reset) for the exact behavior.
+**Lesson advice.** Before a hard reset, run `git status` and `git diff`. Keep anything valuable with `git stash`, which records the working directory and the index and returns you to a clean working directory, or commit it on a branch. [Git 2.56.1: stash](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc)
 
-```bash
-# WARNING: This discards tracked changes and may overwrite untracked files
-git reset --hard HEAD
+## 2. `git reflog`: Finding Where a Branch Used to Point
 
-# Or, move back one commit and discard tracked changes, with the same untracked-file risk
-git reset --hard HEAD~1
-```
+A reset moves a branch reference. The commits it moved away from are no longer in `git log` for that branch, but the commit objects stay in the repository until garbage collection prunes unreachable objects. `git gc` keeps objects that reflogs still reference. [Git 2.56.1: gc](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-gc.adoc)
 
-Hypothetical scenario: a junior platform engineer is asked to update CPU and memory resource requests across dozens of Kubernetes manifests. They write a shell script, see a huge `git status`, become uncertain about one substitution, and run `git reset --hard` because they think it will merely unstage files. The command erases all tracked file edits, and because the edits were never committed, the best remaining recovery options are IDE local history and shell scrollback. Git can recover a branch pointer it recorded, but it cannot resurrect content it never stored.
-
-Use reset as a deliberate state operation. Ask which tree contains the work you want to preserve, then choose the reset mode that leaves that tree intact. If the valuable state is already committed, `--hard` may be acceptable. If it is staged, `--soft` preserves it. If it is in the working directory, `--mixed` generally keeps it available for reorganization. That decision process is slower than muscle memory, but it is much faster than explaining to a team why a production fix vanished.
-
-## 2. `git reflog`: The Safety Net Under the Safety Net
-
-When a commit disappears from `git log`, it has usually disappeared from the visible branch path, not from Git's object database. Git stores commits as objects and uses references, such as branch names and tags, to decide which objects are easy to reach. A destructive-looking reset often just moves a reference away from a commit. The commit becomes orphaned from normal history, but the object remains present until Git's expiration and garbage collection rules eventually remove unreachable data.
-
-The reflog, short for reference log, records local reference movements when enabled. Commits, checkouts, merges, rebases, and resets that update `HEAD` can leave entries. This history belongs to the local clone and is not pushed to a remote or copied to a teammate's machine. It may not exist, and entries expire. Deleting a branch removes its branch reflog, although the HEAD reflog may retain a prior checkout or commit pointing to its tip. Neither a branch reference nor a reflog preserves uncommitted working files. Push important commits and maintain backups.
+A reflog records when the tip of a branch or another reference was updated in the local repository. The `HEAD` reflog also records branch switching. In a repository with a working directory, Git keeps reflogs by default through `core.logAllRefUpdates`. `git reflog` shows the `HEAD` reflog by default, and `HEAD@{2}` means where `HEAD` was two moves ago. [Git 2.56.1: reflog](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reflog.adoc) · [Git 2.56.1: core configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/core.adoc)
 
 ```text
-HEAD@{0}: reset: moving to HEAD~2                           
-HEAD@{1}: commit: Add horizontal pod autoscaler             
-HEAD@{2}: commit: Update readiness probes                   
-HEAD@{3}: checkout: moving from feature-auth to main        
-HEAD@{4}: pull origin main: Fast-forward                    
+Illustrative reflog after a hard reset (placeholders for IDs):
+<id-1> HEAD@{0}: reset: moving to HEAD~3
+<id-2> HEAD@{1}: commit: Set HPA CPU threshold
+<id-3> HEAD@{2}: commit: Add HPA manifest
+<id-4> HEAD@{3}: commit: Increase replicas to 3
 ```
 
-Read reflog output as a timeline where `HEAD@{0}` is the latest recorded movement and larger numbers go backward in time. The commit hash at the left is the place `HEAD` ended up after that movement. If you reset away from useful commits, the entry immediately before the reset often points at the last good branch state. Recovery usually means selecting that hash or reflog selector and moving a branch reference back to it. The skill is not memorizing `HEAD@{1}`; the skill is reading the messages and confirming the target before moving anything.
+Read `HEAD@{0}` as the newest entry. Each larger number is one earlier position. The ID on each line is the commit `HEAD` pointed to after that move. In the example, `HEAD@{1}` is the tip just before the reset. Git writes `reset: moving to <target>` for a reset, `checkout: moving from <old> to <new>` when `HEAD` switches branches, and starts a commit entry with `commit`. [Git 2.56.1: reset source](https://raw.githubusercontent.com/git/git/v2.56.1/builtin/reset.c) · [Git 2.56.1: checkout source](https://raw.githubusercontent.com/git/git/v2.56.1/builtin/checkout.c) · [Git 2.56.1: commit source](https://raw.githubusercontent.com/git/git/v2.56.1/builtin/commit.c)
 
-Let us simulate a disaster with a committed file. The word "committed" is doing the heavy lifting here, because committed content has an object hash that the reflog can help you find. In a real infrastructure repository, the file might be a template for a Secret, a HorizontalPodAutoscaler, or a migration script that needs careful review before deployment. The exact content is less important than the fact that Git recorded it before the reset.
+You have three ways to use the old tip. You can reset the current branch back to it. You can create a new branch at it with `git branch <name> <commit>`, which leaves the current branch where it is. Or you can apply one lost commit to the current branch with `git cherry-pick`, which records a new commit. [Git 2.56.1: branch](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc) · [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc)
 
 ```bash
-# Create and commit the critical file
-echo "apiVersion: v1" > secret-config.yaml
-git add secret-config.yaml
-git commit -m "Add critical database credentials template"
-# Output: [main 7a8b9c0] Add critical database credentials template
-
-# DISASTER STRIKES: You meant to reset a different branch, but you were on main
-git reset --hard HEAD~1
-# Output: HEAD is now at 1d2e3f4 Previous stable state
-
-# The commit is completely gone from the standard history
-git log --oneline
-# 1d2e3f4 (HEAD -> main) Previous stable state
+# Illustrative: preserve the old tip first, then move the branch back to it
+git reflog -4
+git branch rescue/scaling 'HEAD@{1}'
+git log --oneline -3 rescue/scaling
+git reset --hard rescue/scaling
 ```
 
-At this point, beginners often assume the commit is gone because `git log` cannot see it. That is a reasonable interpretation if you think `git log` shows everything Git knows, but it actually shows commits reachable from the current starting point. The reflog gives you another starting point. It tells you where `HEAD` used to be, so you can inspect or restore commits that are no longer reachable from the current branch tip.
+**Lesson advice.** When you notice a destructive mistake, stop making changes and read the reflog. Create a rescue branch at the commit you want before any further repair. The branch keeps the commit reachable while you inspect it, and a reflog entry can expire.
 
-```bash
-git reflog
-# 1d2e3f4 (HEAD -> main) HEAD@{0}: reset: moving to HEAD~1
-# 7a8b9c0 HEAD@{1}: commit: Add critical database credentials template
-# 1d2e3f4 HEAD@{2}: commit: Previous stable state
-```
-
-The lost commit hash is visible as `7a8b9c0`. You can recover by moving the current branch back to that hash with a hard reset, because in this scenario you want the branch, index, and working directory to exactly match the recovered commit. You could also create a branch at the lost hash first if you want a safer inspection step. In incident work, that temporary branch is often the calmer choice because it lets you examine the recovered state before changing the branch you are standing on.
-
-```bash
-# Rescue the orphaned commit
-git reset --hard 7a8b9c0
-# Output: HEAD is now at 7a8b9c0 Add critical database credentials template
-```
-
-**Pause and predict:** Before running another command, what output do you expect if you run `git reflog` immediately after the recovery?
+**Pause and predict:** After `git reset --hard rescue/scaling`, what does the top line of `git reflog` record?
 
 <details>
 <summary>Check your prediction</summary>
 
-The reflog will have a new entry at the top recording the recovery action, usually something like `reset: moving to 7a8b9c0`. Older entries will move down one position. The reflog appends movements instead of pretending the mistake never happened, which is exactly why it can function as an audit trail for local repair.
+A new `HEAD@{0}` entry with the message `reset: moving to rescue/scaling`. The earlier entries move down by one position. The reflog adds the recovery as another move rather than removing the mistake.
 
 </details>
 
-There is one subtle decision to make during reflog recovery: whether to reset the current branch, branch from the lost commit, or cherry-pick the lost commit onto the current branch. Reset is appropriate when the branch pointer itself went to the wrong place and you want to put it back. Creating a branch is appropriate when you are unsure what the recovered commit contains or you need to preserve the current branch state for comparison. Cherry-pick is appropriate when the current branch has legitimately moved on, but one lost changeset should be reapplied as a new commit.
+Reflogs have limits. `git gc` prunes old reflog entries: `git reflog expire` removes entries older than `gc.reflogExpire` (default 90 days). It removes entries that are not reachable from the current tip sooner, after `gc.reflogExpireUnreachable` (default 30 days). When `git gc` prunes, it keeps unreachable objects newer than the `gc.pruneExpire` grace period, two weeks by default. Deleting a branch with `git branch -d` or `-D` also deletes that branch's reflog, although the `HEAD` reflog can still list commits you made while on it. [Git 2.56.1: gc configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gc.adoc) · [Git 2.56.1: branch](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc)
 
-Reflog recovery has an expiration window. Default Git configuration keeps reflog entries for reachable commits longer than unreachable ones, and garbage collection eventually prunes unreachable objects after grace periods. The exact timing can be configured, so you should not rely on a vague promise that reflog can save anything forever. The operational habit is simple: when you realize a destructive command happened, stop making unnecessary moves, run `git reflog`, create a safety branch at the promising hash, and only then perform more invasive repair.
+## 3. `git revert`: A New Commit That Undoes Another
 
-## 3. `git revert`: Safe Undos for Shared History
-
-Before a revert or cherry-pick, inspect `git status` and start with a clean working tree. Preserve existing edits before proceeding, so they do not obstruct or become entangled with the operation.
-
-`git reset` changes where a branch points. That is powerful on a private branch and dangerous on a shared branch because other people may already have based work on the commits you want to remove. If you rewrite a published branch, teammates can end up with histories that no longer agree with the remote. Their next pull may require confusing reconciliation, and their next push may be rejected or, worse, may reintroduce commits you thought you had removed.
-
-`git revert` solves a different problem. Instead of erasing a commit from history, it creates a new commit whose patch is the inverse of the target commit. The old commit remains visible, the new commit records the rollback, and collaborators can fast-forward normally. That makes revert the right command for production branches, protected branches, release branches, and any history that has been pulled by other people or automation. Revert does not make the original mistake disappear; it makes the repair explicit.
+`git reset` changes which commit a branch points to, so it changes the branch's history. The rebase manual warns that rewriting a branch that others have based work on forces everyone downstream to fix their history by hand. `git revert` instead records a new commit that reverses the changes an earlier commit introduced. It undoes the data but not the history: the original commit stays, and the branch moves forward. It requires a clean working tree. [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc) · [Reset, restore and revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc) · [Git 2.56.1: rebase](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc) · [Git faulty merge guide](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/howto/revert-a-faulty-merge.adoc)
 
 ```mermaid
 graph LR
-    A["Commit A<br>Add Deployment"] --> B["Commit B (BAD)<br>Break Ingress"]
+    A["Commit A<br>Add Deployment"] --> B["Commit B (bad)<br>Change ingress"]
     B --> C["Commit C<br>Revert of B"]
 ```
 
-The audit trail matters for platform work. If a bad ingress route sends production traffic to a staging backend, you do not want to hide the mistake by rewriting `main`. You want the incident timeline to show the bad change, the rollback, and the later corrected implementation. That record helps incident review, compliance review, and future debugging. It also protects every developer and deployment job that already saw the original commit, because their histories remain compatible with the remote branch.
-
 ```bash
-# Identify the bad commit hash causing the outage
-git log --oneline
-# 5f6a7b8 (HEAD -> main) Merge pull request #102
-# 9a8b7c6 Update ingress routing rules (THE BAD COMMIT)
-# 1d2e3f4 Add new payment gateway service
+# Illustrative: reverse one published commit
+git revert <bad-commit>
 ```
 
-**Pause and predict:** If you run `git revert 9a8b7c6` on `main`, what will `git log --oneline` show immediately afterward?
+The default message for a new revert commit starts with `Revert "<original subject>"`, followed by a line that names the reverted commit. The revert manual recommends adding an explanation of why you reverted. If later commits changed the same lines, the revert can stop with conflicts. You resolve and stage them, then run `git revert --continue`, or run `git revert --abort` to return to the state before the operation. [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc) · [Git 2.56.1: sequencer options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/sequencer.adoc) · [Git 2.56.1: sequencer source](https://raw.githubusercontent.com/git/git/v2.56.1/sequencer.c)
+
+**Lesson advice.** Use `git revert` for a commit that others have fetched or that a shared branch contains. Keep `git reset` for local commits nobody else has. Before either command, start from a clean working tree.
+
+**Pause and predict:** You run `git revert <bad-commit>` on `main`. What will `git log --oneline` show at the top?
 
 <details>
 <summary>Check your prediction</summary>
 
-You should expect a new commit at the tip with a message like `Revert "Update ingress routing rules"`, while the original bad commit remains below it. The branch moves forward, not backward. That distinction is the entire collaboration contract: everyone can pull the new rollback commit without being asked to pretend the old commit never existed.
+A new commit whose subject starts with `Revert "` and the original subject. The bad commit stays below it. The branch has moved forward by one commit instead of backward.
 
 </details>
 
+**Reverting a merge.** A merge commit has more than one parent, so Git cannot know which side to keep. `git revert -m <parent-number> <merge>` names the mainline parent, counted from 1, and reverses the change relative to that parent. When you run `git merge topic`, the first parent of the new merge commit is the previous `HEAD` and the second is the tip of the merged branch. `<merge>^1` and `<merge>^2` name those parents. [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc) · [Pro Git: Advanced Merging](https://git-scm.com/book/en/v2/Git-Tools-Advanced-Merging) · [Git 2.56.1: revisions](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc)
+
 ```bash
-# Revert the specific bad commit to restore service
-git revert 9a8b7c6
+# Illustrative: check both parents, then keep parent 1
+git log --oneline -1 '<merge>^1'
+git log --oneline -1 '<merge>^2'
+git revert -m 1 <merge>
 ```
 
-Revert is not magic; it calculates an inverse patch using the current file context. If later commits have changed the same lines, Git may stop for conflicts, just as it would during a merge or cherry-pick. That conflict is not a reason to switch to reset on a shared branch. It is a signal that the rollback needs human judgment because the bad change and later changes are entangled. Resolve the conflict, stage the corrected files, and continue the revert so the public history remains honest.
-
-Merge commits require extra care because a merge has more than one parent. To revert a merge, Git needs to know which parent is the mainline that should be preserved. The common command is `git revert -m 1 <merge-commit>`, but you should not type it blindly. Parent one is usually the branch you merged into, yet workflows differ, and the wrong mainline can reverse the wrong side of the merge. Inspect the merge commit with `git show --summary <hash>` before deciding.
-
-Hypothetical scenario: a team merges a feature into `main`, discovers database lock problems, and reverts the merge with `git revert -m 1`. Merging the unchanged feature tip again adds no feature commits because its commits are already ancestors of `main`, although their effects were reverted. If new fixes were committed on the feature branch, Git considers those new commits, but does not automatically restore the reverted original changes. Plan reintroduction carefully; the [Git faulty merge guide](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/howto/revert-a-faulty-merge.adoc) explains the alternatives.
-
-That story does not mean merge reverts are bad. It means rollback strategy should include a reintroduction plan. If you revert a feature merge, write down whether the future fix will revert the revert, rebuild the feature on a new branch with new commits, or cherry-pick a smaller corrected patch. Without that plan, the emergency rollback can become a confusing historical knot long after the incident is over.
+Reverting a merge declares that you will never want the tree changes the merge brought in. Later merges only bring in changes from commits that are not ancestors of the reverted merge. Merging the same unchanged branch again therefore adds nothing. To bring the work back, the faulty-merge guide describes reverting the revert. [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc) · [Git faulty merge guide](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/howto/revert-a-faulty-merge.adoc)
 
 ## 4. File-Level Recovery: `git restore` and `git checkout`
 
-Many recovery tasks are smaller than a commit. You may have ruined one file while leaving five others in useful shape, or you may need an old version of a dashboard JSON without reverting the commit that also changed unrelated application code. File-level recovery exists for that reason. It lets you copy a file state from `HEAD`, from another commit, or from the index without moving the branch pointer or rewriting unrelated files.
+`git restore` restores paths in the working tree from a source without moving the branch. Without options it restores the working tree from the index. With `--staged` it restores the index, from `HEAD` by default. `--source=<tree>` names another source, such as a commit. If a path is tracked but does not exist in the source, restore removes it to match. [Git 2.56.1: restore](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-restore.adoc)
 
-Historically, Git taught developers to use `git checkout` for both branch switching and file restoration. That overloading created a lot of accidental confusion, especially around the `--` separator. Modern Git provides `git restore` for file restoration and `git switch` for branch switching, which makes commands easier to read during stressful repair work. You can still understand legacy examples that use checkout, but for day-to-day file recovery, prefer `restore` when it fits.
+Consider one file in three versions: `HEAD` has `replicas: 1`, the index has a staged `replicas: 2`, and the working tree has an unstaged `replicas: 3`.
 
-You have been hacking on a complex Kubernetes `statefulset.yaml` file for an hour, adding volume claim templates and affinity rules. The approach now looks wrong because the storage class differs across environments and your anti-affinity rules would strand pods during node maintenance. You do not want to rewrite branch history, and you do not want to disturb unrelated files. You only want this one tracked file to match the last commit.
+| Command | Index afterward | Working tree afterward |
+| --- | --- | --- |
+| `git restore statefulset.yaml` | `replicas: 2` | `replicas: 2` (copied from the index) |
+| `git restore --source=HEAD statefulset.yaml` | `replicas: 2` | `replicas: 1` |
+| `git restore --staged statefulset.yaml` | `replicas: 1` (copied from `HEAD`) | `replicas: 3` |
+| `git checkout HEAD -- statefulset.yaml` | `replicas: 1` | `replicas: 1` |
 
-Consider three different versions of that file: `HEAD` contains `replicas: 1`, the index contains a staged `replicas: 2`, and the working file has a later unstaged `replicas: 3`. A plain `git restore statefulset.yaml` copies the index version to the working file, leaving both at 2. It does not retrieve 1 from the last commit. If instead you choose `git restore --source=HEAD statefulset.yaml`, the working file becomes 1 while the index remains at 2. A subsequent commit would still record the staged version, not the working file you just restored.
+The `git checkout <tree-ish> -- <pathspec>` form replaces the files with the version from the given commit and also adds them to the index. Without a commit, `git checkout -- <pathspec>` copies from the index. Git treats an ambiguous argument as a branch or commit, and `--` marks the following arguments as paths. [Git 2.56.1: checkout](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-checkout.adoc)
 
-Inspect `git diff` and `git diff --staged` before choosing what to keep. To discard the staged version as well, use `git restore --staged statefulset.yaml` to copy `HEAD` into the index; this does not alter the working file. The checkout example below copies `HEAD` into both the index and the working file, so it discards both versions. These are independent choices, not interchangeable cleanup commands.
-
-```bash
-git checkout HEAD -- statefulset.yaml
-```
-
-Here `HEAD` selects the last commit and `--` separates the path. Without an explicit source, `git checkout -- statefulset.yaml` and `git restore statefulset.yaml` copy from the index, which may differ from `HEAD`. By default `git restore --staged` instead reads `HEAD` into the index. These commands affect different destinations; see [git restore](https://git-scm.com/docs/git-restore) and [git checkout](https://git-scm.com/docs/git-checkout).
-
-```bash
-# Discard all changes in the working directory for a specific file
-git restore --source=HEAD statefulset.yaml
-```
-
-**Pause and predict:** If `statefulset.yaml` is currently modified and staged, what will `git status` show immediately after you run `git restore --staged statefulset.yaml`?
+**Pause and predict:** Starting from the three versions above, you run `git restore --source=HEAD statefulset.yaml` and then `git commit -m "Reset replicas"`. Which replica count does the new commit record?
 
 <details>
 <summary>Check your prediction</summary>
 
-The file will move out of the "Changes to be committed" section and into the unstaged section, while the actual file contents in your working directory remain modified. That command changes the index, not the working file. If you also want to discard the working directory changes, you need a separate restore without `--staged`.
+`replicas: 2`. A commit records the current contents of the index, and restoring from `HEAD` changed only the working tree. The working file still says `replicas: 1`, so `git status` would then show it as modified against the new commit. [Git 2.56.1: commit](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc) · [Git 2.56.1: restore](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-restore.adoc)
 
 </details>
 
-```bash
-# What if you already added the file to the staging area?
-# You can unstage the file (similar to what reset --mixed does to the whole repo)
-git restore --staged statefulset.yaml
-```
-
-File-level recovery also works in the other direction: retrieve an old version of a file and bring it into the current branch. Imagine someone deleted a Grafana dashboard JSON while cleaning a directory, and you need that file back without reverting the entire cleanup commit. Reverting the whole commit could restore unrelated files or undo useful cleanup. Pulling just the dashboard file from the last good commit is more precise.
-
-Git can list changes to the path even though the file is absent from the current snapshot. Use `--name-status` to spot the deletion. In this example the deletion commit has one parent, which still contains the file. Inspect that copy before recovering it.
+**Recovering a deleted file.** `git log -- <path>` lists commits that changed a path even after the file is gone from the current snapshot, and `--name-status` shows `D` for a deletion. `<commit>^` names the commit's first parent, and `<commit>:<path>` names a file as it was in that commit. [Git 2.56.1: log](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc) · [Git 2.56.1: diff options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc) · [Git 2.56.1: revisions](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc)
 
 ```bash
+# Illustrative: find the deleting commit, inspect the parent's copy, restore it
 git log --oneline --name-status -- dashboard.json
-# Illustrative output:
-# d4e5f6a Delete dashboard
-# D       dashboard.json
-# a1b2c3d Update dashboard layout
-# M       dashboard.json
-# 8f7e6d5 Initial dashboard creation
-# A       dashboard.json
-
-# Substitute the deletion hash from your log. The ^ selects its parent.
-git show d4e5f6a^:dashboard.json
-git checkout d4e5f6a^ -- dashboard.json
+git show <deleting-commit>^:dashboard.json
+git restore --source=<deleting-commit>^ dashboard.json
 ```
 
-After this command, `dashboard.json` appears in the working directory and is staged for commit. That staging behavior surprises some people, but it is useful because Git has copied a specific historical snapshot into the proposed next commit. Review it before committing, especially if the file contains environment-specific URLs, dashboard data source names, or alert thresholds. A recovered file can be syntactically correct and still operationally stale.
+Without `--staged`, that restore writes only the working tree, so the recovered file is not staged until you `git add` it. [Git 2.56.1: restore](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-restore.adoc)
 
-For Kubernetes manifests, pair file recovery with validation. If a restored object will be applied to a cluster, run the repository's usual validation path before opening a pull request. The separate example below requires `kubectl`, a real cluster context and a complete valid manifest; it is not part of the Git exercise and cannot validate its YAML fragments. Use a training context, and inspect the target environment before validating recovered deployment configuration.
+**Lesson advice.** Say the source and the destination before you run a file-level command, for example "restore `statefulset.yaml` from `HEAD` into the working tree." If you cannot, inspect `git status`, `git diff` and `git diff --staged` first.
 
-```bash
-kubectl apply --dry-run=client -f deployment.yaml
-```
+## 5. `git cherry-pick`: Copying Selected Commits
 
-File-level commands are safest when you name both the source and the target in your head. "Restore `statefulset.yaml` from `HEAD` into my working directory" is a clear operation. "Checkout something" is vague. During recovery, vague commands invite mistakes because Git has multiple places it can read from and multiple places it can write to. If you cannot say the source and destination out loud, inspect with `git status`, `git diff`, and `git diff --staged` before changing state.
-
-## 5. `git cherry-pick`: Surgical Precision
-
-`git cherry-pick` copies the changes introduced by an existing commit and applies them as a new commit on the current branch. It does not move the source branch, and it does not merge every commit from that branch. This makes it valuable when one changeset is ready but its surrounding branch is not. In platform work, that often happens when a security patch, resource limit correction, or deployment safety fix sits inside a broader feature branch that still contains unfinished experiments.
-
-The key tradeoff is that cherry-pick duplicates the patch, not the identity of the commit. The new commit usually has a different hash because it has a different parent and possibly different metadata. That is fine when your goal is to move a fix across release lines, but it can complicate later merges if teams cherry-pick casually without tracking what moved. Use it deliberately, write clear commit messages, and prefer a normal merge when you actually want the whole branch relationship preserved.
+`git cherry-pick <commit>` applies the change an existing commit introduces and records a new commit on the current branch. It requires a clean working tree. Given several commits, it records one new commit for each. The new commit has a different parent from the original, so it is a different commit object with a different ID. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc) · [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects)
 
 ```mermaid
 graph LR
     subgraph feature-x[Branch: feature-x]
         A["A"] --> B["B"]
-        B --> C["C (Security Fix)"]
+        B --> C["C (security fix)"]
     end
 
     subgraph main[Branch: main]
         D["D"] --> E["E"]
-        E --> C_prime["C' (New commit, identical changes, new hash)"]
+        E --> C_prime["C' (same change, new commit)"]
     end
-    
+
     C -. "cherry-pick C" .-> C_prime
 ```
 
-Consider a colleague's feature branch that contains ten commits. One commit updates an image tag to a patched base image and adjusts the Deployment resource requests to avoid throttling. The rest of the branch changes a controller interface and is not ready for production. A merge would bring too much risk. A revert would require the bad change to already be on the target branch. A reset would rewrite local history. Cherry-pick is the command that matches the problem: copy this one patch here.
-
 ```bash
-# Ensure you are on the target branch
-git branch
-# * main
-#   feature-x
-
-# You need the security patch, which is commit C (illustrative hash 8f9a0b1) from feature-x
-git cherry-pick 8f9a0b1
+# Illustrative: copy one fix from feature-x onto main
+git switch main
+git cherry-pick <fix-commit>
 ```
 
-If the surrounding file context is close enough, Git creates a new commit automatically. If the target branch has changed the same lines, Git stops with a conflict and asks you to reconcile the patch manually. That pause is helpful, not annoying. It means Git cannot safely infer whether the source branch's edit still makes sense in the target branch's current architecture. Resolve the conflict, run the relevant tests or manifest validation, stage the files, and continue with `git cherry-pick --continue`.
+When a change does not apply cleanly, cherry-pick stops. The branch stays at the last commit it made, `CHERRY_PICK_HEAD` names the commit being applied, clean paths are updated, and conflicting paths contain conflict markers. You resolve and stage the files, then run `git cherry-pick --continue`. `git cherry-pick --abort` returns to the state before the operation. If a commit's changes are already in the current history, the pick stops by default so you can examine it. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc) · [Git 2.56.1: sequencer options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/sequencer.adoc)
 
 ```bash
-# After resolving conflicts in your editor
-git status
+# Illustrative: after resolving a conflict in deployment.yaml
 git add deployment.yaml
 git cherry-pick --continue
 ```
 
-**Pause and predict:** Before running this, what output do you expect from `git log --oneline -3` after a clean cherry-pick?
+**Lesson advice.** When you need several commits, apply them oldest first. Cherry-pick applies the change each commit introduces relative to its parent, so a later commit can modify a file that only an earlier commit adds. `git log --oneline --reverse <target>..<source>` lists the source branch's commits that the target lacks, oldest first. Before copying, `git log --oneline --left-right --cherry-mark <target>...<source>` marks commits that already have an equivalent change on the other side with `=`. [Git 2.56.1: log](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc) · [Git 2.56.1: revision list options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc) · [Git 2.56.1: revisions](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc)
+
+**Pause and predict:** A clean cherry-pick of one commit from `feature-x` onto `main` finishes. What does `git log --oneline -3` on `main` show?
 
 <details>
 <summary>Check your prediction</summary>
 
-You should expect the current branch tip to be a new commit with the cherry-picked message, followed by the previous commits from the target branch. You should not expect the source branch's earlier commits to appear. That absence is the point of the operation, and it is also why cherry-picking a stack of dependent commits must be done in dependency order.
+The new commit at the top with the picked commit's message, then the two commits that were already at the top of `main`. None of the other `feature-x` commits appear, because cherry-pick copies only the changes of the commits you name.
 
 </details>
-
-When several commits are required, apply the oldest necessary commit first. Later commits may depend on files, functions, or manifests introduced by earlier commits. Cherry-picking newest first can create avoidable conflicts or even produce a build that appears to pass while missing a prerequisite. If you need three commits from a messy branch, identify their hashes with `git log --oneline --reverse feature-x`, then apply the selected commits in the order they originally built on each other.
-
-**Pause and predict:** Which approach would you choose if you have ten messy experimental commits on a feature branch, but only three should become a clean pull request on `main`?
-
-<details>
-<summary>Check your prediction</summary>
-
-Check out `main` or a new branch from `main`, then cherry-pick the three desired commit hashes in chronological order. That approach is usually easier to review than attempting a complicated interactive rebase that drops seven commits from the original branch, especially when the original branch still belongs to ongoing experimentation.
-
-</details>
-
-Cherry-pick is also a common release maintenance tool. A fix may land on `main`, then need to be backported to a supported release branch without bringing the next version's features along. In that case, the destination branch's tests matter more than the source branch's tests. A patch that was correct on `main` can be incomplete on an older release because APIs, manifest layouts, or dependency versions differ. Treat every cherry-pick as a new integration event, not as a free copy.
-
-## Patterns & Anti-Patterns
-
-Experienced teams build recovery habits that reduce both data loss and social confusion. The first pattern is to classify the scope before choosing a command. Local, unpublished mistakes are candidates for reset, restore, and rebase because nobody else has built on them. Published mistakes are candidates for revert because the team needs a forward-moving public history. Cross-branch patches are candidates for cherry-pick when the target branch should receive only selected commits. This classification takes seconds and prevents most dangerous misuse.
-
-The second pattern is to create a temporary safety branch before invasive repair. If reflog shows a promising lost hash, `git branch rescue/<short-name> <hash>` gives that object a durable reference while you inspect it. You can delete the rescue branch later, but during recovery it prevents a second mistake from making the first one harder to diagnose. This pattern scales well in incident response because one engineer can preserve the state while another reviews the diff and tests the restored files.
-
-The third pattern is to inspect before and after every state-changing operation. `git status --short`, `git log --oneline --decorate -n 8`, `git diff`, and `git diff --staged` are not ceremony; they are instruments. Before a reset, they tell you where valuable work lives. After a revert or cherry-pick, they confirm whether Git stopped for conflicts or produced the commit you expected. Teams that normalize this inspection have fewer mystery fixes because every command is paired with evidence.
-
-| Pattern or Anti-Pattern | When It Appears | Better Operational Habit |
-| :--- | :--- | :--- |
-| Pattern: soft reset to amend local intent | The last local commit is almost right, but one file or message is missing. | Move `HEAD` back with `git reset --soft`, adjust the staged snapshot, then recommit before pushing. |
-| Pattern: rescue branch from reflog | A reset, rebase, or branch deletion hid useful committed work. | Create `rescue/<name>` at the reflog hash before doing further repair. |
-| Pattern: revert shared outages | A bad commit reached `main`, a release branch, or a protected branch. | Use `git revert` so collaborators receive a normal forward-moving commit. |
-| Anti-pattern: hard reset as cleanup | The working tree looks messy and the engineer wants a blank slate quickly. | Inspect tracked and untracked changes first; stash, commit, restore selected files, or reset only when disposable work is confirmed. |
-| Anti-pattern: cherry-pick without dependency order | A team grabs a later commit without the earlier commit it assumes exists. | Review the source branch graph and apply required commits oldest first. |
-| Anti-pattern: treating reflog as a backup service | Work remains local for days because the engineer assumes Git can always recover it. | Push important branches, create reviewable commits, and remember reflog is local and expires. |
-
-One anti-pattern deserves special attention: using reset to hide mistakes after a branch is shared. The temptation is understandable because the cleaned history looks simpler, but the simplification is local and deceptive. Everyone else now has a different version of history, and the team spends energy reconciling Git state instead of fixing the actual defect. If the branch has crossed a collaboration boundary, prefer a visible repair commit and explain it in the pull request or incident notes.
-
-Another anti-pattern is overusing cherry-pick as a substitute for small, coherent branches. If every release requires several hand-picked commits from a sprawling feature branch, the source workflow is carrying too much mixed intent. Cherry-pick can rescue you from schedule mismatch, but it should not become the normal way to assemble a release. A better long-term pattern is to keep fixes, refactors, and features in separate branches so ordinary merges carry understandable units of change.
 
 ## Decision Framework
 
-The recovery decision starts with two questions: has the work been committed, and has the history been shared? If the work has never been committed, Git recovery commands have limited power because there may be no object to recover. If the work has been committed locally, reflog and reset can usually find it. If the work has been pushed or pulled by others, the social contract changes, and preserving shared history becomes more important than making the graph look tidy.
-
-Use `restore` when the branch is correct but one file or staged state is wrong. Use `reset --soft` when the last local commit boundary is wrong and the staged snapshot should remain ready. Use `reset --mixed` when local commits should be unpacked for restaging. Use `reset --hard` only when committed state elsewhere is the source of truth and tracked working changes are confirmed disposable. Use `revert` when the bad change is public. Use `cherry-pick` when a specific commit belongs on another branch without the rest of its source history.
+**Lesson advice.** Classify the problem before you choose a command. The tree below summarizes the choices from sections 1 to 5.
 
 ```text
 Need to undo or recover?
 |
-+-- Is the problem one file or staging state?
-|   +-- Yes: use git restore or checkout with an explicit path
++-- Only one file or its staged state is wrong?
+|   +-- git restore (or git checkout <commit> -- <path>)
 |
-+-- Is the bad change already shared?
-|   +-- Yes: use git revert, including -m for merge commits when needed
++-- The bad commit is already shared?
+|   +-- git revert (with -m <parent> for a merge)
 |
-+-- Did committed work disappear locally?
-|   +-- Yes: inspect git reflog, then branch, reset, or cherry-pick the lost hash
++-- Committed work disappeared locally?
+|   +-- git reflog, then a rescue branch; reset or cherry-pick from it
 |
-+-- Is the last local commit shaped wrong?
-|   +-- Keep staged snapshot: git reset --soft
-|   +-- Keep working files only: git reset --mixed
-|   +-- Discard tracked file changes too: git reset --hard after inspection
++-- The last local commit is shaped wrong?
+|   +-- Keep the staged snapshot: git reset --soft
+|   +-- Keep the files, unstage them: git reset --mixed
+|   +-- Discard tracked changes too: git reset --hard, after inspection
 |
-+-- Need one commit from another branch?
-    +-- Use git cherry-pick on the target branch, oldest dependency first
++-- One commit belongs on another branch?
+    +-- git cherry-pick on the target branch, oldest commit first
 ```
 
-A decision framework is only useful if it includes the cost of being wrong. The cost of using `restore` too narrowly is low; you can inspect and repeat with another file. The cost of using `reset --hard` too broadly can be high if valuable tracked work is uncommitted. The cost of using `reset` on shared history is social and operational because teammates and automation must reconcile divergent graphs. The cost of using `revert` locally is usually clutter, not disaster. When uncertain, choose the command that preserves more evidence and creates fewer surprises for other people.
-
-For incident work, write down the chosen command before running it. A short note such as "public `main`, revert bad ingress commit, do not reset" forces the team to agree on the collaboration boundary. In a solo learning repository this may feel excessive, but production pressure changes behavior. Naming the intent turns recovery from reflex into reviewable action. It also gives the person at the keyboard permission to pause when a proposed command does not match the written plan.
+**Lesson advice.** For shared incident work, write down the command and the reason before running it, such as "shared `main`: revert the bad ingress commit, do not reset." The note lets the team check the choice before history changes.
 
 ## Did You Know?
 
-1. **Reflogs Expire Automatically**: The `git reflog` is a safety net, but it is not permanent. By default, unreachable reflog entries expire sooner than reachable ones, and garbage collection eventually prunes unreachable objects after grace periods. You are not safe forever.
-2. **Branches are Tiny References**: A branch points to a commit. Deleting it removes its reference and reflog, but the HEAD reflog may still point to its former tip; recovery is not guaranteed.
-3. **Cherry-Pick Copies a Patch, Not a Hash**: A cherry-picked commit usually gets a new hash because its parent history differs on the target branch. The changes can be identical while the commit identity is different.
-4. **Revert Can Target Merges**: `git revert` can undo merge commits, but you must specify the mainline parent with `-m`. That flag tells Git which side of the merge should be treated as the history to keep.
+1. **Reflog entries expire.** By default `git reflog expire` keeps entries for 90 days and entries that are unreachable from the current tip for 30 days. `gc.reflogExpire` and `gc.reflogExpireUnreachable` change these limits. [Git 2.56.1: gc configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gc.adoc)
+2. **A reset records where you were.** Before `git reset <commit>` moves the branch, Git sets `ORIG_HEAD` to the old tip. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
+3. **Repeated reverts get long subjects.** Reverting a revert produces a subject starting `Reapply "`, and repeating the cycle nests the quotes. The revert manual suggests rewording such subjects. [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc)
+4. **`git reset <path>` is the opposite of `git add <path>`.** It updates only the index and is equivalent to `git restore --staged <path>`. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
+5. **A cherry-pick can say where it came from.** `git cherry-pick -x` appends a line `(cherry picked from commit ...)` to the message, for picks without conflicts. The manual suggests it when picking between two public branches, not from a private branch. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc)
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
-| :--- | :--- | :--- |
-| Running `git reset --hard` on uncommitted work | Misunderstanding that `--hard` wipes tracked working-directory changes, not just the staging area. | Stop and inspect `git status --short`; if the reset already happened, check IDE local history or backups because Git may not have stored unstaged content. |
-| Reverting a commit instead of resetting locally | Treating every undo as a public rollback, even when the branch has never left the laptop. | Use `git reset --soft` or `git reset --mixed` for local commit reshaping, then use `git revert` after publication. |
-| Losing a branch after accidental deletion | Deleting an unmerged branch with `git branch -D` and assuming the commits vanished with the name. | Inspect the HEAD reflog; if it retains the tip, recreate the branch with `git branch <name> <hash>`. |
-| Cherry-picking a commit multiple times | Applying a patch that was already merged or previously backported, which can stop on empty changes or conflicts. | Compare branches with `git log --left-right --cherry-mark main...feature-x`, substituting your target and source names, before applying the patch. |
-| Thinking the reflog is a remote backup | Assuming GitHub, GitLab, or a coworker's clone will show your local reflog entries. | Remember that reflog is local to one `.git` directory; push important branches and create durable references for valuable work. |
-| Using `git checkout` for files without the separator | Forgetting `--` and accidentally asking Git to switch branches or interpret an ambiguous name. | Prefer `git restore` for file recovery, or use `git checkout <commit> -- <path>` when reading older documentation. |
-| Reverting a merge without checking parents | Copying `git revert -m 1` from memory without confirming which parent is the mainline. | Inspect the merge with `git show --summary <hash>` and choose the parent that represents the history you intend to keep. |
+| Mistake | What happens | Lesson advice |
+| --- | --- | --- |
+| Running `git reset --hard` to "clean up" uncommitted work | Uncommitted changes to tracked files are discarded, and untracked files can be overwritten. | Inspect `git status` and `git diff` first, and stash or commit anything you want to keep. |
+| Resetting a branch that others have based work on | Rewriting it forces them to fix their history by hand. | Use `git revert` on shared branches. |
+| Assuming a deleted branch is gone | `git branch -D` deletes the branch and its reflog, but the `HEAD` reflog can still list its commits. | Search `git reflog` for the old tip and recreate the branch with `git branch <name> <commit>`. |
+| Cherry-picking a change the target already has | The pick stops because the commit's changes are already in the current history. | Compare first with `git log --left-right --cherry-mark <target>...<source>`. |
+| Treating the reflog as a backup | A reflog records updates in the local repository, and its entries expire. | Push work you need to keep to a remote repository. |
+| Running `git checkout <name>` to restore a file | When the name is ambiguous, Git treats it as a branch or commit. | Use `git restore`, or put `--` before the path. |
+| Running `git revert -m 1` without checking parents | The command reverses the change relative to the parent you name. | Inspect `<merge>^1` and `<merge>^2` before choosing. |
 
 ## Quiz
 
 <details>
-<summary><span>Question 1: You just committed three YAML manifests, but realized you forgot to include a crucial ConfigMap in the same commit. You want to undo the commit, keep all previously committed changes staged, add the ConfigMap, and commit again. Which reset flag should you use and why?</span></summary>
+<summary>Question 1: You committed three files but forgot a ConfigMap that belongs in the same commit. You want to keep the three files staged, add the ConfigMap and commit again. Which reset do you use?</summary>
 
-Use `git reset --soft HEAD~1`. The soft reset moves `HEAD` back but leaves the staging area exactly as the removed commit prepared it, so the Deployment, Service, and other manifest changes are still ready for the next commit. After adding the missing ConfigMap, the next commit records the corrected logical snapshot. A mixed reset would also preserve the file contents, but it would unstage everything and create unnecessary restaging work during a quick correction.
-
-</details>
-
-<details>
-<summary><span>Question 2: You are working on a massive <code>deployment.yaml</code> file. After an hour, you realize the approach is wrong and want only that file to return to the exact state of your last commit while leaving other files alone. What command should you use?</span></summary>
-
-Use `git restore --source=HEAD deployment.yaml`. This copies the last commit's version into the working directory without moving the branch or changing the index. If the file has staged changes, those remain staged; inspect `git diff --staged` and unstage separately if desired. The alternative checkout form is `git checkout HEAD -- deployment.yaml`, which also updates the index. Avoid `git reset --hard` for this one-file task.
+`git reset --soft HEAD~1`. A soft reset leaves the index unchanged, so the three files stay staged. Adding `configmap.yaml` and committing then records all four files in one commit. A mixed reset would also keep the files, but it would update the index to the parent, so you would stage all four files again.
 
 </details>
 
 <details>
-<summary><span>Question 3: Your team deployed a release from a shared branch, and alerts show that a merge commit introduced a broken database migration. Other teams have already pulled the branch. What should you do first, and why?</span></summary>
+<summary>Question 2: You want only <code>deployment.yaml</code> to match your last commit, leaving other files alone. The file has no staged changes. Which command?</summary>
 
-Use `git revert -m 1 <merge-commit-hash>` after confirming the merge parents. Because the branch is shared, reset would rewrite public history and force collaborators to reconcile divergent graphs during an incident. Revert creates a new commit that counteracts the bad merge while preserving the audit trail and allowing normal pulls. The `-m` flag is necessary for a merge commit because Git needs to know which parent represents the mainline history to keep.
-
-</details>
-
-<details>
-<summary><span>Question 4: You meant to clear your staging area with a mixed reset, but accidentally typed <code>git reset --hard HEAD~2</code>. Two important commits are missing from <code>git log</code>. How do you recover them?</span></summary>
-
-Run `git reflog` and identify the entry just before the hard reset moved `HEAD`. The lost commits are likely still present as objects because Git does not immediately delete them when a branch reference moves away. Once you find the last good hash, either create a rescue branch at that hash or reset the current branch back to it with `git reset --hard <hash>`. Creating the rescue branch first is safer if you want to inspect the recovered state before moving the current branch again.
+`git restore --source=HEAD deployment.yaml` copies the committed version into the working tree without moving the branch or changing the index. Because nothing is staged, `git restore deployment.yaml`, which copies from the index, has the same effect here. `git reset --hard` would affect every tracked file.
 
 </details>
 
 <details>
-<summary><span>Question 5: A long-running feature branch has five commits, and the third commit contains a critical memory leak fix that must reach <code>main</code> immediately. The rest of the branch is unfinished. How do you isolate and move the fix?</span></summary>
+<summary>Question 3: A merge on a shared branch introduced a broken database migration, and other teams have already pulled the branch. What do you do?</summary>
 
-Check out `main` or a new branch from `main`, then run `git cherry-pick <hash-of-the-fix>`. Cherry-pick copies the patch from that one commit and creates a new commit on the target branch without merging the unfinished feature branch. After the pick, run the target branch's tests because the fix is now integrated with a different parent history. If the commit depends on earlier commits, cherry-pick those dependencies first in chronological order.
-
-</details>
-
-<details>
-<summary><span>Question 6: You deleted <code>feature-ingress</code> with <code>git branch -D</code> and then remembered it contained three days of unmerged Kubernetes manifests. Can reflog save you, and what exact recovery shape should you prefer?</span></summary>
-
-Possibly, if the commits and a useful HEAD reflog entry remain. Deleting the branch removes its own reflog; run `git reflog` and look for a checkout or commit at the old tip. If found, `git branch feature-ingress <hash>` recreates the label without moving the current branch. Inspect the recovered commits; uncommitted files are not restored by a branch reference.
+**Lesson advice.** Check the merge parents, then run `git revert -m 1 <merge>` if parent 1 is the branch's previous tip. Revert records a new commit, so the branch moves forward and no one's history is rewritten. `-m` is required because a merge commit has more than one parent. Plan how the work returns: merging the same unchanged branch again adds nothing.
 
 </details>
 
 <details>
-<summary><span>Question 7: A teammate suggests using <code>git reset --hard</code> on <code>main</code> to remove a bad ingress commit because "the history will look cleaner." The commit has already been pushed and reviewed. How do you respond?</span></summary>
+<summary>Question 4: You meant to unstage files but typed <code>git reset --hard HEAD~2</code>. Two commits are missing from <code>git log</code>. How do you recover them?</summary>
 
-Reject the reset and use `git revert <bad-hash>` instead. Clean-looking history is not worth breaking every clone, deployment job, and pull request that already knows about the pushed commit. A revert records the rollback as a new commit and keeps the branch fast-forwardable for everyone else. If the team later reintroduces the change, they can do so intentionally with a follow-up commit or by reverting the revert after the corrected fix is ready.
+The entry just below `reset: moving to HEAD~2` in `git reflog` names the old tip, which still exists as an object. **Lesson advice.** Create a branch there with `git branch rescue/<name> <commit>` and inspect it, then reset the current branch to it with `git reset --hard rescue/<name>`.
+
+</details>
+
+<details>
+<summary>Question 5: A feature branch has five commits, and the third fixes a memory leak that <code>main</code> needs now. The rest is unfinished. How do you move the fix?</summary>
+
+**Lesson advice.** Switch to `main` and run `git cherry-pick <fix-commit>`. It records a new commit with the fix's changes and leaves the feature branch unchanged. If the fix depends on an earlier commit, cherry-pick that commit first.
+
+</details>
+
+<details>
+<summary>Question 6: You deleted <code>feature-ingress</code> with <code>git branch -D</code> and then remembered it held unmerged commits. Can the reflog help?</summary>
+
+Possibly. The branch's own reflog was deleted with the branch, but the `HEAD` reflog can still list commits you made or checked out on it. If you find the old tip there, `git branch feature-ingress <commit>` recreates the branch without moving the current one. Uncommitted files from that branch are not part of any commit, so a branch cannot bring them back.
+
+</details>
+
+<details>
+<summary>Question 7: A teammate proposes <code>git reset --hard</code> on <code>main</code> to remove a pushed and reviewed ingress commit. How do you respond?</summary>
+
+**Lesson advice.** Decline and use `git revert <bad-commit>`. Resetting the shared branch rewrites history that others have based work on, which forces them to fix their history by hand. A revert adds a commit that undoes the change, and the branch moves forward.
 
 </details>
 
 ## Hands-On Exercise
 
-In this exercise, you will simulate a catastrophic workflow error and recover the project using the same decision framework you would use during a real platform incident. The repository is local, so you can practice destructive commands without risking shared history. The goal is not to memorize a happy path; it is to observe which Git state changes, inspect the evidence, and choose the repair command that matches that state.
+**Hypothetical scenario.** You will build a small repository, destroy a feature branch with a hard reset, recover it, copy two approved commits to `main`, untangle three versions of one file and revert a merge. All files are practice data in a temporary directory.
 
-### Step 1: Scenario Setup
+### Setup
 
-Create a fresh repository, add a stable Kubernetes-style manifest, and build a feature branch with three commits. The feature intentionally mixes one questionable Deployment change with two useful autoscaling changes so you can practice recovering a branch and then transplanting only the approved commits.
-
-If `mkdir` reports that the directory exists, stop: choose a new unused directory name in the setup commands before running `git init`. Do not practice in an existing repository.
+Use Bash and Git; Git 2.56.1 is the reference release. Open a fresh Bash session and run the setup in full. Stop if a command fails. The setup ignores your global and system Git settings in this session and creates the practice repository in a new temporary directory.
 
 ```bash
-# 1. Create a fresh repository
-mkdir k8s-disaster-recovery
-cd k8s-disaster-recovery
-git init -b main
-git config user.name "Git Learner"
-git config user.email "learner@example.invalid"
-
-# 2. Create the initial stable state
-echo "apiVersion: apps/v1" > deployment.yaml
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C
+practice_parent=$(pwd -P)
+if ! practice_root=$(mktemp -d) ||
+   ! git init -b main "$practice_root/recovery" ||
+   ! cd "$practice_root/recovery"; then
+  printf '%s\n' 'Could not open the practice repository.' >&2
+  exit 1
+fi
+readonly practice_parent practice_root
+git config --local user.name 'KubeDojo Learner'
+git config --local user.email learner@example.invalid
+printf '%s\n' 'apiVersion: apps/v1' > deployment.yaml
 git add deployment.yaml
-git commit -m "Init: Base deployment manifest"
-
-# 3. Create a feature branch and do some good work
-git checkout -b feature-scaling
-echo "replicas: 3" >> deployment.yaml
-git commit -am "Feature: Increase replicas to 3"
-echo "apiVersion: autoscaling/v2" > hpa.yaml
-echo "kind: HorizontalPodAutoscaler" >> hpa.yaml
+git commit -m 'Add base deployment'
+git switch -c feature-scaling
+printf '%s\n' 'replicas: 3' >> deployment.yaml
+git commit -am 'Increase replicas to 3'
+printf '%s\n' 'apiVersion: autoscaling/v2' 'kind: HorizontalPodAutoscaler' > hpa.yaml
 git add hpa.yaml
-git commit -m "Feature: Add HPA manifest"
-
-# 4. Create one more crucial commit
-echo "cpu: 80%" >> hpa.yaml
-git commit -am "Feature: Set HPA CPU threshold"
-
-# Look at your beautiful, linear history
-git log --oneline
+git commit -m 'Add HPA manifest'
+printf '%s\n' 'cpu: 80%' >> hpa.yaml
+git commit -am 'Set HPA CPU threshold'
+git log --oneline --reverse main..HEAD
 ```
 
-### Step 2: The Disaster
+The log lists the three feature commits, oldest first: `Increase replicas to 3`, `Add HPA manifest` and `Set HPA CPU threshold`.
 
-You meant to switch back to `main`, but you get distracted and perform a hard reset on the feature branch. This is the important distinction from a purely staged mistake: the useful work had been committed, so the reflog has something to find. After the reset, inspect the log and directory so you can see what normal history no longer shows.
+### Task 1. Reshape the last commit with soft and mixed resets
+
+Undo the last commit twice, once with each mode, and recommit it with the same message. Before you run the block, predict what `git status --short` prints after each reset.
 
 ```bash
-# THE MISTAKE: You thought you were resetting a single file, but you nuked the branch history
-git reset --hard HEAD~3
-
-# Verify the absolute destruction. The feature commits are gone, hpa.yaml is missing from the directory.
-git log --oneline
-ls -la
+git reset --soft HEAD~1
+git status --short
+git commit -m 'Set HPA CPU threshold'
+git reset HEAD~1
+git status --short
+git add hpa.yaml
+git commit -m 'Set HPA CPU threshold'
+git log --oneline --reverse main..HEAD
 ```
-
-### Step 3: The Rescue Mission
-
-Your task is to find the lost commits and restore the branch to its correct, fully featured state. Do not guess at the hash. Read the reflog message, identify the commit that represents the last good state, and then choose the reset target deliberately.
-
-- [ ] Run the command that shows the hidden diary of HEAD movements.
-- [ ] Identify the exact commit hash associated with the message "Feature: Set HPA CPU threshold".
-- [ ] Use a reset command to force the branch pointer back to that lost commit hash.
-
-<details><summary>Hint 1: Concept</summary>Look for a local record of earlier HEAD positions; the normal branch log only shows reachable history.</details>
-<details><summary>Hint 2: Narrow the search</summary>Find the entry immediately before the reset and confirm its commit message. If the reflog is missing or lacks the tip, stop and inspect other references or backups rather than guessing.</details>
 
 <details>
-<summary>Solution for Step 3</summary>
+<summary>Check your prediction</summary>
 
-```bash
-# View the reflog to find the lost history
-git reflog
-
-# You should see output similar to this:
-# 1a2b3c4 (HEAD -> feature-scaling) HEAD@{0}: reset: moving to HEAD~3
-# 9d8e7f6 HEAD@{1}: commit: Feature: Set HPA CPU threshold
-# 5c4b3a2 HEAD@{2}: commit: Feature: Add HPA manifest
-# ...
-
-# Reset hard to the state right before the disastrous reset (which is at HEAD@{1})
-# Alternatively, you could substitute the actual hash from your reflog output.
-git reset --hard HEAD@{1}
-
-# Verify the files are back in your working directory
-ls -la
-cat hpa.yaml
-```
+After the soft reset, `git status --short` prints `M  hpa.yaml`: the `M` in the first column means the change is staged in the index. After the mixed reset, it prints ` M hpa.yaml`: the `M` in the second column means the change is only in the working tree, so you stage it again before committing. In the short format, the first column is the index and the second is the working tree. The log still lists the same three subjects. [Git 2.56.1: status](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc)
 
 </details>
 
-### Step 4: The Surgical Transplant
+### Task 2. Lose the branch, then recover it
 
-Now that you recovered the branch, imagine your tech lead asks for the two HPA changes on `main`, while the replica change remains buggy and unapproved. This simulation asks you to cherry-pick selected commits without the rest of the feature history. The resulting YAML fragments are not deployable or capable of handling traffic; a real autoscaling change needs a complete manifest and deployment validation.
-
-- [ ] Check out the `main` branch.
-- [ ] View the log of the `feature-scaling` branch to get the hashes of the two specific HPA commits.
-- [ ] Use a specific command to apply *only* those two commits to the `main` branch, ensuring you apply the oldest one first.
-- [ ] Verify that `hpa.yaml` exists on `main`, but `deployment.yaml` does not have the `replicas: 3` line.
-
-<details><summary>Hint 1: Concept</summary>Copy individual changes to the target branch in dependency order, leaving the source branch intact.</details>
-<details><summary>Hint 2: Narrow the search</summary>Inspect the feature log to identify the two commits. If a pick stops empty or conflicts, inspect <code>git status</code> and the patch before deciding whether to resolve, skip, or abort.</details>
-
-<details>
-<summary>Solution for Step 4</summary>
+Reset the feature branch back three commits, as if you had typed the wrong command. Then look at what normal history shows.
 
 ```bash
-# Switch to the target branch
-git checkout main
+git reset --hard HEAD~3
+git log --oneline
+ls
+```
 
-# View the feature branch history to grab the required hashes
-git log --oneline feature-scaling
-# In a real scenario, you would substitute the actual hashes you see in your log.
-# Here, we can deterministically use relative references based on their position:
-# feature-scaling~1 = Feature: Add HPA manifest
-# feature-scaling   = Feature: Set HPA CPU threshold
+`git log` now shows only `Add base deployment`, and `ls` lists only `deployment.yaml`: `hpa.yaml` was tracked and is absent from the target commit, so the reset removed it.
 
-# Cherry-pick the two specific commits (oldest first to prevent structural conflicts!)
+Find the lost tip without guessing a hash, preserve it on a branch named `rescue/scaling` and move `feature-scaling` back to it.
+
+<details><summary>Hint</summary>Read the newest reflog entries. The one just before the reset is the old tip; confirm its message before you use it.</details>
+
+<details>
+<summary>Solution for Task 2</summary>
+
+```bash
+git reflog -4
+git branch rescue/scaling 'HEAD@{1}'
+git log --oneline -1 rescue/scaling
+git reset --hard rescue/scaling
+cat hpa.yaml
+```
+
+`HEAD@{1}` is the entry `commit: Set HPA CPU threshold`. The rescue branch points at it, so `git log --oneline -1 rescue/scaling` shows that subject. After the second reset, `hpa.yaml` is back with its three lines, and `git reflog -1` would show `reset: moving to rescue/scaling`.
+
+</details>
+
+### Task 3. Copy the two approved commits to `main`
+
+Your lead approves the two HPA commits for `main` but not the replica change. Copy only those two, oldest first, and leave `feature-scaling` unchanged.
+
+<details><summary>Hint</summary>List the commits that <code>main</code> lacks, oldest first, and name the two HPA commits relative to the branch tip.</details>
+
+<details>
+<summary>Solution for Task 3</summary>
+
+```bash
+git switch main
+git log --oneline --reverse main..feature-scaling
 git cherry-pick feature-scaling~1
 git cherry-pick feature-scaling
-
-# Verify the precise state of the repository
 git log --oneline
-ls -la
-cat hpa.yaml
-cat deployment.yaml # Should NOT contain the "replicas: 3" line
+git show main:deployment.yaml
 ```
+
+`feature-scaling~1` is `Add HPA manifest` and `feature-scaling` is `Set HPA CPU threshold`. `main` now has three commits, with the two HPA subjects on top of `Add base deployment`. `deployment.yaml` on `main` still has only `apiVersion: apps/v1`.
 
 </details>
 
-Success criteria:
+### Task 4. Untangle three versions of one file
 
-- [ ] The `feature-scaling` branch contains the recovered HPA commits again.
-- [ ] `main` contains the two HPA commits after cherry-pick.
-- [ ] `deployment.yaml` on `main` does not contain the unapproved `replicas: 3` line.
-- [ ] You can explain why reflog was appropriate for recovery and cherry-pick was appropriate for transplanting the approved changes.
+Create a file whose committed, staged and working versions differ. Then predict each restore before you run it.
 
-**Transfer challenge:** In a different disposable repository, a local commit combines two changes; a later edit is staged and another is only in the working file. You want to split the commit while retaining both edits. Which reset mode preserves the working file, and what happens to the staged snapshot? If a prior tip looks useful but you want to compare it before moving your current branch, would you create a rescue branch or reset immediately? Explain your choices, then inspect `git status`, `git diff`, `git diff --staged`, and both branch tips as evidence.
+```bash
+printf '%s\n' 'replicas: 1' > statefulset.yaml
+git add statefulset.yaml
+git commit -m 'Add statefulset with one replica'
+printf '%s\n' 'replicas: 2' > statefulset.yaml
+git add statefulset.yaml
+printf '%s\n' 'replicas: 3' > statefulset.yaml
+git show HEAD:statefulset.yaml
+git show :statefulset.yaml
+cat statefulset.yaml
+```
 
-For a stretch test, recreate your fixture in two fresh disposable copies. Predict the branch, index and working-file state after a soft reset in one and a hard reset in the other. Run those alternatives only after preserving valuable versions, then compare the observations with your mixed-reset choice. Explain which requirement each alternative fails and why a rescue branch alone cannot preserve uncommitted versions.
+The three commands print `replicas: 1` (the commit), `replicas: 2` (the index) and `replicas: 3` (the working tree). The `:statefulset.yaml` form names the file's entry in the index.
 
-<details><summary>Check your reasoning</summary>A mixed reset moves the branch and resets the index to the target while leaving working files intact; previously staged content remains in the working file only if it has not been superseded by later edits. Preserve distinct versions first if both matter. A rescue branch at the inspected old tip preserves it without moving the current branch; compare the tips before any reset.</details>
+Predict the working file after `git restore statefulset.yaml`, after `git restore --source=HEAD statefulset.yaml`, and the status after `git restore --staged statefulset.yaml`.
+
+<details>
+<summary>Solution for Task 4</summary>
+
+```bash
+git restore statefulset.yaml
+cat statefulset.yaml
+git restore --source=HEAD statefulset.yaml
+cat statefulset.yaml
+git show :statefulset.yaml
+git restore --staged statefulset.yaml
+git status --short
+```
+
+The plain restore copies the index into the working tree, so the file shows `replicas: 2`. Restoring from `HEAD` writes `replicas: 1` into the working tree, while the index still holds `replicas: 2`. Restoring the index from `HEAD` then matches all three versions, so `git status --short` prints nothing.
+
+</details>
+
+### Task 5. Revert a merge on `main`
+
+Treat `main` as shared from now on. Merge a small feature, then reverse it without rewriting `main`.
+
+```bash
+git switch -c feature-probe
+printf '%s\n' 'readinessProbe: /ready' > probe.yaml
+git add probe.yaml
+git commit -m 'Add readiness probe'
+git switch main
+git merge --no-ff -m 'Merge feature-probe' feature-probe
+git log --oneline -1 'HEAD^1'
+git log --oneline -1 'HEAD^2'
+```
+
+Parent 1 is `Add statefulset with one replica`, the previous tip of `main`. Parent 2 is `Add readiness probe`. Choose the mainline parent, revert the merge with the default message, and then try merging `feature-probe` again. Predict whether `probe.yaml` comes back.
+
+<details>
+<summary>Solution for Task 5</summary>
+
+```bash
+git revert --no-edit -m 1 HEAD
+git log -1 --format=%s
+test ! -e probe.yaml
+git merge feature-probe
+test ! -e probe.yaml
+```
+
+The revert commit's subject is `Revert "Merge feature-probe"`, and `probe.yaml` is gone. Merging the unchanged branch again prints `Already up to date.` because its commit is already an ancestor of `main`, so `probe.yaml` stays absent. To bring the probe back, you would revert this revert commit.
+
+</details>
+
+### Transfer
+
+In another disposable repository, a local commit combines two changes. After that commit, you staged one more edit and left another edit only in the working tree. You want to split the commit and keep both later edits. Which reset mode keeps the working-tree edit, and what happens to the staged edit? If an older tip looks useful but you want to compare it before moving your branch, do you create a rescue branch or reset immediately?
+
+<details>
+<summary>Check your reasoning</summary>
+
+A mixed reset updates the index to the target and leaves the working tree alone. The working-tree edit survives. The staged edit is no longer staged, and if the working file also contained a later edit to the same file, only that working version remains. **Lesson advice.** If both versions matter, save them first, for example with `git stash`. A rescue branch at the older tip keeps it without moving your current branch, so you can compare before you reset.
+
+</details>
+
+### Success Criteria
+
+- [ ] You predicted both `git status --short` results in Task 1 and can say which column changed and why.
+- [ ] You recovered `feature-scaling` from the reflog and can point to the entry you used.
+- [ ] `main` has the two HPA commits, and `deployment.yaml` on `main` has no `replicas: 3` line.
+- [ ] You predicted each restore in Task 4 before running it and can explain which location each command changed.
+- [ ] You reverted the merge with the parent you chose and can explain why merging the same branch again added nothing.
+
+### Cleanup
+
+This block returns to your starting directory, makes the practice files writable and removes them. Making them writable avoids confirmation prompts on read-only Git objects in an interactive terminal. To keep the files, skip the block and note the path in `practice_root`.
+
+```bash
+cd "$practice_parent" &&
+  test -d "$practice_root/recovery/.git" &&
+  chmod -R -- u+w "$practice_root" &&
+  rm -r -- "$practice_root"
+```
 
 ## Sources
 
-- [Git documentation: git-log](https://git-scm.com/docs/git-log)
-- [Git documentation: git-reset](https://git-scm.com/docs/git-reset)
-- [Git documentation: git-reflog](https://git-scm.com/docs/git-reflog)
-- [Git documentation: git-revert](https://git-scm.com/docs/git-revert)
-- [Git documentation: git-restore](https://git-scm.com/docs/git-restore)
-- [Git documentation: git-checkout](https://git-scm.com/docs/git-checkout)
-- [Git documentation: git-cherry-pick](https://git-scm.com/docs/git-cherry-pick)
-- [Git documentation: git-gc](https://git-scm.com/docs/git-gc)
-- [Git documentation: git-fsck](https://git-scm.com/docs/git-fsck)
-- [Pro Git book: Reset Demystified](https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified)
-- [Pro Git book: Revision Selection](https://git-scm.com/book/en/v2/Git-Tools-Revision-Selection)
-- [Pro Git book: Git References](https://git-scm.com/book/en/v2/Git-Internals-Git-References)
-- [Kubernetes documentation: kubectl apply](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/)
+- [Git 2.56.1: reset, restore and revert overview](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc)
+- [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
+- [Git 2.56.1: reflog](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reflog.adoc)
+- [Git 2.56.1: gc configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gc.adoc)
+- [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc)
+- [Git 2.56.1: faulty merge guide](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/howto/revert-a-faulty-merge.adoc)
+- [Git 2.56.1: restore](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-restore.adoc)
+- [Git 2.56.1: checkout](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-checkout.adoc)
+- [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc)
+- [Pro Git: Reset Demystified](https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified)
 
 ## Next Module
 
-Now that you know how to reliably recover from disasters and manipulate history with surgical precision, it is time to master working on multiple features simultaneously without losing your mind in [Module 5: Multi-Tasking Mastery](../module-5-worktrees-stashing/).
+[Module 5: Multi-Tasking Mastery - Worktrees and Stashing](../module-5-worktrees-stashing/)
