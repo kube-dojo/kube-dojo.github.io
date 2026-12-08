@@ -98,9 +98,9 @@ Only `main` moves. `git commit` points the current branch at the new commit. `or
 | Command | Integration | Result when both sides have new commits |
 | --- | --- | --- |
 | `git pull --ff-only` | Fast-forward only | Fails. This is the default when no method is configured. |
-| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch. It drops a commit that matches an upstream commit's change exactly, and it stops at a commit that conflicts. |
-| `git pull --no-rebase` | Runs `git merge` | Creates a merge commit with both histories as parents, or stops at a conflict for you to resolve. |
-| `git pull --squash` | Runs `git merge --squash` | Stages the combined changes without committing. |
+| `git pull --rebase` | Runs `git rebase` | Replays your local commits on the fetched branch. It can skip a commit whose change the fetched branch already has, and it stops if a commit conflicts. |
+| `git pull --no-rebase` | Runs `git merge` | When the merge succeeds, creates a merge commit with both histories as parents. The merge can stop instead, for example at a conflict. |
+| `git pull --squash` | Runs `git merge --squash` | When the merge succeeds, stages the combined changes without committing. |
 
 The configuration variables `pull.rebase`, `pull.squash` and `pull.ff` set a preferred method. Without one, a pull on a branch that has diverged fails rather than creating a merge commit.
 
@@ -118,7 +118,7 @@ sequenceDiagram
     LB-->>WT: Update files on disk
 ```
 
-A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge records a new commit with two parents, after you resolve any conflict that stops it.
+A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge that completes records a new commit with two parents.
 
 ```mermaid
 flowchart LR
@@ -167,10 +167,10 @@ git fetch upstream
 git switch main
 git merge --ff-only upstream/main
 git log --oneline upstream/main..main
-git push origin main:main
+git push origin refs/heads/main:refs/heads/main
 ```
 
-**Lesson advice.** Use `--ff-only` when your fork's `main` should only follow the project, and check for local-only commits before you push, because a `git push origin main:main` that your fork accepts sets its `main` to your local `main`, local-only commits included. `--ff-only` refuses when the two histories have diverged. When `upstream/main` is already an ancestor of `main`, Git reports "Already up to date." and exits successfully, even if `main` has a commit you made by mistake. `git log --oneline upstream/main..main` lists such commits, and an empty list means `main` has nothing the project lacks.
+**Lesson advice.** Use `--ff-only` when your fork's `main` should only follow the project, and check for local-only commits before you push, because a `git push origin refs/heads/main:refs/heads/main` that your fork accepts sets its `main` to your local `main`, local-only commits included. `--ff-only` refuses when the two histories have diverged. When `upstream/main` is already an ancestor of `main`, Git reports "Already up to date." and exits successfully, even if `main` has a commit you made by mistake. `git log --oneline upstream/main..main` lists such commits, and an empty list means `main` has nothing the project lacks.
 
 **Pause and predict.** Your `upstream` remote uses an SSH URL for the project, and your SSH key belongs to a GitHub account with no write access to it. You run `git push upstream main`. What do you expect?
 
@@ -206,12 +206,12 @@ expected=$(git rev-parse --verify 'refs/remotes/origin/feature/helm-migration^{c
 git log --oneline "$expected"
 git log --oneline HEAD.."$expected"
 # After agreeing that this tip may be replaced, rewrite your branch, then:
-git push "--force-with-lease=refs/heads/feature/helm-migration:$expected" origin feature/helm-migration:feature/helm-migration
+git push "--force-with-lease=refs/heads/feature/helm-migration:$expected" origin refs/heads/feature/helm-migration:refs/heads/feature/helm-migration
 ```
 
 `git rev-parse --verify` prints the commit ID or fails. `HEAD.."$expected"` lists commits reachable from the saved tip that your branch does not contain. An empty list means your branch already contains every commit of the saved tip.
 
-When the remote branch no longer equals the saved tip, Git does not update it. If the branch differs from the commit you push, Git reports it as rejected with `stale info`; if it already points to that commit, Git reports it as up to date. **Lesson advice.** Do not switch to `--force`. Fetch, save the new tip, inspect `HEAD.."$expected"`, and bring any commits you lack into your branch. Then retry with the new saved tip. If the push is refused again, repeat the loop.
+When the remote branch no longer equals the saved tip, Git does not update it. If the branch differs from the commit you push, Git reports it as rejected with `stale info`; if it already points to that commit, Git reports it as up to date. **Lesson advice.** Do not switch to `--force`. Fetch, check that the branch still exists on `origin` (`git ls-remote --exit-code origin refs/heads/<branch>` exits with status 2 when it does not), save the new tip, inspect `HEAD.."$expected"`, and bring any commits you lack into your branch. Then retry with the new saved tip. If the push is refused again, repeat the loop.
 
 `--force-if-includes` adds another check to the forms without `<expect>`. It forces the update only if the tip of the remote-tracking branch has been integrated locally. It has no effect when you give an explicit `<expect>`.
 
@@ -288,7 +288,9 @@ The `%G?` placeholder prints `G` for a good signature and `N` for no signature. 
 
 ```mermaid
 flowchart TD
-    A["On your checked-out branch: do you need origin's current state?"] -->|Yes| B["git fetch origin"]
+    S["Does origin already have your checked-out branch?"] -->|No: first push| I
+    S -->|Yes| A
+    A["Do you need origin's current state?"] -->|Yes| B["git fetch origin"]
     A -->|No| C["Integrate fetched commits"]
     B --> C
     C -->|No local commits| D["git merge --ff-only origin/branch"]
@@ -301,7 +303,7 @@ flowchart TD
     F --> G["Was the pushed branch rewritten?"]
     D --> G
     G -->|Yes| H["Push with an explicit lease for the saved tip"]
-    G -->|No| I["git push origin branch:branch"]
+    G -->|No| I["git push origin refs/heads/branch:refs/heads/branch"]
     H --> J["Open or update the pull request"]
     I --> J
 ```
@@ -311,8 +313,8 @@ flowchart TD
 | See what the remote has now | `git ls-remote origin` | Nothing locally |
 | Update your record of the remote | `git fetch origin` | Remote-tracking branches |
 | Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | The current branch, which should be local `main`, only by fast-forward |
-| Publish new commits | `git push origin <branch>:<branch>` | `<branch>` on `origin`, and the remote-tracking branch that the fetch configuration maps it to |
-| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin <branch>:<branch>` | `<branch>` on `origin`, only if it still equals `<expect>`, and the remote-tracking branch that the fetch configuration maps it to |
+| Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | `<branch>` on `origin`, and the remote-tracking branch that the fetch configuration maps it to |
+| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | `<branch>` on `origin`, only if it still equals `<expect>`, and the remote-tracking branch that the fetch configuration maps it to |
 | Compare two versions of a series | `git range-diff` | Nothing |
 
 ## Did You Know?
@@ -328,8 +330,8 @@ flowchart TD
 | Treating `origin/main` as the remote's current state | It reflects your last fetch or push. | Fetch, or check with `git ls-remote`, before deciding. |
 | Expecting `git pull` to merge diverged branches | Without a configured method, the default fast-forward-only pull fails. | Fetch, inspect, then rebase or merge deliberately, or configure `pull.rebase` or `pull.ff`. |
 | Pushing a rewritten branch with `--force` | It skips the lease check and can drop commits someone else pushed. | Use `--force-with-lease=<ref>:<expect>` with a saved, inspected tip. |
-| Retrying a refused lease with `--force` | The refusal means the branch moved. | Fetch, inspect the new tip and integrate before retrying. |
-| Committing on your fork's `main` | On `main`, a later `git merge --ff-only upstream/main` refuses once `upstream/main` has commits yours lacks while yours has a commit it lacks. While `upstream/main` has nothing yours lacks, it reports "Already up to date." and a `git push origin main:main` that your fork accepts publishes your commit. | Keep `main` following `upstream` and work on feature branches. |
+| Retrying a refused lease with `--force` | The refusal means the branch moved. | Fetch, confirm the branch still exists on `origin`, inspect the new tip and integrate before retrying. |
+| Committing on your fork's `main` | On `main`, a later `git merge --ff-only upstream/main` refuses once `upstream/main` has commits yours lacks while yours has a commit it lacks. While `upstream/main` has nothing yours lacks, it reports "Already up to date." and a `git push origin refs/heads/main:refs/heads/main` that your fork accepts publishes your commit. | Keep `main` following `upstream` and work on feature branches. |
 | Setting up SSH signing without an allowed signers file | `git verify-commit` cannot verify the signature. | Set `gpg.ssh.allowedSignersFile` to a file listing your principal and public key. |
 | Expecting `git branch -d` to accept a squash-merged branch that has no upstream | `-d` then checks the branch against `HEAD`, and the squash commit does not contain the branch tip, so `-d` refuses. | Confirm with `git diff --quiet main <branch>` that `main` has the branch tip's files, then use `git branch -D`. |
 
@@ -345,7 +347,7 @@ Answer: `git ls-remote origin refs/heads/main` lists the remote's current commit
 <details>
 <summary>Question 2: Local <code>main</code> has one commit that <code>main</code> on the <code>upstream</code> remote lacks, and that branch has three commits you lack. Nothing in your configuration sets a pull method. What does <code>git pull upstream main</code> do, and what are your options?</summary>
 
-Answer: The pull fetches `main` from `upstream` and then fails, because the default integration is fast-forward only and the branches have diverged. You can rerun it as `git pull --rebase upstream main`, which rebases your local work onto the fetched branch, dropping your commit if an upstream commit makes exactly the same change and stopping if it conflicts, or as `git pull --no-rebase upstream main`, which runs `git merge` to join the two histories.
+Answer: The pull fetches `main` from `upstream` and then fails, because the default integration is fast-forward only and the branches have diverged. You can rerun it as `git pull --rebase upstream main`, which rebases your local work onto the fetched branch (it can skip your commit if upstream already has its change, and it stops if the commit conflicts), or as `git pull --no-rebase upstream main`, which runs `git merge` and, when the merge succeeds, records a merge commit that joins the two histories.
 
 </details>
 
@@ -455,7 +457,7 @@ git fetch upstream
 git log --oneline main..upstream/main
 git merge --ff-only upstream/main
 git log --oneline upstream/main..main
-git push origin main:main
+git push origin refs/heads/main:refs/heads/main
 ```
 
 </details>
@@ -502,7 +504,7 @@ git add deployment.yaml
 git commit -q -S -m 'feat(web): run the deployment in web-tier'
 git log --format='%h %G? %s' main..HEAD
 git verify-commit HEAD
-git push origin feat/web-tier:feat/web-tier
+git push origin refs/heads/feat/web-tier:refs/heads/feat/web-tier
 ```
 
 </details>
@@ -529,11 +531,11 @@ git -C "$lab_root/teammate" switch -q feat/web-tier
 printf '%s\n' 'Rollout checks: watch the web pods.' > "$lab_root/teammate/NOTES.md"
 git -C "$lab_root/teammate" add NOTES.md
 git -C "$lab_root/teammate" commit -q -m 'docs: add rollout notes'
-git -C "$lab_root/teammate" push -q origin feat/web-tier:feat/web-tier
+git -C "$lab_root/teammate" push -q origin refs/heads/feat/web-tier:refs/heads/feat/web-tier
 printf '%s\n' 'name: web' 'replicas: 3' 'namespace: web-tier' > deployment.yaml
 git add deployment.yaml
 git commit -q --amend --no-edit -S
-if git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin feat/web-tier:feat/web-tier; then
+if git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin refs/heads/feat/web-tier:refs/heads/feat/web-tier; then
   printf '%s\n' 'Unexpected: the push was accepted.'
 else
   printf '%s\n' 'Lease refused: the branch on origin no longer equals the saved tip.'
@@ -564,7 +566,7 @@ git fetch origin
 expected=$(git rev-parse --verify 'refs/remotes/origin/feat/web-tier^{commit}')
 git log --format='%h %an %s' HEAD.."$expected"
 git cherry-pick "$expected"
-git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin feat/web-tier:feat/web-tier
+git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin refs/heads/feat/web-tier:refs/heads/feat/web-tier
 git log --format='%h %G? %an %s' main..HEAD
 ```
 
@@ -628,7 +630,7 @@ git fetch upstream
 git switch main
 git merge --ff-only upstream/main
 git log --oneline upstream/main..main
-git push origin main:main
+git push origin refs/heads/main:refs/heads/main
 if git branch -d feat/web-tier; then
   printf '%s\n' 'Unexpected: the branch was deleted.'
 else
