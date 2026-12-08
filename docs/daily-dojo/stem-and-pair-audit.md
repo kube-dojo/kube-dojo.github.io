@@ -63,6 +63,7 @@ again. "Considered" lists the stems that came closest to failing, and why they p
 | cka-module-2.6 | 6 | 0 | `reserve-a-pool-q1`: "the database Pod" is introduced by the stem itself |
 | **Total** | **165** | **4** | |
 | kubernetes-basics-module-1.5 (rebuilt after the base, #4438) | 7 | 0 | `entry-point-for-the-caller-q1` said "the same cluster" before the lint ran and now says "both run inside one cluster"; `first-broken-link-q1`: "this evidence" is the labels, lookup and slices the stem lists; `short-name-own-namespace-q1` states the namespaces, DNS settings and Service type it depends on |
+| philosophy-study-scope (new after the base, Philosophy & Design 1.3) | 4 | 0 | `task-not-title-q1` states that you have read only the title, which every option depends on; `work-takes-a-block-q1`: "the talk" is the optional talk the same stem introduces, and the stem gives both evenings and Tuesday's new use |
 
 ## 3. Rewritten stems
 
@@ -183,6 +184,13 @@ items of its B unit add seven. Output with `k8s-basics-1-5-r2-first-broken-link`
 
 ```json
 {"packs":29,"units":151,"items":172,"singleItemUnits":130,"multiItemUnits":21,"V":1,"B":6,"D":14,"variants":170}
+```
+
+**With the Philosophy & Design 1.3 pack registered (`philosophy-study-scope`): 174 variants.** Its four units have
+one item each, so none is classified and `CLASS` is unchanged. Output at that PR's pack head:
+
+```json
+{"packs":30,"units":155,"items":176,"singleItemUnits":134,"multiItemUnits":21,"V":1,"B":6,"D":14,"variants":174}
 ```
 
 Save the script outside the repository and run it from the repository root with
