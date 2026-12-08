@@ -18,7 +18,7 @@ The deployed page matched the frozen digest and returned HTTP 200 from Pages run
 
 ## Validated batches
 
-The Codex route attested `gpt-6.2-sol` (OpenAI), the verifier identity of round 1 and fix rounds 1 to 3, at high effort in read-only mode for every batch. Every batch was pinned to the commit above, with at most two in flight. Each accepted attempt passed the frozen packet binding, claim coverage, candidate, snapshot digest and literal quote checks, for positive and negative citations alike.
+Every batch ran on the Codex route as `gpt-6.2-sol` (OpenAI), the verifier identity of round 1 and fix rounds 1 to 3, at high effort in read-only mode: each dispatch record names that model (the Codex wait records carry no separate resolved-model field), and `merge-batches` bound it as each batch's verifier identity. Every batch was pinned to the commit above, with at most two in flight. Each accepted attempt passed the frozen packet binding, claim coverage, candidate, snapshot digest and literal quote checks, for positive and negative citations alike.
 
 | Batch | Attempt | Run nonce | Supported | Unsupported | Contradicted | Omissions |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
