@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.3-what-we-dont-cover.md",
+  "page_digest": "sha256:f3161c54439b112fed51dcaada8bb764408f2e83173f35abad29ad681e22e172",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/philosophy-design/module-1.3-what-we-dont-cover/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T02:39:45.729389+00:00",
+      "html_sha256": "8caa521f741ace9cb51ca555f3803660a47aa5c718bc9a5645153165ab628400",
+      "checks": {
+        "Module 1.3: Plan Study Scope by Goal": true,
+        "Study advice for classifying resources": true,
+        "Study advice for your plan": true,
+        "Fictional exercise premise": true,
+        "Study advice from a sample calendar": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "05fad8a63f7bb97ee344ecfcf9a5a0bdcea1b46f",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47971399246"
+      }
+    }
+  }
+}
