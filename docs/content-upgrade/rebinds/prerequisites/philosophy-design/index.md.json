@@ -1,0 +1,50 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/philosophy-design/index.md",
+  "old": {
+    "page": "f73ba35d403fd92d1fdacb3ec6cb8e6cb24761f5dfce1a64e67f65131465ed9c",
+    "seed": "af4c0fa856dd82da5c1def4c5f08c1c36eea0f49df8f6f6130298020300b80c4",
+    "ledger_row": "2950e4b1e5dae5f34fc2d337db9e3a2cd6e076d88421450827c8cd7ab7cbf065"
+  },
+  "new": {
+    "page": "a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842",
+    "seed": "c3d127ce3ab76dadf7b09bd691bd38765123589eac017093e5acbcfb7959e404",
+    "ledger_row": "9a9ca4ab3a565abfb818801294e90e16b0f957f3635f9046d7b9120f8672d165"
+  },
+  "review": {
+    "identity": "gemini-4-neon-high",
+    "family": "google",
+    "reference": "dispatch:turn-kd-36-pdhubrec-receipt-draft",
+    "verdict": "APPROVE",
+    "receipt_sha256": "fb05a8686a52e8f3f5641110ae2e3d3e5d881a62d33155b18859298baf94d09d"
+  },
+  "pending_deployment": {
+    "pull_request": 4469,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2026-12-10T08:20:00Z",
+    "expect": [
+      "Module 1.4 uses technologies the curriculum skips to practice checking lifecycle, operational fit, and ownership before you adopt or replace a tool.",
+      "Module 1.1: Kubernetes Origins and Orchestration Tradeoffs",
+      "60–80 min",
+      "Historical context and orchestration tradeoffs",
+      "65–90 min",
+      "45–60 min",
+      "Technologies we skip and how to evaluate them",
+      "250–340 minutes (about 4 hours 10 minutes–5 hours 40 minutes)",
+      "The Kubernetes documentation explains",
+      "https://kubernetes.io/docs/concepts/architecture/controller/",
+      "https://kubernetes.io/docs/concepts/architecture/self-healing/",
+      "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+    ],
+    "links": [
+      "prerequisites/cloud-native-101/",
+      "prerequisites/kubernetes-basics/",
+      "prerequisites/philosophy-design/module-1.1-why-kubernetes-won/",
+      "prerequisites/philosophy-design/module-1.2-declarative-vs-imperative/",
+      "prerequisites/philosophy-design/module-1.3-what-we-dont-cover/",
+      "prerequisites/philosophy-design/module-1.4-dead-ends/",
+      "prerequisites/git-deep-dive/",
+      "prerequisites/"
+    ]
+  }
+}
