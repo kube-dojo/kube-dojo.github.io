@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md",
+  "page_digest": "sha256:2ba7e857441d1173b49b6a18e62b7c68ba2e64474add6acdd1b82e02d8aae1ad",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-6-troubleshooting/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T11:59:26.837839+00:00",
+      "html_sha256": "3a8fbc5030fa96625b923e162d3e91a8b9bc2b481bf1134a646ad87111d10ebc",
+      "checks": {
+        "The Digital Detective": true,
+        "Find a boundary with": true,
+        "Build a filtered audit trail": true,
+        "The Case of the Broken Manifest": true,
+        "Produce an audit entry": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "6e0438171fad746b946889f1ea39c895befde6d8",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48053591313"
+      }
+    }
+  }
+}
