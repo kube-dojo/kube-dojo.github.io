@@ -314,7 +314,7 @@ flowchart TD
 | Update your record of the remote | `git fetch origin` | Updates remote-tracking branches |
 | Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Can fast-forward the current branch, which should be local `main`, and refuses when a fast-forward is not possible |
 | Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` and the remote-tracking branch that the fetch configuration maps it to |
-| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | Updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |
+| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |
 | Compare two versions of a series | `git range-diff` | Prints a comparison and changes nothing |
 
 ## Did You Know?
@@ -330,7 +330,7 @@ flowchart TD
 | Treating `origin/main` as the remote's current state | It reflects your last fetch or push. | Fetch, or check with `git ls-remote`, before deciding. |
 | Expecting `git pull` to merge diverged branches | Without a configured method, the default fast-forward-only pull fails. | Fetch, inspect, then rebase or merge deliberately, or configure `pull.rebase` or `pull.ff`. |
 | Pushing a rewritten branch with `--force` | It skips the lease check and can drop commits someone else pushed. | Use `--force-with-lease=<ref>:<expect>` with a saved, inspected tip. |
-| Retrying a refused lease with `--force` | The refusal means the branch moved. | Fetch, confirm the branch still exists on `origin`, inspect the new tip and integrate before retrying. |
+| Retrying a refused lease with `--force` | The refusal means the remote branch no longer equals the expected tip; it may have moved or been deleted. | Fetch, confirm the branch still exists on `origin`, inspect the new tip and integrate before retrying. |
 | Committing on your fork's `main` | On `main`, a later `git merge --ff-only upstream/main` refuses once `upstream/main` has commits yours lacks while yours has a commit it lacks. While `upstream/main` has nothing yours lacks, it reports "Already up to date." and a `git push origin refs/heads/main:refs/heads/main` that your fork accepts publishes your commit. | Keep `main` following `upstream` and work on feature branches. |
 | Setting up SSH signing without an allowed signers file | `git verify-commit` cannot verify the signature. | Set `gpg.ssh.allowedSignersFile` to a file listing your principal and public key. |
 | Expecting `git branch -d` to accept a squash-merged branch that has no upstream | `-d` then checks the branch against `HEAD`, and the squash commit does not contain the branch tip, so `-d` refuses. | Confirm with `git diff --quiet main <branch>` that `main` has the branch tip's files, then use `git branch -D`. |
