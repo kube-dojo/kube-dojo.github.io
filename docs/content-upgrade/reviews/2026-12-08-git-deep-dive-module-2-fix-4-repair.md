@@ -78,17 +78,16 @@ The builder's plan is fixed: claim order, at most 12 claims per batch, 6 batches
 
 ## Editorial
 
-Gemini 4 Neon High (Google) on AGY made one read-only call at the final page bytes. The route attested `gemini-4-neon-high` at high effort.
+Gemini 4 Neon High (Google) on AGY made two read-only calls. The route attested `gemini-4-neon-high` at high effort both times.
 
-| Task, run nonce | Pinned head | Page SHA-256 | Reply SHA-256 | Result |
-| --- | --- | --- | --- | --- |
-| `turn-kd-37-gdd2fix4-ed1`, `ef8fac15d15d4989bcb5a37e8b3a3d36` | `dc1ccb9659d6005a95665f20939028827a254b43` | `b2c32c43e015a26112cce97718f48fe4ede60477a750b3288099c967ada5a5db` | `ebab88104e4d2c61738bd998746bbf0f5a95e1b92756975e12bb7f2064332fa2` | APPROVE; 39 of 39 guidance claims and 31 of 31 contingent decisions approved; one nit |
+| Call | Task, run nonce | Pinned head | Page SHA-256 | Reply SHA-256 | Result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `turn-kd-37-gdd2fix4-ed1`, `ef8fac15d15d4989bcb5a37e8b3a3d36` | `dc1ccb9659d6005a95665f20939028827a254b43` | `b2c32c43...` (superseded) | `ebab88104e4d2c61738bd998746bbf0f5a95e1b92756975e12bb7f2064332fa2` | APPROVE; D 35/40 (D1 5, D2 4, D3 5, D4 4, D5 5, D6 4, D7 4, D8 4), L 22/25; 39 of 39 guidance claims and 31 of 31 contingent decisions approved; one nit |
+| 2 (review round 1) | `turn-kd-37-gdd2fix4-ed2`, `db56199510b3425ea8689d18b368b5f6` | `979cbf5f78e2102aae4d9ab8b644896ae89f4920` | `52ecbe130c48111ae1632b8004e5e317d7f929bfcefe985bbf140840387698c0` | `018b68294980ae58547470a780a2f3996459289d3b6568f27d9fa6794d0b55c2` | APPROVE; D 36/40 (D1 5, D2 4, D3 5, D4 4, D5 5, D6 5, D7 4, D8 4), L 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4); 39 of 39 guidance claims and 31 of 31 contingent decisions approved; no finding |
 
-It scored D 35/40 (D1 5, D2 4, D3 5, D4 4, D5 5, D6 4, D7 4, D8 4) and L 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4). Every score is at least 4, and it found no material finding. Its 31 contingent advice decisions on factual claims that share a line with an advice label are GDD2-013, 036, 037, 039, 047, 048, 049, 058, 059, 063, 065, 071, 072, 077, 078, 086, 088, 098, 103, 104, 105, 108, 110, 111, 113, 127, 130, 131, 132, 167 and 229.
+Every score in both calls is at least 4, and neither call found a material finding. Call 1's nit (lines 104 and 162 named `rerere` before line 297 explains it) no longer applies, because the review round 1 fix removed both `rerere` mentions; call 2 restored D6 to 5. Call 2 binds the final bytes. Its 31 contingent advice decisions on factual claims that share a line with an advice label are GDD2-013, 036, 037, 039, 047, 048, 049, 058, 059, 063, 065, 071, 072, 077, 078, 086, 088, 098, 103, 104, 105, 108, 110, 111, 113, 127, 130, 131, 132, 167 and 229. The fix-3 calls' six nits are unchanged by this repair and stay for the reasons given in the [fix-3 repair record](2026-12-08-git-deep-dive-module-2-fix-3-repair.md#editorial).
 
-Its one nit stays as it is: lines 104 and 162 name `rerere` before line 297 explains it, which kept D2 and D6 at 4 (the fix-3 call gave D6 5). Line 104 says what `rerere` does in the same clause ("reapplies a recorded resolution"). A forward-reference parenthetical would be a new statement about the page for the verifier to judge, and moving the rerere paragraph earlier would reopen every claim between lines 104 and 297. The fix-3 call's six nits are unchanged by this repair and stay for the reasons given in the [fix-3 repair record](2026-12-08-git-deep-dive-module-2-fix-3-repair.md#editorial).
-
-The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-4-guidance-editorial.json) comes from this call. It binds the final page digest and names the same 39 guidance claim IDs as the fix round 3 record, which equal the set that the fix round 3 verifier judged as advice.
+The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-4-guidance-editorial.json) comes from call 2. It binds the final page digest and names the same 39 guidance claim IDs as the fix round 3 record, which equal the set that the fix round 3 verifier judged as advice.
 
 ## Lab
 
