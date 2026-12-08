@@ -64,6 +64,7 @@ again. "Considered" lists the stems that came closest to failing, and why they p
 | **Total** | **165** | **4** | |
 | kubernetes-basics-module-1.5 (rebuilt after the base, #4438) | 7 | 0 | `entry-point-for-the-caller-q1` said "the same cluster" before the lint ran and now says "both run inside one cluster"; `first-broken-link-q1`: "this evidence" is the labels, lookup and slices the stem lists; `short-name-own-namespace-q1` states the namespaces, DNS settings and Service type it depends on |
 | philosophy-study-scope (new after the base, Philosophy & Design 1.3) | 4 | 0 | `task-not-title-q1` states that you have read only the title, which every option depends on; `work-takes-a-block-q1`: "the talk" is the optional talk the same stem introduces, and the stem gives both evenings and Tuesday's new use |
+| git-deep-dive-interactive-rebasing (rebuilt after the base, Git Deep Dive 3) | 11 | 0 | `read-the-replay-plan-q2` names the plan it changes ("a plan that folds a label fix into a deployment commit") instead of pointing at the example; `split-at-an-edit-stop-q2` states that the paused commit had added the file; `move-off-a-squashed-base-q2` gives the history (D1 and D2, then P) and that the base's name is gone, which every option depends on |
 | philosophy-why-kubernetes-won (rebuilt after the base, Philosophy & Design 1.1) | 4 | 0 | `who-maintains-java-q1` states the JAR and who keeps Java updated on the machines, and leaves where each platform puts the runtime to the learner; `type-and-controller-q1`: "a report object" belongs to the resource type the same stem installs |
 
 ## 3. Rewritten stems
@@ -119,6 +120,11 @@ and two variants to write. Moving a unit between B and D therefore changes no es
 | `k8s-basics-1-7-r1-label-or-annotation` | D | new | S2, S4: label selectors read labels, so a key under annotations is missed | S6 (with S3, S5): a value needed only after finding the object is an annotation with a tool-owned prefix |
 | `k8s-basics-1-7-r1-refused-at-admission` | D | new | S2–S4: a Pod over the quota is refused at create, after LimitRange defaults | S5: LimitRange defaults do not rewrite existing Pods |
 | `k8s-basics-1-8-r1-version-kind-and-nesting` | D | new | S3, S5: discovery maps the pair before submission, so `v1` with `Deployment` fails there | S7 (S8 for one distractor): `image` belongs in a container entry of the template's spec |
+| `gdd-3-r1-rewrite-what-nobody-depends-on` | D | new | S3: a reworded message and replayed descendants give each later commit a new identity | S6 (S7 for one distractor): with someone depending on the commits, merge to bring in upstream changes |
+| `gdd-3-r1-read-the-replay-plan` | D | new | S3–S5: reword sets the message, fixup folds and discards its message, drop omits | S4: squash folds the same change but opens the combined message |
+| `gdd-3-r1-split-at-an-edit-stop` | D | new | S7 (S3 for one distractor): commits made without the reset are appended after the original | S4–S5: the mixed reset leaves files in the working tree, added files untracked |
+| `gdd-3-r1-decide-at-each-stop` | D | new | S4 (S3 for one distractor): the next commit can conflict on the same lines | S7 (S5–S6 for the distractors): abort on a wrong branch or range |
+| `gdd-3-r1-move-off-a-squashed-base` | D | new | S4–S5 (S3 for one distractor): the three --onto roles select the commits after the old base | S6: the old upstream is the parent of the first dependent commit |
 | `k8s-basics-1-5-r2-first-broken-link` | B | new (#4438) | S3: a selector that matches no Pods leaves the slices with no endpoints while DNS still resolves | S4, with S2: an unready selected Pod can appear with ready set to false, and ordinary routing uses the ready endpoints. Choice: S1–S2 (find the first broken link along the request's links) |
 
 **Totals:** 20 multi-item units, all with two items: V 1, B 5, D 14. Against section 4.2, the 16 units still
@@ -211,6 +217,13 @@ PR's pack head:
 {"packs":31,"units":159,"items":180,"singleItemUnits":138,"multiItemUnits":21,"V":1,"B":6,"D":14,"variants":178}
 ```
 
+**With the rebuilt Git Deep Dive 3 pack registered (`git-deep-dive-interactive-rebasing`): 189 variants.** Its one
+single-item unit adds one, and its five two-item units, all D (section 4), add two each. Output at that PR's pack head:
+
+```json
+{"packs":32,"units":165,"items":191,"singleItemUnits":139,"multiItemUnits":26,"V":1,"B":6,"D":19,"variants":189}
+```
+
 Save the script outside the repository and run it from the repository root with
 `node --experimental-strip-types variant-estimate.mjs`. Pack files import only types, so Node loads them directly.
 
@@ -245,6 +258,11 @@ const CLASS = {
   'k8s-basics-1-7-r1-refused-at-admission': 'D',
   'k8s-basics-1-8-r1-version-kind-and-nesting': 'D',
   'k8s-basics-1-5-r2-first-broken-link': 'B',
+  'gdd-3-r1-rewrite-what-nobody-depends-on': 'D',
+  'gdd-3-r1-read-the-replay-plan': 'D',
+  'gdd-3-r1-split-at-an-edit-stop': 'D',
+  'gdd-3-r1-decide-at-each-stop': 'D',
+  'gdd-3-r1-move-off-a-squashed-base': 'D',
 };
 
 const registry = readFileSync(resolve('src/data/daily/registry.ts'), 'utf8');
