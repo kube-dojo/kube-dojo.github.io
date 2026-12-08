@@ -1,134 +1,111 @@
 ---
 title: "Module 10: Bridge to GitOps — The Infrastructure Source"
-description: "Transitioning from manual infrastructure management to declarative, Git-driven continuous reconciliation."
-timeToComplete: "60 minutes"
+description: "Keep Kubernetes desired state in Git: Kustomize bases and overlays, tag-based promotion, drift diagnosis and repository controls, practised with Git and kubectl kustomize."
 revision_pending: false
 sidebar:
   order: 10
 ---
 
-> **Complexity**: `[MEDIUM]`.
+> **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
+> **Time to Complete**: 80–110 minutes (planning estimate for reading, practice and quiz)
 >
-> **Prerequisites**: Modules 1-9 of the Git Deep Dive, basic Kubernetes manifests, pull requests, semantic versioning, and enough command-line comfort to inspect YAML safely.
+> **Prerequisites**: [Module 9: Automation and Customization — Hooks and Rerere](../module-9-hooks-rerere/) and [Kubernetes Basics](../../kubernetes-basics/)
 
 ---
 
 ## What You'll Be Able to Do
 
-- Design a multi-environment infrastructure repository structure using Kustomize overlays to eliminate configuration duplication.
-- Implement Git tag-based promotion workflows to transition configurations reliably from staging to production.
-- Diagnose state drift between a live Kubernetes cluster and its Git repository source of truth using reconciliation loops.
-- Evaluate the security benefits of branch protection and cryptographic commit signing in a zero-trust GitOps supply chain.
-- Implement branch protection and directory isolation strategies to prevent unauthorized infrastructure mutations.
+- Design an infrastructure repository that keeps shared intent in a Kustomize base and environment differences in overlays, and render each overlay before it reaches a cluster.
+- Implement tag-based promotion: tag a tested commit, pin production to the tag, and cut a hotfix from the deployed tag instead of from `main`.
+- Diagnose why a live object differs from the repository by checking the tracked revision, the rendered overlay, the controller's status and the owner of the field.
+- Evaluate branch protection, required reviews, code owners and signatures as controls on who can change the desired state, and sign and verify a release tag.
 
 ## Why This Module Matters
 
-Hypothetical scenario: the payment gateway went down at 2:00 PM on the busiest shopping day of the year. Dashboards turned red across the operations room while the checkout API returned HTTP 503 responses to thousands of customers per minute. The first symptom looked ordinary: the `payment-processing` Deployment lacked an environment variable needed to authenticate with a newly provisioned database cluster. The confusing part was that every deployment job had succeeded, the infrastructure repository already contained the variable, and the live pods still did not.
+**Hypothetical scenario.** A checkout service fails after a database migration. Its Deployment in the infrastructure repository has the new database variable, and the last deployment job succeeded, but the live Deployment does not have the variable. Days earlier, an engineer edited the live Deployment by hand during another incident and replaced part of its configuration. The team's pipeline applied manifests only when a new commit triggered it, so nothing compared the cluster with the repository in between.
 
-The team reconstructed the incident and found the uncomfortable cause. Three days earlier, an engineer had been chasing a production resource exhaustion problem under intense time pressure. They opened a terminal, edited the live Deployment directly, and accidentally replaced part of the pending database configuration while testing a quick change. They intended to follow up in Git, then moved to the next incident thread and forgot. Because the old push pipeline only touched the cluster after a new commit triggered it, the cluster quietly drifted away from the repository until the legacy database was decommissioned and the missing variable became a customer-facing outage.
+The repository, the pipeline logs and the live object each gave a different answer to "what should production run?" OpenGitOps describes GitOps as a set of principles for operating and managing software systems: the desired state is declared, versioned with a complete history, pulled by software agents and continuously reconciled. This module connects the Git skills of the previous nine modules to that operating model.
 
-That outage was not really caused by one person using the wrong command. It was caused by an operating model that allowed live infrastructure to have multiple competing sources of truth. When Git says one thing, a CI script says another, and a human terminal can say a third, the team has no reliable answer to the question, "What is production supposed to be?" GitOps is the discipline of making that answer boring: the desired state lives in Git, changes are reviewed through Git, and software inside the cluster continuously reconciles the live state back to what Git declares.
+## From Push to Pull
 
-This module bridges the Git concepts you have already learned into infrastructure operations. You will not treat Git as a passive storage box for YAML files. You will use it as the control plane for Kubernetes environments, release promotion, drift diagnosis, and zero-trust change authorization. The technical examples use Kubernetes 1.35+ conventions and standard GitOps vocabulary, but the deeper lesson is broader: reliable platforms are easier to operate when the path from intention to runtime state is narrow, reviewed, replayable, and continuously checked.
-
-## The GitOps Paradigm Shift: From Push to Pull
-
-For years, the default deployment pattern was a push pipeline. A developer merged code, a CI system built the artifact, and that same CI system authenticated to the target environment to run deployment commands. In Kubernetes, that often meant a pipeline step executed `kubectl apply -f deployment.yaml` or a similar wrapper with enough privileges to mutate production. This was a major improvement over undocumented manual releases, yet it still placed cluster credentials outside the cluster and made the CI server a direct production operator.
-
-The security problem is only half of the story. A push pipeline is a moment-in-time actor, not a continuous controller. It applies whatever it was told to apply, checks a rollout, and then exits. If a resource is edited later by a human, deleted by another automation system, or partially changed by a controller with overlapping ownership, the push pipeline does not notice. The repository may contain a pristine desired state while the cluster runs a different reality for days, because nothing is continuously comparing the two.
-
-GitOps changes the direction of authority. Instead of sending a privileged pipeline outward into the cluster, a controller already running inside the cluster pulls the desired state from Git and reconciles the cluster toward it. OpenGitOps describes this model with four principles: the system is declarative, the desired state is versioned and immutable, software agents automatically pull the desired state, and those agents continuously reconcile. In practical Kubernetes terms, tools such as Argo CD or Flux run as controllers, watch repository paths, render manifests, and apply the result from inside the boundary they manage.
-
-This is why GitOps is often described as a pull model, but the more important idea is ownership. In a push model, many actors can mutate the stove while the kitchen is busy: CI, administrators, ad hoc scripts, emergency terminals, and sometimes cloud consoles. In a pull model, the GitOps operator is the chef who reads the ticket rail and owns the stove. Developers still decide what should change, but they express that decision by changing Git. The operator performs the runtime mutation and keeps checking whether the result still matches the ticket.
-
-Before using the examples, notice that the runnable command blocks use the full `kubectl` binary name. Many engineers create short interactive aliases on their own laptops, but training material and automation should stay copy-paste safe because aliases do not expand in non-interactive shells.
-
-The old push pipeline usually mixed build responsibility with cluster mutation responsibility. It authenticated to a cloud provider, fetched kubeconfig material, applied manifests, and then checked whether the rollout completed. The sequence is easy to understand, which is why many teams start here, but its simplicity hides a large blast radius. A leaked CI secret can become a leaked production cluster, and a failed pipeline after a partial apply can leave operators unsure whether Git, CI logs, or live objects should be trusted.
+In this lesson, a push pipeline means a CI job that holds cluster credentials, applies manifests to the cluster and then exits. The block below is an illustration of such a job's deploy step, not part of the exercise.
 
 ```bash
-# A traditional, imperative Push pipeline script
-echo "Authenticating to Kubernetes..."
-aws eks update-kubeconfig --region us-east-1 --name prod-cluster
-echo "Applying manifests..."
+# Illustration: the deploy step of a push pipeline. The job already holds a kubeconfig.
 kubectl apply -f deployment.yaml
-kubectl apply -f service.yaml
-echo "Checking deployment status..."
 kubectl rollout status deployment/frontend -n production
 ```
 
-The GitOps pipeline is intentionally less dramatic. It does not need production kubeconfig material, and it does not run apply commands against the cluster. Its job is to change the declarative instruction in the infrastructure repository, usually after building and scanning an image in a separate application pipeline. Once that commit is merged, the GitOps operator detects the new desired state and performs the cluster-side work using its in-cluster permissions.
+`kubectl apply -f` applies a configuration to a resource from a file, and `kubectl rollout status` watches the rollout status of the Deployment. After the job ends, nothing in this pipeline compares the cluster with the repository until the next run.
+
+The OpenGitOps project states four principles for the desired state of a GitOps-managed system (version 1.0.0):
+
+1. **Declarative.** The desired state is expressed declaratively.
+2. **Versioned and immutable.** The desired state is stored in a way that enforces immutability, versioning and retains a complete version history.
+3. **Pulled automatically.** Software agents automatically pull the desired state declarations from the source.
+4. **Continuously reconciled.** Software agents continuously observe actual system state and attempt to apply the desired state.
+
+The OpenGitOps glossary defines drift as the actual state moving away from the desired state, and reconciliation as the process of making the actual state match the desired state. It names Git as the canonical example of the state store, the system that keeps immutable versions of the desired state.
+
+In Kubernetes, Argo CD and Flux are two such software agents: controllers that run in a Kubernetes cluster and apply manifests from a Git repository. This lesson uses Argo CD as its worked example to make the steps concrete; the Landscape Snapshot below names the Flux equivalents. Argo CD's documentation says that with automated sync, a CI pipeline no longer needs direct access to the Argo CD API server to deploy: it commits and pushes the changed manifests to the tracked repository. The block below is an illustration of that pipeline step, not part of the exercise.
 
 ```bash
-# A declarative GitOps CI pipeline script
-echo "Updating image tag in deployment manifest..."
-sed -i 's/frontend:v1.2.0/frontend:v1.2.1/g' deployment.yaml
+# Illustration: the deploy step of a GitOps pipeline. It changes Git, not the cluster.
+sed -i 's/frontend:v1\.2\.0/frontend:v1.2.1/' deployment.yaml
 git add deployment.yaml
-git commit -m "chore: bump frontend image to v1.2.1"
+git commit -m 'Bump frontend image to v1.2.1'
 git push origin main
-# The pipeline ends here. The cluster operator takes over autonomously.
 ```
 
-**Pause and predict:** Imagine a developer with cluster access manually deletes the production `frontend` Service after a confusing incident call. What happens next in a push pipeline, and what happens next in a GitOps pull model?
+GNU `sed -i` edits the file in place, and the three Git commands record and publish the change. With automated sync, Argo CD then syncs the application when it detects that the manifests in Git differ from the live state.
+
+**Pause and predict:** someone with cluster access deletes the production `frontend` Service by hand. What happens next under the push pipeline above, and what happens under Argo CD with automated sync and self-healing enabled?
 
 <details>
 <summary>Check your prediction</summary>
 
-In the push model, the Service remains gone until another pipeline run happens to reapply it, and even that only works if the pipeline includes the same manifest path. In the GitOps pull model, the operator sees that the live Service no longer matches the repository and recreates it during reconciliation. The difference is not that GitOps prevents every bad command; it is that GitOps gives the platform a memory and a repair loop.
+Under the push pipeline, the Service stays deleted until a later run applies its manifest again. Argo CD's documentation says that, by default, changes made to the live cluster do not trigger automated sync; with `selfHeal: true`, a sync is triggered when the live state deviates from the state defined in Git, so Argo CD applies the Service from Git again.
 
 </details>
 
-Write both outcomes before you continue. The next section is about what the repository is allowed to remember. It does not replay this deletion.
-
-Applying whatever the repository says has limits, and recognizing those limits makes you a better operator. If Git itself contains a bad manifest, the operator will faithfully attempt to apply that bad desired state unless validation blocks it first. If the operator lacks RBAC permissions for a resource, reconciliation will fail and report a degraded state. If another Kubernetes controller is supposed to manage a field dynamically, such as replica count under a Horizontal Pod Autoscaler, the GitOps operator must be configured not to fight that controller. GitOps narrows authority, but it does not remove the need for schema validation, policy checks, and clear ownership boundaries.
-
-A practical GitOps rollout often starts by changing permissions before changing tooling. Human users may keep read access and break-glass access, but routine write access to production objects should move away from laptops and CI runners. That cultural change can feel uncomfortable because engineers are used to direct rescue commands. The reward is that every ordinary change now has the same shape: propose it in Git, review it in Git, test it with automation, reconcile it from Git, and audit it later from Git.
+**Lesson advice.** Treat the controller as the only routine writer to the environments it manages, and keep human write access for documented emergencies. Its premises: Argo CD's documentation lists separation of access among its reasons for a separate configuration repository, and OpenGitOps says the state store should provide access control and auditing on changes to the desired state.
 
 ## Architecting the Infrastructure Repository
 
-A GitOps operator is only as useful as the repository it watches. If the repository is a pile of copied YAML directories, the operator will still reconcile, but humans will struggle to review the actual difference between environments. The first design task is separating stable common intent from environment-specific variation. In Kubernetes, Kustomize is the standard tool for that job because it builds final manifests from bases and overlays without requiring a separate templating language.
+Kustomize builds Kubernetes manifests from a kustomization file; `kubectl` has supported kustomization files since Kubernetes 1.14, and `kubectl kustomize <dir>` prints the rendered resources. A **base** is a directory with a `kustomization.yaml` and a set of resources; an **overlay** is a directory with a `kustomization.yaml` that refers to other kustomization directories as its bases. Overlays let several environments share one base and state only how each differs.
 
-The base directory holds the shared definition of an application. It should describe the object names, labels, container shape, ports, and default values that are true everywhere. Overlay directories then patch the base for environment-specific needs such as replica count, resource limits, feature flags, ingress hosts, or configuration references. This structure keeps the common application contract visible once while forcing each environment difference to be explicit and reviewable.
-
-Consider the repository shape below. It separates platform components from workload definitions, and it keeps environment overlays together on one trunk rather than scattering environments across unrelated branches. That design matters during review. A pull request that changes production resources can be examined beside the staging and development overlays, so reviewers can ask whether the difference is intentional instead of hunting through branch histories.
+The tree below is an illustrative layout for one application with three environments.
 
 ```text
 infrastructure-repo/
-├── platform-components/           <-- Core cluster add-ons
-│   ├── ingress-nginx/
-│   ├── cert-manager/
-│   └── external-dns/
-└── applications/                  <-- Workload definitions
-    └── frontend-service/
-        ├── base/                  <-- Common baseline manifests
+└── applications/
+    └── frontend/
+        ├── base/                  <-- shared Deployment and Service
         │   ├── deployment.yaml
         │   ├── service.yaml
-        │   └── kustomization.yaml <-- Declares the base resources
-        └── overlays/              <-- Environment-specific patches
+        │   └── kustomization.yaml
+        └── overlays/              <-- one directory per environment
             ├── dev/
-            │   ├── patch-replicas.yaml
-            │   ├── patch-env.yaml
-            │   └── kustomization.yaml <-- Points to base, applies dev patches
+            │   └── kustomization.yaml
             ├── staging/
-            │   ├── patch-replicas.yaml
+            │   ├── patch-env.yaml
             │   └── kustomization.yaml
             └── prod/
-                ├── patch-replicas.yaml
-                ├── patch-resources.yaml
+                ├── patch-production.yaml
                 └── kustomization.yaml
 ```
 
-The base Deployment below is deliberately conservative. It uses one replica and a single container port because those defaults are safe for development and simple enough for every environment to inherit. Notice that the base does not know whether it will become staging or production. That ignorance is useful: the base is the application contract, while overlays are deployment context.
+The base Deployment sets one replica. The production overlay patches only the fields that differ: the replica count and the container's resource requests and limits. The patch names the container `web`: in a strategic merge patch, Kubernetes merges the entries of a Pod's `containers` list by their `name` field.
 
 ```yaml
-# applications/frontend-service/base/deployment.yaml
+# applications/frontend/base/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend
 spec:
-  replicas: 1 # Default conservative baseline
+  replicas: 1
   selector:
     matchLabels:
       app: frontend
@@ -139,109 +116,73 @@ spec:
     spec:
       containers:
       - name: web
-        image: myregistry.com/frontend:v1.2.0
+        image: registry.example.com/frontend:v1.2.0
         ports:
         - containerPort: 8080
 ```
 
-Production needs a different runtime contract. It may require more replicas, explicit CPU and memory requests, and stricter limits so the scheduler can place pods predictably. A weak repository design would copy the entire Deployment into `prod/` and edit a few lines. The Kustomize design below patches only the fields that differ, which keeps review focused on the production decision rather than forcing reviewers to compare hundreds of repeated YAML lines.
-
 ```yaml
-# applications/frontend-service/overlays/prod/patch-replicas.yaml
+# applications/frontend/overlays/prod/patch-production.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend
 spec:
-  replicas: 5 # Override the base replica count for production
+  replicas: 5
   template:
     spec:
       containers:
       - name: web
         resources:
           requests:
-            cpu: "1000m"
-            memory: "2Gi"
+            cpu: "1"
+            memory: 2Gi
           limits:
-            cpu: "2000m"
-            memory: "4Gi"
+            cpu: "2"
+            memory: 4Gi
 ```
 
-The production `kustomization.yaml` binds the base and patch into one renderable unit. A GitOps operator pointed at this overlay does not apply the base and patch as separate live objects. It renders the final Deployment in memory, then applies the result. That distinction matters during diagnosis because an error may come from the base, from the patch, or from the way the overlay references both.
-
 ```yaml
-# applications/frontend-service/overlays/prod/kustomization.yaml
+# applications/frontend/overlays/prod/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../../base
+- ../../base
 patches:
-  - path: patch-replicas.yaml
+- path: patch-production.yaml
 ```
 
-**Pause and predict:** Before running this through an operator, what final Deployment do you expect production to receive: one replica or five, and with which resource settings?
+**Pause and predict:** what does the rendered production Deployment contain: how many replicas, which resource settings, and which image?
 
 <details>
 <summary>Check your prediction</summary>
 
-The answer should be five replicas with the production resource requests and limits, while the image and container port still come from the base. That mental render is an important review skill. In mature teams, reviewers do not only approve the diff; they ask what the rendered object will look like after Kustomize, Helm, or another config tool finishes.
+Five replicas and the production requests and limits from the patch; the image and container port come from the base, because the patch does not set them. The exercise renders an overlay of the same shape with `kubectl kustomize`, so you can check this kind of prediction against real output.
 
 </details>
 
-Write the replica count and the resource source before you continue. The commands below render the overlay. They do not state the replica count.
+**Lesson advice.** Keep environments as overlay directories on one branch rather than as one long-lived branch per environment, so that a single review shows every environment's difference from the base. Its premises: an overlay refers to the shared base and states only its own patches, and Argo CD tracks any Git reference (a branch, a tag or a commit) as an application's revision.
 
-A common alternative is a branch per environment, such as `dev`, `staging`, and `main` for production. This feels natural to Git users because branches already represent different lines of change, but it works poorly for infrastructure. Environments are not independent product histories. They are coordinated deployments of the same system under different constraints. When each environment lives on its own branch, reviewers lose a single-page view of environment differences, cherry-picks become release management, and merge conflicts can accidentally promote the wrong configuration.
+**Lesson advice.** Keep the manifests in a repository separate from application source code. Argo CD's best-practices page recommends this for five reasons: manifests can change without an application build, the configuration history is cleaner for audits, one deployed unit can combine services from several repositories, commit access can be separated, and a CI job that pushes manifest changes to its own repository can trigger an endless loop of builds and commits.
 
-Hypothetical scenario: a financial technology startup initially uses separate environment branches in its GitOps repository. During a database migration, an engineer cherry-picks a Deployment update into the production branch and hits a merge conflict. While resolving it, they accept the development database connection string because the branch diff makes the surrounding context hard to see. Production then points at a non-production database, creating a privacy exposure and a long forensic cleanup. The root mistake is not only the conflict resolution; it is a repository model that makes unsafe differences easy to hide.
+## Release Management and Promotion
 
-Directory isolation also supports authorization. Code owners can require approvals from the platform team for `platform-components/`, service owners for their application overlays, and a smaller release group for production directories. That lets Git permissions become a precise infrastructure boundary rather than a single broad repository permission. The GitOps operator still watches the repository, but the repository itself now carries policy about who may change which part of the platform.
-
-Separate infrastructure repositories from application source repositories unless you have a strong reason not to. Application repositories should build, test, and publish images. Infrastructure repositories should declare which images, policies, and runtime settings each environment should run. Keeping those responsibilities separate prevents loops where a deployment commit triggers a build that triggers another deployment commit, and it gives auditors a cleaner history of infrastructure decisions.
-
-## Release Management and Semantic Versioning
-
-When infrastructure state lives in Git, your Git workflow becomes your release workflow. The simplest setup points every environment at the `main` branch, but that means every merged infrastructure change is immediately eligible for whichever cluster tracks that branch. That may be acceptable for development and sometimes staging. It is rarely appropriate for production systems where release windows, compliance evidence, and rollback expectations require a stable point-in-time reference.
-
-The stronger pattern is to let staging track a moving branch while production tracks immutable release references, usually annotated Git tags. Staging then becomes the place where `main` proves itself under realistic conditions. When the team is satisfied, it creates a tag such as `v1.5.0` at the exact commit that should become production. The production GitOps operator targets that tag, not the branch, so production is pinned to a named snapshot rather than the latest merged commit.
-
-The sequence below shows the protected promotion path. A developer merges a Redis configuration change to `main`, the staging operator reconciles it, the QA team validates it, and only then does the team create a release tag. The production operator moves when its desired `targetRevision` moves to that tag. The cluster is still automated, but the release decision is explicit and inspectable.
-
-```mermaid
-sequenceDiagram
-    participant Dev as Developer
-    participant Git as Git Repository
-    participant StagingOp as Staging GitOps Operator
-    participant ProdOp as Prod GitOps Operator
-
-    Dev->>Git: PR Merged to main (Update Redis config)
-    Git-->>StagingOp: Detects new commit on main branch
-    StagingOp->>StagingOp: Reconciles Staging Cluster
-    Note over Dev,StagingOp: QA Team validates changes in Staging
-    Dev->>Git: git tag -a v1.5.0 -m "Release 1.5.0"
-    Dev->>Git: git push origin v1.5.0
-    Dev->>Git: Update Prod Operator targetRevision to v1.5.0
-    Git-->>ProdOp: Detects updated targetRevision
-    ProdOp->>ProdOp: Reconciles Prod Cluster to v1.5.0 state
-```
-
-Argo CD represents this intent with an `Application` custom resource. The Application tells the controller which repository to read, which path to render, which revision to use, and where the rendered objects should land. In a production setup, the important line is `targetRevision: v1.5.0`. That line converts a broad repository into a narrow release contract.
+Argo CD's tracking-strategy documentation describes the choice. If an application tracks a branch name, Argo CD continually compares the cluster with that branch. If it tracks a tag, it uses the manifests at that tag. To pin a version, for example in production, it recommends a tag or a commit SHA. The Application below pins production to a tag; it follows the minimal Application example in the Argo CD documentation, whose `metadata.namespace` must match the namespace of the Argo CD instance, typically `argocd`.
 
 ```yaml
-# The ArgoCD Application CRD instructing the GitOps tool to manage the frontend in production
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: frontend-production
-  namespace: gitops-system
+  namespace: argocd
 spec:
   project: default
   source:
-    repoURL: 'https://github.com/myorg/infrastructure.git'
-    path: applications/frontend-service/overlays/prod
-    # Target exactly this release tag, not a branch
+    repoURL: https://git.example.com/platform/infrastructure.git
+    path: applications/frontend/overlays/prod
     targetRevision: v1.5.0
   destination:
-    server: 'https://kubernetes.default.svc'
+    server: https://kubernetes.default.svc
     namespace: production
   syncPolicy:
     automated:
@@ -249,252 +190,240 @@ spec:
       selfHeal: true
 ```
 
-Promotion by tag does not remove pull requests from the process. In regulated or high-risk environments, the tag may be created by a release pipeline after checks pass, and the production Application change may be reviewed as a separate pull request. That second review is valuable because it answers a different question from the original feature review. The feature review asks whether the configuration is correct. The promotion review asks whether this exact already-tested snapshot should become production now.
+The Application is itself a Kubernetes resource, so changing `targetRevision` changes that resource. Argo CD's declarative setup documents an "app of apps": an application that creates other applications, so that Application manifests can be kept and changed in Git too. The diagram below is an illustrative promotion flow: staging tracks `main`, and production moves only when its tracked tag changes.
 
-**Pause and predict:** You discover a critical Ingress controller security issue while `main` is carrying a large, unvalidated database upgrade for staging. Would you tag the current `main` commit and send everything to production, or would you branch from the currently deployed production tag, apply only the hotfix, create a new tag, and move production to that tag?
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant Git as Git repository
+    participant Stg as Staging controller
+    participant Prod as Production controller
+
+    Dev->>Git: Merge a change to main
+    Git-->>Stg: New commit on main
+    Stg->>Stg: Apply main to staging
+    Note over Dev,Stg: The team tests the change in staging
+    Dev->>Git: git tag -a v1.5.0 and git push origin v1.5.0
+    Dev->>Git: Change the production Application to targetRevision v1.5.0
+    Git-->>Prod: The parent application applies the changed Application
+    Prod->>Prod: Apply v1.5.0 to production
+```
+
+`git tag -a` creates an annotated tag object, which records the tagger, the date and a message. A tag can be moved: `git tag -f` replaces an existing tag. The `git tag` manual's section "On Re-tagging" advises that once a tag has been pushed out, others have already seen it, and the sane fix is a new name rather than moving the tag. Argo CD's documentation describes redeploying by retagging as one way to use tag tracking; this lesson does not use it.
+
+**Lesson advice.** Never move a release tag that production tracks; release the fix under a new tag. Its premises: the `git tag` manual advises a new name for a wrong tag that has been pushed out, and a production Application that tracks a tag uses the manifests at that tag.
+
+Semantic Versioning 2.0.0 gives tag names a shared meaning: given `MAJOR.MINOR.PATCH`, increment the major version for incompatible API changes, the minor version for backward compatible functionality and the patch version for backward compatible bug fixes. **Lesson advice.** Name infrastructure release tags with the same rule, treating a change that needs coordinated migration as a major release, so reviewers read the risk from the tag name.
+
+**Pause and predict:** production runs `v1.5.0`. You need a security fix for the Ingress settings, but `main` also carries a database upgrade that staging has not validated. Do you tag current `main`, or branch from `v1.5.0`?
 
 <details>
 <summary>Check your prediction</summary>
 
-The safer choice is to branch from the current production tag. That preserves the emergency fix while excluding the unrelated database work that has not earned production trust.
+**Lesson advice.** Branch from `v1.5.0`, apply only the fix, tag the result `v1.5.1` and point production at it. A tag on current `main` would also release the database upgrade. The exercise practises this with `git switch -c <branch> <tag>`.
 
 </details>
 
-Write which commit you would tag before you continue. The next section is about how promotion is recorded. It does not choose this hotfix base.
-
-Semantic versioning gives the release tags a shared language. A patch tag should imply a narrow fix, a minor tag should imply compatible capability, and a major tag should warn reviewers that the release may require coordinated migration work. Infrastructure SemVer is not always as clean as library SemVer because operational effects depend on the environment, but the habit still improves conversation. A reviewer seeing `v2.0.0` should ask harder questions than a reviewer seeing `v1.5.1`.
-
-Rollback also becomes more concrete. In a push system, rollback may mean finding an old pipeline run, hoping the artifact still exists, and re-executing steps that might depend on current external state. In GitOps, rollback can often be expressed as moving the production target revision back to a previous known-good tag. That is not magic, because database migrations and external systems may require careful reversal, but the infrastructure intent itself is clear and replayable.
-
-The promotion model should be tested before a crisis. Teams should rehearse tagging, promoting, and rolling back a low-risk service so that permissions, automation, and operator behavior are understood. The worst time to learn that tags are mutable in your hosting settings, or that the operator cannot read tags because of a credentials mistake, is during a production hotfix. Treat release mechanics as production code, not as ceremony around production code.
+Argo CD's documentation notes that rollback cannot be performed against an application with automated sync enabled. **Lesson advice.** With automated sync, roll back by changing `targetRevision` in Git to an earlier release tag, and rehearse tagging, promotion and rollback on a low-risk service before you need them in an incident.
 
 ## Security and Compliance in the GitOps Pipeline
 
-Moving cluster mutation out of CI reduces one attack path, but it raises the importance of repository security. In a mature GitOps model, whoever can change the trusted infrastructure repository can change the cluster. That means branch protection, signed commits, required reviews, status checks, and directory ownership are not optional governance decorations. They are the new perimeter around the production control plane.
+Once a controller applies whatever the tracked revision says, whoever can change that revision can change the cluster. On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and restrict who can push to the branch. A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval. GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags. These are GitHub features; other forges have their own settings.
 
-Commit signing is the first part of identity. A normal Git author line is easy to spoof because it is just metadata in a commit object. A signed commit adds cryptographic evidence that the author controlled a private key associated with a trusted identity. Signing does not prove the change is good, but it helps prove who authorized the change and makes impersonation harder when branch protection requires verified signatures.
-
-```bash
-# Configuring Git to sign commits using an SSH key
-git config --local gpg.format ssh
-git config --local user.signingkey ~/.ssh/id_ed25519.pub
-git config --local commit.gpgsign true
-
-# Creating a signed commit (Git automatically uses the configured key)
-git commit -S -m "feat: enforce network policies in production"
+```text
+# Illustrative CODEOWNERS file
+/applications/frontend/overlays/prod/  @example-org/release-team
+/platform/                             @example-org/platform-team
 ```
 
-Signing by itself is not enough. The central Git platform must reject unsigned commits on protected branches, and it must require pull request review before merge. Required status checks should validate YAML syntax, Kustomize rendering, Kubernetes schemas for 1.35+, policy rules, and secret scanning before the GitOps operator ever sees the commit. The repository becomes a gate where human review and machine validation meet.
+Git names every object by a hash of its content, so a commit cannot change without getting a new name; branch and tag names, by contrast, are references that can be moved. The author line of a commit is not proof of identity: `git commit --author` overrides the commit author. A signed commit or tag carries a signature that `git verify-commit` or `git tag -v` checks. Git can sign with an SSH key:
 
-Which control would you choose if you could add only one today: signed commits or required pull request review? The best answer depends on your current risk. If direct pushes to production directories are still allowed, required review usually reduces day-one risk faster because it prevents unilateral change. If reviews already exist but identity spoofing or stolen credentials are a concern, signed commits close a different gap. A serious platform eventually needs both because they answer different security questions.
+```bash
+# Illustration: sign every new commit in this repository with an SSH key.
+git config --local gpg.format ssh
+git config --local user.signingKey ~/.ssh/id_ed25519
+git config --local commit.gpgSign true
+```
 
-Directory isolation is the practical link between Git structure and authorization. A `CODEOWNERS` rule can require the networking team to review ingress changes, the security team to review policy changes, and service owners to review their own overlays. Production overlays can require additional approvers without blocking development overlays. This model scales better than giving a small central team ownership over every YAML file, and it avoids the opposite failure where every engineer can approve every production mutation.
+`gpg.format ssh` selects SSH signing, and `user.signingKey` names the key: for SSH, the path to the private key, or to the public key when the key is loaded in `ssh-agent`. `commit.gpgSign true` signs every commit; it does not sign tags, which `git tag -s` (or `tag.gpgSign`) signs. To verify SSH signatures, Git reads the trusted keys from the file that `gpg.ssh.allowedSignersFile` names; without the signer's key in that file, verification fails. GitHub can mark commits and tags signed locally with GPG, SSH or S/MIME as verified. The exercise signs and verifies a release tag.
 
-The trust boundary shift is easier to see visually. In the traditional push model, compromising the CI server may give an attacker a direct route to the cluster. In the zero-trust GitOps pull model, the operator remains inside the cluster and pulls only from a branch that has passed repository protections. Attackers still have targets, but the number of systems allowed to mutate production shrinks.
+**Lesson advice.** If you can add only one control today, start with required pull request review when direct pushes to production paths are still possible, and add signed commits when stolen credentials or spoofed authors are the bigger risk; a mature repository needs both. Its premises: required reviews stop a merge until the required approvals exist, and a signature lets readers check who made a commit, which the author line alone cannot show.
+
+The diagram below is an illustrative comparison of who can change production in each model.
 
 ```mermaid
 graph TD
-    subgraph Traditional Push Model
-        Developer1[Developer] -->|git push| GitRepo1[(Git Repository)]
-        GitRepo1 -->|webhook| CIServer[CI Server]
-        CIServer -->|kubectl apply| Cluster1((Kubernetes Cluster))
-        Attacker1[Attacker] -.->|Compromises| CIServer
+    subgraph Push model
+        Dev1[Developer] -->|git push| Repo1[(Git repository)]
+        Repo1 -->|webhook| CI[CI server with cluster credentials]
+        CI -->|kubectl apply| Cluster1((Cluster))
     end
 
-    subgraph Zero-Trust GitOps Pull Model
-        Developer2[Developer] -->|Signed git push| GitRepo2[(Git Repository)]
-        GitRepo2 -.->|Branch Protection| Validated[(Validated Source of Truth)]
-        Operator[GitOps Operator] -->|git pull| Validated
-        Operator -->|Reconciles| Cluster2((Kubernetes Cluster))
-        Attacker2[Attacker] -.->|Cannot access| Operator
+    subgraph Pull model
+        Dev2[Developer] -->|reviewed and signed change| Repo2[(Protected Git repository)]
+        Agent[Controller in a cluster] -->|pulls| Repo2
+        Agent -->|reconciles| Cluster2((Cluster))
     end
-
-    style CIServer fill:#f9a8d4,stroke:#be185d,stroke-width:2px,color:#111
-    style Operator fill:#a7f3d0,stroke:#065f46,stroke-width:2px,color:#111
 ```
 
-The operational differences are stark when you compare the two models across common security vectors.
-
-| Security Vector | Traditional CI/CD (Push) | Zero-Trust GitOps (Pull) |
+| Concern | Push pipeline | Pull-based controller |
 | :--- | :--- | :--- |
-| **Cluster Credentials** | Stored externally in CI servers; high risk of exfiltration. | Routine production mutation credentials stay in-cluster; CI no longer needs a cluster-admin kubeconfig for deploys (GitOps controllers still use outbound credentials to pull Git). |
-| **Auditability** | Difficult; requires cross-referencing CI logs, Git history, and cluster audit logs. | Strong; Git provides an immutable, cryptographically linked audit trail of declared desired-state changes (commit-object integrity, not live cluster state). |
-| **Drift Prevention** | Weak; manual cluster changes can persist indefinitely until overwritten. | Strong when automated sync and self-heal are enabled; the operator can overwrite manual changes with Git truth within minutes. |
-| **Authorization** | Relies on complex CI system permissions mapping to Kubernetes RBAC. | Relies entirely on Git repository permissions and branch protection rules. |
+| **Cluster credentials** | The CI job holds credentials that can change the cluster. | The CI job changes Git. The controller, running in a cluster, holds the credentials it applies with, and it still needs read access to the repository. |
+| **Audit trail** | Deployment history is spread across CI logs and the repository. | The desired state's history is the repository's commit history. |
+| **Drift** | A change made to the live cluster stays until a later run overwrites it. | With self-healing (Argo CD) or interval reconciliation (Flux), the controller reapplies the desired state. |
+| **Authorization** | CI permissions decide who can deploy. | Repository permissions and branch protection decide who can change the desired state; the controller's own Kubernetes permissions limit what it can apply. |
 
-Secrets require special treatment because "everything in Git" is not the same as "everything in plaintext Git." Kubernetes Secret manifests are only base64-encoded, not encrypted, and Git history preserves mistakes long after a file is removed. GitOps teams usually choose one of two patterns: encrypted secrets in Git using a tool such as SOPS, or secret references in Git using an operator that fetches values from a managed secret store at runtime. Both patterns keep the deployment declarative without turning the repository into a password archive.
+Kubernetes Secret values are encoded as base64 strings and stored unencrypted by default, and the Kubernetes documentation warns that base64 encoding is not an encryption method: a Secret manifest checked in to a source repository is available to everyone who can read it. Flux's documentation says that storing Secrets in Git in plain text or base64 is unsafe, and its Kustomization can decrypt files encrypted with SOPS, an editor of encrypted YAML, JSON and other files. **Lesson advice.** Never commit plaintext Secret manifests; commit encrypted files or references to a secret store, and let a controller supply the values.
 
-Break-glass access should be explicit and audited. GitOps does not mean nobody can ever touch a cluster in an emergency, but it does mean emergency mutations should be exceptional, time-limited, and followed by a Git correction. If a human patches production to stop an outage, the team should either commit that intended change or let the operator revert it. The dangerous middle ground is pretending a manual patch is now part of the platform contract when Git does not know it exists.
+**Lesson advice.** Keep break-glass access for emergencies, and after an emergency change to the live cluster either commit the intended state to Git or let the controller restore the state Git declares.
 
 ## Diagnosing State Drift and Reconciliation Failures
 
-GitOps does not eliminate diagnosis. It changes where you look first. In a push system, investigators often start with pipeline logs and then compare live objects by hand. In a GitOps system, start with the GitOps resource that represents the application or Kustomization, because it records the controller's view of desired revision, rendered manifests, sync status, health, and errors. The operator is not a black box; it is a Kubernetes controller with status fields, events, and logs.
+Not every difference is a fault. Argo CD's diffing documentation lists reasons an application can be `OutOfSync` even right after a successful sync, among them a sync with pruning disabled that leaves resources to delete, and a controller or mutating webhook that changes the object after it was submitted.
 
-State drift means the live cluster differs from the desired state in Git. Drift can be harmful, such as a manually exposed Service, or expected, such as an HPA changing replica count. Reconciliation failure means the operator tried to bring the cluster toward Git and could not, often because rendering failed, schema validation failed, permissions were missing, or another controller immediately changed the same field. Good diagnosis separates those categories instead of treating every `OutOfSync` state as the same problem.
+**Lesson advice.** Follow the path of intent, in this order:
 
-A disciplined investigation follows the path of intent. First, confirm which repository revision the operator is watching and whether that revision contains the expected change. Second, render or inspect the overlay that should produce the final object. Third, inspect the GitOps application status and events. Fourth, compare the live object only after you know what the operator believes it should apply. This order prevents a common mistake where engineers stare at the live Deployment for ten minutes while the real error is a broken Kustomize path.
+1. Confirm which revision the controller tracks and that the revision contains the change you expect.
+2. Render the overlay at that revision with `kubectl kustomize`, so a broken path or patch shows up before you read live objects.
+3. Read the controller's own resource: the Argo CD Application records sync status and health, and the Flux Kustomization records conditions such as `Ready`.
+4. Compare the live object with the rendered object only after the first three steps.
 
-For an Argo CD managed application, the first useful command is a description of the Application resource. The output can show whether the app is synced, out of sync, healthy, degraded, or blocked by a rendering error. In a real investigation, you might run `kubectl describe application frontend-production -n gitops-system`, then inspect events with `kubectl get events -n gitops-system --field-selector involvedObject.name=frontend-production`, and finally read controller logs with `kubectl logs -n gitops-system statefulset/argocd-application-controller`.
+In Argo CD, a sync status of `OutOfSync` means the live state differs from the target state, and health describes whether the application is running correctly. A Flux Kustomization reports a `Ready` condition, and its `.spec.interval` sets how often the controller fetches the source, builds the Kustomization and applies it, correcting drift in the process.
 
-Flux exposes similar information through its custom resources and controller logs. A Flux `Kustomization` reports the last attempted revision, conditions, and reconciliation failures. The exact object names differ from Argo CD, but the thinking is the same: inspect the controller resource, inspect its events, and inspect its logs before assuming the cluster object itself is the root cause.
+Pruning and self-healing are separate settings. In Argo CD, automated sync does not delete resources that are no longer defined in Git unless `prune: true` is set, and live changes do not trigger a sync unless `selfHeal: true` is set. In Flux, `.spec.prune` is a required field that enables garbage collection of objects that were applied before but are missing from the current source revision.
 
-There is a subtle but important distinction between `prune` and `selfHeal`. Pruning removes live resources that were previously managed but have been deleted from Git. Self-healing reverts live changes to resources that still exist in Git. A team can enable one and forget the other, which creates surprising behavior. For example, a manually changed Deployment may be corrected while an obsolete Service remains because pruning was not enabled.
-
-HPA-managed replicas are the classic example of expected drift. If Git says `replicas: 5` and the HPA scales to a higher count during traffic, a naive GitOps operator could keep pushing the Deployment back down. The right configuration tells the operator to ignore the specific field that another controller owns. That does not weaken GitOps; it clarifies which parts of the object are declarative platform intent and which parts are dynamic runtime control.
-
-Before you blame a GitOps tool for failing to reconcile, ask what it is allowed to change. Kubernetes RBAC might let the operator update Deployments but not Ingresses, or let it apply resources in one namespace but not another. Admission controllers may reject a manifest that rendered correctly because it violates a policy. CRDs may not exist yet when custom resources are applied. These are not GitOps failures; they are dependency and permission failures surfaced by the GitOps loop.
-
-The best teams make drift visible before customers notice it. They alert on applications stuck `OutOfSync` or `Degraded` beyond a short grace period, and they include the tracked revision in dashboards. They also rehearse a drift exercise: manually change a harmless field in a non-production environment, watch the operator correct it, then inspect the audit trail. That exercise turns GitOps from a diagram into an operational reflex.
-
-## Patterns & Anti-Patterns
-
-Pattern one is trunk-based infrastructure with directory overlays. Use it when the same application or platform component must run across multiple environments with controlled differences. It works because reviewers can see the base and all overlays in one branch, and because Kustomize keeps repeated YAML out of the review path. At scale, pair this pattern with code owners so production overlays have stricter review than development overlays without fragmenting the repository history.
-
-Pattern two is image promotion through infrastructure commits rather than registry polling. The application pipeline builds `frontend:v1.2.1`, scans it, and publishes it, but the environment changes only after the infrastructure repository references that tag. This pattern works because the deployment event is an auditable Git change, not a side effect of pushing to a registry. It also gives release managers a clean place to approve, revert, or compare the exact image versions assigned to each environment.
-
-Pattern three is immutable production targeting. Let lower environments track a moving branch if the team values rapid feedback, but pin production to reviewed tags or release branches with strict protections. This pattern works because production is tied to a stable snapshot that can be explained to auditors and restored during rollback. Scaling it requires clear tag ownership, release notes, and a policy that prevents silent tag rewriting.
-
-Pattern four is controller ownership mapping. Decide which fields GitOps owns, which fields Kubernetes controllers own, and which fields external systems own. HPA replica counts, certificate status, load balancer addresses, and generated annotations are common examples of fields that should not be treated like ordinary drift. This pattern works because reconciliation succeeds when ownership is explicit and fails noisily when ownership is ambiguous.
-
-Anti-pattern one is storing plaintext secrets in Git because the repository is now the source of truth. Teams fall into it because Kubernetes Secret YAML looks like any other manifest, and base64 values create a false sense of safety. The better alternative is encrypted secret material or declarative references to an external secret manager. The desired state can include the fact that a secret must exist without exposing the secret value to every repository reader.
-
-Anti-pattern two is giving CI cluster-admin credentials "just for bootstrap." Temporary deployment shortcuts often become permanent, and a CI system with cluster-admin power reintroduces the push-model blast radius GitOps was supposed to reduce. The better alternative is a narrow bootstrap process that installs the GitOps operator and then lets it manage ongoing state. CI can still validate manifests and update Git, but it should not be the routine production mutator.
-
-Anti-pattern three is using `latest` tags in manifests. The text in Git does not change when a new image is pushed under the same tag, so the operator may have no clear desired-state change to reconcile. Even when image pull policy hides the issue for a while, rollback and audit become ambiguous because nobody can prove which image digest was intended. Use unique image tags or digests and promote them through Git.
-
-Anti-pattern four is treating `OutOfSync` as a button-click problem. Many tools offer a manual sync button, and it is tempting to press it repeatedly during an incident. If the underlying problem is a rendering error, a policy rejection, or a permission gap, repeated sync attempts only add noise. Diagnose the controller status, fix the desired state or dependency, and let reconciliation converge for the right reason.
+Some fields are owned by another controller. The Kubernetes HorizontalPodAutoscaler documentation recommends removing `spec.replicas` from a Deployment's manifest when an HPA is enabled, because applying the manifest would otherwise reset the replica count. Argo CD's best-practices page gives the same advice. Argo CD's `ignoreDifferences` setting can ignore a field such as `/spec/replicas`, but by default only when it computes the diff: during a sync it still applies the desired state as-is, unless the `RespectIgnoreDifferences=true` sync option is set.
 
 ## Decision Framework
 
-Start with the question, "Who should be allowed to mutate the live environment during normal operation?" If the answer includes CI runners, engineer laptops, and GitOps operators at the same time, the system has too many writers. Choose a primary writer and make every routine path feed it. For Kubernetes workloads, the primary writer should usually be the GitOps operator, with Git as the reviewed source of desired state.
+| Environment | Revision to track | Lesson advice |
+| :--- | :--- | :--- |
+| Development | A branch such as `main` | Fast feedback; automated sync. |
+| Staging | `main`, or a release candidate tag | Test what production will receive. |
+| Production | A release tag or a commit SHA | Explicit promotion, required review and a rehearsed rollback. |
 
-**Pause and predict:** How much release control does each environment need? Should every environment track an immutable tag?
+**Lesson advice.** Decide which differences the controller should correct and which it should ignore: correct unauthorized Services, changed images and weakened limits; ignore fields that another controller owns, such as HPA replicas.
 
-<details>
-<summary>Check your prediction</summary>
+## Landscape Snapshot
 
-Development environments often value speed and can track `main` with automated sync. Staging may also track `main`, but it should include validation that resembles production. Production usually needs explicit promotion, immutable tags, required review, and a rollback story. The correct answer is not "tags everywhere"; the correct answer is matching the revision strategy to the environment's risk.
+> **Landscape snapshot — as of 2026-12. This changes fast; verify against the project pages before relying on specifics.**
 
-</details>
-
-Write a strategy for each environment before you continue. The next paragraph is about making environment differences visible in the repository. It does not assign a revision strategy.
-
-Then choose the repository shape that makes review honest. If an environment differs because it needs three replicas, that difference should appear as a small overlay patch. If an environment differs because it is running a completely different architecture, the repository should make that bigger decision visible instead of hiding it in copied YAML. Reviewers cannot protect what they cannot see, so the best repository design is the one that exposes meaningful differences with minimal duplication.
-
-Finally, decide which drift should be corrected and which drift should be ignored. Unauthorized Services, changed container images, weakened resource limits, and missing NetworkPolicies should be corrected. Replica counts managed by an HPA, status fields written by controllers, generated certificate data, and cloud-assigned load balancer addresses should not be treated as ordinary desired-state drift. A good GitOps design is strict about platform intent and tolerant of dynamic runtime facts.
-
-Use GitOps when your team needs reviewable infrastructure changes, repeatable environment recovery, clear audit trails, and reduced production credential sprawl. Be cautious when an environment is mostly exploratory, when manifests are generated by a system your team does not understand, or when the organization is not ready to remove routine write access from humans and CI. GitOps tools can be installed quickly; the operating model succeeds only when authority, review, and ownership change with the tools.
+| Item | Argo CD | Flux |
+| :--- | :--- | :--- |
+| Release checked for this lesson | v3.6.4 | kustomize-controller v1.10.2 |
+| CNCF maturity | Graduated (as part of the Argo project) | Graduated |
+| Resource that tracks a Git path | `Application` | `GitRepository` source plus `Kustomization` |
+| Default change detection | Polls repositories every three minutes; webhooks remove the delay | Reconciles at each Kustomization's `.spec.interval` |
 
 ## Did You Know?
 
-- **The term GitOps was coined in 2017**: Alexis Richardson of Weaveworks used it to describe operating Kubernetes through Git-backed desired state, automated pull, and continuous reconciliation rather than manual cluster mutation.
-- **OpenGitOps defines four durable principles**: declarative desired state, versioned immutability, automatic pulling by software agents, and continuous reconciliation are the standards that separate GitOps from simply storing YAML in Git.
-- **GitOps can manage more than Kubernetes workloads**: Crossplane and similar controllers can represent cloud resources such as databases and buckets as Kubernetes-style declarative objects that a GitOps operator can reconcile.
-- **Polling is not the only trigger**: Flux and Argo CD can poll repositories on intervals, but production systems often add webhooks so a validated merge wakes the controller immediately instead of waiting for the next scheduled check.
+- **The OpenGitOps principles are versioned.** The four principles in this lesson are version 1.0.0 of the OpenGitOps principles document, and its glossary says that Git is the canonical example of a state store, but any system that meets the criteria may be used.
+- **"Continuous" does not mean instantaneous.** The OpenGitOps glossary says continuous reconciliation means that reconciliation continues to happen, not that it must be instantaneous.
+- **Argo CD retries a self-heal sync after a timeout.** With `selfHeal` set, Argo CD attempts the sync again after the self-heal timeout, 5 seconds by default.
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
+| Mistake | Why it happens | Lesson advice |
 | :--- | :--- | :--- |
-| **Storing Secrets in Git** | Engineers treat Git as the single source of truth, forgetting that Git history is permanent and readable by anyone with repo access. | Use External Secrets Operator, SOPS, or a managed vault integration so Git stores encrypted material or references rather than plaintext credentials. |
-| **Using `latest` Image Tags** | Developers want the convenience of always deploying the newest build without updating manifests. | Use explicit immutable tags or image digests, then promote those values through reviewed infrastructure commits. |
-| **Branch per Environment** | Teams map Git branches directly to environments, which creates divergent histories and risky cherry-picks. | Adopt trunk-based infrastructure with environment overlay directories so differences stay visible on one reviewed line of history. |
-| **Manual `kubectl` Interventions** | Operations teams bypass Git during emergencies and forget to backfill the intended change. | Limit routine write access, define break-glass procedures, and require every durable emergency change to be committed back to Git. |
-| **Ignoring the Prune Setting** | Operators configure sync but forget that removed manifests should delete previously managed resources. | Enable pruning for managed applications after testing ownership boundaries, and monitor deleted resources during rollout. |
-| **Mixing App Code and Infra** | A single repository feels simpler until build commits and deployment commits trigger each other. | Separate image-building repositories from infrastructure repositories, or at least isolate pipelines so build and deploy responsibilities do not loop. |
-| **Treating Expected Drift as Failure** | Teams forget that HPAs and other controllers legitimately mutate selected fields at runtime. | Configure ignore rules for fields owned by runtime controllers while keeping structural configuration under GitOps control. |
+| **Storing plaintext Secrets in Git** | Secret manifests look like other YAML, and base64 looks encoded. | Commit encrypted values or secret-store references. |
+| **Deploying `latest`** | Teams want the newest build without editing manifests. | Promote a specific tag or digest through a reviewed commit; the Kubernetes images documentation advises against `:latest` in production because it is harder to track which version runs and to roll back. |
+| **One branch per environment** | Branches look like a natural way to separate environments. | Use overlay directories on one branch. |
+| **Leaving manual changes in place** | An engineer fixes production by hand and forgets to update Git. | Commit the intended state to Git, or let the controller restore it. |
+| **Forgetting pruning** | Automated sync is enabled but deletion is not. | Decide on pruning per application and test it on a non-production environment. |
+| **Mixing application source and manifests** | One repository feels simpler. | Keep manifests in their own repository. |
+| **Cluster-admin credentials in CI "just for bootstrap"** | A shortcut for the first install is never removed. | Install the controller once, then remove the CI job's write access. |
+| **Pressing sync repeatedly** | A sync button is quicker than diagnosis. | Find the failed step on the path of intent first. |
+| **Fighting the HPA** | Git keeps a fixed replica count. | Remove `spec.replicas` from the manifest, or ignore it in both the diff and the sync. |
 
 ## Quiz
 
 <details>
-<summary>1. A developer builds <code>frontend:v3.0.0</code> and pushes it to the registry, but production does not update. In a strict GitOps architecture, what missing action should you look for?</summary>
+<summary>1. A developer pushes the image <code>frontend:v3.0.0</code> to the registry, but production does not change. In a GitOps setup that tracks the infrastructure repository, what is missing?</summary>
 
-The missing action is a reviewed change to the infrastructure repository that references the new image tag or digest. A registry push creates an available artifact, but it does not change the desired state the cluster operator is watching. The operator reconciles Git, not developer intent in a chat message or the newest registry object. This protects production from accidental image pushes and gives the team an auditable deployment event.
-
-</details>
-
-<details>
-<summary>2. A junior engineer accidentally creates a public NodePort Service during an incident. The Service is not declared in Git, was never managed by the GitOps operator, pruning is enabled, and the operator is healthy. What happens, and what should you do?</summary>
-
-The operator will not delete the Service. Pruning only removes resources that were previously managed by GitOps (tracked via owner labels or annotations) and whose declaration was subsequently deleted from Git — it does not touch objects GitOps never owned. You should manually delete the unmanaged Service, verify no other unowned public Service remains, and review why the engineer had permission to create it. The durable fix is tightening routine write access and documenting a safer incident path.
+A commit in the infrastructure repository that names the new image tag or digest. The controller applies the desired state from the tracked revision; a new image in a registry does not change that revision.
 
 </details>
 
 <details>
-<summary>3. Your team needs to increase memory only for staging while keeping production unchanged. The base Deployment defines the common container shape. Where should the change go, and why?</summary>
+<summary>2. Your team needs more memory in staging only. The base Deployment holds the shared container definition. Where does the change go?</summary>
 
-The change belongs in a staging overlay patch referenced by the staging `kustomization.yaml`. Editing the base would affect every environment, and copying the whole Deployment into staging would hide the small intended difference inside duplicated YAML. The overlay approach keeps the common contract in one place while making the staging exception explicit. Reviewers can then confirm that production is unaffected.
-
-</details>
-
-<details>
-<summary>4. Production is pinned to <code>v1.5.0</code>, while <code>main</code> contains an unvalidated database migration. How would you implement a Git tag-based promotion workflow to transition configurations reliably from staging to production during this hotfix?</summary>
-
-Branch from the commit behind the current production tag, apply only the hotfix, create a new reviewed tag, and point production to that tag. That implements Git tag-based promotion without pretending the unvalidated staging work is ready for production. Tagging current `main` would bundle the unrelated database migration into the emergency release. The purpose of immutable production tags is to give you a known-good baseline for isolated fixes while preserving a clear audit trail.
+**Lesson advice.** Put it in a patch in the staging overlay, listed in the staging `kustomization.yaml`. A change to the base would reach every overlay that uses it, and a copied Deployment in staging would hide the one-line difference among repeated lines.
 
 </details>
 
 <details>
-<summary>5. A production Application is <code>OutOfSync</code> for two hours, and the live ConfigMap still has old values. What diagnostic sequence should you follow before pressing any manual sync button?</summary>
+<summary>3. Production tracks <code>v1.5.0</code>, and <code>main</code> has an unvalidated database migration. How do you ship an urgent fix to production?</summary>
 
-First confirm that the tracked repository revision contains the expected ConfigMap change and that the correct overlay renders successfully. Then inspect the GitOps Application or Kustomization status, events, and controller logs to identify rendering, permission, policy, or apply errors. Only after that should you compare the live ConfigMap to the rendered desired object. Pressing sync repeatedly before finding the failed step creates noise and may hide the actual cause.
-
-</details>
-
-<details>
-<summary>6. The HPA scales a Deployment from 5 replicas to 50 during a campaign, but Git still says <code>replicas: 5</code>. Why might a healthy GitOps operator avoid changing it back?</summary>
-
-A healthy operator may be configured to ignore the replica field when an HPA owns runtime scaling. That ignore rule prevents two controllers from fighting over the same field. Git still owns structural intent such as image, labels, ports, resources, and policies, while the HPA owns dynamic replica count during load changes. Without that ownership split, reconciliation would damage the application's ability to respond to traffic.
+**Lesson advice.** Create a branch from `v1.5.0`, commit only the fix, create the annotated tag `v1.5.1` and change production's tracked revision to `v1.5.1`. A tag on current `main` would also release the migration, and moving `v1.5.0` would give one tag name two meanings.
 
 </details>
 
 <details>
-<summary>7. Compliance requires that no one can unilaterally change production and that every historical production state is verifiable. What repository and operator controls satisfy the requirement?</summary>
+<summary>4. An Argo CD Application with automated sync is <code>OutOfSync</code>, and the live ConfigMap still has old values. What do you check before pressing sync?</summary>
 
-Use branch protection with required pull request review, required status checks, code owners for production paths, and required signed commits or tags. Configure the production GitOps operator to track immutable release tags rather than a moving branch. This means production changes require reviewed Git history, and each deployed state maps to a specific commit. Auditors can then inspect the tag and repository history instead of reconstructing state from scattered deployment logs.
+**Lesson advice.** Check the tracked revision and whether it contains the ConfigMap change; the overlay rendered at that revision; the Application's sync status, health and errors; and only then the live ConfigMap against the rendered object. Repeated syncs do not fix a rendering, permission or policy error.
+
+</details>
+
+<details>
+<summary>5. An HPA scales a Deployment from 5 to 50 replicas, and Git says <code>replicas: 5</code>. Why should the controller not reset it?</summary>
+
+The HPA owns the replica count. Kubernetes recommends removing `spec.replicas` from the manifest when an HPA is enabled; otherwise each apply resets the replica count. If the field stays in Git, Argo CD needs both `ignoreDifferences` for `/spec/replicas` and the `RespectIgnoreDifferences=true` sync option, because by default a sync applies the desired state as-is.
+
+</details>
+
+<details>
+<summary>6. On GitHub, compliance requires that no one can change production alone and that every deployed state maps to a reviewed commit. Which controls do you combine?</summary>
+
+**Lesson advice.** Combine a protected-branch rule that requires pull request reviews, status checks and signed commits; code owners for the production overlay with code-owner review required; a tag ruleset that protects release tags; and a production Application that tracks release tags that are never moved.
 
 </details>
 
 ## Hands-On Exercise
 
-In this exercise, you will build a foundational GitOps repository structure from scratch, using Kustomize to manage environment-specific configuration without duplicating YAML. You will then simulate the role of a GitOps operator by rendering final manifests before anything reaches a cluster. The goal is not to install Argo CD or Flux yet; the goal is to prove that the repository can express shared intent, staging variation, and production variation cleanly.
+**Hypothetical scenario.** You keep the manifests of a `catalog-api` service in an infrastructure repository. You build a base and two overlays, render them as a controller would, release `v1.0.0`, let an unvalidated change land on `main`, and ship a signed hotfix tag from the release tag. Everything runs locally: you render manifests with `kubectl kustomize`, which needs no cluster. The image name is practice data and is never pulled.
 
-Use Kubernetes 1.35+ tooling if you have it installed. The built-in Kustomize support in `kubectl` is enough for this exercise, although a standalone `kustomize` binary also works. Create a disposable working directory so the repository shape is easy to inspect, delete, and rebuild as you practice.
+You need Bash, Git, OpenSSH's `ssh-keygen` and `kubectl` 1.37. The setup ends with `kubectl version --client`, which prints the client version without contacting a cluster.
 
-### Setup Instructions
+### Setup
 
-Create a new working directory for this exercise:
+Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup removes the session's aliases, clears Git's repository variables and the variables that change how `cd` and Git's diffs behave, makes Git ignore your global and system settings and attribute files, and works in a new temporary directory. These changes last until you close the session. It creates the repository `infra` on a `main` branch with a local identity.
 
 ```bash
-mkdir -p ~/gitops-dojo && cd ~/gitops-dojo
-git init
+git_local_env=$(git rev-parse --local-env-vars) || exit
+while IFS= read -r variable; do
+  unset "$variable" || exit
+done <<< "$git_local_env"
+unalias -a
+unset CDPATH GIT_EXTERNAL_DIFF GIT_DIFF_OPTS
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 LC_ALL=C
+lab_parent=$(pwd -P) || exit
+lab_root=$(mktemp -d) || exit
+export XDG_CONFIG_HOME="$lab_root/xdg-config"
+git init -q -b main "$lab_root/infra"
+cd -- "$lab_root/infra" || exit
+git config user.name 'Lab Learner'
+git config user.email learner@example.invalid
+kubectl version --client
 ```
 
-### Task 1: Establish the Base Architecture
+### Task 1. Define the base
 
-Create the directory structure for a `catalog-api` application with a base configuration and two environment overlays: `staging` and `prod`. This first step is intentionally small because the directory layout is the design contract that all later patches depend on.
+Your goal: create `catalog-api/base` with a Deployment of one replica, the image `registry.example.com/catalog-api:1.4.0` and container port 8080, plus a `kustomization.yaml` that lists the Deployment as a resource. Render the base and show its replica and image lines. Write your plan before you open the hint or solution.
 
 <details>
-<summary>Solution</summary>
+<summary>Hint</summary>
 
-```bash
-mkdir -p catalog-api/base
-mkdir -p catalog-api/overlays/staging
-mkdir -p catalog-api/overlays/prod
-```
+A base needs only its resources and a `kustomization.yaml` with a `resources` list. `kubectl kustomize <dir>` prints the rendered YAML.
 
 </details>
 
-### Task 2: Define the Common Base
-
-In the `catalog-api/base` directory, create two files. The Deployment should use `registry.k8s.io/echoserver:1.10`, expose port 8080, and start with one replica. The base `kustomization.yaml` should declare that Deployment as a resource so overlays can inherit it.
-
 <details>
-<summary>Solution</summary>
+<summary>Solution for Task 1</summary>
 
-Create `catalog-api/base/deployment.yaml`:
-
-```yaml
+```bash
+mkdir -p catalog-api/base catalog-api/overlays/staging catalog-api/overlays/prod
+cat > catalog-api/base/deployment.yaml <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -511,32 +440,44 @@ spec:
     spec:
       containers:
       - name: api
-        image: registry.k8s.io/echoserver:1.10
+        image: registry.example.com/catalog-api:1.4.0
         ports:
         - containerPort: 8080
-```
-
-Create `catalog-api/base/kustomization.yaml`:
-
-```yaml
+EOF
+cat > catalog-api/base/kustomization.yaml <<'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - deployment.yaml
+- deployment.yaml
+EOF
+kubectl kustomize catalog-api/base | grep -E 'replicas|image'
 ```
 
 </details>
 
-### Task 3: Create the Staging Overlay
+<details>
+<summary>Check your result</summary>
 
-Staging should reflect the base while adding an environment marker for diagnostics. In `catalog-api/overlays/staging`, create a patch that adds `ENV_NAME=staging` to the `api` container, then create a `kustomization.yaml` that references the base and applies the patch.
+The last command prints `replicas: 1` and `- image: registry.example.com/catalog-api:1.4.0`.
+
+</details>
+
+### Task 2. Add the staging and production overlays
+
+Your goal: the staging overlay adds the environment variable `ENV_NAME=staging` to the `api` container; the production overlay sets three replicas and a CPU limit of `500m`. Neither overlay copies the base Deployment. Render both overlays into files outside the repository and check that staging has the variable and one replica, and that production has three replicas, the CPU limit and no variable. Predict each render before you run it.
 
 <details>
-<summary>Solution</summary>
+<summary>Hint</summary>
 
-Create `catalog-api/overlays/staging/patch-env.yaml`:
+Each overlay's `kustomization.yaml` lists `../../base` under `resources` and its patch file under `patches`. A patch names the Deployment and the container and sets only the fields that change.
 
-```yaml
+</details>
+
+<details>
+<summary>Solution for Task 2</summary>
+
+```bash
+cat > catalog-api/overlays/staging/patch-env.yaml <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -548,32 +489,17 @@ spec:
       - name: api
         env:
         - name: ENV_NAME
-          value: "staging"
-```
-
-Create `catalog-api/overlays/staging/kustomization.yaml`:
-
-```yaml
+          value: staging
+EOF
+cat > catalog-api/overlays/staging/kustomization.yaml <<'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../../base
+- ../../base
 patches:
-  - path: patch-env.yaml
-```
-
-</details>
-
-### Task 4: Create the Production Overlay
-
-Production requires high availability and a basic CPU limit. In `catalog-api/overlays/prod`, create a patch that increases replicas to 3 and sets a CPU limit of `500m`, then create the corresponding `kustomization.yaml` to apply that patch.
-
-<details>
-<summary>Solution</summary>
-
-Create `catalog-api/overlays/prod/patch-production.yaml`:
-
-```yaml
+- path: patch-env.yaml
+EOF
+cat > catalog-api/overlays/prod/patch-production.yaml <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -586,102 +512,209 @@ spec:
       - name: api
         resources:
           limits:
-            cpu: "500m"
-```
-
-Create `catalog-api/overlays/prod/kustomization.yaml`:
-
-```yaml
+            cpu: 500m
+EOF
+cat > catalog-api/overlays/prod/kustomization.yaml <<'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../../base
+- ../../base
 patches:
-  - path: patch-production.yaml
+- path: patch-production.yaml
+EOF
+kubectl kustomize catalog-api/overlays/staging > "$lab_root/staging.yaml"
+kubectl kustomize catalog-api/overlays/prod > "$lab_root/prod.yaml"
+grep -E 'replicas|ENV_NAME|value:' "$lab_root/staging.yaml"
+grep -E 'replicas|cpu' "$lab_root/prod.yaml"
+grep -c ENV_NAME "$lab_root/prod.yaml" || true
 ```
 
 </details>
 
-### Task 5: Simulate the GitOps Operator
+<details>
+<summary>Check your result</summary>
 
-A GitOps operator renders the desired state before applying it, so you should practice looking at the rendered YAML. Run the Kustomize build operation for both overlays and compare the final output against your expectations. Staging should contain the environment variable and one replica; production should contain three replicas and the CPU limit without the staging environment variable.
+The staging render shows `replicas: 1`, `name: ENV_NAME` and `value: staging`. The production render shows `replicas: 3` and `cpu: 500m`, and the count of `ENV_NAME` lines in it is `0`. `grep -c` exits with status 1 when it finds no line, so `|| true` keeps that expected result from stopping the block.
+
+</details>
+
+### Task 3. Release v1.0.0
+
+Your goal: commit the base and overlays on `main`, create the annotated tag `v1.0.0` on that commit, and show that the tag is a tag object that points at `HEAD`.
 
 <details>
-<summary>Solution</summary>
+<summary>Hint</summary>
 
-Run the following commands and inspect the output to ensure the patches were applied correctly:
+`git tag -a` creates a tag object; `git cat-file -t` prints an object's type, and `<tag>^{commit}` names the commit a tag points at.
+
+</details>
+
+<details>
+<summary>Solution for Task 3</summary>
 
 ```bash
-# Validate Staging (Should show 1 replica and the ENV_NAME variable)
-kubectl kustomize catalog-api/overlays/staging
-
-# Validate Production (Should show 3 replicas and the CPU limit, with no ENV_NAME variable)
-kubectl kustomize catalog-api/overlays/prod
+git add catalog-api
+git commit -q -m 'Add catalog-api base and overlays'
+git tag -a v1.0.0 -m 'catalog-api 1.0.0'
+git cat-file -t v1.0.0
+test "$(git rev-parse 'v1.0.0^{commit}')" = "$(git rev-parse HEAD)" && echo 'v1.0.0 points at HEAD'
 ```
 
-If the output matches your expectations, your directory structure is mathematically sound and ready to be committed to a Git repository.
-
 </details>
-
-**Card A: The deleted Service stays gone until a human notices.** Production `frontend` was deleted by hand. In the GitOps pull model, the plan is to wait for the next person to reapply it.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Check your result</summary>
 
-Failure layer: reconciliation versus a one-shot pipeline. Next action: expect the operator to recreate the Service when live state no longer matches the repository. A push pipeline only repairs the path on its next run.
+`git cat-file -t` prints `tag`, and the last command prints `v1.0.0 points at HEAD`.
 
 </details>
 
-**Card B: Production receives one replica.** The overlay sets five replicas and production resource requests. The rendered Deployment is expected to keep the base replica count.
+### Task 4. Compare main with the release
+
+An unvalidated image change now lands on `main`: the base `kustomization.yaml` gains an `images` entry that sets the tag `1.5.0`. Your goal: commit it, then render production at `v1.0.0` and at `main` and compare the two renders. Predict which lines differ before you run the comparison.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Hint</summary>
 
-Failure layer: the rendered object, not the base file alone. Next action: expect five replicas and the production resource settings. The image and port still come from the base.
+`git worktree add --detach <path> <tag>` checks out the tag in a separate directory without moving `main`. `diff` exits with status 0 when the inputs are the same, 1 when they differ and 2 on trouble.
 
 </details>
-
-**Card C: The hotfix tag is cut from current `main`.** `main` also contains an unvalidated database upgrade. The Ingress fix is tagged from that tip and sent to production.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Solution for Task 4</summary>
 
-Failure layer: the promotion base. Next action: branch from the currently deployed production tag, apply only the hotfix, and move production to that new tag.
+```bash
+cat > catalog-api/base/kustomization.yaml <<'EOF'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- deployment.yaml
+images:
+- name: registry.example.com/catalog-api
+  newTag: 1.5.0
+EOF
+git commit -q -am 'Move catalog-api to image 1.5.0'
+git worktree add -q --detach "$lab_root/release" v1.0.0
+kubectl kustomize "$lab_root/release/catalog-api/overlays/prod" > "$lab_root/prod-v1.0.0.yaml"
+kubectl kustomize catalog-api/overlays/prod > "$lab_root/prod-main.yaml"
+diff "$lab_root/prod-v1.0.0.yaml" "$lab_root/prod-main.yaml" || test $? -eq 1
+```
 
 </details>
-
-**Card D: Every environment tracks a tag.** Development, staging, and production are all pinned to immutable tags so the policy is uniform.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Check your result</summary>
 
-Failure layer: risk, not a single revision type. Next action: let development track `main` if speed matters, and keep production on explicit promotion with a rollback story. Do not require tags everywhere.
+`diff` prints one change: the line `- image: registry.example.com/catalog-api:1.4.0` from the release, marked `<`, and the same line with `1.5.0` from `main`, marked `>`. A controller that tracks `v1.0.0` keeps applying the first render; one that tracks `main` applies the second.
 
 </details>
+
+### Task 5. Ship a hotfix from the release tag
+
+Production needs a memory limit of `512Mi` now, without the image change on `main`. Your goal: create the branch `hotfix-1.0.1` from `v1.0.0`, add the limit to the production patch and commit. Then create a practice SSH key, sign the tag `v1.0.1` with it and verify the signature. Show that `v1.0.1` is one commit after `v1.0.0`, does not contain `main`, and still renders image `1.4.0`.
+
+<details>
+<summary>Hint</summary>
+
+`git switch -c <branch> <start-point>` creates a branch at a tag. `ssh-keygen -t ed25519 -N '' -f <file>` creates a key pair without a passphrase. An allowed-signers line is a principal followed by the key type and key from the `.pub` file. `git tag -s` signs a tag, and `git tag -v` verifies it. `git rev-list --count A..B` counts the commits reachable from `B` but not from `A`, and `git merge-base --is-ancestor X Y` exits with status 0 only when `X` is an ancestor of `Y`.
+
+</details>
+
+<details>
+<summary>Solution for Task 5</summary>
+
+```bash
+git switch -q -c hotfix-1.0.1 v1.0.0
+cat > catalog-api/overlays/prod/patch-production.yaml <<'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-api
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+      - name: api
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+EOF
+git commit -q -am 'Add a memory limit to production'
+ssh-keygen -q -t ed25519 -N '' -C learner@example.invalid -f "$lab_root/signing-key"
+printf 'learner@example.invalid %s\n' "$(cut -d ' ' -f 1,2 "$lab_root/signing-key.pub")" > "$lab_root/allowed-signers"
+git config gpg.format ssh
+git config user.signingKey "$lab_root/signing-key"
+git config gpg.ssh.allowedSignersFile "$lab_root/allowed-signers"
+git tag -s v1.0.1 -m 'catalog-api 1.0.1'
+git tag -v v1.0.1
+git rev-list --count v1.0.0..v1.0.1
+git merge-base --is-ancestor main v1.0.1 || echo 'main is not in v1.0.1'
+kubectl kustomize catalog-api/overlays/prod | grep -E 'image|memory'
+```
+
+</details>
+
+<details>
+<summary>Check your result</summary>
+
+`git tag -v` prints the tag and reports a good `git` signature for `learner@example.invalid`. `git rev-list --count` prints `1`, the next command prints `main is not in v1.0.1`, and the render shows `- image: registry.example.com/catalog-api:1.4.0` and `memory: 512Mi`. **Lesson advice.** Move production to this tag by a reviewed change to its tracked revision.
+
+</details>
+
+### Cleanup
+
+```bash
+cd -- "$lab_parent" || exit
+rm -rf -- "$lab_root"
+test ! -e "$lab_root" && echo 'practice directory removed'
+```
+
+### Transfer challenge
+
+Without running anything, write the change to the production Argo CD Application from this lesson that would promote `v1.0.1`, and list the repository controls that should approve that change before it merges.
 
 ### Success Criteria
 
-- [ ] You have a hierarchical directory structure separating base configurations from environment overlays.
-- [ ] You did not duplicate the core container definitions such as image and ports across environments.
-- [ ] Running `kubectl kustomize` on the staging overlay produces a manifest with the injected environment variable.
-- [ ] Running `kubectl kustomize` on the production overlay produces a manifest with 3 replicas and CPU limits.
-- [ ] The base configuration remains pristine and unaltered.
+- [ ] The base holds the only copy of the container image and port, and each overlay contains only its patch and `kustomization.yaml`.
+- [ ] The staging render has `ENV_NAME` and one replica; the production render has three replicas, the CPU limit and no `ENV_NAME`.
+- [ ] `v1.0.0` is an annotated tag on the commit that added the base and overlays.
+- [ ] The production renders at `v1.0.0` and at `main` differ only in the image tag.
+- [ ] `v1.0.1` is a signed tag that `git tag -v` verifies; it is one commit after `v1.0.0`, does not contain `main`, and renders image `1.4.0` with the memory limit.
+- [ ] The practice directory is removed.
 
 ## Sources
 
-- [OpenGitOps principles](https://opengitops.dev/)
-- [OpenGitOps documents repository](https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md)
-- [Argo CD documentation](https://argo-cd.readthedocs.io/en/stable/)
-- [Argo CD declarative setup](https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/)
-- [Argo CD automated sync policy](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)
-- [Flux concepts](https://fluxcd.io/flux/concepts/)
-- [Flux Kustomization controller](https://fluxcd.io/flux/components/kustomize/kustomizations/)
-- [Kubernetes Kustomize documentation](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)
-- [Kubernetes Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
-- [GitHub signed commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
-- [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
-- [CNCF Argo project](https://www.cncf.io/projects/argo/)
+- [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)
+- [OpenGitOps glossary v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/GLOSSARY.md)
+- [Argo CD v3.6.4: overview](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/index.md)
+- [Argo CD v3.6.4: core concepts](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/core_concepts.md)
+- [Argo CD v3.6.4: automated sync policy](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md)
+- [Argo CD v3.6.4: tracking and deployment strategies](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md)
+- [Argo CD v3.6.4: declarative setup](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/declarative-setup.md)
+- [Argo CD v3.6.4: diffing customization](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/diffing.md)
+- [Argo CD v3.6.4: sync options](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/sync-options.md)
+- [Argo CD v3.6.4: best practices](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/best_practices.md)
+- [Argo CD v3.6.4: webhook configuration](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/webhook.md)
+- [Flux kustomize-controller v1.10.2: Kustomization](https://raw.githubusercontent.com/fluxcd/kustomize-controller/v1.10.2/docs/spec/v1/kustomizations.md)
+- [Kubernetes: declarative management of objects using Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)
+- [Kubernetes: update API objects in place using kubectl patch](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/)
+- [Kubernetes: horizontal Pod autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
+- [Kubernetes: images](https://kubernetes.io/docs/concepts/containers/images/)
+- [Kubernetes: good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)
+- [Git 2.56.1: tag](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc)
+- [Git 2.56.1: glossary](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/glossary-content.adoc)
+- [Git 2.56.1: gpg configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc)
+- [Semantic Versioning 2.0.0](https://raw.githubusercontent.com/semver/semver/v2.0.0/semver.md)
+- [SOPS v3.13.3 README](https://raw.githubusercontent.com/getsops/sops/v3.13.3/README.rst)
+- [GitHub: about protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+- [GitHub: about code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
+- [GitHub: about rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
+- [GitHub: about commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
+- [CNCF: Argo project](https://www.cncf.io/projects/argo/)
+- [CNCF: Flux project](https://www.cncf.io/projects/flux/)
 
 ## Next Module
 
-[Modern DevOps: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) — Apply the Git-as-source-of-truth habits from this course to declarative infrastructure, automated pipelines, and production delivery.
+[Module 1.1: Infrastructure as Code](../../modern-devops/module-1.1-infrastructure-as-code/)
