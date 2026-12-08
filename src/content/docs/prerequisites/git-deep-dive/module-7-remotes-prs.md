@@ -211,7 +211,7 @@ git push "--force-with-lease=refs/heads/feature/helm-migration:$expected" origin
 
 `git rev-parse --verify` prints the commit ID or fails. `HEAD.."$expected"` lists commits reachable from the saved tip that your branch does not contain. An empty list means your branch already contains every commit of the saved tip.
 
-When the remote branch no longer equals the saved tip, Git does not update it. If the branch differs from the commit you push, Git reports it as rejected with `stale info`; if it already points to that commit, Git reports it as up to date. **Lesson advice.** Do not switch to `--force`. Fetch, save the tip of the remote-tracking branch again, inspect `HEAD.."$expected"`, and bring any commits you lack into your branch. Then retry with that saved tip.
+When the remote branch no longer equals the saved tip, Git does not update it. If the branch differs from the commit you push, Git reports it as rejected with `stale info`; if it already points to that commit, Git reports it as up to date. **Lesson advice.** Do not switch to `--force`. Run `git fetch --prune origin`, which also removes remote-tracking references that no longer exist on the remote, then save the tip again with the same `git rev-parse --verify` command. If that command fails, stop instead of retrying. Otherwise inspect `HEAD.."$expected"`, bring any commits you lack into your branch and retry with that saved tip.
 
 `--force-if-includes` adds another check to the forms without `<expect>`. It forces the update only if the tip of the remote-tracking branch has been integrated locally. It has no effect when you give an explicit `<expect>`.
 
@@ -303,11 +303,12 @@ flowchart TD
     G -->|No| I["git push origin refs/heads/branch:refs/heads/branch"]
     H --> J["Open or update the pull request"]
     I --> J
+    D --> J
 ```
 
 | Goal | Command | Main effect |
 | --- | --- | --- |
-| See what the remote has now | `git ls-remote origin` | Prints the remote's references and their commit IDs |
+| See what the remote has now | `git ls-remote origin` | Prints the remote's references with their IDs |
 | Update your record of the remote | `git fetch origin` | Updates remote-tracking branches |
 | Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Can fast-forward the current branch, which should be local `main`, and refuses when the two histories have diverged |
 | Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` and the remote-tracking branch that the fetch configuration maps it to |
