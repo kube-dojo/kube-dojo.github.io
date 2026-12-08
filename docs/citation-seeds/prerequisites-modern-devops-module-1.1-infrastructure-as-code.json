@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/module-1.1-infrastructure-as-code.md",
   "module_key": "prerequisites/modern-devops/module-1.1-infrastructure-as-code",
-  "page_sha256": "6d3fa5460f0398f329d931ab278cac68e7a8e6d13df9781b17147fb34f2a70c0",
-  "page_commit": "73527cbb07a33d1592d45c3d5b169f61bd345340",
-  "page_blob": "cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+  "page_sha256": "3c729d5429ea612544fe1a3f5c10363ce3d17487a387c2fe14301995f657d45b",
+  "page_commit": "96a23698229b87690fc809ba5520d5a119df09ef",
+  "page_blob": "0e536ff74ca2affc0ae317af21144f17aa995be2",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
         "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a"
       ]
     },
@@ -29,7 +29,7 @@
       "line_end": 9,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df"
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627"
       ]
     },
     {
@@ -39,7 +39,7 @@
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
         "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a"
       ]
     },
@@ -50,7 +50,7 @@
       "line_end": 13,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
         "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
         "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
         "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245"
@@ -63,7 +63,7 @@
       "line_end": 18,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df"
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627"
       ]
     },
     {
@@ -73,7 +73,7 @@
       "line_end": 19,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/"
       ]
     },
@@ -84,7 +84,7 @@
       "line_end": 21,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df"
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627"
       ]
     },
     {
@@ -94,7 +94,7 @@
       "line_end": 25,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -147,7 +147,7 @@
       "line_end": 35,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -157,7 +157,7 @@
       "line_end": 40,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/concepts/architecture/controller/",
         "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html"
       ]
@@ -171,7 +171,7 @@
       "candidate_source_refs": [
         "https://www.rfc-editor.org/rfc/rfc9110.html",
         "https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html",
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -181,7 +181,7 @@
       "line_end": 44,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -193,7 +193,7 @@
       "candidate_source_refs": [
         "https://developer.hashicorp.com/terraform/cli/commands/plan",
         "https://developer.hashicorp.com/terraform/cli/workspaces",
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -269,7 +269,7 @@
       "line_end": 65,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://developer.hashicorp.com/terraform/cli/commands/plan"
       ]
     },
@@ -365,7 +365,7 @@
       "line_end": 81,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -375,7 +375,7 @@
       "line_end": 89,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://developer.hashicorp.com/terraform/language/modules/develop",
         "https://developer.hashicorp.com/terraform/cli/workspaces"
       ]
@@ -387,7 +387,7 @@
       "line_end": 92,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://developer.hashicorp.com/terraform/language/modules/develop",
         "https://developer.hashicorp.com/terraform/cli/commands/plan"
       ]
@@ -415,7 +415,7 @@
       "line_end": 96,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -428,7 +428,7 @@
         "https://git-scm.com/docs/git-diff",
         "https://docs.gitlab.com/user/project/merge_requests/",
         "https://developer.hashicorp.com/terraform/language/modules/develop",
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -469,7 +469,7 @@
       "line_end": 110,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/"
       ]
@@ -535,7 +535,7 @@
       "line_end": 120,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df"
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627"
       ]
     },
     {
@@ -622,7 +622,7 @@
       "line_end": 133,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -676,7 +676,7 @@
       "line_end": 147,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
       ]
     },
@@ -699,7 +699,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df"
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627"
       ]
     },
     {
@@ -781,7 +781,7 @@
       "line_end": 171,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -807,7 +807,7 @@
       "line_end": 177,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -833,7 +833,7 @@
       "line_end": 183,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/"
       ]
     },
@@ -871,7 +871,7 @@
       "line_end": 191,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -899,7 +899,7 @@
       "line_end": 197,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -927,8 +927,8 @@
       "line_end": 205,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/configuration/configmap/"
       ]
@@ -940,7 +940,7 @@
       "line_end": 207,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
@@ -950,7 +950,7 @@
       "line_end": 211,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.3/CHANGELOG/CHANGELOG-1.37.md",
@@ -966,7 +966,7 @@
       "line_end": 213,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/",
@@ -984,7 +984,7 @@
       "line_end": 223,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://docs.docker.com/reference/cli/docker/context/inspect/",
         "https://docs.docker.com/engine/manage-resources/contexts/",
         "https://man7.org/linux/man-pages/man1/bash.1.html"
@@ -997,19 +997,19 @@
       "line_end": 228,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://man7.org/linux/man-pages/man1/bash.1.html"
       ]
     },
     {
       "claim_id": "MD11-C059",
-      "claim_text": "iac_setup() {\n  local clusters client\n  [[ -z ${IAC_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }\n  iac_local_docker || return 1\n  IAC_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $IAC_DOCKER_ID ]] || return 1",
+      "claim_text": "iac_setup() {\n  local clusters client temp_root\n  [[ -z ${IAC_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }\n  iac_local_docker || return 1\n  IAC_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $IAC_DOCKER_ID ]] || return 1",
       "line_start": 230,
       "line_end": 234,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://docs.docker.com/reference/cli/docker/system/info/",
         "https://man7.org/linux/man-pages/man1/bash.1.html"
       ]
@@ -1021,7 +1021,7 @@
       "line_end": 237,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.3/CHANGELOG/CHANGELOG-1.37.md",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/version/version.go",
@@ -1033,12 +1033,12 @@
     },
     {
       "claim_id": "MD11-C061",
-      "claim_text": "IAC_DIR=$(mktemp -d \"${TMPDIR:-/tmp}/dojo-iac.XXXXXXXX\") || return 1\n  IAC_CLUSTER=dojo-iac-$(printf '%s' \"${IAC_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  IAC_CONFIG=$IAC_DIR/kubeconfig\n  printf 'Lab cluster: %s\\nLab workspace: %s\\n' \"$IAC_CLUSTER\" \"$IAC_DIR\"\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Cluster name in use. Stop here.' >&2\n    return 1\n  fi",
+      "claim_text": "temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  IAC_DIR=$(mktemp -d \"${temp_root%/}/dojo-iac.XXXXXXXX\") || return 1\n  IAC_CLUSTER=dojo-iac-$(printf '%s' \"${IAC_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  IAC_CONFIG=$IAC_DIR/kubeconfig\n  printf 'Lab cluster: %s\\nLab workspace: %s\\n' \"$IAC_CLUSTER\" \"$IAC_DIR\"\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Cluster name in use. Stop here.' >&2\n    return 1\n  fi",
       "line_start": 238,
-      "line_end": 246,
+      "line_end": 247,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://man7.org/linux/man-pages/man1/tr.1.html",
         "https://man7.org/linux/man-pages/man1/grep.1.html",
@@ -1051,25 +1051,25 @@
     {
       "claim_id": "MD11-C062",
       "claim_text": "KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$IAC_CLUSTER\" \\\n    --kubeconfig \"$IAC_CONFIG\" --wait 180s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1",
-      "line_start": 247,
-      "line_end": 249,
+      "line_start": 248,
+      "line_end": 250,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93"
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2"
       ]
     },
     {
       "claim_id": "MD11-C063",
       "claim_text": "IAC_NODE=$(docker inspect --type container --format '{{.Id}}' \"$IAC_CLUSTER-control-plane\") || return 1\n  [[ $IAC_NODE =~ ^[0-9a-f]{64}$ ]] || return 1\n  iac_kubectl create namespace iac-lab\n}\n\niac_setup",
-      "line_start": 250,
-      "line_end": 255,
+      "line_start": 251,
+      "line_end": 256,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://docs.docker.com/reference/cli/docker/inspect/",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/"
@@ -1078,8 +1078,8 @@
     {
       "claim_id": "MD11-G021",
       "claim_text": "**Lesson advice.** If setup refuses a Docker endpoint, use a local Docker context and start again in a fresh terminal. If a later step fails, keep the setup terminal and the printed lab identifiers for cleanup.",
-      "line_start": 260,
-      "line_end": 260,
+      "line_start": 261,
+      "line_end": 261,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
@@ -1094,11 +1094,11 @@
     {
       "claim_id": "MD11-C064",
       "claim_text": "Create a Deployment called `iac-demo` from a file, then check whether one replica is ready. Before opening the solution, sketch the Deployment name and the matching selector and template label.",
-      "line_start": 264,
-      "line_end": 264,
+      "line_start": 265,
+      "line_end": 265,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/"
       ]
@@ -1106,8 +1106,8 @@
     {
       "claim_id": "MD11-C065",
       "claim_text": "**Hint.** Find the Deployment name and compare the selector to the Pod template's labels.",
-      "line_start": 266,
-      "line_end": 266,
+      "line_start": 267,
+      "line_end": 267,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/"
@@ -1116,8 +1116,8 @@
     {
       "claim_id": "MD11-C066",
       "claim_text": "**Next hint.** Use the spec for the desired count and status for the ready count.",
-      "line_start": 268,
-      "line_end": 268,
+      "line_start": 269,
+      "line_end": 269,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/"
@@ -1126,11 +1126,11 @@
     {
       "claim_id": "MD11-C067",
       "claim_text": "cat > \"${IAC_DIR:?Complete Setup first}/deployment.yaml\" <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: iac-demo\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: iac-demo\n  template:\n    metadata:\n      labels:\n        app: iac-demo\n    spec:\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\nEOF",
-      "line_start": 273,
-      "line_end": 291,
+      "line_start": 274,
+      "line_end": 292,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/concepts/containers/images/",
@@ -1142,11 +1142,11 @@
     {
       "claim_id": "MD11-C068",
       "claim_text": "iac_kubectl apply -f \"$IAC_DIR/deployment.yaml\"",
-      "line_start": 292,
-      "line_end": 292,
+      "line_start": 293,
+      "line_end": 293,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/"
       ]
@@ -1154,22 +1154,22 @@
     {
       "claim_id": "MD11-C069",
       "claim_text": "iac_kubectl rollout status deployment/iac-demo --timeout=120s",
-      "line_start": 293,
-      "line_end": 293,
+      "line_start": 294,
+      "line_end": 294,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/"
       ]
     },
     {
       "claim_id": "MD11-C070",
       "claim_text": "iac_uid=$(iac_kubectl get deployment iac-demo -o jsonpath='{.metadata.uid}')\ntest -n \"$iac_uid\"\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')\" = 1",
-      "line_start": 294,
-      "line_end": 296,
+      "line_start": 295,
+      "line_end": 297,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
@@ -1181,11 +1181,11 @@
     {
       "claim_id": "MD11-C071",
       "claim_text": "The Deployment name identifies the object within the namespace. The selector and template label both use `app: iac-demo`. The UID gives you an object identity to check on the repeated apply. The last check succeeds when the ready count is 1.",
-      "line_start": 299,
-      "line_end": 299,
+      "line_start": 300,
+      "line_end": 300,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/"
       ]
@@ -1193,8 +1193,8 @@
     {
       "claim_id": "MD11-G022",
       "claim_text": "**Lesson advice.** If the rollout times out, inspect why the Pod cannot become ready. For an image pull error, check the image reference and registry access before editing the replica count.",
-      "line_start": 301,
-      "line_end": 301,
+      "line_start": 302,
+      "line_end": 302,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
@@ -1209,11 +1209,11 @@
     {
       "claim_id": "MD11-C072",
       "claim_text": "Predict whether applying the unchanged file changes the Deployment's UID. Then change the file to request two replicas. Check the preview before applying the edited file.",
-      "line_start": 307,
-      "line_end": 307,
+      "line_start": 308,
+      "line_end": 308,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/"
@@ -1222,11 +1222,11 @@
     {
       "claim_id": "MD11-C073",
       "claim_text": "**Hint.** Compare the stored UID to the fresh read, and check the ready count separately.",
-      "line_start": 309,
-      "line_end": 309,
+      "line_start": 310,
+      "line_end": 310,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/"
       ]
@@ -1234,8 +1234,8 @@
     {
       "claim_id": "MD11-C074",
       "claim_text": "**Next hint.** `kubectl diff` exits with 1 when it finds differences. Values greater than 1 mean the comparison or the diff command failed.",
-      "line_start": 311,
-      "line_end": 311,
+      "line_start": 312,
+      "line_end": 312,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/"
@@ -1244,11 +1244,11 @@
     {
       "claim_id": "MD11-C075",
       "claim_text": "iac_kubectl apply -f \"$IAC_DIR/deployment.yaml\"\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.metadata.uid}')\" = \"$iac_uid\"\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')\" = 1",
-      "line_start": 316,
-      "line_end": 318,
+      "line_start": 317,
+      "line_end": 319,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -1262,11 +1262,11 @@
     {
       "claim_id": "MD11-C076",
       "claim_text": "sed 's/replicas: 1/replicas: 2/' \"${IAC_DIR:?Complete Setup first}/deployment.yaml\" > \"$IAC_DIR/edit.yaml\"\nmv -- \"${IAC_DIR:?Complete Setup first}/edit.yaml\" \"$IAC_DIR/deployment.yaml\"",
-      "line_start": 319,
-      "line_end": 320,
+      "line_start": 320,
+      "line_end": 321,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://man7.org/linux/man-pages/man1/sed.1.html",
         "https://man7.org/linux/man-pages/man1/mv.1.html",
         "https://man7.org/linux/man-pages/man1/bash.1.html"
@@ -1275,11 +1275,11 @@
     {
       "claim_id": "MD11-C077",
       "claim_text": "if KUBECTL_EXTERNAL_DIFF='' iac_kubectl diff -f \"$IAC_DIR/deployment.yaml\"; then\n  false\nelse\n  test \"$?\" -eq 1\nfi\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.spec.replicas}')\" = 1",
-      "line_start": 321,
-      "line_end": 326,
+      "line_start": 322,
+      "line_end": 327,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
@@ -1291,11 +1291,11 @@
     {
       "claim_id": "MD11-C078",
       "claim_text": "iac_kubectl apply -f \"$IAC_DIR/deployment.yaml\"\niac_kubectl rollout status deployment/iac-demo --timeout=120s\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.spec.replicas}')\" = 2\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')\" = 2",
-      "line_start": 327,
-      "line_end": 330,
+      "line_start": 328,
+      "line_end": 331,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -1308,11 +1308,11 @@
     {
       "claim_id": "MD11-C079",
       "claim_text": "The checks require the same UID and one ready replica after the unchanged apply. The live spec stays at one during the preview. It changes to two after apply, and the rollout and status checks verify readiness.",
-      "line_start": 333,
-      "line_end": 333,
+      "line_start": 334,
+      "line_end": 334,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
@@ -1323,11 +1323,11 @@
     {
       "claim_id": "MD11-C080",
       "claim_text": "Create a ConfigMap named `app-settings` with `theme: dark`. Simulate an out-of-band change to `light`. Imagine the incident log says the patch was a temporary workaround and must now be undone. Predict the live read and the diff before you restore the declared value.",
-      "line_start": 339,
-      "line_end": 339,
+      "line_start": 340,
+      "line_end": 340,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/concepts/configuration/configmap/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/",
@@ -1337,11 +1337,11 @@
     {
       "claim_id": "MD11-C081",
       "claim_text": "**Hint.** The patch changes the API object. The file still supplies the declared value.",
-      "line_start": 341,
-      "line_end": 341,
+      "line_start": 342,
+      "line_end": 342,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/"
       ]
@@ -1349,8 +1349,8 @@
     {
       "claim_id": "MD11-C082",
       "claim_text": "**Next hint.** Read the key directly from the ConfigMap's data, then preview what applying the file would change.",
-      "line_start": 343,
-      "line_end": 343,
+      "line_start": 344,
+      "line_end": 344,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/",
@@ -1361,11 +1361,11 @@
     {
       "claim_id": "MD11-C083",
       "claim_text": "cat > \"${IAC_DIR:?Complete Setup first}/config.yaml\" <<'EOF'\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app-settings\ndata:\n  theme: \"dark\"\nEOF",
-      "line_start": 348,
-      "line_end": 355,
+      "line_start": 349,
+      "line_end": 356,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/concepts/configuration/configmap/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/",
         "https://man7.org/linux/man-pages/man1/bash.1.html"
@@ -1374,12 +1374,12 @@
     {
       "claim_id": "MD11-C084",
       "claim_text": "iac_kubectl apply -f \"$IAC_DIR/config.yaml\"\ntest \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = dark",
-      "line_start": 356,
-      "line_end": 357,
+      "line_start": 357,
+      "line_end": 358,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/",
@@ -1390,12 +1390,12 @@
     {
       "claim_id": "MD11-C085",
       "claim_text": "iac_kubectl patch configmap app-settings --type merge -p '{\"data\":{\"theme\":\"light\"}}'\ntest \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = light",
-      "line_start": 358,
-      "line_end": 359,
+      "line_start": 359,
+      "line_end": 360,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/",
@@ -1407,11 +1407,11 @@
     {
       "claim_id": "MD11-C086",
       "claim_text": "grep -Fx '  theme: \"dark\"' \"${IAC_DIR:?Complete Setup first}/config.yaml\"",
-      "line_start": 360,
-      "line_end": 360,
+      "line_start": 361,
+      "line_end": 361,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://man7.org/linux/man-pages/man1/grep.1.html",
         "https://man7.org/linux/man-pages/man1/bash.1.html"
       ]
@@ -1419,11 +1419,11 @@
     {
       "claim_id": "MD11-C087",
       "claim_text": "if KUBECTL_EXTERNAL_DIFF='' iac_kubectl diff -f \"$IAC_DIR/config.yaml\"; then\n  false\nelse\n  test \"$?\" -eq 1\nfi",
-      "line_start": 361,
-      "line_end": 365,
+      "line_start": 362,
+      "line_end": 366,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
@@ -1433,12 +1433,12 @@
     {
       "claim_id": "MD11-C088",
       "claim_text": "iac_kubectl apply -f \"$IAC_DIR/config.yaml\"\ntest \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = dark",
-      "line_start": 366,
-      "line_end": 367,
+      "line_start": 367,
+      "line_end": 368,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
-        "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
+        "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
@@ -1450,11 +1450,11 @@
     {
       "claim_id": "MD11-C089",
       "claim_text": "The checks establish the sequence `dark` → `light` → `dark` on the live object. The diff previews restoring `dark`. The incident record supplies the reason to restore it, and the final read confirms the new live value.",
-      "line_start": 370,
-      "line_end": 370,
+      "line_start": 371,
+      "line_end": 371,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/"
@@ -1463,8 +1463,8 @@
     {
       "claim_id": "MD11-G023",
       "claim_text": "**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon or node, stop and recover the original context before retrying.",
-      "line_start": 376,
-      "line_end": 376,
+      "line_start": 377,
+      "line_end": 377,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/system/info/",
@@ -1478,12 +1478,12 @@
     },
     {
       "claim_id": "MD11-C090",
-      "claim_text": "iac_cleanup() {\n  local clusters node expected\n  if [[ ! ${IAC_DIR##*/} =~ ^dojo-iac\\.[[:alnum:]]{8}$ || -z ${IAC_DOCKER_ID:-} ]]; then\n    echo 'No lab workspace recorded.' >&2\n    return 1\n  fi\n  [[ $IAC_DIR == \"${TMPDIR:-/tmp}\"/dojo-iac.???????? ]] || return 1\n  expected=dojo-iac-$(printf '%s' \"${IAC_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  if [[ $IAC_CLUSTER != \"$expected\" || $IAC_CONFIG != \"$IAC_DIR/kubeconfig\" ]]; then\n    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2\n    return 1",
-      "line_start": 379,
-      "line_end": 389,
+      "claim_text": "iac_cleanup() {\n  local clusters node expected temp_root\n  if [[ ! ${IAC_DIR##*/} =~ ^dojo-iac\\.[[:alnum:]]{8}$ || -z ${IAC_DOCKER_ID:-} ]]; then\n    echo 'No lab workspace recorded.' >&2\n    return 1\n  fi\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  if [[ $IAC_DIR != \"${temp_root%/}\"/dojo-iac.???????? ]]; then\n    echo 'Lab workspace does not match the temporary directory used for Setup.' >&2\n    return 1\n  fi\n  expected=dojo-iac-$(printf '%s' \"${IAC_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  if [[ $IAC_CLUSTER != \"$expected\" || $IAC_CONFIG != \"$IAC_DIR/kubeconfig\" ]]; then\n    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2\n    return 1",
+      "line_start": 380,
+      "line_end": 394,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://man7.org/linux/man-pages/man1/tr.1.html",
         "https://man7.org/linux/man-pages/man1/bash.1.html"
@@ -1492,11 +1492,11 @@
     {
       "claim_id": "MD11-C091",
       "claim_text": "fi\n  iac_local_docker || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$IAC_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    node=$(docker inspect --type container --format '{{.Id}}' \"$IAC_CLUSTER-control-plane\") || return 1\n    [[ -n ${IAC_NODE:-} && $node == \"$IAC_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    if [[ -f $IAC_DIR/deployment.yaml ]]; then",
-      "line_start": 390,
-      "line_end": 400,
+      "line_start": 395,
+      "line_end": 405,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://docs.docker.com/reference/cli/docker/system/info/",
         "https://docs.docker.com/reference/cli/docker/inspect/",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
@@ -1509,11 +1509,11 @@
     {
       "claim_id": "MD11-C092",
       "claim_text": "iac_kubectl delete --ignore-not-found -f \"$IAC_DIR/deployment.yaml\" || return 1\n    fi\n    if [[ -f $IAC_DIR/config.yaml ]]; then\n      iac_kubectl delete --ignore-not-found -f \"$IAC_DIR/config.yaml\" || return 1\n    fi\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$IAC_CLUSTER\" --kubeconfig \"$IAC_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Lab cluster is still present.' >&2\n    return 1\n  fi",
-      "line_start": 401,
-      "line_end": 412,
+      "line_start": 406,
+      "line_end": 417,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
@@ -1527,11 +1527,11 @@
     {
       "claim_id": "MD11-C093",
       "claim_text": "for file in \"$IAC_CONFIG\" \"$IAC_DIR/deployment.yaml\" \"$IAC_DIR/config.yaml\" \"$IAC_DIR/edit.yaml\"; do\n    if [[ -f $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$IAC_DIR\" || return 1\n  printf 'Lab cluster and workspace removed: %s\\n' \"$IAC_CLUSTER\"\n  unset IAC_CLUSTER IAC_DIR IAC_CONFIG IAC_NODE IAC_DOCKER_ID iac_uid\n}\n\niac_cleanup",
-      "line_start": 413,
-      "line_end": 423,
+      "line_start": 418,
+      "line_end": 428,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://man7.org/linux/man-pages/man1/rm.1.html",
         "https://man7.org/linux/man-pages/man1/rmdir.1.html",
         "https://man7.org/linux/man-pages/man1/bash.1.html"
@@ -1540,19 +1540,19 @@
     {
       "claim_id": "MD11-C094",
       "claim_text": "Suppose `light` was an approved emergency setting in production, and staging should stay on `dark`. Sketch which files you would change in the earlier two-environment layout. Name the input, the value for each environment and the live reads that would confirm both targets are correct.",
-      "line_start": 428,
-      "line_end": 428,
+      "line_start": 433,
+      "line_end": 433,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/"
       ]
     },
     {
       "claim_id": "MD11-G024",
       "claim_text": "**Lesson advice.** Keep one shared definition with a `theme` input. Set the production input to `light` and leave staging at `dark`. Attach the reason for the change to the production review. After applying the approved change, check the value and namespace in each environment's live object. Which preview or observation would catch accidentally applying the production input to staging?",
-      "line_start": 432,
-      "line_end": 432,
+      "line_start": 437,
+      "line_end": 437,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
@@ -1571,11 +1571,11 @@
     {
       "claim_id": "MD11-C095",
       "claim_text": "- [ ] One replica became ready and the repeat apply left the Deployment UID and ready count unchanged.",
-      "line_start": 438,
-      "line_end": 438,
+      "line_start": 443,
+      "line_end": 443,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
@@ -1585,11 +1585,11 @@
     {
       "claim_id": "MD11-C096",
       "claim_text": "- [ ] The preview left the live count at one. Applying the edited file moved the desired and ready counts to two.",
-      "line_start": 439,
-      "line_end": 439,
+      "line_start": 444,
+      "line_end": 444,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/",
@@ -1599,11 +1599,11 @@
     {
       "claim_id": "MD11-C097",
       "claim_text": "- [ ] The ConfigMap read `dark`, then `light`, then `dark` as you applied, patched and reapplied.",
-      "line_start": 440,
-      "line_end": 440,
+      "line_start": 445,
+      "line_end": 445,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/",
         "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/"
@@ -1612,11 +1612,11 @@
     {
       "claim_id": "MD11-C098",
       "claim_text": "- [ ] The lab resources and private workspace were removed.",
-      "line_start": 441,
-      "line_end": 441,
+      "line_start": 446,
+      "line_end": 446,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
+        "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
@@ -1627,8 +1627,8 @@
     {
       "claim_id": "MD11-C099",
       "claim_text": "- [HashiCorp's introduction to infrastructure as code](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code)",
-      "line_start": 445,
-      "line_end": 445,
+      "line_start": 450,
+      "line_end": 450,
       "kind": "external",
       "candidate_source_refs": [
         "https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code"
@@ -1637,8 +1637,8 @@
     {
       "claim_id": "MD11-C100",
       "claim_text": "- [Plan behavior and replacement previews](https://developer.hashicorp.com/terraform/cli/commands/plan)",
-      "line_start": 446,
-      "line_end": 446,
+      "line_start": 451,
+      "line_end": 451,
       "kind": "external",
       "candidate_source_refs": [
         "https://developer.hashicorp.com/terraform/cli/commands/plan"
@@ -1647,8 +1647,8 @@
     {
       "claim_id": "MD11-C101",
       "claim_text": "- [Resource identity in state](https://developer.hashicorp.com/terraform/language/state/purpose)",
-      "line_start": 447,
-      "line_end": 447,
+      "line_start": 452,
+      "line_end": 452,
       "kind": "external",
       "candidate_source_refs": [
         "https://developer.hashicorp.com/terraform/language/state/purpose"
@@ -1657,8 +1657,8 @@
     {
       "claim_id": "MD11-C102",
       "claim_text": "- [Module interfaces and reuse](https://developer.hashicorp.com/terraform/language/modules/develop)",
-      "line_start": 448,
-      "line_end": 448,
+      "line_start": 453,
+      "line_end": 453,
       "kind": "external",
       "candidate_source_refs": [
         "https://developer.hashicorp.com/terraform/language/modules/develop"
@@ -1667,8 +1667,8 @@
     {
       "claim_id": "MD11-C103",
       "claim_text": "- [Kubernetes controllers](https://kubernetes.io/docs/concepts/architecture/controller/)",
-      "line_start": 449,
-      "line_end": 449,
+      "line_start": 454,
+      "line_end": 454,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/architecture/controller/"
@@ -1677,8 +1677,8 @@
     {
       "claim_id": "MD11-C104",
       "claim_text": "- [Declarative object management](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)",
-      "line_start": 450,
-      "line_end": 450,
+      "line_start": 455,
+      "line_end": 455,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/"
@@ -1687,8 +1687,8 @@
     {
       "claim_id": "MD11-C105",
       "claim_text": "- [Deployment fields and rollout behavior](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)",
-      "line_start": 451,
-      "line_end": 451,
+      "line_start": 456,
+      "line_end": 456,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -1697,8 +1697,8 @@
     {
       "claim_id": "MD11-C106",
       "claim_text": "- [Admission policy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)",
-      "line_start": 452,
-      "line_end": 452,
+      "line_start": 457,
+      "line_end": 457,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/"
@@ -1707,8 +1707,8 @@
     {
       "claim_id": "MD11-C107",
       "claim_text": "[Module 1.2: GitOps](../module-1.2-gitops/)",
-      "line_start": 456,
-      "line_end": 456,
+      "line_start": 461,
+      "line_end": 461,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820"
@@ -1716,11 +1716,11 @@
     }
   ],
   "sources": {
-    "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df": {
-      "retrieval_uri": "git-object://75e6fbf8bcb9549f0309229bddbc1781dd6e12df",
-      "snapshot_digest": "sha256:c86ce3fe16cacc448750bf9eeca755b4e9c0dab03c692c2bea7c8a583a80c9a0",
+    "git-object://dcda3be60dd04698a8c856a47ac97097fffad627": {
+      "retrieval_uri": "git-object://dcda3be60dd04698a8c856a47ac97097fffad627",
+      "snapshot_digest": "sha256:09a30974d09a256063d6cca4015038528bc986e55bba7e2cabe08336c1c2db17",
       "path": "docs/content-upgrade/reviews/2026-12-08-modern-devops-module-1.1-source-repair.md",
-      "text": "# Modern DevOps 1.1 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe English page has 751 lines, Git blob `6c201627cf73724a8d6645b0a50b7c9c62b9663b` and SHA-256 `86a43811b7bb6c80fd1d2e15f9016e38446e7b7bbdc66259fe5142816f92888c` at main `ad55b21072c153020444cfc7be3bac52e3d6e35c`. The branch base `994addafe136e6b24cd95b746affbac8fc87a82b` carries the same page and source-receipt tooling. The canonical seed is absent. GPT-6.2 Sol (OpenAI, Codex) prepared the repair. [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nThe learner can use a shell, read YAML and follow Git history. The lesson keeps the five outcomes: compare declarative and imperative work, design an environment-separated repository with reusable modules, apply and verify a Kubernetes declaration, investigate drift, and evaluate tools against a resource lifecycle. The preparation covers the English module only. The first independent source round is a subsequent task.\n\n## Baseline lab decision\n\nThe shared lab inventory lists six required Bash blocks and 23 statements. The baseline uses the default namespace of the active context, relies on a directory that may already exist, and recursively deletes that directory. Its second apply relies on human interpretation of output to check for duplicates. The exercise requires lab proof. The repair uses a private kind cluster and verifies identity, replica changes and drift explicitly.\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` on checkpoint `36a1690a08bb0b19a6851908d4aaee2c86d908f4`. Its page blob is identical to the main baseline. Teaching scored 24/40 (D1–D8 each 3). The lab scored 11/25 (L1–L5: 2, 2, 2, 2, 3). The [baseline reply](2026-12-08-modern-devops-module-1.1-baseline-editorial.md) preserves the findings and provenance.\n\n| Baseline finding | Disposition |\n| --- | --- |\n| M1. API object idempotency conflated with controller reconciliation. Selector changes described as orphaning Pods. | Clarify what client-side apply compares, what the controller reconciles and why ready replicas require a separate check. Teach the `apps/v1` selector's immutability. |\n| M2. Active-context writes, unscoped cleanup, stale versions, and missing readiness checks. | Use a disposable kind cluster, kubeconfig and namespace. Check the reviewed binary pins and digest-pinned images. Check Docker daemon and node identity before deleting the cluster. Apply and verify the Deployment twice, then preview and verify scaling. Delete only the lab's own resources and named files. |\n| M3. Source homepage links, unsupported historical claims, procurement numbers and taxonomy. | Replace the historical preamble and case with a hypothetical. Source dated licensing and all six tools from the tools' projects, the Linux Foundation and AWS. Capture the precise references for concepts, flags and output fields. |\n| M4. Pseudocommands, fabricated Git output, external cloud fixtures and incomplete Ansible files. | Convert the retry comparison to a stipulated scenario. Remove unreachable and pseudo-runnable material. Put all required commands in the proof-bound exercise with explicit state checks. |\n| M5. Duplicate cards and delayed feedback. | Retire Cards A–E. Keep distinct in-body predictions with immediate collapsed feedback and a new transfer on modelling an approved environment-specific override. |\n| M6. Repository design and drift diagnosis lacked practice. | Map both environment roots to one shared module input. Add a repository-design transfer requiring two live checks. In the lab, compare the live field, manifest diff and stipulated incident record before restoring it. Each task has a prediction, two hints and a collapsed command solution and check. |\n| M7. Vendor facts in several sections, licence claims without dates, and a market hierarchy. | Place the six peer tool rows in one dated snapshot. Keep the exercise's environment pins in Setup. Choose candidates by lifecycle, state and review behavior in the surrounding teaching. |\n| M8. Repeated state and workflow sections plus a broken decision diagram. | Give state and plan one explanation, retain one mistakes table and replace the tree with a three-lifecycle decision and a worked choice. |\n\nBaseline nits on the old shell examples, Ansible syntax and risk callout are resolved by the corresponding cuts. The complexity still uses the canonical `[MEDIUM]` marker. The voluntary style convention for the full kubectl name moved from the outcome to the exercise's setup explanation.\n\n## Cuts and outcome effect\n\n| Baseline lines | Material change | Effect on outcomes |\n| --- | --- | --- |\n| 1–25 | Preserve title, slug, order and time range. Add direct prerequisites and call the time a planning estimate. Keep five observable outcomes and remove the CLI style instruction from the outcomes. | All five retained. |\n| 27–59 | Replace the grounded SEC incident, the physical-server lead times and the OpenSSL hypothetical with an environment override scenario. The precise deployment history of Knight Capital and historical procurement are no longer taught. | No stated outcome is removed. Drift gains a scenario used again in the lab. |\n| 61–127 | Replace the diagrams, shell pseudocode and mock Git log with a retry case and direct comparison of declaration, deployment record and live state. Git blame and release tagging are no longer taught here. | Keeps the imperative/declarative comparison and evidence for diagnosing drift. |\n| 128–135 and 192–196 | Consolidate resource identity, locking, access and sensitive values. Keep import as an identifying operation. Remove illustrative media and state-backend product names. | Keeps state and drift reasoning. |\n| 136–191 and 197–274 | Remove the market hierarchy, tool catalogue diagram, AWS VM and Ansible implementations, and claims about adoption and tool market fit. Keep six peer tools and dated licences. Azure templates, Helm, Kustomize, Chef, Puppet and Salt specifics are no longer taught here. | Tool choice remains explicit, with comparable roles, a scenario and a quiz. |\n| 275–321 | Remove the active-context Deployment demo, duplicate kubectl guidance and broad node-failure and network-policy detours. Keep the Deployment selector, controller and status mechanism and distinguish it from client-side apply. | Keeps Kubernetes implementation and idempotent reconciliation outcomes. |\n| 323–390 | Replace three trees, vendor HCL module syntax and generic layout/naming rules with a shared module, two environment callers and one named input. Retain the drift recovery and import questions. | Keeps the repository design and drift outcomes, with a design transfer. |\n| 391–495 | Merge review, patterns, anti-patterns and decision sections. Keep plan, policy, approvals, verification, least privilege and recovery. Remove broad cost, maturity and ranking assertions and duplicated decision prompts. | Keeps tool comparison, design and drift decisions. |\n| 496–513 | Replace repeated and unsupported trivia with facts about UID reuse and sensitive saved plans. Keep four distinct mistakes with advice labels. | No stated outcome changes. |\n| 515–557 | Five distinct quiz situations replace seven, merging repeated emergency/drift and workflow questions. | Each stated outcome remains assessed. |\n| 559–679 | Rehouse the Deployment and ConfigMap tasks in private kind. Change scale from 2→4 to 1→2. Move first apply, unchanged apply, scale preview, patch and restore into three progressive tasks. Add executable assertions and controlled cleanup. | Keeps repeat application, configuration change and drift repair. |\n| 681–732 | Retire duplicate Cards A–E. Add a transfer requiring environment-specific design and verification, and make the success criteria match the shape of the lab. | Keeps comparison and drift decisions while adding assessment for design. |\n| 734–751 | Replace generic homepages with precise references and use a title-and-route link to Module 1.2. | No stated outcome changes. |\n\n## Page metadata and practice\n\nThe title is “Module 1.1: Infrastructure as Code,” the published slug is `prerequisites/modern-devops/module-1.1-infrastructure-as-code`, the sidebar order is 2 and `revision_pending` is false. The complexity is MEDIUM. The 100–130 minute planning range comes from the existing lesson and hub. It allows time for reading, tool setup, each practice task, transfer and cleanup. The entry prerequisites are basic command-line use, Git Basics, Kubernetes Basics and YAML for Kubernetes. The hub's title, time range and description of declarative and imperative workflows and drift still apply.\n\n| Outcome | Teaching, practice and assessment |\n| --- | --- |\n| Compare declarative and imperative workflows | The worker retry case, its prediction, and quiz 1. |\n| Design an environment-separated repository | Two environment roots pass different values to one module. Quiz 2 and the transfer ask learners to place and verify different environment inputs. |\n| Apply and verify Kubernetes desired state | Deployment and ConfigMap teaching, quiz 3 and the first two tasks. Setup pins kind v0.33.0 with a Kubernetes v1.37.0 node image and kubectl v1.37.3. |\n| Diagnose drift | The state and evidence tables, quiz 4, and Task 3's live/configuration/diff comparison with a stated incident disposition. |\n| Evaluate IaC tools | The dated tool snapshot, a resource-ownership scenario and quiz 5. |\n\nThe lab's `iac-lab` namespace contains Deployment `iac-demo` and ConfigMap `app-settings`. The Deployment uses `app: iac-demo` for its selector and template label. The web server container does not consume the ConfigMap. It is a standalone drift fixture with `theme: \"dark\"`, temporarily patched to `light`. The exercise queries the example's `.data.theme` field. The proof checks the Deployment UID and each stage's replica counts, including the unchanged live count during the preview. It checks the ConfigMap at all three stages and verifies cleanup.\n\n## Author omission census\n\n| Surface | Author coverage |\n| --- | --- |\n| Frontmatter, banner and outcomes | The page-specific record, the committed hub and the linked prerequisite pages cover the publication and planning metadata. |\n| Constructive examples and workflow | Declared examples establish fixture values. Captured upstream documentation supports resource identity, repeat effects, previews, state, policy, environment inputs and controller behavior. |\n| Vendor table and citations | Each tool row binds its upstream description and linked destinations. The date comes from this preparation. |\n| Practice, quiz and transfer | Question setups and fixture values are stipulated on the page. Upstream command references and API definitions support the command behavior and output fields. The proof is execution evidence, with no lab-proof file in the candidate set. |\n| Sources and next module | Each external destination has a capture. The internal route matches the committed GitOps module. |\n\nThe census covers all 456 lines. Claims cover 258 lines. The other 198 are blank lines, headings, table structure, fence delimiters and disclosure markup. The author census lists zero uncovered material statements. The 131 claim proposals include 24 labelled advice claims and 56 premises. The proposed first round has 11 batches of at most 12 claims. Batch 1 also repeats the whole-page omission census.\n"
+      "text": "# Modern DevOps 1.1 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe English page has 751 lines, Git blob `6c201627cf73724a8d6645b0a50b7c9c62b9663b` and SHA-256 `86a43811b7bb6c80fd1d2e15f9016e38446e7b7bbdc66259fe5142816f92888c` at main `ad55b21072c153020444cfc7be3bac52e3d6e35c`. The branch base `994addafe136e6b24cd95b746affbac8fc87a82b` carries the same page and source-receipt tooling. The canonical seed is absent. GPT-6.2 Sol (OpenAI, Codex) prepared the repair. [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nThe learner can use a shell, read YAML and follow Git history. The lesson keeps the five outcomes: compare declarative and imperative work, design an environment-separated repository with reusable modules, apply and verify a Kubernetes declaration, investigate drift, and evaluate tools against a resource lifecycle. The preparation covers the English module only. The first independent source round is a subsequent task.\n\n## Baseline lab decision\n\nThe shared lab inventory lists six required Bash blocks and 23 statements. The baseline uses the default namespace of the active context, relies on a directory that may already exist, and recursively deletes that directory. Its second apply relies on human interpretation of output to check for duplicates. The exercise requires lab proof. The repair uses a private kind cluster and verifies identity, replica changes and drift explicitly.\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` on checkpoint `36a1690a08bb0b19a6851908d4aaee2c86d908f4`. Its page blob is identical to the main baseline. Teaching scored 24/40 (D1–D8 each 3). The lab scored 11/25 (L1–L5: 2, 2, 2, 2, 3). The [baseline reply](2026-12-08-modern-devops-module-1.1-baseline-editorial.md) preserves the findings and provenance.\n\n| Baseline finding | Disposition |\n| --- | --- |\n| M1. API object idempotency conflated with controller reconciliation. Selector changes described as orphaning Pods. | Clarify what client-side apply compares, what the controller reconciles and why ready replicas require a separate check. Teach the `apps/v1` selector's immutability. |\n| M2. Active-context writes, unscoped cleanup, stale versions, and missing readiness checks. | Use a disposable kind cluster, kubeconfig and namespace. Check the reviewed binary pins and digest-pinned images. Check Docker daemon and node identity before deleting the cluster. Apply and verify the Deployment twice, then preview and verify scaling. Delete only the lab's own resources and named files. |\n| M3. Source homepage links, unsupported historical claims, procurement numbers and taxonomy. | Replace the historical preamble and case with a hypothetical. Source dated licensing and all six tools from the tools' projects, the Linux Foundation and AWS. Capture the precise references for concepts, flags and output fields. |\n| M4. Pseudocommands, fabricated Git output, external cloud fixtures and incomplete Ansible files. | Convert the retry comparison to a stipulated scenario. Remove unreachable and pseudo-runnable material. Put all required commands in the proof-bound exercise with explicit state checks. |\n| M5. Duplicate cards and delayed feedback. | Retire Cards A–E. Keep distinct in-body predictions with immediate collapsed feedback and a new transfer on modelling an approved environment-specific override. |\n| M6. Repository design and drift diagnosis lacked practice. | Map both environment roots to one shared module input. Add a repository-design transfer requiring two live checks. In the lab, compare the live field, manifest diff and stipulated incident record before restoring it. Each task has a prediction, two hints and a collapsed command solution and check. |\n| M7. Vendor facts in several sections, licence claims without dates, and a market hierarchy. | Place the six peer tool rows in one dated snapshot. Keep the exercise's environment pins in Setup. Choose candidates by lifecycle, state and review behavior in the surrounding teaching. |\n| M8. Repeated state and workflow sections plus a broken decision diagram. | Give state and plan one explanation, retain one mistakes table and replace the tree with a three-lifecycle decision and a worked choice. |\n\nBaseline nits on the old shell examples, Ansible syntax and risk callout are resolved by the corresponding cuts. The complexity still uses the canonical `[MEDIUM]` marker. The voluntary style convention for the full kubectl name moved from the outcome to the exercise's setup explanation.\n\n## Cuts and outcome effect\n\n| Baseline lines | Material change | Effect on outcomes |\n| --- | --- | --- |\n| 1–25 | Preserve title, slug, order and time range. Add direct prerequisites and call the time a planning estimate. Keep five observable outcomes and remove the CLI style instruction from the outcomes. | All five retained. |\n| 27–59 | Replace the grounded SEC incident, the physical-server lead times and the OpenSSL hypothetical with an environment override scenario. The precise deployment history of Knight Capital and historical procurement are no longer taught. | No stated outcome is removed. Drift gains a scenario used again in the lab. |\n| 61–127 | Replace the diagrams, shell pseudocode and mock Git log with a retry case and direct comparison of declaration, deployment record and live state. Git blame and release tagging are no longer taught here. | Keeps the imperative/declarative comparison and evidence for diagnosing drift. |\n| 128–135 and 192–196 | Consolidate resource identity, locking, access and sensitive values. Keep import as an identifying operation. Remove illustrative media and state-backend product names. | Keeps state and drift reasoning. |\n| 136–191 and 197–274 | Remove the market hierarchy, tool catalogue diagram, AWS VM and Ansible implementations, and claims about adoption and tool market fit. Keep six peer tools and dated licences. Azure templates, Helm, Kustomize, Chef, Puppet and Salt specifics are no longer taught here. | Tool choice remains explicit, with comparable roles, a scenario and a quiz. |\n| 275–321 | Remove the active-context Deployment demo, duplicate kubectl guidance and broad node-failure and network-policy detours. Keep the Deployment selector, controller and status mechanism and distinguish it from client-side apply. | Keeps Kubernetes implementation and idempotent reconciliation outcomes. |\n| 323–390 | Replace three trees, vendor HCL module syntax and generic layout/naming rules with a shared module, two environment callers and one named input. Retain the drift recovery and import questions. | Keeps the repository design and drift outcomes, with a design transfer. |\n| 391–495 | Merge review, patterns, anti-patterns and decision sections. Keep plan, policy, approvals, verification, least privilege and recovery. Remove broad cost, maturity and ranking assertions and duplicated decision prompts. | Keeps tool comparison, design and drift decisions. |\n| 496–513 | Replace repeated and unsupported trivia with facts about UID reuse and sensitive saved plans. Keep four distinct mistakes with advice labels. | No stated outcome changes. |\n| 515–557 | Five distinct quiz situations replace seven, merging repeated emergency/drift and workflow questions. | Each stated outcome remains assessed. |\n| 559–679 | Rehouse the Deployment and ConfigMap tasks in private kind. Change scale from 2→4 to 1→2. Move first apply, unchanged apply, scale preview, patch and restore into three progressive tasks. Add executable assertions and controlled cleanup. | Keeps repeat application, configuration change and drift repair. |\n| 681–732 | Retire duplicate Cards A–E. Add a transfer requiring environment-specific design and verification, and make the success criteria match the shape of the lab. | Keeps comparison and drift decisions while adding assessment for design. |\n| 734–751 | Replace generic homepages with precise references and use a title-and-route link to Module 1.2. | No stated outcome changes. |\n\n## Page metadata and practice\n\nThe title is “Module 1.1: Infrastructure as Code,” the published slug is `prerequisites/modern-devops/module-1.1-infrastructure-as-code`, the sidebar order is 2 and `revision_pending` is false. The complexity is MEDIUM. The 100–130 minute planning range comes from the existing lesson and hub. It allows time for reading, tool setup, each practice task, transfer and cleanup. The entry prerequisites are basic command-line use, Git Basics, Kubernetes Basics and YAML for Kubernetes. The hub's title, time range and description of declarative and imperative workflows and drift still apply.\n\n| Outcome | Teaching, practice and assessment |\n| --- | --- |\n| Compare declarative and imperative workflows | The worker retry case, its prediction, and quiz 1. |\n| Design an environment-separated repository | Two environment roots pass different values to one module. Quiz 2 and the transfer ask learners to place and verify different environment inputs. |\n| Apply and verify Kubernetes desired state | Deployment and ConfigMap teaching, quiz 3 and the first two tasks. Setup pins kind v0.33.0 with a Kubernetes v1.37.0 node image and kubectl v1.37.3. |\n| Diagnose drift | The state and evidence tables, quiz 4, and Task 3's live/configuration/diff comparison with a stated incident disposition. |\n| Evaluate IaC tools | The dated tool snapshot, a resource-ownership scenario and quiz 5. |\n\nThe lab's `iac-lab` namespace contains Deployment `iac-demo` and ConfigMap `app-settings`. The Deployment uses `app: iac-demo` for its selector and template label. The web server container does not consume the ConfigMap. It is a standalone drift fixture with `theme: \"dark\"`, temporarily patched to `light`. The exercise queries the example's `.data.theme` field. The proof checks the Deployment UID and each stage's replica counts, including the unchanged live count during the preview. It checks the ConfigMap at all three stages and verifies cleanup.\n\n## Cleanup path correction\n\nThe review of record on `f85972f93aec08847e81516ec72982a19020a41f` approved the scoped repair and reproduced one cleanup defect, `MD11-CLEANUP-TMPDIR-SLASH`. When the temporary directory ends in a slash, a path-normalizing `mktemp` can return a workspace the old string comparison rejects. Setup and cleanup now resolve the temporary directory to its physical path before using it. Cleanup gives a diagnostic if the resolved directory differs. Scratch controls passed with a trailing slash, a symlink and a relative path with a conflicting `CDPATH` entry. Each control also verified refusal when cleanup resolved to a different directory.\n\n## Author omission census\n\n| Surface | Author coverage |\n| --- | --- |\n| Frontmatter, banner and outcomes | The page-specific record, the committed hub and the linked prerequisite pages cover the publication and planning metadata. |\n| Constructive examples and workflow | Declared examples establish fixture values. Captured upstream documentation supports resource identity, repeat effects, previews, state, policy, environment inputs and controller behavior. |\n| Vendor table and citations | Each tool row binds its upstream description and linked destinations. The date comes from this preparation. |\n| Practice, quiz and transfer | Question setups and fixture values are stipulated on the page. Upstream command references and API definitions support the command behavior and output fields. The proof is execution evidence, with no lab-proof file in the candidate set. |\n| Sources and next module | Each external destination has a capture. The internal route matches the committed GitOps module. |\n\nThe census covers all 461 lines. Claims cover 263 lines. The other 198 are blank lines, headings, table structure, fence delimiters and disclosure markup. The author census lists zero uncovered material statements. The 131 claim proposals include 24 labelled advice claims and 56 premises. The proposed first round has 11 batches of at most 12 claims. Batch 1 also repeats the whole-page omission census.\n"
     },
     "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a": {
       "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
@@ -1756,11 +1756,11 @@
       "text": "Kubernetes Documentation\nReference\nCommand line tool (kubectl)\nkubectl reference\nkubectl apply\n\nkubectl apply\nApply a configuration to a resource by file name or stdin\nSynopsis\nApply a configuration to a resource by file name or stdin. The resource name must be specified. This resource will be created if it doesn't exist yet. To use 'apply', always create the resource initially with either 'apply' or 'create --save-config'.\nJSON and YAML formats are accepted.\nAlpha Disclaimer: the --prune functionality is not yet complete. Do not use unless you are aware of what the current state is. See https://issues.k8s.io/34274.kubectl apply (-f FILENAME | -k DIRECTORY)\n\nExamples # Apply the configuration in pod.json to a pod\n kubectl apply -f ./pod.json\n \n # Apply resources from a directory containing kustomization.yaml - e.g. dir/kustomization.yaml\n kubectl apply -k dir/\n \n # Apply the JSON passed into stdin to a pod\n cat pod.json | kubectl apply -f -\n \n # Apply the configuration from all files that end with '.json'\n kubectl apply -f '*.json'\n \n # Note: --prune is still in Alpha\n # Apply the configuration in manifest.yaml that matches label app=nginx and delete all other resources that are not in the file and match label app=nginx\n kubectl apply --prune -f manifest.yaml -l app=nginx\n \n # Apply the configuration in manifest.yaml and delete all the other config maps that are not in the file\n kubectl apply --prune -f manifest.yaml --all --prune-allowlist=core/v1/ConfigMap\n\nOptions\n--all\n\nSelect all resources in the namespace of the specified resource types.\n--allow-missing-template-keys     Default: true\n\nIf true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats.\n--cascade string[=\"background\"]     Default: \"background\"\n\nMust be \"background\", \"orphan\", or \"foreground\". Selects the deletion cascading strategy for the dependents (e.g. Pods created by a ReplicationController). Defaults to background.\n--dry-run string[=\"unchanged\"]     Default: \"none\"\n\nMust be \"none\", \"server\", or \"client\". If client strategy, only print the object that would be sent, without sending it. If server strategy, submit server-side request without persisting the resource.\n--field-manager string     Default: \"kubectl-client-side-apply\"\n\nName of the manager used to track field ownership.\n-f, --filename strings\n\nThe files, directories or URLs that contain the configurations to apply.\n--force\n\nIf true, immediately remove resources from API and bypass graceful deletion. Note that immediate deletion of some resources may result in inconsistency or data loss and requires confirmation.\n--force-conflicts\n\nIf true, server-side apply will force the changes against conflicts.\n--grace-period int     Default: -1\n\nPeriod of time in seconds given to the resource to terminate gracefully. Ignored if negative. Set to 1 for immediate shutdown. Can only be set to 0 when --force is true (force deletion).\n-h, --help\n\nhelp for apply\n-k, --kustomize string\n\nProcess a kustomization directory. This flag can't be used together with -f or -R.\n--openapi-patch     Default: true\n\nIf true, use openapi to calculate diff when the openapi presents and the resource can be found in the openapi spec. Otherwise, fall back to use baked-in types.\n-o, --output string\n\nOutput format. One of: (json, yaml, kyaml, name, go-template, go-template-file, template, templatefile, jsonpath, jsonpath-as-json, jsonpath-file).\n--overwrite     Default: true\n\nAutomatically resolve conflicts between the modified and live configuration by using values from the modified configuration\n--prune\n\nAutomatically delete resource objects, that do not appear in the configs and are created by either apply or create --save-config. Should be used with either -l or --all.\n--prune-allowlist strings\n\nOverwrite the default allowlist with <group/version/kind> for --prune\n-R, --recursive\n\nProcess the directory used in -f, --filename recursively. Useful when you want to manage related manifests organized within the same directory.\n-l, --selector string\n\nSelector (label query) to filter on, supports '=', '==', '!=', 'in', 'notin'.(e.g. -l key1=value1,key2=value2,key3 in (value3)). Matching objects must satisfy all of the specified label constraints.\n--server-side\n\nIf true, apply runs in the server instead of the client.\n--show-managed-fields\n\nIf true, keep the managedFields when printing objects in JSON or YAML format.\n--subresource string\n\nIf specified, apply will operate on the subresource of the requested object. Only allowed when using --server-side.\n--template string\n\nTemplate string or path to template file to use when -o=go-template, -o=go-template-file. The template format is golang templates [http://golang.org/pkg/text/template/#pkg-overview].\n--timeout duration\n\nThe length of time to wait before giving up on a delete, zero means determine a timeout from the size of the object\n--validate string[=\"strict\"]     Default: \"strict\"\n\nMust be one of: strict (or true), warn, ignore (or false). \"true\" or \"strict\" will use a schema to validate the input and fail the request if invalid. It will perform server side validation if ServerSideFieldValidation is enabled on the api-server, but will fall back to less reliable client-side validation if not. \"warn\" will warn about unknown or duplicate fields without blocking the request if server-side field validation is enabled on the API server, and behave as \"ignore\" otherwise. \"false\" or \"ignore\" will not perform any schema validation, silently dropping any unknown or duplicate fields.\n--wait\n\nIf true, wait for resources to be gone before returning. This waits for finalizers.\nParent Options Inherited\n--as string\n\nUsername to impersonate for the operation. User could be a regular user or a service account in a namespace.\n--as-group strings\n\nGroup to impersonate for the operation, this flag can be repeated to specify multiple groups.\n--as-uid string\n\nUID to impersonate for the operation.\n--as-user-extra strings\n\nUser extras to impersonate for the operation, this flag can be repeated to specify multiple values for the same key.\n--cache-dir string     Default: \"$HOME/.kube/cache\"\n\nDefault cache directory\n--certificate-authority string\n\nPath to a cert file for the certificate authority\n--client-certificate string\n\nPath to a client certificate file for TLS\n--client-key string\n\nPath to a client key file for TLS\n--cluster string\n\nThe name of the kubeconfig cluster to use\n--context string\n\nThe name of the kubeconfig context to use\n--disable-compression\n\nIf true, opt-out of response compression for all requests to the server\n--insecure-skip-tls-verify\n\nIf true, the server's certificate will not be checked for validity. This will make your HTTPS connections insecure\n--kubeconfig string\n\nPath to the kubeconfig file to use for CLI requests.\n--kuberc string\n\nPath to the kuberc file to use for preferences. This can be disabled by exporting KUBECTL_KUBERC=false feature gate or turning off the feature KUBERC=off.\n--match-server-version\n\nRequire server version to match client version\n-n, --namespace string\n\nIf present, the namespace scope for this CLI request\n--password string\n\nPassword for basic authentication to the API server\n--profile string     Default: \"none\"\n\nName of profile to capture. One of (none|cpu|heap|goroutine|threadcreate|block|mutex|trace)\n--profile-output string     Default: \"profile.pprof\"\n\nName of the file to write the profile to\n--proxy-url string\n\nProxy URL to use for requests to the API server\n--request-timeout string     Default: \"0\"\n\nThe length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h). A value of zero means don't timeout requests.\n-s, --server string\n\nThe address and port of the Kubernetes API server\n--storage-driver-buffer-duration duration     Default: 1m0s\n\nWrites in the storage driver will be buffered for this duration, and committed to the non memory backends as a single transaction\n--storage-driver-db string     Default: \"cadvisor\"\n\ndatabase name\n--storage-driver-host string     Default: \"localhost:8086\"\n\ndatabase host:port\n--storage-driver-password string     Default: \"root\"\n\ndatabase password\n--storage-driver-secure\n\nuse secure connection with database\n--storage-driver-table string     Default: \"stats\"\n\ntable name\n--storage-driver-user string     Default: \"root\"\n\ndatabase username\n--tls-server-name string\n\nServer name to use for server certificate validation. If it is not provided, the hostname used to contact the server is used\n--token string\n\nBearer token for authentication to the API server\n--user string\n\nThe name of the kubeconfig user to use\n--username string\n\nUsername for basic authentication to the API server\n--version version[=true]\n\n--version, --version=raw prints version information and quits; --version=vX.Y.Z... sets the reported version\n--warnings-as-errors\n\nTreat warnings received from the server as errors and exit with a non-zero exit code\nSee Also\nkubectl - kubectl controls the Kubernetes cluster manager\nkubectl apply edit-last-applied - Edit latest last-applied-configuration annotations of a resource/object\nkubectl apply set-last-applied - Set the last-applied-configuration annotation on a live object to match the contents of a file\nkubectl apply view-last-applied - View the latest last-applied-configuration annotations of a resource/object\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified August 26, 2026 at 11:17 PM PST: Update the kubectl reference for v1.37 (43d4354c0d)\n\nThis page is automatically generated.\nIf you plan to report an issue with this page, mention that the page is auto-generated in your issue description. The fix may need to happen elsewhere in the Kubernetes project.",
       "text_extraction": "html-main-v1"
     },
-    "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93": {
-      "retrieval_uri": "git-object://cc8a64d0f31ba9de0e0fe64f9c308dd876ac1a93",
-      "snapshot_digest": "sha256:6d3fa5460f0398f329d931ab278cac68e7a8e6d13df9781b17147fb34f2a70c0",
+    "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2": {
+      "retrieval_uri": "git-object://0e536ff74ca2affc0ae317af21144f17aa995be2",
+      "snapshot_digest": "sha256:3c729d5429ea612544fe1a3f5c10363ce3d17487a387c2fe14301995f657d45b",
       "path": "src/content/docs/prerequisites/modern-devops/module-1.1-infrastructure-as-code.md",
-      "text": "---\nrevision_pending: false\ntitle: \"Module 1.1: Infrastructure as Code\"\nslug: prerequisites/modern-devops/module-1.1-infrastructure-as-code\nsidebar:\n  order: 2\n---\n\n> **Complexity**: `[MEDIUM]` — Foundational concept.\n>\n> **Time to Complete**: 100–130 minutes (planning estimate for reading, setup, practice and cleanup).\n>\n> **Prerequisites**: Basic command-line skills, [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [Kubernetes Basics](/prerequisites/kubernetes-basics/), including [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/).\n\n## What You'll Be Able to Do\n\n- **Compare** declarative and imperative work by predicting what happens after an interrupted run.\n- **Design** a repository that separates environments and reuses shared modules.\n- **Apply** a Kubernetes change with `kubectl` and check repeat application and reconciliation.\n- **Diagnose** drift by comparing code, recorded deployments and live state.\n- **Evaluate** IaC tools against the resources your team needs to manage.\n\n## Why This Module Matters\n\n**Hypothetical scenario:** Two environments have the same setup checklist. During an incident, an operator raises the replica count in one environment. The next person can see the new count in the console but finds the old count in the repository. Which value should the next deployment use, and what evidence would let the team decide?\n\nInfrastructure as Code (IaC) describes infrastructure in files you can review, version and apply. Those files hold **desired state**: the resource settings you intend. The live system holds **actual state**: the resources and values you observe. A repository records the change to the definition. A deployment record tells you which revision a job tried to apply. A live read tells you what exists now.\n\n**Lesson advice.** When a setting surprises you, compare those three records before choosing a repair.\n\n## Declarative, Imperative, and Idempotent Thinking\n\nAn imperative instruction tells the system which actions to take. A declarative configuration describes the result you want and leaves the tool to work out the actions. A sequence can include an existence check. That makes idempotency a property of the operation and its scope.\n\n**Hypothetical scenario:** A run finishes creating a worker, then stops before attaching its configuration. The retry has two possible instructions:\n\n| Instruction | What the retry can do |\n| --- | --- |\n| Create another worker, then attach the configuration. | The instruction requests a second worker. |\n| Ensure one worker named `preview` exists and has the configuration. | A reconciler that can identify the first worker can attach the missing configuration to it. |\n\nAn operation is **idempotent** when applying it repeatedly has the same intended effect as applying it once. In the second row, that effect is one configured worker with the same identity. A successful response to the first step alone cannot tell you whether the configuration step ran.\n\n**Pause and predict.** On the retry, you find a worker called `preview` in a different environment. Which starting fact do you need before deciding what to change?\n\n<details><summary>Check your reasoning</summary>\n\nThe worker's identity belongs to a target environment. A worker in staging cannot satisfy the example's desired state for production. A plan for production needs production's resource identity and observations.\n\n</details>\n\n## State, previews, and drift\n\nIn tools that keep a state record, state maps a resource declared in code to the identity of a real object. The live reading can still differ from the stored record. Import associates an existing resource with a configuration address.\n\n| Input | Question it answers |\n| --- | --- |\n| Committed configuration and environment values | What did we intend for this target? |\n| Tool state or API object identity | Which object does the declaration refer to? |\n| Live query | What settings does that object have now? |\n| Deployment record | Which definition did the pipeline try to apply here? |\n\nA **plan** previews changes for a target. A plan can propose creating, updating, deleting or replacing resources. An **apply** performs the change. A plan shows what the tool proposes from the inputs it inspected. Live verification after apply checks which changes took effect.\n\n**Hypothetical scenario:** A proposed disk size change produces a plan to replace a database. The proposed replacement includes removal of the existing database.\n\n**Lesson advice.** Before approving the plan, identify the argument that caused replacement, the data that must survive and the recovery or migration path. Review the plan for the environment and revision that will actually be applied.\n\n**Configuration drift** is a mismatch between the live settings and the desired settings. An out-of-band edit is one way it can arise. An interrupted apply can also leave live resources between the old and new definitions. The generated plan and live query show you differences. A change record helps you determine their origin.\n\n**Lesson advice.** If the live change is intentional, put it into the declaration and review it. If the declaration is still the target, preview and apply it, then read the live value again. Record emergency changes before the next apply can overwrite them.\n\nState files and saved plans can contain sensitive values. A backend must support locking before you can rely on a lock to coordinate writes.\n\n**Lesson advice.** Restrict state and plan access. For shared state, check the backend's locking support. Before importing a resource, confirm its identity and plan how to recover the state record.\n\n## Repository Layout, Environments, and Drift Control\n\nA module packages a resource definition for reuse. Environment inputs let callers use the same definition with different values. Separate environment roots make the target explicit and can use separate backends and credentials.\n\n**Hypothetical scenario:** A web service needs the same network and workload shape in staging and production. Staging should have one replica and production should have three. The two environments have separate credentials and state.\n\n```text\ninfrastructure/\n├── modules/\n│   └── web-service/     shared definition\n└── environments/\n    ├── staging/        replicas = 1\n    └── production/     replicas = 3\n```\n\nThe shared module in this example takes a `replicas` input. The staging root passes 1 and the production root passes 3. Raising the production replica count edits one environment input. A change to the common workload template affects the configuration each caller uses.\n\n**Lesson advice.** Group resources that share a lifecycle and owner. Keep sizing, network exposure and other risk-bearing settings visible as inputs. Put shared definitions behind an explicit interface and review each environment's plan before adopting a shared change.\n\n**Pause and predict.** You discover a production-only network rule in a copied directory. What can you tell from the two files, and what would tell you whether the difference is intentional?\n\n<details><summary>Check your reasoning</summary>\n\nThe files show the difference. A reviewed change with its reason and target would establish the team's intent. In the example layout, an intended exception can be a named production input with its own review history.\n\n</details>\n\n## The Review and Apply Workflow\n\n**Lesson advice.** Use this order for a shared environment: write the desired change, preview it against the named target, check policy, review the plan, apply the reviewed change, and verify the live result. Put a reason in the review for each destructive operation and an explicit success check after apply.\n\nPolicy as code turns a rule into an executable check. An admission policy, for example, can reject a request when a condition on an incoming object fails. A policy check and a rollout check answer different questions: whether the requested configuration meets a rule and whether the workload actually becomes available.\n\n**Hypothetical scenario:** Production Deployments must declare at least two replicas. A proposed configuration declares one. A policy configured to deny requests below that threshold can reject it.\n\n**Lesson advice.** After a corrected request is accepted, check the rollout before announcing success.\n\n**Lesson advice.** Check authorization and rollback before handing a pipeline write access. Give a write job the permissions it needs for its target and keep that job behind the team's approval step. If an operation replaces stored data, review a recovery or migration procedure alongside the change.\n\n## Choosing tools by resource lifecycle\n\n**Lesson advice.** Start by asking what the team needs to manage. For creating external infrastructure, check provider coverage, plan output and state ownership. For configuring existing machines, check inventory, module behavior and the result of a retry. For a service API, decide who owns the controller and where callers can observe status.\n\n### IaC tool snapshot — as of 2026-12\n\n**Lesson advice.** Verify these capabilities and licence terms against upstream before choosing a tool.\n\n| Tool | What it manages | How you express the work |\n| --- | --- | --- |\n| [Ansible](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html) | Configuration and deployment across machines | Playbooks organise tasks in order. Many modules check whether the desired condition is already met. |\n| [AWS CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html) | AWS infrastructure in stacks | A template describes resources. A [change set](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html) previews proposed stack changes. |\n| [Crossplane](https://raw.githubusercontent.com/crossplane/crossplane/main/README.md) | Applications and infrastructure through a control plane | The control plane exposes a configurable declarative API. |\n| [OpenTofu](https://raw.githubusercontent.com/opentofu/opentofu/main/README.md) | Infrastructure through providers | OpenTofu is available under the [Mozilla Public License 2.0](https://raw.githubusercontent.com/opentofu/opentofu/main/LICENSE). The [Linux Foundation announced the project in September 2023](https://www.linuxfoundation.org/press/announcing-opentofu) following the Terraform licensing change. |\n| [Pulumi](https://raw.githubusercontent.com/pulumi/pulumi/master/README.md) | Infrastructure defined in a program | Supported languages include TypeScript, Python and Go. |\n| [Terraform](https://developer.hashicorp.com/terraform/intro) | Infrastructure through providers | Configuration declares resources for a plan and apply workflow. For an example of HashiCorp's Business Source License terms, see the [Terraform v1.14.0 licence file](https://raw.githubusercontent.com/hashicorp/terraform/v1.14.0/LICENSE). |\n\n**Hypothetical scenario:** One team needs a managed database, another needs a package set on existing VMs, and a third wants developers to request standard infrastructure through an API. Which candidate from the table would you evaluate for each one, and what would rule it out?\n\n<details><summary>Check your reasoning</summary>\n\n**Lesson advice.** For the database, shortlist a provisioning tool and inspect the proposed replacement behavior. For the VMs, make retrying after one failed host part of the evaluation. For the service request, ask who will run the control plane and how the developer will learn whether the request succeeded. The shortlist can differ by lifecycle.\n\n</details>\n\n## Kubernetes as Infrastructure as Code\n\nA Kubernetes Deployment describes a replica count and a Pod template. Its selector must match the template's labels. The `apps/v1` Deployment selector is immutable after creation. The Deployment manages ReplicaSets, which maintain Pods. If a Pod disappears while the desired replica count is unchanged, the ReplicaSet attempts to bring the count back up.\n\nThe exercise uses client-side `kubectl apply`. It computes changes using the file, the live object and the last-applied configuration annotation. A change to a field declared in the file, such as the exercise's `theme` value, can be overwritten when the file is applied again. The Deployment controller reconciles the Deployment stored in the API. It does not read the file on your computer.\n\n**Pause and predict.** The API has accepted a Deployment, but the new Pods cannot pull their image. Which checks distinguish the desired replica count from actual readiness?\n\n<details><summary>Check your reasoning</summary>\n\nThe Deployment's spec gives the desired replica count. Its status includes a count of ready replicas. Rollout status can report a rollout that is still in progress. Acceptance of the Deployment and readiness are separate checks.\n\n</details>\n\n## Did You Know?\n\n- Kubernetes lets you reuse an object's name after deletion. The API assigns the new object a distinct UID, so the lab uses the UID to check object identity.\n- A saved plan can contain values that were hidden when the tool displayed the plan in the terminal.\n\n## Common Mistakes\n\n| Mistake | Lesson advice |\n| --- | --- |\n| Reviewing the file but missing a deletion in the plan | Inspect the action for each affected resource. Check recovery for anything that will be removed. |\n| Committing a copied live object as the declaration | Keep the intended fields in the file. Read controller-populated status from the live object. |\n| Treating a manual exception as evidence that the file is wrong | Compare the live state, recorded apply and reviewed intent before you choose a repair. |\n| Copying an environment for a scaling difference | Make the difference a named input and keep the shared definition in one module. |\n\n## Quiz\n\n<details><summary>1. A job crashed after creating a worker. It has no record of attaching the configuration. What would let you retry without creating a second worker?</summary>\n\n**Lesson advice.** Check the target and the live worker's identity. Use an operation that can check the settings on that same worker and apply only the missing configuration. The target state is one configured worker.\n\n</details>\n\n<details><summary>2. Staging needs a smaller workload, and production gets a different network rule. Where do those differences belong?</summary>\n\n**Lesson advice.** Put them in the corresponding environment inputs. Keep the shared resource definition in a module, then review each environment plan for changes the module would introduce.\n\n</details>\n\n<details><summary>3. A Deployment has the declared replica count in its spec. How would you check whether the change is usable?</summary>\n\nThe spec describes the desired count. Deployment status can report ready replicas, and the rollout command reports rollout progress.\n\n**Lesson advice.** Check the rollout and then verify the workload at the level your change requires. For a service change, test the service behavior in addition to reading its Deployment.\n\n</details>\n\n<details><summary>4. A timeout is 10 in the file and 30 live. The latest reviewed deploy used 10. What would make you preserve 30?</summary>\n\n**Lesson advice.** Look for evidence that 30 was an intentional change for this target, such as an incident record or a later approved deployment. If the review confirms 30, update the declaration before the next apply. If the review confirms 10, apply the reviewed declaration and read the value again.\n\n</details>\n\n<details><summary>5. Your team configures packages on existing VMs and creates managed databases. What evidence would you ask for when comparing tools?</summary>\n\n**Lesson advice.** For packages, test a retry on a host that already has the desired version. For a database, test whether the preview distinguishes an update from a replacement and where state is kept. Evaluate each tool against the lifecycle and failure you need it to handle.\n\n</details>\n\n## Hands-On Exercise\n\n**Hypothetical scenario:** Your team is reviewing a scaling change for a small web service. First establish a baseline and repeat the same apply. Then change the desired count in the file. Finally, simulate an emergency edit on a separate configuration object and investigate the difference. The ConfigMap in this exercise is a drift fixture. The web service and its Pods do not read it.\n\nPredict the result before opening each command block. If a task fails, use its check to decide which input or observation to inspect next.\n\n### Setup\n\n**Lab tool snapshot — as of 2026-12.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kubectl v1.37.3](https://github.com/kubernetes/kubernetes/blob/v1.37.3/CHANGELOG/CHANGELOG-1.37.md). For kubectl, use the [download and checksum procedure](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest and checksums for its download assets. The lab pins the node and web server images by digest. Allow access to the image registries for images your machine has yet to pull.\n\nStart in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, kubeconfig and namespace. `iac_kubectl` calls the full `kubectl` command with that file, context and namespace. Setup records the Docker daemon and node identities to check before cleanup.\n\n<details><summary>Setup commands</summary>\n\n```bash\niac_local_docker() {\n  local endpoint\n  [[ ! ${DOCKER_HOST+x} ]] || { echo 'Unset DOCKER_HOST before this lab.' >&2; return 1; }\n  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || return 1\n  [[ $endpoint == unix://* ]] || { echo 'Select a local Unix-socket Docker context.' >&2; return 1; }\n}\n\niac_kubectl() {\n  [[ -n ${IAC_NODE:-} && -s $IAC_CONFIG ]] || { echo 'Complete Setup first.' >&2; return 1; }\n  command kubectl --kubeconfig \"$IAC_CONFIG\" --context \"kind-$IAC_CLUSTER\" --namespace iac-lab \"$@\"\n}\n\niac_setup() {\n  local clusters client\n  [[ -z ${IAC_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }\n  iac_local_docker || return 1\n  IAC_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $IAC_DOCKER_ID ]] || return 1\n  kind version | grep -E '^kind v0\\.33\\.0([[:space:]]|$)' || return 1\n  client=$(command kubectl version --client) || return 1\n  grep -Fx 'Client Version: v1.37.3' <<<\"$client\" || return 1\n  IAC_DIR=$(mktemp -d \"${TMPDIR:-/tmp}/dojo-iac.XXXXXXXX\") || return 1\n  IAC_CLUSTER=dojo-iac-$(printf '%s' \"${IAC_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  IAC_CONFIG=$IAC_DIR/kubeconfig\n  printf 'Lab cluster: %s\\nLab workspace: %s\\n' \"$IAC_CLUSTER\" \"$IAC_DIR\"\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Cluster name in use. Stop here.' >&2\n    return 1\n  fi\n  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$IAC_CLUSTER\" \\\n    --kubeconfig \"$IAC_CONFIG\" --wait 180s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1\n  IAC_NODE=$(docker inspect --type container --format '{{.Id}}' \"$IAC_CLUSTER-control-plane\") || return 1\n  [[ $IAC_NODE =~ ^[0-9a-f]{64}$ ]] || return 1\n  iac_kubectl create namespace iac-lab\n}\n\niac_setup\n```\n\n</details>\n\n**Lesson advice.** If setup refuses a Docker endpoint, use a local Docker context and start again in a fresh terminal. If a later step fails, keep the setup terminal and the printed lab identifiers for cleanup.\n\n### Task 1. Establish the baseline\n\nCreate a Deployment called `iac-demo` from a file, then check whether one replica is ready. Before opening the solution, sketch the Deployment name and the matching selector and template label.\n\n**Hint.** Find the Deployment name and compare the selector to the Pod template's labels.\n\n**Next hint.** Use the spec for the desired count and status for the ready count.\n\n<details><summary>Solution and verification</summary>\n\n```bash\ncat > \"${IAC_DIR:?Complete Setup first}/deployment.yaml\" <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: iac-demo\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: iac-demo\n  template:\n    metadata:\n      labels:\n        app: iac-demo\n    spec:\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\nEOF\niac_kubectl apply -f \"$IAC_DIR/deployment.yaml\"\niac_kubectl rollout status deployment/iac-demo --timeout=120s\niac_uid=$(iac_kubectl get deployment iac-demo -o jsonpath='{.metadata.uid}')\ntest -n \"$iac_uid\"\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')\" = 1\n```\n\nThe Deployment name identifies the object within the namespace. The selector and template label both use `app: iac-demo`. The UID gives you an object identity to check on the repeated apply. The last check succeeds when the ready count is 1.\n\n**Lesson advice.** If the rollout times out, inspect why the Pod cannot become ready. For an image pull error, check the image reference and registry access before editing the replica count.\n\n</details>\n\n### Task 2. Reapply, preview and change the desired count\n\nPredict whether applying the unchanged file changes the Deployment's UID. Then change the file to request two replicas. Check the preview before applying the edited file.\n\n**Hint.** Compare the stored UID to the fresh read, and check the ready count separately.\n\n**Next hint.** `kubectl diff` exits with 1 when it finds differences. Values greater than 1 mean the comparison or the diff command failed.\n\n<details><summary>Solution and verification</summary>\n\n```bash\niac_kubectl apply -f \"$IAC_DIR/deployment.yaml\"\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.metadata.uid}')\" = \"$iac_uid\"\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')\" = 1\nsed 's/replicas: 1/replicas: 2/' \"${IAC_DIR:?Complete Setup first}/deployment.yaml\" > \"$IAC_DIR/edit.yaml\"\nmv -- \"${IAC_DIR:?Complete Setup first}/edit.yaml\" \"$IAC_DIR/deployment.yaml\"\nif KUBECTL_EXTERNAL_DIFF='' iac_kubectl diff -f \"$IAC_DIR/deployment.yaml\"; then\n  false\nelse\n  test \"$?\" -eq 1\nfi\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.spec.replicas}')\" = 1\niac_kubectl apply -f \"$IAC_DIR/deployment.yaml\"\niac_kubectl rollout status deployment/iac-demo --timeout=120s\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.spec.replicas}')\" = 2\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')\" = 2\n```\n\nThe checks require the same UID and one ready replica after the unchanged apply. The live spec stays at one during the preview. It changes to two after apply, and the rollout and status checks verify readiness.\n\n</details>\n\n### Task 3. Investigate and repair drift\n\nCreate a ConfigMap named `app-settings` with `theme: dark`. Simulate an out-of-band change to `light`. Imagine the incident log says the patch was a temporary workaround and must now be undone. Predict the live read and the diff before you restore the declared value.\n\n**Hint.** The patch changes the API object. The file still supplies the declared value.\n\n**Next hint.** Read the key directly from the ConfigMap's data, then preview what applying the file would change.\n\n<details><summary>Solution and verification</summary>\n\n```bash\ncat > \"${IAC_DIR:?Complete Setup first}/config.yaml\" <<'EOF'\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app-settings\ndata:\n  theme: \"dark\"\nEOF\niac_kubectl apply -f \"$IAC_DIR/config.yaml\"\ntest \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = dark\niac_kubectl patch configmap app-settings --type merge -p '{\"data\":{\"theme\":\"light\"}}'\ntest \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = light\ngrep -Fx '  theme: \"dark\"' \"${IAC_DIR:?Complete Setup first}/config.yaml\"\nif KUBECTL_EXTERNAL_DIFF='' iac_kubectl diff -f \"$IAC_DIR/config.yaml\"; then\n  false\nelse\n  test \"$?\" -eq 1\nfi\niac_kubectl apply -f \"$IAC_DIR/config.yaml\"\ntest \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = dark\n```\n\nThe checks establish the sequence `dark` → `light` → `dark` on the live object. The diff previews restoring `dark`. The incident record supplies the reason to restore it, and the final read confirms the new live value.\n\n</details>\n\n### Cleanup\n\n**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon or node, stop and recover the original context before retrying.\n\n```bash\niac_cleanup() {\n  local clusters node expected\n  if [[ ! ${IAC_DIR##*/} =~ ^dojo-iac\\.[[:alnum:]]{8}$ || -z ${IAC_DOCKER_ID:-} ]]; then\n    echo 'No lab workspace recorded.' >&2\n    return 1\n  fi\n  [[ $IAC_DIR == \"${TMPDIR:-/tmp}\"/dojo-iac.???????? ]] || return 1\n  expected=dojo-iac-$(printf '%s' \"${IAC_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  if [[ $IAC_CLUSTER != \"$expected\" || $IAC_CONFIG != \"$IAC_DIR/kubeconfig\" ]]; then\n    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2\n    return 1\n  fi\n  iac_local_docker || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$IAC_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    node=$(docker inspect --type container --format '{{.Id}}' \"$IAC_CLUSTER-control-plane\") || return 1\n    [[ -n ${IAC_NODE:-} && $node == \"$IAC_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    if [[ -f $IAC_DIR/deployment.yaml ]]; then\n      iac_kubectl delete --ignore-not-found -f \"$IAC_DIR/deployment.yaml\" || return 1\n    fi\n    if [[ -f $IAC_DIR/config.yaml ]]; then\n      iac_kubectl delete --ignore-not-found -f \"$IAC_DIR/config.yaml\" || return 1\n    fi\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$IAC_CLUSTER\" --kubeconfig \"$IAC_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Lab cluster is still present.' >&2\n    return 1\n  fi\n  for file in \"$IAC_CONFIG\" \"$IAC_DIR/deployment.yaml\" \"$IAC_DIR/config.yaml\" \"$IAC_DIR/edit.yaml\"; do\n    if [[ -f $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$IAC_DIR\" || return 1\n  printf 'Lab cluster and workspace removed: %s\\n' \"$IAC_CLUSTER\"\n  unset IAC_CLUSTER IAC_DIR IAC_CONFIG IAC_NODE IAC_DOCKER_ID iac_uid\n}\n\niac_cleanup\n```\n\n### Transfer\n\nSuppose `light` was an approved emergency setting in production, and staging should stay on `dark`. Sketch which files you would change in the earlier two-environment layout. Name the input, the value for each environment and the live reads that would confirm both targets are correct.\n\n<details><summary>Check your reasoning</summary>\n\n**Lesson advice.** Keep one shared definition with a `theme` input. Set the production input to `light` and leave staging at `dark`. Attach the reason for the change to the production review. After applying the approved change, check the value and namespace in each environment's live object. Which preview or observation would catch accidentally applying the production input to staging?\n\n</details>\n\n### Success criteria\n\n- [ ] One replica became ready and the repeat apply left the Deployment UID and ready count unchanged.\n- [ ] The preview left the live count at one. Applying the edited file moved the desired and ready counts to two.\n- [ ] The ConfigMap read `dark`, then `light`, then `dark` as you applied, patched and reapplied.\n- [ ] The lab resources and private workspace were removed.\n\n## Sources\n\n- [HashiCorp's introduction to infrastructure as code](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code)\n- [Plan behavior and replacement previews](https://developer.hashicorp.com/terraform/cli/commands/plan)\n- [Resource identity in state](https://developer.hashicorp.com/terraform/language/state/purpose)\n- [Module interfaces and reuse](https://developer.hashicorp.com/terraform/language/modules/develop)\n- [Kubernetes controllers](https://kubernetes.io/docs/concepts/architecture/controller/)\n- [Declarative object management](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)\n- [Deployment fields and rollout behavior](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)\n- [Admission policy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)\n\n## Next Module\n\n[Module 1.2: GitOps](../module-1.2-gitops/)\n"
+      "text": "---\nrevision_pending: false\ntitle: \"Module 1.1: Infrastructure as Code\"\nslug: prerequisites/modern-devops/module-1.1-infrastructure-as-code\nsidebar:\n  order: 2\n---\n\n> **Complexity**: `[MEDIUM]` — Foundational concept.\n>\n> **Time to Complete**: 100–130 minutes (planning estimate for reading, setup, practice and cleanup).\n>\n> **Prerequisites**: Basic command-line skills, [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [Kubernetes Basics](/prerequisites/kubernetes-basics/), including [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/).\n\n## What You'll Be Able to Do\n\n- **Compare** declarative and imperative work by predicting what happens after an interrupted run.\n- **Design** a repository that separates environments and reuses shared modules.\n- **Apply** a Kubernetes change with `kubectl` and check repeat application and reconciliation.\n- **Diagnose** drift by comparing code, recorded deployments and live state.\n- **Evaluate** IaC tools against the resources your team needs to manage.\n\n## Why This Module Matters\n\n**Hypothetical scenario:** Two environments have the same setup checklist. During an incident, an operator raises the replica count in one environment. The next person can see the new count in the console but finds the old count in the repository. Which value should the next deployment use, and what evidence would let the team decide?\n\nInfrastructure as Code (IaC) describes infrastructure in files you can review, version and apply. Those files hold **desired state**: the resource settings you intend. The live system holds **actual state**: the resources and values you observe. A repository records the change to the definition. A deployment record tells you which revision a job tried to apply. A live read tells you what exists now.\n\n**Lesson advice.** When a setting surprises you, compare those three records before choosing a repair.\n\n## Declarative, Imperative, and Idempotent Thinking\n\nAn imperative instruction tells the system which actions to take. A declarative configuration describes the result you want and leaves the tool to work out the actions. A sequence can include an existence check. That makes idempotency a property of the operation and its scope.\n\n**Hypothetical scenario:** A run finishes creating a worker, then stops before attaching its configuration. The retry has two possible instructions:\n\n| Instruction | What the retry can do |\n| --- | --- |\n| Create another worker, then attach the configuration. | The instruction requests a second worker. |\n| Ensure one worker named `preview` exists and has the configuration. | A reconciler that can identify the first worker can attach the missing configuration to it. |\n\nAn operation is **idempotent** when applying it repeatedly has the same intended effect as applying it once. In the second row, that effect is one configured worker with the same identity. A successful response to the first step alone cannot tell you whether the configuration step ran.\n\n**Pause and predict.** On the retry, you find a worker called `preview` in a different environment. Which starting fact do you need before deciding what to change?\n\n<details><summary>Check your reasoning</summary>\n\nThe worker's identity belongs to a target environment. A worker in staging cannot satisfy the example's desired state for production. A plan for production needs production's resource identity and observations.\n\n</details>\n\n## State, previews, and drift\n\nIn tools that keep a state record, state maps a resource declared in code to the identity of a real object. The live reading can still differ from the stored record. Import associates an existing resource with a configuration address.\n\n| Input | Question it answers |\n| --- | --- |\n| Committed configuration and environment values | What did we intend for this target? |\n| Tool state or API object identity | Which object does the declaration refer to? |\n| Live query | What settings does that object have now? |\n| Deployment record | Which definition did the pipeline try to apply here? |\n\nA **plan** previews changes for a target. A plan can propose creating, updating, deleting or replacing resources. An **apply** performs the change. A plan shows what the tool proposes from the inputs it inspected. Live verification after apply checks which changes took effect.\n\n**Hypothetical scenario:** A proposed disk size change produces a plan to replace a database. The proposed replacement includes removal of the existing database.\n\n**Lesson advice.** Before approving the plan, identify the argument that caused replacement, the data that must survive and the recovery or migration path. Review the plan for the environment and revision that will actually be applied.\n\n**Configuration drift** is a mismatch between the live settings and the desired settings. An out-of-band edit is one way it can arise. An interrupted apply can also leave live resources between the old and new definitions. The generated plan and live query show you differences. A change record helps you determine their origin.\n\n**Lesson advice.** If the live change is intentional, put it into the declaration and review it. If the declaration is still the target, preview and apply it, then read the live value again. Record emergency changes before the next apply can overwrite them.\n\nState files and saved plans can contain sensitive values. A backend must support locking before you can rely on a lock to coordinate writes.\n\n**Lesson advice.** Restrict state and plan access. For shared state, check the backend's locking support. Before importing a resource, confirm its identity and plan how to recover the state record.\n\n## Repository Layout, Environments, and Drift Control\n\nA module packages a resource definition for reuse. Environment inputs let callers use the same definition with different values. Separate environment roots make the target explicit and can use separate backends and credentials.\n\n**Hypothetical scenario:** A web service needs the same network and workload shape in staging and production. Staging should have one replica and production should have three. The two environments have separate credentials and state.\n\n```text\ninfrastructure/\n├── modules/\n│   └── web-service/     shared definition\n└── environments/\n    ├── staging/        replicas = 1\n    └── production/     replicas = 3\n```\n\nThe shared module in this example takes a `replicas` input. The staging root passes 1 and the production root passes 3. Raising the production replica count edits one environment input. A change to the common workload template affects the configuration each caller uses.\n\n**Lesson advice.** Group resources that share a lifecycle and owner. Keep sizing, network exposure and other risk-bearing settings visible as inputs. Put shared definitions behind an explicit interface and review each environment's plan before adopting a shared change.\n\n**Pause and predict.** You discover a production-only network rule in a copied directory. What can you tell from the two files, and what would tell you whether the difference is intentional?\n\n<details><summary>Check your reasoning</summary>\n\nThe files show the difference. A reviewed change with its reason and target would establish the team's intent. In the example layout, an intended exception can be a named production input with its own review history.\n\n</details>\n\n## The Review and Apply Workflow\n\n**Lesson advice.** Use this order for a shared environment: write the desired change, preview it against the named target, check policy, review the plan, apply the reviewed change, and verify the live result. Put a reason in the review for each destructive operation and an explicit success check after apply.\n\nPolicy as code turns a rule into an executable check. An admission policy, for example, can reject a request when a condition on an incoming object fails. A policy check and a rollout check answer different questions: whether the requested configuration meets a rule and whether the workload actually becomes available.\n\n**Hypothetical scenario:** Production Deployments must declare at least two replicas. A proposed configuration declares one. A policy configured to deny requests below that threshold can reject it.\n\n**Lesson advice.** After a corrected request is accepted, check the rollout before announcing success.\n\n**Lesson advice.** Check authorization and rollback before handing a pipeline write access. Give a write job the permissions it needs for its target and keep that job behind the team's approval step. If an operation replaces stored data, review a recovery or migration procedure alongside the change.\n\n## Choosing tools by resource lifecycle\n\n**Lesson advice.** Start by asking what the team needs to manage. For creating external infrastructure, check provider coverage, plan output and state ownership. For configuring existing machines, check inventory, module behavior and the result of a retry. For a service API, decide who owns the controller and where callers can observe status.\n\n### IaC tool snapshot — as of 2026-12\n\n**Lesson advice.** Verify these capabilities and licence terms against upstream before choosing a tool.\n\n| Tool | What it manages | How you express the work |\n| --- | --- | --- |\n| [Ansible](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html) | Configuration and deployment across machines | Playbooks organise tasks in order. Many modules check whether the desired condition is already met. |\n| [AWS CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html) | AWS infrastructure in stacks | A template describes resources. A [change set](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html) previews proposed stack changes. |\n| [Crossplane](https://raw.githubusercontent.com/crossplane/crossplane/main/README.md) | Applications and infrastructure through a control plane | The control plane exposes a configurable declarative API. |\n| [OpenTofu](https://raw.githubusercontent.com/opentofu/opentofu/main/README.md) | Infrastructure through providers | OpenTofu is available under the [Mozilla Public License 2.0](https://raw.githubusercontent.com/opentofu/opentofu/main/LICENSE). The [Linux Foundation announced the project in September 2023](https://www.linuxfoundation.org/press/announcing-opentofu) following the Terraform licensing change. |\n| [Pulumi](https://raw.githubusercontent.com/pulumi/pulumi/master/README.md) | Infrastructure defined in a program | Supported languages include TypeScript, Python and Go. |\n| [Terraform](https://developer.hashicorp.com/terraform/intro) | Infrastructure through providers | Configuration declares resources for a plan and apply workflow. For an example of HashiCorp's Business Source License terms, see the [Terraform v1.14.0 licence file](https://raw.githubusercontent.com/hashicorp/terraform/v1.14.0/LICENSE). |\n\n**Hypothetical scenario:** One team needs a managed database, another needs a package set on existing VMs, and a third wants developers to request standard infrastructure through an API. Which candidate from the table would you evaluate for each one, and what would rule it out?\n\n<details><summary>Check your reasoning</summary>\n\n**Lesson advice.** For the database, shortlist a provisioning tool and inspect the proposed replacement behavior. For the VMs, make retrying after one failed host part of the evaluation. For the service request, ask who will run the control plane and how the developer will learn whether the request succeeded. The shortlist can differ by lifecycle.\n\n</details>\n\n## Kubernetes as Infrastructure as Code\n\nA Kubernetes Deployment describes a replica count and a Pod template. Its selector must match the template's labels. The `apps/v1` Deployment selector is immutable after creation. The Deployment manages ReplicaSets, which maintain Pods. If a Pod disappears while the desired replica count is unchanged, the ReplicaSet attempts to bring the count back up.\n\nThe exercise uses client-side `kubectl apply`. It computes changes using the file, the live object and the last-applied configuration annotation. A change to a field declared in the file, such as the exercise's `theme` value, can be overwritten when the file is applied again. The Deployment controller reconciles the Deployment stored in the API. It does not read the file on your computer.\n\n**Pause and predict.** The API has accepted a Deployment, but the new Pods cannot pull their image. Which checks distinguish the desired replica count from actual readiness?\n\n<details><summary>Check your reasoning</summary>\n\nThe Deployment's spec gives the desired replica count. Its status includes a count of ready replicas. Rollout status can report a rollout that is still in progress. Acceptance of the Deployment and readiness are separate checks.\n\n</details>\n\n## Did You Know?\n\n- Kubernetes lets you reuse an object's name after deletion. The API assigns the new object a distinct UID, so the lab uses the UID to check object identity.\n- A saved plan can contain values that were hidden when the tool displayed the plan in the terminal.\n\n## Common Mistakes\n\n| Mistake | Lesson advice |\n| --- | --- |\n| Reviewing the file but missing a deletion in the plan | Inspect the action for each affected resource. Check recovery for anything that will be removed. |\n| Committing a copied live object as the declaration | Keep the intended fields in the file. Read controller-populated status from the live object. |\n| Treating a manual exception as evidence that the file is wrong | Compare the live state, recorded apply and reviewed intent before you choose a repair. |\n| Copying an environment for a scaling difference | Make the difference a named input and keep the shared definition in one module. |\n\n## Quiz\n\n<details><summary>1. A job crashed after creating a worker. It has no record of attaching the configuration. What would let you retry without creating a second worker?</summary>\n\n**Lesson advice.** Check the target and the live worker's identity. Use an operation that can check the settings on that same worker and apply only the missing configuration. The target state is one configured worker.\n\n</details>\n\n<details><summary>2. Staging needs a smaller workload, and production gets a different network rule. Where do those differences belong?</summary>\n\n**Lesson advice.** Put them in the corresponding environment inputs. Keep the shared resource definition in a module, then review each environment plan for changes the module would introduce.\n\n</details>\n\n<details><summary>3. A Deployment has the declared replica count in its spec. How would you check whether the change is usable?</summary>\n\nThe spec describes the desired count. Deployment status can report ready replicas, and the rollout command reports rollout progress.\n\n**Lesson advice.** Check the rollout and then verify the workload at the level your change requires. For a service change, test the service behavior in addition to reading its Deployment.\n\n</details>\n\n<details><summary>4. A timeout is 10 in the file and 30 live. The latest reviewed deploy used 10. What would make you preserve 30?</summary>\n\n**Lesson advice.** Look for evidence that 30 was an intentional change for this target, such as an incident record or a later approved deployment. If the review confirms 30, update the declaration before the next apply. If the review confirms 10, apply the reviewed declaration and read the value again.\n\n</details>\n\n<details><summary>5. Your team configures packages on existing VMs and creates managed databases. What evidence would you ask for when comparing tools?</summary>\n\n**Lesson advice.** For packages, test a retry on a host that already has the desired version. For a database, test whether the preview distinguishes an update from a replacement and where state is kept. Evaluate each tool against the lifecycle and failure you need it to handle.\n\n</details>\n\n## Hands-On Exercise\n\n**Hypothetical scenario:** Your team is reviewing a scaling change for a small web service. First establish a baseline and repeat the same apply. Then change the desired count in the file. Finally, simulate an emergency edit on a separate configuration object and investigate the difference. The ConfigMap in this exercise is a drift fixture. The web service and its Pods do not read it.\n\nPredict the result before opening each command block. If a task fails, use its check to decide which input or observation to inspect next.\n\n### Setup\n\n**Lab tool snapshot — as of 2026-12.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kubectl v1.37.3](https://github.com/kubernetes/kubernetes/blob/v1.37.3/CHANGELOG/CHANGELOG-1.37.md). For kubectl, use the [download and checksum procedure](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest and checksums for its download assets. The lab pins the node and web server images by digest. Allow access to the image registries for images your machine has yet to pull.\n\nStart in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, kubeconfig and namespace. `iac_kubectl` calls the full `kubectl` command with that file, context and namespace. Setup records the Docker daemon and node identities to check before cleanup.\n\n<details><summary>Setup commands</summary>\n\n```bash\niac_local_docker() {\n  local endpoint\n  [[ ! ${DOCKER_HOST+x} ]] || { echo 'Unset DOCKER_HOST before this lab.' >&2; return 1; }\n  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || return 1\n  [[ $endpoint == unix://* ]] || { echo 'Select a local Unix-socket Docker context.' >&2; return 1; }\n}\n\niac_kubectl() {\n  [[ -n ${IAC_NODE:-} && -s $IAC_CONFIG ]] || { echo 'Complete Setup first.' >&2; return 1; }\n  command kubectl --kubeconfig \"$IAC_CONFIG\" --context \"kind-$IAC_CLUSTER\" --namespace iac-lab \"$@\"\n}\n\niac_setup() {\n  local clusters client temp_root\n  [[ -z ${IAC_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }\n  iac_local_docker || return 1\n  IAC_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $IAC_DOCKER_ID ]] || return 1\n  kind version | grep -E '^kind v0\\.33\\.0([[:space:]]|$)' || return 1\n  client=$(command kubectl version --client) || return 1\n  grep -Fx 'Client Version: v1.37.3' <<<\"$client\" || return 1\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  IAC_DIR=$(mktemp -d \"${temp_root%/}/dojo-iac.XXXXXXXX\") || return 1\n  IAC_CLUSTER=dojo-iac-$(printf '%s' \"${IAC_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  IAC_CONFIG=$IAC_DIR/kubeconfig\n  printf 'Lab cluster: %s\\nLab workspace: %s\\n' \"$IAC_CLUSTER\" \"$IAC_DIR\"\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Cluster name in use. Stop here.' >&2\n    return 1\n  fi\n  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$IAC_CLUSTER\" \\\n    --kubeconfig \"$IAC_CONFIG\" --wait 180s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1\n  IAC_NODE=$(docker inspect --type container --format '{{.Id}}' \"$IAC_CLUSTER-control-plane\") || return 1\n  [[ $IAC_NODE =~ ^[0-9a-f]{64}$ ]] || return 1\n  iac_kubectl create namespace iac-lab\n}\n\niac_setup\n```\n\n</details>\n\n**Lesson advice.** If setup refuses a Docker endpoint, use a local Docker context and start again in a fresh terminal. If a later step fails, keep the setup terminal and the printed lab identifiers for cleanup.\n\n### Task 1. Establish the baseline\n\nCreate a Deployment called `iac-demo` from a file, then check whether one replica is ready. Before opening the solution, sketch the Deployment name and the matching selector and template label.\n\n**Hint.** Find the Deployment name and compare the selector to the Pod template's labels.\n\n**Next hint.** Use the spec for the desired count and status for the ready count.\n\n<details><summary>Solution and verification</summary>\n\n```bash\ncat > \"${IAC_DIR:?Complete Setup first}/deployment.yaml\" <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: iac-demo\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: iac-demo\n  template:\n    metadata:\n      labels:\n        app: iac-demo\n    spec:\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\nEOF\niac_kubectl apply -f \"$IAC_DIR/deployment.yaml\"\niac_kubectl rollout status deployment/iac-demo --timeout=120s\niac_uid=$(iac_kubectl get deployment iac-demo -o jsonpath='{.metadata.uid}')\ntest -n \"$iac_uid\"\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')\" = 1\n```\n\nThe Deployment name identifies the object within the namespace. The selector and template label both use `app: iac-demo`. The UID gives you an object identity to check on the repeated apply. The last check succeeds when the ready count is 1.\n\n**Lesson advice.** If the rollout times out, inspect why the Pod cannot become ready. For an image pull error, check the image reference and registry access before editing the replica count.\n\n</details>\n\n### Task 2. Reapply, preview and change the desired count\n\nPredict whether applying the unchanged file changes the Deployment's UID. Then change the file to request two replicas. Check the preview before applying the edited file.\n\n**Hint.** Compare the stored UID to the fresh read, and check the ready count separately.\n\n**Next hint.** `kubectl diff` exits with 1 when it finds differences. Values greater than 1 mean the comparison or the diff command failed.\n\n<details><summary>Solution and verification</summary>\n\n```bash\niac_kubectl apply -f \"$IAC_DIR/deployment.yaml\"\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.metadata.uid}')\" = \"$iac_uid\"\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')\" = 1\nsed 's/replicas: 1/replicas: 2/' \"${IAC_DIR:?Complete Setup first}/deployment.yaml\" > \"$IAC_DIR/edit.yaml\"\nmv -- \"${IAC_DIR:?Complete Setup first}/edit.yaml\" \"$IAC_DIR/deployment.yaml\"\nif KUBECTL_EXTERNAL_DIFF='' iac_kubectl diff -f \"$IAC_DIR/deployment.yaml\"; then\n  false\nelse\n  test \"$?\" -eq 1\nfi\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.spec.replicas}')\" = 1\niac_kubectl apply -f \"$IAC_DIR/deployment.yaml\"\niac_kubectl rollout status deployment/iac-demo --timeout=120s\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.spec.replicas}')\" = 2\ntest \"$(iac_kubectl get deployment iac-demo -o jsonpath='{.status.readyReplicas}')\" = 2\n```\n\nThe checks require the same UID and one ready replica after the unchanged apply. The live spec stays at one during the preview. It changes to two after apply, and the rollout and status checks verify readiness.\n\n</details>\n\n### Task 3. Investigate and repair drift\n\nCreate a ConfigMap named `app-settings` with `theme: dark`. Simulate an out-of-band change to `light`. Imagine the incident log says the patch was a temporary workaround and must now be undone. Predict the live read and the diff before you restore the declared value.\n\n**Hint.** The patch changes the API object. The file still supplies the declared value.\n\n**Next hint.** Read the key directly from the ConfigMap's data, then preview what applying the file would change.\n\n<details><summary>Solution and verification</summary>\n\n```bash\ncat > \"${IAC_DIR:?Complete Setup first}/config.yaml\" <<'EOF'\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app-settings\ndata:\n  theme: \"dark\"\nEOF\niac_kubectl apply -f \"$IAC_DIR/config.yaml\"\ntest \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = dark\niac_kubectl patch configmap app-settings --type merge -p '{\"data\":{\"theme\":\"light\"}}'\ntest \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = light\ngrep -Fx '  theme: \"dark\"' \"${IAC_DIR:?Complete Setup first}/config.yaml\"\nif KUBECTL_EXTERNAL_DIFF='' iac_kubectl diff -f \"$IAC_DIR/config.yaml\"; then\n  false\nelse\n  test \"$?\" -eq 1\nfi\niac_kubectl apply -f \"$IAC_DIR/config.yaml\"\ntest \"$(iac_kubectl get configmap app-settings -o jsonpath='{.data.theme}')\" = dark\n```\n\nThe checks establish the sequence `dark` → `light` → `dark` on the live object. The diff previews restoring `dark`. The incident record supplies the reason to restore it, and the final read confirms the new live value.\n\n</details>\n\n### Cleanup\n\n**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon or node, stop and recover the original context before retrying.\n\n```bash\niac_cleanup() {\n  local clusters node expected temp_root\n  if [[ ! ${IAC_DIR##*/} =~ ^dojo-iac\\.[[:alnum:]]{8}$ || -z ${IAC_DOCKER_ID:-} ]]; then\n    echo 'No lab workspace recorded.' >&2\n    return 1\n  fi\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  if [[ $IAC_DIR != \"${temp_root%/}\"/dojo-iac.???????? ]]; then\n    echo 'Lab workspace does not match the temporary directory used for Setup.' >&2\n    return 1\n  fi\n  expected=dojo-iac-$(printf '%s' \"${IAC_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  if [[ $IAC_CLUSTER != \"$expected\" || $IAC_CONFIG != \"$IAC_DIR/kubeconfig\" ]]; then\n    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2\n    return 1\n  fi\n  iac_local_docker || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$IAC_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    node=$(docker inspect --type container --format '{{.Id}}' \"$IAC_CLUSTER-control-plane\") || return 1\n    [[ -n ${IAC_NODE:-} && $node == \"$IAC_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    if [[ -f $IAC_DIR/deployment.yaml ]]; then\n      iac_kubectl delete --ignore-not-found -f \"$IAC_DIR/deployment.yaml\" || return 1\n    fi\n    if [[ -f $IAC_DIR/config.yaml ]]; then\n      iac_kubectl delete --ignore-not-found -f \"$IAC_DIR/config.yaml\" || return 1\n    fi\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$IAC_CLUSTER\" --kubeconfig \"$IAC_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$IAC_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Lab cluster is still present.' >&2\n    return 1\n  fi\n  for file in \"$IAC_CONFIG\" \"$IAC_DIR/deployment.yaml\" \"$IAC_DIR/config.yaml\" \"$IAC_DIR/edit.yaml\"; do\n    if [[ -f $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$IAC_DIR\" || return 1\n  printf 'Lab cluster and workspace removed: %s\\n' \"$IAC_CLUSTER\"\n  unset IAC_CLUSTER IAC_DIR IAC_CONFIG IAC_NODE IAC_DOCKER_ID iac_uid\n}\n\niac_cleanup\n```\n\n### Transfer\n\nSuppose `light` was an approved emergency setting in production, and staging should stay on `dark`. Sketch which files you would change in the earlier two-environment layout. Name the input, the value for each environment and the live reads that would confirm both targets are correct.\n\n<details><summary>Check your reasoning</summary>\n\n**Lesson advice.** Keep one shared definition with a `theme` input. Set the production input to `light` and leave staging at `dark`. Attach the reason for the change to the production review. After applying the approved change, check the value and namespace in each environment's live object. Which preview or observation would catch accidentally applying the production input to staging?\n\n</details>\n\n### Success criteria\n\n- [ ] One replica became ready and the repeat apply left the Deployment UID and ready count unchanged.\n- [ ] The preview left the live count at one. Applying the edited file moved the desired and ready counts to two.\n- [ ] The ConfigMap read `dark`, then `light`, then `dark` as you applied, patched and reapplied.\n- [ ] The lab resources and private workspace were removed.\n\n## Sources\n\n- [HashiCorp's introduction to infrastructure as code](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code)\n- [Plan behavior and replacement previews](https://developer.hashicorp.com/terraform/cli/commands/plan)\n- [Resource identity in state](https://developer.hashicorp.com/terraform/language/state/purpose)\n- [Module interfaces and reuse](https://developer.hashicorp.com/terraform/language/modules/develop)\n- [Kubernetes controllers](https://kubernetes.io/docs/concepts/architecture/controller/)\n- [Declarative object management](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)\n- [Deployment fields and rollout behavior](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)\n- [Admission policy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)\n\n## Next Module\n\n[Module 1.2: GitOps](../module-1.2-gitops/)\n"
     },
     "https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code": {
       "retrieval_uri": "https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code",
