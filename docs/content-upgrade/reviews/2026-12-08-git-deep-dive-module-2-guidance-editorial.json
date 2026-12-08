@@ -1,0 +1,22 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:b15755d360e8e12651d46ace88dad5f51571941ed657e36096f7bd3a75e80f8f",
+  "reviewer": {
+    "identity": "turn-kd-35-gdd2prep-ed3",
+    "family": "google",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-2-source-repair.md#final-editorial"
+  },
+  "approved_claim_ids": [
+    "GDD2-021",
+    "GDD2-038",
+    "GDD2-060",
+    "GDD2-066",
+    "GDD2-087",
+    "GDD2-093",
+    "GDD2-095",
+    "GDD2-102",
+    "GDD2-106",
+    "GDD2-114",
+    "GDD2-116"
+  ]
+}

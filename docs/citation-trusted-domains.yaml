@@ -60,6 +60,8 @@ tiers:
     - curl.se             # official curl project documentation
     - nginx.org           # official NGINX upstream project documentation
     - git-scm.com         # official Git command documentation
+    - nvie.com            # GitFlow author's original model post, for GitFlow's own definition
+    - trunkbaseddevelopment.com # trunk-based development reference site, for that practice's own definition
     - vt100.net           # Verify the cited page reproduces a Digital manual.
     - invisible-island.net # Verify the cited page is an upstream ncurses manual.
     - linuxfoundation.org
@@ -98,6 +100,7 @@ tiers:
     - support.microsoft.com # official Microsoft support documentation, for Microsoft's own products
     - developer.apple.com # official Apple developer documentation, for Apple's own platforms
     - support.apple.com # official Apple support documentation, for Apple's own products
+    - docs.gitlab.com # official GitLab documentation, for GitLab's own capabilities
     - intel.com # official Intel documentation, for Intel's own products
     - sandisk.com # official Sandisk documentation, for Sandisk's own products
     - redhat.com
