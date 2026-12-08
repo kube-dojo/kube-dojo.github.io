@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
-  "page_sha256": "89b181d95d58ff03e06d16ce5d2df812278e6687ab100f1c7ae1709b2be63680",
-  "page_commit": "a5425dd52f1ebefd5212d98cfe3280d17878d9d6",
-  "page_blob": "2cbc188671c63bb2c701efd6d3186c13f28851e7",
+  "page_sha256": "5e81e4eb232fcde488c8ebf2128c85066e855cd61c645fa68e531843dcb037c4",
+  "page_commit": "0028b14c9e9a75d2bf8b35d6a1baae4428455dce",
+  "page_blob": "32b50295300efce372e486bd38bb376f45b669ac",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -390,7 +390,7 @@
     },
     {
       "claim_id": "GDD7-034",
-      "claim_text": "| `git pull --no-rebase` | Runs `git merge` | Creates a merge commit with both histories as parents. |",
+      "claim_text": "| `git pull --no-rebase` | Runs `git merge` | Creates a merge commit with both histories as parents, or stops at a conflict for you to resolve. |",
       "line_start": 102,
       "line_end": 102,
       "kind": "external",
@@ -437,7 +437,7 @@
     },
     {
       "claim_id": "GDD7-038",
-      "claim_text": "A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge records a new commit with two parents.",
+      "claim_text": "A fast-forward needs no new commit. When your branch is an ancestor of the fetched commit, Git moves the branch to that existing commit. When both sides have new commits, a merge records a new commit with two parents, after you resolve any conflict that stops it.",
       "line_start": 121,
       "line_end": 121,
       "kind": "external",
@@ -457,7 +457,7 @@
     },
     {
       "claim_id": "GDD7-G01",
-      "claim_text": "**Lesson advice.** When the remote may have moved, fetch first and read what arrived, for example with `git log --oneline main..origin/main`. Then choose a fast-forward, a rebase or a merge. A rebase can give your commits new IDs, so use it on commits that nobody else has built on.",
+      "claim_text": "**Lesson advice.** When the remote may have moved, fetch first and read what arrived, for example with `git log --oneline main..origin/main` when you are on `main`. Then choose a fast-forward, a rebase or a merge. A rebase can give your commits new IDs, so use it on commits that nobody else has built on.",
       "line_start": 139,
       "line_end": 139,
       "kind": "external",
