@@ -143,7 +143,7 @@ const units: readonly DailyUnit[] = [
         'Rollout                  the Deployment replaces that Pod; the new Pod has its own identity\n' +
         'Service name instead     checkout -> payments.finance -> Service cluster IP -> a ready payment Pod',
       takeaway:
-        'The stored Pod address belonged to one replaceable Pod, while the Service name and its address stay the same when the Deployment replaces a payment Pod.',
+        'The stored Pod address belonged to one replaceable Pod, while a normal Service keeps its name and its own address when the Deployment replaces a payment Pod.',
     },
     checks: [
       {
@@ -163,14 +163,14 @@ const units: readonly DailyUnit[] = [
             label: 'The IP addresses of the payment Pods',
             correct: false,
             explanation:
-              'Each of those Pods is replaceable too, and each replacement has its own network identity, so each stored address can break at a rollout. The Service keeps its own address while the Pods behind it change.',
+              'Each of those Pods is replaceable too, and each replacement has its own network identity, so each stored address can break at a rollout. A normal Service keeps its own address when the Deployment replaces a Pod.',
           },
           {
             id: 'c',
             label: 'The Service DNS name for payments',
             correct: true,
             explanation:
-              'A Service gives clients a DNS name and a virtual IP while its selected Pods change, and a normal Service keeps its own address when the Deployment replaces a Pod.',
+              'A Service with a cluster IP gives clients a DNS name and a virtual IP while its selected Pods change, and a normal Service keeps its own address when the Deployment replaces a Pod.',
           },
         ],
       },
@@ -207,21 +207,21 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'The stable Pods and the preview Pods',
+            label: 'Both sets, since each carries app: web',
             correct: true,
             explanation:
               'Every selector key and value must occur on a Pod, and extra Pod labels are allowed. Both sets carry app: web, so a selector with only that pair selects the preview Pods as well.',
           },
           {
             id: 'b',
-            label: 'The stable Pods, which carry more labels',
+            label: 'The stable Pods, since they also carry track: stable',
             correct: false,
             explanation:
-              'Each selector key and value must occur on a Pod, and extra Pod labels are allowed. The preview Pods carry app: web, so this selector selects them too.',
+              'Extra Pod labels are allowed, and this selector does not require track: stable. A selector with only the first pair, app: web, also selects the preview Pods.',
           },
           {
             id: 'c',
-            label: 'The preview Pods, whose labels equal the selector',
+            label: 'The preview Pods, since their labels are just app: web',
             correct: false,
             explanation:
               'A Pod does not need labels equal to the selector: extra Pod labels are allowed, so the stable Pods match as well.',
@@ -371,7 +371,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-5-r2-short-name-own-namespace-q1',
         prompt:
-          'Your client Pod in the default namespace requests http://catalog:8080/, and the name lookup fails. The catalog Service is in the shop namespace, and default has no Service named catalog. What explains the failed lookup?',
+          'Your client Pod in the default namespace requests http://catalog:8080/, and the name lookup fails. The catalog Service is a ClusterIP Service in the shop namespace, and default has no Service named catalog. What explains the failed lookup?',
         options: [
           {
             id: 'a',
@@ -410,7 +410,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'Your requests through a Service fail, and you want to find the broken part first. A request through a Service crosses separate links: the client resolves a name to the Service address, the selector chooses Pods by label, selected Pods appear as endpoints and ordinary Service routing uses the ready ones, and the Service maps its port to a backend port. A working lookup does not show working backends. When the selector matches no Pods, the EndpointSlices list no endpoints while DNS still resolves the Service. When Pods are selected but not ready, they appear in the slices with ready set to false and receive no ordinary Service traffic.',
+      'Your requests through a Service fail, and you need the first broken link. A request through a Service crosses separate links: the client resolves a name to the Service address, the selector chooses Pods by label, selected Pods appear as endpoints and ordinary Service routing uses the ready ones, and the Service maps its port to a backend port. When the selector matches no Pods, the EndpointSlices list no endpoints while DNS still resolves the Service. A selected Pod that is not ready can appear in the slices with ready set to false. A targetPort that no longer matches the listener leaves ready endpoints in place, and requests to the slice port fail.',
     workedExample: {
       title: 'The name works, the slices are empty',
       language: 'text',
@@ -420,7 +420,7 @@ const units: readonly DailyUnit[] = [
         'Name lookup        resolves to the Service cluster IP\n' +
         'EndpointSlices     no endpoints',
       takeaway:
-        'The lookup works, so the name link holds. The selector value differs from the Pod label and the slices list no endpoints, so the break is at the selector link.',
+        'The lookup works, but the selector value differs from the Pod label and the slices list no endpoints: the break is at the selector link.',
     },
     checks: [
       {
@@ -430,10 +430,10 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'Name resolution from the client to the Service',
+            label: 'Mapping of the Service port to the Pods',
             correct: false,
             explanation:
-              'The lookup already returns the cluster IP, and DNS still resolves a Service that selects no Pods. The fix belongs at the selector or the Pod template labels, not DNS.',
+              'A targetPort that no longer matches the listener still leaves ready endpoints in the slices. These slices list no endpoints.',
           },
           {
             id: 'b',
@@ -447,7 +447,7 @@ const units: readonly DailyUnit[] = [
             label: 'Readiness of the Pods behind the Service',
             correct: false,
             explanation:
-              'Selected Pods that are not ready still appear in the slices, with ready set to false. Empty slices mean that no Pod was selected.',
+              'A selected Pod that is not ready can appear in the slices with ready set to false. These Pods lack tier: web, so the Service selects none of them.',
           },
         ],
       },
@@ -458,17 +458,17 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'Yes, ordinary traffic follows the listed endpoints',
+            label: 'Yes, ordinary traffic reaches listed endpoints, ready or not',
             correct: false,
             explanation:
-              'An endpoint can be present in a slice with readiness set to false. A listed endpoint shows that the selector link works, not that the Pod receives traffic.',
+              'An endpoint can be present in a slice with readiness set to false, and ordinary Service routing uses ready endpoints. A listed endpoint shows that the selector link works.',
           },
           {
             id: 'b',
-            label: 'Yes, a resolving name shows the backends are ready',
+            label: 'Yes, ordinary traffic follows the resolved name',
             correct: false,
             explanation:
-              'A normal Service can continue to resolve while all of its ready backends are gone, so a resolving name does not show ready backends.',
+              'A normal Service can continue to resolve while all of its ready backends are gone, so the DNS answer does not show traffic reaching them.',
           },
           {
             id: 'c',
