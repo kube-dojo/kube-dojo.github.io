@@ -72,7 +72,7 @@ It records the same tree, because the soft reset left the index unchanged. Its c
 
 </details>
 
-**Mixed reset.** `git reset HEAD~1` is the same as `git reset --mixed HEAD~1`. It moves the branch and updates the index to the target, so nothing is staged. The working tree keeps your files, and the changes from the removed commit show as unstaged modifications. You can then stage and commit them in smaller groups.
+**Mixed reset.** `git reset HEAD~1` is the same as `git reset --mixed HEAD~1`. It moves the branch and updates the index to the target, so nothing is staged. The working tree keeps your files. Files that the removed commit modified show as unstaged modifications, and files that it added show as untracked, because the index no longer lists them. You can then stage and commit them in smaller groups. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc) · [Git 2.56.1: status](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc)
 
 ```bash
 # Illustrative: split one commit into two
@@ -275,8 +275,8 @@ Need to undo or recover?
 
 ## Did You Know?
 
-1. **Reflog entries expire.** By default `git reflog expire` keeps entries for 90 days and entries that are unreachable from the current tip for 30 days. `gc.reflogExpire` and `gc.reflogExpireUnreachable` change these limits. [Git 2.56.1: gc configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gc.adoc)
-2. **A reset records where you were.** Before `git reset <commit>` moves the branch, Git sets `ORIG_HEAD` to the old tip. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
+1. **One restore can fix both places.** `git restore --staged --worktree <path>` restores the index and the working tree together. With `--staged` and no `--source`, the content comes from `HEAD`. [Git 2.56.1: restore](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-restore.adoc)
+2. **Stash can take untracked files too.** `git stash --include-untracked` (`-u`) also stashes untracked files and then cleans them from the working tree. [Git 2.56.1: stash](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc)
 3. **Repeated reverts get long subjects.** Reverting a revert produces a subject starting `Reapply "`, and repeating the cycle nests the quotes. The revert manual suggests rewording such subjects. [Git 2.56.1: revert](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc)
 4. **`git reset <path>` is the opposite of `git add <path>`.** It updates only the index and is equivalent to `git restore --staged <path>`. [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)
 5. **A cherry-pick can say where it came from.** `git cherry-pick -x` appends a line `(cherry picked from commit ...)` to the message, for picks without conflicts. The manual suggests it when picking between two public branches, not from a private branch. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc)

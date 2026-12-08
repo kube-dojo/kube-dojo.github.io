@@ -36,6 +36,10 @@ Gemini 4 Neon High (Google family, native AGY, high effort, read-only) returned 
 
 The opening incident, the analogies, the cut sections and the Kubernetes validation command were taught material, and none was a stated outcome. The repaired lesson is 572 lines.
 
+## Editorial correction before seeding
+
+The first final-bytes editorial (Gemini 4 Neon High, task `turn-kd-36-gdd4prep-ed2`, nonce `16cd0d2e613c474da3e35319096b0a72`, head `6e7f313d4cfe5f0c0e4124e054a98983a063b7f3`, sealed reply SHA-256 `f4ae075238bb66423e38ff0844e955baf28c363c89c24d24862cc0d14660d03b`) returned `PASS` with D 35/40 and L 21/25, approved all 20 guidance claims and raised three nits. Two are fixed here. The mixed-reset paragraph now says that files the removed commit added become untracked, not modified. The first two Did You Know items, which repeated the reflog defaults and `ORIG_HEAD`, are replaced with `git restore --staged --worktree` and `git stash --include-untracked`. The third nit, optional diagnostics in the Task 2 and Task 3 hints, is not taken: the solutions already confirm the reflog subject and name the commits in order. The editorial is repeated at the final bytes.
+
 ## Metadata and lab decision
 
 Claude Opus 5.5 (Anthropic) prepared the repair. The title is unchanged and matches the course index. The added slug `prerequisites/git-deep-dive/module-4-undo-recovery` equals the route the file path already produced, so links do not change. The sidebar order is 4, between Module 3 (order 3) and Module 5 (order 5). `revision_pending` is false because this pull request completes the revision. `[MEDIUM]` reflects five commands with different collaboration consequences and the merge-parent decision, the same tier as Modules 3 and 5. The 100–130 minute planning estimate, which the course index also lists, allows 40–50 minutes for reading, 10–15 for the quiz, 45–60 for the five tasks and 5 for cleanup. It is not measured learner time.
@@ -44,7 +48,7 @@ The prerequisite is the preceding Module 3. The lesson also expects learners to 
 
 Lab execution applies. The baseline inventory found four required Bash blocks with 33 statements that created a repository in the current directory and had no cleanup. The repaired exercise has ten required Bash blocks with 70 statements: Setup, Tasks 1–5 and Cleanup. Git 2.56.1 is the reference release: it is the Git release on the hosted runner of the latest main-push lab job, 147218977880 in run 47989786320, at the time of the repair. [Hosted reference job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47989786320/job/147218977880)
 
-The proof `scripts/labs/proofs/gdd-4-undo-recovery.json` checks the state after each block: branch, subjects, reflog subjects, file contents, index entries, the merge parents, the revert subject and a clean status. The local shared harness completed 70 of 70 statements with Git 2.53.0 on page SHA-256 `4531989c07fa7aea4cbe36d1fe5321aef36c35ee79da5617a67be725f8f5a264` and proof SHA-256 `942f83cef5af91518177b8c095e43c1c1f6dee5eee3653ca6b2efa5987828af7`. A control that also cherry-picked the replica commit failed at Task 3 when the proof checked the subjects on `main`. The pull request records the hosted run.
+The proof `scripts/labs/proofs/gdd-4-undo-recovery.json` checks the state after each block: branch, subjects, reflog subjects, file contents, index entries, the merge parents, the revert subject and a clean status. The local shared harness completed 70 of 70 statements with Git 2.53.0 on page SHA-256 `4221ebe79af545a2e79686557d4569b0f6b956c16cb0c927e66b35bf448de39c` and proof SHA-256 `a6a3af4d033a8f6584dc9bee1d487aa20f383d81f454bde3c168449e8d916465`. A control that also cherry-picked the replica commit failed at Task 3 when the proof checked the subjects on `main`. The pull request records the hosted run.
 
 ## Source-round boundary
 
@@ -58,6 +62,6 @@ The canonical seed replaces the October seed. Every Git reference is captured at
 | 347–556 | Setup, the five tasks, hints, solutions, the transfer answer, success criteria and Cleanup cite the manuals, the shell man pages and the exercise fixture. |
 | 557–572 | Each source line cites its capture, and the next-module line cites Module 5. |
 
-The census assigns 292 of 572 lines to claims. The other 280 are blank lines (162), disclosure markup (49), headings (23), fence delimiters (21), questions (12), exercise instructions (8), frontmatter delimiters (3) and the advice-column table header (2). No author statement is uncovered. The line census has SHA-256 `2924e3a7b78610759e88414fa947d9932867849264778f9005bf0e9c4d10c718`. The round repeats the whole-page omission census in batch 1 and judges at most 12 claims per batch.
+The census assigns 292 of 572 lines to claims. The other 280 are blank lines (162), disclosure markup (49), headings (23), fence delimiters (21), questions (12), exercise instructions (8), frontmatter delimiters (3) and the advice-column table header (2). No author statement is uncovered. The line census has SHA-256 `6a81abb93049de9d5f27fcefcf38c753508b2b23c5dd45858698061834747ec4`. The round repeats the whole-page omission census in batch 1 and judges at most 12 claims per batch.
 
 Exercise outputs in this seed cite the Git manuals and the exercise fixture. After this pull request lands, the main-push run of the lab workflow produces `lab_run` records for the same blocks.
