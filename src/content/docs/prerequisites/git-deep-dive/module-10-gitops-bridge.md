@@ -167,7 +167,7 @@ Five replicas and the production requests and limits from the patch; the image a
 
 ## Release Management and Promotion
 
-Argo CD's tracking-strategy documentation describes the choice. If an application tracks a branch name, Argo CD continually compares the cluster with that branch. If it tracks a tag, it uses the manifests at that tag. To pin a version, for example in production, it recommends a tag or a commit SHA. The Application below pins production to a tag; it follows the minimal Application example in the Argo CD documentation, whose `metadata.namespace` must match the namespace of the Argo CD instance, typically `argocd`.
+Argo CD's tracking-strategy documentation describes the choice. If an application tracks a branch name, Argo CD continually compares the cluster with that branch. If it tracks a tag, it uses the manifests at that tag. To pin a version, for example in production, it recommends a tag or a commit SHA. The Application below pins production to a tag. It follows Argo CD's example Application spec and lives in the `argocd` namespace: Argo CD manages `Application` resources in its control plane's namespace, usually `argocd`, unless other namespaces are explicitly enabled.
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
@@ -190,7 +190,7 @@ spec:
       selfHeal: true
 ```
 
-The Application is itself a Kubernetes resource, so changing `targetRevision` changes that resource. Argo CD's declarative setup documents an "app of apps": an application that creates other applications, so that Application manifests can be kept and changed in Git too. The diagram below is an illustrative promotion flow: staging tracks `main`, and production moves only when its tracked tag changes.
+The Application is itself a Kubernetes resource, so changing `targetRevision` changes that resource. Argo CD's cluster bootstrapping guide describes the "app of apps" pattern: one Argo CD app that consists only of other apps, so Application manifests can be kept and changed in Git too. The guide calls it an admin-only tool: only admins should have push access to the parent Application's source repository. The diagram below is an illustrative promotion flow: staging tracks `main`, and production moves only when its tracked tag changes.
 
 ```mermaid
 sequenceDiagram
@@ -692,7 +692,9 @@ Without running anything, write the change to the production Argo CD Application
 - [Argo CD v3.6.4: core concepts](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/core_concepts.md)
 - [Argo CD v3.6.4: automated sync policy](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md)
 - [Argo CD v3.6.4: tracking and deployment strategies](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md)
-- [Argo CD v3.6.4: declarative setup](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/declarative-setup.md)
+- [Argo CD v3.6.4: example Application spec](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/application.yaml)
+- [Argo CD v3.6.4: Applications in any namespace](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/app-any-namespace.md)
+- [Argo CD v3.6.4: cluster bootstrapping](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/operator-manual/cluster-bootstrapping.md)
 - [Argo CD v3.6.4: diffing customization](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/diffing.md)
 - [Argo CD v3.6.4: sync options](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/sync-options.md)
 - [Argo CD v3.6.4: best practices](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/best_practices.md)
