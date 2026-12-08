@@ -167,21 +167,21 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-8-r1-quotes-set-the-type-q1',
         prompt:
-          'A Kubernetes field expects a string, and you write its value as 2 with no quotes. What type does YAML give the value, and what does that mean for the field?',
+          'A Kubernetes field expects a string, and you write its value as 2 with no quotes. What type does YAML give the value?',
         options: [
           {
             id: 'a',
-            label: 'A string, as a field value in a manifest is text',
+            label: 'A string, as the field expects a string',
             correct: false,
             explanation:
-              'YAML reads an unquoted 2 as an integer and a quoted "2" as a string, so the quotes, not the manifest, make the value a string.',
+              'YAML reads an unquoted 2 as an integer whatever the field expects, and a field validation error can then point to the wrong type.',
           },
           {
             id: 'b',
-            label: 'An integer, as quotes are what make a string',
+            label: 'An integer, as the 2 is not quoted',
             correct: true,
             explanation:
-              'Without quotes, YAML reads 2 as an integer, so a field that expects a string gets the wrong type, and a field validation error can point to it.',
+              'Without quotes, YAML reads 2 as an integer, so the field that expects a string gets the wrong type, and a field validation error can point to it.',
           },
           {
             id: 'c',
@@ -521,10 +521,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'The label is a parse error client dry run ignores',
+            label: 'Client and server dry runs both skip admission',
             correct: false,
             explanation:
-              'A parse error points to the YAML text, and a rejection that identifies a cluster policy comes from admission, which client dry run skips.',
+              'Server dry run reaches admission without persisting the object; client dry run is the mode that skips admission.',
           },
         ],
       },
