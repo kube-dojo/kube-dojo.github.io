@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
   "module_key": "prerequisites/git-deep-dive/module-8-scale",
-  "page_sha256": "aeb6ca61f4eba9ba072974b8ec26b63e3f25d7e51e7048caa1b155c03be5358f",
-  "page_commit": "b6e60a50b465aa8b8191d4eaccd4b3ca365059c5",
-  "page_blob": "48c1cccb0c1de989a799ee00cbb76502ff9145f8",
+  "page_sha256": "a2ba9fdc5af60eefdcb4d74bb54b946f97e96a635fa5b1d43ab14fce1ad47983",
+  "page_commit": "69bbe6234c38a3a33a113d8534f8f587630ebebc",
+  "page_blob": "971aa7d15ef670341f8d6c08cf15bfaff7555293",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -1978,7 +1978,7 @@
     },
     {
       "claim_id": "GDD8-152",
-      "claim_text": "The shallow clone counts `1` commit and the partial clone `2`, and the shallow clone has no `HEAD~1`. The `rev-list` pipeline counts the objects the partial clone has not downloaded: `22`, one blob for each of the 21 files in the newest commit and one for the older version of `service-7`.",
+      "claim_text": "The shallow clone counts `1` commit and the partial clone `2`. The `rev-list` pipeline counts the objects the partial clone has not downloaded: `22`, one blob for each of the 21 files in the newest commit and one for the older version of `service-7`. The last command prints `shallow: no HEAD~1`, because the shallow clone has no `HEAD~1`.",
       "line_start": 436,
       "line_end": 436,
       "kind": "external",
