@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
-  "page_sha256": "ef9568d4978835c6ee34a677c319560549ea7ccd7d823b07869dd574a05ccd37",
-  "page_commit": "07987ea483caa2ab6aaac1c20e7394c4e9fd3787",
-  "page_blob": "ca2ae9632ac03f88a284419494f3e4e4e20ec20a",
+  "page_sha256": "7207508ef5132477d55def0e41c697f1956743d81ffe633359f1ac7e0ff51cfa",
+  "page_commit": "e6a331898b3f76c153e7e82ef1a50e88aaf12451",
+  "page_blob": "009004a39e99b19d338737b961242f4ea35ce936",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -858,7 +858,7 @@
     },
     {
       "claim_id": "GDD7-069",
-      "claim_text": "In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history, so `git branch -d` refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, and reverting that commit reverses all of it.",
+      "claim_text": "In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history. When the branch has no upstream, `git branch -d` checks it against `HEAD`, so it refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, and reverting that commit reverses all of it.",
       "line_start": 243,
       "line_end": 243,
       "kind": "external",
@@ -1179,7 +1179,7 @@
     },
     {
       "claim_id": "GDD7-G12",
-      "claim_text": "| Using `git branch -d` after a squash merge and expecting it to work | The squash commit has one parent, so the branch is not merged by ancestry. | Confirm the squashed content is on `main`, then use `git branch -D`. |",
+      "claim_text": "| Expecting `git branch -d` to accept a squash-merged branch that has no upstream | `-d` then checks the branch against `HEAD`, and the squash commit does not contain the branch tip, so `-d` refuses. | Confirm the squashed content is on `main`, then use `git branch -D`. |",
       "line_start": 329,
       "line_end": 329,
       "kind": "external",
@@ -1190,7 +1190,7 @@
       "claim_class": "author_guidance",
       "premises": {
         "P1": "git merge --squash creates no merge commit and records no merge, so the next commit is a single commit on the current branch.",
-        "P2": "git branch -d requires the branch to be fully merged; -D is --delete --force."
+        "P2": "git branch -d requires the branch to be fully merged in its upstream branch, or in HEAD if no upstream was set; -D is --delete --force."
       }
     },
     {
@@ -1481,7 +1481,7 @@
     },
     {
       "claim_id": "GDD7-108",
-      "claim_text": "Your goal: refresh your record of `upstream`, list the commits that arrived, move local `main` forward without a merge commit and update `main` on your fork. Write your commands before you open the hints.",
+      "claim_text": "Your goal: refresh your record of `upstream`, list the commits that arrived, move local `main` forward without a merge commit and update `main` on your fork. Write your commands before you open the hint or solution.",
       "line_start": 432,
       "line_end": 432,
       "kind": "external",
@@ -1839,15 +1839,16 @@
     },
     {
       "claim_id": "GDD7-133",
-      "claim_text": "`git branch -d` refuses because the branch is not fully merged. `git show` prints `replicas: 3` and `namespace: web-tier`, so the squashed content is on `main`, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.",
+      "claim_text": "You pushed `feat/web-tier` without `-u`, so it has no upstream, and `git branch -d` checks it against `HEAD`. The squash commit does not contain the branch tip, so `-d` refuses. `git show` prints `replicas: 3` and `namespace: web-tier`, so the squashed content is on `main`, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.",
       "line_start": 636,
       "line_end": 636,
       "kind": "external",
       "candidate_source_refs": [
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/merge-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/branch.c",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-remote.adoc"
       ]
     },

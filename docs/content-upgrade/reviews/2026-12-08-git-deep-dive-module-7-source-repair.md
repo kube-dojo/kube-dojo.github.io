@@ -74,6 +74,14 @@ Gemini 4 Neon High (Google, native AGY, high effort) reviewed head `a521913dfa7b
 | ED2-4 (nit). Decision diagram wording and the position of the saved tip. | Fixed. The tip is saved before the rebase, and the push node uses the saved tip. |
 | ED2-5 (nit). Setup does not unset repository variables such as `GIT_DIR`. | Declined. The setup asks for a fresh Bash session, and an unset loop would add setup claims without changing the exercise. |
 
+Gemini 4 Neon High then reviewed head `c0d4adb9c1d1ad3e53e1b2b408aed206dc51de2a` (page SHA-256 `ef9568d4978835c6ee34a677c319560549ea7ccd7d823b07869dd574a05ccd37`) as task `turn-kd-36-gdd7prep-ed3`, nonce `4adc91faf3424d06ae840e230e7d3d7e`, finished 2026-12-08 at 12:40 UTC. It returned `APPROVE`. Teaching scored 36/40 (D1–D8: 5, 4, 5, 4, 5, 5, 4, 4) and the lab 22/25 (L1–L5: 4, 4, 5, 4, 5). It ran all ten blocks and the lab proof (83 of 83 statements), approved all 16 guidance claims and raised three nits. The reply's SHA-256 is `cd5bfd81445f258153fd5c9f35d23e0f304e44d1034e0575539fadc7dc5e68ca`.
+
+| Finding | Disposition |
+| --- | --- |
+| ED3-1 (nit). Decision diagram routes every path through the pushed-branch steps. | Declined. The diagram's questions already separate the paths, and its nodes say "your pushed branch". |
+| ED3-2 (nit). `git branch -d` checks the upstream branch when one is set. | Fixed as a class, with the lead's approval of one more editorial call. git-branch(1) at v2.56.1 checks a branch against its upstream when one is set and against `HEAD` otherwise. A scratch repository confirmed both cases with Git 2.53.0: without an upstream, `-d` refused a squash-merged branch with exit 1. With an upstream at the branch tip, it deleted the branch with a warning. Every sentence about what `-d` or `-D` checks was found with `git grep`. The squash sentence in Section 5, the Common Mistakes row and the Task 5 check now state the rule or the lab's no-upstream condition. The Task 5 goal and the success criterion only ask for a prediction or an explanation. |
+| ED3-3 (nit). "the hints" where each task has one hint. | Fixed. |
+
 ## Seed and source-round hand-off
 
 The canonical seed binds the final page bytes. It holds 160 claims, 16 of them labelled `author_guidance` with 37 premises, and 62 sources: 58 captured upstream sources and 4 repository files. Git behaviour is cited from the Documentation and source files at tag `v2.56.1`, GitHub behaviour from GitHub's current documentation, Conventional Commits from the 1.0.0 specification and shell tools from their man pages. No lab-proof file is a candidate. The packet from main's builder exits 0 with no literal or link gap and no waiver. Every guidance premise was replayed against a captured quote with `validate_positive_evidence` before seeding.
