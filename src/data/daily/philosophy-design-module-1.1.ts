@@ -164,21 +164,21 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'A controller that watches report objects and acts on them.',
+            label: 'A controller watches report objects and acts on them.',
             correct: true,
             explanation:
               'A custom controller watches the objects of the new type and acts on them to make the declared state happen. The CRD and the API make the type available; acting on its objects is the controller’s job.',
           },
           {
             id: 'b',
-            label: 'The API server, which stores the object and serves it to clients.',
+            label: 'The API server stores the object and serves it to clients.',
             correct: false,
             explanation:
               'Storing and serving the object is what the API does for the new type. Acting on what the object declares is the work of a controller that watches it.',
           },
           {
             id: 'c',
-            label: 'The CRD, which defines the new resource type and its behavior.',
+            label: 'The CRD defines the new resource type and its behavior.',
             correct: false,
             explanation:
               'The CRD adds the API type, while the controller implements the behavior. Installing the CRD gives the report objects a place in the API, not a component that acts on them.',
@@ -226,7 +226,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'Docker Compose on that server, restored by hand after a failure.',
+            label: 'Docker Compose, so that an operator redeploys the containers after a failure.',
             correct: true,
             explanation:
               'Compose can deploy the containers on a single server, which fits a service that can tolerate that server being unavailable. Restoring by hand then means someone deploys the containers again and restores the data the tool needs.',
