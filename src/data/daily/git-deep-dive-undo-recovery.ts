@@ -130,14 +130,14 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-4-r1-what-each-reset-mode-keeps-q1',
         prompt:
-          'You committed three files, then noticed a ConfigMap file that belongs in the same commit. Nothing else is staged. You want to undo that commit with the three files still staged, so that you can add the ConfigMap and commit all four together. Which command do you run?',
+          'You committed three files, then noticed a fourth file that belongs in the same commit. Nothing else is staged. You want to undo that commit with the three files still staged, so that you can add the fourth file and commit all four together. Which command do you run?',
         options: [
           {
             id: 'a',
             label: 'git reset --soft HEAD~1',
             correct: true,
             explanation:
-              'A soft reset moves your branch back and leaves the index unchanged, so your three files stay staged and the ConfigMap joins them in the next commit.',
+              'A soft reset moves your branch back and leaves the index unchanged, so your three files stay staged and the fourth file joins them in the next commit.',
           },
           {
             id: 'b',
@@ -337,7 +337,7 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-4-r1-revert-a-shared-merge-q2',
         variantOf: 'gdd-4-r1-revert-a-shared-merge-q1',
         prompt:
-          'You ran git merge hotfix on the shared branch release, which teammates have based work on, and it brought in a broken change. The merge’s ID is 4f2c9e1, and two more commits were made on release after it. git log --oneline -1 shows Bump chart version, the previous tip of release, for 4f2c9e1^1 and Patch timeout for 4f2c9e1^2. Which command undoes the merge’s changes?',
+          'You ran git merge hotfix on the shared branch release, which teammates have based work on, and it brought in a broken change. The merge’s ID is 4f2c9e1, and two more commits were made on release after it. git log --oneline -1 shows Raise retry limit, the previous tip of release, for 4f2c9e1^1 and Patch timeout for 4f2c9e1^2. Which command undoes the merge’s changes?',
         options: [
           {
             id: 'a',
