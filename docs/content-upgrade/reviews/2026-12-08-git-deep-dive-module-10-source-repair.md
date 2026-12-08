@@ -77,7 +77,7 @@ Gemini 4 Neon High (Google, native AGY, high effort) reviewed head `aca9dd1e20fb
 | ED2-4 (nit). The controller's reach was stated before the Kubernetes permission limit. | Fixed. The first sentence of the security section now ends at what the controller's Kubernetes permissions let it apply. |
 | ED2-5 (nit). The self-heal Did You Know item read as contradicting the no-retry row. | Fixed. The item states the one-sync-per-commit rule and that `selfHeal` re-attempts after the timeout. |
 
-Gemini 4 Neon High reviewed head `c43838f98e1a25f98a6f76602d5a4f97f41a9860` (page SHA-256 `56687d9441da2893d3d0730f842cde4b486d69e01da44a0df0d7b74c4a092818`, the bytes after the ED2 fixes) as task `turn-kd-38-gdd10prep-ed3`. It returned `APPROVE` with teaching at 37/40 (D1–D8: 4, 5, 5, 4, 5, 5, 4, 5) and the lab at 21/25 (L1–L5: 4, 5, 4, 4, 4), found all 16 baseline findings and all five ED2 findings resolved, approved all 29 guidance claims and raised no material finding. [The guidance editorial record](2026-12-08-git-deep-dive-module-10-guidance-editorial.json) lists the approved claim IDs for this page digest.
+Gemini 4 Neon High reviewed head `c43838f98e1a25f98a6f76602d5a4f97f41a9860` (page SHA-256 `56687d9441da2893d3d0730f842cde4b486d69e01da44a0df0d7b74c4a092818`, the bytes after the ED2 fixes) as task `turn-kd-38-gdd10prep-ed3`. It returned `APPROVE` with teaching at 37/40 (D1–D8: 4, 5, 5, 4, 5, 5, 4, 5) and the lab at 21/25 (L1–L5: 4, 5, 4, 4, 4), found all 16 baseline findings and all five ED2 findings resolved, approved all 29 guidance claims and raised no material finding. The review of record then changed the page (F1 below), so ed3's approval binds earlier bytes.
 
 | Finding | Disposition |
 | --- | --- |
@@ -91,6 +91,10 @@ Gemini 4 Neon High (Google, native AGY, high effort), the resolver's pick, revie
 | --- | --- |
 | F1 (P3). The setup ran `git rev-parse` before `unalias -a`, and an inherited `GIT_TEMPLATE_DIR` with an active `pre-commit` hook blocked Task 3's commit. | Fixed as a class of inherited shell and Git state that acts before or survives the setup: `unalias -a` and `unset -f git kubectl ssh-keygen` now run first, and `GIT_TEMPLATE_DIR` is unset, so `git init` uses the default template, whose hooks are samples. The proof checks that no alias, function or `GIT_TEMPLATE_DIR` remains and that the new repository has no non-sample hook; the hostile-session run adds both inputs. The page bytes changed, so the seed and proof were regenerated and a post-review confirmation editorial is run under the lead's ruling. |
 | F2 (P3). The census sentence did not name the frontmatter `sidebar:` key and the structural delimiters. | Fixed in the census sentence below; the census itself is unchanged. |
+
+## Post-review confirmation editorial
+
+With the lead's approval of one confirmation call, Gemini 4 Neon High reviewed head `d9b53f824827d8acd02da3ec467f5e3b5d239843` (page SHA-256 `1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0`, the final page bytes) as task `turn-kd-38-gdd10prep-ed4`. It returned `APPROVE` with teaching at 37/40 (D1–D8: 4, 5, 5, 4, 5, 5, 4, 5) and the lab at 21/25 (L1–L5: 4, 5, 4, 4, 4), found the setup change correct and complete, approved all 29 guidance claims for the final digest and raised no finding. Its control run showed that the failing template hook blocks a commit when `GIT_TEMPLATE_DIR` is not unset, and that Task 3's commit succeeds with the new setup. The verbatim reply is the "Call ed4" section of [the final editorial record](2026-12-08-git-deep-dive-module-10-final-editorial.md), and [the guidance editorial record](2026-12-08-git-deep-dive-module-10-guidance-editorial.json) lists the approved claim IDs for this page digest.
 
 ## Seed and source-round hand-off
 

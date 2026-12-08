@@ -369,3 +369,136 @@ All non-`kubectl` statements across Blocks 1–7 were run verbatim in one Bash s
 ## Verification Limits & Workspace State
 - Limits: `kubectl` and `kustomize` are absent from this environment, so `kubectl version --client` and the four `kubectl kustomize` renders were verified by reading and against `scripts/labs/proofs/gdd-10-gitops-bridge.json` rather than live `kubectl` execution.
 - Read-only check: `git status --short --branch` reported `## agy/turn-kd-38-gdd10prep-ed3` (zero files modified).
+
+## Call ed4
+
+Post-review confirmation call, run once under the lead's ruling after the review-of-record fix for F1 changed the page bytes.
+
+| Field | Value |
+| --- | --- |
+| Reviewer | `gemini-4-neon-high` (Google family, native AGY, high effort, read-only) |
+| Task | `turn-kd-38-gdd10prep-ed4`, run nonce `ecd0c91af48e4fdebc3ace4636c4d229` |
+| Pinned head | `d9b53f824827d8acd02da3ec467f5e3b5d239843` |
+| Lesson | SHA-256 `1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0`, 724 lines |
+| Input | the 29 `author_guidance` claims of the seed at that head |
+| Finished | 2026-12-08T22:13:48Z |
+| Sealed reply SHA-256 | `89dd721cee8c8dff4a20f6ba500886fe1b48d060faea0432edd3d475c19036ba` |
+| Verdict | `APPROVE`; D1-D8 4, 5, 5, 4, 5, 5, 4, 5 (37/40); L1-L5 4, 5, 4, 4, 4 (21/25); guidance 29 APPROVE, 0 REJECT; no new finding |
+
+The reply below is verbatim. Its local paths were already written as `[redacted]` by the reviewer, so nothing further was redacted.
+
+---
+
+VERDICT: APPROVE
+
+Post-review confirmation editorial (call ed4) on `src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md` at pinned head `d9b53f824827d8acd02da3ec467f5e3b5d239843` (page SHA-256 `1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0`, 724 lines). Not a review of record and not a source verdict.
+
+Verified via `git diff c43838f98e1a25f98a6f76602d5a4f97f41a9860 HEAD -- src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md` and `git diff 479c13d0a1f9fa804e39bb247e432b488a1609f3 HEAD -- src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md` (cwd: `[redacted]`): the page changed only in the Hands-On Exercise Setup paragraph (L390) and Setup Bash block (L393–399). All module (37/40) and lab (21/25) floors are met, all 29 guidance claims are approved for the new digest, and zero new findings are raised.
+
+---
+
+## 1. Rubric Scores
+
+### Module Rubric (D1–D8) — Floor: every D >= 4, Sum >= 33/40
+
+| Dimension | Score | One-line reason |
+| :--- | :--- | :--- |
+| D1 Learning Outcomes | 4/5 | Four measurable Bloom's 3–6 outcomes using action verbs, all locally achievable and mapped across teaching, quiz, and practice. |
+| D2 Scaffolding & Structure | 5/5 | Coherent progression from push vs pull to Kustomize overlays, tag-based promotion, repository controls, drift diagnosis, decision guide, and dated snapshot, with worked examples before practice. |
+| D3 Active Learning | 5/5 | Three distinct Pause & Predict prompts with closed reveals, goal-first tasks with planning/prediction prompts, scenario-based quiz, and an open-ended transfer challenge. |
+| D4 Real-World Connection | 4/5 | Grounded operational framing, labelled hypotheticals, dated Landscape Snapshot, explicit `**Lesson advice.**` labelling, and accurate operational boundaries (controller RBAC, GitHub bypass/org scope, Flux two-resource change detection). |
+| D5 Assessment Alignment | 5/5 | Every stated outcome is assessed across six distinct scenario questions (including automated-sync rollback and no-bypass GitHub controls) and an aligned local lab with explanatory feedback. |
+| D6 Cognitive Load | 5/5 | Well-chunked sections, integrated ASCII and Mermaid visuals, strategic merge keys explained before patches, and concise tables without bloat. |
+| D7 Engagement & Motivation | 4/5 | Direct, authoritative, well-paced prose with precise examples and tables and zero hype or robotic disclaimers. |
+| D8 Practitioner Depth (`[MEDIUM]`) | 5/5 | Actionable decision guidance, concrete failure modes, and accurate practitioner mechanics (HPA `spec.replicas` + `RespectIgnoreDifferences`, app-of-apps admin boundary, SSH `allowedSignersFile`, `selfHeal` vs `prune`, GitHub bypass rules, Flux `GitRepository` vs `Kustomization` intervals). |
+| **Sum** | **37/40** | **PASS** (every D >= 4 and sum >= 33/40). |
+
+### Lab Rubric (L1–L5) — Floor: every L >= 4, Sum >= 21/25
+
+| Dimension | Score | One-line reason |
+| :--- | :--- | :--- |
+| L1 Scenario-Based Design | 4/5 | Coherent `catalog-api` release-and-hotfix scenario with goal-first tasks, hardened session/environment isolation, and clean cleanup. |
+| L2 Progressive Difficulty | 5/5 | Smooth progression from base render to overlays, annotated tag release, detached worktree diff against `main`, SSH-signed hotfix from tag, and an open-ended transfer challenge. |
+| L3 Understanding Over Memorization | 4/5 | Tasks prompt learners to plan or predict outputs before running and check semantic invariants (object type, ancestry exclusion, single diff line, SSH signature, rendered fields). |
+| L4 Hint & Feedback Quality | 4/5 | Every task pairs a conceptual Hint, runnable Solution, and Check your result explaining expected outputs and exit-code semantics (`grep -c`, `diff`, `git tag -v`). |
+| L5 Transfer Potential | 4/5 | Open-ended Transfer challenge translates local tag-based hotfix work into an Argo CD `Application` update and repository controls. |
+| **Sum** | **21/25** | **PASS** (every L >= 4 and sum >= 21/25). |
+
+---
+
+## 2. Assessment of the Setup Change (L390, L393–399)
+
+- **Correctness and completeness:** Correct and complete for its stated purpose (resolving review-of-record round 1 P3 F1).
+  - Moving `unalias -a` to L393 and adding `unset -f git kubectl ssh-keygen` at L394 removes inherited aliases and shell functions for all three external lab commands before the first `git` invocation (`git rev-parse --local-env-vars` at L395). Both commands exit `0` when no aliases or functions are defined, including under `set -u`.
+  - Adding `GIT_TEMPLATE_DIR` to `unset CDPATH GIT_EXTERNAL_DIFF GIT_DIFF_OPTS GIT_TEMPLATE_DIR` (L399) clears inherited template directories before `git init -q -b main "$lab_root/infra"` (L404); combined with `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=/dev/null`, and `XDG_CONFIG_HOME="$lab_root/xdg-config"`, `git init` uses Git's default template (sample hooks only) and cannot inherit an active `pre-commit` hook.
+  - The setup prose at L390 accurately describes the added actions ("removes the session's aliases and any shell functions named `git`, `kubectl` or `ssh-keygen`, clears Git's repository variables and the variables that change how `cd`, `git init` and Git's diffs behave...").
+- **New defects introduced:** None. No downstream commands, line targets, or guidance claims are broken (`GDD10-G29` shifted cleanly to L663 and matches the updated seed input).
+
+---
+
+## 3. Guidance Record (29 Claims)
+
+Bound to `src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md` page SHA-256 `1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0`. Verified programmatically against `guidance-claims.json` (cwd: `[redacted]`): `page_sha256` matches, count is 29, total line/text/label mismatches is 0.
+
+| Claim ID | Page Lines | Decision | Reason (required for REJECT) |
+| :--- | :--- | :--- | :--- |
+| `GDD10-G01` | L72 | **APPROVE** | — |
+| `GDD10-G02` | L164 | **APPROVE** | — |
+| `GDD10-G03` | L166 | **APPROVE** | — |
+| `GDD10-G04` | L214 | **APPROVE** | — |
+| `GDD10-G05` | L216 | **APPROVE** | — |
+| `GDD10-G06` | L223 | **APPROVE** | — |
+| `GDD10-G07` | L227 | **APPROVE** | — |
+| `GDD10-G08` | L250 | **APPROVE** | — |
+| `GDD10-G09` | L276 | **APPROVE** | — |
+| `GDD10-G10` | L278 | **APPROVE** | — |
+| `GDD10-G11` | L284–289 | **APPROVE** | — |
+| `GDD10-G12` | L301 | **APPROVE** | — |
+| `GDD10-G13` | L302 | **APPROVE** | — |
+| `GDD10-G14` | L303 | **APPROVE** | — |
+| `GDD10-G15` | L305 | **APPROVE** | — |
+| `GDD10-G16` | L328 | **APPROVE** | — |
+| `GDD10-G17` | L329 | **APPROVE** | — |
+| `GDD10-G18` | L330 | **APPROVE** | — |
+| `GDD10-G19` | L331 | **APPROVE** | — |
+| `GDD10-G20` | L332 | **APPROVE** | — |
+| `GDD10-G21` | L333 | **APPROVE** | — |
+| `GDD10-G22` | L334 | **APPROVE** | — |
+| `GDD10-G23` | L335 | **APPROVE** | — |
+| `GDD10-G24` | L336 | **APPROVE** | — |
+| `GDD10-G25` | L350 | **APPROVE** | — |
+| `GDD10-G26` | L357 | **APPROVE** | — |
+| `GDD10-G27` | L364 | **APPROVE** | — |
+| `GDD10-G28` | L378 | **APPROVE** | — |
+| `GDD10-G29` | L663 | **APPROVE** | — |
+
+Summary: **29 APPROVE**, **0 REJECT** (bound to page SHA-256 `1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0`).
+
+---
+
+## 4. New Numbered Findings
+
+None (0 MATERIAL, 0 NIT).
+
+---
+
+## 5. Hands-On Exercise Execution & Proof Check
+
+### Environment & `lab_proof.py check`
+- **Tool check** (cwd: `[redacted]`): `kubectl` is **missing** (`command -v kubectl` failed; `kustomize` is also missing). Available tools: `git version 2.53.0`, `OpenSSH_10.2p1`, `GNU bash, version 5.3.9(1)-release`.
+- **Proof check** (`python3 -I scripts/labs/lab_proof.py check scripts/labs/proofs/gdd-10-gitops-bridge.json`, cwd: `[redacted]`): exited **`0`**; reported 7 blocks (54 statements total; Setup = 14 statements) bound to `src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md` (`1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0`).
+
+### Exercise Run with Failing `GIT_TEMPLATE_DIR/hooks/pre-commit`
+- **Setup:** One Bash session (`bash --noprofile --norc`) started via `env -i` in a disposable working directory (`[redacted]`) with a clean temporary `HOME` (`[redacted]`), `GIT_TEMPLATE_DIR` pointing to a template whose executable `hooks/pre-commit` always exits `42`, plus hostile `git` alias (`shopt -s expand_aliases`) and hostile `git`, `kubectl`, and `ssh-keygen` shell functions defined prior to Block 1.
+- **Control check:** Verified separately that without unsetting `GIT_TEMPLATE_DIR`, the same failing `hooks/pre-commit` triggers and blocks `git commit` (`CONTROL_BLOCKED_AS_EXPECTED`); verified separately that `unalias -a` and `unset -f git kubectl ssh-keygen` exit `0` in a clean shell with `set -euo pipefail` (`CLEAN_UNSET_OK`).
+- **Result across Blocks 1–7 (all Git and `ssh-keygen` statements verbatim; `kubectl` commands omitted):** Exited **`0`**.
+  - **Block 1 (Setup, L393–407):** Cleared aliases, functions, local Git env vars, and `GIT_TEMPLATE_DIR`; `find .git/hooks -type f ! -name '*.sample'` was empty; created `infra` on `refs/heads/main` with `user.email=learner@example.invalid`.
+  - **Blocks 2–3 (Tasks 1–2):** Wrote base and staging/prod overlay manifests cleanly.
+  - **Block 4 (Task 3, L557–561, full block verbatim):** **Task 3's commit succeeded** (exit `0`, hostile `pre-commit` hook never installed or run); printed `tag` and `v1.0.0 points at HEAD`.
+  - **Block 5 (Task 4, L588–598):** Committed `1.5.0` `images` override on `main` (`git rev-list --count v1.0.0..main` = `1`) and created detached worktree at `v1.0.0^{commit}`.
+  - **Block 6 (Task 5, L628–654):** Cut `hotfix-1.0.1` from `v1.0.0`, committed memory limit, generated Ed25519 key + `allowed-signers`, signed and verified `v1.0.1` (`Good "git" signature for learner@example.invalid with ED25519 key SHA256:...`), printed `1` and `main is not in v1.0.1`.
+  - **Block 7 (Cleanup, L670–672, full block verbatim):** Printed `practice directory removed` and removed `$lab_root`.
+
+### Verification Limits & Workspace State
+- **Limits:** `kubectl` is absent in this environment, so `kubectl version --client` and the four `kubectl kustomize` renders were not executed live (their commands and manifests are unchanged since ed3).
+- **Read-only check:** `git status --short --branch` (cwd: `[redacted]`) returned `## agy/turn-kd-38-gdd10prep-ed4` with zero modified or untracked files.
