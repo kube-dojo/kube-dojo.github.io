@@ -10,13 +10,13 @@ sidebar:
 >
 > **Time to Complete**: 65–90 minutes (planning estimate for reading and practice)
 >
-> **Prerequisites**: [Module 1.1: Why Kubernetes Won](../module-1.1-why-kubernetes-won/)
+> **Prerequisites**: [Module 1.1: Why Kubernetes Won](../module-1.1-why-kubernetes-won/), basic container and Bash familiarity, and [Module 1.2: kubectl Basics](../../kubernetes-basics/module-1.2-kubectl-basics/)
 >
 > **Kubernetes Version**: 1.37
 
 ---
 
-## What You'll Be Able to Do
+## Learning Outcomes
 
 After this module, you will be able to:
 
@@ -84,6 +84,8 @@ Both Deployments are API objects. The ReplicaSet controller acts on its desired 
 
 A controller observes data about current state and acts to move it toward the desired state defined in the API. A Deployment manages ReplicaSets, and the ReplicaSet controller creates or removes Pods to match its desired count.
 
+For a Deployment, `spec.replicas` records how many replicas the workload should have. `status.availableReplicas` reports how many are available. Rollout conditions in `status.conditions` record progress and availability. Those fields can describe a partial rollout while the spec stays the same.
+
 ```mermaid
 flowchart LR
     Deploy["Deployment spec"] --> RS["ReplicaSet desired count"]
@@ -117,7 +119,7 @@ Applying the same valid manifest to the same Deployment identity can update that
 
 The apply command used in the lesson defaults to client-side apply. It computes a patch using the file, the live object and the last-applied configuration annotation. A manual scale can change the live count while the file retains its old value. An apply of that file can restore the declared count.
 
-With server-side apply, the API server tracks which manager owns each field. It can reject an apply that changes a field another manager owns. That is a field-ownership conflict. The owner reference linking a Pod to a ReplicaSet answers a different question about which object controls that Pod.
+With server-side apply, the API server tracks who manages a field in `metadata.managedFields`. If a request would change a field another manager owns, the API can reject the apply with an error naming the manager and field. The owner reference linking a Pod to a ReplicaSet identifies the controlling object. You can trace the owner to find the Pod template and check managed fields to understand a rejected API write.
 
 ### Recording intent and detecting drift
 
@@ -156,7 +158,7 @@ Consider a Deployment named `web` with a desired count of five and only two avai
 
 For a selector-backed Service, Kubernetes updates EndpointSlices from matching Pod labels. **Lesson advice.** When a Service has no ready endpoints, check the selector, matching Pods and their readiness before recreating the Service.
 
-A live edit inside a container can disappear when the container is replaced. A replacement gets its image and referenced configuration through its declared template. For an environment variable supplied by a ConfigMap or Secret, updating that API object does not refresh the existing container's environment. Mounted files have different update behavior. A `subPath` mount does not receive automatic updates.
+A live edit inside a container can disappear when the container is replaced. A replacement gets its image and referenced configuration through its declared template. For an environment variable supplied by a ConfigMap or Secret, updating that API object does not refresh the existing container's environment.
 
 ## Did You Know?
 
@@ -329,7 +331,9 @@ DECL_UID=$(decl_lab get deployment web -o jsonpath='{.metadata.uid}')
 decl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'
 ```
 
-Expect a successful rollout and a row showing three desired and three available replicas. The UID identifies this particular Deployment. Save it for the reapply comparison. This rollout checks Kubernetes availability for the lab container. It does not check an HTTP request.
+Expect a successful rollout and a row showing three desired and three available replicas. The UID identifies this particular Deployment. Keep it for the reapply comparison. The rollout checks Kubernetes availability for the lab container. An HTTP request would test the application separately.
+
+**Lesson advice.** If the rollout times out, use the clues in [Reading Ownership in a Declarative Failure](#reading-ownership-in-a-declarative-failure). Read scheduling events for a pending Pod, the pull error for an image failure, or the container status if it starts and exits.
 
 </details>
 
@@ -361,15 +365,20 @@ decl_pods() {
 
 DECL_BEFORE=$(decl_pods)
 DECL_VICTIM=${DECL_BEFORE%% *}
-[[ -n $DECL_VICTIM ]] && decl_lab delete pod "$DECL_VICTIM" --timeout=120s
+[[ -n $DECL_VICTIM ]]
+DECL_OWNER=$(decl_lab get pod "$DECL_VICTIM" -o jsonpath='{.metadata.ownerReferences[0].name}')
+decl_lab get rs "$DECL_OWNER" -o jsonpath='{"Deployment owner: "}{.metadata.ownerReferences[0].name}{"\n"}'
+decl_lab delete pod "$DECL_VICTIM" --timeout=120s
 
 decl_wait_replacement() {
-  local attempt rows name uid
+  local attempt rows name uid owner
   for ((attempt=0; attempt<60; attempt++)); do
     rows=$(decl_pods) || return 1
     while read -r name uid; do
       if [[ -n $uid ]] && ! grep -Fxq -- "$name $uid" <<<"$DECL_BEFORE"; then
         decl_lab wait --for=condition=Ready "pod/$name" --timeout=120s || return 1
+        owner=$(decl_lab get pod "$name" -o jsonpath='{.metadata.ownerReferences[0].name}') || return 1
+        [[ $owner == "$DECL_OWNER" ]] || return 1
         printf 'Ready replacement: %s (%s)\n' "$name" "$uid"
         return 0
       fi
@@ -386,7 +395,7 @@ decl_pods
 decl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'
 ```
 
-Expect one new Pod UID, the deleted UID absent and the two other UIDs still present. The desired and available counts should both return to three. A new Pod without readiness shows replacement without recovery. Scheduling constraints, insufficient capacity or a startup failure can hold back that second result.
+Expect `Deployment owner: web`, one new Pod UID under the same ReplicaSet, the deleted UID absent and the two other UIDs still present. Each Pod in this lab has one owner reference. The ReplicaSet's owner reference leads back to the Deployment. The desired and available counts should both return to three. A new Pod without readiness shows replacement without recovery. Scheduling constraints, insufficient capacity or a startup failure can hold back that second result.
 
 </details>
 
@@ -418,16 +427,19 @@ decl_count() {
 
 decl_lab apply -f "$DECL_FILE"
 decl_count
+decl_lab get deployments -o name
 ```
 
-The same UID and desired count of three show that apply targeted the existing Deployment.
+The same UID and desired count of three show that apply targeted the existing Deployment. The namespace still contains just `deployment.apps/web`.
 
 ```bash
 decl_lab scale deployment web --replicas=5
+decl_lab rollout status deployment/web --timeout=120s
 decl_count
+decl_lab diff -f "$DECL_FILE"
 ```
 
-The same UID now shows five desired replicas. The file still says three.
+The same UID now shows five desired replicas. The file still says three. The diff previews another apply. In the replica lines, expect live `replicas: 5` to be removed and proposed `replicas: 3` to be added. Diff exits with status 1 when it finds a difference. A status above 1 means an error.
 
 ```bash
 decl_lab apply -f "$DECL_FILE"
@@ -449,16 +461,64 @@ Expect the original UID with five desired and five available replicas. The edite
 
 </details>
 
+### Task 4. Diagnose a competing writer
+
+A release pipeline manages a ConfigMap's mode. A second operator tries to change the same field with server-side apply. Predict whether the API admits the change, which evidence identifies the writer, and what mode remains live.
+
+<details>
+<summary>Hint. Separate a refusal from failed reconciliation</summary>
+
+The conflict occurs when the API receives the second apply. Use the error to identify the field and the current manager. Read the stored value to see whether it changed.
+
+</details>
+
+<details>
+<summary>Worked solution</summary>
+
+```bash
+decl_lab apply --server-side --field-manager=lesson-release -f - <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: field-demo
+data:
+  mode: normal
+YAML
+decl_lab apply --server-side --field-manager=lesson-operator -f - <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: field-demo
+data:
+  mode: maintenance
+YAML
+decl_lab get configmap field-demo -o jsonpath='{"Mode: "}{.data.mode}{"\n"}'
+```
+
+The second apply should fail with a conflict naming `lesson-release` and `.data.mode`. Expect `Mode: normal` on the read. The live configuration stayed at the first manager's value. This experiment observes API field ownership. The ConfigMap is separate from the web workload.
+
+**Lesson advice.** If two writers disagree, settle which one should manage the field before changing either manifest. Forcing ownership skips that decision and can replace the existing value.
+
+</details>
+
 ### Transfer. Verify a different workload
 
-A production team needs four replicas of a stateless order API during a promotion. After the reviewed manifest is applied, the Deployment shows four desired replicas and only two available. Sketch the declaration and record what you would inspect before changing intent again. Name one test this nginx lab cannot stand in for.
+A production team needs four replicas of a stateless order API during a promotion. The Deployment shows four desired and two available. Sketch the declaration and say what you would inspect before changing intent. A second pipeline now wants to set six and receives a field conflict. Explain which decision the pipelines must settle. Name an application test this lab cannot provide.
 
 <details>
 <summary>Compare your reasoning</summary>
 
-**Lesson advice.** Start by checking the live desired count and whether the rollout is progressing. Follow a missing or unready Pod to its scheduling events, container state or readiness probe. A scheduling refusal suggests checking the Pod's resource requests and capacity. If all four become available, check a representative order request against the application and its dependencies before reporting recovery. Kubernetes availability for nginx cannot demonstrate that the order API can complete that request.
+**Lesson advice.** A complete plan names the order API Deployment, sets its desired count to four, and says who reviews and applies it. Check rollout progress and follow a missing or unready Pod to its scheduling events, container state or readiness probe. For a scheduling refusal, compare its resource requests with available capacity. Resolve which pipeline owns the replica field and agree the intended count before retrying. When the expected replicas are available, send a representative order request to check that the application and its dependencies can complete it.
 
 </details>
+
+### Success criteria
+
+- [ ] You compared desired and available replicas after applying the manifest.
+- [ ] You compared the old and new Pod UIDs and verified readiness without reapplying.
+- [ ] You compared the Deployment UID and desired count across unchanged apply, manual scale, stale apply and corrected apply.
+- [ ] You identified which field manager held the ConfigMap value and verified the value after the rejected write.
+- [ ] You wrote a transfer plan that distinguishes workload availability from application recovery.
 
 ### Cleanup
 
@@ -498,10 +558,6 @@ decl_cleanup() {
 decl_cleanup
 ```
 
-- [ ] You compared desired and available replicas after applying the manifest.
-- [ ] You compared the old and new Pod UIDs and verified readiness without reapplying.
-- [ ] You compared the Deployment UID and desired count across unchanged apply, manual scale, stale apply and corrected apply.
-- [ ] You wrote a transfer plan that distinguishes workload availability from application recovery.
 - [ ] You removed the private cluster and lab workspace.
 
 ---
@@ -518,7 +574,7 @@ decl_cleanup
 - [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 - [Services and EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/service/)
 - [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/)
-- [Secrets](https://kubernetes.io/docs/concepts/configuration/secret/)
+- [Secret values supplied as environment variables](https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#define-container-environment-variables-using-secret-data)
 - [Flux Kustomizations](https://fluxcd.io/flux/components/kustomize/kustomizations/)
 - [Argo CD automated sync](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)
 - [Git revert](https://git-scm.com/docs/git-revert)

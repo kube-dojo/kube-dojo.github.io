@@ -6,6 +6,14 @@ Readers arrive after Why Kubernetes Won. This lesson teaches how to compare comm
 
 The baseline lab inventory found nine Bash blocks with 22 statements. The old setup expected an existing context and could print a setup failure while exiting successfully. The Pod watch depended on a keyboard interrupt, and the final replica-count edit was manual. The page itself is unchanged in the baseline editorial checkpoint.
 
+## Independent baseline diagnosis
+
+Gemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline on checkpoint `312d0272613f0cbede654f885fc8c9230797a1fd`, with the same page blob as main. The read-only dispatch `turn-kd-35-pd12prep-ed1`, nonce `c2e5960f2e924a0981235568cda8a3c9`, settled at 23:57:51 UTC on 2026-12-07 with `NEEDS_CHANGES`. D1–D8 were 4, 3, 3, 3, 3, 2, 3, 3 (24/40). L1–L5 were 3, 3, 3, 3, 4 (16/25). The verbatim reply in the handoff archive has SHA-256 `3929d7dca6b425e18e3c631c607ca4d560a276bbe25b5043d46ebef01c364ce6`.
+
+The repair addresses duplicate and broken command examples, the leaking prediction, delayed explanation of spec and status, conflation of object and field ownership, and incorrect attribution of the stale-manifest scale. The lab now traces a Pod through the ReplicaSet to the Deployment, compares desired and available replicas, checks Pod and Deployment UIDs, previews the stale replica value with diff and observes a two-manager field conflict. The transfer key gives the learner a concrete rollout, diagnosis and ownership decision. Tool-output prose is labelled as expected. Hosted execution supplies observed evidence for these page bytes.
+
+The generator is illustrated in the workflow advice. Task 1 keeps the goal-first hand-written manifest so the learner reasons through the selector and template. Task 3 practices the review decision on that same manifest. A GitOps controller install and a live application recovery test are separate exercises. The lab's read-only clues and the deliberately rejected API write show the failure evidence without adding a second broken workload.
+
 ## Repair decisions and material cuts
 
 | Baseline lines | Disposition and learning impact |
@@ -16,7 +24,7 @@ The baseline lab inventory found nine Bash blocks with 22 statements. The old se
 | 257–297 and 362–459 | Remove duplicate shell examples, multiple decision trees and general infrastructure process advice. Keep the generation, validation, review and emergency-scale decisions in one worked path. Remove the peripheral secret-tool roster and Terraform comparison. The production-workflow outcome remains about reviewing and maintaining the Kubernetes declaration. |
 | 333–359 and 461–481 | Keep the ownership chain, status diagnosis and configuration update behavior, with a specific clue and next check for each failure. Reduce the workload catalog and remove the alpha-pruning version aside. Keep the mistaken-name failure mode, as well as field ownership and its relationship to server-side apply. |
 | 484–525 | Keep node failure, manual drift, repeat apply, owner diagnosis, misspelled identity and ownership conflict. Use a compare question to assess the imperative/declarative outcome. Move runtime-only edits and GitOps limits into the lesson so the quiz can focus on the four taught outcomes. |
-| 538–709 | Preserve goal-first practice with two levels of hints before the solution. Replace the open-ended watch with Pod UID comparison and bounded readiness. Demonstrate unchanged apply, manual scale, stale apply and a corrected manifest with the same Deployment UID. Verify the desired and available counts independently. Replace manual file cleanup with the isolated kind cleanup and record which application claims need a separate check. |
+| 538–709 | Preserve goal-first practice with layered hints before the solution. Replace the open-ended watch with Pod UID comparison and bounded readiness. Demonstrate unchanged apply, manual scale, diff, stale apply and a corrected manifest with the same Deployment UID. Verify desired and available counts independently. Add one bounded field conflict and verify the stored value. Replace manual file cleanup with isolated kind cleanup and state which application claims need a separate check. |
 | 714–750 | Cut unused sources and cite current v1.37 Kubernetes documentation, exact upstream tags and the other retained projects' own documentation. The next-module link supplies the committed title and route. |
 
 | Stated outcome | Teaching and assessment |
@@ -35,3 +43,7 @@ The baseline lab inventory found nine Bash blocks with 22 statements. The old se
 | Predictions, quiz and transfer | Cover the answer's mechanisms and concrete evidence, including statements inside closed feedback. |
 | Lab | Cover setup identity, pinned tools, command options, resource fields, expected observations and cleanup. |
 | Sources and navigation | Bind each external destination to a captured source and each internal link to the committed target. |
+
+Lab execution applies. The shared harness inventory binds every exercise fence, including the two expected nonzero commands. The teaching examples outside the lab are labelled illustrations. The proof file records practice assertions. Upstream documentation and tagged implementation provide source candidates for CLI behavior, resource fields and outputs. The later source round can use hosted observations from an eligible main run.
+
+The line census in the handoff archive accounts for every line, including prompts, reveal headings, source entries and the navigation link. Git candidates bind project metadata, literal example inputs and the internal routes. Upstream candidates supply technical mechanisms and command behavior. The repair leaves the hub's descriptive label intact. Its time range, aggregate time estimate and versioned 1.35 references remain the prerequisites lead's follow-up.

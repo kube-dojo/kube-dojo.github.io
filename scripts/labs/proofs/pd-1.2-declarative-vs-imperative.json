@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
-  "page_sha256": "add661d4a217cfabc9b77581e6318f8a35efb3e622be31312db4999ba3893cf9",
+  "page_sha256": "513cf6add5d13bf3e86e471139c00ccabcb175423e698a1a75b4d966271e7836",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 237,
+      "line": 239,
       "lang": "bash",
       "sha256": "c986d74353ffa3a22275d417d0711360d9fe6e8ead99bd90eecf3fc04217c2e9",
       "statements": 4,
@@ -29,7 +29,7 @@
     {
       "n": 2,
       "heading": "Task 1. Declare and observe three replicas",
-      "line": 305,
+      "line": 307,
       "lang": "bash",
       "sha256": "7f7d76556b2f875bdf911de5d07bc8d8e3b8149ebe3244cb9fe28a2ef55b3040",
       "statements": 5,
@@ -48,12 +48,13 @@
     {
       "n": 3,
       "heading": "Task 2. Observe replacement without another apply",
-      "line": 358,
+      "line": 362,
       "lang": "bash",
-      "sha256": "ed6f0724bb1bff636bbe89caf7a66b8cb31185707e143d241e1bb2e05756c557",
-      "statements": 9,
+      "sha256": "e1ab2760d1c59745eb68eaf74a7b7f7a875aa2d95e7a8d22d90d420d5ef6138d",
+      "statements": 12,
       "run": "required",
       "expect_output": [
+        "Deployment owner: web",
         "Ready replacement:",
         "deployment \"web\" successfully rolled out",
         "DESIRED",
@@ -68,14 +69,15 @@
     {
       "n": 4,
       "heading": "Task 3. Reapply, create drift and correct the file",
-      "line": 415,
+      "line": 424,
       "lang": "bash",
-      "sha256": "06485be2f62971b390669c40d0fb0f4fc6e24d440fffcc93d0d2683be376c736",
-      "statements": 3,
+      "sha256": "f658ac6ee41924ff3541212082b0a80eb2530b74b78095f39d7b2504f386490f",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "UID",
-        "DESIRED"
+        "DESIRED",
+        "deployment.apps/web"
       ],
       "verify": [
         "[[ $(decl_lab get deployments -o name) == deployment.apps/web ]]",
@@ -85,25 +87,35 @@
     {
       "n": 5,
       "heading": "Task 3. Reapply, create drift and correct the file",
-      "line": 426,
+      "line": 436,
       "lang": "bash",
-      "sha256": "2fceb64042c0fe2009ede1cbf411ef6214a04f5a309848bd80ba9007f8a94ead",
-      "statements": 2,
+      "sha256": "6292a6c9c9f8bdf14c44c599f08d8a0312e5b662c74571b84203691c7d13a7e5",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "deployment.apps/web scaled",
+        "deployment \"web\" successfully rolled out",
         "UID",
         "DESIRED"
       ],
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "-  replicas: 5",
+            "+  replicas: 3"
+          ]
+        }
+      ],
       "verify": [
         "grep -Fxq \"  replicas: 3\" \"$DECL_FILE\"",
-        "[[ $(decl_lab get deployment web -o jsonpath='{.metadata.uid},{.spec.replicas}') == \"$DECL_UID,5\" ]]"
+        "[[ $(decl_lab get deployment web -o jsonpath='{.metadata.uid},{.spec.replicas},{.status.availableReplicas}') == \"$DECL_UID,5,5\" ]]"
       ]
     },
     {
       "n": 6,
       "heading": "Task 3. Reapply, create drift and correct the file",
-      "line": 433,
+      "line": 445,
       "lang": "bash",
       "sha256": "a270f7ca7d2d2ffcbfa00cd830ad77dafe64a0eea287febb732e2fe9342a2a9e",
       "statements": 2,
@@ -120,7 +132,7 @@
     {
       "n": 7,
       "heading": "Task 3. Reapply, create drift and correct the file",
-      "line": 440,
+      "line": 452,
       "lang": "bash",
       "sha256": "9fcde7aa1c0feab9765939211aa0aadd276cc53170129bf1403a45ef4b62ed51",
       "statements": 5,
@@ -138,8 +150,35 @@
     },
     {
       "n": 8,
+      "heading": "Task 4. Diagnose a competing writer",
+      "line": 479,
+      "lang": "bash",
+      "sha256": "ce3ba351e590861fcfa401743a574b3c2937067774ed0383e7050c50e83d5c31",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "configmap/field-demo serverside-applied",
+        "Mode: normal"
+      ],
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "conflict",
+            "lesson-release",
+            ".data.mode"
+          ]
+        }
+      ],
+      "verify": [
+        "[[ $(decl_lab get configmap field-demo -o jsonpath='{.data.mode}') == normal ]]",
+        "[[ $(decl_lab get configmap field-demo --show-managed-fields -o jsonpath='{.metadata.managedFields[*].manager}') == lesson-release ]]"
+      ]
+    },
+    {
+      "n": 9,
       "heading": "Cleanup",
-      "line": 468,
+      "line": 528,
       "lang": "bash",
       "sha256": "633d849f31b1aacfecce51127d9e674c686e78c32677ee6c2ccc8ab8f092e1c8",
       "statements": 2,
