@@ -538,7 +538,7 @@ git commit -q --amend --no-edit -S
 if git push "--force-with-lease=refs/heads/feat/web-tier:$expected" origin refs/heads/feat/web-tier:refs/heads/feat/web-tier; then
   printf '%s\n' 'Unexpected: the push was accepted.'
 else
-  printf '%s\n' 'Lease refused: the branch on origin no longer equals the saved tip.'
+  printf '%s\n' 'The lease push was refused, as predicted.'
 fi
 ```
 
@@ -634,7 +634,7 @@ git push origin refs/heads/main:refs/heads/main
 if git branch -d feat/web-tier; then
   printf '%s\n' 'Unexpected: the branch was deleted.'
 else
-  printf '%s\n' 'Refused: the squash commit does not contain the branch tip.'
+  printf '%s\n' 'git branch -d refused, as predicted.'
 fi
 git diff --quiet main feat/web-tier
 git branch -D feat/web-tier
