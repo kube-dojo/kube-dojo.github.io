@@ -308,7 +308,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-5-r2-entry-point-for-the-caller-q1',
         prompt:
-          'Your checkout Pods call payments, and both run in the same cluster. No client outside the cluster needs payments. Which Service type fits payments?',
+          'Your checkout Pods call payments, and both run inside one cluster. No client outside the cluster needs payments. Which Service type fits payments?',
         options: [
           {
             id: 'a',
