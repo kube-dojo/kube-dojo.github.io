@@ -227,7 +227,7 @@ git switch main
 git cherry-pick <fix-commit>
 ```
 
-When a change does not apply cleanly, cherry-pick stops. The branch stays at the last commit it made, `CHERRY_PICK_HEAD` names the commit being applied, clean paths are updated, and conflicting paths contain conflict markers. You resolve and stage the files, then run `git cherry-pick --continue`. `git cherry-pick --abort` returns to the state before the operation. If a commit that changes files applies cleanly but leaves the current branch's files unchanged, the pick stops by default so you can examine it. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc) · [Git 2.56.1: sequencer options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/sequencer.adoc)
+When a change does not apply cleanly, cherry-pick stops. The branch stays at the last commit it made, `CHERRY_PICK_HEAD` names the commit being applied, and clean paths are updated. For each conflicting path, the index records up to three versions. Where text edits conflict, Git can show the conflicting area in the working tree file between conflict markers; other unmerged paths, such as binary files and file deletions, can have no markers. You resolve and stage the files, then run `git cherry-pick --continue`. `git cherry-pick --abort` returns to the state before the operation. If a commit that changes files applies cleanly but leaves the current branch's files unchanged, the pick stops by default so you can examine it. [Git 2.56.1: cherry-pick](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc) · [Git 2.56.1: sequencer options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/sequencer.adoc) · [Git 2.56.1: merge](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc) · [Git 2.56.1: add](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc)
 
 ```bash
 # Illustrative: after resolving a conflict in deployment.yaml
@@ -242,7 +242,7 @@ git cherry-pick --continue
 <details>
 <summary>Check your prediction</summary>
 
-The new commit at the top with the picked commit's message, then the two commits that were already at the top of `main`. None of the other `feature-x` commits appear, because cherry-pick copies only the changes of the commits you name.
+The new commit appears first, with its abbreviated ID and the picked commit's title line, then the two commits that were already at the top of `main`. None of the other `feature-x` commits appear, because cherry-pick copies only the changes of the commits you name.
 
 </details>
 
