@@ -128,13 +128,13 @@ const DEBUG_RUNNING_POD = {
 
 const units: readonly DailyUnit[] = [
   {
-    id: 'k8s-basics-1-4-r1-who-replaces-a-pod',
+    id: 'k8s-basics-1-4-r2-who-replaces-a-pod',
     number: 1,
     title: 'Who Replaces a Deleted Pod',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A Deployment records what you want: the desired replica count, the Pod template, the selector and the update strategy. Underneath it, a ReplicaSet compares its replica count with its current Pods and creates or deletes Pods to close the gap. So when a Pod that belongs to a Deployment is deleted, the ReplicaSet requests a replacement. A standalone Pod has no such controller: delete it, and no controller asks for another one. A container crash is a different event. With `restartPolicy: Always`, the kubelet restarts the container inside its existing Pod. A replacement Pod is not finished once it is requested, though. The scheduler still needs a suitable node for it, and it still has to become ready.',
+      'A Pod is deleted while you troubleshoot, and you want to know whether Kubernetes replaces it. A Deployment records what you want: the desired replica count, the Pod template, the selector and the update strategy. Underneath it, a ReplicaSet compares its replica count with its current Pods and creates or deletes Pods to close the gap. So when a Pod that belongs to a Deployment is deleted, the ReplicaSet requests a replacement. A standalone Pod has no such controller: when it is deleted, no controller asks for another one. A container crash is a different event. With restartPolicy: Always, the kubelet restarts the container inside its existing Pod. A replacement Pod is not finished once it is requested, though. The scheduler still needs a suitable node for it, and it still has to become ready.',
     workedExample: {
       title: 'Three events, three outcomes',
       language: 'text',
@@ -148,7 +148,7 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-4-r1-who-replaces-a-pod-q1',
+        id: 'k8s-basics-1-4-r2-who-replaces-a-pod-q1',
         prompt:
           'Your Deployment asks for five replicas. While troubleshooting, a teammate deletes two of its Pods. What brings the count back to five?',
         options: [
@@ -157,21 +157,21 @@ const units: readonly DailyUnit[] = [
             label: 'The kubelet restarts the two deleted Pods on their nodes.',
             correct: false,
             explanation:
-              'The kubelet restarts a crashed container inside its existing Pod. A deleted Pod is gone, so a new Pod has to come from the controller that counts Pods.',
+              'The kubelet restarts a crashed container inside its existing Pod, but your two Pods were deleted, so new Pods have to come from the controller that counts Pods.',
           },
           {
             id: 'b',
             label: 'You have to create the two Pods again yourself.',
             correct: false,
             explanation:
-              'That is what happens to a standalone Pod, which has no controller. These Pods belong to a Deployment, so its ReplicaSet sees that two are missing.',
+              'That is what happens to a standalone Pod, which has no controller. Your Pods belong to a Deployment, so its ReplicaSet sees that two are missing.',
           },
           {
             id: 'c',
-            label: 'The ReplicaSet creates two new Pods to restore its count.',
+            label: 'The ReplicaSet creates two new Pods to close the gap.',
             correct: true,
             explanation:
-              'The ReplicaSet compares its replica count with its current Pods and creates Pods to close the gap. The new Pods still need a node and still have to become ready.',
+              'The ReplicaSet compares its replica count with its current Pods and creates Pods to close the gap. Your new Pods still need a node and still have to become ready.',
           },
         ],
       },
@@ -183,13 +183,13 @@ const units: readonly DailyUnit[] = [
     sources: [DEPLOYMENT_API, REPLICASET, DEPLOYMENT, OWNERS, PODS, POD_LIFECYCLE, RESOURCES, PROBES],
   },
   {
-    id: 'k8s-basics-1-4-r1-selector-matches-template',
+    id: 'k8s-basics-1-4-r2-selector-matches-template',
     number: 2,
-    title: 'The Selector Must Match the Template',
+    title: 'When the Selector Misses the Template',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A Deployment manifest can set labels in three places. The selector lists the labels to match. The Pod template sets the labels on each Pod. The Deployment object can also carry labels of its own, which help you list Deployments. The rule is about the first two: the API rejects a Deployment whose selector does not match its template labels, and a matching label on the Deployment itself does not satisfy that check. Fix the selector and the template together before you create the Deployment, because the selector cannot be changed in place afterwards. If a live Deployment needs a different selector, plan a replacement Deployment with distinct matching labels, since overlapping selectors can make controllers fight over the same Pods.',
+      'You write a Deployment manifest and want the API to accept it. A Deployment manifest can set labels in three places. The selector lists the labels to match. The Pod template sets the labels on each Pod. The Deployment object can also carry labels of its own, which help you list Deployments. The rule is about the first two: the API rejects a Deployment whose selector does not match its template labels, and a matching label on the Deployment itself does not satisfy that check. So you settle the selector and the template together before you create the Deployment, because the selector is immutable. A live Deployment that needs a different selector calls for a replacement Deployment with distinct matching labels, since overlapping selectors can make controllers fight over the same Pods.',
     workedExample: {
       title: 'A label in the wrong place',
       language: 'yaml',
@@ -211,58 +211,58 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-4-r1-selector-matches-template-q1',
+        id: 'k8s-basics-1-4-r2-selector-matches-template-q1',
         prompt:
-          'You apply a new Deployment whose selector uses `app: frontend` and whose Pod template uses `app: backend`. Its own metadata also says `app: frontend`. What happens?',
+          'You apply a new Deployment whose selector uses app: frontend and whose Pod template uses app: backend. Its own metadata also says app: frontend. What happens?',
         options: [
           {
             id: 'a',
             label: 'The API rejects it, as the selector misses the template labels.',
             correct: true,
             explanation:
-              'The selector has to match the Pod template labels. Here it does not, so the API rejects the manifest and the Deployment is not created.',
+              'The selector has to match the Pod template labels. In your manifest it does not, so the API rejects it and the Deployment is not created.',
           },
           {
             id: 'b',
             label: 'It is created, as its own label already matches the selector.',
             correct: false,
             explanation:
-              'A label on the Deployment object helps you list Deployments, but the check compares the selector with the Pod template labels.',
+              'A label on the Deployment object helps you list Deployments, but the API’s check compares your selector with the Pod template labels.',
           },
           {
             id: 'c',
-            label: 'It is created, but it runs no Pods until the labels match.',
+            label: 'It is created, but runs no Pods until the template matches.',
             correct: false,
             explanation:
-              'The mismatch is caught when you apply: the API rejects the manifest, so no Deployment is left waiting for matching Pods.',
+              'You meet the mismatch when you apply: the API rejects the manifest, so no Deployment is left waiting for matching Pods.',
           },
         ],
       },
       {
-        id: 'k8s-basics-1-4-r1-selector-matches-template-q2',
+        id: 'k8s-basics-1-4-r2-selector-matches-template-q2',
         prompt:
-          'A live Deployment selects `app: web`. Your team now wants it to select `app: checkout` instead. What do you do?',
+          'A live Deployment selects app: web. Your team now wants it to select app: checkout instead. What do you do?',
         options: [
           {
             id: 'a',
-            label: 'Edit the selector in the manifest and apply it again.',
+            label: 'Edit the Deployment’s selector and apply it again.',
             correct: false,
             explanation:
-              'The selector cannot be changed after the Deployment is created, so editing it in place does not get you a new selector.',
+              'The selector is immutable after the Deployment is created, so editing it in place does not get you a new selector.',
           },
           {
             id: 'b',
-            label: 'Change the Pod template labels to `app: checkout`.',
+            label: 'Change the Pod template labels to app: checkout.',
             correct: false,
             explanation:
-              'The template labels would then miss the selector, and the API rejects a Deployment whose selector does not match its template labels.',
+              'Your template labels would then miss the selector, and the API rejects a Deployment whose selector does not match its template labels.',
           },
           {
             id: 'c',
             label: 'Plan a replacement Deployment with new matching labels.',
             correct: true,
             explanation:
-              'The selector is fixed after creation, so a new selector means a new Deployment whose selector and template use the new, distinct labels.',
+              'The selector is immutable, so your new selector needs a new Deployment whose selector and template use the new, distinct labels.',
           },
         ],
       },
@@ -274,13 +274,13 @@ const units: readonly DailyUnit[] = [
     sources: [DEPLOYMENT, APPS_VALIDATION, LABELS],
   },
   {
-    id: 'k8s-basics-1-4-r1-scale-through-deployment',
+    id: 'k8s-basics-1-4-r2-scale-through-deployment',
     number: 3,
     title: 'Scale Through the Deployment',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Scaling changes the replica count, not the Pod template. In a steady Deployment with one active ReplicaSet, raising the count from one to three asks that ReplicaSet for two more Pods from the same template, and no new revision starts. Deleting one of those Pods uses the same count logic: the ReplicaSet asks for a replacement, and the scheduler then needs capacity to place it. The ReplicaSet is a child that the Deployment controls, and the Deployment reconciles its intended count through its ReplicaSets. So if someone changes the ReplicaSet’s count directly, the Deployment can set it back. Make the change on the Deployment: its count is the durable input for scaling.',
+      'You scale a Deployment, and a teammate later changes its ReplicaSet directly; you want to know which count wins. Scaling changes the replica count, not the Pod template. In a steady Deployment with one active ReplicaSet, raising the count from one to three asks that ReplicaSet for two more Pods from the same template, and no new revision starts. Deleting one of those Pods uses the same count logic: the ReplicaSet asks for a replacement, and the scheduler then needs capacity to place it. The ReplicaSet is a child that the Deployment controls, and the Deployment reconciles its intended count through its ReplicaSets. So if someone changes the ReplicaSet’s count directly, the Deployment can set it back. The Deployment’s count is the durable input for scaling.',
     workedExample: {
       title: 'One count wins',
       language: 'text',
@@ -295,7 +295,7 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-4-r1-scale-through-deployment-q1',
+        id: 'k8s-basics-1-4-r2-scale-through-deployment-q1',
         prompt:
           'Your Deployment asks for three replicas. A teammate scales its ReplicaSet down to one and leaves the Deployment alone. What happens to the count?',
         options: [
@@ -304,26 +304,26 @@ const units: readonly DailyUnit[] = [
             label: 'It stays at one until the next template change.',
             correct: false,
             explanation:
-              'A template change starts a rollout, but the count does not wait for one. The Deployment reconciles its intended count through its ReplicaSets.',
+              'A template change starts a rollout, but the count does not wait for one: your Deployment reconciles its intended count through its ReplicaSets.',
           },
           {
             id: 'b',
             label: 'The Deployment adopts one as its new desired count.',
             correct: false,
             explanation:
-              'The Deployment’s count is the input and the ReplicaSet is its child, not the other way round. To scale down, change the Deployment.',
+              'Your Deployment’s count is the input and the ReplicaSet is its child, not the other way round, so the durable way to scale down is the Deployment’s count.',
           },
           {
             id: 'c',
             label: 'It returns to three, the count the Deployment requests.',
             correct: true,
             explanation:
-              'The Deployment controls the ReplicaSet and reconciles its count to the three replicas it requests.',
+              'Your Deployment controls the ReplicaSet and reconciles its count to the three replicas it requests.',
           },
         ],
       },
       {
-        id: 'k8s-basics-1-4-r1-scale-through-deployment-q2',
+        id: 'k8s-basics-1-4-r2-scale-through-deployment-q2',
         prompt:
           'A steady Deployment runs three replicas from one active ReplicaSet. You scale the Deployment to five. What do you expect in its ReplicaSets?',
         options: [
@@ -332,21 +332,21 @@ const units: readonly DailyUnit[] = [
             label: 'A new ReplicaSet appears, since a new revision starts.',
             correct: false,
             explanation:
-              'Scaling alone does not produce a new template revision. A change to the Pod template is what starts one.',
+              'Your scaling alone does not produce a new template revision; a change to the Pod template is what starts one.',
           },
           {
             id: 'b',
             label: 'The same ReplicaSet grows to five Pods from its template.',
             correct: true,
             explanation:
-              'Scaling asks the active ReplicaSet for two more Pods from the same template. The scheduler then needs capacity to place them.',
+              'Scaling asks your active ReplicaSet for two more Pods from the same template, and the scheduler then needs capacity to place them.',
           },
           {
             id: 'c',
             label: 'An old and a new ReplicaSet split the five Pods between them.',
             correct: false,
             explanation:
-              'A count change can be spread across ReplicaSets during an active rolling update. In a steady Deployment there is one active ReplicaSet.',
+              'A count change can be spread across ReplicaSets during an active rolling update, but your Deployment is steady, with one active ReplicaSet.',
           },
         ],
       },
@@ -358,13 +358,13 @@ const units: readonly DailyUnit[] = [
     sources: [DEPLOYMENT, REPLICASET, REPLICASET_CONTROLLER, RESOURCES, DEPLOYMENT_SYNC],
   },
   {
-    id: 'k8s-basics-1-4-r1-rollout-budget',
+    id: 'k8s-basics-1-4-r2-rollout-budget',
     number: 4,
     title: 'Read the Rollout Budget',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'A change to the Pod template starts a rollout. With the `RollingUpdate` strategy, the Deployment can grow the new ReplicaSet while it shrinks the old one, inside a budget you set. `maxSurge` is how many extra replicas the controller may request above the desired count. `maxUnavailable` is how many of the desired replicas the rollout can allow to be unavailable. A new Pod counts as available after it has been ready for `minReadySeconds`; when that field is zero, as soon as it is ready. Put together, `maxSurge: 1` with `maxUnavailable: 0` lets the controller add one new Pod, but it cannot give up an available old Pod until the new one becomes available.',
+      'You change a Deployment’s image and want to predict how many old and new Pods you will see during the rollout. A change to the Pod template starts a rollout. With the RollingUpdate strategy, the Deployment can grow the new ReplicaSet while it shrinks the old one, inside a budget you set. maxSurge is how many extra replicas the controller may request above the desired count. maxUnavailable is how many of the desired replicas the rollout can allow to be unavailable. A new Pod counts as available after it has been ready for minReadySeconds; when that field is zero, as soon as it is ready. Put together, maxSurge: 1 with maxUnavailable: 0 lets the controller add one new Pod, but it cannot give up an available old Pod until the new one becomes available.',
     workedExample: {
       title: 'Three replicas, one surge, zero unavailable',
       language: 'text',
@@ -380,30 +380,30 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-4-r1-rollout-budget-q1',
+        id: 'k8s-basics-1-4-r2-rollout-budget-q1',
         prompt:
-          'A healthy three-replica Deployment uses `maxSurge: 1` and `maxUnavailable: 0`. You change its image, and the first new Pod stays unready. What do you expect in the two ReplicaSets?',
+          'A healthy three-replica Deployment uses maxSurge: 1 and maxUnavailable: 0. You change its image, and the first new Pod stays unready. What do you expect in the two ReplicaSets?',
         options: [
           {
             id: 'a',
             label: 'Old: two available Pods. New: one unready Pod.',
             correct: false,
             explanation:
-              'Removing an old replica to make room is what zero surge with a positive unavailable allowance permits. Here unavailable is zero, so the old Pods stay.',
+              'Removing an old replica to make room is what zero surge with a positive unavailable allowance permits. Your rollout allows zero unavailable, so your old Pods stay available.',
           },
           {
             id: 'b',
             label: 'Old: three available Pods. New: one unready Pod.',
             correct: true,
             explanation:
-              'The surge lets one new Pod start. With zero unavailable, the controller cannot give up an available old Pod until the new one becomes available.',
+              'In your rollout the surge lets one new Pod start, and with zero unavailable the controller cannot give up an available old Pod until the new one becomes available.',
           },
           {
             id: 'c',
             label: 'Old: zero Pods. New: three unready Pods.',
             correct: false,
             explanation:
-              'Terminating the old Pods before creating the new ones is how the Recreate strategy upgrades. A rolling update with zero unavailable keeps the old Pods available.',
+              'Terminating the old Pods before creating the new ones is how the Recreate strategy upgrades. Your rolling update with zero unavailable keeps the old Pods available.',
           },
         ],
       },
@@ -415,13 +415,13 @@ const units: readonly DailyUnit[] = [
     sources: [DEPLOYMENT],
   },
   {
-    id: 'k8s-basics-1-4-r1-what-undo-restores',
+    id: 'k8s-basics-1-4-r2-what-undo-restores',
     number: 5,
     title: 'What Undo Brings Back',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      '`kubectl rollout history` lists the revisions a Deployment has retained, and `kubectl rollout undo` restores a previous Pod template; `--to-revision` selects a retained revision explicitly. Two details matter. First, the restored template gets a new revision number rather than its old one. Second, undo restores the template, not the replica count: the count you set by scaling stays in the Deployment. So after an undo, check the image and the replica count as separate things. Undo restores the image reference written in the template. An image digest fixes the image identity, while a moving tag, or a configuration change outside the template, can leave the application behaving differently even after the template is restored.',
+      'A release went wrong after you had scaled the Deployment, and you want to know what an undo brings back. kubectl rollout history lists the revisions a Deployment has retained, and kubectl rollout undo restores a previous Pod template; --to-revision selects a retained revision explicitly. Two details matter. First, the restored template gets a new revision number rather than its old one. Second, undo restores the template, not the replica count: the count you set by scaling stays in the Deployment. So after an undo, the image and the replica count are separate things to compare. Undo restores the image reference written in the template. An image digest fixes the image identity, while a moving tag, or a configuration change outside the template, can leave the application behaving differently even after the template is restored.',
     workedExample: {
       title: 'Undo after a scale and a bad release',
       language: 'text',
@@ -436,30 +436,30 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-4-r1-what-undo-restores-q1',
+        id: 'k8s-basics-1-4-r2-what-undo-restores-q1',
         prompt:
-          'You created `web` with one replica and later scaled it to three. A new image then stalled the rollout, so you run `kubectl rollout undo deployment/web`. What do you get?',
+          'You created web with one replica and later scaled it to three. A new image then stalled the rollout, so you run kubectl rollout undo deployment/web. What do you get?',
         options: [
           {
             id: 'a',
             label: 'The earlier template under a new revision number, with three replicas.',
             correct: true,
             explanation:
-              'Undo restores the previous Pod template and records it as a new revision. The replica count you set by scaling stays in the Deployment.',
+              'Undo restores the previous Pod template and records it as a new revision, while the replica count you set by scaling stays in your Deployment.',
           },
           {
             id: 'b',
             label: 'The earlier template under a new revision number, with one replica.',
             correct: false,
             explanation:
-              'Undo restores the Pod template, not the replica count. The count of three that you set by scaling stays in the Deployment.',
+              'Undo restores the Pod template, not the replica count, so the count of three you set by scaling stays in your Deployment.',
           },
           {
             id: 'c',
             label: 'The earlier template under its old revision number, with three replicas.',
             correct: false,
             explanation:
-              'The template and the count are right, but the restored template is recorded as a new revision, so history shows it with a new number.',
+              'The template and the count are right, but undo records the restored template as a new revision, so your history shows it with a new number.',
           },
         ],
       },
@@ -471,13 +471,13 @@ const units: readonly DailyUnit[] = [
     sources: [DEPLOYMENT, ROLLOUT_HISTORY, ROLLOUT_UNDO, KUBECTL_ROLLBACK, DEPLOYMENT_SYNC, IMAGES],
   },
   {
-    id: 'k8s-basics-1-4-r1-stuck-rollout-cause',
+    id: 'k8s-basics-1-4-r2-stuck-rollout-cause',
     number: 6,
     title: 'Follow a Stuck Rollout to Its Cause',
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'An accepted `kubectl apply` does not mean the rollout finished. When progress stops for the configured deadline, the Deployment reports `Progressing=False` with reason `ProgressDeadlineExceeded`, and Kubernetes leaves the release in place rather than undoing it. That condition tells you progress stalled; the Pod tells you why. Follow the new ReplicaSet to its Pod. No node assigned and a `FailedScheduling` Event: read the scheduler’s reason and compare the Pod’s requests with available capacity. A node assigned and an image pull failure in its Events: ask whether the image reference is wrong or registry access is failing. Container started but the Pod stays unready: inspect the readiness probe and the application. When the new image cannot be pulled and the previous revision is viable, either correct the image or undo, then check the resulting image and available replicas.',
+      'Your kubectl apply was accepted, but the rollout has not finished, and you want to know why. When progress stops for the configured deadline, the Deployment reports Progressing=False with reason ProgressDeadlineExceeded, and Kubernetes leaves the release in place rather than undoing it. That condition tells you progress stalled; the new ReplicaSet’s Pod tells you why. No node assigned and a FailedScheduling Event: the scheduler’s reason and the Pod’s requests against available capacity come first. A node assigned and an image pull failure in its Events: the image reference or registry access is in question. Container started but the Pod stays unready: the readiness probe and the application come first. With an image that cannot be pulled and a viable previous revision, you can correct the image or undo, then check the image and available replicas.',
     workedExample: {
       title: 'Three reads, from condition to cause',
       language: 'text',
@@ -492,57 +492,57 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-4-r1-stuck-rollout-cause-q1',
-        prompt: 'A rollout has stalled, and the new ReplicaSet’s Pod has no node assigned. What do you check first?',
+        id: 'k8s-basics-1-4-r2-stuck-rollout-cause-q1',
+        prompt: 'A rollout has stalled past its deadline, and the new ReplicaSet’s Pod still has no node assigned. What do you check first?',
         options: [
           {
             id: 'a',
             label: 'The image reference, and whether the registry is reachable.',
             correct: false,
             explanation:
-              'An image pull failure belongs to a Pod that already has a node. A Pod with no node is a different case, so start with why it was not placed.',
+              'An image pull failure belongs to a Pod that already has a node; yours has no node yet, so the question is why it was not placed.',
           },
           {
             id: 'b',
             label: 'The scheduler’s reason, and its requests against capacity.',
             correct: true,
             explanation:
-              'A Pod with no node has not been placed. A `FailedScheduling` Event gives the scheduler’s reason, and its requests compared with available capacity show whether it can fit.',
+              'A FailedScheduling Event gives you the scheduler’s reason, and the Pod’s requests against available capacity show whether it can fit.',
           },
           {
             id: 'c',
             label: 'The readiness probe, and how the application responds.',
             correct: false,
             explanation:
-              'That check fits a Pod whose container started but stays unready. This Pod has not been placed on a node yet.',
+              'That check fits a Pod whose container started but stays unready; yours has no node yet.',
           },
         ],
       },
       {
-        id: 'k8s-basics-1-4-r1-stuck-rollout-cause-q2',
+        id: 'k8s-basics-1-4-r2-stuck-rollout-cause-q2',
         prompt:
-          'After an image change, the Deployment reports `ProgressDeadlineExceeded`, and the new Pod’s Events show an image pull failure. What do you do?',
+          'After an image change, the Deployment reports ProgressDeadlineExceeded, and the new Pod’s Events show an image pull failure. The previous revision was viable. What do you do?',
         options: [
           {
             id: 'a',
             label: 'Wait, since Kubernetes undoes the release after the deadline.',
             correct: false,
             explanation:
-              'Kubernetes reports the condition without undoing the release. The stalled revision stays until you change it.',
+              'Kubernetes reports the condition without undoing the release, so your stalled revision stays until you change it.',
           },
           {
             id: 'b',
             label: 'Apply the same image again to restart the rollout.',
             correct: false,
             explanation:
-              'Applying the same broken image again repeats the failure. The Pod’s Events already point at the image, so fix it or undo.',
+              'The Pod’s Events already point at the image, so applying the same image again leaves you with the image that failed to pull.',
           },
           {
             id: 'c',
             label: 'Correct the image or undo, then verify image and replicas.',
             correct: true,
             explanation:
-              'Either action can recover the release. Afterwards, verify the resulting image and the available replicas, and check the application itself.',
+              'With your previous revision viable, correcting the image and undoing are both sound; then the resulting image, available replicas and the application show you whether the release is healthy.',
           },
         ],
       },

@@ -201,6 +201,16 @@ four units have one item each, so `CLASS` is unchanged. Output at that PR's pack
 {"packs":31,"units":159,"items":180,"singleItemUnits":138,"multiItemUnits":21,"V":1,"B":6,"D":14,"variants":178}
 ```
 
+**After the learner-voice revision of the Kubernetes Basics 1.1, 1.2 and 1.4 packs: still 178 variants.** Every
+unit's text was rewritten, so the units got new ids (`r1` to `r2`; a retired id is never reused, pack-spec §3). Each
+two-item unit keeps the same pair of questions answered from the same idea sentences, so its class carries over and
+`CLASS` only changes the eight keys. The sections above keep the `r1` ids they audited at their base. Output at that
+PR's pack head:
+
+```json
+{"packs":31,"units":159,"items":180,"singleItemUnits":138,"multiItemUnits":21,"V":1,"B":6,"D":14,"variants":178}
+```
+
 Save the script outside the repository and run it from the repository root with
 `node --experimental-strip-types variant-estimate.mjs`. Pack files import only types, so Node loads them directly.
 
@@ -219,15 +229,15 @@ const CLASS = {
   'ztt-0-9-r1-which-htop': 'B',
   'cn101-1-2-r1-compose-or-kubernetes': 'D',
   'cn101-1-4-r1-security-stage': 'B',
-  'k8s-basics-1-1-r1-who-has-the-work': 'D',
-  'k8s-basics-1-1-r1-nodes-for-the-test': 'D',
-  'k8s-basics-1-1-r1-find-the-failing-layer': 'B',
-  'k8s-basics-1-2-r1-where-the-command-goes': 'D',
-  'k8s-basics-1-2-r1-next-check-by-symptom': 'B',
+  'k8s-basics-1-1-r2-who-has-the-work': 'D',
+  'k8s-basics-1-1-r2-nodes-for-the-test': 'D',
+  'k8s-basics-1-1-r2-find-the-failing-layer': 'B',
+  'k8s-basics-1-2-r2-where-the-command-goes': 'D',
+  'k8s-basics-1-2-r2-next-check-by-symptom': 'B',
   'k8s-basics-1-3-r1-running-is-not-ready': 'V',
-  'k8s-basics-1-4-r1-selector-matches-template': 'D',
-  'k8s-basics-1-4-r1-scale-through-deployment': 'D',
-  'k8s-basics-1-4-r1-stuck-rollout-cause': 'D',
+  'k8s-basics-1-4-r2-selector-matches-template': 'D',
+  'k8s-basics-1-4-r2-scale-through-deployment': 'D',
+  'k8s-basics-1-4-r2-stuck-rollout-cause': 'D',
   'k8s-basics-1-6-r1-find-the-missing-input': 'D',
   'k8s-basics-1-6-r1-when-values-change': 'D',
   'k8s-basics-1-7-r1-selectors-and-absent-keys': 'D',
