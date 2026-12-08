@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/kubernetes-basics/index.md",
   "module_key": "prerequisites/kubernetes-basics/index",
   "page_sha256": "cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
-  "page_commit": "7aa716ca52561bef5856daca66c8976e865a6344",
+  "page_commit": "14953949f0710945d183d2365621a3df12058e00",
   "page_blob": "1ccb86c6e4cd0355e56137bc22e898cc3235d245",
   "author": {
     "identity": "Anthropic/Claude Code claude-opus-5-5; turn-kd-35-kbhub",
@@ -58,7 +58,7 @@
       "line_end": 20,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2e9d0222848385a4d796750e3626773212e19ad"
+        "git-object://d5951bdba99654de35cad0d2f42c731d0598659e"
       ]
     },
     {
@@ -114,7 +114,7 @@
         "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
         "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
         "git-object://caede7181980c81b7994b9041e9db619fb55da98",
-        "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+        "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
         "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
         "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
         "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab"
@@ -227,7 +227,7 @@
         "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
         "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
         "git-object://caede7181980c81b7994b9041e9db619fb55da98",
-        "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+        "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
         "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
         "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
         "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab"
@@ -280,7 +280,7 @@
       "line_end": 20,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://f2e9d0222848385a4d796750e3626773212e19ad"
+        "git-object://d5951bdba99654de35cad0d2f42c731d0598659e"
       ]
     },
     {
@@ -324,7 +324,7 @@
         "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
         "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
         "git-object://caede7181980c81b7994b9041e9db619fb55da98",
-        "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+        "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
         "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
         "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
         "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab"
@@ -342,7 +342,7 @@
         "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
         "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
         "git-object://caede7181980c81b7994b9041e9db619fb55da98",
-        "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+        "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
         "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
         "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
         "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
@@ -412,7 +412,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/service/",
-        "git-object://f2e9d0222848385a4d796750e3626773212e19ad"
+        "git-object://d5951bdba99654de35cad0d2f42c731d0598659e"
       ]
     },
     {
@@ -461,7 +461,7 @@
         "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
         "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
         "git-object://caede7181980c81b7994b9041e9db619fb55da98",
-        "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+        "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
         "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
         "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
         "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
@@ -490,7 +490,7 @@
         "git-object://f92d346eb888514684828752a99f8586e95ef5ab",
         "git-object://2d9d11ff0c89c8500aa0c1134f9fa1a8958f9146",
         "git-object://caede7181980c81b7994b9041e9db619fb55da98",
-        "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
+        "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
         "git-object://88a5fc80246b854537ab6c18a138c246b747de4e",
         "git-object://a0fd5e3022f4a7c53130420111c4ab935bbe55e6",
         "git-object://57e0917cb9642883eaadd3fffd0a5db286f646ab",
@@ -519,9 +519,9 @@
       "snapshot_digest": "sha256:6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
       "path": "src/content/docs/prerequisites/kubernetes-basics/module-1.4-deployments.md"
     },
-    "git-object://f2e9d0222848385a4d796750e3626773212e19ad": {
-      "retrieval_uri": "git-object://f2e9d0222848385a4d796750e3626773212e19ad",
-      "snapshot_digest": "sha256:475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+    "git-object://d5951bdba99654de35cad0d2f42c731d0598659e": {
+      "retrieval_uri": "git-object://d5951bdba99654de35cad0d2f42c731d0598659e",
+      "snapshot_digest": "sha256:ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
       "path": "src/content/docs/prerequisites/kubernetes-basics/module-1.5-services.md"
     },
     "git-object://88a5fc80246b854537ab6c18a138c246b747de4e": {
@@ -652,7 +652,7 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "parent": {
-    "seed_digest": "sha256:5bbe84c7372645b53782800c728f641d2bbf6ef85a8f77064e4b312df917531e",
-    "page_digest": "sha256:fcfe45b589afe4e971b6cf54e8527043d434cc135098611cc403ef8d6766dc00"
+    "seed_digest": "sha256:dda3f5e68cf9bb31dedc3893ebd0651dfec3cda020b1b8cfff8050ddff1793c7",
+    "page_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff"
   }
 }
