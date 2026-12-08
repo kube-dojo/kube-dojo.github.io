@@ -50,13 +50,17 @@ The canonical seed replaces the October seed. The author census includes metadat
 | --- | --- |
 | Lines 1–24 | Frontmatter, complexity, planned time and both prerequisite entries have Git candidates. The outcome list states learning intentions. |
 | Lines 25–226 | The Git object model, diagrams, decisions, controls, configuration and quiz answers have pinned Git documentation or upstream host documentation. The hypothetical cases fix the inputs to those claims. |
-| Lines 227–534 | The proposal covers setup, editor scripts, shell actions and expected results, hints, transfer, success criteria and cleanup. The expected results also have separate executable checks. |
-| Lines 535–547 | The proposal binds each source URL and the exact next title and route. |
+| Lines 227–535 | The proposal covers setup, editor scripts, shell actions and expected results, hints, transfer, success criteria and cleanup. The expected results also have separate executable checks. |
+| Lines 536–548 | The proposal binds each source URL and the exact next title and route. |
 
-The census assigns 268 lines to claims and accounts for the other 279 as markup, labels, blank lines, instructions or questions. It leaves no uncovered author statements across 547 lines. The proposal contains 115 claims, including 27 advice entries. Its line census has SHA-256 `9d2fa4c8f6abdf02bf3a12353eda7f3b847fc6638e723fcfc132b9501a5a0a3d`.
+The census assigns 269 lines to claims and accounts for the other 279 as markup, labels, blank lines, instructions or questions. It leaves no uncovered author statements across 548 lines. The proposal contains 115 claims, including 27 advice entries. Its line census has SHA-256 `52632c7f6676867dd8ddf0417b4f79251d1836d9a9bece4a0c356b252ed24b8f`.
+
+## Interactive cleanup correction
+
+The first review of record (`turn-kd-35-gdd3prep-cf1`, head `766147cc8f936fbbb9320a73f39b49687b024f7e`) found that cleanup succeeded in the harness while an interactive terminal prompted on read-only Git objects. This was the only cleanup command in the lesson. The fix adds owner write permission inside the same guarded disposable directory before removal. A standalone terminal control with three read-only Git objects prompted three times and returned 1 before the fix. With the new cleanup it returned 0, printed zero prompts and left no practice directory. The proof and seed were rebound to the revised page.
 
 ## Local checks
 
-The local shared harness completed 112 of 112 statements in 10 required blocks with Git 2.53.0. Page SHA-256 `5abe270568a52ee685f57177a874312c2cf709e2106552e8d8c85987057bf9eb`. Proof SHA-256 `569f4f2ca71a8097c4e1a91ee0b471ff8c69a623ca2a7c0e191d9a9680b3c5ca`. A separate control kept the two final commits but dropped both configuration changes. The harness rejected it at Task 1 because the second commit lacked `configmap.yaml`.
+The local shared harness completed 112 of 112 statements in 10 required blocks with Git 2.53.0. Page SHA-256 `c87addd040a5edd589086a5ce612f46b0391876fcd39c97ad8b1e0b7dbecfc74`. Proof SHA-256 `8c9ce3b32aaa65e14c037b43dcfc86bf6dcb128dc3142095ee9369e6affebb3c`. A separate control kept the two final commits but dropped both configuration changes. The harness rejected it at Task 1 because the second commit lacked `configmap.yaml`.
 
 The module verifier returned T0 with all seven source links reachable. The structural suite passed eight tests. The selected lab and source-receipt tests passed 19. The site health and hosted verification results are recorded on the pull request.

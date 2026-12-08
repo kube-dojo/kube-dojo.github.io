@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
-  "page_sha256": "5abe270568a52ee685f57177a874312c2cf709e2106552e8d8c85987057bf9eb",
+  "page_sha256": "c87addd040a5edd589086a5ce612f46b0391876fcd39c97ad8b1e0b7dbecfc74",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 120,
   "blocks": [
@@ -186,7 +186,7 @@
       "heading": "Cleanup",
       "line": 530,
       "lang": "bash",
-      "sha256": "e012aa70ab753ffe9cb2e06ce11a1da93f35215c710ac51cbbe7c7f13e122257",
+      "sha256": "9daf710da2e580b834d5bfa069b2ffd5342b67b9cf4304d2be23a73ca0476589",
       "statements": 1,
       "run": "required",
       "preconditions": [

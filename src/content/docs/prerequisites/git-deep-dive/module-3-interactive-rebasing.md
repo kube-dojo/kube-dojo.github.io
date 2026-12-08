@@ -524,11 +524,12 @@ Expect two commits, with the corrected check in the first and the note in the se
 
 ### Cleanup
 
-This block returns to your starting directory and removes the practice files. To keep them, skip the block and exit the practice shell after noting the path in `practice_root`.
+This block returns to your starting directory, makes the disposable files writable, and removes them. Making them writable avoids confirmation prompts on read-only files in an interactive terminal. To keep the files, skip the block and exit the practice shell after noting the path in `practice_root`.
 
 ```bash
 cd "$practice_parent" &&
   test -d "$practice_root/story/.git" &&
+  chmod -R -- u+w "$practice_root" &&
   rm -r -- "$practice_root"
 ```
 
