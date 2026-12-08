@@ -393,7 +393,7 @@ For a GitOps repository, inspect the controller's configured revision and sync p
 
 #### Platform Merge Methods
 
-Hosting platforms let administrators restrict which integration methods a repository accepts. The durable choices are the ones this module teaches: a merge commit that keeps both parents, a squash that records one new commit, and a rebase that replays commits to keep history linear. Required status checks and required reviews are separate branch protection settings, not part of the merge method.
+GitHub and GitLab let repository administrators restrict which integration methods a repository accepts. The durable choices are the ones this module teaches: a merge commit that keeps both parents, a squash that records one new commit, and a rebase that replays commits to keep history linear. On GitHub, required status checks and required reviews are branch protection settings, separate from the merge method.
 
 > **Platform snapshot — as of 2026-12. Method names and options change; verify against the vendor documentation before relying on specifics.**
 
@@ -431,7 +431,7 @@ Another pattern is layered validation after conflict resolution. Git combines te
 
 Choosing a merge approach starts with the shape of the graph. First ask whether your current branch tip is an ancestor of the incoming branch tip. If it is, a fast-forward moves the pointer without a merge commit. **Lesson advice.** If the graph has diverged, ask whether the branch is fresh enough for a normal three-way merge and whether the files are simple enough for line-based resolution. If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
 
-The next decision is whether history shape or review shape matters more. A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. Rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
+The next decision is whether history shape or review shape matters more. A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new identities, which affects anyone who based work on the old ones. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
 
 **Lesson advice.** The table pairs common situations with a starting move and the validation to run before committing the integration.
 
