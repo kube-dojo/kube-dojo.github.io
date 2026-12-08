@@ -81,7 +81,7 @@ Gemini 4 Neon High (Google, native AGY, high effort) reviewed head `b30c21d15dac
 | ED2-04 `AUTO_MERGE` diff omitted the base line | Sentence names the removed base line; the lab proof checks it. |
 | ED2-05 one advice label used a colon | Normalized. |
 
-The repeat editorial call on the fixed bytes is recorded in the pull request and in the guidance editorial record beside this file.
+The repeat call on the fixed bytes, read-only task `turn-kd-35-gdd2prep-ed3` (same seat), nonce `a47a9013f64b42fc81940aed5b14a65c`, pinned to `ee4271e658518c9147b32f1c207d9fce43b8affc`, settled 01:51:58 UTC on 2026-12-08 with sealed result SHA-256 `fc0b16066fb1f480886dc589bd1db45d402cfaa90010169e7edbce239ed6c7de`. It returned `APPROVE` for page SHA-256 `b15755d360e8e12651d46ace88dad5f51571941ed657e36096f7bd3a75e80f8f`: ED-01 to ED-20 and ED2-01 to ED2-05 resolved, no findings or nits. D1–D8 were 5, 5, 5, 4, 5, 5, 4, 4 (37/40); L1–L5 were 4, 5, 5, 4, 4 (22/25). It approved all 11 labelled advice claims; `2026-12-08-git-deep-dive-module-2-guidance-editorial.json` records them for the receipt. Later commits change only evidence files, not the page.
 
 ## Hub and follow-up
 
