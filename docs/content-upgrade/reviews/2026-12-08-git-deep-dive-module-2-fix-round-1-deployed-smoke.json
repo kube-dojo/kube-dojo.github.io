@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
+  "page_digest": "sha256:02fb345403699233373a6430dd481eb193cc0ad1b881d902ceda0bb601efbc99",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-2-advanced-merging/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T09:44:03.686629+00:00",
+      "html_sha256": "acb525633625c02f94d05816f6017db7c69fa6582ae6b9141f647a7951a08e53",
+      "checks": {
+        "Advanced Merging": true,
+        "On GitHub, required status checks and required reviews are branch protection settings, separate from the merge method.": true,
+        "For a pick that applies without conflicts": true,
+        "the Git strategy, configuration and source links in this lesson point at commit": true,
+        "module-3-interactive-rebasing/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "8f4bfb597a9a07da986092444c79ae1cbd763978",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48028785887"
+      }
+    }
+  }
+}
