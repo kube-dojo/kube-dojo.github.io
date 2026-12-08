@@ -1,15 +1,17 @@
 ---
-title: "Module 1.1: Why Kubernetes Won"
+title: "Module 1.1: Kubernetes Origins and Orchestration Tradeoffs"
 slug: prerequisites/philosophy-design/module-1.1-why-kubernetes-won
 sidebar:
   order: 2
 revision_pending: false
 ---
-> **Complexity**: `[MEDIUM]` - Long-form conceptual foundation with a practical evaluation exercise
+> **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
+> **Time to Complete**: 60–80 minutes (reading, quiz, and written comparison)
 >
-> **Prerequisites**: [Cloud Native 101](/prerequisites/cloud-native-101/) and [Kubernetes Basics](/prerequisites/kubernetes-basics/) — you should already understand containers, orchestration at a high level, and hands-on `kubectl` workflows before examining why Kubernetes won and how its design shapes operations.
+> **Prerequisites**: [Cloud Native 101](/prerequisites/cloud-native-101/) and [Kubernetes Basics](/prerequisites/kubernetes-basics/)
+>
+> **Practice setup**: A place to take notes and access to the linked sources.
 
 ---
 
@@ -18,7 +20,7 @@ revision_pending: false
 After this module, you will be able to:
 
 - **Compare** Kubernetes with Docker Swarm, Apache Mesos plus Marathon, and HashiCorp Nomad using concrete technical and ecosystem tradeoffs.
-- **Evaluate** infrastructure technology claims by testing whether the project has declarative operation, extensibility, neutral governance, and broad provider adoption.
+- **Evaluate** infrastructure technology claims using evidence about declarative operation, extensibility, project governance, and managed provider offerings.
 - **Diagnose** the operating risks of manually managed or proprietary orchestration as workloads, teams, and failure modes scale.
 - **Design** a short adoption argument that explains when Kubernetes is the right platform choice and when a simpler alternative is more appropriate.
 
@@ -26,427 +28,279 @@ After this module, you will be able to:
 
 ## Why This Module Matters
 
-Hypothetical scenario: it is the morning of a high-traffic launch, and an on-call developer is staring at terminal windows across a fleet of Linux servers. Demand has gone far beyond the forecast, containers are crashing as traffic shifts between overloaded hosts, and every attempted manual restart creates another question about capacity, ports, logs, and whether the replacement process landed on a healthy machine. By the incident review, the team has learned the deeper lesson: it tried to operate a distributed system as if it were a collection of pets.
-
-That kind of incident is why the orchestration wars mattered. Docker made containers approachable, but approachability did not answer the harder operational questions: where should each container run, what happens when a machine disappears, how does a rollout happen without downtime, and who remembers the intended shape of the system after several emergency commands have changed production?
-
-This module is not a nostalgia tour through old infrastructure brands. It is a decision-making lesson about why some platforms become durable standards while others become historical footnotes, respectable niches, or maintenance burdens. As you move into Kubernetes 1.35 and later modules, you will see controllers, manifests, labels, Deployments, Services, Custom Resource Definitions, and managed clusters; the history explains why those pieces exist and why they are arranged around an API-driven, declarative control loop instead of a pile of remote commands.
-
-Before we go further, set the command-language expectation for the rest of the path. KubeDojo examples use the full `kubectl` command in runnable shell blocks because copied exercises should work in non-interactive terminals, scripts, and classroom environments without relying on local aliases. Many engineers shorten the command interactively on their own machines, but the curriculum treats explicit commands as part of the learning contract. When the next module starts using Kubernetes objects directly, you should be able to focus on the API behavior rather than wondering whether a shell shortcut changed the command semantics.
+**Hypothetical scenario:** On launch morning, a web service runs three copies across a fleet of Linux servers. One server stops responding. The on-call developer must find spare capacity, start a replacement and restore traffic while another teammate prepares the next release. What record tells both people which version should run and how many copies the service needs?
 
 ---
 
-## The Problem: Containers Solved Packaging, Not Operations
+## From packaging to operation
 
-Docker [describes its 2013 technology](https://www.docker.com/resources/what-container/) as using existing Linux cgroups and namespaces. A container [image packages application files and dependencies](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/) into a reusable artifact; packaging alone does not establish how an application will behave under every runtime configuration. With a package to distribute, the next operational question is how to place, update and recover the running workloads.
+A container [image packages application files and dependencies](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/). In the launch scenario, the team already has the image. Its open questions are where to run it, what to do when a host fails, and how to coordinate changes.
 
-The first operational trap was placement. If ten services each need memory, CPU, storage, ports, and low-latency network paths to dependencies, someone has to decide where each replica belongs. On one host, that decision is easy enough to make by looking at `docker ps`, but across a large fleet it becomes a scheduling problem with constraints, competing priorities, and constant change. A system that places containers once and then forgets about them will slowly decay as machines fill up, workloads spike, disks fail, or teams deploy new versions with different resource profiles.
+**Placement.** Scheduling means choosing where work runs. A replacement needs a host that can meet its requirements. For example, the [Kubernetes scheduler](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/) filters candidate nodes against the Pod's requirements before scoring the ones that fit.
 
-The second trap was failure recovery. Containers made processes cheap to replace, but cheap replacement is only useful when the platform can notice failure, choose a safe destination, restart the workload, and reconnect traffic without waiting for a person to read a dashboard. A human operator can restart one container after one crash; a platform has to handle node failure, image pull errors, bad releases, partial network outages, and noisy neighbor effects while preserving the intended service shape. That is why orchestration is not just a convenience layer over containers; it is the difference between "we can run a container" and "the service keeps running after reality changes."
+**Recovery.** In the scenario, starting a replacement and getting traffic back to it are two separate tasks. In Kubernetes, a [ReplicaSet](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/) maintains a target Pod count. A [Service](https://kubernetes.io/docs/concepts/services-networking/service/) can make a changing set of Pods available through a stable endpoint.
 
-The third trap was coordination between teams. Application developers, security engineers, network teams, storage teams, and operations teams may need a shared contract. Without one, different deployment scripts, environment conventions, service discovery habits, and emergency procedures can make shared tooling or migration harder. Identify those assumptions before moving workloads between environments.
+**Coordination.** During a release, the on-call developer and the teammate need the same target version and replica count. A [Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) records the Pod template and desired replica count so that the controllers have a shared target.
 
 **Pause and predict:** if you had to update one hundred running containers by hand with zero downtime, which part would fail first: choosing hosts, routing traffic, rolling back a bad version, or proving afterward what actually happened? Write down your first failure and why it matters.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Check the rollout coordination problem</summary>
 
-A challenge in this scenario is preserving intent while many small actions happen under pressure, because imperative actions leave the operator responsible for remembering the desired final state. Your answer can identify another failure point and explain why it matters.
+One answer is rollout coordination. If two people make changes using separate notes, they may start different versions after the same failure. A shared record of the intended version gives them a way to resolve the conflict. Your answer can identify another failure point and explain what information would help the team act.
 
 </details>
 
-That pressure produced a category called container orchestration. An orchestrator can schedule work, monitor health, replace failed workloads, scale replicas, connect services, and coordinate rollouts. The contenders made different choices about simplicity, scope, extensibility, and governance.
+These are examples of work an orchestrator can coordinate. The projects below expose different ways to declare work, place it on machines and keep track of it as conditions change.
 
 ---
 
-## The Contenders and Their Tradeoffs
+## The contenders and their tradeoffs
 
-Docker Swarm offered teams familiar with Docker a route from local container commands to clustered service management. Docker announced integrated Swarm mode in Engine 1.12 in 2016; its [current documentation](https://docs.docker.com/engine/swarm/) describes declarative services, scaling, networking, and reconciliation. [Docker's 1.12 announcement](https://www.docker.com/blog/docker-1-12-built-in-orchestration/) provides the historical point of reference; current capabilities should not be assumed to describe every earlier release.
+**Docker Swarm mode.** Docker Engine includes [Swarm mode](https://docs.docker.com/engine/swarm/). Teams declare services with a replica count. Swarm replaces failed replicas and connects services across hosts. Docker builds this orchestration layer on [SwarmKit](https://docs.docker.com/engine/swarm/key-concepts/), whose source carries an [Apache 2.0 license](https://raw.githubusercontent.com/moby/swarmkit/074508be6b394a83397ac7896054a481c5b663ba/LICENSE).
 
-```text
-Documented capabilities:
-- Integrated with Docker Engine
-- Declarative services and reconciliation
-- Service scaling and multi-host networking
+Docker's [Classic Swarm archive](https://raw.githubusercontent.com/docker-archive/classicswarm/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md) dates that earlier, separate project to 2014. The comparison here uses Swarm mode in Docker Engine.
 
-Questions to evaluate:
-- Assess the Docker Engine dependency and existing deployment tooling
-- Compare required integrations, provider support, and operational fit
-```
+**Apache Mesos with Marathon.** In the [Mesos architecture](https://mesos.apache.org/documentation/architecture/), the Mesos master offered resources to framework schedulers, and each framework chose which tasks to run on the resources it accepted. [Marathon](https://raw.githubusercontent.com/d2iq-archive/marathon/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) managed long-running applications and exposed an API to scale them. [Chronos](https://raw.githubusercontent.com/mesos/chronos/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md) handled scheduled jobs with dependencies. These are historical examples. [Apache retired Mesos in August 2025](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html), and the [move to the Attic finished in October 2025](https://attic.apache.org/projects/mesos.html).
 
-For a real decision, compare the integrations, provider offerings, governance, and operations your team actually needs. Swarm mode's Docker Engine integration can be convenient for a Docker-based workflow, but it is still a dependency to assess alongside alternatives. Docker describes its orchestration layer as built on [SwarmKit](https://docs.docker.com/engine/swarm/key-concepts/); the project's [source](https://github.com/moby/swarmkit/blob/074508be6b394a83397ac7896054a481c5b663ba/README.md) and [license](https://github.com/moby/swarmkit/blob/074508be6b394a83397ac7896054a481c5b663ba/LICENSE) provide a concrete way to check its open-source status. Engine integration alone does not establish vendor lock-in, poor multi-cloud support, or a specific scaling ceiling.
+**HashiCorp Nomad.** The [Nomad documentation](https://developer.hashicorp.com/nomad/docs/what-is-nomad) describes a single-binary scheduler with a declarative job specification. A [task driver](https://developer.hashicorp.com/nomad/docs/job-declare/task-driver) is the component that runs a task. The documented built-in drivers include Docker for containers and Java for JAR files. The [Java driver](https://developer.hashicorp.com/nomad/docs/drivers/java) needs a Java installation on the client.
 
-For example, suppose a hypothetical team needs three replicas of one web service and replacement after a worker fails. That requirement alone does not distinguish Kubernetes from Swarm: Docker documents [how Swarm replaces failed replicas on available workers](https://docs.docker.com/engine/swarm/#desired-state-reconciliation). To make the comparison useful, add the team's actual constraints: a required storage integration, an existing deployment workflow, or a provider support requirement. Check each against the intended platform version, then test the critical failure path in a disposable environment. The resulting recommendation should identify which requirement changes the choice; naming a capability shared by both systems is insufficient.
+**Kubernetes.** A [Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) declares a Pod template and replica count. In a self-managed cluster, operators also own control-plane work such as [certificate management](https://kubernetes.io/docs/setup/best-practices/certificates/) and [cluster upgrades](https://kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/).
 
-Apache Mesos took a broader approach to datacenter resource management. Its [architecture](https://mesos.apache.org/documentation/architecture/) describes resource offers and framework schedulers, so the platform could support different workload models. [Marathon](https://github.com/d2iq-archive/marathon/blob/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md) and [Chronos](https://github.com/mesos/chronos/blob/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md) show why the framework choice matters. Marathon provides an API to start, stop, and scale applications. Chronos manages scheduled jobs with dependencies.
+> **Capability snapshot as of 2026-12.** The Mesos row describes the historical design. **Lesson advice.** Check the current upstream documentation before choosing a platform.
 
-```text
-Documented capabilities:
-- Resource offers to framework schedulers
-- Frameworks can support different workload types
-
-Questions to evaluate:
-- Evaluate the framework and operational components needed for each workload
-- Account for the team's experience with resource offers and framework schedulers
-```
-
-Mesos illustrates a question in platform competition: how much framework choice and operational work can a team support? Its resource offers and framework model give different workloads flexibility, while Kubernetes offers a different API and integration model. Apache's board [retired Mesos in August 2025](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html); the [move to the Attic completed in October](https://attic.apache.org/projects/mesos.html).
-
-HashiCorp Nomad is another alternative for mixed workloads. Its [current documentation](https://developer.hashicorp.com/nomad/docs/what-is-nomad) describes a single-binary scheduler; its [task driver documentation](https://developer.hashicorp.com/nomad/docs/job-declare/task-driver) lists Docker, Java, QEMU, Isolated Fork/Exec, and Raw Fork/Exec.
-
-```text
-Documented capabilities:
-- Single-binary design
-- Task drivers for container and non-container workloads
-
-Questions to evaluate:
-- Evaluate integrations and operational responsibilities for your workload
-```
-
-The comparison prevents a lazy conclusion: Kubernetes is not automatically the best answer for every workload. For mixed workload scheduling, compare Nomad and Kubernetes against the team's required drivers, integrations, deployment model, and operational capacity. Measure the actual operational burden in the intended environment instead of assuming a universal winner.
-
-Kubernetes entered the contest with a history of related systems at Google. The [Borg, Omega, and Kubernetes research record](https://research.google/pubs/borg-omega-and-kubernetes/) describes lessons from three container-management systems over a decade, and the [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) discusses Borg's influence on the open-source project.
-
-```text
-Pros:
-- Google's decade of experience
-- Declarative model (desired state)
-- Extensible API and ecosystem integrations
-- Cloud-native foundation
-- Documented community governance
-
-Cons:
-- Complex
-- Steep learning curve
-- "Too much" for simple deployments
-```
-
-The honest version of the Kubernetes story includes that last disadvantage. A cluster brings API servers, etcd, controllers, schedulers, networking plugins, storage integrations, RBAC and admission control. Operating it also requires attention to [certificates](https://v1-35.docs.kubernetes.io/docs/setup/best-practices/certificates/), [node lifecycle](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/nodes/#node-controller) and [upgrade planning](https://v1-35.docs.kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/). One explanation for accepting that complexity is that a shared control plane can address distributed-systems problems a team would otherwise solve itself. Evaluate that tradeoff against the actual workload and operational capacity.
+| Project | What the team declares | Operating dependency to trace |
+| --- | --- | --- |
+| Swarm mode | A Docker service with a desired replica count | Docker Engines in the swarm and a manager that reconciles services |
+| Mesos with Marathon | A long-running app in Marathon | A framework scheduler that accepts resource offers from Mesos |
+| Nomad | A job with a task driver for each task | Clients with the dependencies of the selected drivers, such as Java |
+| Kubernetes | A Deployment with a Pod template and replica count | A control plane, including controllers and a scheduler, and nodes that run the containers |
 
 ---
 
-## The Declarative Model Changed the Job
+## What declarative operation changes
 
-The deepest difference between Kubernetes and many early approaches is the move from imperative commands to declarative desired state. Imperative operation tells the system exactly which steps to perform: start this container here, restart that process there, add two more replicas when traffic grows, and run this rollback command if a release fails. Declarative operation records the intended final condition and lets controllers continuously compare that intent with the actual cluster. This is the mental model behind Deployments, Services, ConfigMaps, Secrets, custom resources, and almost every advanced Kubernetes pattern you will meet later.
+Imperative operation specifies an action, such as starting another container on a particular host. In [declarative Kubernetes management](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/), the operator submits a description of the intended state. A [controller](https://kubernetes.io/docs/concepts/architecture/controller/) compares current state with that target and takes steps to bring the two closer. This process is called reconciliation. Docker Swarm mode also [reconciles declarative services](https://docs.docker.com/engine/swarm/#desired-state-reconciliation).
 
 ```text
-Imperative (manual Docker/SSH scripts):
-"Start 3 nginx containers on server-1"
-"If one dies, start another"
-"If traffic increases, start 2 more"
+Illustrative instructions for the launch scenario
 
-Declarative (Kubernetes):
-"I want 3 nginx replicas running. Always."
-(Kubernetes figures out the rest)
+Imperative: Start one replacement on host B now.
+Declarative: Maintain three replicas of this version of the service.
 ```
 
-Docker Swarm mode also reconciles declarative services. Compare the platforms on the API, integrations, and operating responsibilities your workload needs.
-
-The phrase "Kubernetes figures out the rest" should not be read as magic. It means the API server stores desired state, controllers watch that state, the scheduler selects nodes, kubelets run workloads, and status flows back into the control plane. Each controller owns a narrow reconciliation loop: observe reality, compare it with the desired object, and take the next safe step toward convergence. If a pod disappears but the Deployment still declares three replicas, the system does not need a human to remember that the missing pod was supposed to exist.
+In Kubernetes, the [API server exposes the API, and etcd holds cluster data](https://kubernetes.io/docs/concepts/architecture/). A Deployment controller manages ReplicaSets, and the ReplicaSet controller maintains the requested Pod count. When a replacement Pod exists without an assigned node, the scheduler selects a feasible node. The kubelet on that node works to run its containers.
 
 **Pause and predict:** if a Deployment declares three replicas and someone manually deletes two matching pods, what should a declarative system do after it observes the mismatch? Write the controller's next action and one condition that might stop it.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Check replica replacement and scheduling</summary>
 
-It creates replacements until the observed state matches the desired state again, subject to scheduling capacity and policy. That behavior was a shift from treating deployment as a one-time command sequence.
+The ReplicaSet controller creates replacement Pods. The scheduler still needs a feasible node for each Pod. If no node fits, the desired replica count still stands and the unscheduled Pod stays Pending. The [scheduler documentation](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/) explains the feasibility check.
 
 </details>
 
-Declarative design also changes accountability. In an imperative system, the record of production may be a shell history, a runbook, and a set of people who remember what was done during an incident. In a declarative system, the intended configuration can live in version-controlled manifests, reviewed changes, and auditable API objects. That does not eliminate mistakes, but it gives teams a stable source of truth to inspect when something drifts.
+The declared intent and the API's report on current state answer different questions. A [Deployment's status](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#deployment-status) can report that a rollout has stalled. A version-controlled manifest can record what the team meant to deploy, and the live API object can show what the controllers are trying to reconcile.
 
-The tradeoff is that declarative systems require learners to become comfortable with indirect action. When you change a Deployment, you are not personally starting each replacement pod; you are changing the desired object and letting controllers execute the rollout. Beginners sometimes interpret that indirection as unnecessary YAML ceremony, especially when a direct `docker run` command feels faster. The platform's value appears when the third replica fails at midnight, a node drains during maintenance, or a rollout needs to pause, resume, and report status without inventing custom control logic.
-
-This is why Kubernetes concepts can feel philosophical at first. A Deployment and a Service expose API contracts that controllers and tools can use. A configured [Flux GitOps controller](https://fluxcd.io/flux/flux-e2e/) can apply manifests through that API; [operators](https://v1-35.docs.kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) combine custom resources with controllers, and the [Horizontal Pod Autoscaler](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) adjusts workload scale from metrics. Integrations have their own requirements: for example, an [Istio external control plane](https://istio.io/latest/docs/setup/install/external-controlplane/) uses Kubernetes API access for service and workload discovery. These examples do not mean every extension or service mesh works identically.
+**Lesson advice.** For the launch scenario, compare the live Deployment's desired count with its status before taking action. If a replacement stays Pending, ask whether the scheduler has a feasible node. Check that the maintained manifest still expresses the intended version before using it again.
 
 ---
 
-## Experience Became an Open Platform
+## Experience, governance, and managed services
 
-The [Borg, Omega, and Kubernetes research record](https://research.google/pubs/borg-omega-and-kubernetes/) describes lessons from three container-management systems over a decade.
+Google's [Borg paper](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/) describes a cluster manager that placed and managed jobs on shared machines. The [Omega paper](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/) describes schedulers that work in parallel against shared cluster state. The [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) traces the open-source project's roots to work on those systems. The [comparison by engineers who worked on the systems](https://research.google/pubs/borg-omega-and-kubernetes/) discusses lessons carried into Kubernetes.
 
-The first Kubernetes commit landed in June 2014, and the public announcement followed at DockerCon. When version 1.0 arrived in July 2015, Google announced that it would donate Kubernetes to the newly formed Cloud Native Computing Foundation (CNCF). The [project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) records those events.
+The engineers' [account of Borg's influence](https://kubernetes.io/blog/2015/04/borg-predecessor-to-kubernetes/) gives two examples. Borg could place a web server and its log collector together. In Kubernetes, containers in the same [Pod](https://kubernetes.io/docs/concepts/workloads/pods/) are likewise scheduled together. Kubernetes also uses labels so one team can group Pods by service and another can group the same Pods by environment.
 
-Managed Kubernetes offerings gave teams an option to use the API while the provider operated the control plane. Check which upgrade, workload, and incident-response responsibilities remain with the team.
+The Cloud Native Computing Foundation (CNCF) hosts Kubernetes. The [Kubernetes project governance charter](https://raw.githubusercontent.com/kubernetes/steering/main/charter.md) assigns governance oversight to a project committee and delegates technical work to special interest groups. The [project's account of its relationship with CNCF](https://raw.githubusercontent.com/kubernetes/steering/main/operations/cncf-and-k8s.md) describes the foundation's legal and logistical support. Reading both documents shows who makes decisions and what hosting provides.
 
-Which approach would you choose here and why: a proprietary orchestrator tied to one vendor, or an open platform with multiple providers? Compare the features alongside exit options, training, third-party integrations, and the practical cost of a migration. Neither label alone proves which option is best for a particular organization.
+In [Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-concepts.html) and [Azure Kubernetes Service](https://learn.microsoft.com/en-us/azure/aks/intro-kubernetes), the provider operates the control plane. Users deploy and operate their workloads on the service.
 
-The [CNCF projects directory](https://www.cncf.io/projects/) lists projects including Prometheus, Envoy, Fluentd, containerd, Helm, and OpenTelemetry. Their origins differ: [Prometheus began at SoundCloud in 2012](https://prometheus.io/docs/introduction/overview/#what-is-prometheus), before Kubernetes's 2014 announcement. A shared API and conventions can make integrations easier to evaluate; check each project's actual interface rather than assuming foundation membership means it depends on Kubernetes.
+**Lesson advice.** When comparing a managed offering with an internal or self-managed platform, write down who owns control-plane upgrades, troubleshooting, and migration. Check whether each option supports the integrations your workload depends on.
 
-The [CNCF Spotify case study](https://www.cncf.io/case-studies/spotify/) reports that Spotify used its homegrown Helios orchestrator and that its engineering team wanted the support of a larger community. The migration ran alongside Helios and was still in progress when the case study was published. Compare the maintenance and integration work for your own requirements.
-
----
-
-## Extensibility Turned Kubernetes into a Platform for Platforms
-
-One possible contributor to Kubernetes's adoption is its extensible API model. Custom Resource Definitions, controllers, admission webhooks, storage interfaces, networking interfaces, and metadata allow teams to build around core Kubernetes. The [custom resources documentation](https://v1-35.docs.kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) supports the mechanism.
-
-Custom Resource Definitions are a clear example. A CRD lets a team define a new API type that the Kubernetes API server can store and serve, such as a certificate request, database cluster, backup policy, rollout strategy, or machine-learning inference service. A controller can watch those custom objects and reconcile resources toward the declared state. The [custom resources documentation](https://v1-35.docs.kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) describes how custom resources and controllers combine in this pattern.
-
-A shared API lets teams choose networking, storage, ingress, and deployment integrations for different requirements. Check which versions work together and who owns upgrades and failures.
-
-That flexibility can create a selection burden. A learner may encounter several ways to expose traffic, install applications, collect metrics, manage certificates, or run policy checks. Instead of memorizing every project, use the core control model to evaluate whether an extension fits the intended workflow and ownership boundaries.
-
-The API-first approach gives automation an explicit interface. Tools can read and write Kubernetes objects through the API: a deployment tool can update an object, the [HPA](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) can adjust a supported workload's replica count from metrics, and an admission webhook can reject creation or update requests. Shared API conventions can help integration, but version compatibility, permissions, and ownership still require testing.
-
-The same extensibility is why Kubernetes can feel "too much" for tiny applications. A two-container hobby project may not need CRDs, admission control, autoscaling, storage classes, multi-zone scheduling, or service meshes. For that project, Docker Compose, a small platform-as-a-service, or a managed container app service may be the better engineering decision. Kubernetes wins when its ecosystem and control loops solve problems the team actually has, not when the team wants a fashionable architecture diagram.
+The [CNCF Spotify case study](https://www.cncf.io/case-studies/spotify/) reports that Spotify used its homegrown Helios orchestrator and that its engineering team wanted the support of a larger community. Services ran on both systems during the migration. The case study describes a migration in progress.
 
 ---
 
-## Timeline and Market Outcome
+## How teams extend the API
 
-The timeline shows when projects and managed offerings appeared. The case for Kubernetes centers on using a shared API for reconciliation and extensions, with providers and a foundation supporting the project. Compare those factors against the alternatives and the requirements of a particular team. The chronology establishes the sequence of events. It cannot rank their influence on adoption.
+A [Custom Resource Definition (CRD)](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) adds a resource type to the Kubernetes API. The API can store and serve objects of that type. A custom controller can watch those objects and act on them to make the declared state happen.
 
-```timeline
-events:
-  - date: 2013
-    label: Docker's public debut
-    detail: Docker makes it easier for developers to package and run containers.
-  - date: 2014
-    label: The Docker Swarm project begins
-  - date: 2014-06
-    label: Google announces Kubernetes
-  - date: 2014-09
-    label: Mesos 0.20 adds Docker support
-  - date: 2015-07
-    label: Kubernetes 1.0 is released
-    detail: The project moves to the newly formed Cloud Native Computing Foundation.
-  - date: 2016
-    label: Docker Engine 1.12 adds swarm mode
-  - date: 2016
-    label: Pokémon GO launches on Kubernetes
-    detail: The game runs on Google Kubernetes Engine.
-  - date: 2017
-    label: Docker announces Kubernetes support
-  - date: 2017
-    label: AWS previews EKS
-    detail: AWS announces its managed Kubernetes service at re:Invent.
-  - date: 2018-03
-    label: Kubernetes graduates from CNCF
-    detail: It is the first CNCF project to graduate.
-  - date: 2018-06
-    label: EKS becomes generally available
-  - date: 2018-06
-    label: AKS becomes generally available
-  - date: 2019
-    label: Mirantis acquires Docker Enterprise
-  - date: 2025
-    label: Apache Mesos formally retires
-```
+In a hypothetical backup integration, a custom resource could declare that a job should run each night. Adding the type lets the API accept that declaration. A controller still has to arrange the backup and report its result.
 
-Docker recounts its [2013 public demo](https://www.docker.com/blog/docker-nine-years-young/). Its [archived Classic Swarm README](https://github.com/docker-archive/classicswarm/blob/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md#swarm-disambiguation) distinguishes that project, begun in 2014, from Engine swarm mode; the [1.12 announcement](https://www.docker.com/blog/docker-1-12-built-in-orchestration/) describes the latter. Apache's [Mesos 0.20 announcement](https://mesos.apache.org/blog/mesos-0-20-0-released/) documents Docker support in September 2014. The [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) records its 2014 announcement and 2015 release.
+Other integrations can work with existing types. For example, the [Horizontal Pod Autoscaler](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) can adjust a Deployment's replica count based on metrics.
 
-Docker's [2018 beta announcement](https://www.docker.com/blog/docker-mac-kubernetes/) refers to its 2017 Kubernetes announcement; AWS documented the [EKS preview](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/) and later [general availability](https://aws.amazon.com/blogs/aws/amazon-eks-now-generally-available/), while Microsoft announced [AKS general availability](https://azure.microsoft.com/en-us/blog/azure-kubernetes-service-aks-ga-new-regions-new-features-new-productivity/). Docker's [retired products page](https://docs.docker.com/retired/) records the 2019 acquisition. The AWS general-availability account also places the preview at re:Invent 2017. The CNCF [announced Kubernetes as its first graduated project in March 2018](https://www.cncf.io/announcements/2018/03/06/cloud-native-computing-foundation-announces-kubernetes-first-graduated-project/).
-
-In a 2016 [account prepared with Niantic](https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud), Google Cloud reported that Pokémon GO traffic reached 50 times its initial target and that the game's application logic ran on GKE powered by Kubernetes. For a similar workload, ask which components handled the traffic increase and what capacity tests you would run before launch.
-
-Docker [announced built-in orchestration in 2016](https://www.docker.com/blog/docker-1-12-built-in-orchestration/). The Mesos [February 2024 board report](https://whimsy.apache.org/board/minutes/Mesos.html) described merged pull requests and a relatively active community. The [Apache board retired the project](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html) in August 2025, citing inactivity. The Kubernetes announcement and release years follow the project history linked above.
-
-The [CNCF 2025 annual survey announcement](https://www.cncf.io/announcements/2026/01/20/kubernetes-established-as-the-de-facto-operating-system-for-ai-as-production-use-hits-82-in-2025-cncf-annual-cloud-native-survey/) reports that 82% of container users in its respondent population run Kubernetes in production. Interpret the result within that respondent group. Managed offerings also give teams an option to use the API without operating the full control plane themselves.
-
-For a new workflow, list which actions would benefit from a shared API and which already run with fewer operating requirements on the current platform.
-
-Ask each team to estimate training and integration work for the options it is considering. Include the onboarding and documentation the team would maintain for a private orchestrator.
-
-Test whether responders can use the platform's status signals. Give them a stuck rollout, a Pending Pod, or a Service with no endpoints. Ask what they would inspect first and compare their answers with the runbook.
+**Lesson advice.** Before adopting an extension, identify the API objects it owns, which controller acts on them, which [permissions](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) it needs, and how the team will verify upgrades and investigate failures.
 
 ---
 
-## Patterns & Anti-Patterns
+## Orchestration milestones
 
-The first durable pattern is to separate the platform decision from the packaging decision. Containers answer how an application artifact is built and run; orchestration addresses how many copies should exist, where they should run, how they recover, how they receive traffic, and how teams coordinate changes. A team evaluating a technology should ask whether it only improves packaging convenience or also addresses the control-loop problems relevant to its workloads.
+| Date | Milestone |
+| --- | --- |
+| June 2014 | The [Kubernetes project's first commit](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) appeared on GitHub. Google [announced the open-source project at DockerCon](https://www.docker.com/blog/10-years-since-kubernetes-launched-at-dockercon/). |
+| September 2014 | [Mesos 0.20.0](https://mesos.apache.org/blog/mesos-0-20-0-released/) added native Docker support. |
+| November 2014 | Google offered an [alpha of Google Container Engine](https://kubernetes.io/blog/2019/05/17/kubernetes-cloud-native-and-the-future-of-software/), later called Google Kubernetes Engine (GKE). |
+| July 2015 | [Kubernetes 1.0 shipped](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/). Google [announced Kubernetes as seed technology](https://www.cncf.io/announcements/2015/06/21/new-cloud-native-computing-foundation-to-drive-alignment-among-container-technologies/) for the new CNCF. |
+| September 2015 | HashiCorp's source records [Nomad v0.1.0](https://github.com/hashicorp/nomad/commit/520763c0715ee88b6571db840e62fab186d7fe59). |
+| March 2016 | [CNCF accepted Kubernetes](https://www.cncf.io/announcements/2016/03/10/cloud-native-computing-foundation-accepts-kubernetes-as-first-hosted-project-technical-oversight-committee-elected/) as its first hosted project and announced the planned transfer of its intellectual property. |
+| June 2016 | Docker [announced Swarm mode in Engine 1.12](https://www.docker.com/blog/docker-1-12-built-in-orchestration/). |
+| November 2017 | AWS [announced the Amazon EKS preview](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/). |
+| March 2018 | CNCF [announced Kubernetes as its first graduated project](https://www.cncf.io/announcements/2018/03/06/cloud-native-computing-foundation-announces-kubernetes-first-graduated-project/). |
+| June 2018 | [Amazon EKS](https://aws.amazon.com/blogs/aws/amazon-eks-now-generally-available/) and [Azure Kubernetes Service](https://azure.microsoft.com/en-us/blog/azure-kubernetes-service-aks-ga-new-regions-new-features-new-productivity/) became generally available. |
+| August 2025 | The [Apache Software Foundation board](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html) retired Mesos. |
 
-The second pattern is to prefer APIs over hidden procedures. Kubernetes resources are not perfect documentation, but they are inspectable objects with metadata, status, ownership relationships, and declarative specs. That makes the system legible to controllers and humans at the same time. When teams build platform workflows around scripts that mutate servers directly, they often lose that shared record; when they build around API objects, other tools can observe, validate, and extend the workflow.
+**Pause and predict.** Which timeline entry shows a provider releasing a managed service? Which shows a foundation accepting a project? What evidence would you need to explain why a particular team adopted Kubernetes?
 
-The third pattern is to evaluate governance and provider options for foundational layers. An orchestration layer can touch networking, storage, identity, deployment, monitoring, cloud contracts, and team training. Neutral governance and multiple implementations may reduce some dependency concerns, but a team should check actual support, exit costs, and compatibility.
+<details>
+<summary>Check the service and governance milestones</summary>
 
-A possible anti-pattern is the heroic internal orchestrator. Imagine a team starts with a script that restarts containers and then adds placement, health checks, deployments, service discovery, secrets handling, logs, rollback, and audit requirements. Each addition has maintenance and testing costs; the team should compare those responsibilities with a platform it could adopt rather than assuming the custom option remains cheaper.
+The June 2018 entry records managed service availability. The March 2016 entry records project acceptance. A team's own account, like the Spotify case study, can explain reasons its engineers reported. The timeline gives you dates and events to check against that account.
 
-Another anti-pattern is Kubernetes maximalism: assuming every workload should move there immediately. The lesson is that ecosystem fit and operational needs matter. If a team has one small service, no autoscaling need, no multi-team platform contract, and no reason to standardize around Kubernetes APIs, a simpler service may be a better first move.
-
-A further learning trap is ecosystem shopping without core understanding. A learner can install charts, service meshes, dashboards, and policy engines before understanding why a Deployment recreates a pod or how a Service selects endpoints. Learn the underlying abstractions first, then evaluate extensions against them.
-
-The preserved misconception table below captures three useful corrections. Keep it nearby when you hear simplified origin stories, because each row warns against reducing a complex platform outcome to a single cause.
-
-| Misconception | Reality |
-|---------------|---------|
-| "K8s won because Google" | Google experience and neutral governance are factors to investigate; the chronology alone does not establish each adopter's reasons. |
-| "Swarm has no declarative model" | Swarm mode also reconciles declarative services. Compare required integrations and operational fit. |
-| "Mesos was inferior technology" | Mesos used resource offers and frameworks for different workloads. Evaluate the operational model against the team's needs. |
-
----
-
-## Decision Framework
-
-Use Kubernetes when the operational problem has grown beyond simple container startup. Good signals include multiple services, multiple teams, rolling updates, self-healing requirements, horizontal scaling, service discovery, policy enforcement, and a need for shared tooling across environments. The platform starts to pay for itself when the same API can support deployment, observability, security, and automation workflows that would otherwise be rebuilt separately. In that world, Kubernetes is not merely running containers; it is giving the organization a common contract for production change.
-
-Use a simpler alternative when the workload is small, the team is early, or the operational surface does not justify a cluster. Docker Compose, a managed platform-as-a-service, a serverless container service, or Nomad may be the more responsible choice when the business needs speed with fewer moving parts. Choosing something simpler is not a failure to appreciate Kubernetes. It is applying the same historical lesson correctly: platform choices should fit the coordination and failure problems you actually face.
-
-Consider Nomad or another scheduler when mixed workloads matter. Compare the task drivers, integrations, training, and operating responsibilities available to your team rather than assuming a particular hiring market or lower overhead. That tradeoff can be worthwhile when it is explicit and matched to real constraints.
-
-Evaluate a proprietary orchestrator's integration boundary before making it a foundational dependency. A cloud-specific scheduler may fit an organization with a deliberate provider commitment; compare its operating responsibilities, support and exit costs against the alternatives. If portability, independent tooling or long-lived platform knowledge matters, test those requirements explicitly.
-
-When evaluating a new foundational infrastructure technology today, apply this survival checklist. It is not a guarantee, but it forces the right conversation before a team mistakes a polished demo for a durable platform.
-
-- [ ] **Declarative State Management**: Does it rely on continuous reconciliation rather than imperative commands?
-- [ ] **Extensible Architecture**: Can users add their own custom resources without modifying the core codebase?
-- [ ] **Neutral Governance**: Is it hosted by a foundation (like CNCF) rather than controlled by a single vendor?
-- [ ] **Pluggable Interfaces**: Can the networking, storage, and runtimes be easily swapped out?
-- [ ] **Cloud Provider Buy-in**: Are multiple competing cloud providers offering it as a managed service?
-
-Before running this decision framework in a real team meeting, write down the strongest argument against your preferred answer. If you prefer Kubernetes, describe the operational burden honestly. If you prefer a simpler platform, describe the migration trigger that would make Kubernetes worth revisiting. Good platform decisions include their own expiration conditions.
+</details>
 
 ---
 
 ## Did You Know?
 
-- **Kubernetes means "helmsman" or "pilot" in Greek.** The abbreviation **K8s** counts the 8 letters between the "K" and the "s". [Kubernetes overview](https://v1-35.docs.kubernetes.io/docs/concepts/overview/).
+- The [Apache Attic record](https://attic.apache.org/projects/mesos.html) dates Mesos's promotion to an Apache top-level project to June 2013. It also lists where to read the retired project's website, source code, and board reports.
 
-- **Kubernetes was publicly announced at DockerCon on June 10, 2014.** The project had begun days earlier with an initial GitHub commit that included 250 files, then reached version 1.0 in July 2015. [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/)
+## Decision framework
 
-- **The logo's seven spokes are a Star Trek reference.** The project's original codename, *Project Seven*, referred to Seven of Nine; the spokes are a related nod, as described in a [Kubernetes release interview](https://v1-33.docs.kubernetes.io/blog/2022/04/29/frontiers-fsgroups-and-frogs-the-kubernetes-1.23-release-interview/).
+**Lesson advice.** Use the same questions for each option. Write down what the sources establish and what your team still needs to test.
 
-- **Apache Mesos became an Apache top-level project in June 2013 and retired in August 2025; its Attic move completed in October.** The [Apache Attic record](https://attic.apache.org/projects/mesos.html) distinguishes these dates. That history is a useful reminder that serious, proven infrastructure can still lose platform momentum.
+| Question | What to check |
+| --- | --- |
+| Who restores the intended state after a failure? | Describe what happens when the launch service loses one host. Identify which step the platform handles and which step remains with the operator. |
+| How would we add a missing capability? | Locate the extension mechanism and identify the component and permissions it needs. Ask who would own its maintenance. |
+| Who makes project decisions? | Read the project's governance documents. Check who can make changes and how the team would get help. |
+| Can we operate it where the workload needs to run? | Check provider and self-managed options, required integrations, and how the team could move the workload later. |
+
+**Lesson advice.** Consider [Docker Compose on a single server](https://docs.docker.com/compose/how-tos/production/) if the service can tolerate that server being unavailable. For a service that must survive losing a host, compare what restores replicas and how traffic reaches the replacements. For a private orchestrator, name the people who will maintain and test those mechanisms.
+
+**Lesson advice.** Write down one finding that would make you change your recommendation. Examples include a workload that cannot be repackaged, a recovery objective the current design cannot meet, and an integration your team would have to maintain itself.
 
 ---
+
+### Worked example: schedule a Java batch job
+
+**Hypothetical scenario:** A separate team runs a nightly inventory report from an existing JAR. The organization allows that file on its workers and has a team that updates Java on those machines. The job must run on schedule and report failures. The team is comparing Nomad and Kubernetes.
+
+**Technical evidence.** The [Nomad Java driver](https://developer.hashicorp.com/nomad/docs/drivers/java) runs a JAR and needs Java on the client. A [Kubernetes Pod](https://kubernetes.io/docs/concepts/workloads/pods/) runs containers. Those facts give the team two packaging and maintenance paths to compare.
+
+**Historical evidence.** The [Spotify case study](https://www.cncf.io/case-studies/spotify/) reports that Spotify wanted software supported by a larger community. Services ran on Kubernetes and Helios during the migration. The example gives this team a reason to compare ongoing maintenance responsibilities.
+
+**Inference and recommendation.** “Trial Nomad first if the existing Java maintenance process covers the Nomad clients. That lets us evaluate the JAR workflow directly. If we package the Java runtime and job in an image, assign someone to rebuild the image for Java updates. Before adopting either option, propose a test that makes a job fail and checks whether the on-call team sees the failure.”
 
 ## Common Mistakes
 
-When learning about container orchestration history and applying its lessons, beginners often make these conceptual errors:
-
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Treating K8s as just "Docker Swarm but bigger" | A container-starting comparison can obscure differences in APIs and integrations. | Compare each platform's declarative service model, extension points, and operational fit. |
-| Choosing K8s for a simple 2-container app | A familiar platform may be chosen before workload and operating needs are compared. | Compare Docker Compose, a managed app platform, or another simpler option against the actual orchestration requirements. |
-| Believing vendor-locked orchestrators are safer | A polished single-vendor service can feel safer than a broad open ecosystem when the first demo is smooth. | Prioritize open governance and exit options for foundational infrastructure that will shape hiring, tooling, and architecture. |
-| Ignoring the CNCF ecosystem | Beginners sometimes rebuild logging, monitoring, policy, and delivery workflows without noticing that standard integrations already exist. | Evaluate mature ecosystem tools before creating custom platform components that your team must maintain alone. |
-| Focusing only on Google's role | The origin story can overshadow documented governance and provider announcements. | Use those facts as evaluation inputs; distinguish an explanation of adoption from evidence of each provider's motives. |
-| Assuming Kubernetes replaces Docker | Container images, runtimes, and orchestrators solve different parts of the system and are often discussed together loosely. | Differentiate image building, runtime execution, and orchestration so each tool's responsibility stays clear. |
-| Trying to learn K8s without understanding the "Why" | Jumping straight into YAML can make Kubernetes feel like arbitrary ceremony rather than a control-system design. | Learn the history and declarative philosophy first, then connect each object to the operational problem it solves. |
-
----
-
-## Retrieval Check
-
-For each case, write the operating gap and your next action before opening the response.
-
-**Case 1: The CTO wants a private orchestrator.** Kubernetes "feels too complex," so the proposal is a proprietary scheduler for a handful of services. The team already has container images.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: packaging was solved; placement, recovery, and a shared API were not. Next action: name those operational problems before comparing products, and include one case where Kubernetes would be too much.
-
-</details>
-
-**Case 2: The only record is shell history.** After the incident, the intended replica count lives in one engineer's terminal, not in a reviewed manifest.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: intended configuration was not maintained in a reviewed manifest. Next action: confirm the intended state with the service owner, record or correct the maintained declaration, and verify the result through the chosen workflow. Shell history is evidence of actions, not proof that a reviewed desired object already exists.
-
-</details>
+| Mistake | What to check |
+| --- | --- |
+| Treating every failed check as a rejection | Separate hard requirements from preferences. A missing required integration may stop the choice. A team willing to operate a private scheduler can account for that responsibility in its comparison. |
+| Using an announcement as proof that a dependency can move | Check the dependency in the target environment. An availability announcement can establish when a provider offered a service. Check whether the workload can use the target's storage, networking, and identity setup. |
 
 ## Quiz
 
-<details><summary>1. Your startup is moving from one server to several nodes, and the lead developer proposes a Python script that SSHes into hosts, starts Docker containers, checks them every few minutes, and restarts failed processes. Based on orchestration history, what risk should you diagnose first?</summary>
+<details><summary>1. A startup proposes a script that connects to several hosts, starts containers, checks them every few minutes and restarts failed processes. What risk should the team investigate first?</summary>
 
-The first risk is that the team may be building an orchestrator without planning for its maintenance. The script may need placement, health checks, rollout safety, node failure behavior, logging, auditability, and conflict handling. Kubernetes records desired state and delegates reconciliation to controllers, as described in the [controller documentation](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/controller/). Account for the parts of the control plane the team would have to maintain.
-
-</details>
-
-<details><summary>2. A cloud vendor releases a proprietary orchestrator that benchmarks faster than Kubernetes but only runs on that vendor's platform. How should you evaluate the claim using the Kubernetes survival checklist?</summary>
-
-Separate technical speed from platform survivability. A faster scheduler may matter for some workloads, but a foundational orchestrator also needs an evaluation of governance, extension points, provider support, and integration options. A proprietary single-cloud tool may fit an organization that accepts its dependency; compare exit costs and support rather than inferring a universal ranking from a benchmark.
+**Lesson advice.** Ask what the proposed script does if the whole host disappears, and who will test and maintain the path that places and starts a replacement elsewhere. This is a separate responsibility from building the container image.
 
 </details>
 
-<details><summary>3. Your team is comparing Docker Swarm and Kubernetes for an enterprise application that may run across AWS and on-premises servers. One engineer argues for Swarm because setup is simpler. Which requirements should you compare before deciding?</summary>
+<details><summary>2. A hypothetical single-cloud orchestrator schedules some tasks faster in one benchmark. What would help you decide whether to adopt it?</summary>
 
-Swarm mode's Docker integration may fit the team's existing workflow. Compare the specific AWS and on-premises deployment support, desired integrations, governance, and operational responsibilities for each platform rather than assuming either system cannot span environments. Consider future coordination costs as well as day-one setup, and verify the available options for the versions being evaluated.
-
-</details>
-
-<details><summary>4. During an incident review, someone says the Deployment YAML is "just documentation" because operators can always run commands directly. How do you explain the declarative model?</summary>
-
-The YAML is not merely documentation; it is the desired state consumed by the Kubernetes API and controllers. Direct commands can be useful during investigation, but they do not automatically create a durable record of what production should converge toward. A Deployment spec tells the system how many replicas should exist and gives controllers a target to restore after drift or failure. That is why declarative configuration is central to Kubernetes rather than a stylistic preference.
+**Lesson advice.** Check whether the benchmark matches your workload. Then compare who maintains the integrations you need, where the workload can run and what you would have to change to move it. The hypothetical benchmark measures scheduling performance in its tested conditions.
 
 </details>
 
-<details><summary>5. A platform team wants to build an internal orchestrator because Kubernetes feels complex. Which lesson from Spotify's Helios migration should shape your response?</summary>
+<details><summary>3. Swarm mode and Kubernetes can both replace a missing replica. What other requirement could change the choice?</summary>
 
-The [Spotify case study](https://www.cncf.io/case-studies/spotify/) reports that its engineers wanted support from a larger community and migrated alongside the existing Helios system. That account does not prove every internal platform is wrong. Compare the specific maintenance, integration, and training responsibilities of each option, as well as the cost of adopting and operating Kubernetes.
-
-</details>
-
-<details><summary>6. A CTO likes Mesos's resource-offer architecture and proposes it for a new system. What should a platform comparison establish beyond that technical preference?</summary>
-
-Compare the workload-specific frameworks, integrations, and operating responsibilities the system would need. Distinguish historical capabilities from current project status: [Apache retired Mesos in 2025](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html), so any proposal for a new deployment must explain how maintenance and support would be handled. A feature preference alone does not establish a suitable platform, and the retirement does not prove why every organization chose another tool.
+**Lesson advice.** Compare an existing Docker Engine workflow or a required integration. For example, identify the storage the service needs, then check whether each platform and target environment can provide it. Shared replacement behavior alone leaves that requirement unanswered.
 
 </details>
 
-<details><summary>7. Your organization is evaluating a new Kubernetes operator that defines several CRDs. What should you check before treating it as an ecosystem-aligned choice?</summary>
+<details><summary>4. A Deployment declares three replicas. The ReplicaSet has created a third Pod, but that Pod has no node because none can meet its requests. Which step needs attention?</summary>
 
-You should check whether the operator follows Kubernetes patterns rather than merely installing custom complexity into the cluster. Look for clear CRD schemas, controller behavior that reconciles status predictably, RBAC scoped to the required resources, upgrade guidance, and compatibility with your Kubernetes version. CRDs are powerful because they extend the API model, but they also add new operational responsibilities. The safe choice is not "anything with a CRD"; it is a tool whose extension points are understandable and maintainable.
+The ReplicaSet has already acted on the desired count. The scheduler has no feasible node for the remaining Pod. Another Pod with the same requirements would encounter the same constraint.
 
 </details>
 
-<details><summary>8. A team needs to schedule containerized web services and existing Java jobs that are distributed as JAR files. Which workload packaging and operating requirements would you compare between Nomad and Kubernetes?</summary>
+<details><summary>5. Does Spotify's case study establish how much another team would save by replacing an internal orchestrator?</summary>
 
-Check the supported Nomad task drivers for the target version, including Docker and Java, and confirm the requirements for running the JARs on the intended hosts. On Kubernetes, plan how to package the Java program as an image. Compare how each proposal would handle deployment, service discovery, failure recovery, and upgrades. A shorter packaging path is one input to the choice.
+Spotify's account describes its maintenance concerns and the decision to migrate alongside Helios. The figures in that account describe Spotify's own workloads.
+
+</details>
+
+<details><summary>6. A design proposal recommends Mesos for a new service because of resource offers. What else should it establish?</summary>
+
+**Lesson advice.** Name the framework that would handle the service, and who would support and maintain the resulting system. Apache retired Mesos in 2025. Verify who would support a new deployment.
+
+</details>
+
+<details><summary>7. A team is evaluating a Kubernetes controller that introduces a custom resource type. What belongs in the plan beyond installing the CRD?</summary>
+
+**Lesson advice.** Identify which controller watches the objects and what it does with them. Check the permissions it needs and how to see whether it has reconciled the request. The CRD adds the API type, while the controller implements the behavior.
+
+</details>
+
+<details><summary>8. A team runs containerized web services and has Java jobs distributed as JAR files. Which workload packaging requirements would you compare between Nomad and Kubernetes?</summary>
+
+**Lesson advice.** For Nomad, check where the Java driver can find a Java installation and how the job supplies its JAR. For Kubernetes, check whether the team can package the Java program in a container image and maintain that image. Then compare who will own updates and failure recovery.
+
+</details>
+
+<details><summary>9. Two containers run one internal tool on a single server. The users can wait for an operator to restore the server after a failure. The team has no other platform requirements. Which option would you evaluate first?</summary>
+
+**Lesson advice.** Evaluate Compose on a single server first. The current scenario permits manual host recovery, so verify how an operator would deploy the two containers and restore any data the tool needs. Revisit the platform choice if the team later needs replacement on another host without waiting for manual recovery.
 
 </details>
 
 ---
 
-## Hands-On Exercise: Orchestration Architecture Reflection
+## Hands-On Exercise: Written orchestration reflection
 
-This module is conceptual, but the learning should still produce an artifact you can use in an engineering conversation. Imagine your company's CTO wants to build a proprietary internal orchestration system for microservices because Kubernetes "feels too complex." Your task is to prepare a short technical argument that uses the orchestration wars as evidence without pretending Kubernetes is free of tradeoffs.
+Write a short recommendation for the hypothetical launch team using the lesson and its linked sources. The deliverable is a written comparison.
 
-Start by writing three sentences that define the operational problem, not the preferred tool. Your argument should mention placement, failure recovery, rollout safety, and shared APIs because those are the problems that appear after basic container packaging succeeds. Then write two sentences evaluating the maintenance, testing and coordination costs a script or proprietary scheduler could create as teams and failure modes grow. Identify assumptions rather than presuming every internal platform is uneconomic.
+1. **Name the operating problem.** The team already has container images. Its web service needs three replicas and must recover from the loss of one host. Describe one placement or recovery job a restart script would have to handle, and who would maintain it.
+2. **Compare two options.** Compare Kubernetes with a second option from the lesson. Pick a requirement that could change the choice. For each option, identify the declared target, the component that acts on a mismatch, and one extension, governance, or provider responsibility.
+3. **Make the recommendation.** Cite a technical mechanism and a historical source. If you use Spotify, say what was still in progress at the time of the account. Explain what each source establishes, label your inference, and propose one test that could change your recommendation.
+4. **Change a constraint.** Suppose the service can tolerate a whole host being unavailable until an operator intervenes. Revisit your choice. Explain when the simpler platform fits and who would own recovery.
 
-Compare at least two contenders on a requirement that could change the choice. For Swarm, check Engine integration and the team's required services or integrations. For Mesos, explain which framework would handle application workloads. If you choose Nomad, check which task drivers fit and how the team would operate them.
+<details><summary>Hint for identifying a recovery dependency</summary>
 
-Then make the Kubernetes case with both strengths and limits. Mention declarative reconciliation, extensibility through the API, CNCF governance, managed cloud-provider adoption, and the availability of standard integrations. Also include one sentence describing when Kubernetes would be too much for the current workload. A persuasive platform argument is stronger when it admits the boundary where a simpler option would be better.
+Write the failure as a sequence. The service loses one host. The platform or operator notices. A replacement has to run elsewhere. Clients must reach it. Assign an owner to each step for both options.
 
-Finally, turn your notes into a brief recommendation. It should be short enough for an architecture review comment, specific enough to survive follow-up questions, and grounded enough that another engineer can see the historical evidence behind it. Treat this as practice for the platform conversations you will have later when choosing between native Kubernetes, managed services, operators, GitOps tools, and simpler deployment systems.
+</details>
 
-### Worked Example: From Sources to a Recommendation
+<details><summary>Hint for separating evidence from your recommendation</summary>
 
-Suppose the CTO in the exercise asks for a decision between building an internal orchestrator and adopting an existing one. The stated concern is that Kubernetes feels complex; the organization wants to run microservices and already has container images. That is enough to frame a decision, but it is not enough to calculate the cost of either option. The number of services, availability target, team skills, budget, and operating environment remain unknown in this hypothetical. A useful recommendation should name those gaps instead of quietly filling them in.
+Begin with “The source describes …” and use only what it establishes. Then write “For this team, I infer …”. If the second sentence depends on local response time or costs, say what you would measure to check it.
 
-Start with a documented historical fact. In the [CNCF Spotify case study](https://www.cncf.io/case-studies/spotify/), the **Challenge** section reports that Spotify used a homegrown orchestrator named Helios. It quotes an engineering leader explaining that a small team developing Helios features was less efficient for Spotify than adopting software supported by a larger community. The **Solution** section says the migration ran alongside Helios. This is evidence of Spotify's reported motivation and approach; it is not evidence that the migration was complete when the case study was published.
+</details>
 
-The distinction matters when writing an argument. A tempting claim is, "Spotify proved all companies save money by replacing a custom orchestrator with Kubernetes." The case study cannot establish that conclusion. It describes one organization's situation and includes its own account of why the team moved. It does not compare the lifetime costs of every internal system with every Kubernetes deployment, nor does it measure the hypothetical CTO's team. The case is useful precisely because it supplies a concrete question to investigate: who will maintain the capabilities the team chooses to build?
+### Transfer the diagnosis to a replica change
 
-Now add a source for the technical mechanism. The Kubernetes 1.35 [controller documentation](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/controller/), **Controller pattern**, explains that a controller tracks resources whose spec records desired state and works to move current state toward it. **Desired versus current state** also explains that control loops depend on controllers running and being able to make useful changes. A [Deployment and its ReplicaSets](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/) use this general pattern for their responsibilities; the existence of a controller does not mean a broken image, insufficient capacity, or a network failure will repair itself.
+Practise diagnosing the operating risk of a manual change. During a different incident, an operator raises the live Deployment's desired count. Later, an engineer reapplies the maintained manifest, which still records the old count. What should the service owner compare before another change, and which record belongs in the next review?
 
-Those two sources answer different questions. Spotify's account describes a historical decision made by one organization. The controller documentation describes a Kubernetes mechanism that a team can inspect and test. Neither source says that the hypothetical company's services need a particular replica count, that its operators have Kubernetes experience, or that a managed control plane will be cheaper. Separating the source's scope from the decision you want to make is part of technical due diligence: a true fact can still be insufficient evidence for a much broader conclusion.
+<details><summary>Check the configuration the next apply would use</summary>
 
-**Inference:** if this hypothetical team expects to add placement, health handling, rollout controls, and service discovery to its own scripts, it may take on a continuing maintenance responsibility. Spotify's experience makes that risk worth examining, and Kubernetes controllers demonstrate one existing approach to reconciliation. The inference is not a claim that Spotify's costs equal this team's costs or that Kubernetes would eliminate them. The team must identify which capabilities its services actually need and who will operate and maintain each option.
+**Lesson advice.** Confirm the intended count with the service owner, then compare the live object and maintained manifest. Reapplying a manifest that still declares the old value can restore the old count. Record the agreed value in the manifest the team uses to make changes and verify the live object's resulting spec and status.
 
-**Bounded recommendation:** evaluate an existing platform before committing to a proprietary orchestrator. Compare a small representative service on a dedicated disposable environment using the same desired replica count, health checks, rollout expectations, and ownership model for each option. Record the components that must be configured and maintained, the permissions required, and what happens when a worker or application process fails. If Kubernetes is among the candidates, inspect the Deployment and Pod status as well as the result of the command that submitted the desired state.
+</details>
 
-A reasonable counterargument is that Kubernetes may introduce more operational responsibility than this team currently needs. If the service is small, runs on a single host, and does not require distributed replacement or multi-team policy, a simpler container workflow or managed application platform may meet the immediate requirement. That is a condition to check, not an assumed fact about the CTO's organization. Conversely, if requirements change, the team can revisit the decision using the same list of capabilities and operating responsibilities.
+### Success criteria
 
-Before approving either path, collect local evidence. Ask the service owners which failures must be tolerated, how long recovery may take, what rollout and rollback mean for their application, and whether data dependencies constrain replacement. Ask the operations team to estimate ongoing upgrade, monitoring, incident response, access-control, and integration work for each candidate. Exercise the selected failure paths and record observed results with their environment and version. The historical sources make the questions better; they cannot substitute for this local test or turn a successful demonstration into an availability guarantee.
+- [ ] You diagnose an operating risk of manually managed orchestration by distinguishing packaging, placement, and recovery and naming a maintenance owner.
+- [ ] You compare at least two options on a requirement that could change the choice.
+- [ ] You distinguish a declared target from the controller action that moves the system toward it and name an extension, governance, or provider responsibility.
+- [ ] You evaluate evidence about declarative operation and document an extension, governance, or managed-provider claim relevant to the choice.
+- [ ] You cite a technical source and a historical source, state what each establishes, and label an inference.
+- [ ] You identify a simpler option, state when it could fit, and propose a test that could change your original recommendation.
+- [ ] You revisit the decision when host-loss recovery becomes optional.
 
-The final review comment can therefore be concise: cite the Spotify **Challenge** and **Solution** sections for the reported historical example; cite the Kubernetes **Controller pattern** for the reconciliation mechanism; label the expected maintenance risk as an inference; and recommend a comparison tied to the team's actual requirements. Include the simpler-option condition and the unanswered operating-cost questions. This lets a reviewer check which statements came from sources and which conclusions the team still needs to validate.
+<details><summary>Check your recommendation</summary>
 
-### Success Criteria
-
-- [ ] You identified at least one ecosystem risk related to building a custom orchestrator, referencing CNCF governance or Kubernetes integrations.
-- [ ] You explained the difference between imperative commands and declarative reconciliation in your argument.
-- [ ] You explained a documented lesson from the Borg, Omega, and Kubernetes research record or the Kubernetes controller model.
-- [ ] You compared at least two contenders against a specific operating requirement and explained how that requirement could change the recommendation.
-- [ ] You provided a reported migration example and distinguished its state at publication from a completed migration.
-- [ ] You stated one condition where Kubernetes would be the wrong first choice for a small workload.
-- [ ] You cited at least two primary sources with the claims or dates they support and labeled at least one point as your own inference.
-
-<details><summary>Solution notes</summary>
-
-A strong answer compares the responsibility for scheduling, reconciliation, rollout behavior, service discovery, security, observability, and maintenance with the team's needs. It cites primary evidence for Swarm and Mesos capabilities, and uses the [Spotify case study](https://www.cncf.io/case-studies/spotify/) as one reported migration rather than a universal cost estimate. It labels its causal explanation as an inference and considers when Kubernetes, Docker Compose, a managed app platform, or Nomad fits the workload.
+**Lesson advice.** If your answer is “use Kubernetes because Spotify did,” name the launch team's requirement and the mechanism that addresses it. If your answer is “Swarm can recover replicas, so the two systems are equivalent,” check one requirement beyond replica replacement. If you choose a single-server setup after the constraint changes, name who restores service when that server goes down. Revise any part of your recommendation whose evidence only establishes a capability you have already shown both options share.
 
 </details>
 
@@ -454,54 +308,59 @@ A strong answer compares the responsibility for scheduling, reconciliation, roll
 
 ## Sources
 
-- [Kubernetes Blog: 10 Years of Kubernetes](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/)
-- [Kubernetes Blog: 4 Years of K8s](https://kubernetes.io/blog/2018/06/06/4-years-of-k8s/)
-- [CNCF: Kubernetes announced as the first graduated project, March 2018](https://www.cncf.io/announcements/2018/03/06/cloud-native-computing-foundation-announces-kubernetes-first-graduated-project/)
-- [Google Research: Borg, Omega, and Kubernetes](https://research.google/pubs/borg-omega-and-kubernetes/)
-- [Kubernetes Documentation: Components](https://kubernetes.io/docs/concepts/overview/components/)
-- [Kubernetes Documentation: Controllers](https://kubernetes.io/docs/concepts/architecture/controller/)
-- [Kubernetes Documentation: Custom Resources](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/)
-- [Kubernetes Documentation: Declarative Management of Objects](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)
-- [Docker Docs: Swarm Mode](https://docs.docker.com/engine/swarm/)
-- [Docker: Containers and Existing Linux Primitives](https://www.docker.com/resources/what-container/)
-- [Docker Docs: Image Packaging](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/)
-- [Docker Docs: SwarmKit Orchestration Layer](https://docs.docker.com/engine/swarm/key-concepts/)
-- [SwarmKit: Pinned Source and License](https://github.com/moby/swarmkit/tree/074508be6b394a83397ac7896054a481c5b663ba)
-- [Prometheus: Project Origins](https://prometheus.io/docs/introduction/overview/#what-is-prometheus)
-- [Kubernetes 1.35: Horizontal Pod Autoscaling](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
-- [Kubernetes 1.35: PKI Requirements](https://v1-35.docs.kubernetes.io/docs/setup/best-practices/certificates/)
-- [Kubernetes 1.35: Node Controller](https://v1-35.docs.kubernetes.io/docs/concepts/architecture/nodes/#node-controller)
-- [Kubernetes 1.35: Cluster Upgrade Planning](https://v1-35.docs.kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/)
-- [Flux: Controller Reconciliation Through the Kubernetes API](https://fluxcd.io/flux/flux-e2e/)
-- [Istio: External Control Plane API Access](https://istio.io/latest/docs/setup/install/external-controlplane/)
-- [Apache Attic: Apache Mesos](https://attic.apache.org/projects/mesos.html)
-- [Apache Mesos Project Site](https://mesos.apache.org/)
-- [CNCF Announcement: 2025 Annual Cloud Native Survey](https://www.cncf.io/announcements/2026/01/20/kubernetes-established-as-the-de-facto-operating-system-for-ai-as-production-use-hits-82-in-2025-cncf-annual-cloud-native-survey/)
-- [Google Cloud Blog: Bringing Pokemon Go to Life on Google Cloud](https://cloud.google.com/blog/products/containers-kubernetes/bringing-pokemon-go-to-life-on-google-cloud)
-- [CNCF: Spotify's Helios-to-Kubernetes Case Study](https://www.cncf.io/case-studies/spotify/)
-- [CNCF: Annual Cloud Native Survey](https://www.cncf.io/reports/the-cncf-annual-cloud-native-survey/)
-- [HashiCorp Nomad Documentation](https://developer.hashicorp.com/nomad/docs)
-- [Apache Mesos: Resource Offers and Framework Architecture](https://mesos.apache.org/documentation/architecture/)
-- [Marathon: Mesos Application Framework](https://github.com/d2iq-archive/marathon/blob/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md)
-- [Chronos: Scheduled and Dependency-based Mesos Jobs](https://github.com/mesos/chronos/blob/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md)
-- [HashiCorp: Introduction to Nomad](https://developer.hashicorp.com/nomad/docs/what-is-nomad)
-- [HashiCorp: Nomad Task Drivers](https://developer.hashicorp.com/nomad/docs/job-declare/task-driver)
-- [Kubernetes 1.35 Overview: Name and Abbreviation](https://v1-35.docs.kubernetes.io/docs/concepts/overview/)
-- [ASF Mesos Board Reports: February 2024 Activity](https://whimsy.apache.org/board/minutes/Mesos.html)
-- [ASF Board Minutes: August 2025 Mesos Termination, Special Order 7C](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html)
-- [Docker: Built-in Orchestration, 2016](https://www.docker.com/blog/docker-1-12-built-in-orchestration/)
-- [Docker: First Public Demo in 2013](https://www.docker.com/blog/docker-nine-years-young/)
-- [Docker Classic Swarm: Archived README](https://github.com/docker-archive/classicswarm/blob/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md#swarm-disambiguation)
-- [Apache Mesos: 0.20.0 Release](https://mesos.apache.org/blog/mesos-0-20-0-released/)
-- [Kubernetes: 1.23 Release Interview](https://v1-33.docs.kubernetes.io/blog/2022/04/29/frontiers-fsgroups-and-frogs-the-kubernetes-1.23-release-interview/)
-- [Docker: Kubernetes Beta, Recalling the 2017 Announcement](https://www.docker.com/blog/docker-mac-kubernetes/)
-- [AWS: EKS Preview, 2017](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/)
-- [AWS: EKS General Availability, 2018](https://aws.amazon.com/blogs/aws/amazon-eks-now-generally-available/)
-- [Microsoft: AKS General Availability, 2018](https://azure.microsoft.com/en-us/blog/azure-kubernetes-service-aks-ga-new-regions-new-features-new-productivity/)
-- [Docker: Retired Products and the 2019 Enterprise Acquisition](https://docs.docker.com/retired/)
+- [Docker documentation on images](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/)
+- [Kubernetes scheduler](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/)
+- [Kubernetes ReplicaSet](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/)
+- [Kubernetes Service](https://kubernetes.io/docs/concepts/services-networking/service/)
+- [Kubernetes Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [Docker Engine Swarm mode](https://docs.docker.com/engine/swarm/)
+- [Docker Swarm mode concepts](https://docs.docker.com/engine/swarm/key-concepts/)
+- [SwarmKit license](https://raw.githubusercontent.com/moby/swarmkit/074508be6b394a83397ac7896054a481c5b663ba/LICENSE)
+- [Classic Swarm archive](https://raw.githubusercontent.com/docker-archive/classicswarm/3cc018dc2cd0af0880330bd75bd351bbf54fde9c/README.md)
+- [Apache Mesos architecture](https://mesos.apache.org/documentation/architecture/)
+- [Marathon project README](https://raw.githubusercontent.com/d2iq-archive/marathon/90619da70d79a2ecf19368a21c6a695ea981bd74/README.md)
+- [Chronos project README](https://raw.githubusercontent.com/mesos/chronos/c1348ddfd80eb8f888418805005066c230fc6ad2/README.md)
+- [Apache board minutes](https://www.apache.org/foundation/board/minutes/2025/board_minutes_2025_08_20.html)
+- [Apache Attic record for Mesos](https://attic.apache.org/projects/mesos.html)
+- [HashiCorp introduction to Nomad](https://developer.hashicorp.com/nomad/docs/what-is-nomad)
+- [HashiCorp Nomad task drivers](https://developer.hashicorp.com/nomad/docs/job-declare/task-driver)
+- [HashiCorp Nomad Java driver](https://developer.hashicorp.com/nomad/docs/drivers/java)
+- [Kubernetes certificate requirements](https://kubernetes.io/docs/setup/best-practices/certificates/)
+- [Kubernetes cluster upgrades](https://kubernetes.io/docs/tasks/administer-cluster/cluster-upgrade/)
+- [Kubernetes declarative object management](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)
+- [Kubernetes controllers](https://kubernetes.io/docs/concepts/architecture/controller/)
+- [Docker Swarm mode reconciliation](https://docs.docker.com/engine/swarm/#desired-state-reconciliation)
+- [Kubernetes cluster architecture](https://kubernetes.io/docs/concepts/architecture/)
+- [Kubernetes Deployment status](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#deployment-status)
+- [Google's Borg paper](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/)
+- [Google's Omega paper](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/)
+- [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/)
+- [Google research on Borg, Omega, and Kubernetes](https://research.google/pubs/borg-omega-and-kubernetes/)
+- [Kubernetes project account of Borg's influence](https://kubernetes.io/blog/2015/04/borg-predecessor-to-kubernetes/)
+- [Kubernetes Pods](https://kubernetes.io/docs/concepts/workloads/pods/)
+- [Kubernetes Steering Committee charter](https://raw.githubusercontent.com/kubernetes/steering/main/charter.md)
+- [Kubernetes project relationship with CNCF](https://raw.githubusercontent.com/kubernetes/steering/main/operations/cncf-and-k8s.md)
+- [Amazon EKS documentation](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-concepts.html)
+- [Microsoft AKS documentation](https://learn.microsoft.com/en-us/azure/aks/intro-kubernetes)
+- [CNCF's Spotify case study](https://www.cncf.io/case-studies/spotify/)
+- [Kubernetes custom resources](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/)
+- [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
+- [Kubernetes role-based access control](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
+- [Docker's account of the DockerCon announcement](https://www.docker.com/blog/10-years-since-kubernetes-launched-at-dockercon/)
+- [Mesos 0.20.0 release notes](https://mesos.apache.org/blog/mesos-0-20-0-released/)
+- [Kubernetes project history of Google Container Engine](https://kubernetes.io/blog/2019/05/17/kubernetes-cloud-native-and-the-future-of-software/)
+- [CNCF founding announcement](https://www.cncf.io/announcements/2015/06/21/new-cloud-native-computing-foundation-to-drive-alignment-among-container-technologies/)
+- [Nomad v0.1.0 commit](https://github.com/hashicorp/nomad/commit/520763c0715ee88b6571db840e62fab186d7fe59)
+- [CNCF acceptance announcement](https://www.cncf.io/announcements/2016/03/10/cloud-native-computing-foundation-accepts-kubernetes-as-first-hosted-project-technical-oversight-committee-elected/)
+- [Docker Engine 1.12 announcement](https://www.docker.com/blog/docker-1-12-built-in-orchestration/)
+- [Amazon EKS preview announcement](https://aws.amazon.com/about-aws/whats-new/2017/11/introducing-amazon-elastic-container-service-for-kubernetes/)
+- [CNCF Kubernetes graduation announcement](https://www.cncf.io/announcements/2018/03/06/cloud-native-computing-foundation-announces-kubernetes-first-graduated-project/)
+- [Amazon EKS general availability announcement](https://aws.amazon.com/blogs/aws/amazon-eks-now-generally-available/)
+- [Azure Kubernetes Service general availability announcement](https://azure.microsoft.com/en-us/blog/azure-kubernetes-service-aks-ga-new-regions-new-features-new-productivity/)
+- [Docker Compose production documentation](https://docs.docker.com/compose/how-tos/production/)
 
 ---
 
 ## Next Module
 
-[Module 1.2: Declarative vs Imperative](../module-1.2-declarative-vs-imperative/) - The next module turns the philosophy from this lesson into hands-on Kubernetes behavior, showing how desired state changes what you do at the command line.
+[Module 1.2: Declarative vs Imperative - The Philosophy](../module-1.2-declarative-vs-imperative/)
