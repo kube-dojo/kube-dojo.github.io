@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md",
+  "page_digest": "sha256:d77d2c54286b7fcbd97bcf4e45b7e3881d906d83d17d260be65042235b34d7e8",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-6-troubleshooting/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T17:33:39.578553+00:00",
+      "html_sha256": "c4db23a0d010c96ff63f3396fc2c41cbdbfb4c6d1bbb6cbfe5ec95022c17590f",
+      "checks": {
+        "A missing file in": true,
+        "One older revision has no input file for your classifier. Later, a test command exits with status 130.": true,
+        "Compare the commit and filename attributed by the broader copy search.": true,
+        "Find and verify the boundary": true,
+        "module-7-remotes-prs/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "a6fb035074928527da799fc161b0a249df329260",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48118244592"
+      }
+    }
+  }
+}
