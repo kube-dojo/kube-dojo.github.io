@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.1-why-kubernetes-won.md",
+  "page_digest": "sha256:b65e49206973cd20a87ae370db4c868bc8eb80954a5c3ee62a8a75ddf3f647fe",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T00:50:56.574480+00:00",
+      "html_sha256": "d49fbbb98a2e1fa22bab1cb5f2b74533bca44c11dbff996e81b2f0ea6f344667",
+      "checks": {
+        "Kubernetes Origins and Orchestration Tradeoffs": true,
+        "What declarative operation changes": true,
+        "How teams extend the API": true,
+        "Worked example: schedule a Java batch job": true,
+        "Hands-On Exercise: Written orchestration reflection": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "a7ef14adbfb20bba11800013c888707134345ade",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47955417021"
+      }
+    }
+  }
+}
