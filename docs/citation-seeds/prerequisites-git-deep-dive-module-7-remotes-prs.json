@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
   "page_sha256": "be475e2d63d9b7f89272f67bdc4878c5077672daae2f0d9038189be06677c797",
-  "page_commit": "8a7cd9dafb6505588a7414924348659386fa890b",
+  "page_commit": "7455473af9c2584b9a93e843298ac44e92b00f0e",
   "page_blob": "8f27079674c3acd9ed4baff048412ea5011bf061",
   "author": {
     "identity": "claude-opus-5-5",
@@ -1749,7 +1749,9 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-options.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc"
       ]
     },
     {
@@ -1813,7 +1815,8 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
         "https://www.conventionalcommits.org/en/v1.0.0/",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/fetch-options.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/fetch-options.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-options.adoc"
       ]
     },
     {
@@ -1953,7 +1956,8 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/merge-options.adoc"
       ]
     },
     {
