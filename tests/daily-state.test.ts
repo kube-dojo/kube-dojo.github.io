@@ -522,6 +522,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/Homebrew/brew/blob/7.0.19/docs/Installation.md',
     '/cncf/landscape',
     '/containernetworking/cni',
+    '/yannh/kubeconform/blob/v0.8.0/Readme.md',
   ],
   'grafana.com': [
     '/docs/learning-paths/explore-time-series/read-time/',
