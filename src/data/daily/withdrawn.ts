@@ -48,6 +48,5 @@ export const DAILY_WITHDRAWN_PACKS: readonly DailyWithdrawnPack[] = [
   { id: 'cks-module-5.4', parentModulePath: '/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers/' },
   { id: 'git-deep-dive-interactive-rebasing', parentModulePath: '/prerequisites/git-deep-dive/module-3-interactive-rebasing/' },
   { id: 'git-deep-dive-undo-recovery', parentModulePath: '/prerequisites/git-deep-dive/module-4-undo-recovery/' },
-  { id: 'kubernetes-basics-module-1.5', parentModulePath: '/prerequisites/kubernetes-basics/module-1.5-services/' },
   { id: 'philosophy-why-kubernetes-won', parentModulePath: '/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/' },
 ];
