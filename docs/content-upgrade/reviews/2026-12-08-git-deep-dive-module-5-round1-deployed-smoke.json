@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md",
+  "page_digest": "sha256:62020ce9e02d92e7c536b79bd8fa132f9ba1018a057102f8fd61f8b95f489ff8",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-5-worktrees-stashing/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T08:51:40.566217+00:00",
+      "html_sha256": "186513f2806db1ace94b6a2b3e7ee125ec5bfd3171e4736648fe23257a00a048",
+      "checks": {
+        "Worktrees and Stashing": true,
+        "What a Linked Worktree Shares": true,
+        "Diagnose the Worktree Record": true,
+        "Recover staged and untracked work after a conflict": true,
+        "Success criteria and cleanup": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "3d4bc19658d8ee85e50482e52949814746c1a634",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48021877625"
+      }
+    }
+  }
+}
