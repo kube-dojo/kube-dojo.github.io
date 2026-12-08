@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
+  "page_digest": "sha256:596c58def01d3dbabb92dcb2eb3f8995f8c5bc863c68ac9045e4dd49da622df9",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T05:49:53.434919+00:00",
+      "html_sha256": "e3fd72892b7119907d361c3fcb92fc2b3b709678daaa7612bc3241b110fff8c1",
+      "checks": {
+        "After a successful submission": true,
+        "Use that UID for the reapply comparison.": true,
+        "Before deletion:": true,
+        "The solution reads the first owner reference": true,
+        "Diagnose a competing writer": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "3d5f09c98a55f0eddfae25e2382f425b86d20131",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47996286071"
+      }
+    }
+  }
+}
