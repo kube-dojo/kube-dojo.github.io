@@ -1,0 +1,27 @@
+{
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.1-why-kubernetes-won.md",
+  "page_digest": "sha256:e7d37807a92508951e37e87a64698744439c274a15aaf12e8028703478695009",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T04:17:23.896730+00:00",
+      "html_sha256": "b3ea7ffdde0bcf77d5614bb998a3a0d0ff2037f761d4a7b6218cc51ee80e9302",
+      "checks": {
+        "Kubernetes Origins and Orchestration Tradeoffs": true,
+        "Mesos 0.20.0 release announcement": true,
+        "container guide, including images": true,
+        "Classic Swarm README": true,
+        "Borg paper abstract": true,
+        "Omega paper abstract": true,
+        "Google Research publication entry for Borg, Omega, and Kubernetes": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "0aefc4b86906684f94e8e69ab6996c8f5e1b1692",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47984178942"
+      }
+    }
+  }
+}
