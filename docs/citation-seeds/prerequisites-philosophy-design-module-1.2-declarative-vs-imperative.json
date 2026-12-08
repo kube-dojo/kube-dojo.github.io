@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
   "module_key": "prerequisites/philosophy-design/module-1.2-declarative-vs-imperative",
-  "page_sha256": "cafcd62688a7f4a6c3a6f90725f629bfcdeb18ad79db2efea2ffe3f0a5ae98c5",
-  "page_commit": "3aa9643445ffd377869169dd9625d9d50aa750dc",
-  "page_blob": "446d79d91a4223fdcad43b607ba70d1674f54c6c",
+  "page_sha256": "596c58def01d3dbabb92dcb2eb3f8995f8c5bc863c68ac9045e4dd49da622df9",
+  "page_commit": "7750ec963a06da498cb417ac094bf235f96171d0",
+  "page_blob": "c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "git-object://0354dc1510812456abd714e3cdc2498d8af202aa"
       ]
     },
@@ -29,7 +29,7 @@
       "line_end": 9,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "git-object://5541c9da48695451f8904ed8bc1c989e48274a42"
       ]
     },
@@ -40,7 +40,7 @@
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "git-object://5541c9da48695451f8904ed8bc1c989e48274a42"
       ]
     },
@@ -63,7 +63,7 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -73,7 +73,7 @@
       "line_end": 26,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "git-object://5541c9da48695451f8904ed8bc1c989e48274a42"
       ]
     },
@@ -128,7 +128,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/scale/scale.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -141,7 +141,7 @@
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -153,7 +153,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -191,7 +191,7 @@
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-log",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -215,7 +215,7 @@
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/imperative-command/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -313,7 +313,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -736,7 +736,7 @@
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -831,7 +831,7 @@
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
         "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -857,7 +857,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -888,7 +888,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -914,7 +914,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/imperative-command/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -940,7 +940,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -971,7 +971,7 @@
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#define-container-environment-variables-using-secret-data",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -996,7 +996,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -1024,7 +1024,7 @@
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -1043,7 +1043,7 @@
         "https://docs.docker.com/engine/manage-resources/contexts/",
         "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
         "git-object://9e461f00409c285efaaab0e14574d25449ecf6f2",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -1060,7 +1060,7 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/constants.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_namespace.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/printers/name.go"
@@ -1099,7 +1099,7 @@
         "https://docs.docker.com/engine/manage-resources/contexts/",
         "https://docs.docker.com/reference/cli/docker/context/inspect/",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://raw.githubusercontent.com/docker/cli/v28.0.4/cli/command/context/inspect.go",
         "https://raw.githubusercontent.com/docker/cli/v28.0.4/cli/command/cli.go"
       ]
@@ -1115,7 +1115,7 @@
         "https://kubernetes.io/docs/reference/kubectl/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/constants.go"
       ]
     },
@@ -1133,7 +1133,7 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
         "https://raw.githubusercontent.com/coreutils/coreutils/v9.10/src/mktemp.c",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html"
       ]
     },
@@ -1151,7 +1151,7 @@
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/helpers.go",
         "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/tr.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap12.html"
@@ -1176,7 +1176,7 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/",
         "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://raw.githubusercontent.com/moby/moby/v28.0.4/api/types/container/container.go",
         "https://raw.githubusercontent.com/moby/moby/v28.0.4/daemon/inspect.go",
         "https://raw.githubusercontent.com/moby/moby/v28.0.4/daemon/names.go",
@@ -1194,7 +1194,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -1234,7 +1234,7 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/core/v1/types.go",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8/",
         "https://kubernetes.io/docs/concepts/containers/images/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -1276,7 +1276,7 @@
     },
     {
       "claim_id": "PD12-083",
-      "claim_text": "decl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'",
+      "claim_text": "decl_lab get deployment web -o 'custom-columns=UID:.metadata.uid,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'",
       "line_start": 335,
       "line_end": 335,
       "kind": "external",
@@ -1284,12 +1284,14 @@
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
+        "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/"
       ]
     },
     {
       "claim_id": "PD12-084",
-      "claim_text": "Expect a successful rollout and a row showing three desired and three available replicas. The UID identifies this particular Deployment. Keep it for the reapply comparison. The rollout checks Kubernetes availability for the lab container. An HTTP request would test the application separately.",
+      "claim_text": "Expect a successful rollout and a row showing the Deployment UID, three desired replicas and three available replicas. Use that UID for the reapply comparison. The rollout checks Kubernetes availability for the lab container. An HTTP request would test the application separately.",
       "line_start": 338,
       "line_end": 338,
       "kind": "mixed",
@@ -1300,7 +1302,7 @@
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
         "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -1315,7 +1317,7 @@
         "https://kubernetes.io/docs/concepts/containers/images/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_events/",
         "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/"
       ],
       "claim_class": "author_guidance",
@@ -1333,7 +1335,7 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
         "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
@@ -1369,9 +1371,9 @@
     },
     {
       "claim_id": "PD12-089",
-      "claim_text": "decl_pods() {\n  decl_lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\" \"}{.metadata.uid}{\"\\n\"}{end}'\n}\n\nDECL_BEFORE=$(decl_pods)\nDECL_VICTIM=${DECL_BEFORE%% *}\n[[ -n $DECL_VICTIM ]]\nDECL_OWNER=$(decl_lab get pod \"$DECL_VICTIM\" -o jsonpath='{.metadata.ownerReferences[0].name}')\ndecl_lab get rs \"$DECL_OWNER\" -o jsonpath='{\"Deployment owner: \"}{.metadata.ownerReferences[0].name}{\"\\n\"}'\ndecl_lab delete pod \"$DECL_VICTIM\" --timeout=120s",
+      "claim_text": "decl_pods() {\n  decl_lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\" \"}{.metadata.uid}{\"\\n\"}{end}'\n}\n\nDECL_BEFORE=$(decl_pods)\nprintf 'Before deletion:\\n%s\\n' \"$DECL_BEFORE\"\nDECL_VICTIM=${DECL_BEFORE%% *}\n[[ -n $DECL_VICTIM ]]\nDECL_OWNER=$(decl_lab get pod \"$DECL_VICTIM\" -o jsonpath='{.metadata.ownerReferences[0].name}')\ndecl_lab get rs \"$DECL_OWNER\" -o jsonpath='{\"Deployment owner: \"}{.metadata.ownerReferences[0].name}{\"\\n\"}'\ndecl_lab delete pod \"$DECL_VICTIM\" --timeout=120s",
       "line_start": 366,
-      "line_end": 375,
+      "line_end": 376,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1383,14 +1385,14 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-090",
       "claim_text": "decl_wait_replacement() {\n  local attempt rows name uid owner\n  for ((attempt=0; attempt<60; attempt++)); do\n    rows=$(decl_pods) || return 1\n    while read -r name uid; do\n      if [[ -n $uid ]] && ! grep -Fxq -- \"$name $uid\" <<<\"$DECL_BEFORE\"; then\n        decl_lab wait --for=condition=Ready \"pod/$name\" --timeout=120s || return 1\n        owner=$(decl_lab get pod \"$name\" -o jsonpath='{.metadata.ownerReferences[0].name}') || return 1\n        [[ $owner == \"$DECL_OWNER\" ]] || return 1\n        printf 'Ready replacement: %s (%s)\\n' \"$name\" \"$uid\"\n        return 0\n      fi\n    done <<<\"$rows\"\n    sleep 2\n  done\n  echo 'No new Pod appeared before the timeout.' >&2\n  return 1\n}\n\ndecl_wait_replacement",
-      "line_start": 377,
-      "line_end": 396,
+      "line_start": 378,
+      "line_end": 397,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1400,7 +1402,7 @@
         "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/sleep.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap12.html"
@@ -1409,8 +1411,8 @@
     {
       "claim_id": "PD12-091",
       "claim_text": "decl_lab rollout status deployment/web --timeout=120s\ndecl_pods\ndecl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'",
-      "line_start": 397,
-      "line_end": 399,
+      "line_start": 398,
+      "line_end": 400,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
@@ -1419,14 +1421,14 @@
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-092",
       "claim_text": "Expect `Deployment owner: web`, one new Pod UID under the same ReplicaSet, the deleted UID absent and the two other UIDs still present. The solution reads the first owner reference at each step from the Pod to the ReplicaSet to the Deployment. The desired and available counts should both return to three. A new Pod without readiness shows replacement without recovery. Scheduling constraints, insufficient capacity or a startup failure can hold back that second result.",
-      "line_start": 402,
-      "line_end": 402,
+      "line_start": 403,
+      "line_end": 403,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
@@ -1439,54 +1441,54 @@
         "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
         "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
         "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-093",
       "claim_text": "Predict the Deployment UID and desired count after an unchanged reapply, a live scale to five, another apply of the original file, and an apply after changing the file to five. Which action records the intended change for a later release?",
-      "line_start": 408,
-      "line_end": 408,
+      "line_start": 409,
+      "line_end": 409,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-094",
       "claim_text": "Keep the same object name and namespace throughout. Write down the replica value in the file, the replica value in the API and the availability result as separate observations.",
-      "line_start": 413,
-      "line_end": 413,
+      "line_start": 414,
+      "line_end": 414,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-095",
       "claim_text": "The file declares three replicas until you edit it. The imperative scale changes the live replica value. The next client-side apply of the unchanged three-replica file can overwrite it.",
-      "line_start": 420,
-      "line_end": 420,
+      "line_start": 421,
+      "line_end": 421,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/scale/scale.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-096",
       "claim_text": "decl_count() {\n  decl_lab get deployment web -o 'custom-columns=UID:.metadata.uid,DESIRED:.spec.replicas'\n}\n\ndecl_lab apply -f \"$DECL_FILE\"\ndecl_count\ndecl_lab get deployments -o name",
-      "line_start": 428,
-      "line_end": 434,
+      "line_start": 429,
+      "line_end": 435,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1497,28 +1499,28 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-097",
       "claim_text": "The same UID and desired count of three show that apply targeted the existing Deployment. The namespace still contains just `deployment.apps/web`.",
-      "line_start": 437,
-      "line_end": 437,
+      "line_start": 438,
+      "line_end": 438,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-098",
       "claim_text": "decl_lab scale deployment web --replicas=5\ndecl_lab rollout status deployment/web --timeout=120s\ndecl_count\ndecl_lab diff -f \"$DECL_FILE\"",
-      "line_start": 440,
-      "line_end": 443,
+      "line_start": 441,
+      "line_end": 444,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
@@ -1528,14 +1530,14 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-099",
       "claim_text": "The same UID now shows five desired replicas. The file still says three. The diff previews another apply. With kubectl's default diff program, expect live `replicas: 5` to be removed and proposed `replicas: 3` to be added. Diff exits with status 1 when it finds a difference. A status above 1 means an error.",
-      "line_start": 446,
-      "line_end": 446,
+      "line_start": 447,
+      "line_end": 447,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
@@ -1545,7 +1547,7 @@
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/diff/diff.go",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/diff.html"
       ]
@@ -1553,38 +1555,38 @@
     {
       "claim_id": "PD12-100",
       "claim_text": "decl_lab apply -f \"$DECL_FILE\"\ndecl_count",
-      "line_start": 449,
-      "line_end": 450,
+      "line_start": 450,
+      "line_end": 451,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-101",
       "claim_text": "The same UID now shows three desired replicas again. This demonstrates how a release can reverse an emergency scale when the released file still specifies its old count.",
-      "line_start": 453,
-      "line_end": 453,
+      "line_start": 454,
+      "line_end": 454,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-102",
       "claim_text": "sed 's/^  replicas: 3$/  replicas: 5/' \"$DECL_FILE\" > \"$DECL_DIR/edit.yaml\" &&\n  mv -- \"$DECL_DIR/edit.yaml\" \"$DECL_FILE\"",
-      "line_start": 456,
-      "line_end": 457,
+      "line_start": 457,
+      "line_end": 458,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/sed.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap09.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/mv.html",
@@ -1594,8 +1596,8 @@
     {
       "claim_id": "PD12-103",
       "claim_text": "decl_lab apply -f \"$DECL_FILE\"\ndecl_lab rollout status deployment/web --timeout=120s\ndecl_count\ndecl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'",
-      "line_start": 458,
-      "line_end": 461,
+      "line_start": 459,
+      "line_end": 462,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
@@ -1606,14 +1608,14 @@
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollout_status.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-104",
       "claim_text": "Expect the original UID with five desired and five available replicas. The edited file carries the new intent. The exercise applies it directly to the lab.",
-      "line_start": 464,
-      "line_end": 464,
+      "line_start": 465,
+      "line_end": 465,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
@@ -1622,14 +1624,14 @@
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
         "https://git-scm.com/docs/git-log",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-137",
       "claim_text": "**Lesson advice.** Review and commit a manifest change like this before releasing it.",
-      "line_start": 466,
-      "line_end": 466,
+      "line_start": 467,
+      "line_end": 467,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-log",
@@ -1643,20 +1645,20 @@
     {
       "claim_id": "PD12-105",
       "claim_text": "A release pipeline manages a ConfigMap's mode. A second operator tries to change the same field with server-side apply. Predict whether the API admits the change, which evidence identifies the writer, and what mode remains live.",
-      "line_start": 472,
-      "line_end": 472,
+      "line_start": 473,
+      "line_end": 473,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
         "https://kubernetes.io/docs/concepts/configuration/configmap/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-106",
       "claim_text": "The conflict occurs when the API receives the second apply. The error identifies the field and the current manager. Reading the stored value shows whether it changed.",
-      "line_start": 477,
-      "line_end": 477,
+      "line_start": 478,
+      "line_end": 478,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
@@ -1668,65 +1670,65 @@
     {
       "claim_id": "PD12-107",
       "claim_text": "decl_lab apply --server-side --field-manager=lesson-release -f - <<'YAML'\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: field-demo\ndata:\n  mode: normal\nYAML",
-      "line_start": 485,
-      "line_end": 492,
+      "line_start": 486,
+      "line_end": 493,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/concepts/configuration/configmap/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/core/v1/types.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-108",
       "claim_text": "decl_lab apply --server-side --field-manager=lesson-operator -f - <<'YAML'\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: field-demo\ndata:\n  mode: maintenance\nYAML",
-      "line_start": 493,
-      "line_end": 500,
+      "line_start": 494,
+      "line_end": 501,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/concepts/configuration/configmap/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/core/v1/types.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-109",
       "claim_text": "decl_lab get configmap field-demo -o jsonpath='{\"Mode: \"}{.data.mode}{\"\\n\"}'",
-      "line_start": 501,
-      "line_end": 501,
+      "line_start": 502,
+      "line_end": 502,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/configmap/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/core/v1/types.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-110",
       "claim_text": "The second apply should fail with a conflict naming `lesson-release` and `.data.mode`. Expect `Mode: normal` on the read. A rejected request leaves the first manager's value in place. This experiment observes API field ownership. The ConfigMap is separate from the web workload.",
-      "line_start": 504,
-      "line_end": 504,
+      "line_start": 505,
+      "line_end": 505,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
         "https://kubernetes.io/docs/concepts/configuration/configmap/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/managedfields/internal/conflict.go"
       ]
     },
     {
       "claim_id": "PD12-111",
       "claim_text": "**Lesson advice.** If two writers disagree, settle which one should manage the field before changing either manifest. Forcing ownership skips that decision and can replace the existing value.",
-      "line_start": 506,
-      "line_end": 506,
+      "line_start": 507,
+      "line_end": 507,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/"
@@ -1740,21 +1742,21 @@
     {
       "claim_id": "PD12-112",
       "claim_text": "A production team needs four replicas of a stateless order API during a promotion. The Deployment shows four desired and two available. Sketch the declaration and say what you would inspect before changing intent. A second pipeline now wants to set six and receives a field conflict. Explain which decision the pipelines must settle. Name an application test this lab cannot provide.",
-      "line_start": 512,
-      "line_end": 512,
+      "line_start": 513,
+      "line_end": 513,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-113",
       "claim_text": "**Lesson advice.** A complete plan names the order API Deployment, sets its desired count to four, and says who reviews and applies it. Check rollout progress and follow a missing or unready Pod to its scheduling events, container state or readiness probe. For a scheduling refusal, compare its resource requests with available capacity. Resolve which pipeline owns the replica field and agree the intended count before retrying. When the expected replicas are available, send a representative order request to check that the application and its dependencies can complete it.",
-      "line_start": 517,
-      "line_end": 517,
+      "line_start": 518,
+      "line_end": 518,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
@@ -1779,19 +1781,19 @@
     {
       "claim_id": "PD12-114",
       "claim_text": "- [ ] You compared desired and available replicas after applying the manifest.\n- [ ] You compared the old and new Pod UIDs and verified readiness without reapplying.\n- [ ] You compared the Deployment UID and desired count across unchanged apply, manual scale, stale apply and corrected apply.\n- [ ] You identified which field manager held the ConfigMap value and verified the value after the rejected write.\n- [ ] You wrote a transfer plan that distinguishes workload availability from application recovery.",
-      "line_start": 523,
-      "line_end": 527,
+      "line_start": 524,
+      "line_end": 528,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "git-object://5541c9da48695451f8904ed8bc1c989e48274a42"
       ]
     },
     {
       "claim_id": "PD12-115",
       "claim_text": "Use the Setup terminal. Cleanup checks the Docker daemon and, if the cluster is present, the node ID recorded at creation. It removes the lab cluster and its private files. Expect `Lab cluster and workspace absent` on success. Cleanup clears the lab's shell variables so you can repeat Setup in the same terminal.",
-      "line_start": 531,
-      "line_end": 531,
+      "line_start": 532,
+      "line_end": 532,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
@@ -1799,7 +1801,7 @@
         "https://docs.docker.com/reference/cli/docker/system/info/",
         "https://docs.docker.com/reference/cli/docker/inspect/",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go",
         "https://raw.githubusercontent.com/moby/moby/v28.0.4/api/types/container/container.go",
         "https://raw.githubusercontent.com/moby/moby/v28.0.4/daemon/inspect.go",
@@ -1812,21 +1814,21 @@
     {
       "claim_id": "PD12-116",
       "claim_text": "decl_cleanup() {\n  local clusters node file\n  [[ -n ${DECL_DIR:-} && -n ${DECL_CLUSTER:-} && -n ${DECL_DOCKER_ID:-} ]] ||\n    { echo 'No lab workspace recorded.' >&2; return 1; }\n  decl_docker_endpoint || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$DECL_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi",
-      "line_start": 534,
-      "line_end": 542,
+      "line_start": 535,
+      "line_end": 543,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://docs.docker.com/reference/cli/docker/system/info/",
         "https://docs.docker.com/engine/manage-resources/contexts/",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c"
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2"
       ]
     },
     {
       "claim_id": "PD12-117",
       "claim_text": "  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DECL_CLUSTER\" <<<\"$clusters\"; then\n    [[ -n ${DECL_NODE:-} ]] || { echo 'Lab cluster exists without a recorded node ID.' >&2; return 1; }\n    node=$(docker inspect --type container --format '{{.Id}}' \"$DECL_CLUSTER-control-plane\") || return 1\n    [[ $node == \"$DECL_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$DECL_CLUSTER\" --kubeconfig \"$DECL_CONFIG\" || return 1\n  fi",
-      "line_start": 543,
-      "line_end": 549,
+      "line_start": 544,
+      "line_end": 550,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
@@ -1836,7 +1838,7 @@
         "https://docs.docker.com/reference/cli/docker/inspect/",
         "https://raw.githubusercontent.com/docker/cli/v28.0.4/cli/command/inspect/inspector.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/common/namer.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://raw.githubusercontent.com/moby/moby/v28.0.4/api/types/container/container.go",
         "https://raw.githubusercontent.com/moby/moby/v28.0.4/daemon/inspect.go",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html",
@@ -1846,15 +1848,15 @@
     {
       "claim_id": "PD12-118",
       "claim_text": "  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DECL_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Lab cluster is still present.' >&2\n    return 1\n  fi\n  for file in \"$DECL_CONFIG\" \"$DECL_FILE\" \"$DECL_DIR/edit.yaml\"; do\n    if [[ -e $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$DECL_DIR\" || return 1\n  printf 'Lab cluster and workspace absent: %s\\n' \"$DECL_CLUSTER\"\n  unset DECL_DIR DECL_CLUSTER DECL_CONFIG DECL_FILE DECL_NODE DECL_DOCKER_ID \\\n    DECL_UID DECL_BEFORE DECL_VICTIM DECL_OWNER\n}\n\ndecl_cleanup",
-      "line_start": 550,
-      "line_end": 566,
+      "line_start": 551,
+      "line_end": 567,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
         "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/internal/runtime/runtime.go",
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/grep.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rm.html",
         "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/rmdir.html",
@@ -1864,19 +1866,19 @@
     {
       "claim_id": "PD12-119",
       "claim_text": "- [ ] You removed the private cluster and lab workspace.",
-      "line_start": 569,
-      "line_end": 569,
+      "line_start": 570,
+      "line_end": 570,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
+        "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
         "git-object://5541c9da48695451f8904ed8bc1c989e48274a42"
       ]
     },
     {
       "claim_id": "PD12-120",
       "claim_text": "- [Kubernetes controllers](https://kubernetes.io/docs/concepts/architecture/controller/)",
-      "line_start": 575,
-      "line_end": 575,
+      "line_start": 576,
+      "line_end": 576,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/architecture/controller/"
@@ -1885,8 +1887,8 @@
     {
       "claim_id": "PD12-121",
       "claim_text": "- [Kubernetes object names and IDs](https://kubernetes.io/docs/concepts/overview/working-with-objects/names/)",
-      "line_start": 576,
-      "line_end": 576,
+      "line_start": 577,
+      "line_end": 577,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/working-with-objects/names/"
@@ -1895,8 +1897,8 @@
     {
       "claim_id": "PD12-122",
       "claim_text": "- [Imperative commands](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/imperative-command/)",
-      "line_start": 577,
-      "line_end": 577,
+      "line_start": 578,
+      "line_end": 578,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/imperative-command/"
@@ -1905,8 +1907,8 @@
     {
       "claim_id": "PD12-123",
       "claim_text": "- [Declarative configuration](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)",
-      "line_start": 578,
-      "line_end": 578,
+      "line_start": 579,
+      "line_end": 579,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/"
@@ -1915,8 +1917,8 @@
     {
       "claim_id": "PD12-124",
       "claim_text": "- [Server-Side Apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/)",
-      "line_start": 579,
-      "line_end": 579,
+      "line_start": 580,
+      "line_end": 580,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/using-api/server-side-apply/"
@@ -1925,8 +1927,8 @@
     {
       "claim_id": "PD12-125",
       "claim_text": "- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)",
-      "line_start": 580,
-      "line_end": 580,
+      "line_start": 581,
+      "line_end": 581,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -1935,8 +1937,8 @@
     {
       "claim_id": "PD12-126",
       "claim_text": "- [ReplicaSets](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/)",
-      "line_start": 581,
-      "line_end": 581,
+      "line_start": 582,
+      "line_end": 582,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
@@ -1945,8 +1947,8 @@
     {
       "claim_id": "PD12-127",
       "claim_text": "- [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)",
-      "line_start": 582,
-      "line_end": 582,
+      "line_start": 583,
+      "line_end": 583,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
@@ -1955,8 +1957,8 @@
     {
       "claim_id": "PD12-128",
       "claim_text": "- [Services and EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/service/)",
-      "line_start": 583,
-      "line_end": 583,
+      "line_start": 584,
+      "line_end": 584,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/service/"
@@ -1965,8 +1967,8 @@
     {
       "claim_id": "PD12-129",
       "claim_text": "- [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/)",
-      "line_start": 584,
-      "line_end": 584,
+      "line_start": 585,
+      "line_end": 585,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/configuration/configmap/"
@@ -1975,8 +1977,8 @@
     {
       "claim_id": "PD12-130",
       "claim_text": "- [Secret values supplied as environment variables](https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#define-container-environment-variables-using-secret-data)",
-      "line_start": 585,
-      "line_end": 585,
+      "line_start": 586,
+      "line_end": 586,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#define-container-environment-variables-using-secret-data"
@@ -1985,8 +1987,8 @@
     {
       "claim_id": "PD12-131",
       "claim_text": "- [Flux Kustomizations](https://fluxcd.io/flux/components/kustomize/kustomizations/)",
-      "line_start": 586,
-      "line_end": 586,
+      "line_start": 587,
+      "line_end": 587,
       "kind": "external",
       "candidate_source_refs": [
         "https://fluxcd.io/flux/components/kustomize/kustomizations/"
@@ -1995,8 +1997,8 @@
     {
       "claim_id": "PD12-132",
       "claim_text": "- [Argo CD automated sync](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)",
-      "line_start": 587,
-      "line_end": 587,
+      "line_start": 588,
+      "line_end": 588,
       "kind": "external",
       "candidate_source_refs": [
         "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/"
@@ -2005,8 +2007,8 @@
     {
       "claim_id": "PD12-133",
       "claim_text": "- [Git revert](https://git-scm.com/docs/git-revert)",
-      "line_start": 588,
-      "line_end": 588,
+      "line_start": 589,
+      "line_end": 589,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-revert"
@@ -2015,8 +2017,8 @@
     {
       "claim_id": "PD12-134",
       "claim_text": "[Module 1.3: Plan Study Scope by Goal](../module-1.3-what-we-dont-cover/)",
-      "line_start": 594,
-      "line_end": 594,
+      "line_start": 595,
+      "line_end": 595,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://19173f20d82001b257497ad414d97f554d3ea09f"
@@ -2024,11 +2026,11 @@
     }
   ],
   "sources": {
-    "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c": {
-      "retrieval_uri": "git-object://446d79d91a4223fdcad43b607ba70d1674f54c6c",
-      "snapshot_digest": "sha256:cafcd62688a7f4a6c3a6f90725f629bfcdeb18ad79db2efea2ffe3f0a5ae98c5",
+    "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2": {
+      "retrieval_uri": "git-object://c94b8273fd0c77b0cc01b20c6e8cde24ec01b8f2",
+      "snapshot_digest": "sha256:596c58def01d3dbabb92dcb2eb3f8995f8c5bc863c68ac9045e4dd49da622df9",
       "path": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
-      "text": "---\ntitle: \"Module 1.2: Declarative vs Imperative - The Philosophy\"\nslug: prerequisites/philosophy-design/module-1.2-declarative-vs-imperative\nrevision_pending: false\nsidebar:\n  order: 3\n---\n\n> **Complexity**: `[MEDIUM]` - Workload reconciliation, live drift and field ownership\n>\n> **Time to Complete**: 65–90 minutes (planning estimate for reading and practice)\n>\n> **Prerequisites**: [Module 1.1: Kubernetes Origins and Orchestration Tradeoffs](../module-1.1-why-kubernetes-won/), basic container and Bash familiarity, and [Module 1.2: kubectl Basics](../../kubernetes-basics/module-1.2-kubectl-basics/)\n>\n> **Kubernetes Version**: 1.37\n\n---\n\n## Learning Outcomes\n\nAfter this module, you will be able to:\n\n- **Compare** imperative and declarative approaches using concrete Kubernetes workload examples.\n- **Predict** how Kubernetes reconciles a managed object after manual drift, deletion, or failure.\n- **Design** a production-safe workflow that turns one-off commands into reviewed declarative manifests.\n- **Diagnose** outages caused by imperative thinking, configuration drift, and multiple sources of truth.\n\n---\n\n## Why This Module Matters\n\nHypothetical scenario: an on-call engineer is investigating a checkout service that fails because its Deployment template contains an incorrect environment variable. Deleting a managed Pod leaves the template unchanged, so the replacement can start with the same bad setting.\n\n**Lesson advice.** Inspect the owning Deployment's Pod template before repeating the deletion. Correct the setting through the team's review and apply process. Check rollout status, readiness and a representative checkout request before reporting recovery.\n\n## The Two Approaches\n\nAn imperative operation asks the system to perform an action now. A declarative operation supplies the desired configuration. Both can act on Kubernetes API objects.\n\nConsider a web Deployment. In a command-first workflow an operator creates it, scales it, then records what they changed. For example, `kubectl scale deployment web --replicas=3` sets the desired replica count in the live API object. This is an illustration of a live operation. The runnable exercise below provides its own cluster and helper.\n\nWith a declarative workflow, the file carries the intended replica count and Pod template. This illustrative manifest describes the same target.\n\n```yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n      - name: nginx\n        image: nginx\n```\n\nA Deployment spec describes the desired workload. Here it requests three Pods matching the selector and defines the template used to create them. The template labels match the selector. The manifest uses an illustrative image reference. The exercise pins its image.\n\nThe command `kubectl apply -f web-deployment.yaml` creates the object if it is absent or updates the object with the same identity. For this Deployment, the API group, resource type, namespace and name identify the target.\n\n| Operating question | Command-first workflow | Manifest-first workflow |\n|---|---|---|\n| What does the operator submit? | A command to change the live replica count | A file that declares the desired count |\n| Where can teammates review the intended value? | In whatever record the operator keeps | In the manifest and its committed changes |\n| Who acts when a managed Pod is deleted? | The ReplicaSet controller | The same ReplicaSet controller |\n\n**Pause and predict.** Two teams create identical Deployments. One uses imperative commands, and the other applies a manifest. Each Deployment loses a Pod. Would the method of creation alone change what the ReplicaSet does?\n\n<details>\n<summary>Check your prediction</summary>\n\nBoth Deployments are API objects. The ReplicaSet controller acts on its desired count and current Pods. A versioned manifest changes how the team records and reapplies intent. The controller can reconcile either Deployment.\n\n</details>\n\n## The Reconciliation Loop\n\nA controller observes data about current state and acts to move it toward the desired state defined in the API. A Deployment manages ReplicaSets, and the ReplicaSet controller creates or removes Pods to match its desired count.\n\nFor a Deployment, `spec.replicas` records how many replicas the workload should have. `status.availableReplicas` reports how many are available. Rollout conditions in `status.conditions` record progress and availability. Those fields can describe a partial rollout while the spec stays the same.\n\n```mermaid\nflowchart LR\n    Deploy[\"Deployment spec\"] --> RS[\"ReplicaSet desired count\"]\n    RS --> Compare[\"Compare with active Pods\"]\n    Compare --> Act[\"Create or remove Pods\"]\n    Act --> Compare\n```\n\nApplying a manifest sends configuration to the API server. The stored object gives the controller a target after the command exits. If a managed Pod is deleted, the ReplicaSet controller can create a replacement. The replacement still has to schedule and become ready. If a container exits while its Pod survives, the kubelet can restart it in that same Pod according to its restart policy. Those are different recovery actions.\n\n### Real-world analogy. The thermostat\n\n**Lesson advice.** Use the thermostat analogy to keep the target, measurement and action separate. A room temperature setting corresponds to the desired replica count, the measured temperature to observed Pods, and switching the heater to a controller action. Limit the analogy to that feedback loop. In Kubernetes, an API request can succeed while scheduling or startup still delays availability.\n\n**Pause and predict.** The Deployment requests three replicas and three Pods are available. You delete one managed Pod. Which desired value changes? What could prevent the replacement from becoming available?\n\n<details>\n<summary>Check the ReplicaSet's response</summary>\n\nDeleting the Pod leaves the desired count at three. The ReplicaSet creates a replacement when it detects the shortfall. A new Pod can remain unscheduled if it cannot fit on a node, or stay unready if startup or readiness checks fail.\n\n</details>\n\n## Why Declarative Wins\n\n**Lesson advice.** Use a reviewed manifest for a change that must survive a release or rebuild. Git records a committed change, and applying the file makes that configuration available to the controllers. After applying it, check the workload's status. Review, API acceptance and workload recovery each answer a different question.\n\n### Repeating the same intent\n\nApplying the same valid manifest to the same Deployment identity can update that Deployment again without creating a second one. This is the idempotency property used in the exercise. A request can still fail because of validation, permissions or API availability.\n\n**Lesson advice.** After a successful submission, check the rollout and make a representative application request.\n\nThe apply command used in the lesson defaults to client-side apply. It computes a patch using the file, the live object and the last-applied configuration annotation. A manual scale can change the live count while the file retains its old value. An apply of that file can restore the declared count.\n\nWith server-side apply, the API server tracks who manages a field in `metadata.managedFields`. If a request would change a field another manager owns, the API can reject the apply with an error naming the manager and field. The owner reference linking a Pod to a ReplicaSet identifies the controlling object.\n\n**Lesson advice.** Follow the Pod's owner references to find the workload's Pod template. For a rejected server-side apply, inspect the object's managed fields to see who manages the field.\n\n### Recording intent and detecting drift\n\nDrift is a difference between the recorded desired configuration and the live configuration. For example, a manual scale can leave the live replica count at five while the manifest still says three. The ReplicaSet can reconcile to the live count in the API while the file and API disagree.\n\nA configured GitOps controller can bring API objects back toward repository configuration, according to its configuration and permissions. Kubernetes workload controllers act on the desired state stored in the API. Flux Kustomizations reconcile a source artifact with the cluster. In Argo CD, automated correction of live-only drift requires self-healing to be enabled.\n\n**Lesson advice.** During a traffic spike, a documented live scale can give the team time to respond. Before the next release, decide which replica count the manifest should declare, review the edit and verify the resulting workload. A Git revert records a new commit that reverses a prior change. Use service-specific recovery checks before treating any reverted declaration as a safe production rollback.\n\n## The Imperative Trap\n\nThe trap appears when a temporary command becomes an unrecorded release change. For example, a live scale sets the API's desired count. If the team later applies a file that still declares the old count, it can reverse that scale.\n\n**Lesson advice.** Use read-only inspection for diagnosis and put a lasting change through the reviewed manifest path. A generator such as `kubectl create deployment` with `--dry-run=client -o yaml` can give you a starting file without submitting it. Review the Deployment's name, replica count and selector. Check the Pod template's labels and image before using it. In a shared workload, agree who manages each field whose value is contested.\n\n| Situation | First move |\n|---|---|\n| You need to inspect a crash | **Lesson advice.** Read container logs and Pod events, then trace the owning workload. |\n| A direct change restored capacity | **Lesson advice.** Record the live change and review the intended replica value before the release path applies its file again. |\n| Two tools disagree about a field | **Lesson advice.** Confirm which writer should manage it before applying either value again. |\n\n## Reading Ownership in a Declarative Failure\n\nA Deployment manages a ReplicaSet, which owns its Pods. A Pod's owner reference lets you follow that chain. The Deployment spec holds the desired count. Its status includes observed replica counts and rollout conditions.\n\nConsider a Deployment named `web` with a desired count of five and only two available. The same count gap can have several causes. A rollout may still be in progress. A Pod event may report a scheduling failure. A container may be waiting for an image. A running Pod may be failing readiness checks.\n\n**Lesson advice.** Start by comparing the Deployment's desired and available counts and reading its rollout status. Then inspect a missing or unready Pod and follow the evidence.\n\n| What you see | What to check next |\n|---|---|\n| A recent rollout is progressing | **Lesson advice.** Watch its status with a deadline before changing the replica count. |\n| A Pod never schedules | **Lesson advice.** Read its scheduling events and compare resource requests with available capacity. |\n| A Pod is waiting with `ImagePullBackOff` | **Lesson advice.** Check the image reference in the owning template and read the pull error. |\n| A running Pod stays unready | **Lesson advice.** Check the readiness probe and the condition required by the application. |\n\nFor a selector-backed Service, Kubernetes uses matching Pod labels to populate EndpointSlices. These objects list backend addresses and readiness for the Service. **Lesson advice.** When a Service has no ready endpoints, check the selector, matching Pods and their readiness before recreating the Service.\n\nA live edit inside a container can disappear when the container is replaced. A replacement gets its image and referenced configuration through its declared template. For an environment variable supplied by a ConfigMap or Secret, updating that API object does not refresh the existing container's environment.\n\n## Did You Know?\n\n- A Deployment can require a new Pod to stay ready for a minimum number of seconds before counting it as available. The lab uses the default of zero. A production rollout can therefore show more ready replicas than available replicas.\n- In server-side apply, two field managers can share ownership when both apply the same field value. A later change to that shared value can produce a conflict.\n\n## Common Mistakes\n\n| Mistake | Consequence and response |\n|---|---|\n| Treating a manual scale as a lasting release change | The next apply of the older manifest can reverse it. **Lesson advice.** Review the intended replica count in the released file. |\n| Reading submission success as workload health | Controllers reconcile after the API accepts the object. **Lesson advice.** Check rollout, availability and an application-specific request. |\n| Expecting apply to remove a misspelled object name | A corrected name identifies a different object. Normal apply does not delete the old one. **Lesson advice.** Plan deliberate deletion or a configured prune workflow. |\n| Treating Git, API desired state and observed state as one value | A live edit can set API intent away from Git while the controller is still reconciling. **Lesson advice.** Compare all three before choosing a correction. |\n\n## Quiz\n\n<details><summary>A Deployment requests three replicas. Predict how Kubernetes reconciles the workload if a node hosting two of its Pods loses power. What still has to go right?</summary>\n\nThe Deployment's desired count remains in the API. When the loss is detected and the workload needs replacements, the ReplicaSet controller creates Pods. Scheduling capacity and startup determine whether the replacements become available.\n\n</details>\n\n<details><summary>During a traffic spike an engineer scales a Deployment to ten. The next release applies a manifest that still declares three. Why did capacity fall?</summary>\n\nThe scale changed the live count. The release applied the older declared count to the same Deployment, so the ReplicaSet reduced the number of Pods. **Lesson advice.** Include a reviewed decision about the lasting count before the next apply.\n\n</details>\n\n<details><summary>A pipeline applies an unchanged valid Deployment file twice. Which evidence would distinguish a repeated update from a second object and a healthy rollout?</summary>\n\nThe same UID identifies the same Deployment across both applies. The rollout result and available replica count show whether the workload reached the expected configuration. A separate application check says whether the service works for a request.\n\n</details>\n\n<details><summary>Compare two ways to set a Deployment to three replicas. What can another operator recover from a reviewed declarative manifest that they cannot recover from an unrecorded imperative command?</summary>\n\nThe manifest records the intended count for a future apply or rebuild, and the reviewed commit explains the approved change. A successful scale command updates the live desired count, but an unrecorded command leaves no change in the manifest or its Git history. Both methods give the workload controllers a target in the API.\n\n</details>\n\n<details><summary>A replacement Pod starts with the same bad setting as the deleted Pod. What would you inspect before deleting another?</summary>\n\n**Lesson advice.** Trace the Pod to its ReplicaSet and Deployment, then inspect the template and its configuration references. The replacement uses the template. If that still supplies the bad setting, the next replacement can have the same problem.\n\n</details>\n\n<details><summary>You correct a misspelled Secret name and apply the file again. Why can both Secret objects remain?</summary>\n\nThe changed name gives the new Secret a different identity. Normal apply creates or updates the submitted object without deleting the omitted one. Explicit deletion or an applicable prune policy is a separate action.\n\n</details>\n\n<details><summary>Diagnose a configuration drift report from two pipelines that use server-side apply to set different replica counts. What evidence separates a conflict between sources of truth from an application failure?</summary>\n\nServer-side apply can refuse the second value with a field-ownership conflict. That refusal concerns the attempted API change. Pod health is a separate observation. **Lesson advice.** Agree on who should manage the field before changing either declaration.\n\n</details>\n\n---\n\n## Hands-On Exercise\n\n**Hypothetical scenario.** A teammate thinks they must reapply a manifest whenever a Pod disappears. Use a disposable cluster to show what the ReplicaSet already does, then show what happens when the live Deployment and the file disagree. Record your prediction before revealing each worked solution.\n\n### Setup\n\n**Tool snapshot, December 2026.** The exercise uses the Kubernetes 1.37 pin, the kind v0.33.0 node image for Kubernetes v1.37.0, and a v1.37 kubectl client. It requires Bash and a local Docker Engine. [kind release and image digest](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)\n\nStart in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, kubeconfig and namespace. The helper uses that kubeconfig, context and namespace. Expect the version checks and `namespace/declarative-lab created`.\n\n**Lesson advice.** Use the local practice engine for this exercise. Stop at an unexpected error and read it before moving on.\n\n<details>\n<summary>Setup commands</summary>\n\n```bash\ndecl_docker_endpoint() {\n  local endpoint\n  [[ ! ${DOCKER_HOST+x} ]] || { echo 'Unset DOCKER_HOST before this lab.' >&2; return 1; }\n  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || return 1\n  [[ $endpoint == unix://* ]] || { echo 'Select a local Unix-socket Docker context.' >&2; return 1; }\n}\n\ndecl_lab() {\n  [[ -n ${DECL_NODE:-} && -s $DECL_CONFIG ]] || { echo 'Complete Setup first.' >&2; return 1; }\n  command kubectl --kubeconfig \"$DECL_CONFIG\" --context \"kind-$DECL_CLUSTER\" --namespace declarative-lab \"$@\"\n}\n\ndecl_setup() {\n  local clusters suffix client server\n  [[ -z ${DECL_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }\n  decl_docker_endpoint || return 1\n  DECL_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $DECL_DOCKER_ID ]] || return 1\n  kind version | grep -E '^kind v0\\.33\\.0([[:space:]]|$)' || return 1\n  client=$(command kubectl version --client) || return 1\n  grep -E '^Client Version: v1\\.37\\.' <<<\"$client\" || return 1\n  DECL_DIR=$(mktemp -d \"${TMPDIR:-/tmp}/pd-decl.XXXXXXXX\") || return 1\n  suffix=$(printf '%s' \"${DECL_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  DECL_CLUSTER=pd-decl-$suffix\n  DECL_CONFIG=$DECL_DIR/kubeconfig\n  DECL_FILE=$DECL_DIR/web-deployment.yaml\n  printf 'Lab cluster: %s\\nLab workspace: %s\\n' \"$DECL_CLUSTER\" \"$DECL_DIR\"\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DECL_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Cluster name in use. Stop here.' >&2\n    return 1\n  fi\n  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$DECL_CLUSTER\" \\\n    --kubeconfig \"$DECL_CONFIG\" --wait 180s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1\n  DECL_NODE=$(docker inspect --type container --format '{{.Id}}' \"$DECL_CLUSTER-control-plane\") || return 1\n  [[ $DECL_NODE =~ ^[0-9a-f]{64}$ ]] || return 1\n  server=$(decl_lab version) || return 1\n  grep -x 'Server Version: v1.37.0' <<<\"$server\" || return 1\n  decl_lab create namespace declarative-lab\n}\n\ndecl_setup\n```\n\n</details>\n\n### Task 1. Declare and observe three replicas\n\nWrite the Deployment you would submit for a web process named `web`. Use three replicas and the label `app: web`. Which field sets the desired count? What would you check before telling your teammate that the workload is available?\n\n<details>\n<summary>Hint 1. Separate intent from evidence</summary>\n\nUse the desired count in the Deployment spec and look for the available count in its status. The Pod selector must match the template labels.\n\n</details>\n\n<details>\n<summary>Hint 2. Choose the fields</summary>\n\nPut the intended count in `spec.replicas`, the selector under `spec.selector.matchLabels` and the Pod labels and container under `spec.template`.\n\n</details>\n\n<details>\n<summary>Worked solution</summary>\n\n```bash\ncat <<'YAML' > \"$DECL_FILE\"\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n      - name: nginx\n        image: nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9\n        ports:\n        - containerPort: 80\nYAML\ndecl_lab apply -f \"$DECL_FILE\"\ndecl_lab rollout status deployment/web --timeout=120s\nDECL_UID=$(decl_lab get deployment web -o jsonpath='{.metadata.uid}')\ndecl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'\n```\n\nExpect a successful rollout and a row showing three desired and three available replicas. The UID identifies this particular Deployment. Keep it for the reapply comparison. The rollout checks Kubernetes availability for the lab container. An HTTP request would test the application separately.\n\n**Lesson advice.** If the rollout times out, use the clues in [Reading Ownership in a Declarative Failure](#reading-ownership-in-a-declarative-failure). Read scheduling events for a pending Pod, the pull error for an image failure, or the container status if it starts and exits.\n\n</details>\n\n### Task 2. Observe replacement without another apply\n\nDelete one managed Pod. Predict the desired count, whether you expect the same Pod identity to return, and what could prevent the replacement from becoming ready.\n\n<details>\n<summary>Hint 1. Identify the writer</summary>\n\nThe ReplicaSet controller maintains its Pod count. Deleting a Pod does not change the Deployment spec or the ReplicaSet's desired count.\n\n</details>\n\n<details>\n<summary>Hint 2. Design a before-and-after check</summary>\n\nRecord the selected Pod names and UIDs before deleting one. A replacement has a new UID. Compare the identities. **Lesson advice.** Check readiness separately before counting a replacement as recovery.\n\n</details>\n\n<details>\n<summary>Worked solution</summary>\n\n```bash\ndecl_pods() {\n  decl_lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\" \"}{.metadata.uid}{\"\\n\"}{end}'\n}\n\nDECL_BEFORE=$(decl_pods)\nDECL_VICTIM=${DECL_BEFORE%% *}\n[[ -n $DECL_VICTIM ]]\nDECL_OWNER=$(decl_lab get pod \"$DECL_VICTIM\" -o jsonpath='{.metadata.ownerReferences[0].name}')\ndecl_lab get rs \"$DECL_OWNER\" -o jsonpath='{\"Deployment owner: \"}{.metadata.ownerReferences[0].name}{\"\\n\"}'\ndecl_lab delete pod \"$DECL_VICTIM\" --timeout=120s\n\ndecl_wait_replacement() {\n  local attempt rows name uid owner\n  for ((attempt=0; attempt<60; attempt++)); do\n    rows=$(decl_pods) || return 1\n    while read -r name uid; do\n      if [[ -n $uid ]] && ! grep -Fxq -- \"$name $uid\" <<<\"$DECL_BEFORE\"; then\n        decl_lab wait --for=condition=Ready \"pod/$name\" --timeout=120s || return 1\n        owner=$(decl_lab get pod \"$name\" -o jsonpath='{.metadata.ownerReferences[0].name}') || return 1\n        [[ $owner == \"$DECL_OWNER\" ]] || return 1\n        printf 'Ready replacement: %s (%s)\\n' \"$name\" \"$uid\"\n        return 0\n      fi\n    done <<<\"$rows\"\n    sleep 2\n  done\n  echo 'No new Pod appeared before the timeout.' >&2\n  return 1\n}\n\ndecl_wait_replacement\ndecl_lab rollout status deployment/web --timeout=120s\ndecl_pods\ndecl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'\n```\n\nExpect `Deployment owner: web`, one new Pod UID under the same ReplicaSet, the deleted UID absent and the two other UIDs still present. The solution reads the first owner reference at each step from the Pod to the ReplicaSet to the Deployment. The desired and available counts should both return to three. A new Pod without readiness shows replacement without recovery. Scheduling constraints, insufficient capacity or a startup failure can hold back that second result.\n\n</details>\n\n### Task 3. Reapply, create drift and correct the file\n\nPredict the Deployment UID and desired count after an unchanged reapply, a live scale to five, another apply of the original file, and an apply after changing the file to five. Which action records the intended change for a later release?\n\n<details>\n<summary>Hint 1. Track the file and API separately</summary>\n\nKeep the same object name and namespace throughout. Write down the replica value in the file, the replica value in the API and the availability result as separate observations.\n\n</details>\n\n<details>\n<summary>Hint 2. Decide which apply should change capacity</summary>\n\nThe file declares three replicas until you edit it. The imperative scale changes the live replica value. The next client-side apply of the unchanged three-replica file can overwrite it.\n\n</details>\n\n<details>\n<summary>Worked solution</summary>\n\n```bash\ndecl_count() {\n  decl_lab get deployment web -o 'custom-columns=UID:.metadata.uid,DESIRED:.spec.replicas'\n}\n\ndecl_lab apply -f \"$DECL_FILE\"\ndecl_count\ndecl_lab get deployments -o name\n```\n\nThe same UID and desired count of three show that apply targeted the existing Deployment. The namespace still contains just `deployment.apps/web`.\n\n```bash\ndecl_lab scale deployment web --replicas=5\ndecl_lab rollout status deployment/web --timeout=120s\ndecl_count\ndecl_lab diff -f \"$DECL_FILE\"\n```\n\nThe same UID now shows five desired replicas. The file still says three. The diff previews another apply. With kubectl's default diff program, expect live `replicas: 5` to be removed and proposed `replicas: 3` to be added. Diff exits with status 1 when it finds a difference. A status above 1 means an error.\n\n```bash\ndecl_lab apply -f \"$DECL_FILE\"\ndecl_count\n```\n\nThe same UID now shows three desired replicas again. This demonstrates how a release can reverse an emergency scale when the released file still specifies its old count.\n\n```bash\nsed 's/^  replicas: 3$/  replicas: 5/' \"$DECL_FILE\" > \"$DECL_DIR/edit.yaml\" &&\n  mv -- \"$DECL_DIR/edit.yaml\" \"$DECL_FILE\"\ndecl_lab apply -f \"$DECL_FILE\"\ndecl_lab rollout status deployment/web --timeout=120s\ndecl_count\ndecl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'\n```\n\nExpect the original UID with five desired and five available replicas. The edited file carries the new intent. The exercise applies it directly to the lab.\n\n**Lesson advice.** Review and commit a manifest change like this before releasing it.\n\n</details>\n\n### Task 4. Diagnose a competing writer\n\nA release pipeline manages a ConfigMap's mode. A second operator tries to change the same field with server-side apply. Predict whether the API admits the change, which evidence identifies the writer, and what mode remains live.\n\n<details>\n<summary>Hint. Separate a refusal from failed reconciliation</summary>\n\nThe conflict occurs when the API receives the second apply. The error identifies the field and the current manager. Reading the stored value shows whether it changed.\n\n</details>\n\n<details>\n<summary>Worked solution</summary>\n\n```bash\ndecl_lab apply --server-side --field-manager=lesson-release -f - <<'YAML'\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: field-demo\ndata:\n  mode: normal\nYAML\ndecl_lab apply --server-side --field-manager=lesson-operator -f - <<'YAML'\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: field-demo\ndata:\n  mode: maintenance\nYAML\ndecl_lab get configmap field-demo -o jsonpath='{\"Mode: \"}{.data.mode}{\"\\n\"}'\n```\n\nThe second apply should fail with a conflict naming `lesson-release` and `.data.mode`. Expect `Mode: normal` on the read. A rejected request leaves the first manager's value in place. This experiment observes API field ownership. The ConfigMap is separate from the web workload.\n\n**Lesson advice.** If two writers disagree, settle which one should manage the field before changing either manifest. Forcing ownership skips that decision and can replace the existing value.\n\n</details>\n\n### Transfer. Verify a different workload\n\nA production team needs four replicas of a stateless order API during a promotion. The Deployment shows four desired and two available. Sketch the declaration and say what you would inspect before changing intent. A second pipeline now wants to set six and receives a field conflict. Explain which decision the pipelines must settle. Name an application test this lab cannot provide.\n\n<details>\n<summary>Compare your reasoning</summary>\n\n**Lesson advice.** A complete plan names the order API Deployment, sets its desired count to four, and says who reviews and applies it. Check rollout progress and follow a missing or unready Pod to its scheduling events, container state or readiness probe. For a scheduling refusal, compare its resource requests with available capacity. Resolve which pipeline owns the replica field and agree the intended count before retrying. When the expected replicas are available, send a representative order request to check that the application and its dependencies can complete it.\n\n</details>\n\n### Success criteria\n\n- [ ] You compared desired and available replicas after applying the manifest.\n- [ ] You compared the old and new Pod UIDs and verified readiness without reapplying.\n- [ ] You compared the Deployment UID and desired count across unchanged apply, manual scale, stale apply and corrected apply.\n- [ ] You identified which field manager held the ConfigMap value and verified the value after the rejected write.\n- [ ] You wrote a transfer plan that distinguishes workload availability from application recovery.\n\n### Cleanup\n\nUse the Setup terminal. Cleanup checks the Docker daemon and, if the cluster is present, the node ID recorded at creation. It removes the lab cluster and its private files. Expect `Lab cluster and workspace absent` on success. Cleanup clears the lab's shell variables so you can repeat Setup in the same terminal.\n\n```bash\ndecl_cleanup() {\n  local clusters node file\n  [[ -n ${DECL_DIR:-} && -n ${DECL_CLUSTER:-} && -n ${DECL_DOCKER_ID:-} ]] ||\n    { echo 'No lab workspace recorded.' >&2; return 1; }\n  decl_docker_endpoint || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$DECL_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DECL_CLUSTER\" <<<\"$clusters\"; then\n    [[ -n ${DECL_NODE:-} ]] || { echo 'Lab cluster exists without a recorded node ID.' >&2; return 1; }\n    node=$(docker inspect --type container --format '{{.Id}}' \"$DECL_CLUSTER-control-plane\") || return 1\n    [[ $node == \"$DECL_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$DECL_CLUSTER\" --kubeconfig \"$DECL_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DECL_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Lab cluster is still present.' >&2\n    return 1\n  fi\n  for file in \"$DECL_CONFIG\" \"$DECL_FILE\" \"$DECL_DIR/edit.yaml\"; do\n    if [[ -e $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$DECL_DIR\" || return 1\n  printf 'Lab cluster and workspace absent: %s\\n' \"$DECL_CLUSTER\"\n  unset DECL_DIR DECL_CLUSTER DECL_CONFIG DECL_FILE DECL_NODE DECL_DOCKER_ID \\\n    DECL_UID DECL_BEFORE DECL_VICTIM DECL_OWNER\n}\n\ndecl_cleanup\n```\n\n- [ ] You removed the private cluster and lab workspace.\n\n---\n\n## Sources\n\n- [Kubernetes controllers](https://kubernetes.io/docs/concepts/architecture/controller/)\n- [Kubernetes object names and IDs](https://kubernetes.io/docs/concepts/overview/working-with-objects/names/)\n- [Imperative commands](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/imperative-command/)\n- [Declarative configuration](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)\n- [Server-Side Apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/)\n- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)\n- [ReplicaSets](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/)\n- [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)\n- [Services and EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/service/)\n- [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/)\n- [Secret values supplied as environment variables](https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#define-container-environment-variables-using-secret-data)\n- [Flux Kustomizations](https://fluxcd.io/flux/components/kustomize/kustomizations/)\n- [Argo CD automated sync](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)\n- [Git revert](https://git-scm.com/docs/git-revert)\n\n---\n\n## Next Module\n\n[Module 1.3: Plan Study Scope by Goal](../module-1.3-what-we-dont-cover/)\n"
+      "text": "---\ntitle: \"Module 1.2: Declarative vs Imperative - The Philosophy\"\nslug: prerequisites/philosophy-design/module-1.2-declarative-vs-imperative\nrevision_pending: false\nsidebar:\n  order: 3\n---\n\n> **Complexity**: `[MEDIUM]` - Workload reconciliation, live drift and field ownership\n>\n> **Time to Complete**: 65–90 minutes (planning estimate for reading and practice)\n>\n> **Prerequisites**: [Module 1.1: Kubernetes Origins and Orchestration Tradeoffs](../module-1.1-why-kubernetes-won/), basic container and Bash familiarity, and [Module 1.2: kubectl Basics](../../kubernetes-basics/module-1.2-kubectl-basics/)\n>\n> **Kubernetes Version**: 1.37\n\n---\n\n## Learning Outcomes\n\nAfter this module, you will be able to:\n\n- **Compare** imperative and declarative approaches using concrete Kubernetes workload examples.\n- **Predict** how Kubernetes reconciles a managed object after manual drift, deletion, or failure.\n- **Design** a production-safe workflow that turns one-off commands into reviewed declarative manifests.\n- **Diagnose** outages caused by imperative thinking, configuration drift, and multiple sources of truth.\n\n---\n\n## Why This Module Matters\n\nHypothetical scenario: an on-call engineer is investigating a checkout service that fails because its Deployment template contains an incorrect environment variable. Deleting a managed Pod leaves the template unchanged, so the replacement can start with the same bad setting.\n\n**Lesson advice.** Inspect the owning Deployment's Pod template before repeating the deletion. Correct the setting through the team's review and apply process. Check rollout status, readiness and a representative checkout request before reporting recovery.\n\n## The Two Approaches\n\nAn imperative operation asks the system to perform an action now. A declarative operation supplies the desired configuration. Both can act on Kubernetes API objects.\n\nConsider a web Deployment. In a command-first workflow an operator creates it, scales it, then records what they changed. For example, `kubectl scale deployment web --replicas=3` sets the desired replica count in the live API object. This is an illustration of a live operation. The runnable exercise below provides its own cluster and helper.\n\nWith a declarative workflow, the file carries the intended replica count and Pod template. This illustrative manifest describes the same target.\n\n```yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n      - name: nginx\n        image: nginx\n```\n\nA Deployment spec describes the desired workload. Here it requests three Pods matching the selector and defines the template used to create them. The template labels match the selector. The manifest uses an illustrative image reference. The exercise pins its image.\n\nThe command `kubectl apply -f web-deployment.yaml` creates the object if it is absent or updates the object with the same identity. For this Deployment, the API group, resource type, namespace and name identify the target.\n\n| Operating question | Command-first workflow | Manifest-first workflow |\n|---|---|---|\n| What does the operator submit? | A command to change the live replica count | A file that declares the desired count |\n| Where can teammates review the intended value? | In whatever record the operator keeps | In the manifest and its committed changes |\n| Who acts when a managed Pod is deleted? | The ReplicaSet controller | The same ReplicaSet controller |\n\n**Pause and predict.** Two teams create identical Deployments. One uses imperative commands, and the other applies a manifest. Each Deployment loses a Pod. Would the method of creation alone change what the ReplicaSet does?\n\n<details>\n<summary>Check your prediction</summary>\n\nBoth Deployments are API objects. The ReplicaSet controller acts on its desired count and current Pods. A versioned manifest changes how the team records and reapplies intent. The controller can reconcile either Deployment.\n\n</details>\n\n## The Reconciliation Loop\n\nA controller observes data about current state and acts to move it toward the desired state defined in the API. A Deployment manages ReplicaSets, and the ReplicaSet controller creates or removes Pods to match its desired count.\n\nFor a Deployment, `spec.replicas` records how many replicas the workload should have. `status.availableReplicas` reports how many are available. Rollout conditions in `status.conditions` record progress and availability. Those fields can describe a partial rollout while the spec stays the same.\n\n```mermaid\nflowchart LR\n    Deploy[\"Deployment spec\"] --> RS[\"ReplicaSet desired count\"]\n    RS --> Compare[\"Compare with active Pods\"]\n    Compare --> Act[\"Create or remove Pods\"]\n    Act --> Compare\n```\n\nApplying a manifest sends configuration to the API server. The stored object gives the controller a target after the command exits. If a managed Pod is deleted, the ReplicaSet controller can create a replacement. The replacement still has to schedule and become ready. If a container exits while its Pod survives, the kubelet can restart it in that same Pod according to its restart policy. Those are different recovery actions.\n\n### Real-world analogy. The thermostat\n\n**Lesson advice.** Use the thermostat analogy to keep the target, measurement and action separate. A room temperature setting corresponds to the desired replica count, the measured temperature to observed Pods, and switching the heater to a controller action. Limit the analogy to that feedback loop. In Kubernetes, an API request can succeed while scheduling or startup still delays availability.\n\n**Pause and predict.** The Deployment requests three replicas and three Pods are available. You delete one managed Pod. Which desired value changes? What could prevent the replacement from becoming available?\n\n<details>\n<summary>Check the ReplicaSet's response</summary>\n\nDeleting the Pod leaves the desired count at three. The ReplicaSet creates a replacement when it detects the shortfall. A new Pod can remain unscheduled if it cannot fit on a node, or stay unready if startup or readiness checks fail.\n\n</details>\n\n## Why Declarative Wins\n\n**Lesson advice.** Use a reviewed manifest for a change that must survive a release or rebuild. Git records a committed change, and applying the file makes that configuration available to the controllers. After applying it, check the workload's status. Review, API acceptance and workload recovery each answer a different question.\n\n### Repeating the same intent\n\nApplying the same valid manifest to the same Deployment identity can update that Deployment again without creating a second one. This is the idempotency property used in the exercise. A request can still fail because of validation, permissions or API availability.\n\n**Lesson advice.** After a successful submission, check the rollout and make a representative application request.\n\nThe apply command used in the lesson defaults to client-side apply. It computes a patch using the file, the live object and the last-applied configuration annotation. A manual scale can change the live count while the file retains its old value. An apply of that file can restore the declared count.\n\nWith server-side apply, the API server tracks who manages a field in `metadata.managedFields`. If a request would change a field another manager owns, the API can reject the apply with an error naming the manager and field. The owner reference linking a Pod to a ReplicaSet identifies the controlling object.\n\n**Lesson advice.** Follow the Pod's owner references to find the workload's Pod template. For a rejected server-side apply, inspect the object's managed fields to see who manages the field.\n\n### Recording intent and detecting drift\n\nDrift is a difference between the recorded desired configuration and the live configuration. For example, a manual scale can leave the live replica count at five while the manifest still says three. The ReplicaSet can reconcile to the live count in the API while the file and API disagree.\n\nA configured GitOps controller can bring API objects back toward repository configuration, according to its configuration and permissions. Kubernetes workload controllers act on the desired state stored in the API. Flux Kustomizations reconcile a source artifact with the cluster. In Argo CD, automated correction of live-only drift requires self-healing to be enabled.\n\n**Lesson advice.** During a traffic spike, a documented live scale can give the team time to respond. Before the next release, decide which replica count the manifest should declare, review the edit and verify the resulting workload. A Git revert records a new commit that reverses a prior change. Use service-specific recovery checks before treating any reverted declaration as a safe production rollback.\n\n## The Imperative Trap\n\nThe trap appears when a temporary command becomes an unrecorded release change. For example, a live scale sets the API's desired count. If the team later applies a file that still declares the old count, it can reverse that scale.\n\n**Lesson advice.** Use read-only inspection for diagnosis and put a lasting change through the reviewed manifest path. A generator such as `kubectl create deployment` with `--dry-run=client -o yaml` can give you a starting file without submitting it. Review the Deployment's name, replica count and selector. Check the Pod template's labels and image before using it. In a shared workload, agree who manages each field whose value is contested.\n\n| Situation | First move |\n|---|---|\n| You need to inspect a crash | **Lesson advice.** Read container logs and Pod events, then trace the owning workload. |\n| A direct change restored capacity | **Lesson advice.** Record the live change and review the intended replica value before the release path applies its file again. |\n| Two tools disagree about a field | **Lesson advice.** Confirm which writer should manage it before applying either value again. |\n\n## Reading Ownership in a Declarative Failure\n\nA Deployment manages a ReplicaSet, which owns its Pods. A Pod's owner reference lets you follow that chain. The Deployment spec holds the desired count. Its status includes observed replica counts and rollout conditions.\n\nConsider a Deployment named `web` with a desired count of five and only two available. The same count gap can have several causes. A rollout may still be in progress. A Pod event may report a scheduling failure. A container may be waiting for an image. A running Pod may be failing readiness checks.\n\n**Lesson advice.** Start by comparing the Deployment's desired and available counts and reading its rollout status. Then inspect a missing or unready Pod and follow the evidence.\n\n| What you see | What to check next |\n|---|---|\n| A recent rollout is progressing | **Lesson advice.** Watch its status with a deadline before changing the replica count. |\n| A Pod never schedules | **Lesson advice.** Read its scheduling events and compare resource requests with available capacity. |\n| A Pod is waiting with `ImagePullBackOff` | **Lesson advice.** Check the image reference in the owning template and read the pull error. |\n| A running Pod stays unready | **Lesson advice.** Check the readiness probe and the condition required by the application. |\n\nFor a selector-backed Service, Kubernetes uses matching Pod labels to populate EndpointSlices. These objects list backend addresses and readiness for the Service. **Lesson advice.** When a Service has no ready endpoints, check the selector, matching Pods and their readiness before recreating the Service.\n\nA live edit inside a container can disappear when the container is replaced. A replacement gets its image and referenced configuration through its declared template. For an environment variable supplied by a ConfigMap or Secret, updating that API object does not refresh the existing container's environment.\n\n## Did You Know?\n\n- A Deployment can require a new Pod to stay ready for a minimum number of seconds before counting it as available. The lab uses the default of zero. A production rollout can therefore show more ready replicas than available replicas.\n- In server-side apply, two field managers can share ownership when both apply the same field value. A later change to that shared value can produce a conflict.\n\n## Common Mistakes\n\n| Mistake | Consequence and response |\n|---|---|\n| Treating a manual scale as a lasting release change | The next apply of the older manifest can reverse it. **Lesson advice.** Review the intended replica count in the released file. |\n| Reading submission success as workload health | Controllers reconcile after the API accepts the object. **Lesson advice.** Check rollout, availability and an application-specific request. |\n| Expecting apply to remove a misspelled object name | A corrected name identifies a different object. Normal apply does not delete the old one. **Lesson advice.** Plan deliberate deletion or a configured prune workflow. |\n| Treating Git, API desired state and observed state as one value | A live edit can set API intent away from Git while the controller is still reconciling. **Lesson advice.** Compare all three before choosing a correction. |\n\n## Quiz\n\n<details><summary>A Deployment requests three replicas. Predict how Kubernetes reconciles the workload if a node hosting two of its Pods loses power. What still has to go right?</summary>\n\nThe Deployment's desired count remains in the API. When the loss is detected and the workload needs replacements, the ReplicaSet controller creates Pods. Scheduling capacity and startup determine whether the replacements become available.\n\n</details>\n\n<details><summary>During a traffic spike an engineer scales a Deployment to ten. The next release applies a manifest that still declares three. Why did capacity fall?</summary>\n\nThe scale changed the live count. The release applied the older declared count to the same Deployment, so the ReplicaSet reduced the number of Pods. **Lesson advice.** Include a reviewed decision about the lasting count before the next apply.\n\n</details>\n\n<details><summary>A pipeline applies an unchanged valid Deployment file twice. Which evidence would distinguish a repeated update from a second object and a healthy rollout?</summary>\n\nThe same UID identifies the same Deployment across both applies. The rollout result and available replica count show whether the workload reached the expected configuration. A separate application check says whether the service works for a request.\n\n</details>\n\n<details><summary>Compare two ways to set a Deployment to three replicas. What can another operator recover from a reviewed declarative manifest that they cannot recover from an unrecorded imperative command?</summary>\n\nThe manifest records the intended count for a future apply or rebuild, and the reviewed commit explains the approved change. A successful scale command updates the live desired count, but an unrecorded command leaves no change in the manifest or its Git history. Both methods give the workload controllers a target in the API.\n\n</details>\n\n<details><summary>A replacement Pod starts with the same bad setting as the deleted Pod. What would you inspect before deleting another?</summary>\n\n**Lesson advice.** Trace the Pod to its ReplicaSet and Deployment, then inspect the template and its configuration references. The replacement uses the template. If that still supplies the bad setting, the next replacement can have the same problem.\n\n</details>\n\n<details><summary>You correct a misspelled Secret name and apply the file again. Why can both Secret objects remain?</summary>\n\nThe changed name gives the new Secret a different identity. Normal apply creates or updates the submitted object without deleting the omitted one. Explicit deletion or an applicable prune policy is a separate action.\n\n</details>\n\n<details><summary>Diagnose a configuration drift report from two pipelines that use server-side apply to set different replica counts. What evidence separates a conflict between sources of truth from an application failure?</summary>\n\nServer-side apply can refuse the second value with a field-ownership conflict. That refusal concerns the attempted API change. Pod health is a separate observation. **Lesson advice.** Agree on who should manage the field before changing either declaration.\n\n</details>\n\n---\n\n## Hands-On Exercise\n\n**Hypothetical scenario.** A teammate thinks they must reapply a manifest whenever a Pod disappears. Use a disposable cluster to show what the ReplicaSet already does, then show what happens when the live Deployment and the file disagree. Record your prediction before revealing each worked solution.\n\n### Setup\n\n**Tool snapshot, December 2026.** The exercise uses the Kubernetes 1.37 pin, the kind v0.33.0 node image for Kubernetes v1.37.0, and a v1.37 kubectl client. It requires Bash and a local Docker Engine. [kind release and image digest](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)\n\nStart in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, kubeconfig and namespace. The helper uses that kubeconfig, context and namespace. Expect the version checks and `namespace/declarative-lab created`.\n\n**Lesson advice.** Use the local practice engine for this exercise. Stop at an unexpected error and read it before moving on.\n\n<details>\n<summary>Setup commands</summary>\n\n```bash\ndecl_docker_endpoint() {\n  local endpoint\n  [[ ! ${DOCKER_HOST+x} ]] || { echo 'Unset DOCKER_HOST before this lab.' >&2; return 1; }\n  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || return 1\n  [[ $endpoint == unix://* ]] || { echo 'Select a local Unix-socket Docker context.' >&2; return 1; }\n}\n\ndecl_lab() {\n  [[ -n ${DECL_NODE:-} && -s $DECL_CONFIG ]] || { echo 'Complete Setup first.' >&2; return 1; }\n  command kubectl --kubeconfig \"$DECL_CONFIG\" --context \"kind-$DECL_CLUSTER\" --namespace declarative-lab \"$@\"\n}\n\ndecl_setup() {\n  local clusters suffix client server\n  [[ -z ${DECL_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }\n  decl_docker_endpoint || return 1\n  DECL_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $DECL_DOCKER_ID ]] || return 1\n  kind version | grep -E '^kind v0\\.33\\.0([[:space:]]|$)' || return 1\n  client=$(command kubectl version --client) || return 1\n  grep -E '^Client Version: v1\\.37\\.' <<<\"$client\" || return 1\n  DECL_DIR=$(mktemp -d \"${TMPDIR:-/tmp}/pd-decl.XXXXXXXX\") || return 1\n  suffix=$(printf '%s' \"${DECL_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  DECL_CLUSTER=pd-decl-$suffix\n  DECL_CONFIG=$DECL_DIR/kubeconfig\n  DECL_FILE=$DECL_DIR/web-deployment.yaml\n  printf 'Lab cluster: %s\\nLab workspace: %s\\n' \"$DECL_CLUSTER\" \"$DECL_DIR\"\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DECL_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Cluster name in use. Stop here.' >&2\n    return 1\n  fi\n  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$DECL_CLUSTER\" \\\n    --kubeconfig \"$DECL_CONFIG\" --wait 180s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1\n  DECL_NODE=$(docker inspect --type container --format '{{.Id}}' \"$DECL_CLUSTER-control-plane\") || return 1\n  [[ $DECL_NODE =~ ^[0-9a-f]{64}$ ]] || return 1\n  server=$(decl_lab version) || return 1\n  grep -x 'Server Version: v1.37.0' <<<\"$server\" || return 1\n  decl_lab create namespace declarative-lab\n}\n\ndecl_setup\n```\n\n</details>\n\n### Task 1. Declare and observe three replicas\n\nWrite the Deployment you would submit for a web process named `web`. Use three replicas and the label `app: web`. Which field sets the desired count? What would you check before telling your teammate that the workload is available?\n\n<details>\n<summary>Hint 1. Separate intent from evidence</summary>\n\nUse the desired count in the Deployment spec and look for the available count in its status. The Pod selector must match the template labels.\n\n</details>\n\n<details>\n<summary>Hint 2. Choose the fields</summary>\n\nPut the intended count in `spec.replicas`, the selector under `spec.selector.matchLabels` and the Pod labels and container under `spec.template`.\n\n</details>\n\n<details>\n<summary>Worked solution</summary>\n\n```bash\ncat <<'YAML' > \"$DECL_FILE\"\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n      - name: nginx\n        image: nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9\n        ports:\n        - containerPort: 80\nYAML\ndecl_lab apply -f \"$DECL_FILE\"\ndecl_lab rollout status deployment/web --timeout=120s\nDECL_UID=$(decl_lab get deployment web -o jsonpath='{.metadata.uid}')\ndecl_lab get deployment web -o 'custom-columns=UID:.metadata.uid,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'\n```\n\nExpect a successful rollout and a row showing the Deployment UID, three desired replicas and three available replicas. Use that UID for the reapply comparison. The rollout checks Kubernetes availability for the lab container. An HTTP request would test the application separately.\n\n**Lesson advice.** If the rollout times out, use the clues in [Reading Ownership in a Declarative Failure](#reading-ownership-in-a-declarative-failure). Read scheduling events for a pending Pod, the pull error for an image failure, or the container status if it starts and exits.\n\n</details>\n\n### Task 2. Observe replacement without another apply\n\nDelete one managed Pod. Predict the desired count, whether you expect the same Pod identity to return, and what could prevent the replacement from becoming ready.\n\n<details>\n<summary>Hint 1. Identify the writer</summary>\n\nThe ReplicaSet controller maintains its Pod count. Deleting a Pod does not change the Deployment spec or the ReplicaSet's desired count.\n\n</details>\n\n<details>\n<summary>Hint 2. Design a before-and-after check</summary>\n\nRecord the selected Pod names and UIDs before deleting one. A replacement has a new UID. Compare the identities. **Lesson advice.** Check readiness separately before counting a replacement as recovery.\n\n</details>\n\n<details>\n<summary>Worked solution</summary>\n\n```bash\ndecl_pods() {\n  decl_lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\" \"}{.metadata.uid}{\"\\n\"}{end}'\n}\n\nDECL_BEFORE=$(decl_pods)\nprintf 'Before deletion:\\n%s\\n' \"$DECL_BEFORE\"\nDECL_VICTIM=${DECL_BEFORE%% *}\n[[ -n $DECL_VICTIM ]]\nDECL_OWNER=$(decl_lab get pod \"$DECL_VICTIM\" -o jsonpath='{.metadata.ownerReferences[0].name}')\ndecl_lab get rs \"$DECL_OWNER\" -o jsonpath='{\"Deployment owner: \"}{.metadata.ownerReferences[0].name}{\"\\n\"}'\ndecl_lab delete pod \"$DECL_VICTIM\" --timeout=120s\n\ndecl_wait_replacement() {\n  local attempt rows name uid owner\n  for ((attempt=0; attempt<60; attempt++)); do\n    rows=$(decl_pods) || return 1\n    while read -r name uid; do\n      if [[ -n $uid ]] && ! grep -Fxq -- \"$name $uid\" <<<\"$DECL_BEFORE\"; then\n        decl_lab wait --for=condition=Ready \"pod/$name\" --timeout=120s || return 1\n        owner=$(decl_lab get pod \"$name\" -o jsonpath='{.metadata.ownerReferences[0].name}') || return 1\n        [[ $owner == \"$DECL_OWNER\" ]] || return 1\n        printf 'Ready replacement: %s (%s)\\n' \"$name\" \"$uid\"\n        return 0\n      fi\n    done <<<\"$rows\"\n    sleep 2\n  done\n  echo 'No new Pod appeared before the timeout.' >&2\n  return 1\n}\n\ndecl_wait_replacement\ndecl_lab rollout status deployment/web --timeout=120s\ndecl_pods\ndecl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'\n```\n\nExpect `Deployment owner: web`, one new Pod UID under the same ReplicaSet, the deleted UID absent and the two other UIDs still present. The solution reads the first owner reference at each step from the Pod to the ReplicaSet to the Deployment. The desired and available counts should both return to three. A new Pod without readiness shows replacement without recovery. Scheduling constraints, insufficient capacity or a startup failure can hold back that second result.\n\n</details>\n\n### Task 3. Reapply, create drift and correct the file\n\nPredict the Deployment UID and desired count after an unchanged reapply, a live scale to five, another apply of the original file, and an apply after changing the file to five. Which action records the intended change for a later release?\n\n<details>\n<summary>Hint 1. Track the file and API separately</summary>\n\nKeep the same object name and namespace throughout. Write down the replica value in the file, the replica value in the API and the availability result as separate observations.\n\n</details>\n\n<details>\n<summary>Hint 2. Decide which apply should change capacity</summary>\n\nThe file declares three replicas until you edit it. The imperative scale changes the live replica value. The next client-side apply of the unchanged three-replica file can overwrite it.\n\n</details>\n\n<details>\n<summary>Worked solution</summary>\n\n```bash\ndecl_count() {\n  decl_lab get deployment web -o 'custom-columns=UID:.metadata.uid,DESIRED:.spec.replicas'\n}\n\ndecl_lab apply -f \"$DECL_FILE\"\ndecl_count\ndecl_lab get deployments -o name\n```\n\nThe same UID and desired count of three show that apply targeted the existing Deployment. The namespace still contains just `deployment.apps/web`.\n\n```bash\ndecl_lab scale deployment web --replicas=5\ndecl_lab rollout status deployment/web --timeout=120s\ndecl_count\ndecl_lab diff -f \"$DECL_FILE\"\n```\n\nThe same UID now shows five desired replicas. The file still says three. The diff previews another apply. With kubectl's default diff program, expect live `replicas: 5` to be removed and proposed `replicas: 3` to be added. Diff exits with status 1 when it finds a difference. A status above 1 means an error.\n\n```bash\ndecl_lab apply -f \"$DECL_FILE\"\ndecl_count\n```\n\nThe same UID now shows three desired replicas again. This demonstrates how a release can reverse an emergency scale when the released file still specifies its old count.\n\n```bash\nsed 's/^  replicas: 3$/  replicas: 5/' \"$DECL_FILE\" > \"$DECL_DIR/edit.yaml\" &&\n  mv -- \"$DECL_DIR/edit.yaml\" \"$DECL_FILE\"\ndecl_lab apply -f \"$DECL_FILE\"\ndecl_lab rollout status deployment/web --timeout=120s\ndecl_count\ndecl_lab get deployment web -o 'custom-columns=DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas'\n```\n\nExpect the original UID with five desired and five available replicas. The edited file carries the new intent. The exercise applies it directly to the lab.\n\n**Lesson advice.** Review and commit a manifest change like this before releasing it.\n\n</details>\n\n### Task 4. Diagnose a competing writer\n\nA release pipeline manages a ConfigMap's mode. A second operator tries to change the same field with server-side apply. Predict whether the API admits the change, which evidence identifies the writer, and what mode remains live.\n\n<details>\n<summary>Hint. Separate a refusal from failed reconciliation</summary>\n\nThe conflict occurs when the API receives the second apply. The error identifies the field and the current manager. Reading the stored value shows whether it changed.\n\n</details>\n\n<details>\n<summary>Worked solution</summary>\n\n```bash\ndecl_lab apply --server-side --field-manager=lesson-release -f - <<'YAML'\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: field-demo\ndata:\n  mode: normal\nYAML\ndecl_lab apply --server-side --field-manager=lesson-operator -f - <<'YAML'\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: field-demo\ndata:\n  mode: maintenance\nYAML\ndecl_lab get configmap field-demo -o jsonpath='{\"Mode: \"}{.data.mode}{\"\\n\"}'\n```\n\nThe second apply should fail with a conflict naming `lesson-release` and `.data.mode`. Expect `Mode: normal` on the read. A rejected request leaves the first manager's value in place. This experiment observes API field ownership. The ConfigMap is separate from the web workload.\n\n**Lesson advice.** If two writers disagree, settle which one should manage the field before changing either manifest. Forcing ownership skips that decision and can replace the existing value.\n\n</details>\n\n### Transfer. Verify a different workload\n\nA production team needs four replicas of a stateless order API during a promotion. The Deployment shows four desired and two available. Sketch the declaration and say what you would inspect before changing intent. A second pipeline now wants to set six and receives a field conflict. Explain which decision the pipelines must settle. Name an application test this lab cannot provide.\n\n<details>\n<summary>Compare your reasoning</summary>\n\n**Lesson advice.** A complete plan names the order API Deployment, sets its desired count to four, and says who reviews and applies it. Check rollout progress and follow a missing or unready Pod to its scheduling events, container state or readiness probe. For a scheduling refusal, compare its resource requests with available capacity. Resolve which pipeline owns the replica field and agree the intended count before retrying. When the expected replicas are available, send a representative order request to check that the application and its dependencies can complete it.\n\n</details>\n\n### Success criteria\n\n- [ ] You compared desired and available replicas after applying the manifest.\n- [ ] You compared the old and new Pod UIDs and verified readiness without reapplying.\n- [ ] You compared the Deployment UID and desired count across unchanged apply, manual scale, stale apply and corrected apply.\n- [ ] You identified which field manager held the ConfigMap value and verified the value after the rejected write.\n- [ ] You wrote a transfer plan that distinguishes workload availability from application recovery.\n\n### Cleanup\n\nUse the Setup terminal. Cleanup checks the Docker daemon and, if the cluster is present, the node ID recorded at creation. It removes the lab cluster and its private files. Expect `Lab cluster and workspace absent` on success. Cleanup clears the lab's shell variables so you can repeat Setup in the same terminal.\n\n```bash\ndecl_cleanup() {\n  local clusters node file\n  [[ -n ${DECL_DIR:-} && -n ${DECL_CLUSTER:-} && -n ${DECL_DOCKER_ID:-} ]] ||\n    { echo 'No lab workspace recorded.' >&2; return 1; }\n  decl_docker_endpoint || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$DECL_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DECL_CLUSTER\" <<<\"$clusters\"; then\n    [[ -n ${DECL_NODE:-} ]] || { echo 'Lab cluster exists without a recorded node ID.' >&2; return 1; }\n    node=$(docker inspect --type container --format '{{.Id}}' \"$DECL_CLUSTER-control-plane\") || return 1\n    [[ $node == \"$DECL_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$DECL_CLUSTER\" --kubeconfig \"$DECL_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DECL_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Lab cluster is still present.' >&2\n    return 1\n  fi\n  for file in \"$DECL_CONFIG\" \"$DECL_FILE\" \"$DECL_DIR/edit.yaml\"; do\n    if [[ -e $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$DECL_DIR\" || return 1\n  printf 'Lab cluster and workspace absent: %s\\n' \"$DECL_CLUSTER\"\n  unset DECL_DIR DECL_CLUSTER DECL_CONFIG DECL_FILE DECL_NODE DECL_DOCKER_ID \\\n    DECL_UID DECL_BEFORE DECL_VICTIM DECL_OWNER\n}\n\ndecl_cleanup\n```\n\n- [ ] You removed the private cluster and lab workspace.\n\n---\n\n## Sources\n\n- [Kubernetes controllers](https://kubernetes.io/docs/concepts/architecture/controller/)\n- [Kubernetes object names and IDs](https://kubernetes.io/docs/concepts/overview/working-with-objects/names/)\n- [Imperative commands](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/imperative-command/)\n- [Declarative configuration](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/)\n- [Server-Side Apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/)\n- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)\n- [ReplicaSets](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/)\n- [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)\n- [Services and EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/service/)\n- [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/)\n- [Secret values supplied as environment variables](https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#define-container-environment-variables-using-secret-data)\n- [Flux Kustomizations](https://fluxcd.io/flux/components/kustomize/kustomizations/)\n- [Argo CD automated sync](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)\n- [Git revert](https://git-scm.com/docs/git-revert)\n\n---\n\n## Next Module\n\n[Module 1.3: Plan Study Scope by Goal](../module-1.3-what-we-dont-cover/)\n"
     },
     "git-object://0354dc1510812456abd714e3cdc2498d8af202aa": {
       "retrieval_uri": "git-object://0354dc1510812456abd714e3cdc2498d8af202aa",
