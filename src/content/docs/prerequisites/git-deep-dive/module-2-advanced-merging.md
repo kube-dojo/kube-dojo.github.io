@@ -101,7 +101,7 @@ The table summarizes the per-file outcomes from the comparison with the base.
 | File modified | Modified (Line 10) | Modified (Line 50) | Often both apply; inspect the result |
 | File modified | Different change (Line 20) | Different change (Line 20) | Conflict; identical changes merge |
 
-When Git stops on a text conflict, it writes markers into the file; if `rerere` reapplies a recorded resolution cleanly, the file gets the resolved result instead. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides.
+When Git stops on a text conflict, it writes markers into the file; if `rerere` reapplies a recorded resolution cleanly, the file holds the resolved result instead. With `merge.conflictStyle` set to `diff3`, the block also shows the base version. The labels after the markers name the sides.
 
 ```text
 <<<<<<< HEAD
