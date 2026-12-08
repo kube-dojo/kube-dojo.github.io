@@ -1,0 +1,39 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/kubernetes-basics/module-1.5-services.md",
+  "old": {
+    "page": "475040cdb55adb69810ef19a93255ec742eb475f504b45f29fb1717597b997f1",
+    "seed": "657190135cdec3506efc0f4a973229fcc708cf2d16c00f6720a47fd63041f9bd",
+    "ledger_row": "7a6efebeeacb2c9de9a6ff2bf74cf0d24c85055daef6d2e12c9700eb9a7cfeeb"
+  },
+  "new": {
+    "page": "ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+    "seed": "f9157ab32f333178b8702b70724dedc8a30cc653e5670bec7ede5223d6e4bf75",
+    "ledger_row": "980c5354a192a37e48d469f4327ee5f4f946a0f3b2978c0b260ec3a3ab5108e1"
+  },
+  "review": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai",
+    "reference": "dispatch:turn-kd-34-kb15rec-review",
+    "verdict": "APPROVE",
+    "receipt_sha256": "d6488839e0b6e5f9e03294ef5f7de2a3ac874d72fb5cdc64ec1c3f30a68422bc"
+  },
+  "pending_deployment": {
+    "pull_request": 4391,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2026-12-10T03:00:00Z",
+    "expect": [
+      "Diagnose a Service from First Principles",
+      "Worked trace: DNS and endpoints look healthy, but requests fail",
+      "The application listens on 8080, so the Service maps to the wrong backend port.",
+      "Transfer. Diagnose four Service failures"
+    ],
+    "links": [
+      "prerequisites/kubernetes-basics/module-1.5-services/#diagnose-a-service-from-first-principles",
+      "prerequisites/kubernetes-basics/module-1.5-services/#worked-trace-dns-and-endpoints-look-healthy-but-requests-fail",
+      "prerequisites/kubernetes-basics/module-1.5-services/#transfer-diagnose-four-service-failures",
+      "prerequisites/kubernetes-basics/module-1.4-deployments/",
+      "prerequisites/kubernetes-basics/module-1.6-configmaps-secrets/"
+    ]
+  }
+}
