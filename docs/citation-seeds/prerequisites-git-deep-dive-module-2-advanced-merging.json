@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
   "module_key": "prerequisites/git-deep-dive/module-2-advanced-merging",
-  "page_sha256": "f7a393dad5a9cb8742db391f79e94924aaa3fee93f3e9768e63fe5e32602dd78",
-  "page_commit": "cd82ecc1c73d845510a8268d3d3d9bd418510a8a",
-  "page_blob": "55f27145c4ef8c3613a2bd7e3fce6e9336a9c96e",
+  "page_sha256": "b67d393af3b5a263bcf2d1d11eddfcb3dce33959103aebda4c680d9b8d482c71",
+  "page_commit": "dca20e49a86f149a66985d3ed5a4633d8ea0da07",
+  "page_blob": "c3b1ae84aa3bb65c35f157bcb2506bc392407fad",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -2407,7 +2407,7 @@
     },
     {
       "claim_id": "GDD2-208",
-      "claim_text": "3. **Analyze the Divergence:** **Lesson advice.** Read the lines within the markers. Work out what the `HEAD` version was trying to accomplish and what the incoming branch was attempting to do.",
+      "claim_text": "3. **Analyze the Divergence (lesson advice):** Read the lines within the markers. Work out what the `HEAD` version was trying to accomplish and what the incoming branch was attempting to do.",
       "line_start": 166,
       "line_end": 166,
       "kind": "external",
@@ -2421,7 +2421,7 @@
     },
     {
       "claim_id": "GDD2-209",
-      "claim_text": "4. **Synthesize the Intent:** **Lesson advice.** Remove the markers and edit the file to preserve the intended changes. Validate syntax and behavior separately.",
+      "claim_text": "4. **Synthesize the Intent (lesson advice):** Remove the markers and edit the file to preserve the intended changes. Validate syntax and behavior separately.",
       "line_start": 167,
       "line_end": 167,
       "kind": "external",
