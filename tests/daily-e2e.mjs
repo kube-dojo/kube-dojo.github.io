@@ -401,9 +401,10 @@ class CdpClient {
   }
 
   on(method, handler) {
-    const list = this.listeners.get(method) ?? [];
-    list.push(handler);
-    this.listeners.set(method, list);
+    const handlers = this.listeners.get(method) ?? new Set();
+    handlers.add(handler);
+    this.listeners.set(method, handlers);
+    return () => handlers.delete(handler);
   }
 
   async send(method, params = {}, sessionId = undefined) {
@@ -421,13 +422,59 @@ class CdpClient {
   }
 }
 
+// Match the destination's main-frame commit. Waiting for full load is optional because the
+// closed-book checks deliberately hold a module request while inspecting the new document.
+async function waitForNavigation(cdp, sessionId, action, { url, waitForLoad = false } = {}) {
+  let loaderId;
+  const loaded = new Set();
+  const matches = (frameId, eventSession) => frameId === cdp.mainFrameId && eventSession === sessionId;
+  let resolveNavigation;
+  const navigation = new Promise((resolve) => {
+    resolveNavigation = resolve;
+  });
+  const offCommit = cdp.on('Page.frameNavigated', ({ frame }, eventSession) => {
+    if (!matches(frame.id, eventSession) || (url && frame.url !== url)) return;
+    loaderId = frame.loaderId;
+    if (!waitForLoad || loaded.has(loaderId)) resolveNavigation();
+  });
+  const offLoad = waitForLoad && cdp.on('Page.lifecycleEvent', (event, eventSession) => {
+    if (event.name !== 'load' || !matches(event.frameId, eventSession)) return;
+    loaded.add(event.loaderId);
+    if (event.loaderId === loaderId) resolveNavigation();
+  });
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Timed out waiting for navigation to ${url ?? 'the reloaded page'}`)), 10000);
+  });
+  try {
+    await Promise.race([Promise.all([navigation, action()]), timeout]);
+  } finally {
+    clearTimeout(timer);
+    offCommit();
+    if (offLoad) offLoad();
+  }
+}
+
+function navigate(cdp, sessionId, url) {
+  return waitForNavigation(cdp, sessionId, async () => {
+    const { errorText } = await cdp.send('Page.navigate', { url }, sessionId);
+    if (errorText) throw new Error(`Could not navigate to ${url}: ${errorText}`);
+  }, { url });
+}
+
+const replacedContext = /^CDP Runtime\.(?:evaluate|callFunctionOn): (?:Inspected target navigated or closed|Cannot find context with specified id|Execution context was destroyed)\.?$/;
+
 async function waitForCondition(cdp, sessionId, condition, label, timeoutMs = 10000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const ready = typeof condition === 'string'
-      ? (await cdp.send('Runtime.evaluate', { expression: `Boolean(${condition})`, returnByValue: true }, sessionId)).result?.value
-      : await condition();
-    if (ready === true) return;
+    try {
+      const ready = typeof condition === 'string'
+        ? (await cdp.send('Runtime.evaluate', { expression: `Boolean(${condition})`, returnByValue: true }, sessionId)).result?.value
+        : await condition();
+      if (ready === true) return;
+    } catch (error) {
+      if (!replacedContext.test(error.message)) throw error;
+    }
     await new Promise((r) => setTimeout(r, 50));
   }
   throw new Error(`Timed out waiting for condition: ${label}`);
@@ -499,11 +546,9 @@ async function assertNoSeriousAxe(cdp, sessionId, label) {
 }
 
 async function reloadPack(cdp, sessionId) {
-  await evalValue(cdp, sessionId, 'window.dailyTestBeforeReload = true');
-  await cdp.send('Page.reload', {}, sessionId);
+  await waitForNavigation(cdp, sessionId, () => cdp.send('Page.reload', {}, sessionId));
   await waitForCondition(cdp, sessionId,
-    '!window.dailyTestBeforeReload && document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"',
-    `${packRoute} mounted after reload`);
+    'document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"', 'pack mounted after reload');
 }
 
 const text = (cdp, sessionId, selector) =>
@@ -562,8 +607,9 @@ async function launchBrowser() {
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
     await cdp.send('Page.enable', {}, sessionId);
     const { frameTree } = await cdp.send('Page.getFrameTree', {}, sessionId);
+    cdp.mainFrameId = frameTree.frame.id;
     cdp.on('Runtime.executionContextCreated', ({ context }, eventSession) => {
-      if (eventSession === sessionId && context.auxData?.isDefault && context.auxData.frameId === frameTree.frame.id) {
+      if (eventSession === sessionId && context.auxData?.isDefault && context.auxData.frameId === cdp.mainFrameId) {
         cdp.pageContextId = context.id;
       }
     });
@@ -597,7 +643,7 @@ async function main({ timezoneId, firstInstant, nextInstant, today, tomorrow, re
 
     // The hub on a first visit: Start here opens the first pack, Your packs stays hidden.
     recordingDaily = true;
-    await cdp.send('Page.navigate', { url: `${baseUrl}/daily/` }, sessionId);
+    await navigate(cdp, sessionId, `${baseUrl}/daily/`);
     await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true"', 'hub mounted');
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-hub-start]")?.getAttribute("href")'), packRoute);
     assert.equal(await evalValue(cdp, sessionId, 'getComputedStyle(document.querySelector("[data-hub-yours]")).display'), 'none');
@@ -605,7 +651,7 @@ async function main({ timezoneId, firstInstant, nextInstant, today, tomorrow, re
     recordingDaily = false;
 
     // The lesson's Daily Dojo link goes through the hub, which replaces itself: Back returns to the lesson.
-    await cdp.send('Page.navigate', { url: `${baseUrl}${lessonPath}` }, sessionId);
+    await navigate(cdp, sessionId, `${baseUrl}${lessonPath}`);
     const lessonLink = `a[href="/daily/#${walkPack.id}"]`;
     await waitForCondition(cdp, sessionId, async () => {
       const links = await evalValue(cdp, sessionId,
@@ -613,7 +659,7 @@ async function main({ timezoneId, firstInstant, nextInstant, today, tomorrow, re
       return links.includes(`/daily/#${walkPack.id}`);
     }, 'lesson Daily Dojo link');
     recordingDaily = true;
-    await click(cdp, sessionId, lessonLink);
+    await waitForNavigation(cdp, sessionId, () => click(cdp, sessionId, lessonLink), { url: `${baseUrl}${packRoute}` });
     await waitForCondition(cdp, sessionId, async () => (await evalValue(cdp, sessionId,
       'document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true" ? location.pathname : null')) === packRoute,
     'the lesson link reaches the pack page');
@@ -718,7 +764,7 @@ async function main({ timezoneId, firstInstant, nextInstant, today, tomorrow, re
     assert.match(await text(cdp, sessionId, '[data-plan-mode="caught-up"]'), new RegExp(`Next scheduled review: ${retryDate}`));
 
     // The hub shows that progress and writes nothing.
-    await cdp.send('Page.navigate', { url: `${baseUrl}/daily/` }, sessionId);
+    await navigate(cdp, sessionId, `${baseUrl}/daily/`);
     await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-hub]")?.dataset.dailyMounted === "true"', 'hub mounted (returning)');
     const total = walkPack.units.length;
     assert.equal(await text(cdp, sessionId, `[data-pack-status="${walkPack.id}"]`), `${total} of ${total} done`);
@@ -727,7 +773,7 @@ async function main({ timezoneId, firstInstant, nextInstant, today, tomorrow, re
     if (axe) await assertNoSeriousAxe(cdp, sessionId, 'hub returning');
 
     // The active unit's module-section and exercise links, then the section anchor in the lesson.
-    await cdp.send('Page.navigate', { url: `${baseUrl}${packRoute}` }, sessionId);
+    await navigate(cdp, sessionId, `${baseUrl}${packRoute}`);
     await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"', 'pack page mounted again');
     const activeId = await evalValue(cdp, sessionId, 'document.querySelector("[data-unit-id]").dataset.unitId');
     const active = walkPack.units.find((unit) => unit.id === activeId);
@@ -736,7 +782,7 @@ async function main({ timezoneId, firstInstant, nextInstant, today, tomorrow, re
     assert.equal(labHref, active.labUrl, 'the exercise link is the unit\'s lab URL');
     await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: nextClock }, sessionId);
     recordingDaily = false;
-    await evalValue(cdp, sessionId, 'document.querySelector("[data-parent-link]").click()');
+    await waitForNavigation(cdp, sessionId, () => click(cdp, sessionId, '[data-parent-link]'), { url: `${baseUrl}${lessonPath}` });
     await waitForCondition(cdp, sessionId, async () => {
       const { route, ids } = await evalValue(cdp, sessionId,
         '({ route: location.pathname, ids: Array.from(document.querySelectorAll("[id]"), (node) => node.id) })');
@@ -809,11 +855,7 @@ async function closedBook() {
     await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' }, sessionId);
     await setClock(cdp, sessionId, `${REVIEW_DAY}T12:00:00Z`);
     await cdp.send('Accessibility.enable', {}, sessionId);
-    // Page load events, for a page whose own scripts are switched off.
-    const loadWaiters = [];
-    cdp.on('Page.loadEventFired', () => {
-      while (loadWaiters.length > 0) loadWaiters.shift()();
-    });
+    await cdp.send('Page.setLifecycleEventsEnabled', { enabled: true }, sessionId);
     // Every live-region text, in order, from page start.
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `window.ddLive = [];
@@ -853,13 +895,13 @@ async function closedBook() {
 
     async function openSeeded(packId, raw, { wait = 'mounted' } = {}) {
       entryPath = playerEntry(packId);
-      await cdp.send('Page.navigate', { url: `${baseUrl}/daily/` }, sessionId);
+      await navigate(cdp, sessionId, `${baseUrl}/daily/`);
       await waitForCondition(cdp, sessionId, 'document.readyState === "complete"', 'hub loaded for seeding');
       await evalValue(cdp, sessionId, (record) => {
         localStorage.clear();
         if (record !== null) localStorage.setItem('kubedojo-daily-v1', record);
       }, raw);
-      await cdp.send('Page.navigate', { url: `${baseUrl}/daily/${packId}/` }, sessionId);
+      await navigate(cdp, sessionId, `${baseUrl}/daily/${packId}/`);
       if (wait === 'mounted') {
         await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"', `/daily/${packId}/ mounted`);
       } else {
@@ -874,11 +916,7 @@ async function closedBook() {
     // example are shown and in the accessibility tree.
     await openSeeded(first.id, dueRecord([staticUnit.id]));
     await cdp.send('Emulation.setScriptExecutionDisabled', { value: true }, sessionId);
-    const loaded = new Promise((resolve) => {
-      loadWaiters.push(resolve);
-    });
-    await cdp.send('Page.reload', {}, sessionId);
-    await loaded;
+    await waitForNavigation(cdp, sessionId, () => cdp.send('Page.reload', {}, sessionId), { waitForLoad: true });
     let ax = await axText(cdp, sessionId);
     await cdp.send('Emulation.setScriptExecutionDisabled', { value: false }, sessionId);
     for (const fragment of [staticUnit.idea, staticUnit.workedExample.takeaway, 'Turn on JavaScript to check answers']) {
@@ -1056,7 +1094,7 @@ async function closedBook() {
     await openSeeded(shuffleUnit.pack, dueRecord([shuffleUnit.unit.id]));
     const order = 'JSON.stringify([...document.querySelectorAll("[data-check-option]")].map((n) => n.dataset.checkOption))';
     const before = await evalValue(cdp, sessionId, order);
-    await reloadAt(cdp, sessionId);
+    await reloadPack(cdp, sessionId);
     assert.equal(await evalValue(cdp, sessionId, order), before, 'the option order survives a reload');
 
     // Scoring write from a non-scoring view: a re-ask is served after two other questions, fits the
@@ -1084,7 +1122,7 @@ async function closedBook() {
     assert.deepEqual(JSON.parse(await evalValue(cdp, sessionId, 'localStorage.getItem("kubedojo-daily-stats-v1")')).reasked, [1, 1]);
 
     // Practice (R10): on a later visit the reviewed unit opens open-book and writes neither key.
-    await reloadAt(cdp, sessionId);
+    await reloadPack(cdp, sessionId);
     await click(cdp, sessionId, `[data-unit-select="${rb.id}"]`);
     assert.equal(await evalValue(cdp, sessionId, 'document.querySelector("[data-unit-view]")?.dataset.unitView'), 'practice');
     const beforePractice = await evalValue(cdp, sessionId, storedKeys);
@@ -1111,13 +1149,6 @@ async function closedBook() {
     console.log('Part 3: closed-book review, reading fallback (aborted, throwing, late and failed-render player), two-question verdicts, shuffle, re-ask, practice and R10 proofs passed; axe clean on the new states.');
   } finally {
     await close();
-  }
-
-  async function reloadAt(cdpClient, session) {
-    await evalValue(cdpClient, session, 'window.dailyTestBeforeReload = true');
-    await cdpClient.send('Page.reload', {}, session);
-    await waitForCondition(cdpClient, session,
-      '!window.dailyTestBeforeReload && document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"', 'mounted after reload');
   }
 }
 
@@ -1188,10 +1219,10 @@ async function reviewVariants() {
     });
     await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' }, sessionId);
     const firstClock = await setClock(cdp, sessionId, `${REVIEW_DAY}T12:00:00Z`);
-    await cdp.send('Page.navigate', { url: `${baseUrl}/daily/` }, sessionId);
+    await navigate(cdp, sessionId, `${baseUrl}/daily/`);
     await waitForCondition(cdp, sessionId, 'document.readyState === "complete"', 'hub loaded for variant seeding');
     await evalValue(cdp, sessionId, storeDailyRecord, dueRecord([unit.id]));
-    await cdp.send('Page.navigate', { url }, sessionId);
+    await navigate(cdp, sessionId, url);
     await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"', 'variant fixture mounted');
 
     const shownIds = () => evalValue(cdp, sessionId, 'Array.from(document.querySelectorAll("[data-check-id]"), (node) => node.dataset.checkId)');
