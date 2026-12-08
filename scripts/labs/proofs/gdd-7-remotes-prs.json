@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "9ba9b2782185e9dcd8f3b7e57dd9e5cb49b6458135b5bfe23b3ce60471a05f5b",
+  "page_sha256": "b08586cd00651cc00979c840e9617b8aa5dabec87655b260854cde8fd52d48d7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -116,12 +116,12 @@
       "heading": "Task 3. Recover from a refused lease",
       "line": 524,
       "lang": "bash",
-      "sha256": "1d43c67e2b44cb945fda205389a405af869da724ca5bfc496c1528787d0d077a",
+      "sha256": "4dcc6ee7670277ab92169c4070464eee04f81dcd38437c9c0ef11742292785aa",
       "statements": 15,
       "run": "required",
       "expect_output": [
         "(stale info)",
-        "Lease refused: the branch on origin no longer equals the saved tip."
+        "The lease push was refused, as predicted."
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
@@ -182,12 +182,12 @@
       "heading": "Task 5. Sync and clean up the branch",
       "line": 629,
       "lang": "bash",
-      "sha256": "bd15ef1b09bbaa20a2cf581c09c458df7590caac6f38c64656ccdce51288aa82",
+      "sha256": "d3b26bb8bc37e57734daccd759efcf372dd6ad6803f1433cdd0f5b8554d56323",
       "statements": 10,
       "run": "required",
       "expect_output": [
         "not fully merged",
-        "Refused: the squash commit does not contain the branch tip.",
+        "git branch -d refused, as predicted.",
         "[deleted]"
       ],
       "verify": [
