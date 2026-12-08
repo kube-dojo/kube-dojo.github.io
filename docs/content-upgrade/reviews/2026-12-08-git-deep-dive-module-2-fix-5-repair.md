@@ -1,6 +1,6 @@
 # Git Deep Dive 2 fix-5 repair
 
-This repair resolves the one negative of the Git Deep Dive 2 source fix round 4 for the English lesson [Advanced Merging](../../../src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md). Fix round 4 supported all 229 claims and refused the receipt with `material_omissions`: the whole-page census found one omission. [Fix round 4 record](2026-12-08-git-deep-dive-module-2-fix-round-4-record.md) · [Fix round 4 verdicts](2026-12-08-git-deep-dive-module-2-fix-round-4-source-verdicts.json)
+This repair resolves the one negative of the Git Deep Dive 2 source fix round 4 for the English lesson [Advanced Merging](../../../src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md). Fix round 4 supported all 229 claims and refused the receipt with `material_omissions`: its census of the changed ranges (lines 63-117, 160-298 and 405-450; census scope `changed`) found one omission, on line 422. [Fix round 4 record](2026-12-08-git-deep-dive-module-2-fix-round-4-record.md) · [Fix round 4 verdicts](2026-12-08-git-deep-dive-module-2-fix-round-4-source-verdicts.json)
 
 ## Author
 
@@ -20,11 +20,11 @@ Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) authored this repair in dispatch 
 | --- | --- | --- |
 | Tool named in labelled advice without a premise for it | Omission 1, line 422 (GDD2-107): "Helm output" in the layered-validation row has no premise or candidate; the rendering premise GDD2-107-P2 names only Kustomize | Page cut. The row's Use When cell now reads "The merge touches Kubernetes YAML or Kustomize overlays." No Helm source is added. Line 422 was the page's only mention of Helm. |
 
-This is the only page change. It removes three words from one table cell, adds and removes no line, and changes no lab block or first-block byte, so the page keeps 963 lines and every line number matches the fix round 4 record.
+This is the only page change. It removes two words and a comma (", Helm output") from one table cell, adds and removes no line, and changes no lab block or first-block byte, so the page keeps 963 lines and every line number matches the fix round 4 record.
 
 ## Class census
 
-Every tool, format or product named inside a labelled advice block or advice table row was checked against that claim's premises and candidates. The census covered all 39 guidance claims, which are every claim on a line that carries a "Lesson advice" label or a "(lesson advice)" step label; no labelled line lacks a guidance claim.
+Every tool, format or product named inside a labelled advice block or advice table row was checked against that claim's premises and candidates. The census covered all 39 guidance claims. Every line that carries a "Lesson advice" label or a "(lesson advice)" step label has at least one guidance claim; the 31 factual claims that share those lines are listed under Editorial, and each has its own candidates.
 
 | Claim (lines) | Tools, formats or products named | Premise and candidate that cover each |
 | --- | --- | --- |
@@ -105,3 +105,13 @@ The [guidance editorial record](2026-12-08-git-deep-dive-module-2-fix-5-guidance
 ## Lab
 
 The page changed outside the Hands-On Exercise, so the lab proof rebinds its page digest only. No exercise statement or code block changed. The hosted **Lab proofs on kind** run on the pull request head is the pre-merge check; the fix round uses only the run on the push of the merge to `main`.
+
+## Review fixes
+
+Review round 1 (GPT-6.2 Sol, task `turn-kd-37-gdd2fix5-rv1`, head `1a214e4b`) requested changes for one P2 finding about this record, fixed here; the page, seed, proof and editorial record are unchanged.
+
+| Finding | Fix |
+| --- | --- |
+| F1: the record said fix round 4's whole-page census found the omission, but that round's census scope was `changed`; it said the cut removed three words; and it said the 39 guidance claims are every claim on labelled lines, although 31 factual claims share those lines | The opening paragraph names fix round 4's changed-range census; the disposition says two words and a comma; the census section says every labelled line has at least one guidance claim and that 31 factual claims share those lines |
+
+The census for this class (a record statement about scope or counts that its evidence does not match) covered every census, count and scope statement in this record and in the PR body; no other member was found.
