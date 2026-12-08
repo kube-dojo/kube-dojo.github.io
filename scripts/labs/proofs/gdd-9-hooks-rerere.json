@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md",
-  "page_sha256": "23ea8cf920b07f6f7d5bc707a081249c5dc235aee69abf2bbc4edd000a66221f",
+  "page_sha256": "c468966d4a691e8f007dddfbb8ba2575defaea2051f92eb76acb4fadaa17a950",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [

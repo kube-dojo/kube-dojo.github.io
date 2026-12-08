@@ -254,7 +254,7 @@ An anti-pattern is to expect `init.templateDir` to change a repository that alre
 
 A rerere pattern is to read the worktree file and run `git diff` before `git add`. The manual says `git rerere` leaves the index file alone, and `rerere.autoUpdate` defaults to false. When that variable is true, rerere updates the index after a clean reuse of a recorded resolution.
 
-An anti-pattern is to use `post-commit` or `post-receive` to reject the operation. The manuals say those hooks cannot affect that outcome. A rejecting check belongs in `pre-commit` or `commit-msg`.
+An anti-pattern is to use `post-commit` or `post-receive` to reject the operation. The manuals say those hooks cannot affect that outcome. For `git commit`, `pre-commit` and `commit-msg` abort the commit on a non-zero exit; for `git-receive-pack`, `pre-receive` and `update` prevent ref updates.
 
 ## Decision Framework
 
