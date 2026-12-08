@@ -65,7 +65,7 @@ again. "Considered" lists the stems that came closest to failing, and why they p
 | kubernetes-basics-module-1.5 (rebuilt after the base, #4438) | 7 | 0 | `entry-point-for-the-caller-q1` said "the same cluster" before the lint ran and now says "both run inside one cluster"; `first-broken-link-q1`: "this evidence" is the labels, lookup and slices the stem lists; `short-name-own-namespace-q1` states the namespaces, DNS settings and Service type it depends on |
 | philosophy-study-scope (new after the base, Philosophy & Design 1.3) | 4 | 0 | `task-not-title-q1` states that you have read only the title, which every option depends on; `work-takes-a-block-q1`: "the talk" is the optional talk the same stem introduces, and the stem gives both evenings and Tuesday's new use |
 | git-deep-dive-interactive-rebasing (rebuilt after the base, Git Deep Dive 3) | 11 | 0 | `read-the-replay-plan-q2` names the plan it changes ("a plan that folds a label fix into a deployment commit") instead of pointing at the example; `split-at-an-edit-stop-q2` states that the paused commit had added the file; `move-off-a-squashed-base-q2` gives the history (D1 and D2, then P) and that the base's name is gone, which every option depends on |
-| git-deep-dive-worktrees-stashing (new after the base, Git Deep Dive 5) | 12 | 0 | `match-the-cleanup-to-the-directory-q2` states that you will reconnect the drive at the same path, which the repair distractor depends on; `recover-on-the-original-base-q1` states that the entry is still listed and that the conflicted checkout is to be kept for inspection; `smallest-boundary-that-fits-q2` states that the two tasks can share branch refs and configuration, which the clone distractor depends on |
+| git-deep-dive-worktrees-stashing (new after the base, Git Deep Dive 5) | 10 | 0 | `match-the-cleanup-to-the-directory-q2` states that you moved the files yourself outside Git and found them intact, which the prune and lock distractors depend on; `recover-on-the-original-base-q2` names the entry (`stash@{1}`) and states that the current index and files need to stay unchanged; `check-the-hotfix-from-the-feature-checkout-q2` states that the hotfix checkout was removed with `git worktree remove` |
 | philosophy-why-kubernetes-won (rebuilt after the base, Philosophy & Design 1.1) | 4 | 0 | `who-maintains-java-q1` states the JAR and who keeps Java updated on the machines, and leaves where each platform puts the runtime to the learner; `type-and-controller-q1`: "a report object" belongs to the resource type the same stem installs |
 
 ## 3. Rewritten stems
@@ -127,11 +127,10 @@ and two variants to write. Moving a unit between B and D therefore changes no es
 | `gdd-3-r1-decide-at-each-stop` | D | new | S4 (S3 for one distractor): the next commit can conflict on the same lines | S7 (S5–S6 for the distractors): abort on a wrong branch or range |
 | `gdd-3-r1-move-off-a-squashed-base` | D | new | S4–S5 (S3 for one distractor): the three --onto roles select the commits after the old base | S6: the old upstream is the parent of the first dependent commit |
 | `gdd-5-r1-each-checkout-has-its-own-index` | V | new (written with its variant) | S3, S5: each checkout has its own index, and the cached diff compares it with that checkout’s HEAD (the feature checkout) | S3, S5: the same sentences, applied to the new checkout |
-| `gdd-5-r1-match-the-cleanup-to-the-directory` | V | new (written with its variant) | S4: a directory moved outside Git calls for repair | S4: the same sentence, for a portable checkout that is away: lock |
-| `gdd-5-r1-what-a-stash-takes` | V | new (written with its variant) | S3 (S2 for one distractor): a plain push leaves an untracked draft | S3 (S2 for one distractor): the same sentence with -u, which leaves an ignored file |
-| `gdd-5-r1-apply-pop-and-a-conflict` | V | new (written with its variant) | S2: a conflicting pop keeps the entry and can leave unmerged paths | S2 (S4 for one distractor): the same sentence, choosing apply to keep the entry |
-| `gdd-5-r1-recover-on-the-original-base` | V | new (written with its variant) | S2–S3 (S4 for one distractor): stash branch in a clean linked checkout, after a conflicting pop | S2–S3 (S4 for the distractors): the same sentences, with other staged changes to keep |
-| `gdd-5-r1-smallest-boundary-that-fits` | V | new (written with its variant) | S4 (S3 for one distractor): different values of one branch name need a separate clone | S4 with S2 (S3 for one distractor): the same sentence, when the tasks can share refs: a linked worktree |
+| `gdd-5-r1-match-the-cleanup-to-the-directory` | V | new (written with its variant) | S4 (S6 for one distractor): files moved outside Git and still present: repair, not prune | S4 (S5 and S6 for the distractors): the same decision when a prune preview lists the moved checkout |
+| `gdd-5-r1-check-the-hotfix-from-the-feature-checkout` | V | new (written with its variant) | S3 (S4 for one distractor): shared branch refs let git show read the hotfix file from the feature checkout | S3 with S5: the same check after the hotfix checkout is removed |
+| `gdd-5-r1-recover-on-the-original-base` | V | new (written with its variant) | S4–S5 (S6 for one distractor): stash branch in a clean linked checkout, after a conflicting pop | S4–S5 (S6 for one distractor): the same sentences, for an older entry while the current checkout stays unchanged |
+| `gdd-5-r1-smallest-boundary-that-fits` | V | new (written with its variant) | S5 (S3–S4 for the distractors): different values of one branch name need a separate clone | S5 (S3–S4 for the distractors): the same sentence when one task moves main and the other keeps it |
 | `k8s-basics-1-5-r2-first-broken-link` | B | new (#4438) | S3: a selector that matches no Pods leaves the slices with no endpoints while DNS still resolves | S4, with S2: an unready selected Pod can appear with ready set to false, and ordinary routing uses the ready endpoints. Choice: S1–S2 (find the first broken link along the request's links) |
 
 **Totals:** 20 multi-item units, all with two items: V 1, B 5, D 14. Against section 4.2, the 16 units still
@@ -232,12 +231,12 @@ single-item unit adds one, and its five two-item units, all D (section 4), add t
 ```
 
 **With the Git Deep Dive 5 pack registered (`git-deep-dive-worktrees-stashing`): still 189 variants.** It is the first
-pack written with its variants (pack-spec §3, Q9): each of its six units has one original item and one `variantOf` item
+pack written with its variants (pack-spec §3, Q9): each of its five units has one original item and one `variantOf` item
 answered from the same idea sentences, so each unit is V (section 4) and adds no variant to write. Output at that PR's
 pack head:
 
 ```json
-{"packs":33,"units":171,"items":203,"singleItemUnits":139,"multiItemUnits":32,"V":7,"B":6,"D":19,"variants":189}
+{"packs":33,"units":170,"items":201,"singleItemUnits":139,"multiItemUnits":31,"V":6,"B":6,"D":19,"variants":189}
 ```
 
 Save the script outside the repository and run it from the repository root with
@@ -281,8 +280,7 @@ const CLASS = {
   'gdd-3-r1-move-off-a-squashed-base': 'D',
   'gdd-5-r1-each-checkout-has-its-own-index': 'V',
   'gdd-5-r1-match-the-cleanup-to-the-directory': 'V',
-  'gdd-5-r1-what-a-stash-takes': 'V',
-  'gdd-5-r1-apply-pop-and-a-conflict': 'V',
+  'gdd-5-r1-check-the-hotfix-from-the-feature-checkout': 'V',
   'gdd-5-r1-recover-on-the-original-base': 'V',
   'gdd-5-r1-smallest-boundary-that-fits': 'V',
 };
