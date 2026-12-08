@@ -41,6 +41,7 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
       --kube-blue: #326CE5;
       --kube-blue-light: #EBF1FF;
       --kube-blue-dark: #1A3A7A;
+      --blue-on-dark: #A8C5FF;
       --terminal-green: #00E676;
       --terminal-green-light: #E8FFF0;
       --terminal-green-dark: #00A651;
@@ -74,7 +75,7 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .pulse { width: 6px; height: 6px; background: var(--terminal-green); border-radius: 50%; animation: pulse 2s infinite; }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
     .hero h1 { font-size: 3rem; font-weight: 800; letter-spacing: -1.5px; line-height: 1.15; margin-bottom: 1rem; }
-    .hero h1 .accent { color: var(--kube-blue); }
+    .hero h1 .accent { color: var(--blue-on-dark); }
     .hero .subtitle { font-size: 1.125rem; color: rgba(255,255,255,0.7); max-width: 36rem; line-height: 1.6; margin-bottom: 2rem; }
     .hero-meta { font-size: 0.8rem; color: rgba(255,255,255,0.55); font-family: var(--mono); margin: -1rem 0 1.75rem; }
     .hero-cta { display: flex; gap: 0.75rem; flex-wrap: wrap; }
@@ -83,15 +84,15 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .btn-secondary { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; background: rgba(255,255,255,0.08); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 0.625rem; font-size: 0.875rem; text-decoration: none; transition: all 0.2s; }
     .btn-secondary:hover { background: rgba(255,255,255,0.15); text-decoration: none; }
     .hero-stats { display: flex; gap: 2.5rem; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1); flex-wrap: wrap; }
-    .stat-num { font-size: 2.25rem; font-weight: 800; font-family: var(--mono); background: linear-gradient(135deg, white, var(--kube-blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: block; }
-    .stat-label { font-size: 0.8rem; color: rgba(255,255,255,0.5); }
+    .stat-num { font-size: 2.25rem; font-weight: 800; font-family: var(--mono); background: linear-gradient(135deg, white, var(--blue-on-dark)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: block; }
+    .stat-label { font-size: 0.8rem; color: rgba(255,255,255,0.65); }
     /* Terminal */
-    .hero-terminal { position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); width: 24rem; background: var(--g900); border: 1px solid var(--g700); border-radius: 0.75rem; overflow: hidden; box-shadow: var(--shadow-lg); font-family: var(--mono); font-size: 0.75rem; opacity: 0.8; z-index: 1; }
+    .hero-terminal { position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); width: 24rem; background: var(--g900); border: 1px solid var(--g700); border-radius: 0.75rem; overflow: hidden; box-shadow: var(--shadow-lg); font-family: var(--mono); font-size: 0.75rem; z-index: 1; }
     .term-bar { background: var(--g800); padding: 0.5rem 0.75rem; display: flex; gap: 0.375rem; align-items: center; }
     .dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; } .dot-r { background: #FF5F56; } .dot-y { background: #FFBD2E; } .dot-g { background: #27C93F; }
-    .term-title { margin-left: 0.5rem; color: var(--g500); font-size: 0.7rem; }
+    .term-title { margin-left: 0.5rem; color: var(--g400); font-size: 0.7rem; }
     .term-body { padding: 0.875rem 1rem; line-height: 1.8; color: var(--g400); }
-    .tp { color: var(--terminal-green); } .tc { color: white; } .to { color: var(--g500); } .th { color: var(--kube-blue); } .ts { color: var(--terminal-green); }
+    .tp { color: var(--terminal-green); } .tc { color: white; } .th { color: var(--blue-on-dark); } .ts { color: var(--terminal-green); }
     @media (max-width: 72rem) { .hero-terminal { display: none; } }
     @media (max-width: 50rem) { .hero h1 { font-size: 2rem; } .hero-stats { gap: 1.5rem; } }
 
@@ -110,13 +111,13 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .t-fund::before { background: var(--terminal-green); } .t-linux::before { background: var(--warning-amber); }
     .t-cloud::before { background: var(--deploy-purple); } .t-cert::before { background: var(--kube-blue); }
     .t-plat::before { background: var(--pod-orange); } .t-prem::before { background: var(--node-teal); } .t-ai::before { background: #d97706; }
-    .track-icon { width: 2.75rem; height: 2.75rem; border-radius: 0.625rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 1rem; }
+    .track-icon { width: 2.75rem; height: 2.75rem; border-radius: 0.625rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 1rem; color: var(--g900); }
     .t-fund .track-icon { background: var(--terminal-green-light); } .t-linux .track-icon { background: var(--warning-amber-light); }
     .t-cloud .track-icon { background: var(--deploy-purple-light); } .t-cert .track-icon { background: var(--kube-blue-light); }
     .t-plat .track-icon { background: var(--pod-orange-light); } .t-prem .track-icon { background: var(--node-teal-light); } .t-ai .track-icon { background: #fff3e0; } .t-aiml .track-icon { background: #ede7f6; }
     .track h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.375rem; }
     .track p { font-size: 0.8rem; color: var(--g500); margin-bottom: 1rem; line-height: 1.5; }
-    .track-meta { font-size: 0.75rem; color: var(--g400); }
+    .track-meta { font-size: 0.75rem; color: var(--g500); }
 
     /* Learning path */
     .path { background: white; border: 1px solid var(--g200); border-radius: 0.75rem; padding: 2rem; margin-top: 1rem; }
@@ -124,12 +125,12 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .path-row:last-child { margin-bottom: 0; }
     .step { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.125rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 600; flex: 1; }
     .step-num { width: 1.5rem; height: 1.5rem; border-radius: 0.375rem; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; font-family: var(--mono); }
-    .step-mod { font-size: 0.7rem; opacity: 0.6; margin-left: auto; font-family: var(--mono); }
-    .arrow { color: var(--g300); font-size: 1.125rem; flex-shrink: 0; }
+    .step-mod { font-size: 0.7rem; margin-left: auto; font-family: var(--mono); }
+    .arrow { color: var(--g500); font-size: 1.125rem; flex-shrink: 0; }
     .s-green { background: var(--terminal-green-light); color: #1B5E20; border: 1px solid rgba(0,230,118,0.2); } .s-green .step-num { background: rgba(0,166,81,0.15); }
     .s-blue { background: var(--kube-blue-light); color: var(--kube-blue-dark); border: 1px solid rgba(50,108,229,0.2); } .s-blue .step-num { background: rgba(50,108,229,0.15); }
     .s-purple { background: var(--deploy-purple-light); color: #4A148C; border: 1px solid rgba(124,77,255,0.2); } .s-purple .step-num { background: rgba(124,77,255,0.15); }
-    .s-orange { background: var(--pod-orange-light); color: #BF360C; border: 1px solid rgba(255,109,0,0.2); } .s-orange .step-num { background: rgba(255,109,0,0.15); }
+    .s-orange { background: var(--pod-orange-light); color: #A6310A; border: 1px solid rgba(255,109,0,0.2); } .s-orange .step-num { background: rgba(255,109,0,0.15); }
     .s-teal { background: var(--node-teal-light); color: #004D40; border: 1px solid rgba(0,191,165,0.2); } .s-teal .step-num { background: rgba(0,191,165,0.15); }
     @media (max-width: 50rem) { .path-row { flex-direction: column; } .arrow { transform: rotate(90deg); } }
 
@@ -137,6 +138,7 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .content-section { max-width: 68rem; margin: 0 auto; padding: 2rem 2rem 0; }
     .content-section h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.75rem; padding-bottom: 0.4rem; border-bottom: 2px solid var(--kube-blue-light); }
     .content-section p { font-size: 0.95rem; color: var(--g600); margin-bottom: 1rem; }
+    .content-section :global(a) { color: #2858C7; text-decoration: underline; }
     .content-section table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
     .content-section th { background: var(--kube-blue-light); color: var(--kube-blue-dark); padding: 0.625rem 1rem; text-align: left; font-weight: 600; font-size: 0.85rem; }
     .content-section td { padding: 0.625rem 1rem; border-bottom: 1px solid var(--g200); }
@@ -150,9 +152,10 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     .dedication-inner h3 { font-size: 1.1rem; margin: 1.25rem 0 0.375rem; }
     .dedication-inner em { color: var(--g600); }
     .dedication-inner blockquote { border-left: 4px solid var(--kube-blue); background: var(--kube-blue-light); padding: 1rem 1.25rem; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; margin: 1rem 0; font-style: italic; color: var(--g700); line-height: 1.9; }
+    .content-section .closing-note { text-align: center; color: var(--g500); font-style: italic; }
 
     /* Footer */
-    .footer { background: var(--g900); color: var(--g500); padding: 2.5rem 2rem; font-size: 0.8125rem; text-align: center; }
+    .footer { background: var(--g900); color: var(--g400); padding: 2.5rem 2rem; font-size: 0.8125rem; text-align: center; }
     .footer a { color: #93B4F5; text-decoration: underline; } .footer a:hover { color: white; }
 
     /* Dark mode */
@@ -160,10 +163,11 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     html[data-theme='dark'] .track { background: var(--g800); border-color: var(--g700); }
     html[data-theme='dark'] .track:hover { box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
     html[data-theme='dark'] .track h3 { color: white; }
-    html[data-theme='dark'] .track p { color: var(--g400); }
+    html[data-theme='dark'] :is(.section .desc, .track p, .track-meta, .arrow, .content-section .closing-note) { color: var(--g400); }
     html[data-theme='dark'] .path { background: var(--g800); border-color: var(--g700); }
     html[data-theme='dark'] .content-section h2 { color: white; border-bottom-color: var(--g700); }
     html[data-theme='dark'] .content-section p { color: var(--g400); }
+    html[data-theme='dark'] .content-section :global(a) { color: #93B4F5; }
     html[data-theme='dark'] .content-section th { background: rgba(50,108,229,0.15); color: #93B4F5; }
     html[data-theme='dark'] .content-section td { border-bottom-color: var(--g700); color: var(--g300); }
     html[data-theme='dark'] .content-section tr:hover td { background: rgba(50,108,229,0.08); }
@@ -285,8 +289,8 @@ const aimlHref = t.lang === 'uk' ? '/ai-ml-engineering/' : `${p}/ai-ml-engineeri
     </div>
   </div>
 
-  <p style="text-align:center; color:var(--g500); font-style:italic; margin: 2rem 0;">{t.licenseText}</p>
-  <p style="text-align:center; color:var(--g400); font-style:italic; margin-bottom: 2rem;">{t.quoteText}</p>
+  <p class="closing-note" style="margin: 2rem 0;">{t.licenseText}</p>
+  <p class="closing-note" style="margin-bottom: 2rem;">{t.quoteText}</p>
 </div>
 
 <!-- Footer -->

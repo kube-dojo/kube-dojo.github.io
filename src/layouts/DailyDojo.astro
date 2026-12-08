@@ -14,17 +14,21 @@ import '~starlight-style/layers.css';
 import '~starlight-style/props.css';
 import '~starlight-style/util.css';
 import { DAILY_FEATURE_NAME, DAILY_ROUTE } from '../data/daily/types';
+import { DAILY_SETTINGS } from '../scripts/daily-state';
 
 interface Props {
   title: string;
   description: string;
   canonical?: string;
+  /** A pack page: hide its static reading until the player decides the view (card DD-3). */
+  readingGate?: boolean;
 }
 
 const {
   title,
   description,
   canonical = new URL(DAILY_ROUTE, Astro.site ?? 'https://kube-dojo.github.io').href,
+  readingGate = false,
 } = Astro.props;
 ---
 <!doctype html>
@@ -207,13 +211,6 @@ const {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 0.75rem;
     }
-    /* Phones: one compact strip, so the lesson starts sooner (lesson first). */
-    @media (max-width: 44rem) {
-      .dd-stats { gap: 0.4rem; }
-      .dd-stat { padding: 0.45rem 0.5rem; }
-      .dd-stat-value { font-size: 1rem; }
-      .dd-hero-compact h1 { font-size: 1.6rem; }
-    }
     .dd-stat {
       background: var(--dd-surface);
       border: 1px solid var(--dd-border);
@@ -230,6 +227,15 @@ const {
       color: var(--dd-text);
     }
     .dd-stat-label { font-size: 0.8125rem; color: var(--dd-text-muted); }
+    @media (max-width: 44rem) {
+      .dd-stats { gap: 0.4rem; }
+      .dd-stat { padding: 0.45rem 0.5rem; }
+      .dd-stat-value { font-size: 1rem; }
+      .dd-hero-compact h1 { font-size: 1.6rem; }
+    }
+    @media (max-width: 30rem) {
+      .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     .dd-gentle-note {
       grid-column: 1 / -1;
       background: var(--dd-accent-subtle);
@@ -456,6 +462,24 @@ const {
     .dd-option.is-incorrect { border-color: var(--dd-danger-border); background: var(--dd-danger-bg); color: var(--dd-danger-fg); }
     .dd-check-submit { justify-self: start; }
     .dd-check-empty { font-size: 0.875rem; font-weight: 600; color: var(--dd-warn-fg); }
+    .dd-check-controls { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
+    .dd-check-prompt:focus { outline: none; }
+    .dd-check-prompt:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 4px; border-radius: 4px; }
+    .dd-option:has(input:disabled) { cursor: default; }
+    .dd-feedback:focus { outline: none; }
+    .dd-feedback:focus-visible { outline: 2px solid var(--dd-focus); outline-offset: 2px; }
+    .dd-feedback-answer { margin-top: 0.45rem; }
+    .dd-reread { display: grid; gap: 0.75rem; }
+    .dd-disclosure > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+    .dd-disclosure[open] > summary { margin-bottom: 0.5rem; }
+
+    /* Reading gate (#4417 card DD-3). The inline head script marks a pack page "pending" until the
+       player decides its view: the static reading is hidden then, so a due review is closed-book.
+       Without JavaScript nothing is marked and the reading shows. "fallback" (the player failed or
+       was late) shows the reading again with its notice. */
+    html[data-dd-gate='pending'] [data-daily-reading] { display: none; }
+    .dd-fallback-notice { display: none; }
+    html[data-dd-gate='fallback'] .dd-fallback-notice { display: flex; }
 
     .dd-feedback {
       border-radius: var(--dd-radius-sm);
@@ -527,7 +551,12 @@ const {
     .dd-breadcrumb li + li::before { content: '›'; margin-right: 0.5rem; color: var(--dd-hero-muted); }
     .dd-breadcrumb a { color: var(--dd-hero-text); }
     .dd-breadcrumb [aria-current] { color: var(--dd-hero-muted); }
-    .dd-hero .dd-privacy-note a { color: var(--dd-hero-text); }
+    .dd-hero .dd-privacy-note a {
+      color: var(--dd-hero-text);
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 24px;
+    }
 
     .dd-units { min-width: 0; }
     .dd-units > summary {
@@ -1171,6 +1200,26 @@ const {
       document.documentElement.dataset.theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     }
   </script>
+  {readingGate && (
+    /* The reading gate of a pack page (#4417 card DD-3). Inline, so it never depends on the player
+       bundle. It hides the static reading until the player decides the view, and shows it again,
+       with the fallback notice, when a module script fails to load or the player has not decided
+       within the start deadline (a module that throws or hangs). Without JavaScript it never runs. */
+    <script is:inline define:vars={{ deadlineMs: DAILY_SETTINGS.playerStartDeadlineMs }}>
+      (() => {
+        const gate = document.documentElement.dataset;
+        gate.ddGate = 'pending';
+        const fallback = () => {
+          if (gate.ddGate === 'pending') gate.ddGate = 'fallback';
+        };
+        window.addEventListener('error', (event) => {
+          const target = event.target;
+          if (target instanceof HTMLScriptElement && target.type === 'module') fallback();
+        }, true);
+        window.setTimeout(fallback, deadlineMs);
+      })();
+    </script>
+  )}
 </head>
 <body>
   <a class="dd-skip-link" href="#main">Skip to main content</a>

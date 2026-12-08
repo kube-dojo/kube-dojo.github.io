@@ -2,7 +2,9 @@
 /**
  * Player view of one registered Daily Dojo pack, rendered by src/pages/daily/[pack].astro.
  * Inlines only its own pack as parser-safe JSON for the player; without JavaScript the first unit
- * stays readable. Moved here unchanged from the pre-#4144 page so the player script is a top-level
+ * stays readable. With JavaScript the layout's reading gate hides that reading ([data-daily-reading])
+ * until the player decides the view, so a due review is closed-book, and shows it again with the
+ * fallback notice if the player fails or is late (#4417 card DD-3). The player script is a top-level
  * script of this component.
  */
 import DailyDojoLayout from '../../layouts/DailyDojo.astro';
@@ -28,7 +30,7 @@ const pageTitle = `${pack.title} · ${DAILY_FEATURE_NAME} | KubeDojo`;
 const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-dojo.github.io').href;
 ---
 
-<DailyDojoLayout title={pageTitle} description={pack.subtitle} canonical={canonical}>
+<DailyDojoLayout title={pageTitle} description={pack.subtitle} canonical={canonical} readingGate>
   <section class="dd-hero dd-hero-compact">
     <div class="dd-hero-inner">
       <nav class="dd-breadcrumb" aria-label="Breadcrumb">
@@ -52,8 +54,12 @@ const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-d
     <script type="application/json" data-daily-pack set:html={serializeForScript(pack)} />
 
     <div data-daily-notice hidden></div>
+    {/* Shown only by the layout's reading gate when the player fails or is late (card DD-3). */}
+    <div class="dd-alert dd-fallback-notice" data-daily-fallback-notice>
+      <p class="dd-alert-text">The practice player did not start, so this unit is shown for reading. Answers can't be checked and nothing was saved. Reload to try again.</p>
+    </div>
 
-    <div class="dd-stats" data-daily-stats aria-label="Daily progress summary">
+    <div class="dd-stats" data-daily-stats role="group" aria-label="Daily progress summary">
       <div class="dd-stat" data-stat="completed">
         <span class="dd-stat-value">0 / {pack.units.length}</span>
         <span class="dd-stat-label">Completed</span>
@@ -92,11 +98,11 @@ const canonical = new URL(dailyPackRoute(pack.id), Astro.site ?? 'https://kube-d
             </div>
             <h2 class="dd-lesson-title" id="dd-lesson-title" tabindex="-1">{firstUnit.title}</h2>
           </header>
-          <section class="dd-section">
+          <section class="dd-section" data-daily-reading>
             <h3 class="dd-section-label">Core idea</h3>
             <p class="dd-idea">{firstUnit.idea}</p>
           </section>
-          <section class="dd-section dd-example">
+          <section class="dd-section dd-example" data-daily-reading>
             <h3 class="dd-section-label" id="dd-example-title">Worked example: {firstUnit.workedExample.title}</h3>
             <pre class="dd-code" tabindex="0" role="region" aria-labelledby="dd-example-title"><code>{firstUnit.workedExample.code}</code></pre>
             <p class="dd-takeaway">{firstUnit.workedExample.takeaway}</p>

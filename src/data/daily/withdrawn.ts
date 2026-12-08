@@ -46,7 +46,5 @@ export const DAILY_WITHDRAWN_PACKS: readonly DailyWithdrawnPack[] = [
   { id: 'cks-module-2.4', parentModulePath: '/k8s/cks/part2-cluster-hardening/module-2.4-kubernetes-upgrades/' },
   { id: 'cks-module-4.5', parentModulePath: '/k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption/' },
   { id: 'cks-module-5.4', parentModulePath: '/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers/' },
-  { id: 'git-deep-dive-interactive-rebasing', parentModulePath: '/prerequisites/git-deep-dive/module-3-interactive-rebasing/' },
   { id: 'git-deep-dive-undo-recovery', parentModulePath: '/prerequisites/git-deep-dive/module-4-undo-recovery/' },
-  { id: 'philosophy-why-kubernetes-won', parentModulePath: '/prerequisites/philosophy-design/module-1.1-why-kubernetes-won/' },
 ];

@@ -275,7 +275,7 @@ decl_setup() {
     --kubeconfig "$DECL_CONFIG" --wait 180s \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
   DECL_NODE=$(docker inspect --type container --format '{{.Id}}' "$DECL_CLUSTER-control-plane") || return 1
-  [[ $DECL_NODE =~ ^[0-9a-f]{64}$ ]] || return 1
+  [[ $DECL_NODE =~ ^[0123456789abcdef]{64}$ ]] || return 1
   server=$(decl_lab version) || return 1
   grep -x 'Server Version: v1.37.0' <<<"$server" || return 1
   decl_lab create namespace declarative-lab

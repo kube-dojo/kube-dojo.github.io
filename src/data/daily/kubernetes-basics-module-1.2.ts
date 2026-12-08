@@ -147,13 +147,13 @@ const APPS_TYPES = {
 
 const units: readonly DailyUnit[] = [
   {
-    id: 'k8s-basics-1-2-r1-where-the-command-goes',
+    id: 'k8s-basics-1-2-r2-where-the-command-goes',
     number: 1,
     title: 'Check Where the Command Goes',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'kubectl is a client of the Kubernetes API server, and your kubeconfig context decides where its requests go. A context names a cluster, a user and, optionally, a default namespace. When you list Pods without a namespace flag, kubectl uses the context\'s namespace, or default if the context supplies none. So an empty listing describes one namespace, not the whole cluster. On an unfamiliar cluster, check the selected context and the cluster it identifies before a change, and name the context and namespace in the command: --context selects a context for one invocation, and -n sets its namespace.',
+      'You are about to work on an unfamiliar cluster and need to know where your kubectl commands go. Your kubeconfig context decides where its requests go. A context names a cluster, a user and, optionally, a default namespace. A Pod listing without a namespace flag uses the context\'s namespace, or default if the context supplies none, so an empty listing describes one namespace, not the whole cluster. Before a change, you check the selected context and its cluster, and you name the context and namespace in the command: --context selects a context for one invocation, and -n sets its namespace.',
     workedExample: {
       title: 'Four listings, four scopes',
       language: 'text',
@@ -167,35 +167,35 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-2-r1-where-the-command-goes-q1',
+        id: 'k8s-basics-1-2-r2-where-the-command-goes-q1',
         prompt:
-          'A teammate says the checkout Pods run in shop. You run kubectl get pods with no flags, and the listing is empty. What is the most likely explanation?',
+          'A teammate says the checkout Pods run in the shop namespace. Your current context sets no namespace. You run kubectl get pods with no flags, and the listing is empty. What explains the empty listing?',
         options: [
           {
             id: 'a',
-            label: 'No checkout Pods are running in shop right now.',
+            label: 'No checkout Pods are running in the shop namespace.',
             correct: false,
             explanation:
-              'An empty default listing does not show that shop is empty. Check which namespace your request read, or use -A to list Pods across all namespaces.',
+              'Your listing had no namespace flag, so it read a different namespace, and its empty result does not show you that shop is empty.',
           },
           {
             id: 'b',
             label: 'Your credential expired, so the server sent back no Pods.',
             correct: false,
             explanation:
-              'A rejected credential stops the request at authentication, before kubectl can list any Pods, and you get an error about that credential rather than an empty listing.',
+              'A rejected credential stops your request at authentication, before kubectl can list Pods, and you get an error about that credential rather than an empty listing.',
           },
           {
             id: 'c',
-            label: "The request read the context's namespace instead of shop.",
+            label: 'The request read the default namespace, not shop.',
             correct: true,
             explanation:
-              "Without a namespace flag, kubectl lists the context's namespace, or default if the context supplies none. Run the listing again with -n shop.",
+              "Without a namespace flag, kubectl lists your context's namespace, or default if the context supplies none. Your context sets no namespace, so you saw default, not shop.",
           },
         ],
       },
       {
-        id: 'k8s-basics-1-2-r1-where-the-command-goes-q2',
+        id: 'k8s-basics-1-2-r2-where-the-command-goes-q2',
         prompt:
           'Your current context points at another cluster. The shared context staging points at the right one, but its saved namespace is no longer shop. You want to check the Pod checkout-abc in shop without changing any saved setting. Which command fits?',
         options: [
@@ -204,21 +204,21 @@ const units: readonly DailyUnit[] = [
             label: 'kubectl --context staging get pod checkout-abc -n shop',
             correct: true,
             explanation:
-              'It names the verified context and the namespace for this one invocation. The -n option scopes this request and leaves the saved default as it is.',
+              'Your command names the verified context and the namespace for this one invocation; -n scopes this request and leaves the saved default as it is.',
           },
           {
             id: 'b',
             label: 'kubectl get pod checkout-abc -n shop',
             correct: false,
             explanation:
-              'This sets the namespace but sends the request through your current context, which points at another cluster. Name the context in the command too.',
+              'This sets the namespace but sends your request through your current context, which points at another cluster.',
           },
           {
             id: 'c',
             label: 'kubectl --context staging get pod checkout-abc',
             correct: false,
             explanation:
-              "This selects the right context, but with no namespace flag it looks for the Pod in the context's saved namespace, which is no longer shop.",
+              "This selects the right context, but with no namespace flag your request looks for the Pod in the context's saved namespace, which is no longer shop.",
           },
         ],
       },
@@ -239,13 +239,13 @@ const units: readonly DailyUnit[] = [
     ],
   },
   {
-    id: 'k8s-basics-1-2-r1-events-before-logs',
+    id: 'k8s-basics-1-2-r2-events-before-logs',
     number: 2,
     title: 'Read the Events When an Image Never Starts',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Work from the inventory to one Pod. kubectl get pods lists what is in the namespace, and kubectl describe pod shows one Pod\'s node placement, container state and Events. Suppose the listing shows ImagePullBackOff. The description names a node and shows a failed pull for the requested image: the kubelet could not pull that image and is retrying with a delay. A container that never started for that image produced no application output, so there are no application logs to read. Check the image reference named in the Events against the image you intended. Once you have verified the intended image and may change the Deployment, correct it, watch the rollout and confirm that the new Pods are ready.',
+      'Your checkout Pod shows ImagePullBackOff in the Pod listing, and you want to know why before you change anything. kubectl get pods lists what is in the namespace, and kubectl describe pod shows one Pod\'s node placement, container state and Events. Here the description names a node and shows a failed pull for the requested image: the kubelet could not pull that image and is retrying with a delay. A container that never started for that image produced no application output, so there are no application logs to read. What helps is comparing the image reference named in the Events with the image you intended. Once you have verified the intended image and may change the Deployment, you correct it, watch the rollout and confirm that the new Pods are ready.',
     workedExample: {
       title: 'An image pull that keeps failing',
       language: 'text',
@@ -264,30 +264,30 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-2-r1-events-before-logs-q1',
+        id: 'k8s-basics-1-2-r2-events-before-logs-q1',
         prompt:
-          'A checkout Pod shows ImagePullBackOff, and a teammate plans to read its application logs to find the bug. What do you tell them?',
+          'A new checkout Pod has shown ImagePullBackOff since it was created, and a teammate plans to read its application logs to find the bug. What do you tell them?',
         options: [
           {
             id: 'a',
             label: 'Read the previous logs; the last instance shows the bug.',
             correct: false,
             explanation:
-              'Previous logs help when a container started and then restarted. Here the container never started with that image, so there is no earlier application output to read.',
+              'Previous logs help when a container started and then restarted. This container never started with that image, so there is no earlier application output for you to read.',
           },
           {
             id: 'b',
             label: "The container never started, so read the Pod's Events.",
             correct: true,
             explanation:
-              'The kubelet could not pull the image, so no application ran. The Pod description shows the failed pull and the image reference to check against the one you intended.',
+              'The kubelet could not pull the image, so no application ran. The Pod description shows you the failed pull and the image reference to compare with the one you intended.',
           },
           {
             id: 'c',
             label: "The Pod has no node yet, so read the scheduler's reason.",
             correct: false,
             explanation:
-              "For an image pull failure, the Pod description names a node. The scheduler's reason is the first check when a Pod has no node assignment and a scheduling event.",
+              "For an image pull failure, you find a node named in the Pod description. The scheduler's reason is the first check when a Pod has no node assignment and a scheduling event.",
           },
         ],
       },
@@ -311,13 +311,13 @@ const units: readonly DailyUnit[] = [
     ],
   },
   {
-    id: 'k8s-basics-1-2-r1-next-check-by-symptom',
+    id: 'k8s-basics-1-2-r2-next-check-by-symptom',
     number: 3,
     title: 'Pick the Next Check From What You See',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Different observations point to different first checks. If a Pod has no node assignment and a scheduling event, read the scheduler\'s reason before changing the image. If a Pod sits on a node and its container waits on an image pull, read its Events and check the image the container requested. If the container runs but its readiness condition stays false, read the results of the readiness probe, the configured test of whether the container can accept traffic. If a container started and then restarted, inspect its last termination state and try kubectl logs with --previous for the preceding instance. The Pod phase alone cannot separate these cases: a Pod without a node and a Pod whose image will not pull may both be Pending.',
+      'Your checkout Pods fail in different ways, and you want the right first check for each. A Pod with no node assignment and a scheduling event calls for the scheduler\'s reason before changing the image. A Pod on a node whose container waits on an image pull calls for its Events and the image the container requested. A running container whose readiness condition stays false calls for the readiness probe results, the configured test of whether it can accept traffic. A container that started and then restarted calls for its last termination state and kubectl logs with --previous, for the preceding instance. The Pod phase alone cannot distinguish these cases: a Pod without a node and a Pod whose image will not pull may both be Pending.',
     workedExample: {
       title: 'Three Pods, three first checks',
       language: 'text',
@@ -330,35 +330,35 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-2-r1-next-check-by-symptom-q1',
+        id: 'k8s-basics-1-2-r2-next-check-by-symptom-q1',
         prompt:
-          'A checkout container restarted, and what it prints now covers only startup. You know it ran for a while before. What do you read next?',
+          'A checkout container restarted, and what it prints now is its startup output. You know it ran for a while before. What do you read next?',
         options: [
           {
             id: 'a',
             label: 'The readiness probe results for that container',
             correct: false,
             explanation:
-              'Readiness probe results tell you whether the container can accept traffic. For a container that started and then restarted, read its last termination state and the previous instance\'s logs.',
+              'Readiness probe results tell you whether the container can accept traffic; your container restarted, so its last termination state and previous logs come first.',
           },
           {
             id: 'b',
             label: "The scheduler's reason for that container's Pod",
             correct: false,
             explanation:
-              "The scheduler's reason is the first check for a Pod with no node assignment and a scheduling event. For a container that started and then restarted, the first checks are its last termination state and previous logs.",
+              "The scheduler's reason fits a Pod with no node assignment and a scheduling event; your container already ran, so its last termination state and previous logs come first.",
           },
           {
             id: 'c',
             label: 'Logs from the previous container instance',
             correct: true,
             explanation:
-              'kubectl logs with --previous shows the preceding instance\'s output. The Pod description adds its last termination state and events if you need more evidence.',
+              'kubectl logs with --previous shows you the preceding instance\'s output, and the Pod description adds its last termination state and events if you need more evidence.',
           },
         ],
       },
       {
-        id: 'k8s-basics-1-2-r1-next-check-by-symptom-q2',
+        id: 'k8s-basics-1-2-r2-next-check-by-symptom-q2',
         prompt:
           'Two checkout Pods are Pending. One has no node assignment. The other is on a node and reports ErrImagePull. What do you read first for the Pod without a node?',
         options: [
@@ -367,21 +367,21 @@ const units: readonly DailyUnit[] = [
             label: "The scheduler's reason in its events",
             correct: true,
             explanation:
-              "For a Pod with no node assignment, read the scheduler's reason before changing anything else, such as the image.",
+              "Your Pod has no node assignment, which points to scheduling, so the scheduler's reason comes before changing the image.",
           },
           {
             id: 'b',
             label: 'The image its waiting container requested',
             correct: false,
             explanation:
-              'That is the check for the other Pod, which reached a node and reports ErrImagePull. Its Events and requested image explain the pull failure.',
+              'That is the check for your other Pod, which reached a node and reports ErrImagePull; its Events and requested image explain the pull failure.',
           },
           {
             id: 'c',
             label: "Its phase, compared with the other Pod's",
             correct: false,
             explanation:
-              'Both Pods may be Pending, so the phase alone cannot tell the two failures apart. Node assignment points you to the scheduler events.',
+              'Both Pods may be Pending, so the phase alone cannot distinguish your two failures; node assignment points you to the scheduler events.',
           },
         ],
       },
@@ -393,13 +393,13 @@ const units: readonly DailyUnit[] = [
     sources: [POD_LIFECYCLE, DEBUG_RUNNING_POD, PROBES, KUBECTL_LOGS, KUBECTL_DESCRIBE, IMAGE_MANAGER],
   },
   {
-    id: 'k8s-basics-1-2-r1-filter-then-format',
+    id: 'k8s-basics-1-2-r2-filter-then-format',
     number: 4,
     title: 'Let the Server Filter, Then Pick the Fields',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Kubernetes returns objects with named fields, and each output format answers a different question about them. -o wide adds columns to the ordinary listing. -o yaml shows the object and its nesting, and -o json gives a program JSON to read. -o jsonpath extracts fields, for example one name per line. Choosing objects and shaping output happen in different places. The API server filters a list by label or supported field before it returns results, as with --field-selector=status.phase=Pending. JSONPath then picks fields from the returned objects, and --sort-by asks kubectl to order them. For a script, select the objects you need and extract explicit fields; keep the default table for a quick look.',
+      'You are writing a script that needs some Pods from every namespace, and you want the right kind of kubectl output. Kubernetes returns objects with named fields, and each output format answers a different question about them. -o wide adds columns to the ordinary listing. -o yaml shows the object and its nesting, and -o json gives a program JSON to read. -o jsonpath extracts fields, for example one name per line. Choosing objects and shaping output happen in different places. The API server filters a list by label or supported field before it returns results, as with --field-selector=status.phase=Pending. JSONPath then picks fields from the returned objects, and --sort-by asks kubectl to order them. So a script selects the objects it needs and extracts explicit fields, while the default table suits a quick look.',
     workedExample: {
       title: 'One name per line for Pending Pods',
       language: 'bash',
@@ -411,30 +411,30 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-2-r1-filter-then-format-q1',
+        id: 'k8s-basics-1-2-r2-filter-then-format-q1',
         prompt:
-          'A script needs the Pods in one phase from every namespace. Which command has the API server send back just those Pods?',
+          'Your script needs the Pending Pods from every namespace. Which part of a kubectl get command makes the API server send back just those Pods?',
         options: [
           {
             id: 'a',
-            label: 'kubectl get pods -A --sort-by=.status.phase',
+            label: 'A --sort-by on the phase field',
             correct: false,
             explanation:
-              '--sort-by asks kubectl to order the results by a field. Filtering by phase is the job of a field selector, which the API server applies before returning the list.',
+              '--sort-by asks kubectl to order the results it receives, so your list is ordered, not filtered. A field selector is what the API server applies before returning the list.',
           },
           {
             id: 'b',
-            label: 'kubectl get pods -A --field-selector=status.phase=Pending',
+            label: 'A field selector on the phase field',
             correct: true,
             explanation:
-              'A field selector is applied by the API server, which filters the list by phase before returning it.',
+              'The API server applies a field selector such as status.phase=Pending before it returns the list, so your script receives just the Pending Pods.',
           },
           {
             id: 'c',
-            label: "kubectl get pods -A -o jsonpath='{.items[*].status.phase}'",
+            label: 'A JSONPath that reads the phase field',
             correct: false,
             explanation:
-              'JSONPath picks fields from the objects the server already returned. Filtering by phase is done by a field selector on the API server.',
+              'JSONPath picks fields from the objects the server already returned, so it shapes your output but does not choose which Pods come back.',
           },
         ],
       },
@@ -456,13 +456,13 @@ const units: readonly DailyUnit[] = [
     ],
   },
   {
-    id: 'k8s-basics-1-2-r1-preview-before-write',
+    id: 'k8s-basics-1-2-r2-preview-before-write',
     number: 5,
     title: 'Preview a Change Before It Lands',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You can see what a change would do before Kubernetes stores it, at two layers. --dry-run=client -o yaml shows the object kubectl generates. --dry-run=server on apply sends the request to the API server for validation and applicable admission checks, without persisting the result; if that preview fails, start with the reason the API server returned. kubectl diff shows the difference between the live objects and their form after your file is applied. Its exit codes carry meaning: 0 means no difference, 1 means differences, and greater than 1 means an error. A nonzero diff exit is not a failed validation.',
+      'You are about to apply a change and want to see what it would do before Kubernetes stores it. You can preview it at two layers. --dry-run=client -o yaml shows the object kubectl generates. --dry-run=server on apply sends the request to the API server for validation and applicable admission checks, without persisting the result; if that preview fails, the reason the API server returned is where you start. kubectl diff shows the difference between the live objects and their form after your file is applied. Its exit codes carry meaning: 0 means no difference, 1 means differences, and greater than 1 means an error. A nonzero diff exit is not a failed validation.',
     workedExample: {
       title: 'Reading a diff exit code',
       language: 'text',
@@ -476,7 +476,7 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-2-r1-preview-before-write-q1',
+        id: 'k8s-basics-1-2-r2-preview-before-write-q1',
         prompt:
           'You run kubectl diff on a reviewed manifest, and the command exits with 1. What does that tell you?',
         options: [
@@ -485,21 +485,21 @@ const units: readonly DailyUnit[] = [
             label: 'The manifest failed validation on the API server.',
             correct: false,
             explanation:
-              'A nonzero diff exit does not mean failed validation. Read the output: exit 1 reports differences, and a code greater than 1 reports an error.',
+              'A nonzero diff exit does not mean your manifest failed validation: exit 1 reports differences, and an error gives a code greater than 1.',
           },
           {
             id: 'b',
             label: 'Applying the file would change the live objects.',
             correct: true,
             explanation:
-              'Exit 1 means kubectl diff found differences between the live objects and their applied form. Read the output to see what would change.',
+              'Exit 1 means kubectl diff found differences between the live objects and their applied form, and its output shows you what would change.',
           },
           {
             id: 'c',
             label: 'kubectl hit an error while comparing the objects.',
             correct: false,
             explanation:
-              'An error gives an exit code greater than 1. Exit 1 reports differences between the live objects and their applied form.',
+              'An error gives an exit code greater than 1, while your exit 1 reports differences between the live objects and their applied form.',
           },
         ],
       },
@@ -511,13 +511,13 @@ const units: readonly DailyUnit[] = [
     sources: [KUBECTL_APPLY, KUBECTL_DIFF, API_CONCEPTS, KUBECTL_CREATE_DEPLOYMENT],
   },
   {
-    id: 'k8s-basics-1-2-r1-who-owns-the-field',
+    id: 'k8s-basics-1-2-r2-who-owns-the-field',
     number: 6,
     title: 'Settle Who Owns a Field Before You Change It',
     estimatedMinutes: 3,
     reviewMinutes: 1,
     idea:
-      'Two workflows can try to set the same field. Server-Side Apply (apply with --server-side) records which field manager owns which fields, and an apply that would change a field another manager owns can report a conflict. Suppose your scaling automation owns spec.replicas and your proposed manifest tries to change it. The conflict tells you that two workflows want to set the replica count. Check who owns the field and agree on who should manage it before changing ownership.',
+      'You want to apply a manifest to a shared Deployment, and another workflow also sets some of its fields. Server-Side Apply (apply with --server-side) records which field manager owns which fields, and an apply that would change a field another manager owns can report a conflict. Suppose your scaling automation owns spec.replicas and your proposed manifest tries to change it. The conflict tells you that two workflows want to set the replica count. The decision it asks for is who should manage that field, made after you check who owns it and before anyone changes ownership.',
     workedExample: {
       title: 'A conflict on the replica count',
       language: 'text',
@@ -530,7 +530,7 @@ const units: readonly DailyUnit[] = [
     },
     checks: [
       {
-        id: 'k8s-basics-1-2-r1-who-owns-the-field-q1',
+        id: 'k8s-basics-1-2-r2-who-owns-the-field-q1',
         prompt:
           'A Server-Side Apply preview of a shared Deployment reports a conflict on spec.replicas, which your scaling automation manages. What do you do next?',
         options: [
@@ -539,21 +539,21 @@ const units: readonly DailyUnit[] = [
             label: 'Agree which workflow should set the replica count.',
             correct: true,
             explanation:
-              'The conflict shows that another manager owns the field. Agree which workflow should set it before anyone changes ownership.',
+              'The conflict shows you that another manager owns the field, so the open question is which workflow should set it, settled before anyone changes ownership.',
           },
           {
             id: 'b',
             label: 'Apply anyway, and the newer manifest takes over.',
             correct: false,
             explanation:
-              'An apply that would change a field another manager owns can report a conflict, as this one did. Agree which workflow should set the replica count first.',
+              'An apply that would change a field another manager owns can report a conflict instead of taking over, as yours did, and which workflow sets the count is still undecided.',
           },
           {
             id: 'c',
             label: "Change the field's owner so your count is used.",
             correct: false,
             explanation:
-              'Changing ownership first skips the decision the conflict is asking for. Check who owns the field and agree on who should manage it before ownership changes.',
+              'Changing ownership first skips the decision your conflict is asking for: who should manage the replica count, agreed before ownership changes.',
           },
         ],
       },
