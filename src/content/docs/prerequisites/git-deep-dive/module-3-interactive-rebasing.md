@@ -233,6 +233,10 @@ A mixed reset updates the index to match the parent and leaves the working tree 
 Use Bash and Git. Git 2.56.1 is the reference release for the commands and settings below. If you choose the manual editor path, have a working Git editor. Open a fresh Bash session and run the setup in full. Stop if a command fails. The temporary directory holds the practice files. The setup ignores global and system Git settings in this Bash session.
 
 ```bash
+git_local_env=$(git rev-parse --local-env-vars) || exit
+while IFS= read -r variable; do
+  unset "$variable" || exit
+done <<< "$git_local_env"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C
 practice_parent=$(pwd -P)
 if ! practice_root=$(mktemp -d) ||

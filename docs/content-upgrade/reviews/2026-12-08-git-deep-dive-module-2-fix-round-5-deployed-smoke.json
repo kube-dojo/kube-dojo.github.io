@@ -1,0 +1,23 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
+  "page_digest": "sha256:0966e9139bf805c644048388c05095afe8588637841c7ca2ae900592f5aa6883",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-2-advanced-merging/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T21:04:02.914053+00:00",
+      "html_sha256": "f26ea3e57b8929419c20c5acbb0c159b90616ee0f7b6b2ef0fe147fc7185b2cf",
+      "checks": {
+        "Advanced Merging": true,
+        "The merge touches Kubernetes YAML or Kustomize overlays.": true,
+        "module-3-interactive-rebasing/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "994addafe136e6b24cd95b746affbac8fc87a82b",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48157679211"
+      }
+    }
+  }
+}

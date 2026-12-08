@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
-  "page_sha256": "b33975dd3ca2921a549e87059872edc1743d8c02abbf767336f5fb50f7b467d2",
+  "page_sha256": "0966e9139bf805c644048388c05095afe8588637841c7ca2ae900592f5aa6883",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -200,7 +200,9 @@
         "-<<<<<<< "
       ],
       "verify": [
-        "test -z \"$(git show --format= HEAD)\""
+        "test -z \"$(git show --format= HEAD)\"",
+        "git show --diff-merges=separate --stat HEAD | grep -Fq \"(from $(git rev-parse HEAD^1))\"",
+        "git show --diff-merges=separate --stat HEAD | grep -Fq \"(from $(git rev-parse HEAD^2))\""
       ]
     },
     {

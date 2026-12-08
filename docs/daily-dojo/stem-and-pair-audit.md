@@ -65,7 +65,10 @@ again. "Considered" lists the stems that came closest to failing, and why they p
 | kubernetes-basics-module-1.5 (rebuilt after the base, #4438) | 7 | 0 | `entry-point-for-the-caller-q1` said "the same cluster" before the lint ran and now says "both run inside one cluster"; `first-broken-link-q1`: "this evidence" is the labels, lookup and slices the stem lists; `short-name-own-namespace-q1` states the namespaces, DNS settings and Service type it depends on |
 | philosophy-study-scope (new after the base, Philosophy & Design 1.3) | 4 | 0 | `task-not-title-q1` states that you have read only the title, which every option depends on; `work-takes-a-block-q1`: "the talk" is the optional talk the same stem introduces, and the stem gives both evenings and Tuesday's new use |
 | git-deep-dive-interactive-rebasing (rebuilt after the base, Git Deep Dive 3) | 11 | 0 | `read-the-replay-plan-q2` names the plan it changes ("a plan that folds a label fix into a deployment commit") instead of pointing at the example; `split-at-an-edit-stop-q2` states that the paused commit had added the file; `move-off-a-squashed-base-q2` gives the history (D1 and D2, then P) and that the base's name is gone, which every option depends on |
+| git-deep-dive-undo-recovery (rebuilt after the base, Git Deep Dive 4) | 10 | 0 | `branch-at-the-old-tip-q1` and `-q2` show the reflog lines in the item's own code block and state the reset you ran, which every option depends on, and `-q2` states the commit you made after the reset; `revert-a-shared-merge-q1` and `-q2` state that teammates based work on the branch, that the working tree is clean, what each parent shows and that the merge and the other commits named stay in the branch's history, and `-q2` states that the two later commits changed none of the files the merge touched; `where-a-restore-writes-q2` states that the file is gone from the index and working tree, that the deleting commit's first parent still has it and that app.yaml holds a staged edit; `pick-in-dependency-order-q1` and `-q2` state what each commit changes, that main lacks the file the earlier commit adds and that the working tree is clean |
 | git-deep-dive-worktrees-stashing (new after the base, Git Deep Dive 5) | 10 | 0 | `match-the-cleanup-to-the-directory-q2` states that you moved the files yourself outside Git and found them intact, which the prune and lock distractors depend on; `recover-on-the-original-base-q2` names the entry (`stash@{1}`) and states that the current index and files need to stay unchanged; `check-the-hotfix-from-the-feature-checkout-q2` states that release.env holds the staged feature image and that the hotfix checkout holds a later uncommitted edit, which the cat distractor depends on; `each-checkout-has-its-own-index-q2` states that the feature branch has commits main lacks, which the cached-diff distractor depends on |
+| git-deep-dive-troubleshooting (new after the base, Git Deep Dive 6) | 8 | 0 | `choose-the-classifier-status-q1` and `-q2` state that the classifier runs under git bisect run, that one revision cannot run the check and that the other revisions run it, which the abort distractor depends on; `trace-a-line-behind-an-edit-q1` and `-q2` give the line number every option selects and state that it is still that line, that the line was not copied from another file, that the later commit changed whitespace and nothing else and that no other commit changed the line's text; `find-a-changed-value-q1` and `-q2` state that the string occurs exactly once in all revisions (the literal count the count-query distractor depends on), the line form the pattern matches, that the change is a regular, non-merge commit and the only change to that line, that the file kept its name, and the branch or range searched; `check-a-commit-against-the-window-q1` and `-q2` state both dates in UTC, the window, and that the query lists the regular commit without date limits, so the date filter alone decides |
+| git-deep-dive-advanced-merging (new after the base, Git Deep Dive 2) | 8 | 0 | `predict-the-graph-after-a-merge-q1` and `-q2` state the branch you are on, a clean working tree, that the incoming branch gained commits and the current branch gained none since it was created from or branched with the other, and the exact command; `read-the-index-stages-q1` and `-q2` state the branch you are on, the branch you merge, that Git stopped on a text conflict and that git ls-files -u lists stages 1, 2 and 3 (q2 also gives each version's replica count, which every option's explanation names); `validate-a-two-file-resolution-q1` and `-q2` state which file conflicted, how each was resolved, the Secret the Deployment reads, the generator the Kustomization keeps and that no other file generates or defines that Secret; `audit-a-merge-resolution-q1` and `-q2` state that M is a two-parent merge, which file and hunk conflicted and which parent's version the resolver kept unchanged, the fact the dense combined diff distractor depends on |
 | philosophy-design-module-1.2 (new after the base, Philosophy & Design 1.2) | 8 | 0 | `what-the-method-changes-q2` states that kubectl scale set the desired count in the API, which its answer depends on; `make-a-live-change-last-q1` and `-q2` state the count the file declares; `trace-the-failure-to-its-template-q2` states that the replacement for a deleted Pod waits with the same error |
 | philosophy-why-kubernetes-won (rebuilt after the base, Philosophy & Design 1.1) | 4 | 0 | `who-maintains-java-q1` states the JAR and who keeps Java updated on the machines, and leaves where each platform puts the runtime to the learner; `type-and-controller-q1`: "a report object" belongs to the resource type the same stem installs |
 
@@ -136,6 +139,19 @@ and two variants to write. Moving a unit between B and D therefore changes no es
 | `pd-1-2-r1-predict-the-replacement` | V | new (written with its variant) | S3: the desired count stays and a new Pod replaces the deleted one | S3 (S4 in the feedback): the same sentence after a node loses power |
 | `pd-1-2-r1-make-a-live-change-last` | V | new (written with its variant) | S2, S4: record the lasting count in the reviewed manifest before the next apply | S2, S4: the same sentences for a nightly apply after an outage |
 | `pd-1-2-r1-trace-the-failure-to-its-template` | V | new (written with its variant) | S3-S4 (S5 for one distractor): follow owner references to the template | S3-S4: the same sentences for an image pull error |
+| `gdd-4-r1-what-each-reset-mode-keeps` | V | new (written with its variant) | S3 (S4–S5 for the distractors): a soft reset leaves the index unchanged, so the commit's changes stay staged | S3 (S4–S5 for the distractors): the same sentence when two commits are combined into one |
+| `gdd-4-r1-branch-at-the-old-tip` | V | new (written with its variant) | S3–S5: the entry just below the reset line names the old tip, and a branch there keeps it | S3–S5: the same sentences when a new commit follows the reset |
+| `gdd-4-r1-revert-a-shared-merge` | V | new (written with its variant) | S2–S5: revert a shared merge with -m naming the previous tip | S2–S5: the same sentences when two commits follow the merge on another shared branch |
+| `gdd-4-r1-where-a-restore-writes` | V | new (written with its variant) | S5 (S6 for one distractor): a restore without --staged leaves the index, which a commit records | S5 (S6 for one distractor): the same sentence for a deleted file restored from its deleting commit's parent beside a staged edit, predicting what the next commit records |
+| `gdd-4-r1-pick-in-dependency-order` | V | new (written with its variant) | S2–S3: pick the commit that adds the file before the one that changes it | S2–S3: the same sentences for one fix that needs an earlier commit from a longer branch |
+| `gdd-6-r1-choose-the-classifier-status` | V | new (written with its variant) | S2-S4: a revision that cannot run the test gets 125, skip | S2-S4: the same sentences when a build fails before the routing test |
+| `gdd-6-r1-trace-a-line-behind-an-edit` | V | new (written with its variant) | S3 (S4 for the distractors): -w passes over a whitespace-only commit | S3 (S4 for the distractors): the same sentence for a formatter commit followed by edits to other lines |
+| `gdd-6-r1-find-a-changed-value` | V | new (written with its variant) | S2-S3 (S4 for one distractor): -G selects a value change that keeps the count | S2-S3 (S4 for one distractor): the same sentences when only the new value is known, within a tag range |
+| `gdd-6-r1-check-a-commit-against-the-window` | V | new (written with its variant) | S3: the committer date decides, so a commit committed after the window is left out | S3: the same sentence for a commit authored before the window and committed inside it |
+| `gdd-2-r1-predict-the-graph-after-a-merge` | V | new (written with its variant) | S2-S3 and S5 (S4 for one distractor): a current tip that is an ancestor of the incoming tip fast-forwards with no merge commit | S2-S3 and S5 (S4 for one distractor): the same sentences for an automation job that brings deploy up to release |
+| `gdd-2-r1-read-the-index-stages` | V | new (written with its variant) | S2-S3: stage 3 holds the incoming side, which :3: prints | S2-S3: the same sentences when the version is known by its replica count |
+| `gdd-2-r1-validate-a-two-file-resolution` | V | new (written with its variant) | S4 (S2-S3 for the situation): rendering exposes a reference to a Secret nothing generates, and a schema check does not | S4: the same sentence when the generator was renamed on the incoming side and the Deployment merged cleanly |
+| `gdd-2-r1-audit-a-merge-resolution` | V | new (written with its variant) | S5 (S2-S4 for the distractors): the remerge diff shows how a two-parent merge's conflict was resolved | S5 (S2-S4 for the distractors): the same sentences when the resolver kept the incoming side's version |
 | `k8s-basics-1-5-r2-first-broken-link` | B | new (#4438) | S3: a selector that matches no Pods leaves the slices with no endpoints while DNS still resolves | S4, with S2: an unready selected Pod can appear with ready set to false, and ordinary routing uses the ready endpoints. Choice: S1–S2 (find the first broken link along the request's links) |
 
 **Totals:** 20 multi-item units, all with two items: V 1, B 5, D 14. Against section 4.2, the 16 units still
@@ -252,6 +268,35 @@ units each have one original item and one `variantOf` item answered from the sam
 {"packs":34,"units":174,"items":209,"singleItemUnits":139,"multiItemUnits":35,"V":10,"B":6,"D":19,"variants":189}
 ```
 
+**With the rebuilt Git Deep Dive 4 pack registered (`git-deep-dive-undo-recovery`): still 189 variants.** Its five
+units each have one original item and one `variantOf` item answered from the same idea sentences, so each is V
+(section 4) and adds no variant to write. Output at that PR's pack head:
+
+```json
+{"packs":35,"units":179,"items":219,"singleItemUnits":139,"multiItemUnits":40,"V":15,"B":6,"D":19,"variants":189}
+```
+
+**With the Git Deep Dive 6 pack registered (`git-deep-dive-troubleshooting`): 178 variants.** Its four units each
+have one original item and one `variantOf` item answered from the same idea sentences, so each is V (section 4) and
+adds no variant to write; the drop from 189 is the withdrawn Git Deep Dive 3 pack's eleven items, which leave the count
+while it is withdrawn. The Git Deep Dive 3 pack (`git-deep-dive-interactive-rebasing`) was withdrawn by
+#4515 while its lesson awaits re-acceptance, so its five `CLASS` keys are kept for its re-registration and the script's
+stale-key check reports them; with that check reporting instead of throwing, the output at that PR's pack head is:
+
+```json
+{"packs":35,"units":177,"items":216,"singleItemUnits":138,"multiItemUnits":39,"V":19,"B":6,"D":14,"variants":178}
+```
+
+**With the Git Deep Dive 2 pack registered (`git-deep-dive-advanced-merging`): still 189 variants.** Its four
+units each have one original item and one `variantOf` item answered from the same idea sentences, so each is V
+(section 4) and adds no variant to write. The rise from 178 is the Git Deep Dive 3 pack's eleven items, which
+returned with its re-registration (#4530), so its five `CLASS` keys are registered again and the stale-key check
+passes without the exception the previous paragraph needed. Output at that PR's pack head:
+
+```json
+{"packs":37,"units":187,"items":235,"singleItemUnits":139,"multiItemUnits":48,"V":23,"B":6,"D":19,"variants":189}
+```
+
 Save the script outside the repository and run it from the repository root with
 `node --experimental-strip-types variant-estimate.mjs`. Pack files import only types, so Node loads them directly.
 
@@ -300,6 +345,19 @@ const CLASS = {
   'pd-1-2-r1-predict-the-replacement': 'V',
   'pd-1-2-r1-make-a-live-change-last': 'V',
   'pd-1-2-r1-trace-the-failure-to-its-template': 'V',
+  'gdd-4-r1-what-each-reset-mode-keeps': 'V',
+  'gdd-4-r1-branch-at-the-old-tip': 'V',
+  'gdd-4-r1-revert-a-shared-merge': 'V',
+  'gdd-4-r1-where-a-restore-writes': 'V',
+  'gdd-4-r1-pick-in-dependency-order': 'V',
+  'gdd-6-r1-choose-the-classifier-status': 'V',
+  'gdd-6-r1-trace-a-line-behind-an-edit': 'V',
+  'gdd-6-r1-find-a-changed-value': 'V',
+  'gdd-6-r1-check-a-commit-against-the-window': 'V',
+  'gdd-2-r1-predict-the-graph-after-a-merge': 'V',
+  'gdd-2-r1-read-the-index-stages': 'V',
+  'gdd-2-r1-validate-a-two-file-resolution': 'V',
+  'gdd-2-r1-audit-a-merge-resolution': 'V',
 };
 
 const registry = readFileSync(resolve('src/data/daily/registry.ts'), 'utf8');

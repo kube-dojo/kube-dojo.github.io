@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
-  "page_sha256": "259bfae303ce44d77f8e3e34ca231cb28249c40a736d41c6916ff0ed82547495",
+  "page_sha256": "8a7b78f9c6e77cb68f3e91de25b953d914ef85a21491c0ed4fbdd768ae0ff8f6",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 120,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "Setup",
       "line": 236,
       "lang": "bash",
-      "sha256": "58a712a58e7e3e2219ff917e840a59a86cef40b389784c5b11e9f8348a475a69",
-      "statements": 30,
+      "sha256": "07999ab08324255c0c6ac8eb04943049d458dd0a763f5f7f25ea98c07314474a",
+      "statements": 32,
       "run": "required",
       "verify": [
         "test \"$(pwd -P)\" = \"$(cd \"$practice_root/story\" && pwd -P)\"",
@@ -20,13 +20,14 @@
         "test \"$(git log --reverse --format=%s main..HEAD)\" = $'draft deployment\ndraft configuration\nfix replica count\ndraft service\nremove practice value\nfix service port'",
         "git grep -F -q dojo-only-fixture HEAD~4 -- configmap.yaml",
         "test -z \"$(git remote)\"",
-        "test -z \"$(git status --porcelain --untracked-files=all)\""
+        "test -z \"$(git status --porcelain --untracked-files=all)\"",
+        "set -o pipefail\nfixture=$(mktemp -d \"$practice_parent/git-dir-control.XXXXXX\") &&\ncontrol=\"$fixture/control\" &&\ngit init --quiet -b control \"$control\" &&\nbefore=$(tar -C \"$control\" -cf - . | sha256sum) &&\n# Replay the exact setup statements recorded by the runner in a fresh Bash.\n{\n  for ((step=1; ; step++)); do\n    statement=\"$__lp_out/b1s$step.sh\"\n    [[ -f $statement ]] || break\n    cat \"$statement\" || exit\n  done\n  printf '%s\\n' 'test -n \"$practice_root\" && test \"$PWD\" = \"$practice_root/story\" && test \"$(git rev-list --count main..HEAD)\" = 6'\n} | GIT_DIR=\"$control/.git\" TMPDIR=\"$fixture\" bash --noprofile --norc -e &&\nafter=$(tar -C \"$control\" -cf - . | sha256sum) &&\ntest \"$before\" = \"$after\""
       ]
     },
     {
       "n": 2,
       "heading": "Task 1. Prepare two commits for review",
-      "line": 306,
+      "line": 310,
       "lang": "bash",
       "sha256": "49b07c49c70417c3f98eeaa4ee08e4cefd8e28c19e78f191cd39a94884aacb7c",
       "statements": 4,
@@ -50,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 1. Prepare two commits for review",
-      "line": 341,
+      "line": 345,
       "lang": "bash",
       "sha256": "95d4c57dfaaa4a35c7bfae77e393bc4dde9ba498664a12ec0f8cdcb906f81e22",
       "statements": 5,
@@ -62,7 +63,7 @@
     {
       "n": 4,
       "heading": "Task 2. Resolve two conflicts in order",
-      "line": 359,
+      "line": 363,
       "lang": "bash",
       "sha256": "1b59258b4c239f2773f3cc7e648a28454168eea3fb6ad9373de01a03ac87375b",
       "statements": 16,
@@ -78,7 +79,7 @@
     {
       "n": 5,
       "heading": "Task 2. Resolve two conflicts in order",
-      "line": 390,
+      "line": 394,
       "lang": "bash",
       "sha256": "64f434306072baaf868841061e61328e4962e03061dfbc8f3533548be498cdba",
       "statements": 14,
@@ -109,7 +110,7 @@
     {
       "n": 6,
       "heading": "Task 3. Transplant the API change after a squash merge",
-      "line": 415,
+      "line": 419,
       "lang": "bash",
       "sha256": "8b5864bbc34cb38f5bc3e2aaf42f25b6cb2ade9222b49ebe02e9b23d441cc45b",
       "statements": 14,
@@ -126,7 +127,7 @@
     {
       "n": 7,
       "heading": "Task 3. Transplant the API change after a squash merge",
-      "line": 444,
+      "line": 448,
       "lang": "bash",
       "sha256": "17bae8dbd2c691c837e36acc8dfdbec147f433faa49d94139fd7da8dc032b390",
       "statements": 5,
@@ -144,7 +145,7 @@
     {
       "n": 8,
       "heading": "Transfer. Split one change and fold a later correction",
-      "line": 470,
+      "line": 474,
       "lang": "bash",
       "sha256": "72fb1726f3098175d554b2433bdf839ea8749bb05e4959c7a97f90e8ed1e73a7",
       "statements": 16,
@@ -165,7 +166,7 @@
     {
       "n": 9,
       "heading": "Transfer. Split one change and fold a later correction",
-      "line": 496,
+      "line": 500,
       "lang": "bash",
       "sha256": "83cac8de2f3fb8d44b7bd855692d20056dd548688eed36e86b1c8f77efdd0fb8",
       "statements": 7,
@@ -184,7 +185,7 @@
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 530,
+      "line": 534,
       "lang": "bash",
       "sha256": "9daf710da2e580b834d5bfa069b2ffd5342b67b9cf4304d2be23a73ca0476589",
       "statements": 1,
