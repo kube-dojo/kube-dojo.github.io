@@ -66,6 +66,7 @@ again. "Considered" lists the stems that came closest to failing, and why they p
 | philosophy-study-scope (new after the base, Philosophy & Design 1.3) | 4 | 0 | `task-not-title-q1` states that you have read only the title, which every option depends on; `work-takes-a-block-q1`: "the talk" is the optional talk the same stem introduces, and the stem gives both evenings and Tuesday's new use |
 | git-deep-dive-interactive-rebasing (rebuilt after the base, Git Deep Dive 3) | 11 | 0 | `read-the-replay-plan-q2` names the plan it changes ("a plan that folds a label fix into a deployment commit") instead of pointing at the example; `split-at-an-edit-stop-q2` states that the paused commit had added the file; `move-off-a-squashed-base-q2` gives the history (D1 and D2, then P) and that the base's name is gone, which every option depends on |
 | git-deep-dive-worktrees-stashing (new after the base, Git Deep Dive 5) | 10 | 0 | `match-the-cleanup-to-the-directory-q2` states that you moved the files yourself outside Git and found them intact, which the prune and lock distractors depend on; `recover-on-the-original-base-q2` names the entry (`stash@{1}`) and states that the current index and files need to stay unchanged; `check-the-hotfix-from-the-feature-checkout-q2` states that release.env holds the staged feature image and that the hotfix checkout holds a later uncommitted edit, which the cat distractor depends on; `each-checkout-has-its-own-index-q2` states that the feature branch has commits main lacks, which the cached-diff distractor depends on |
+| philosophy-design-module-1.2 (new after the base, Philosophy & Design 1.2) | 8 | 0 | `what-the-method-changes-q2` states that kubectl scale set the desired count in the API, which its answer depends on; `make-a-live-change-last-q1` and `-q2` state the count the file declares; `trace-the-failure-to-its-template-q2` states that the replacement for a deleted Pod waits with the same error |
 | philosophy-why-kubernetes-won (rebuilt after the base, Philosophy & Design 1.1) | 4 | 0 | `who-maintains-java-q1` states the JAR and who keeps Java updated on the machines, and leaves where each platform puts the runtime to the learner; `type-and-controller-q1`: "a report object" belongs to the resource type the same stem installs |
 
 ## 3. Rewritten stems
@@ -131,6 +132,10 @@ and two variants to write. Moving a unit between B and D therefore changes no es
 | `gdd-5-r1-recover-on-the-original-base` | V | new (written with its variant) | S4–S5 (S6 for one distractor): stash branch in a clean linked checkout, after a conflicting pop | S4–S5 (S6 for one distractor): the same sentences, for an older entry while the current checkout stays unchanged |
 | `gdd-5-r1-smallest-boundary-that-fits` | V | new (written with its variant) | S5 (S3–S4 for the distractors): different values of one branch name need a separate clone | S5 (S3–S4 for the distractors): the same sentence when one task moves main and the other keeps it |
 | `gdd-5-r1-check-the-hotfix-from-the-feature-checkout` | V | new (written with its variant) | S3 (S4 for one distractor): shared branch refs let git show read the hotfix file from the feature checkout | S3 (S4 for one distractor): the same check when the hotfix checkout holds a later uncommitted edit |
+| `pd-1-2-r1-what-the-method-changes` | V | new (written with its variant) | S3 (S4 for one distractor): the ReplicaSet controller reconciles either Deployment | S3: the same sentence, for a command-made Deployment whose count a scale set |
+| `pd-1-2-r1-predict-the-replacement` | V | new (written with its variant) | S3: the desired count stays and a new Pod replaces the deleted one | S3 (S4 in the feedback): the same sentence after a node loses power |
+| `pd-1-2-r1-make-a-live-change-last` | V | new (written with its variant) | S2, S4: record the lasting count in the reviewed manifest before the next apply | S2, S4: the same sentences for a nightly apply after an outage |
+| `pd-1-2-r1-trace-the-failure-to-its-template` | V | new (written with its variant) | S3-S4 (S5 for one distractor): follow owner references to the template | S3-S4: the same sentences for an image pull error |
 | `k8s-basics-1-5-r2-first-broken-link` | B | new (#4438) | S3: a selector that matches no Pods leaves the slices with no endpoints while DNS still resolves | S4, with S2: an unready selected Pod can appear with ready set to false, and ordinary routing uses the ready endpoints. Choice: S1–S2 (find the first broken link along the request's links) |
 
 **Totals:** 20 multi-item units, all with two items: V 1, B 5, D 14. Against section 4.2, the 16 units still
@@ -239,6 +244,14 @@ pack head:
 {"packs":33,"units":170,"items":201,"singleItemUnits":139,"multiItemUnits":31,"V":6,"B":6,"D":19,"variants":189}
 ```
 
+**With the Philosophy & Design 1.2 pack registered (`philosophy-design-module-1.2`): still 189 variants.** Its four
+units each have one original item and one `variantOf` item answered from the same idea sentences, so each is V
+(section 4) and adds no variant to write. Output at that PR's pack head:
+
+```json
+{"packs":34,"units":174,"items":209,"singleItemUnits":139,"multiItemUnits":35,"V":10,"B":6,"D":19,"variants":189}
+```
+
 Save the script outside the repository and run it from the repository root with
 `node --experimental-strip-types variant-estimate.mjs`. Pack files import only types, so Node loads them directly.
 
@@ -283,6 +296,10 @@ const CLASS = {
   'gdd-5-r1-recover-on-the-original-base': 'V',
   'gdd-5-r1-smallest-boundary-that-fits': 'V',
   'gdd-5-r1-check-the-hotfix-from-the-feature-checkout': 'V',
+  'pd-1-2-r1-what-the-method-changes': 'V',
+  'pd-1-2-r1-predict-the-replacement': 'V',
+  'pd-1-2-r1-make-a-live-change-last': 'V',
+  'pd-1-2-r1-trace-the-failure-to-its-template': 'V',
 };
 
 const registry = readFileSync(resolve('src/data/daily/registry.ts'), 'utf8');
