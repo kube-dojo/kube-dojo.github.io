@@ -4,6 +4,68 @@
 
 The 833-line English lesson at main `6e0438171fad746b946889f1ea39c895befde6d8` has Git blob `700fbcf0e00b06a2e92d3d235bfa6dc60e29573d` and SHA-256 `09b11a67c265ce9e0f1565b78e25626eca014842e84229003a368f03e8d9ecca`. The canonical seed path is absent at that commit. Claude Opus 5.5 (Anthropic, Claude Code) is the author of this preparation. [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)
 
+The lesson follows Module 6 of Git Deep Dive. The repair keeps its five outcomes: remote-tracking diagnosis, the fork-and-pull workflow, explicit leases and their recovery, atomic commits in a pull request, and conventional and signed commits. The task ends at preparation for the first source round.
+
 ## Baseline lab decision
 
 The shared lab inventory finds 18 fenced blocks under Hands-On Exercise: 15 Bash blocks and three output blocks in the Solutions. The exercise asks the learner to run commands, so lab execution applies. A local replay of the 15 Bash blocks with Git 2.53.0 in a temporary directory exited zero. The baseline sets no Git identity, does not isolate the learner's global settings, writes into the current directory and has no cleanup. Its sample `git log` output uses letters outside hexadecimal as commit IDs. No block checks the state that the success criteria list.
+
+## Independent baseline editorial
+
+Gemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` on the main bytes. Teaching scored 24/40 and the lab 13/25. The verbatim reply, provenance and digest are in [the baseline editorial record](2026-12-08-git-deep-dive-module-7-baseline-editorial.md).
+
+| Finding | Disposition |
+| --- | --- |
+| 1. Fast-forward diagram drew a new commit | Fixed. The diagram moves `main` to the existing commit `C`. |
+| 2. `git pull` default on diverged branches | Fixed. Section 2 teaches the four documented modes, the fast-forward-only default and the failure on divergence. The sequence diagram, Common Mistakes and quiz follow it. |
+| 3. SSH signing without verification | Fixed. The configuration names a private key, adds `gpg.ssh.allowedSignersFile`, and teaches `git verify-commit` and `%G?`. The 2.34 release note is cited. The verified badge is scoped to GitHub. Task 2 signs and verifies two commits. |
+| 4. Conventional Commits errors | Fixed. `!` follows the type or scope, other types have no implicit version effect, footer tokens use `-`, the Angular date claim is cut and the lab footer is `Refs: #1`. |
+| 5. Lease precision | Fixed. A form table, the background-fetch warning from `git-push`, `--force` wording from `git-push` and `--force-if-includes` are added. The decision diagram names the saved remote tip. |
+| 6. Simulated output | Fixed. Sample `remote -v`, `add -p` and log blocks with invalid IDs are removed. The page describes output and each lab task states what to check. |
+| 7. Lab isolation and cleanup | Fixed. The setup uses a temporary directory, isolates configuration, sets local identities, creates bare repositories with `-b main` and has a Cleanup block. The maintainer pushes a real upstream change before the fork sync. The feature branch is deleted on the fork. |
+| 8. Checkpoints and outcome coverage | Fixed. Each task has a check. Task 3 produces a real lease refusal and recovery, Task 2 signs commits, Task 5 checks the squashed content before deletion. `git add -p` stays in Section 5 because the lab cannot answer an interactive prompt. |
+| 9. Prediction cards | Fixed. Cards A–E and all post-reveal instruction lines are removed. Four in-body predictions remain, and the lab tasks ask for predictions before their blocks. |
+| 10. Kubernetes detours | Fixed. `kubectl` dry runs, the Kubernetes version claims, cert-manager and Helm are cut. Practice files are labelled as text, not manifests. |
+| 11. Unscoped forge claims, unlabelled advice, sources | Fixed. GitHub statements say GitHub. Section 7's review etiquette and the pattern tables are cut. Advice carries a "Lesson advice" label. Did You Know items are sourced. Sources point at the Git 2.56.1 tag and current GitHub pages. |
+| 12. Atomic commits versus squash merge | Fixed. Section 5 states what a squash merge keeps and loses on GitHub and in Git, and the lab squash-merges. |
+| 13. Repetition | Fixed. The patterns and anti-patterns tables and their paragraphs are cut. One decision diagram and one table remain. |
+| 14. NIT refspec, prune and fork sync | Fixed. The `+` and `--prune` wording follows the manuals, and the fork sync uses `git merge --ff-only`. |
+| 15. NIT diagram markers and `checkout` | Fixed. The markers are removed, and `git switch` replaces `git checkout`. |
+
+## Cuts and outcome effect
+
+| Baseline lines | Change | Effect on outcomes |
+| --- | --- | --- |
+| L1–14 | Title punctuation follows the course index. The description is rewritten. The Kubernetes prerequisite is cut. | None. |
+| L28–34 | The ConfigMap scenario becomes a forced-push scenario, labelled hypothetical. | Motivates outcome 3. |
+| L36–104 | Diagram, refspec and remote listing kept. `git ls-remote` added. Sample output and the transition line cut. | Outcome 1 gains a direct remote query. |
+| L106–171 | Pull default corrected, mode table added, `kubectl` detour and the global `pull.rebase` advice cut. | Outcome 1 kept. |
+| L173–227 | Fork model scoped to GitHub. Sync uses `--ff-only`. Unsourced security-boundary and stale-fork paragraphs cut. | Outcome 2 kept. |
+| L229–268 | Lease teaching kept and corrected. The "social signal" paragraph cut. | Outcome 3 kept and practised in Task 3. |
+| L270–342 | ConfigMap and Deployment examples, sample `add -p` output and the mentoring paragraph cut. `range-diff` and the squash tradeoff added. | Outcome 4 kept. Kubernetes manifest wiring is no longer taught. It is not a stated outcome. |
+| L344–386 | Conventional Commits corrected. Signing configuration and verification fixed. | Outcome 5 kept and practised in Task 2. |
+| L388–414 | Section 7 on review as a production control cut: anti-pattern table, tone script and test-locally advice. | Review etiquette is no longer taught. No stated outcome depended on it. |
+| L416–466 | Patterns, anti-patterns and the decision table cut as duplicates. The decision diagram is kept and corrected, and a new command table added. | None. |
+| L468–473 | Four Did You Know items replaced by three sourced items. | None. |
+| L475–486 | Eight Common Mistakes rows become seven. The secret-commit and web-diff rows are cut. | None. |
+| L488–536 | Eight quiz questions become six, each distinct from the in-body predictions. | All five outcomes remain assessed. |
+| L538–814 | The exercise is rewritten as eight blocks plus Cleanup. Cards A–E and the Solutions block are cut. | Outcomes 1–5 are each practised. |
+| L816–833 | Sources pinned to the 2.56.1 tag and current GitHub pages. The next-module line is a title-and-route link. | None. |
+
+## Final lesson metadata and exercise
+
+The metadata values and their basis are fixed in [the metadata record](2026-12-08-git-deep-dive-module-7-metadata.md), which the seed cites for frontmatter and banner claims. The page title now matches the course index row for Module 7. The course index itself is unchanged.
+
+The exercise uses Bash, Git and `ssh-keygen` in one temporary directory. The setup creates two bare repositories, `upstream.git` for the project and `fork.git` for the fork, a maintainer repository and the learner's clone of the fork. Task 1 compares `upstream/main` with `git ls-remote` before fetching, then syncs the fork by fast-forward. Task 2 creates a practice SSH key and an allowed signers file and makes two signed commits. Task 3 saves the remote tip, lets a teammate push to the branch, shows the refused lease and recovers with a cherry-pick and a new lease. Task 4 squash-merges as the maintainer. Task 5 syncs, shows that `git branch -d` refuses and deletes the branch locally and on the fork. Cleanup removes the directory.
+
+## Lab decision and proof
+
+Lab execution applies. The final inventory has nine required Bash blocks and 83 statements. `scripts/labs/proofs/gdd-7-remotes-prs.json` checks the bare repositories and remote URLs, the stale and fresh tips in Task 1, the fork sync, the two signed single-path commits, the refused lease and the teammate's commit on the fork, the `NGG` signature sequence after recovery, the one-parent squash commit and its footer, the refused `-d`, the deleted fork branch and the removal of the practice directory. A local run with Git 2.53.0 and OpenSSH 10.2 passed all 83 statements. The PR records the hosted run. The next round can use observations from the main-push lab run.
+
+## Seed and source-round hand-off
+
+The canonical seed binds the final page bytes. It holds 154 claims, 15 of them labelled `author_guidance` with 34 premises, and 62 sources: 58 captured upstream sources and 4 repository files. Git behaviour is cited from the Documentation and source files at tag `v2.56.1`, GitHub behaviour from GitHub's current documentation, Conventional Commits from the 1.0.0 specification and shell tools from their man pages. No lab-proof file is a candidate. The packet from main's builder exits 0 with no literal or link gap and no waiver. Every guidance premise was replayed against a captured quote with `validate_positive_evidence` before seeding.
+
+The author omission census covers every line of the final page: frontmatter, banner, prose, tables, diagrams, quiz summaries and answers, commands, success criteria, sources and the next-module link. Every non-blank line outside headings, table header rows, fences and disclosure tags lies inside a claim, and a character-level pass finds no text outside a claim span on those lines. The evidence archive retains the census table.
+
+The round plan has 13 batches of at most 12 claims each, in claim order. Batch 1 also checks the whole-page omission census.
