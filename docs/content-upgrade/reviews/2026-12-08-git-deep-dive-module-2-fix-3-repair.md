@@ -18,7 +18,7 @@ Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) authored this repair in dispatch 
 
 Fix round 2 showed that this verifier rejects new premises for trunk-based development that go beyond the captured introduction, and that it reads any Git statement against every exception in its candidates. So the order of preference was a cut, a narrower sentence restating the source's own words, and a seed-only fix. Every new or changed premise was matched to a literal sentence in a retained capture before seeding. The rerere premise was also tested in a scratch repository: with `rerere.autoUpdate` unset, a reused resolution was written to the file and the path kept its three unmerged index entries.
 
-The first page block (frontmatter and introduction) is byte-identical. No lab block changed. One paragraph split (line 409) moves the later lines down by two, so the page has 963 lines.
+The first page block (frontmatter and introduction) is byte-identical. No lab block changed. One paragraph split (parent line 411, now lines 411-413) moves the later lines down by two, so the page has 963 lines. Line numbers in the tables below refer to the repaired page; the fix round 2 record uses parent line numbers.
 
 External sources reuse the retained fix-round-2 captures, byte for byte, so a claim whose wording and candidates did not change keeps its source binding. One new upstream capture:
 
@@ -52,9 +52,9 @@ Each class was checked over the whole page and seed, not only its listed members
 
 | Class | Census result |
 | --- | --- |
-| Trunk-based premises | Every trunk-based sentence and premise was checked against the captured introduction: lines 370, 388, 409 and 419, Quiz 1 and Quiz 5. Only the three members above went beyond it. No feature-flag or small-change wording remains. |
-| Git behaviour broader than the manuals; thresholds | The "fresh enough for a normal three-way merge" clause on line 432 implied the same threshold as GDD2-102. It is cut from GDD2-222, and GDD2-222-P2 (conflicts as hunks of lines) is narrowed to the git-merge wording about conflicting changes to the same area. Every other guidance premise was read for "every", "only", "always" and exceptions. |
-| Advice without a visible label | Line 301's "so use it to bundle topic branches" becomes the octopus documentation's own statement (GDD2-073). Line 432's "Choosing a merge approach starts with the shape of the graph. First ask whether ..." becomes a conditional fact (GDD2-111). Line 411's "Another pattern is layered validation" now has its own labelled line (new guidance claim GDD2-233, with two premises that were supported in GDD2-107). The other imperatives are command how-tos, lab steps, prediction prompts or the Common Mistakes fix column, all with supported claims. |
+| Trunk-based premises | Every trunk-based sentence and premise was checked against the captured introduction: lines 370, 388, 409 and 421, Quiz 1 and Quiz 5. Only the three members above went beyond it. No feature-flag or small-change wording remains. |
+| Git behaviour broader than the manuals; thresholds | The "fresh enough for a normal three-way merge" clause on line 434 implied the same threshold as GDD2-102. It is cut from GDD2-222, and GDD2-222-P2 (conflicts as hunks of lines) is narrowed to the git-merge wording about conflicting changes to the same area. Every other guidance premise was read for "every", "only", "always" and exceptions. |
+| Advice without a visible label | Line 301's "so use it to bundle topic branches" becomes the octopus documentation's own statement (GDD2-073). Line 434's "Choosing a merge approach starts with the shape of the graph. First ask whether ..." becomes a conditional fact (GDD2-111). "Another pattern is layered validation" now has its own labelled line 411 (new guidance claim GDD2-233, with two premises that were supported in GDD2-107). The other imperatives are command how-tos, lab steps, prediction prompts or the Common Mistakes fix column, all with supported claims. |
 | Unseeded sentences | A sentence-level census compared every prose sentence with the seeded claim texts. The remaining unseeded sentences are the brick analogy, the labelled hypothetical scenarios and worked examples, section lead-ins such as "Start with the following command:", and prediction, quiz and task prompts. Fix round 2's page census passed each of them. |
 | Implied premises of labelled advice | All 41 guidance claims were rechecked. Besides the members above, GDD2-232 (one Bash session, blocks in order) cites the Bash manual for `cd` and for variables persisting until `unset`. |
 | Technical premises inside hypothetical examples | Lines 291, 392 and 426 rest on supported claims (GDD2-065, 098 and 108). |
@@ -64,7 +64,7 @@ Each class was checked over the whole page and seed, not only its listed members
 
 | Cut | Outcome still taught by |
 | --- | --- |
-| Small changes and feature flags (lines 388, 409, 419) | Outcome 4 (evaluate branching models): the three model sections, the worked decision and Quiz 1 and 5. |
+| Small changes and feature flags (lines 388, 409, 421) | Outcome 4 (evaluate branching models): the three model sections, the worked decision and Quiz 1 and 5. |
 | The `replicas` and larger-integration sentence | Outcome 3 (resolve and validate): the layered validation pattern and Task 4. |
 | The prevalence sentence, the diagram direction and two section lead-ins | Outcome 2 (choose and explain merges): the fast-forward, three-way, octopus and decision-framework sections. |
 | The lab's tools list | The commands stay visible in each block; the session direction is now labelled advice. |
