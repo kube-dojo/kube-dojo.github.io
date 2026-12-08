@@ -2,13 +2,13 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
   "module_key": "prerequisites/git-deep-dive/module-3-interactive-rebasing",
-  "page_sha256": "259bfae303ce44d77f8e3e34ca231cb28249c40a736d41c6916ff0ed82547495",
-  "page_commit": "8cd6f76c98a61331f26fe64576bdfb0737584074",
-  "page_blob": "69b0905542caf13c669ad9f08a5930634c7a3793",
+  "page_sha256": "8a7b78f9c6e77cb68f3e91de25b953d914ef85a21491c0ed4fbdd768ae0ff8f6",
+  "page_commit": "770fd40de732f2a0b51c3c02895ea5ebac80f059",
+  "page_blob": "61508f99b17701a3424eda4bcf945cde0c950d0f",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
-    "evidence_ref": "Git commit 8cd6f76c98a61331f26fe64576bdfb0737584074, KubeDojo #2278, dispatch turn-kd-35-gdd3fix1"
+    "evidence_ref": "Git commit 770fd40de732f2a0b51c3c02895ea5ebac80f059, KubeDojo #2278, dispatch turn-kd-37-gdd3gitdir"
   },
   "claims": [
     {
@@ -936,9 +936,9 @@
     },
     {
       "claim_id": "GDD3-064",
-      "claim_text": "export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C\npractice_parent=$(pwd -P)\nif ! practice_root=$(mktemp -d) ||\n   ! git init -b main \"$practice_root/story\" ||\n   ! cd \"$practice_root/story\"; then\n  printf '%s\\n' 'Could not open the practice repository.' >&2\n  exit 1\nfi\nreadonly practice_parent practice_root\ngit config --local user.name 'KubeDojo Learner'\ngit config --local user.email learner@example.invalid",
+      "claim_text": "git_local_env=$(git rev-parse --local-env-vars) || exit\nwhile IFS= read -r variable; do\n  unset \"$variable\" || exit\ndone <<< \"$git_local_env\"\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C\npractice_parent=$(pwd -P)\nif ! practice_root=$(mktemp -d) ||\n   ! git init -b main \"$practice_root/story\" ||\n   ! cd \"$practice_root/story\"; then\n  printf '%s\\n' 'Could not open the practice repository.' >&2\n  exit 1\nfi\nreadonly practice_parent practice_root\ngit config --local user.name 'KubeDojo Learner'\ngit config --local user.email learner@example.invalid",
       "line_start": 236,
-      "line_end": 246,
+      "line_end": 250,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
@@ -946,14 +946,15 @@
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc",
-        "git-object://69b0905542caf13c669ad9f08a5930634c7a3793"
+        "git-object://69b0905542caf13c669ad9f08a5930634c7a3793",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/rev-parse.c"
       ]
     },
     {
       "claim_id": "GDD3-065",
       "claim_text": "printf '%s\\n' '# Application settings' > README.md\ngit add README.md\ngit commit -m 'Add readme'\ngit switch -c feature/story",
-      "line_start": 247,
-      "line_end": 250,
+      "line_start": 251,
+      "line_end": 254,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -966,8 +967,8 @@
     {
       "claim_id": "GDD3-066",
       "claim_text": "printf '%s\\n' 'replicas: 2' > deployment.yaml\ngit add deployment.yaml\ngit commit -m 'draft deployment'\n\nprintf '%s\\n' 'password: dojo-only-fixture' > configmap.yaml\ngit add configmap.yaml\ngit commit -m 'draft configuration'",
-      "line_start": 252,
-      "line_end": 258,
+      "line_start": 256,
+      "line_end": 262,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -979,8 +980,8 @@
     {
       "claim_id": "GDD3-067",
       "claim_text": "printf '%s\\n' 'replicas: 3' > deployment.yaml\ngit add deployment.yaml\ngit commit -m 'fix replica count'\n\nprintf '%s\\n' 'port: 80' > service.yaml\ngit add service.yaml\ngit commit -m 'draft service'",
-      "line_start": 260,
-      "line_end": 266,
+      "line_start": 264,
+      "line_end": 270,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -992,8 +993,8 @@
     {
       "claim_id": "GDD3-068",
       "claim_text": "printf '%s\\n' 'database: inventory' > configmap.yaml\ngit add configmap.yaml\ngit commit -m 'remove practice value'\n\nprintf '%s\\n' 'port: 8080' > service.yaml\ngit add service.yaml\ngit commit -m 'fix service port'",
-      "line_start": 268,
-      "line_end": 274,
+      "line_start": 272,
+      "line_end": 278,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1005,8 +1006,8 @@
     {
       "claim_id": "GDD3-069",
       "claim_text": "draft_tip=$(git rev-parse HEAD)\ngit log --oneline --reverse main..HEAD",
-      "line_start": 276,
-      "line_end": 277,
+      "line_start": 280,
+      "line_end": 281,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
@@ -1019,8 +1020,8 @@
     {
       "claim_id": "GDD3-070",
       "claim_text": "For the manual path, run `git rebase -i main`. Edit the instructions using the commit IDs Git supplies. Use the equivalent scripted solution below if you need to run the exercise without an editor. Choose one path on the draft branch.",
-      "line_start": 284,
-      "line_end": 284,
+      "line_start": 288,
+      "line_end": 288,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1031,8 +1032,8 @@
     {
       "claim_id": "GDD3-071",
       "claim_text": "In this draft, one or two other commits separate each repair from the change it finishes. In the new order, each repair follows the change it finishes.",
-      "line_start": 289,
-      "line_end": 289,
+      "line_start": 293,
+      "line_end": 293,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1042,8 +1043,8 @@
     {
       "claim_id": "GDD3-072",
       "claim_text": "Use a message-changing action for the first commit in each group and a folding action for the draft fixes. Look in the first group for the commit that changes only the replica count. In the second group, put the configuration cleanup after the draft that added the value.",
-      "line_start": 296,
-      "line_end": 296,
+      "line_start": 300,
+      "line_end": 300,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1053,8 +1054,8 @@
     {
       "claim_id": "GDD3-073",
       "claim_text": "The sequence editor reads the six original picks and writes the new order to Git's instruction file. The message editor replaces the two draft subjects at their `reword` stops. The scripts live beside the practice repository.",
-      "line_start": 303,
-      "line_end": 303,
+      "line_start": 307,
+      "line_end": 307,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
@@ -1068,8 +1069,8 @@
     {
       "claim_id": "GDD3-074",
       "claim_text": "cat > ../story-sequence <<'EDITOR'\n#!/usr/bin/env bash\ncommits=()\nwhile read -r action hash rest; do\n  if [[ $action == pick ]]; then\n    commits+=(\"$hash\")\n  fi\ndone < \"$1\"\ntest \"${#commits[@]}\" -eq 6 || exit 1\nprintf '%s\\n' \\\n  \"reword ${commits[0]}\" \\\n  \"fixup ${commits[2]}\" \\\n  \"reword ${commits[3]}\" \\\n  \"fixup ${commits[5]}\" \\\n  \"fixup ${commits[1]}\" \\\n  \"fixup ${commits[4]}\" > \"$1\"",
-      "line_start": 306,
-      "line_end": 321,
+      "line_start": 310,
+      "line_end": 325,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1085,8 +1086,8 @@
     {
       "claim_id": "GDD3-075",
       "claim_text": "cat > ../story-message <<'EDITOR'\n#!/usr/bin/env bash\nread -r subject < \"$1\" || exit 1\ncase \"$subject\" in\n  'draft deployment') printf '%s\\n' 'Set application replica count' > \"$1\" ;;\n  'draft service') printf '%s\\n' 'Configure service port and database' > \"$1\" ;;\n  *) exit 1 ;;\nesac",
-      "line_start": 323,
-      "line_end": 330,
+      "line_start": 327,
+      "line_end": 334,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1103,8 +1104,8 @@
     {
       "claim_id": "GDD3-076",
       "claim_text": "chmod +x ../story-sequence ../story-message\nGIT_SEQUENCE_EDITOR=../story-sequence GIT_EDITOR=../story-message git rebase -i main",
-      "line_start": 332,
-      "line_end": 333,
+      "line_start": 336,
+      "line_end": 337,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/chmod.1.html",
@@ -1119,8 +1120,8 @@
     {
       "claim_id": "GDD3-077",
       "claim_text": "Plain fixup keeps the earlier message. The two rewords give each surviving patch a useful subject. The config addition and its removal land in the same final commit, so there is no intervening surviving feature snapshot with the dummy value.",
-      "line_start": 336,
-      "line_end": 336,
+      "line_start": 340,
+      "line_end": 340,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1131,8 +1132,8 @@
     {
       "claim_id": "GDD3-078",
       "claim_text": "git log --reverse --format=%s main..HEAD\ngit rev-list --count main..HEAD\ngit diff --exit-code \"$draft_tip\" HEAD",
-      "line_start": 341,
-      "line_end": 343,
+      "line_start": 345,
+      "line_end": 347,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1147,8 +1148,8 @@
     {
       "claim_id": "GDD3-079",
       "claim_text": "if git grep -F -n dojo-only-fixture $(git rev-list main..HEAD); then\n  false\nelse\n  test \"$?\" -eq 1\nfi",
-      "line_start": 344,
-      "line_end": 348,
+      "line_start": 348,
+      "line_end": 352,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
@@ -1163,8 +1164,8 @@
     {
       "claim_id": "GDD3-080",
       "claim_text": "git status --short",
-      "line_start": 349,
-      "line_end": 349,
+      "line_start": 353,
+      "line_end": 353,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
@@ -1174,8 +1175,8 @@
     {
       "claim_id": "GDD3-081",
       "claim_text": "Expect two subjects and a count of 2. The diff and short status should be empty. The search should report no matches in the surviving feature snapshots. The conditional accepts exit status 1 from `git grep`, the status for no match. Leaving a repair as a pick in this plan produces an extra commit. A match means at least one surviving snapshot still contains the dummy value.",
-      "line_start": 352,
-      "line_end": 352,
+      "line_start": 356,
+      "line_end": 356,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1193,8 +1194,8 @@
     {
       "claim_id": "GDD3-082",
       "claim_text": "Two unpublished commits took the service port from 80 to 81 and then to 82. Main moved to 90. For this scenario, keep the team's new port as a baseline and translate the local changes to 91 and then 92. Decide which version belongs in each replayed commit before running the rebase.",
-      "line_start": 356,
-      "line_end": 356,
+      "line_start": 360,
+      "line_end": 360,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://69b0905542caf13c669ad9f08a5930634c7a3793"
@@ -1203,8 +1204,8 @@
     {
       "claim_id": "GDD3-083",
       "claim_text": "git switch main\nprintf '%s\\n' 80 > port.txt\ngit add port.txt\ngit commit -m 'Set original port'\ngit switch -c feature/port\nprintf '%s\\n' 81 > port.txt\ngit add port.txt\ngit commit -m 'Increase port for preview'\nprintf '%s\\n' 82 > port.txt\ngit add port.txt\ngit commit -m 'Increase port for release'\ngit switch main\nprintf '%s\\n' 90 > port.txt\ngit add port.txt\ngit commit -m 'Allocate a new port range'\ngit switch feature/port",
-      "line_start": 359,
-      "line_end": 374,
+      "line_start": 363,
+      "line_end": 378,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc",
@@ -1217,8 +1218,8 @@
     {
       "claim_id": "GDD3-084",
       "claim_text": "The first conflict combines main's 90 with the feature commit's 81. Use 91 to express the first increment on the new base. The next commit had expected to change 81 into 82. Git now encounters the 91 you chose. A resolution that jumps directly to 92 loses the distinction between the two changes.",
-      "line_start": 380,
-      "line_end": 380,
+      "line_start": 384,
+      "line_end": 384,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1229,8 +1230,8 @@
     {
       "claim_id": "GDD3-085",
       "claim_text": "The first rebase and the first continue below both stop with a conflict. Read the status and the unmerged index at each pause. The editor setting keeps the replayed message for this example. Replace the conflicted content with the intended port, stage it, and continue the replay.",
-      "line_start": 387,
-      "line_end": 387,
+      "line_start": 391,
+      "line_end": 391,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1246,8 +1247,8 @@
     {
       "claim_id": "GDD3-086",
       "claim_text": "git rebase main\ngit status\ngit ls-files -u\nprintf '%s\\n' 91 > port.txt\ngit add port.txt\ngit status\nGIT_EDITOR=: git rebase --continue\ngit status\ngit ls-files -u\nprintf '%s\\n' 92 > port.txt\ngit add port.txt\nGIT_EDITOR=: git rebase --continue\ngit log --reverse --oneline main..HEAD\ngit status --short",
-      "line_start": 390,
-      "line_end": 403,
+      "line_start": 394,
+      "line_end": 407,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1266,8 +1267,8 @@
     {
       "claim_id": "GDD3-087",
       "claim_text": "Expect two replayed commits and a clean state. If you still see an unmerged file after editing, stage the resolution. If Git never stops at the expected conflict, inspect the current branch, base and port changes before editing any file.",
-      "line_start": 406,
-      "line_end": 406,
+      "line_start": 410,
+      "line_end": 410,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1280,8 +1281,8 @@
     {
       "claim_id": "GDD3-088",
       "claim_text": "Create an old database branch, add API work on top of it and squash-merge the database change into main. Then delete the old branch name to simulate an already cleaned-up review. The API branch still starts from the old database commit. Run the deletion only in this exercise repository.",
-      "line_start": 412,
-      "line_end": 412,
+      "line_start": 416,
+      "line_end": 416,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github",
@@ -1297,8 +1298,8 @@
     {
       "claim_id": "GDD3-089",
       "claim_text": "git switch main\ngit switch -c old-base\nprintf '%s\\n' 'database=inventory' > database.txt\ngit add database.txt\ngit commit -m 'Set database name'\ngit switch -c dependent\nprintf '%s\\n' 'endpoint=/inventory' > api.txt\ngit add api.txt\ngit commit -m 'Add inventory endpoint'\ngit switch main\ngit merge --squash old-base\ngit commit -m 'Accept database settings'\ngit branch -D old-base\ngit log --oneline --graph --all",
-      "line_start": 415,
-      "line_end": 428,
+      "line_start": 419,
+      "line_end": 432,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc",
@@ -1317,8 +1318,8 @@
     {
       "claim_id": "GDD3-090",
       "claim_text": "The old database tip is still the parent of the API change. Find its ID even though the branch name is gone. Use that tip to exclude the database history from the selection and the branch with the squash commit as the destination.",
-      "line_start": 436,
-      "line_end": 436,
+      "line_start": 440,
+      "line_end": 440,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1332,8 +1333,8 @@
     {
       "claim_id": "GDD3-091",
       "claim_text": "old_tip=$(git rev-parse dependent^)\ngit rebase --onto main \"$old_tip\" dependent\ngit log --oneline main..HEAD\ngit diff --name-only main HEAD\ngit status --short",
-      "line_start": 444,
-      "line_end": 448,
+      "line_start": 448,
+      "line_end": 452,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1351,8 +1352,8 @@
     {
       "claim_id": "GDD3-092",
       "claim_text": "Expect one API commit, `api.txt` as the only changed path and an empty short status. The selected range starts after the API commit's old parent. The squash commit supplies the database file on `main`, and the tree diff excludes that file when both tips have the same version.",
-      "line_start": 451,
-      "line_end": 451,
+      "line_start": 455,
+      "line_end": 455,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1368,8 +1369,8 @@
     {
       "claim_id": "GDD3-093",
       "claim_text": "A combined commit changes a health check and an operator note. Decide how you would split it if the health check may need a later adjustment while the note is already correct. Use an `edit` stop and choose the files for each replacement commit. Then create a fixup for the health check after the note commit and use autosquash. Predict which commit will contain the corrected health-check path.",
-      "line_start": 457,
-      "line_end": 457,
+      "line_start": 461,
+      "line_end": 461,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1380,8 +1381,8 @@
     {
       "claim_id": "GDD3-094",
       "claim_text": "At the edit stop, reset one parent before restaging. Save the health commit's ID before committing the note. The ID tells Git which earlier commit should absorb the check's correction.",
-      "line_start": 462,
-      "line_end": 462,
+      "line_start": 466,
+      "line_end": 466,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1393,8 +1394,8 @@
     {
       "claim_id": "GDD3-095",
       "claim_text": "git switch -c feature/health main\nprintf '%s\\n' '/health' > probe.txt\nprintf '%s\\n' 'Check the application before routing requests.' > operator-note.txt\ngit add probe.txt operator-note.txt\ngit commit -m 'Add check and note'",
-      "line_start": 470,
-      "line_end": 474,
+      "line_start": 474,
+      "line_end": 478,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc",
@@ -1407,8 +1408,8 @@
     {
       "claim_id": "GDD3-096",
       "claim_text": "cat > ../split-sequence <<'EDITOR'\n#!/usr/bin/env bash\nread -r action hash rest < \"$1\" || exit 1\ntest \"$action\" = pick || exit 1\nprintf 'edit %s\\n' \"$hash\" > \"$1\"\nEDITOR\nchmod +x ../split-sequence\nGIT_SEQUENCE_EDITOR=../split-sequence git rebase -i main",
-      "line_start": 475,
-      "line_end": 482,
+      "line_start": 479,
+      "line_end": 486,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
@@ -1426,8 +1427,8 @@
     {
       "claim_id": "GDD3-097",
       "claim_text": "git reset HEAD~1\ngit status --short\ngit add probe.txt\ngit commit -m 'Add health check'\ncheck_tip=$(git rev-parse HEAD)\ngit add operator-note.txt\ngit commit -m 'Explain when to check health'\ngit rebase --continue",
-      "line_start": 483,
-      "line_end": 490,
+      "line_start": 487,
+      "line_end": 494,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc",
@@ -1442,8 +1443,8 @@
     {
       "claim_id": "GDD3-098",
       "claim_text": "Now make the correction and inspect where it lands. With autosquash, the `--exec` check runs after the folded health change and again after the note. It tests that the corrected path remains available after each completed change.",
-      "line_start": 493,
-      "line_end": 493,
+      "line_start": 497,
+      "line_end": 497,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1455,8 +1456,8 @@
     {
       "claim_id": "GDD3-099",
       "claim_text": "printf '%s\\n' '/healthz' > probe.txt\ngit add probe.txt\ngit commit --fixup=\"$check_tip\"\nGIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --exec 'test \"$(cat probe.txt)\" = /healthz' main\ngit log --reverse --format=%s main..HEAD\ngit rev-list --count main..HEAD\ngit status --short",
-      "line_start": 496,
-      "line_end": 502,
+      "line_start": 500,
+      "line_end": 506,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
@@ -1476,8 +1477,8 @@
     {
       "claim_id": "GDD3-100",
       "claim_text": "Expect two commits, with the corrected check in the first and the note in the second. If a third commit with a fixup subject remains, inspect the target of the fixup and whether it is in the selected replay range.",
-      "line_start": 505,
-      "line_end": 505,
+      "line_start": 509,
+      "line_end": 509,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1488,8 +1489,8 @@
     {
       "claim_id": "GDD3-101",
       "claim_text": "**Advice.** Keep the shared history by default. You can make your follow-up on the shared lineage and show the split on a separate local branch. If you still need to replace the shared history, first agree with the teammate on the new base and how they will move their work.",
-      "line_start": 514,
-      "line_end": 514,
+      "line_start": 518,
+      "line_end": 518,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1505,8 +1506,8 @@
     {
       "claim_id": "GDD3-102",
       "claim_text": "- [ ] You can explain the two commit boundaries in Task 1 and show that the final files are identical to the draft tip. Neither surviving feature snapshot contains the dummy value.",
-      "line_start": 520,
-      "line_end": 520,
+      "line_start": 524,
+      "line_end": 524,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1518,8 +1519,8 @@
     {
       "claim_id": "GDD3-103",
       "claim_text": "- [ ] You can show the intermediate 91 and final 92 in Task 2 and explain why you staged a resolution before each continue.",
-      "line_start": 521,
-      "line_end": 521,
+      "line_start": 525,
+      "line_end": 525,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1530,8 +1531,8 @@
     {
       "claim_id": "GDD3-104",
       "claim_text": "- [ ] The API commit in Task 3 has the squash result as its parent. You can name the old boundary and show that the remaining diff contains only the API change.",
-      "line_start": 522,
-      "line_end": 522,
+      "line_start": 526,
+      "line_end": 526,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1543,8 +1544,8 @@
     {
       "claim_id": "GDD3-105",
       "claim_text": "- [ ] You can show two focused patches from the transfer and identify where the fixup's file change went. You can explain why the same rewrite is risky on a shared branch.",
-      "line_start": 523,
-      "line_end": 523,
+      "line_start": 527,
+      "line_end": 527,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc",
@@ -1555,8 +1556,8 @@
     {
       "claim_id": "GDD3-106",
       "claim_text": "This block returns to your starting directory, makes the disposable files writable, and removes them. Making them writable avoids confirmation prompts on read-only files in an interactive terminal. To keep the files, skip the block and exit the practice shell after noting the path in `practice_root`.",
-      "line_start": 527,
-      "line_end": 527,
+      "line_start": 531,
+      "line_end": 531,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
@@ -1569,8 +1570,8 @@
     {
       "claim_id": "GDD3-107",
       "claim_text": "cd \"$practice_parent\" &&\n  test -d \"$practice_root/story/.git\" &&\n  chmod -R -- u+w \"$practice_root\" &&\n  rm -r -- \"$practice_root\"",
-      "line_start": 530,
-      "line_end": 533,
+      "line_start": 534,
+      "line_end": 537,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1582,8 +1583,8 @@
     {
       "claim_id": "GDD3-108",
       "claim_text": "- [Git reference: rebase](https://git-scm.com/docs/git-rebase)",
-      "line_start": 538,
-      "line_end": 538,
+      "line_start": 542,
+      "line_end": 542,
       "kind": "external",
       "candidate_source_refs": [
         "https://git-scm.com/docs/git-rebase"
@@ -1592,8 +1593,8 @@
     {
       "claim_id": "GDD3-109",
       "claim_text": "- [Git 2.56.1: interactive rebase, conflicts and splitting commits](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc)",
-      "line_start": 539,
-      "line_end": 539,
+      "line_start": 543,
+      "line_end": 543,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rebase.adoc"
@@ -1602,8 +1603,8 @@
     {
       "claim_id": "GDD3-110",
       "claim_text": "- [Git 2.56.1: commit and fixup messages](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc)",
-      "line_start": 540,
-      "line_end": 540,
+      "line_start": 544,
+      "line_end": 544,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc"
@@ -1612,8 +1613,8 @@
     {
       "claim_id": "GDD3-111",
       "claim_text": "- [Git 2.56.1: merge](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc)",
-      "line_start": 541,
-      "line_end": 541,
+      "line_start": 545,
+      "line_end": 545,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc"
@@ -1622,8 +1623,8 @@
     {
       "claim_id": "GDD3-112",
       "claim_text": "- [Git 2.56.1: reset](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc)",
-      "line_start": 542,
-      "line_end": 542,
+      "line_start": 546,
+      "line_end": 546,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc"
@@ -1632,8 +1633,8 @@
     {
       "claim_id": "GDD3-113",
       "claim_text": "- [Git 2.56.1: reflog](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reflog.adoc)",
-      "line_start": 543,
-      "line_end": 543,
+      "line_start": 547,
+      "line_end": 547,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reflog.adoc"
@@ -1642,8 +1643,8 @@
     {
       "claim_id": "GDD3-114",
       "claim_text": "- [Git 2.56.1: recorded resolutions](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rerere.adoc)",
-      "line_start": 544,
-      "line_end": 544,
+      "line_start": 548,
+      "line_end": 548,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rerere.adoc"
@@ -1652,8 +1653,8 @@
     {
       "claim_id": "GDD3-115",
       "claim_text": "[Module 4: The Safety Net — Undo and Recovery](../module-4-undo-recovery/)",
-      "line_start": 548,
-      "line_end": 548,
+      "line_start": 552,
+      "line_end": 552,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://a10e6af0187fb09952af1388a21cd8457ac7629c"
@@ -2160,13 +2161,23 @@
       "snapshot_digest": "sha256:583d0c80c3927b1421713bf24fea9107ee7719d6abf7d3eed8e3ae86bcb97314",
       "path": "src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md",
       "text": "---\ntitle: \"Module 4: The Safety Net — Undo and Recovery\"\nsidebar:\n  order: 4\nrevision_pending: false\n---\n\n> **Complexity**: `[MEDIUM]`\n>\n> **Time to Complete**: 100–130 minutes (estimate for reading and practice, not measured learner timing)\n>\n> **Prerequisites**: Module 3 of Git Deep Dive and Git 2.28 or later (the lab uses `git init -b`).\n\n---\n\n## What You'll Be Able to Do\n\n- Implement `git reset` with `--soft`, `--mixed`, and `--hard` flags to intentionally manipulate the working directory, staging area, and commit history in order to correct architectural mistakes.\n- Diagnose and recover from accidental hard resets using `git reflog` to trace and restore orphaned commits.\n- Choose `git revert` or `git reset` based on whether history is shared and needs a visible repair.\n- Execute surgical file-level recovery operations using `git restore` and `git checkout` to retrieve specific file states from past commits without disrupting the overall branch history.\n- Transplant specific commits across branches using `git cherry-pick` to resolve misaligned feature branches and backport critical security patches.\n\n## Why This Module Matters\n\nOn April 5, 2022, starting at 7:38 UTC, an Atlassian maintenance script sent site IDs to a deletion API, deleting 883 sites representing 775 customers that should have been left alone. Backups existed. Restoration still took up to 14 days for the longest-affected sites. The [incident review](https://www.atlassian.com/blog/how-we-build/post-incident-review-april-2022-outage) illustrates the gap between recoverable data and restored service. On your own laptop, Git recovery also requires knowing which commands move a pointer and which can destroy work Git never recorded.\n\nThis module turns Git undo from superstition into engineering judgment. You will learn why `reset`, `restore`, `revert`, `reflog`, and `cherry-pick` are not interchangeable synonyms for \"go back.\" Each command edits a different part of Git's state model, and each has a different collaboration contract. By the end, you should be able to look at a broken branch, decide whether you need to move a pointer, create an inverse commit, restore one file, or copy a patch across histories, and then explain that decision to a teammate under incident pressure.\n\nThe conceptual command snippets below are independent scenarios with illustrative hashes and output; they are not a sequence to copy into an existing repository. Run destructive practice only in the disposable repository created in the hands-on exercise. Its YAML fragments demonstrate Git history, are not deployable manifests, and require no Kubernetes cluster.\n\n## 1. The Three Trees of Git and `git reset`\n\n`git reset` is frightening when it is treated as a single dangerous command, but it becomes predictable when you see the three pieces of repository state it can touch. Git keeps your current files in the working directory, the proposed next snapshot in the staging area, and the current branch tip in `HEAD`. Those three areas are often called Git's three trees, even though the working directory is normal files on disk and the staging area is Git's index. Reset moves `HEAD` first, then optionally rewrites the index and working directory to match that new point in history.\n\nThink of the working directory as the room where parts are scattered, the staging area as the loading dock where finished boxes are labeled for shipment, and `HEAD` as the truck already carrying the last accepted shipment. When you run `git add`, you are not saving work permanently; you are choosing which current file snapshots should go on the loading dock. When you run `git commit`, Git records the staged snapshot as a durable commit and moves the branch pointer to that new object. A reset command moves the truck label backward or sideways, then decides whether the loading dock and room should be left alone, unpacked, or overwritten.\n\n1. **The Working Directory**: This is the file system you see and edit in your IDE or terminal. It is your scratchpad. It represents the current state of the files on your disk.\n2. **The Staging Area (Index)**: This is the loading dock. You selectively move files here, using `git add`, to prepare them for the next commit. It is a precise snapshot of what the next commit will look like.\n3. **HEAD**: This identifies the current commit, normally through the current branch reference. It can move when you commit, switch branches, or reset; it is not a permanent record.\n\nThe important lesson is that reset does not mean \"delete my work\" by default. It means \"move my current branch reference to another commit, then reconcile some local state with that target.\" If you know which layers are rewritten, you can use reset to reshape local history without losing useful edits. If you guess, the same command can erase an uncommitted manifest rewrite that Git never had a chance to protect.\n\n```mermaid\ngraph LR\n    WD[\"Working directory<br>(files on disk)\"] -- \"add\" --> SA[\"Staging area<br>(index)\"]\n    SA -- \"commit\" --> HEAD[\"HEAD (History)<br>(The Moving Truck)\"]\n\n    Hard[\"--hard: move HEAD, reset index<br>and working files to target\"] -.-> WD\n    Mixed[\"--mixed: move HEAD<br>and reset index to target\"] -.-> SA\n    Soft[\"--soft: move HEAD only\"] -.-> HEAD\n```\n\n`git reset --soft` only moves the branch tip. The index and working directory remain exactly as they were before the command, which means the changes from the commits you backed out are still staged and ready to be committed again. This is useful when the commit boundary was wrong but the staged content was mostly right. You might have committed a Deployment and Service together, then realized one environment variable belongs in the same logical change because reviewers need to inspect the application rollout as a single unit.\n\nThe soft reset is a history-editing tool, not a file-editing tool. It is the Git equivalent of saying, \"I want the last commit message and object hash to stop existing on this local branch, but I still want the exact proposed snapshot on the loading dock.\" Because the index remains populated, an immediate `git commit` after a soft reset recreates a commit with the same file state. The hash may differ if commit metadata changes, but the content snapshot can be identical.\n\n```bash\n# View current log to see the commit we want to undo\ngit log --oneline\n# 3a2b1c4 (HEAD -> main) Deploy backend services and DB\n# 9f8e7d2 Base project setup\n\n# Oops, forgot the DB_PASSWORD env var. \n# Undo the commit, but keep changes in the staging area.\ngit reset --soft HEAD~1\n\n# Check status. The changes from 3a2b1c4 are sitting in the staging area, exactly as they were.\ngit status\n# On branch main\n# Changes to be committed:\n#   (use \"git restore --staged <file>...\" to unstage)\n#   new file:   deployment.yaml\n#   new file:   service.yaml\n```\n\n**Pause and predict:** What do you think happens if you run `git commit -m \"Same thing\"` immediately after a `git reset --soft HEAD~1`?\n\n<details>\n<summary>Check your prediction</summary>\n\nYou would recreate the same file snapshot you just removed from the branch tip, because `--soft` leaves the staging area untouched. The new commit may have a different hash, author timestamp, or message, but the tree recorded by the commit will match unless you edit or restage something first.\n\n</details>\n\n`git reset --mixed` is the default reset mode, so `git reset HEAD~1` behaves like `git reset --mixed HEAD~1`. It moves `HEAD` and rewrites the staging area to match the target commit, but it leaves the working directory files alone. In practical terms, the content from the removed commits becomes unstaged local modifications. You have not lost the YAML, scripts, or docs; you have only unpacked them from the index so you can sort them into better commits.\n\nMixed reset is the safest everyday command for reshaping local commits because it gives you another chance to choose boundaries. Suppose a review points out that one commit changed a Deployment, ConfigMap, Ingress, and Secret all at once. That commit is difficult to review because each file carries a different operational risk. A mixed reset lets you take the combined patch back into the working directory, then restage one intent at a time so reviewers can validate the rollout plan, configuration surface, routing rule, and secret handling separately.\n\n```bash\n# We have a monolithic commit we want to break apart into smaller pieces\ngit reset HEAD~1\n\n# The files are now modified in your working directory, but they are no longer staged.\ngit status\n# Changes not staged for commit:\n#   (use \"git add <file>...\" to update what will be committed)\n#   (use \"git restore <file>...\" to discard changes in working directory)\n#   modified:   deployment.yaml\n#   modified:   configmap.yaml\n#   modified:   ingress.yaml\n#   modified:   secret.yaml\n\n# Now you can add them individually and create clean, atomic commits\ngit add deployment.yaml\ngit commit -m \"Configure backend deployment\"\ngit add configmap.yaml\ngit commit -m \"Add backend environment configuration\"\n```\n\n`git reset --hard` moves `HEAD`, resets the index, and overwrites tracked files in the working directory to match the target commit. If the changes you care about are committed and preserved elsewhere, it can return a disposable working tree to a known state. Uncommitted work can be destroyed: `git add` stores staged content as blobs, but that does not guarantee easy recovery or preserve later unstaged edits; a branch reference preserves commits, not uncommitted work.\n\nHard reset may overwrite untracked files as well as replacing tracked files. A scratch note may survive while an important tracked Deployment patch disappears, so inspect both tracked and untracked work before resetting and preserve anything valuable elsewhere. See the [Git reset documentation](https://git-scm.com/docs/git-reset) for the exact behavior.\n\n```bash\n# WARNING: This discards tracked changes and may overwrite untracked files\ngit reset --hard HEAD\n\n# Or, move back one commit and discard tracked changes, with the same untracked-file risk\ngit reset --hard HEAD~1\n```\n\nHypothetical scenario: a junior platform engineer is asked to update CPU and memory resource requests across dozens of Kubernetes manifests. They write a shell script, see a huge `git status`, become uncertain about one substitution, and run `git reset --hard` because they think it will merely unstage files. The command erases all tracked file edits, and because the edits were never committed, the best remaining recovery options are IDE local history and shell scrollback. Git can recover a branch pointer it recorded, but it cannot resurrect content it never stored.\n\nUse reset as a deliberate state operation. Ask which tree contains the work you want to preserve, then choose the reset mode that leaves that tree intact. If the valuable state is already committed, `--hard` may be acceptable. If it is staged, `--soft` preserves it. If it is in the working directory, `--mixed` generally keeps it available for reorganization. That decision process is slower than muscle memory, but it is much faster than explaining to a team why a production fix vanished.\n\n## 2. `git reflog`: The Safety Net Under the Safety Net\n\nWhen a commit disappears from `git log`, it has usually disappeared from the visible branch path, not from Git's object database. Git stores commits as objects and uses references, such as branch names and tags, to decide which objects are easy to reach. A destructive-looking reset often just moves a reference away from a commit. The commit becomes orphaned from normal history, but the object remains present until Git's expiration and garbage collection rules eventually remove unreachable data.\n\nThe reflog, short for reference log, records local reference movements when enabled. Commits, checkouts, merges, rebases, and resets that update `HEAD` can leave entries. This history belongs to the local clone and is not pushed to a remote or copied to a teammate's machine. It may not exist, and entries expire. Deleting a branch removes its branch reflog, although the HEAD reflog may retain a prior checkout or commit pointing to its tip. Neither a branch reference nor a reflog preserves uncommitted working files. Push important commits and maintain backups.\n\n```text\nHEAD@{0}: reset: moving to HEAD~2                           \nHEAD@{1}: commit: Add horizontal pod autoscaler             \nHEAD@{2}: commit: Update readiness probes                   \nHEAD@{3}: checkout: moving from feature-auth to main        \nHEAD@{4}: pull origin main: Fast-forward                    \n```\n\nRead reflog output as a timeline where `HEAD@{0}` is the latest recorded movement and larger numbers go backward in time. The commit hash at the left is the place `HEAD` ended up after that movement. If you reset away from useful commits, the entry immediately before the reset often points at the last good branch state. Recovery usually means selecting that hash or reflog selector and moving a branch reference back to it. The skill is not memorizing `HEAD@{1}`; the skill is reading the messages and confirming the target before moving anything.\n\nLet us simulate a disaster with a committed file. The word \"committed\" is doing the heavy lifting here, because committed content has an object hash that the reflog can help you find. In a real infrastructure repository, the file might be a template for a Secret, a HorizontalPodAutoscaler, or a migration script that needs careful review before deployment. The exact content is less important than the fact that Git recorded it before the reset.\n\n```bash\n# Create and commit the critical file\necho \"apiVersion: v1\" > secret-config.yaml\ngit add secret-config.yaml\ngit commit -m \"Add critical database credentials template\"\n# Output: [main 7a8b9c0] Add critical database credentials template\n\n# DISASTER STRIKES: You meant to reset a different branch, but you were on main\ngit reset --hard HEAD~1\n# Output: HEAD is now at 1d2e3f4 Previous stable state\n\n# The commit is completely gone from the standard history\ngit log --oneline\n# 1d2e3f4 (HEAD -> main) Previous stable state\n```\n\nAt this point, beginners often assume the commit is gone because `git log` cannot see it. That is a reasonable interpretation if you think `git log` shows everything Git knows, but it actually shows commits reachable from the current starting point. The reflog gives you another starting point. It tells you where `HEAD` used to be, so you can inspect or restore commits that are no longer reachable from the current branch tip.\n\n```bash\ngit reflog\n# 1d2e3f4 (HEAD -> main) HEAD@{0}: reset: moving to HEAD~1\n# 7a8b9c0 HEAD@{1}: commit: Add critical database credentials template\n# 1d2e3f4 HEAD@{2}: commit: Previous stable state\n```\n\nThe lost commit hash is visible as `7a8b9c0`. You can recover by moving the current branch back to that hash with a hard reset, because in this scenario you want the branch, index, and working directory to exactly match the recovered commit. You could also create a branch at the lost hash first if you want a safer inspection step. In incident work, that temporary branch is often the calmer choice because it lets you examine the recovered state before changing the branch you are standing on.\n\n```bash\n# Rescue the orphaned commit\ngit reset --hard 7a8b9c0\n# Output: HEAD is now at 7a8b9c0 Add critical database credentials template\n```\n\n**Pause and predict:** Before running another command, what output do you expect if you run `git reflog` immediately after the recovery?\n\n<details>\n<summary>Check your prediction</summary>\n\nThe reflog will have a new entry at the top recording the recovery action, usually something like `reset: moving to 7a8b9c0`. Older entries will move down one position. The reflog appends movements instead of pretending the mistake never happened, which is exactly why it can function as an audit trail for local repair.\n\n</details>\n\nThere is one subtle decision to make during reflog recovery: whether to reset the current branch, branch from the lost commit, or cherry-pick the lost commit onto the current branch. Reset is appropriate when the branch pointer itself went to the wrong place and you want to put it back. Creating a branch is appropriate when you are unsure what the recovered commit contains or you need to preserve the current branch state for comparison. Cherry-pick is appropriate when the current branch has legitimately moved on, but one lost changeset should be reapplied as a new commit.\n\nReflog recovery has an expiration window. Default Git configuration keeps reflog entries for reachable commits longer than unreachable ones, and garbage collection eventually prunes unreachable objects after grace periods. The exact timing can be configured, so you should not rely on a vague promise that reflog can save anything forever. The operational habit is simple: when you realize a destructive command happened, stop making unnecessary moves, run `git reflog`, create a safety branch at the promising hash, and only then perform more invasive repair.\n\n## 3. `git revert`: Safe Undos for Shared History\n\nBefore a revert or cherry-pick, inspect `git status` and start with a clean working tree. Preserve existing edits before proceeding, so they do not obstruct or become entangled with the operation.\n\n`git reset` changes where a branch points. That is powerful on a private branch and dangerous on a shared branch because other people may already have based work on the commits you want to remove. If you rewrite a published branch, teammates can end up with histories that no longer agree with the remote. Their next pull may require confusing reconciliation, and their next push may be rejected or, worse, may reintroduce commits you thought you had removed.\n\n`git revert` solves a different problem. Instead of erasing a commit from history, it creates a new commit whose patch is the inverse of the target commit. The old commit remains visible, the new commit records the rollback, and collaborators can fast-forward normally. That makes revert the right command for production branches, protected branches, release branches, and any history that has been pulled by other people or automation. Revert does not make the original mistake disappear; it makes the repair explicit.\n\n```mermaid\ngraph LR\n    A[\"Commit A<br>Add Deployment\"] --> B[\"Commit B (BAD)<br>Break Ingress\"]\n    B --> C[\"Commit C<br>Revert of B\"]\n```\n\nThe audit trail matters for platform work. If a bad ingress route sends production traffic to a staging backend, you do not want to hide the mistake by rewriting `main`. You want the incident timeline to show the bad change, the rollback, and the later corrected implementation. That record helps incident review, compliance review, and future debugging. It also protects every developer and deployment job that already saw the original commit, because their histories remain compatible with the remote branch.\n\n```bash\n# Identify the bad commit hash causing the outage\ngit log --oneline\n# 5f6a7b8 (HEAD -> main) Merge pull request #102\n# 9a8b7c6 Update ingress routing rules (THE BAD COMMIT)\n# 1d2e3f4 Add new payment gateway service\n```\n\n**Pause and predict:** If you run `git revert 9a8b7c6` on `main`, what will `git log --oneline` show immediately afterward?\n\n<details>\n<summary>Check your prediction</summary>\n\nYou should expect a new commit at the tip with a message like `Revert \"Update ingress routing rules\"`, while the original bad commit remains below it. The branch moves forward, not backward. That distinction is the entire collaboration contract: everyone can pull the new rollback commit without being asked to pretend the old commit never existed.\n\n</details>\n\n```bash\n# Revert the specific bad commit to restore service\ngit revert 9a8b7c6\n```\n\nRevert is not magic; it calculates an inverse patch using the current file context. If later commits have changed the same lines, Git may stop for conflicts, just as it would during a merge or cherry-pick. That conflict is not a reason to switch to reset on a shared branch. It is a signal that the rollback needs human judgment because the bad change and later changes are entangled. Resolve the conflict, stage the corrected files, and continue the revert so the public history remains honest.\n\nMerge commits require extra care because a merge has more than one parent. To revert a merge, Git needs to know which parent is the mainline that should be preserved. The common command is `git revert -m 1 <merge-commit>`, but you should not type it blindly. Parent one is usually the branch you merged into, yet workflows differ, and the wrong mainline can reverse the wrong side of the merge. Inspect the merge commit with `git show --summary <hash>` before deciding.\n\nHypothetical scenario: a team merges a feature into `main`, discovers database lock problems, and reverts the merge with `git revert -m 1`. Merging the unchanged feature tip again adds no feature commits because its commits are already ancestors of `main`, although their effects were reverted. If new fixes were committed on the feature branch, Git considers those new commits, but does not automatically restore the reverted original changes. Plan reintroduction carefully; the [Git faulty merge guide](https://github.com/git/git/blob/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/howto/revert-a-faulty-merge.adoc) explains the alternatives.\n\nThat story does not mean merge reverts are bad. It means rollback strategy should include a reintroduction plan. If you revert a feature merge, write down whether the future fix will revert the revert, rebuild the feature on a new branch with new commits, or cherry-pick a smaller corrected patch. Without that plan, the emergency rollback can become a confusing historical knot long after the incident is over.\n\n## 4. File-Level Recovery: `git restore` and `git checkout`\n\nMany recovery tasks are smaller than a commit. You may have ruined one file while leaving five others in useful shape, or you may need an old version of a dashboard JSON without reverting the commit that also changed unrelated application code. File-level recovery exists for that reason. It lets you copy a file state from `HEAD`, from another commit, or from the index without moving the branch pointer or rewriting unrelated files.\n\nHistorically, Git taught developers to use `git checkout` for both branch switching and file restoration. That overloading created a lot of accidental confusion, especially around the `--` separator. Modern Git provides `git restore` for file restoration and `git switch` for branch switching, which makes commands easier to read during stressful repair work. You can still understand legacy examples that use checkout, but for day-to-day file recovery, prefer `restore` when it fits.\n\nYou have been hacking on a complex Kubernetes `statefulset.yaml` file for an hour, adding volume claim templates and affinity rules. The approach now looks wrong because the storage class differs across environments and your anti-affinity rules would strand pods during node maintenance. You do not want to rewrite branch history, and you do not want to disturb unrelated files. You only want this one tracked file to match the last commit.\n\nConsider three different versions of that file: `HEAD` contains `replicas: 1`, the index contains a staged `replicas: 2`, and the working file has a later unstaged `replicas: 3`. A plain `git restore statefulset.yaml` copies the index version to the working file, leaving both at 2. It does not retrieve 1 from the last commit. If instead you choose `git restore --source=HEAD statefulset.yaml`, the working file becomes 1 while the index remains at 2. A subsequent commit would still record the staged version, not the working file you just restored.\n\nInspect `git diff` and `git diff --staged` before choosing what to keep. To discard the staged version as well, use `git restore --staged statefulset.yaml` to copy `HEAD` into the index; this does not alter the working file. The checkout example below copies `HEAD` into both the index and the working file, so it discards both versions. These are independent choices, not interchangeable cleanup commands.\n\n```bash\ngit checkout HEAD -- statefulset.yaml\n```\n\nHere `HEAD` selects the last commit and `--` separates the path. Without an explicit source, `git checkout -- statefulset.yaml` and `git restore statefulset.yaml` copy from the index, which may differ from `HEAD`. By default `git restore --staged` instead reads `HEAD` into the index. These commands affect different destinations; see [git restore](https://git-scm.com/docs/git-restore) and [git checkout](https://git-scm.com/docs/git-checkout).\n\n```bash\n# Discard all changes in the working directory for a specific file\ngit restore --source=HEAD statefulset.yaml\n```\n\n**Pause and predict:** If `statefulset.yaml` is currently modified and staged, what will `git status` show immediately after you run `git restore --staged statefulset.yaml`?\n\n<details>\n<summary>Check your prediction</summary>\n\nThe file will move out of the \"Changes to be committed\" section and into the unstaged section, while the actual file contents in your working directory remain modified. That command changes the index, not the working file. If you also want to discard the working directory changes, you need a separate restore without `--staged`.\n\n</details>\n\n```bash\n# What if you already added the file to the staging area?\n# You can unstage the file (similar to what reset --mixed does to the whole repo)\ngit restore --staged statefulset.yaml\n```\n\nFile-level recovery also works in the other direction: retrieve an old version of a file and bring it into the current branch. Imagine someone deleted a Grafana dashboard JSON while cleaning a directory, and you need that file back without reverting the entire cleanup commit. Reverting the whole commit could restore unrelated files or undo useful cleanup. Pulling just the dashboard file from the last good commit is more precise.\n\nGit can list changes to the path even though the file is absent from the current snapshot. Use `--name-status` to spot the deletion. In this example the deletion commit has one parent, which still contains the file. Inspect that copy before recovering it.\n\n```bash\ngit log --oneline --name-status -- dashboard.json\n# Illustrative output:\n# d4e5f6a Delete dashboard\n# D       dashboard.json\n# a1b2c3d Update dashboard layout\n# M       dashboard.json\n# 8f7e6d5 Initial dashboard creation\n# A       dashboard.json\n\n# Substitute the deletion hash from your log. The ^ selects its parent.\ngit show d4e5f6a^:dashboard.json\ngit checkout d4e5f6a^ -- dashboard.json\n```\n\nAfter this command, `dashboard.json` appears in the working directory and is staged for commit. That staging behavior surprises some people, but it is useful because Git has copied a specific historical snapshot into the proposed next commit. Review it before committing, especially if the file contains environment-specific URLs, dashboard data source names, or alert thresholds. A recovered file can be syntactically correct and still operationally stale.\n\nFor Kubernetes manifests, pair file recovery with validation. If a restored object will be applied to a cluster, run the repository's usual validation path before opening a pull request. The separate example below requires `kubectl`, a real cluster context and a complete valid manifest; it is not part of the Git exercise and cannot validate its YAML fragments. Use a training context, and inspect the target environment before validating recovered deployment configuration.\n\n```bash\nkubectl apply --dry-run=client -f deployment.yaml\n```\n\nFile-level commands are safest when you name both the source and the target in your head. \"Restore `statefulset.yaml` from `HEAD` into my working directory\" is a clear operation. \"Checkout something\" is vague. During recovery, vague commands invite mistakes because Git has multiple places it can read from and multiple places it can write to. If you cannot say the source and destination out loud, inspect with `git status`, `git diff`, and `git diff --staged` before changing state.\n\n## 5. `git cherry-pick`: Surgical Precision\n\n`git cherry-pick` copies the changes introduced by an existing commit and applies them as a new commit on the current branch. It does not move the source branch, and it does not merge every commit from that branch. This makes it valuable when one changeset is ready but its surrounding branch is not. In platform work, that often happens when a security patch, resource limit correction, or deployment safety fix sits inside a broader feature branch that still contains unfinished experiments.\n\nThe key tradeoff is that cherry-pick duplicates the patch, not the identity of the commit. The new commit usually has a different hash because it has a different parent and possibly different metadata. That is fine when your goal is to move a fix across release lines, but it can complicate later merges if teams cherry-pick casually without tracking what moved. Use it deliberately, write clear commit messages, and prefer a normal merge when you actually want the whole branch relationship preserved.\n\n```mermaid\ngraph LR\n    subgraph feature-x[Branch: feature-x]\n        A[\"A\"] --> B[\"B\"]\n        B --> C[\"C (Security Fix)\"]\n    end\n\n    subgraph main[Branch: main]\n        D[\"D\"] --> E[\"E\"]\n        E --> C_prime[\"C' (New commit, identical changes, new hash)\"]\n    end\n    \n    C -. \"cherry-pick C\" .-> C_prime\n```\n\nConsider a colleague's feature branch that contains ten commits. One commit updates an image tag to a patched base image and adjusts the Deployment resource requests to avoid throttling. The rest of the branch changes a controller interface and is not ready for production. A merge would bring too much risk. A revert would require the bad change to already be on the target branch. A reset would rewrite local history. Cherry-pick is the command that matches the problem: copy this one patch here.\n\n```bash\n# Ensure you are on the target branch\ngit branch\n# * main\n#   feature-x\n\n# You need the security patch, which is commit C (illustrative hash 8f9a0b1) from feature-x\ngit cherry-pick 8f9a0b1\n```\n\nIf the surrounding file context is close enough, Git creates a new commit automatically. If the target branch has changed the same lines, Git stops with a conflict and asks you to reconcile the patch manually. That pause is helpful, not annoying. It means Git cannot safely infer whether the source branch's edit still makes sense in the target branch's current architecture. Resolve the conflict, run the relevant tests or manifest validation, stage the files, and continue with `git cherry-pick --continue`.\n\n```bash\n# After resolving conflicts in your editor\ngit status\ngit add deployment.yaml\ngit cherry-pick --continue\n```\n\n**Pause and predict:** Before running this, what output do you expect from `git log --oneline -3` after a clean cherry-pick?\n\n<details>\n<summary>Check your prediction</summary>\n\nYou should expect the current branch tip to be a new commit with the cherry-picked message, followed by the previous commits from the target branch. You should not expect the source branch's earlier commits to appear. That absence is the point of the operation, and it is also why cherry-picking a stack of dependent commits must be done in dependency order.\n\n</details>\n\nWhen several commits are required, apply the oldest necessary commit first. Later commits may depend on files, functions, or manifests introduced by earlier commits. Cherry-picking newest first can create avoidable conflicts or even produce a build that appears to pass while missing a prerequisite. If you need three commits from a messy branch, identify their hashes with `git log --oneline --reverse feature-x`, then apply the selected commits in the order they originally built on each other.\n\n**Pause and predict:** Which approach would you choose if you have ten messy experimental commits on a feature branch, but only three should become a clean pull request on `main`?\n\n<details>\n<summary>Check your prediction</summary>\n\nCheck out `main` or a new branch from `main`, then cherry-pick the three desired commit hashes in chronological order. That approach is usually easier to review than attempting a complicated interactive rebase that drops seven commits from the original branch, especially when the original branch still belongs to ongoing experimentation.\n\n</details>\n\nCherry-pick is also a common release maintenance tool. A fix may land on `main`, then need to be backported to a supported release branch without bringing the next version's features along. In that case, the destination branch's tests matter more than the source branch's tests. A patch that was correct on `main` can be incomplete on an older release because APIs, manifest layouts, or dependency versions differ. Treat every cherry-pick as a new integration event, not as a free copy.\n\n## Patterns & Anti-Patterns\n\nExperienced teams build recovery habits that reduce both data loss and social confusion. The first pattern is to classify the scope before choosing a command. Local, unpublished mistakes are candidates for reset, restore, and rebase because nobody else has built on them. Published mistakes are candidates for revert because the team needs a forward-moving public history. Cross-branch patches are candidates for cherry-pick when the target branch should receive only selected commits. This classification takes seconds and prevents most dangerous misuse.\n\nThe second pattern is to create a temporary safety branch before invasive repair. If reflog shows a promising lost hash, `git branch rescue/<short-name> <hash>` gives that object a durable reference while you inspect it. You can delete the rescue branch later, but during recovery it prevents a second mistake from making the first one harder to diagnose. This pattern scales well in incident response because one engineer can preserve the state while another reviews the diff and tests the restored files.\n\nThe third pattern is to inspect before and after every state-changing operation. `git status --short`, `git log --oneline --decorate -n 8`, `git diff`, and `git diff --staged` are not ceremony; they are instruments. Before a reset, they tell you where valuable work lives. After a revert or cherry-pick, they confirm whether Git stopped for conflicts or produced the commit you expected. Teams that normalize this inspection have fewer mystery fixes because every command is paired with evidence.\n\n| Pattern or Anti-Pattern | When It Appears | Better Operational Habit |\n| :--- | :--- | :--- |\n| Pattern: soft reset to amend local intent | The last local commit is almost right, but one file or message is missing. | Move `HEAD` back with `git reset --soft`, adjust the staged snapshot, then recommit before pushing. |\n| Pattern: rescue branch from reflog | A reset, rebase, or branch deletion hid useful committed work. | Create `rescue/<name>` at the reflog hash before doing further repair. |\n| Pattern: revert shared outages | A bad commit reached `main`, a release branch, or a protected branch. | Use `git revert` so collaborators receive a normal forward-moving commit. |\n| Anti-pattern: hard reset as cleanup | The working tree looks messy and the engineer wants a blank slate quickly. | Inspect tracked and untracked changes first; stash, commit, restore selected files, or reset only when disposable work is confirmed. |\n| Anti-pattern: cherry-pick without dependency order | A team grabs a later commit without the earlier commit it assumes exists. | Review the source branch graph and apply required commits oldest first. |\n| Anti-pattern: treating reflog as a backup service | Work remains local for days because the engineer assumes Git can always recover it. | Push important branches, create reviewable commits, and remember reflog is local and expires. |\n\nOne anti-pattern deserves special attention: using reset to hide mistakes after a branch is shared. The temptation is understandable because the cleaned history looks simpler, but the simplification is local and deceptive. Everyone else now has a different version of history, and the team spends energy reconciling Git state instead of fixing the actual defect. If the branch has crossed a collaboration boundary, prefer a visible repair commit and explain it in the pull request or incident notes.\n\nAnother anti-pattern is overusing cherry-pick as a substitute for small, coherent branches. If every release requires several hand-picked commits from a sprawling feature branch, the source workflow is carrying too much mixed intent. Cherry-pick can rescue you from schedule mismatch, but it should not become the normal way to assemble a release. A better long-term pattern is to keep fixes, refactors, and features in separate branches so ordinary merges carry understandable units of change.\n\n## Decision Framework\n\nThe recovery decision starts with two questions: has the work been committed, and has the history been shared? If the work has never been committed, Git recovery commands have limited power because there may be no object to recover. If the work has been committed locally, reflog and reset can usually find it. If the work has been pushed or pulled by others, the social contract changes, and preserving shared history becomes more important than making the graph look tidy.\n\nUse `restore` when the branch is correct but one file or staged state is wrong. Use `reset --soft` when the last local commit boundary is wrong and the staged snapshot should remain ready. Use `reset --mixed` when local commits should be unpacked for restaging. Use `reset --hard` only when committed state elsewhere is the source of truth and tracked working changes are confirmed disposable. Use `revert` when the bad change is public. Use `cherry-pick` when a specific commit belongs on another branch without the rest of its source history.\n\n```text\nNeed to undo or recover?\n|\n+-- Is the problem one file or staging state?\n|   +-- Yes: use git restore or checkout with an explicit path\n|\n+-- Is the bad change already shared?\n|   +-- Yes: use git revert, including -m for merge commits when needed\n|\n+-- Did committed work disappear locally?\n|   +-- Yes: inspect git reflog, then branch, reset, or cherry-pick the lost hash\n|\n+-- Is the last local commit shaped wrong?\n|   +-- Keep staged snapshot: git reset --soft\n|   +-- Keep working files only: git reset --mixed\n|   +-- Discard tracked file changes too: git reset --hard after inspection\n|\n+-- Need one commit from another branch?\n    +-- Use git cherry-pick on the target branch, oldest dependency first\n```\n\nA decision framework is only useful if it includes the cost of being wrong. The cost of using `restore` too narrowly is low; you can inspect and repeat with another file. The cost of using `reset --hard` too broadly can be high if valuable tracked work is uncommitted. The cost of using `reset` on shared history is social and operational because teammates and automation must reconcile divergent graphs. The cost of using `revert` locally is usually clutter, not disaster. When uncertain, choose the command that preserves more evidence and creates fewer surprises for other people.\n\nFor incident work, write down the chosen command before running it. A short note such as \"public `main`, revert bad ingress commit, do not reset\" forces the team to agree on the collaboration boundary. In a solo learning repository this may feel excessive, but production pressure changes behavior. Naming the intent turns recovery from reflex into reviewable action. It also gives the person at the keyboard permission to pause when a proposed command does not match the written plan.\n\n## Did You Know?\n\n1. **Reflogs Expire Automatically**: The `git reflog` is a safety net, but it is not permanent. By default, unreachable reflog entries expire sooner than reachable ones, and garbage collection eventually prunes unreachable objects after grace periods. You are not safe forever.\n2. **Branches are Tiny References**: A branch points to a commit. Deleting it removes its reference and reflog, but the HEAD reflog may still point to its former tip; recovery is not guaranteed.\n3. **Cherry-Pick Copies a Patch, Not a Hash**: A cherry-picked commit usually gets a new hash because its parent history differs on the target branch. The changes can be identical while the commit identity is different.\n4. **Revert Can Target Merges**: `git revert` can undo merge commits, but you must specify the mainline parent with `-m`. That flag tells Git which side of the merge should be treated as the history to keep.\n\n## Common Mistakes\n\n| Mistake | Why It Happens | How to Fix It |\n| :--- | :--- | :--- |\n| Running `git reset --hard` on uncommitted work | Misunderstanding that `--hard` wipes tracked working-directory changes, not just the staging area. | Stop and inspect `git status --short`; if the reset already happened, check IDE local history or backups because Git may not have stored unstaged content. |\n| Reverting a commit instead of resetting locally | Treating every undo as a public rollback, even when the branch has never left the laptop. | Use `git reset --soft` or `git reset --mixed` for local commit reshaping, then use `git revert` after publication. |\n| Losing a branch after accidental deletion | Deleting an unmerged branch with `git branch -D` and assuming the commits vanished with the name. | Inspect the HEAD reflog; if it retains the tip, recreate the branch with `git branch <name> <hash>`. |\n| Cherry-picking a commit multiple times | Applying a patch that was already merged or previously backported, which can stop on empty changes or conflicts. | Compare branches with `git log --left-right --cherry-mark main...feature-x`, substituting your target and source names, before applying the patch. |\n| Thinking the reflog is a remote backup | Assuming GitHub, GitLab, or a coworker's clone will show your local reflog entries. | Remember that reflog is local to one `.git` directory; push important branches and create durable references for valuable work. |\n| Using `git checkout` for files without the separator | Forgetting `--` and accidentally asking Git to switch branches or interpret an ambiguous name. | Prefer `git restore` for file recovery, or use `git checkout <commit> -- <path>` when reading older documentation. |\n| Reverting a merge without checking parents | Copying `git revert -m 1` from memory without confirming which parent is the mainline. | Inspect the merge with `git show --summary <hash>` and choose the parent that represents the history you intend to keep. |\n\n## Quiz\n\n<details>\n<summary><span>Question 1: You just committed three YAML manifests, but realized you forgot to include a crucial ConfigMap in the same commit. You want to undo the commit, keep all previously committed changes staged, add the ConfigMap, and commit again. Which reset flag should you use and why?</span></summary>\n\nUse `git reset --soft HEAD~1`. The soft reset moves `HEAD` back but leaves the staging area exactly as the removed commit prepared it, so the Deployment, Service, and other manifest changes are still ready for the next commit. After adding the missing ConfigMap, the next commit records the corrected logical snapshot. A mixed reset would also preserve the file contents, but it would unstage everything and create unnecessary restaging work during a quick correction.\n\n</details>\n\n<details>\n<summary><span>Question 2: You are working on a massive <code>deployment.yaml</code> file. After an hour, you realize the approach is wrong and want only that file to return to the exact state of your last commit while leaving other files alone. What command should you use?</span></summary>\n\nUse `git restore --source=HEAD deployment.yaml`. This copies the last commit's version into the working directory without moving the branch or changing the index. If the file has staged changes, those remain staged; inspect `git diff --staged` and unstage separately if desired. The alternative checkout form is `git checkout HEAD -- deployment.yaml`, which also updates the index. Avoid `git reset --hard` for this one-file task.\n\n</details>\n\n<details>\n<summary><span>Question 3: Your team deployed a release from a shared branch, and alerts show that a merge commit introduced a broken database migration. Other teams have already pulled the branch. What should you do first, and why?</span></summary>\n\nUse `git revert -m 1 <merge-commit-hash>` after confirming the merge parents. Because the branch is shared, reset would rewrite public history and force collaborators to reconcile divergent graphs during an incident. Revert creates a new commit that counteracts the bad merge while preserving the audit trail and allowing normal pulls. The `-m` flag is necessary for a merge commit because Git needs to know which parent represents the mainline history to keep.\n\n</details>\n\n<details>\n<summary><span>Question 4: You meant to clear your staging area with a mixed reset, but accidentally typed <code>git reset --hard HEAD~2</code>. Two important commits are missing from <code>git log</code>. How do you recover them?</span></summary>\n\nRun `git reflog` and identify the entry just before the hard reset moved `HEAD`. The lost commits are likely still present as objects because Git does not immediately delete them when a branch reference moves away. Once you find the last good hash, either create a rescue branch at that hash or reset the current branch back to it with `git reset --hard <hash>`. Creating the rescue branch first is safer if you want to inspect the recovered state before moving the current branch again.\n\n</details>\n\n<details>\n<summary><span>Question 5: A long-running feature branch has five commits, and the third commit contains a critical memory leak fix that must reach <code>main</code> immediately. The rest of the branch is unfinished. How do you isolate and move the fix?</span></summary>\n\nCheck out `main` or a new branch from `main`, then run `git cherry-pick <hash-of-the-fix>`. Cherry-pick copies the patch from that one commit and creates a new commit on the target branch without merging the unfinished feature branch. After the pick, run the target branch's tests because the fix is now integrated with a different parent history. If the commit depends on earlier commits, cherry-pick those dependencies first in chronological order.\n\n</details>\n\n<details>\n<summary><span>Question 6: You deleted <code>feature-ingress</code> with <code>git branch -D</code> and then remembered it contained three days of unmerged Kubernetes manifests. Can reflog save you, and what exact recovery shape should you prefer?</span></summary>\n\nPossibly, if the commits and a useful HEAD reflog entry remain. Deleting the branch removes its own reflog; run `git reflog` and look for a checkout or commit at the old tip. If found, `git branch feature-ingress <hash>` recreates the label without moving the current branch. Inspect the recovered commits; uncommitted files are not restored by a branch reference.\n\n</details>\n\n<details>\n<summary><span>Question 7: A teammate suggests using <code>git reset --hard</code> on <code>main</code> to remove a bad ingress commit because \"the history will look cleaner.\" The commit has already been pushed and reviewed. How do you respond?</span></summary>\n\nReject the reset and use `git revert <bad-hash>` instead. Clean-looking history is not worth breaking every clone, deployment job, and pull request that already knows about the pushed commit. A revert records the rollback as a new commit and keeps the branch fast-forwardable for everyone else. If the team later reintroduces the change, they can do so intentionally with a follow-up commit or by reverting the revert after the corrected fix is ready.\n\n</details>\n\n## Hands-On Exercise\n\nIn this exercise, you will simulate a catastrophic workflow error and recover the project using the same decision framework you would use during a real platform incident. The repository is local, so you can practice destructive commands without risking shared history. The goal is not to memorize a happy path; it is to observe which Git state changes, inspect the evidence, and choose the repair command that matches that state.\n\n### Step 1: Scenario Setup\n\nCreate a fresh repository, add a stable Kubernetes-style manifest, and build a feature branch with three commits. The feature intentionally mixes one questionable Deployment change with two useful autoscaling changes so you can practice recovering a branch and then transplanting only the approved commits.\n\nIf `mkdir` reports that the directory exists, stop: choose a new unused directory name in the setup commands before running `git init`. Do not practice in an existing repository.\n\n```bash\n# 1. Create a fresh repository\nmkdir k8s-disaster-recovery\ncd k8s-disaster-recovery\ngit init -b main\ngit config user.name \"Git Learner\"\ngit config user.email \"learner@example.invalid\"\n\n# 2. Create the initial stable state\necho \"apiVersion: apps/v1\" > deployment.yaml\ngit add deployment.yaml\ngit commit -m \"Init: Base deployment manifest\"\n\n# 3. Create a feature branch and do some good work\ngit checkout -b feature-scaling\necho \"replicas: 3\" >> deployment.yaml\ngit commit -am \"Feature: Increase replicas to 3\"\necho \"apiVersion: autoscaling/v2\" > hpa.yaml\necho \"kind: HorizontalPodAutoscaler\" >> hpa.yaml\ngit add hpa.yaml\ngit commit -m \"Feature: Add HPA manifest\"\n\n# 4. Create one more crucial commit\necho \"cpu: 80%\" >> hpa.yaml\ngit commit -am \"Feature: Set HPA CPU threshold\"\n\n# Look at your beautiful, linear history\ngit log --oneline\n```\n\n### Step 2: The Disaster\n\nYou meant to switch back to `main`, but you get distracted and perform a hard reset on the feature branch. This is the important distinction from a purely staged mistake: the useful work had been committed, so the reflog has something to find. After the reset, inspect the log and directory so you can see what normal history no longer shows.\n\n```bash\n# THE MISTAKE: You thought you were resetting a single file, but you nuked the branch history\ngit reset --hard HEAD~3\n\n# Verify the absolute destruction. The feature commits are gone, hpa.yaml is missing from the directory.\ngit log --oneline\nls -la\n```\n\n### Step 3: The Rescue Mission\n\nYour task is to find the lost commits and restore the branch to its correct, fully featured state. Do not guess at the hash. Read the reflog message, identify the commit that represents the last good state, and then choose the reset target deliberately.\n\n- [ ] Run the command that shows the hidden diary of HEAD movements.\n- [ ] Identify the exact commit hash associated with the message \"Feature: Set HPA CPU threshold\".\n- [ ] Use a reset command to force the branch pointer back to that lost commit hash.\n\n<details><summary>Hint 1: Concept</summary>Look for a local record of earlier HEAD positions; the normal branch log only shows reachable history.</details>\n<details><summary>Hint 2: Narrow the search</summary>Find the entry immediately before the reset and confirm its commit message. If the reflog is missing or lacks the tip, stop and inspect other references or backups rather than guessing.</details>\n\n<details>\n<summary>Solution for Step 3</summary>\n\n```bash\n# View the reflog to find the lost history\ngit reflog\n\n# You should see output similar to this:\n# 1a2b3c4 (HEAD -> feature-scaling) HEAD@{0}: reset: moving to HEAD~3\n# 9d8e7f6 HEAD@{1}: commit: Feature: Set HPA CPU threshold\n# 5c4b3a2 HEAD@{2}: commit: Feature: Add HPA manifest\n# ...\n\n# Reset hard to the state right before the disastrous reset (which is at HEAD@{1})\n# Alternatively, you could substitute the actual hash from your reflog output.\ngit reset --hard HEAD@{1}\n\n# Verify the files are back in your working directory\nls -la\ncat hpa.yaml\n```\n\n</details>\n\n### Step 4: The Surgical Transplant\n\nNow that you recovered the branch, imagine your tech lead asks for the two HPA changes on `main`, while the replica change remains buggy and unapproved. This simulation asks you to cherry-pick selected commits without the rest of the feature history. The resulting YAML fragments are not deployable or capable of handling traffic; a real autoscaling change needs a complete manifest and deployment validation.\n\n- [ ] Check out the `main` branch.\n- [ ] View the log of the `feature-scaling` branch to get the hashes of the two specific HPA commits.\n- [ ] Use a specific command to apply *only* those two commits to the `main` branch, ensuring you apply the oldest one first.\n- [ ] Verify that `hpa.yaml` exists on `main`, but `deployment.yaml` does not have the `replicas: 3` line.\n\n<details><summary>Hint 1: Concept</summary>Copy individual changes to the target branch in dependency order, leaving the source branch intact.</details>\n<details><summary>Hint 2: Narrow the search</summary>Inspect the feature log to identify the two commits. If a pick stops empty or conflicts, inspect <code>git status</code> and the patch before deciding whether to resolve, skip, or abort.</details>\n\n<details>\n<summary>Solution for Step 4</summary>\n\n```bash\n# Switch to the target branch\ngit checkout main\n\n# View the feature branch history to grab the required hashes\ngit log --oneline feature-scaling\n# In a real scenario, you would substitute the actual hashes you see in your log.\n# Here, we can deterministically use relative references based on their position:\n# feature-scaling~1 = Feature: Add HPA manifest\n# feature-scaling   = Feature: Set HPA CPU threshold\n\n# Cherry-pick the two specific commits (oldest first to prevent structural conflicts!)\ngit cherry-pick feature-scaling~1\ngit cherry-pick feature-scaling\n\n# Verify the precise state of the repository\ngit log --oneline\nls -la\ncat hpa.yaml\ncat deployment.yaml # Should NOT contain the \"replicas: 3\" line\n```\n\n</details>\n\nSuccess criteria:\n\n- [ ] The `feature-scaling` branch contains the recovered HPA commits again.\n- [ ] `main` contains the two HPA commits after cherry-pick.\n- [ ] `deployment.yaml` on `main` does not contain the unapproved `replicas: 3` line.\n- [ ] You can explain why reflog was appropriate for recovery and cherry-pick was appropriate for transplanting the approved changes.\n\n**Transfer challenge:** In a different disposable repository, a local commit combines two changes; a later edit is staged and another is only in the working file. You want to split the commit while retaining both edits. Which reset mode preserves the working file, and what happens to the staged snapshot? If a prior tip looks useful but you want to compare it before moving your current branch, would you create a rescue branch or reset immediately? Explain your choices, then inspect `git status`, `git diff`, `git diff --staged`, and both branch tips as evidence.\n\nFor a stretch test, recreate your fixture in two fresh disposable copies. Predict the branch, index and working-file state after a soft reset in one and a hard reset in the other. Run those alternatives only after preserving valuable versions, then compare the observations with your mixed-reset choice. Explain which requirement each alternative fails and why a rescue branch alone cannot preserve uncommitted versions.\n\n<details><summary>Check your reasoning</summary>A mixed reset moves the branch and resets the index to the target while leaving working files intact; previously staged content remains in the working file only if it has not been superseded by later edits. Preserve distinct versions first if both matter. A rescue branch at the inspected old tip preserves it without moving the current branch; compare the tips before any reset.</details>\n\n## Sources\n\n- [Git documentation: git-log](https://git-scm.com/docs/git-log)\n- [Git documentation: git-reset](https://git-scm.com/docs/git-reset)\n- [Git documentation: git-reflog](https://git-scm.com/docs/git-reflog)\n- [Git documentation: git-revert](https://git-scm.com/docs/git-revert)\n- [Git documentation: git-restore](https://git-scm.com/docs/git-restore)\n- [Git documentation: git-checkout](https://git-scm.com/docs/git-checkout)\n- [Git documentation: git-cherry-pick](https://git-scm.com/docs/git-cherry-pick)\n- [Git documentation: git-gc](https://git-scm.com/docs/git-gc)\n- [Git documentation: git-fsck](https://git-scm.com/docs/git-fsck)\n- [Pro Git book: Reset Demystified](https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified)\n- [Pro Git book: Revision Selection](https://git-scm.com/book/en/v2/Git-Tools-Revision-Selection)\n- [Pro Git book: Git References](https://git-scm.com/book/en/v2/Git-Internals-Git-References)\n- [Kubernetes documentation: kubectl apply](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/)\n\n## Next Module\n\nNow that you know how to reliably recover from disasters and manipulate history with surgical precision, it is time to master working on multiple features simultaneously without losing your mind in [Module 5: Multi-Tasking Mastery](../module-5-worktrees-stashing/).\n"
+    },
+    "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/rev-parse.c": {
+      "retrieval_uri": "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/rev-parse.c",
+      "final_url": "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/rev-parse.c",
+      "retrieved_at": "2026-12-08T15:36:55.177588+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:b9c34fc39916c2dd84ab5e2db625f353dd421ea49994ea64844d81e3c2b5492f",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\n * rev-parse.c\n *\n * Copyright (C) Linus Torvalds, 2005\n */\n\n#define USE_THE_REPOSITORY_VARIABLE\n#define DISABLE_SIGN_COMPARE_WARNINGS\n\n#include \"builtin.h\"\n\n#include \"abspath.h\"\n#include \"bisect.h\"\n#include \"config.h\"\n#include \"commit.h\"\n#include \"environment.h\"\n#include \"gettext.h\"\n#include \"hash.h\"\n#include \"hex.h\"\n#include \"refs.h\"\n#include \"quote.h\"\n#include \"object-name.h\"\n#include \"parse-options.h\"\n#include \"path.h\"\n#include \"diff.h\"\n#include \"read-cache-ll.h\"\n#include \"repo-settings.h\"\n#include \"repository.h\"\n#include \"revision.h\"\n#include \"setup.h\"\n#include \"split-index.h\"\n#include \"submodule.h\"\n#include \"commit-reach.h\"\n#include \"shallow.h\"\n#include \"object-file-convert.h\"\n\n#define DO_REVS\t\t1\n#define DO_NOREV\t2\n#define DO_FLAGS\t4\n#define DO_NONFLAGS\t8\nstatic int filter = ~0;\n\nstatic const char *def;\n\n#define NORMAL 0\n#define REVERSED 1\nstatic int show_type = NORMAL;\n\n#define SHOW_SYMBOLIC_ASIS 1\n#define SHOW_SYMBOLIC_FULL 2\nstatic int symbolic;\nstatic int abbrev;\nstatic int abbrev_ref;\nstatic int abbrev_ref_strict;\nstatic int output_sq;\n\nstatic int stuck_long;\nstatic struct ref_exclusions ref_excludes = REF_EXCLUSIONS_INIT;\n\n/*\n * Some arguments are relevant \"revision\" arguments,\n * others are about output format or other details.\n * This sorts it all out.\n */\nstatic int is_rev_argument(const char *arg)\n{\n\tstatic const char *rev_args[] = {\n\t\t\"--all\",\n\t\t\"--bisect\",\n\t\t\"--dense\",\n\t\t\"--branches=\",\n\t\t\"--branches\",\n\t\t\"--header\",\n\t\t\"--ignore-missing\",\n\t\t\"--max-age=\",\n\t\t\"--max-count=\",\n\t\t\"--min-age=\",\n\t\t\"--no-merges\",\n\t\t\"--min-parents=\",\n\t\t\"--no-min-parents\",\n\t\t\"--max-parents=\",\n\t\t\"--no-max-parents\",\n\t\t\"--objects\",\n\t\t\"--objects-edge\",\n\t\t\"--parents\",\n\t\t\"--pretty\",\n\t\t\"--remotes=\",\n\t\t\"--remotes\",\n\t\t\"--glob=\",\n\t\t\"--sparse\",\n\t\t\"--tags=\",\n\t\t\"--tags\",\n\t\t\"--topo-order\",\n\t\t\"--date-order\",\n\t\t\"--unpacked\",\n\t\tNULL\n\t};\n\tconst char **p = rev_args;\n\n\t/* accept -<digit>, like traditional \"head\" */\n\tif ((*arg == '-') && isdigit(arg[1]))\n\t\treturn 1;\n\n\tfor (;;) {\n\t\tconst char *str = *p++;\n\t\tint len;\n\t\tif (!str)\n\t\t\treturn 0;\n\t\tlen = strlen(str);\n\t\tif (!strcmp(arg, str) ||\n\t\t    (str[len-1] == '=' && !strncmp(arg, str, len)))\n\t\t\treturn 1;\n\t}\n}\n\n/* Output argument as a string, either SQ or normal */\nstatic void show(const char *arg)\n{\n\tif (output_sq) {\n\t\tint sq = '\\'', ch;\n\n\t\tputchar(sq);\n\t\twhile ((ch = *arg++)) {\n\t\t\tif (ch == sq)\n\t\t\t\tfputs(\"'\\\\'\", stdout);\n\t\t\tputchar(ch);\n\t\t}\n\t\tputchar(sq);\n\t\tputchar(' ');\n\t}\n\telse\n\t\tputs(arg);\n}\n\n/* Like show(), but with a negation prefix according to type */\nstatic void show_with_type(int type, const char *arg)\n{\n\tif (type != show_type)\n\t\tputchar('^');\n\tshow(arg);\n}\n\n/* Output a revision, only if filter allows it */\nstatic void show_rev(int type, const struct object_id *oid, const char *name)\n{\n\tif (!(filter & DO_REVS))\n\t\treturn;\n\tdef = NULL;\n\n\tif ((symbolic || abbrev_ref) && name) {\n\t\tif (symbolic == SHOW_SYMBOLIC_FULL || abbrev_ref) {\n\t\t\tstruct object_id discard;\n\t\t\tchar *full;\n\n\t\t\tswitch (repo_dwim_ref(the_repository, name,\n\t\t\t\t\t      strlen(name), &discard, &full,\n\t\t\t\t\t      0)) {\n\t\t\tcase 0:\n\t\t\t\t/*\n\t\t\t\t * Not found -- not a ref.  We could\n\t\t\t\t * emit \"name\" here, but symbolic-full\n\t\t\t\t * users are interested in finding the\n\t\t\t\t * refs spelled in full, and they would\n\t\t\t\t * need to filter non-refs if we did so.\n\t\t\t\t */\n\t\t\t\tbreak;\n\t\t\tcase 1: /* happy */\n\t\t\t\tif (abbrev_ref) {\n\t\t\t\t\tchar *old = full;\n\t\t\t\t\tfull = refs_shorten_unambiguous_ref(get_main_ref_store(the_repository),\n\t\t\t\t\t\t\t\t\t    full,\n\t\t\t\t\t\t\t\t\t    abbrev_ref_strict);\n\t\t\t\t\tfree(old);\n\t\t\t\t}\n\t\t\t\tshow_with_type(type, full);\n\t\t\t\tbreak;\n\t\t\tdefault: /* ambiguous */\n\t\t\t\terror(\"refname '%s' is ambiguous\", name);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tfree(full);\n\t\t} else {\n\t\t\tshow_with_type(type, name);\n\t\t}\n\t}\n\telse if (abbrev)\n\t\tshow_with_type(type,\n\t\t\t       repo_find_unique_abbrev(the_repository, oid, abbrev));\n\telse\n\t\tshow_with_type(type, oid_to_hex(oid));\n}\n\n/* Output a flag, only if filter allows it. */\nstatic int show_flag(const char *arg)\n{\n\tif (!(filter & DO_FLAGS))\n\t\treturn 0;\n\tif (filter & (is_rev_argument(arg) ? DO_REVS : DO_NOREV)) {\n\t\tshow(arg);\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n\nstatic int show_default(void)\n{\n\tconst char *s = def;\n\n\tif (s) {\n\t\tstruct object_id oid;\n\n\t\tdef = NULL;\n\t\tif (!repo_get_oid(the_repository, s, &oid)) {\n\t\t\tshow_rev(NORMAL, &oid, s);\n\t\t\treturn 1;\n\t\t}\n\t}\n\treturn 0;\n}\n\nstatic int show_reference(const struct reference *ref, void *cb_data UNUSED)\n{\n\tif (ref_excluded(&ref_excludes, ref->name))\n\t\treturn 0;\n\tshow_rev(NORMAL, ref->oid, ref->name);\n\treturn 0;\n}\n\nstatic int anti_reference(const struct reference *ref, void *cb_data UNUSED)\n{\n\tshow_rev(REVERSED, ref->oid, ref->name);\n\treturn 0;\n}\n\nstatic int show_abbrev(const struct object_id *oid, void *cb_data UNUSED)\n{\n\tshow_rev(NORMAL, oid, NULL);\n\treturn 0;\n}\n\nstatic void show_datestring(const char *flag, const char *datestr)\n{\n\tchar *buffer;\n\n\t/* date handling requires both flags and revs */\n\tif ((filter & (DO_FLAGS | DO_REVS)) != (DO_FLAGS | DO_REVS))\n\t\treturn;\n\tbuffer = xstrfmt(\"%s%\"PRItime, flag, approxidate(datestr));\n\tshow(buffer);\n\tfree(buffer);\n}\n\nstatic int show_file(const char *arg, int output_prefix)\n{\n\tshow_default();\n\tif ((filter & (DO_NONFLAGS|DO_NOREV)) == (DO_NONFLAGS|DO_NOREV)) {\n\t\tif (output_prefix) {\n\t\t\tconst char *prefix = the_repository->prefix;\n\t\t\tchar *fname = prefix_filename(prefix, arg);\n\t\t\tshow(fname);\n\t\t\tfree(fname);\n\t\t} else\n\t\t\tshow(arg);\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n\nstatic int try_difference(const char *arg)\n{\n\tconst char *dotdot;\n\tstruct object_id start_oid;\n\tstruct object_id end_oid;\n\tconst char *end;\n\tconst char *start;\n\tchar *to_free;\n\tint symmetric;\n\tstatic const char head_by_default[] = \"HEAD\";\n\n\tif (!(dotdot = strstr(arg, \"..\")))\n\t\treturn 0;\n\tstart = to_free = xmemdupz(arg, dotdot - arg);\n\tend = dotdot + 2;\n\tsymmetric = (*end == '.');\n\tend += symmetric;\n\n\tif (!*end)\n\t\tend = head_by_default;\n\tif (dotdot == arg)\n\t\tstart = head_by_default;\n\n\tif (start == head_by_default && end == head_by_default &&\n\t    !symmetric) {\n\t\t/*\n\t\t * Just \"..\"?  That is not a range but the\n\t\t * pathspec for the parent directory.\n\t\t */\n\t\tfree(to_free);\n\t\treturn 0;\n\t}\n\n\tif (!repo_get_oid_committish(the_repository, start, &start_oid) && !repo_get_oid_committish(the_repository, end, &end_oid)) {\n\t\tshow_rev(NORMAL, &end_oid, end);\n\t\tshow_rev(symmetric ? NORMAL : REVERSED, &start_oid, start);\n\t\tif (symmetric) {\n\t\t\tstruct commit_list *exclude = NULL;\n\t\t\tstruct commit *a, *b;\n\t\t\ta = lookup_commit_reference(the_repository, &start_oid);\n\t\t\tb = lookup_commit_reference(the_repository, &end_oid);\n\t\t\tif (!a || !b) {\n\t\t\t\tfree(to_free);\n\t\t\t\treturn 0;\n\t\t\t}\n\t\t\tif (repo_get_merge_bases(the_repository, a, b, &exclude) < 0)\n\t\t\t\texit(128);\n\t\t\twhile (exclude) {\n\t\t\t\tstruct commit *commit = pop_commit(&exclude);\n\t\t\t\tshow_rev(REVERSED, &commit->object.oid, NULL);\n\t\t\t}\n\t\t}\n\t\tfree(to_free);\n\t\treturn 1;\n\t}\n\tfree(to_free);\n\treturn 0;\n}\n\nstatic int try_parent_shorthands(const char *arg)\n{\n\tconst char *mark;\n\tstruct object_id oid;\n\tstruct commit *commit;\n\tstruct commit_list *parents;\n\tint parent_number;\n\tint include_rev = 0;\n\tint include_parents = 0;\n\tint exclude_parent = 0;\n\tchar *to_free;\n\n\tif ((mark = strstr(arg, \"^!\"))) {\n\t\tinclude_rev = 1;\n\t\tif (mark[2])\n\t\t\treturn 0;\n\t} else if ((mark = strstr(arg, \"^@\"))) {\n\t\tinclude_parents = 1;\n\t\tif (mark[2])\n\t\t\treturn 0;\n\t} else if ((mark = strstr(arg, \"^-\"))) {\n\t\tinclude_rev = 1;\n\t\texclude_parent = 1;\n\n\t\tif (mark[2]) {\n\t\t\tchar *end;\n\t\t\texclude_parent = strtoul(mark + 2, &end, 10);\n\t\t\tif (*end != '\\0' || !exclude_parent)\n\t\t\t\treturn 0;\n\t\t}\n\t} else\n\t\treturn 0;\n\n\targ = to_free = xmemdupz(arg, mark - arg);\n\tif (repo_get_oid_committish(the_repository, arg, &oid) ||\n\t    !(commit = lookup_commit_reference(the_repository, &oid))) {\n\t\tfree(to_free);\n\t\treturn 0;\n\t}\n\n\tif (exclude_parent &&\n\t    exclude_parent > commit_list_count(commit->parents)) {\n\t\tfree(to_free);\n\t\treturn 0;\n\t}\n\n\tif (include_rev)\n\t\tshow_rev(NORMAL, &oid, arg);\n\tfor (parents = commit->parents, parent_number = 1;\n\t     parents;\n\t     parents = parents->next, parent_number++) {\n\t\tchar *name = NULL;\n\n\t\tif (exclude_parent && parent_number != exclude_parent)\n\t\t\tcontinue;\n\n\t\tif (symbolic)\n\t\t\tname = xstrfmt(\"%s^%d\", arg, parent_number);\n\t\tshow_rev(include_parents ? NORMAL : REVERSED,\n\t\t\t &parents->item->object.oid, name);\n\t\tfree(name);\n\t}\n\n\tfree(to_free);\n\treturn 1;\n}\n\nstatic int parseopt_dump(const struct option *o, const char *arg, int unset)\n{\n\tstruct strbuf *parsed = o->value;\n\tif (unset)\n\t\tstrbuf_addf(parsed, \" --no-%s\", o->long_name);\n\telse if (o->short_name && (o->long_name == NULL || !stuck_long))\n\t\tstrbuf_addf(parsed, \" -%c\", o->short_name);\n\telse\n\t\tstrbuf_addf(parsed, \" --%s\", o->long_name);\n\tif (arg) {\n\t\tif (!stuck_long)\n\t\t\tstrbuf_addch(parsed, ' ');\n\t\telse if (o->long_name)\n\t\t\tstrbuf_addch(parsed, '=');\n\t\tsq_quote_buf(parsed, arg);\n\t}\n\treturn 0;\n}\n\nstatic const char *skipspaces(const char *s)\n{\n\twhile (isspace(*s))\n\t\ts++;\n\treturn s;\n}\n\nstatic char *findspace(const char *s)\n{\n\tfor (; *s; s++)\n\t\tif (isspace(*s))\n\t\t\treturn (char*)s;\n\treturn NULL;\n}\n\nstatic int cmd_parseopt(int argc, const char **argv, const char *prefix)\n{\n\tint keep_dashdash = 0, stop_at_non_option = 0;\n\tchar const * const parseopt_usage[] = {\n\t\tN_(\"git rev-parse --parseopt [<options>] -- [<args>...]\"),\n\t\tNULL\n\t};\n\tstruct option parseopt_opts[] = {\n\t\tOPT_BOOL(0, \"keep-dashdash\", &keep_dashdash,\n\t\t\t\t\tN_(\"keep the `--` passed as an arg\")),\n\t\tOPT_BOOL(0, \"stop-at-non-option\", &stop_at_non_option,\n\t\t\t\t\tN_(\"stop parsing after the \"\n\t\t\t\t\t   \"first non-option argument\")),\n\t\tOPT_BOOL(0, \"stuck-long\", &stuck_long,\n\t\t\t\t\tN_(\"output in stuck long form\")),\n\t\tOPT_END(),\n\t};\n\tstruct strbuf sb = STRBUF_INIT, parsed = STRBUF_INIT;\n\tstruct strvec longnames = STRVEC_INIT;\n\tstruct strvec usage = STRVEC_INIT;\n\tstruct option *opts = NULL;\n\tsize_t opts_nr = 0, opts_alloc = 0;\n\n\tstrbuf_addstr(&parsed, \"set --\");\n\targc = parse_options(argc, argv, prefix, parseopt_opts, parseopt_usage,\n\t                     PARSE_OPT_KEEP_DASHDASH);\n\tif (argc < 1 || strcmp(argv[0], \"--\"))\n\t\tusage_with_options(parseopt_usage, parseopt_opts);\n\n\t/* get the usage up to the first line with a -- on it */\n\tfor (;;) {\n\t\tstrbuf_reset(&sb);\n\t\tif (strbuf_getline(&sb, stdin) == EOF)\n\t\t\tdie(_(\"premature end of input\"));\n\t\tif (!strcmp(\"--\", sb.buf)) {\n\t\t\tif (!usage.nr)\n\t\t\t\tdie(_(\"no usage string given before the `--' separator\"));\n\t\t\tbreak;\n\t\t}\n\n\t\tstrvec_push(&usage, sb.buf);\n\t}\n\n\t/* parse: (<short>|<short>,<long>|<long>)[*=?!]*<arghint>? SP+ <help> */\n\twhile (strbuf_getline(&sb, stdin) != EOF) {\n\t\tconst char *s;\n\t\tchar *help;\n\t\tstruct option *o;\n\n\t\tif (!sb.len)\n\t\t\tcontinue;\n\n\t\tALLOC_GROW(opts, opts_nr + 1, opts_alloc);\n\t\tmemset(opts + opts_nr, 0, sizeof(*opts));\n\n\t\to = &opts[opts_nr++];\n\t\thelp = findspace(sb.buf);\n\t\tif (!help || sb.buf == help) {\n\t\t\to->type = OPTION_GROUP;\n\t\t\to->help = xstrdup(skipspaces(sb.buf));\n\t\t\tcontinue;\n\t\t}\n\n\t\t*help = '\\0';\n\n\t\to->type = OPTION_CALLBACK;\n\t\to->help = xstrdup(skipspaces(help+1));\n\t\to->value = &parsed;\n\t\to->flags = PARSE_OPT_NOARG;\n\t\to->callback = &parseopt_dump;\n\n\t\t/* name(s) */\n\t\ts = strpbrk(sb.buf, \"*=?!\");\n\t\tif (!s)\n\t\t\ts = help;\n\n\t\tif (s == sb.buf)\n\t\t\tdie(_(\"missing opt-spec before option flags\"));\n\n\t\tif (s - sb.buf == 1) { /* short option only */\n\t\t\to->short_name = *sb.buf;\n\t\t} else if (sb.buf[1] != ',') { /* long option only */\n\t\t\to->long_name = strvec_pushf(&longnames, \"%.*s\",\n\t\t\t\t\t\t    (int)(s - sb.buf), sb.buf);\n\t\t} else {\n\t\t\to->short_name = *sb.buf;\n\t\t\to->long_name = strvec_pushf(&longnames, \"%.*s\",\n\t\t\t\t\t\t    (int)(s - sb.buf - 2), sb.buf + 2);\n\t\t}\n\n\t\t/* flags */\n\t\twhile (s < help) {\n\t\t\tswitch (*s++) {\n\t\t\tcase '=':\n\t\t\t\to->flags &= ~PARSE_OPT_NOARG;\n\t\t\t\tcontinue;\n\t\t\tcase '?':\n\t\t\t\to->flags &= ~PARSE_OPT_NOARG;\n\t\t\t\to->flags |= PARSE_OPT_OPTARG;\n\t\t\t\tcontinue;\n\t\t\tcase '!':\n\t\t\t\to->flags |= PARSE_OPT_NONEG;\n\t\t\t\tcontinue;\n\t\t\tcase '*':\n\t\t\t\to->flags |= PARSE_OPT_HIDDEN;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\ts--;\n\t\t\tbreak;\n\t\t}\n\n\t\tif (s < help)\n\t\t\to->argh = xmemdupz(s, help - s);\n\t}\n\tstrbuf_release(&sb);\n\n\t/* put an OPT_END() */\n\tALLOC_GROW(opts, opts_nr + 1, opts_alloc);\n\tmemset(opts + opts_nr, 0, sizeof(*opts));\n\targc = parse_options(argc, argv, prefix, opts, usage.v,\n\t\t\t(keep_dashdash ? PARSE_OPT_KEEP_DASHDASH : 0) |\n\t\t\t(stop_at_non_option ? PARSE_OPT_STOP_AT_NON_OPTION : 0) |\n\t\t\tPARSE_OPT_SHELL_EVAL);\n\n\tstrbuf_addstr(&parsed, \" --\");\n\tsq_quote_argv(&parsed, argv);\n\tputs(parsed.buf);\n\n\tstrbuf_release(&parsed);\n\tstrbuf_release(&sb);\n\tstrvec_clear(&longnames);\n\tstrvec_clear(&usage);\n\tfor (size_t i = 0; i < opts_nr; i++) {\n\t\tfree((char *) opts[i].help);\n\t\tfree((char *) opts[i].argh);\n\t}\n\tfree(opts);\n\treturn 0;\n}\n\nstatic int cmd_sq_quote(int argc, const char **argv)\n{\n\tstruct strbuf buf = STRBUF_INIT;\n\n\tif (argc)\n\t\tsq_quote_argv(&buf, argv);\n\tprintf(\"%s\\n\", buf.buf);\n\tstrbuf_release(&buf);\n\n\treturn 0;\n}\n\nstatic void die_no_single_rev(int quiet)\n{\n\tif (quiet)\n\t\texit(1);\n\telse\n\t\tdie(_(\"Needed a single revision\"));\n}\n\nstatic const char builtin_rev_parse_usage[] =\nN_(\"git rev-parse --parseopt [<options>] -- [<args>...]\\n\"\n   \"   or: git rev-parse --sq-quote [<arg>...]\\n\"\n   \"   or: git rev-parse [<options>] [<arg>...]\\n\"\n   \"\\n\"\n   \"Run \\\"git rev-parse --parseopt -h\\\" for more information on the first usage.\");\n\n/*\n * Parse \"opt\" or \"opt=<value>\", setting value respectively to either\n * NULL or the string after \"=\".\n */\nstatic int opt_with_value(const char *arg, const char *opt, const char **value)\n{\n\tif (skip_prefix(arg, opt, &arg)) {\n\t\tif (!*arg) {\n\t\t\t*value = NULL;\n\t\t\treturn 1;\n\t\t}\n\t\tif (*arg++ == '=') {\n\t\t\t*value = arg;\n\t\t\treturn 1;\n\t\t}\n\t}\n\treturn 0;\n}\n\nstatic void handle_ref_opt(const char *pattern, const char *prefix)\n{\n\tif (pattern) {\n\t\tstruct refs_for_each_ref_options opts = {\n\t\t\t.pattern = pattern,\n\t\t\t.prefix = prefix,\n\t\t\t.trim_prefix = prefix ? strlen(prefix) : 0,\n\t\t};\n\t\trefs_for_each_ref_ext(get_main_ref_store(the_repository),\n\t\t\t\t      show_reference, NULL, &opts);\n\t} else {\n\t\tstruct refs_for_each_ref_options opts = {\n\t\t\t.prefix = prefix,\n\t\t\t.trim_prefix = strlen(prefix),\n\t\t};\n\t\trefs_for_each_ref_ext(get_main_ref_store(the_repository),\n\t\t\t\t      show_reference, NULL, &opts);\n\t}\n\tclear_ref_exclusions(&ref_excludes);\n}\n\nenum format_type {\n\t/* We would like a relative path. */\n\tFORMAT_RELATIVE,\n\t/* We would like a canonical absolute path. */\n\tFORMAT_CANONICAL,\n\t/* We would like the default behavior. */\n\tFORMAT_DEFAULT,\n};\n\nenum default_type {\n\t/* Our default is a relative path. */\n\tDEFAULT_RELATIVE,\n\t/* Our default is a relative path if there's a shared root. */\n\tDEFAULT_RELATIVE_IF_SHARED,\n\t/* Our default is a canonical absolute path. */\n\tDEFAULT_CANONICAL,\n\t/* Our default is not to modify the item. */\n\tDEFAULT_UNMODIFIED,\n};\n\nstatic void print_path(const char *path, const char *prefix,\n\t\t       enum format_type format, enum default_type def)\n{\n\tstruct strbuf sb = STRBUF_INIT;\n\tenum path_format fmt;\n\n\tif (format == FORMAT_DEFAULT) {\n\t\tswitch (def) {\n\t\tcase DEFAULT_RELATIVE:\n\t\t\tfmt = PATH_FORMAT_RELATIVE;\n\t\t\tbreak;\n\t\tcase DEFAULT_RELATIVE_IF_SHARED:\n\t\t\tfmt = PATH_FORMAT_RELATIVE_IF_SHARED;\n\t\t\tbreak;\n\t\tcase DEFAULT_CANONICAL:\n\t\t\tfmt = PATH_FORMAT_CANONICAL;\n\t\t\tbreak;\n\t\tcase DEFAULT_UNMODIFIED:\n\t\tdefault:\n\t\t\tfmt = PATH_FORMAT_UNMODIFIED;\n\t\t\tbreak;\n\t\t}\n\t} else {\n\t\tswitch (format) {\n\t\tcase FORMAT_RELATIVE:\n\t\t\tfmt = PATH_FORMAT_RELATIVE;\n\t\t\tbreak;\n\t\tcase FORMAT_CANONICAL:\n\t\t\tfmt = PATH_FORMAT_CANONICAL;\n\t\t\tbreak;\n\t\tdefault:\n\t\t\tfmt = PATH_FORMAT_UNMODIFIED;\n\t\t\tbreak;\n\t\t}\n\t}\n\n\tformat_path(&sb, path, prefix, fmt);\n\tputs(sb.buf);\n\n\tstrbuf_release(&sb);\n}\n\nint cmd_rev_parse(int argc,\n\t\t  const char **argv,\n\t\t  const char *prefix,\n\t\t  struct repository *repo UNUSED)\n{\n\tint i, as_is = 0, verify = 0, quiet = 0, revs_count = 0, type = 0;\n\tconst struct git_hash_algo *output_algo = NULL;\n\tconst struct git_hash_algo *compat = NULL;\n\tint did_repo_setup = 0;\n\tint has_dashdash = 0;\n\tint output_prefix = 0;\n\tstruct object_id oid;\n\tunsigned int flags = 0;\n\tconst char *name = NULL;\n\tstruct strbuf buf = STRBUF_INIT;\n\tint seen_end_of_options = 0;\n\tenum format_type format = FORMAT_DEFAULT;\n\n\tshow_usage_if_asked(argc, argv, builtin_rev_parse_usage);\n\n\tif (argc > 1 && !strcmp(\"--parseopt\", argv[1]))\n\t\treturn cmd_parseopt(argc - 1, argv + 1, prefix);\n\n\tif (argc > 1 && !strcmp(\"--sq-quote\", argv[1]))\n\t\treturn cmd_sq_quote(argc - 2, argv + 2);\n\n\tif (argc > 1 && !strcmp(\"-h\", argv[1]))\n\t\tusage(builtin_rev_parse_usage);\n\n\tfor (i = 1; i < argc; i++) {\n\t\tif (!strcmp(argv[i], \"--\")) {\n\t\t\thas_dashdash = 1;\n\t\t\tbreak;\n\t\t}\n\t}\n\n\t/* No options; just report on whether we're in a git repo or not. */\n\tif (argc == 1) {\n\t\tsetup_git_directory(the_repository);\n\t\trepo_config(the_repository, git_default_config, NULL);\n\t\treturn 0;\n\t}\n\n\tfor (i = 1; i < argc; i++) {\n\t\tconst char *arg = argv[i];\n\n\t\tif (as_is) {\n\t\t\tif (show_file(arg, output_prefix) && as_is < 2)\n\t\t\t\tverify_filename(the_repository, prefix, arg, 0);\n\t\t\tcontinue;\n\t\t}\n\n\t\tif (!seen_end_of_options) {\n\t\t\tif (!strcmp(arg, \"--local-env-vars\")) {\n\t\t\t\tint i;\n\t\t\t\tfor (i = 0; local_repo_env[i]; i++)\n\t\t\t\t\tprintf(\"%s\\n\", local_repo_env[i]);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--resolve-git-dir\")) {\n\t\t\t\tconst char *gitdir = argv[++i];\n\t\t\t\tif (!gitdir)\n\t\t\t\t\tdie(_(\"--resolve-git-dir requires an argument\"));\n\t\t\t\tgitdir = resolve_gitdir(gitdir);\n\t\t\t\tif (!gitdir)\n\t\t\t\t\tdie(_(\"not a gitdir '%s'\"), argv[i]);\n\t\t\t\tputs(gitdir);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t}\n\n\t\t/* The rest of the options require a git repository. */\n\t\tif (!did_repo_setup) {\n\t\t\tprefix = setup_git_directory(the_repository);\n\t\t\trepo_config(the_repository, git_default_config, NULL);\n\t\t\tdid_repo_setup = 1;\n\n\t\t\tprepare_repo_settings(the_repository);\n\t\t\tthe_repository->settings.command_requires_full_index = 0;\n\t\t\tcompat = the_repository->compat_hash_algo;\n\t\t}\n\n\t\tif (!strcmp(arg, \"--\")) {\n\t\t\tas_is = 2;\n\t\t\t/* Pass on the \"--\" if we show anything but files.. */\n\t\t\tif (filter & (DO_FLAGS | DO_REVS))\n\t\t\t\tshow_file(arg, 0);\n\t\t\tcontinue;\n\t\t}\n\n\t\tif (!seen_end_of_options && *arg == '-') {\n\t\t\tif (!strcmp(arg, \"--git-path\")) {\n\t\t\t\tif (!argv[i + 1])\n\t\t\t\t\tdie(_(\"--git-path requires an argument\"));\n\t\t\t\tprint_path(repo_git_path_replace(the_repository, &buf,\n\t\t\t\t\t\t\t\t \"%s\", argv[i + 1]), prefix,\n\t\t\t\t\t\tformat,\n\t\t\t\t\t\tDEFAULT_RELATIVE_IF_SHARED);\n\t\t\t\ti++;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg,\"-n\")) {\n\t\t\t\tif (++i >= argc)\n\t\t\t\t\tdie(_(\"-n requires an argument\"));\n\t\t\t\tif ((filter & DO_FLAGS) && (filter & DO_REVS)) {\n\t\t\t\t\tshow(arg);\n\t\t\t\t\tshow(argv[i]);\n\t\t\t\t}\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (starts_with(arg, \"-n\")) {\n\t\t\t\tif ((filter & DO_FLAGS) && (filter & DO_REVS))\n\t\t\t\t\tshow(arg);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (opt_with_value(arg, \"--path-format\", &arg)) {\n\t\t\t\tif (!arg)\n\t\t\t\t\tdie(_(\"--path-format requires an argument\"));\n\t\t\t\tif (!strcmp(arg, \"absolute\")) {\n\t\t\t\t\tformat = FORMAT_CANONICAL;\n\t\t\t\t} else if (!strcmp(arg, \"relative\")) {\n\t\t\t\t\tformat = FORMAT_RELATIVE;\n\t\t\t\t} else {\n\t\t\t\t\tdie(_(\"unknown argument to --path-format: %s\"), arg);\n\t\t\t\t}\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--default\")) {\n\t\t\t\tdef = argv[++i];\n\t\t\t\tif (!def)\n\t\t\t\t\tdie(_(\"--default requires an argument\"));\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--prefix\")) {\n\t\t\t\tprefix = argv[++i];\n\t\t\t\tif (!prefix)\n\t\t\t\t\tdie(_(\"--prefix requires an argument\"));\n\t\t\t\tFREE_AND_NULL(the_repository->prefix);\n\t\t\t\tthe_repository->prefix = xstrdup(prefix);\n\t\t\t\toutput_prefix = 1;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--revs-only\")) {\n\t\t\t\tfilter &= ~DO_NOREV;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--no-revs\")) {\n\t\t\t\tfilter &= ~DO_REVS;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--flags\")) {\n\t\t\t\tfilter &= ~DO_NONFLAGS;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--no-flags\")) {\n\t\t\t\tfilter &= ~DO_FLAGS;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--verify\")) {\n\t\t\t\tfilter &= ~(DO_FLAGS|DO_NOREV);\n\t\t\t\tverify = 1;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--quiet\") || !strcmp(arg, \"-q\")) {\n\t\t\t\tquiet = 1;\n\t\t\t\tflags |= GET_OID_QUIETLY;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (opt_with_value(arg, \"--output-object-format\", &arg)) {\n\t\t\t\tif (!arg)\n\t\t\t\t\tdie(_(\"no object format specified\"));\n\t\t\t\tif (!strcmp(arg, the_hash_algo->name) ||\n\t\t\t\t    !strcmp(arg, \"storage\")) {\n\t\t\t\t\tflags |= GET_OID_HASH_ANY;\n\t\t\t\t\toutput_algo = the_hash_algo;\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\telse if (compat && !strcmp(arg, compat->name)) {\n\t\t\t\t\tflags |= GET_OID_HASH_ANY;\n\t\t\t\t\toutput_algo = compat;\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\telse die(_(\"unsupported object format: %s\"), arg);\n\t\t\t}\n\t\t\tif (opt_with_value(arg, \"--short\", &arg)) {\n\t\t\t\tfilter &= ~(DO_FLAGS|DO_NOREV);\n\t\t\t\tverify = 1;\n\t\t\t\tabbrev = DEFAULT_ABBREV;\n\t\t\t\tif (!arg)\n\t\t\t\t\tcontinue;\n\t\t\t\tabbrev = strtoul(arg, NULL, 10);\n\t\t\t\tif (abbrev < MINIMUM_ABBREV)\n\t\t\t\t\tabbrev = MINIMUM_ABBREV;\n\t\t\t\telse if ((int)the_hash_algo->hexsz <= abbrev)\n\t\t\t\t\tabbrev = the_hash_algo->hexsz;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--sq\")) {\n\t\t\t\toutput_sq = 1;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--not\")) {\n\t\t\t\tshow_type ^= REVERSED;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--symbolic\")) {\n\t\t\t\tsymbolic = SHOW_SYMBOLIC_ASIS;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--symbolic-full-name\")) {\n\t\t\t\tsymbolic = SHOW_SYMBOLIC_FULL;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (opt_with_value(arg, \"--abbrev-ref\", &arg)) {\n\t\t\t\tabbrev_ref = 1;\n\t\t\t\tabbrev_ref_strict =\n\t\t\t\t\trepo_settings_get_warn_ambiguous_refs(the_repository);\n\t\t\t\tif (arg) {\n\t\t\t\t\tif (!strcmp(arg, \"strict\"))\n\t\t\t\t\t\tabbrev_ref_strict = 1;\n\t\t\t\t\telse if (!strcmp(arg, \"loose\"))\n\t\t\t\t\t\tabbrev_ref_strict = 0;\n\t\t\t\t\telse\n\t\t\t\t\t\tdie(_(\"unknown mode for --abbrev-ref: %s\"),\n\t\t\t\t\t\t    arg);\n\t\t\t\t}\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--all\")) {\n\t\t\t\trefs_for_each_ref(get_main_ref_store(the_repository),\n\t\t\t\t\t\t  show_reference, NULL);\n\t\t\t\tclear_ref_exclusions(&ref_excludes);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (skip_prefix(arg, \"--disambiguate=\", &arg)) {\n\t\t\t\trepo_for_each_abbrev(the_repository, arg, the_hash_algo,\n\t\t\t\t\t\t     show_abbrev, NULL);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--bisect\")) {\n\t\t\t\tchar *prefix;\n\t\t\t\tchar *term_bad = NULL;\n\t\t\t\tchar *term_good = NULL;\n\t\t\t\tstruct refs_for_each_ref_options opts = { 0 };\n\t\t\t\tread_bisect_terms(&term_bad, &term_good);\n\t\t\t\tprefix = xstrfmt(\"refs/bisect/%s\", term_bad);\n\t\t\t\topts.prefix = prefix;\n\t\t\t\trefs_for_each_ref_ext(get_main_ref_store(the_repository),\n\t\t\t\t\t\t      show_reference, NULL, &opts);\n\t\t\t\tfree(prefix);\n\t\t\t\tprefix = xstrfmt(\"refs/bisect/%s\", term_good);\n\t\t\t\topts.prefix = prefix;\n\t\t\t\trefs_for_each_ref_ext(get_main_ref_store(the_repository),\n\t\t\t\t\t\t      anti_reference, NULL, &opts);\n\t\t\t\tfree(prefix);\n\t\t\t\tfree(term_good);\n\t\t\t\tfree(term_bad);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (opt_with_value(arg, \"--branches\", &arg)) {\n\t\t\t\tif (ref_excludes.hidden_refs_configured)\n\t\t\t\t\treturn error(_(\"options '%s' and '%s' cannot be used together\"),\n\t\t\t\t\t\t     \"--exclude-hidden\", \"--branches\");\n\t\t\t\thandle_ref_opt(arg, \"refs/heads/\");\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (opt_with_value(arg, \"--tags\", &arg)) {\n\t\t\t\tif (ref_excludes.hidden_refs_configured)\n\t\t\t\t\treturn error(_(\"options '%s' and '%s' cannot be used together\"),\n\t\t\t\t\t\t     \"--exclude-hidden\", \"--tags\");\n\t\t\t\thandle_ref_opt(arg, \"refs/tags/\");\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (skip_prefix(arg, \"--glob=\", &arg)) {\n\t\t\t\thandle_ref_opt(arg, NULL);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (opt_with_value(arg, \"--remotes\", &arg)) {\n\t\t\t\tif (ref_excludes.hidden_refs_configured)\n\t\t\t\t\treturn error(_(\"options '%s' and '%s' cannot be used together\"),\n\t\t\t\t\t\t     \"--exclude-hidden\", \"--remotes\");\n\t\t\t\thandle_ref_opt(arg, \"refs/remotes/\");\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (skip_prefix(arg, \"--exclude=\", &arg)) {\n\t\t\t\tadd_ref_exclusion(&ref_excludes, arg);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (skip_prefix(arg, \"--exclude-hidden=\", &arg)) {\n\t\t\t\texclude_hidden_refs(&ref_excludes, arg);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--show-toplevel\")) {\n\t\t\t\tconst char *work_tree = repo_get_work_tree(the_repository);\n\t\t\t\tif (work_tree)\n\t\t\t\t\tprint_path(work_tree, prefix, format, DEFAULT_UNMODIFIED);\n\t\t\t\telse\n\t\t\t\t\tdie(_(\"this operation must be run in a work tree\"));\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--show-superproject-working-tree\")) {\n\t\t\t\tstruct strbuf superproject = STRBUF_INIT;\n\t\t\t\tif (get_superproject_working_tree(&superproject))\n\t\t\t\t\tprint_path(superproject.buf, prefix, format, DEFAULT_UNMODIFIED);\n\t\t\t\tstrbuf_release(&superproject);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--show-prefix\")) {\n\t\t\t\tif (prefix)\n\t\t\t\t\tputs(prefix);\n\t\t\t\telse\n\t\t\t\t\tputchar('\\n');\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--show-cdup\")) {\n\t\t\t\tconst char *pfx = prefix;\n\t\t\t\tif (!is_inside_work_tree(the_repository)) {\n\t\t\t\t\tconst char *work_tree =\n\t\t\t\t\t\trepo_get_work_tree(the_repository);\n\t\t\t\t\tif (work_tree)\n\t\t\t\t\t\tprintf(\"%s\\n\", work_tree);\n\t\t\t\t\tcontinue;\n\t\t\t\t}\n\t\t\t\twhile (pfx) {\n\t\t\t\t\tpfx = strchr(pfx, '/');\n\t\t\t\t\tif (pfx) {\n\t\t\t\t\t\tpfx++;\n\t\t\t\t\t\tprintf(\"../\");\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tputchar('\\n');\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--git-dir\") ||\n\t\t\t    !strcmp(arg, \"--absolute-git-dir\")) {\n\t\t\t\tconst char *gitdir = getenv(GIT_DIR_ENVIRONMENT);\n\t\t\t\tchar *cwd;\n\t\t\t\tint len;\n\t\t\t\tenum format_type wanted = format;\n\t\t\t\tif (arg[2] == 'g') {\t/* --git-dir */\n\t\t\t\t\tif (gitdir) {\n\t\t\t\t\t\tprint_path(gitdir, prefix, format, DEFAULT_UNMODIFIED);\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\t}\n\t\t\t\t\tif (!prefix) {\n\t\t\t\t\t\tprint_path(\".git\", prefix, format, DEFAULT_UNMODIFIED);\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\t}\n\t\t\t\t} else {\t\t/* --absolute-git-dir */\n\t\t\t\t\twanted = FORMAT_CANONICAL;\n\t\t\t\t\tif (!gitdir && !prefix)\n\t\t\t\t\t\tgitdir = \".git\";\n\t\t\t\t\tif (gitdir) {\n\t\t\t\t\t\tstruct strbuf realpath = STRBUF_INIT;\n\t\t\t\t\t\tstrbuf_realpath(&realpath, gitdir, 1);\n\t\t\t\t\t\tputs(realpath.buf);\n\t\t\t\t\t\tstrbuf_release(&realpath);\n\t\t\t\t\t\tcontinue;\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tcwd = xgetcwd();\n\t\t\t\tlen = strlen(cwd);\n\t\t\t\tstrbuf_reset(&buf);\n\t\t\t\tstrbuf_addf(&buf, \"%s%s.git\", cwd, len && cwd[len-1] != '/' ? \"/\" : \"\");\n\t\t\t\tfree(cwd);\n\t\t\t\tprint_path(buf.buf, prefix, wanted, DEFAULT_CANONICAL);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--git-common-dir\")) {\n\t\t\t\tprint_path(repo_get_common_dir(the_repository), prefix, format, DEFAULT_RELATIVE_IF_SHARED);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--is-inside-git-dir\")) {\n\t\t\t\tprintf(\"%s\\n\", is_inside_git_dir(the_repository) ? \"true\"\n\t\t\t\t\t\t: \"false\");\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--is-inside-work-tree\")) {\n\t\t\t\tprintf(\"%s\\n\", is_inside_work_tree(the_repository) ? \"true\"\n\t\t\t\t\t\t: \"false\");\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--is-bare-repository\")) {\n\t\t\t\tprintf(\"%s\\n\", is_bare_repository(the_repository) ? \"true\"\n\t\t\t\t\t\t: \"false\");\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--is-shallow-repository\")) {\n\t\t\t\tprintf(\"%s\\n\",\n\t\t\t\t\t\tis_repository_shallow(the_repository) ? \"true\"\n\t\t\t\t\t\t: \"false\");\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--shared-index-path\")) {\n\t\t\t\tif (repo_read_index(the_repository) < 0)\n\t\t\t\t\tdie(_(\"Could not read the index\"));\n\t\t\t\tif (the_repository->index->split_index) {\n\t\t\t\t\tconst struct object_id *oid = &the_repository->index->split_index->base_oid;\n\t\t\t\t\tconst char *path = repo_git_path_replace(the_repository, &buf, \"sharedindex.%s\", oid_to_hex(oid));\n\t\t\t\t\tprint_path(path, prefix, format, DEFAULT_RELATIVE);\n\t\t\t\t}\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (skip_prefix(arg, \"--since=\", &arg)) {\n\t\t\t\tshow_datestring(\"--max-age=\", arg);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (skip_prefix(arg, \"--after=\", &arg)) {\n\t\t\t\tshow_datestring(\"--max-age=\", arg);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (skip_prefix(arg, \"--before=\", &arg)) {\n\t\t\t\tshow_datestring(\"--min-age=\", arg);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (skip_prefix(arg, \"--until=\", &arg)) {\n\t\t\t\tshow_datestring(\"--min-age=\", arg);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (opt_with_value(arg, \"--show-object-format\", &arg)) {\n\t\t\t\tconst char *val = arg ? arg : \"storage\";\n\n\t\t\t\tif (strcmp(val, \"storage\") &&\n\t\t\t\t    strcmp(val, \"compat\") &&\n\t\t\t\t    strcmp(val, \"input\") &&\n\t\t\t\t    strcmp(val, \"output\"))\n\t\t\t\t\tdie(_(\"unknown mode for --show-object-format: %s\"),\n\t\t\t\t\t    arg);\n\n\t\t\t\tif (!strcmp(val, \"compat\")) {\n\t\t\t\t\tif (the_repository->compat_hash_algo)\n\t\t\t\t\t\tputs(the_repository->compat_hash_algo->name);\n\t\t\t\t\telse\n\t\t\t\t\t\tputchar('\\n');\n\t\t\t\t} else {\n\t\t\t\t\tputs(the_hash_algo->name);\n\t\t\t\t}\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--show-ref-format\")) {\n\t\t\t\tputs(ref_storage_format_to_name(the_repository->ref_storage_format));\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (!strcmp(arg, \"--end-of-options\")) {\n\t\t\t\tseen_end_of_options = 1;\n\t\t\t\tif (filter & (DO_FLAGS | DO_REVS))\n\t\t\t\t\tshow_file(arg, 0);\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tif (show_flag(arg) && verify)\n\t\t\t\tdie_no_single_rev(quiet);\n\t\t\tcontinue;\n\t\t}\n\n\t\t/* Not a flag argument */\n\t\tif (try_difference(arg))\n\t\t\tcontinue;\n\t\tif (try_parent_shorthands(arg))\n\t\t\tcontinue;\n\t\tname = arg;\n\t\ttype = NORMAL;\n\t\tif (*arg == '^') {\n\t\t\tname++;\n\t\t\ttype = REVERSED;\n\t\t}\n\t\tif (!repo_get_oid_with_flags(the_repository, name, &oid,\n\t\t\t\t\t     flags)) {\n\t\t\tif (output_algo)\n\t\t\t\trepo_oid_to_algop(the_repository, &oid,\n\t\t\t\t\t\t  output_algo, &oid);\n\t\t\tif (verify)\n\t\t\t\trevs_count++;\n\t\t\telse\n\t\t\t\tshow_rev(type, &oid, name);\n\t\t\tcontinue;\n\t\t}\n\t\tif (verify)\n\t\t\tdie_no_single_rev(quiet);\n\t\tif (has_dashdash)\n\t\t\tdie(_(\"bad revision '%s'\"), arg);\n\t\tas_is = 1;\n\t\tif (!show_file(arg, output_prefix))\n\t\t\tcontinue;\n\t\tverify_filename(the_repository, prefix, arg, 1);\n\t}\n\tstrbuf_release(&buf);\n\tif (verify) {\n\t\tif (revs_count == 1) {\n\t\t\tshow_rev(type, &oid, name);\n\t\t\treturn 0;\n\t\t} else if (revs_count == 0 && show_default())\n\t\t\treturn 0;\n\t\tdie_no_single_rev(quiet);\n\t} else\n\t\tshow_default();\n\treturn 0;\n}\n",
+      "text_extraction": "full-v1"
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "guidance_policy": "author-guidance-v1",
   "parent": {
-    "seed_digest": "sha256:c9bef48d6c5e1cc68f4173c3bebd850d98a7ba3d8b260269ab9639a6fafffade",
-    "page_digest": "sha256:c87addd040a5edd589086a5ce612f46b0391876fcd39c97ad8b1e0b7dbecfc74"
+    "seed_digest": "sha256:24911c5099bc847a98dc1cc90f9693a2fbadfd7122280535f29fdaed0701292e",
+    "page_digest": "sha256:259bfae303ce44d77f8e3e34ca231cb28249c40a736d41c6916ff0ed82547495"
   },
   "parent_guidance_policy": "author-guidance-v1"
 }
