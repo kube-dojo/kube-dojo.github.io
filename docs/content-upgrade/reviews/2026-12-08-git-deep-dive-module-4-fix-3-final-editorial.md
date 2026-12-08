@@ -1,6 +1,6 @@
 # Git Deep Dive 4 fix-3 final editorial (#2278)
 
-Independent whole-page editorial on the repaired lesson, with the guidance editorial record. Not a review of record and not a source verdict. It judged the final lesson bytes (SHA-256 `2c68ce15869401e9d0f1efc841d511abb498c803aa909149fa47681bdb7b3f14`). The pinned head sits on a local side branch with the same page, seed and lab proof bytes as the pull request head, so the call did not spend the pull request's review-head budget. The reply raised no finding.
+Independent whole-page editorial on the repaired lesson, with the guidance editorial record. Not a review of record and not a source verdict. It judged the final lesson bytes (SHA-256 `2c68ce15869401e9d0f1efc841d511abb498c803aa909149fa47681bdb7b3f14`). The pinned head sits on a local side branch with the same page and lab proof bytes as the pull request head, so the call did not spend the pull request's review-head budget. The seed changed after the call only in the candidate lists of GDD4-080 and 088 (review round 1); the page, its advice and the 20 guidance claims' premises are unchanged. The reply raised no finding.
 
 The counts in the reply match the page: five pause-and-predict prompts (lines 66, 118, 148, 183 and 240), 13 inline advice labels plus 7 advice-column rows, three Mermaid diagrams, seven quiz questions and five success criteria. Its line 245 note cites `rev-list-options.adoc` for `-<number>`; the seed binds the three-commit limit to the log manual's `git log -3` example, and the reply's other sources for that line match the seed.
 

@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md",
   "module_key": "prerequisites/git-deep-dive/module-4-undo-recovery",
   "page_sha256": "2c68ce15869401e9d0f1efc841d511abb498c803aa909149fa47681bdb7b3f14",
-  "page_commit": "b4bbff5e7c481d3964ec84520b10ea2d0e02e127",
+  "page_commit": "408a8b58263f0c5a719da131f808a79251a3a7cb",
   "page_blob": "1b6cb8677e3ad12e3d1268e1db03ae33ed490ec5",
   "author": {
     "identity": "claude-opus-5-5 (turn-kd-37-gdd4fix3)",
@@ -1122,7 +1122,13 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc",
-        "git-object://1b6cb8677e3ad12e3d1268e1db03ae33ed490ec5"
+        "git-object://1b6cb8677e3ad12e3d1268e1db03ae33ed490ec5",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-options.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-description.adoc"
       ]
     },
     {
@@ -1243,7 +1249,8 @@
         "git-object://1b6cb8677e3ad12e3d1268e1db03ae33ed490ec5",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-options.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-description.adoc"
       ]
     },
     {
