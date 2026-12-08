@@ -20,10 +20,28 @@ export interface DailyCheckOption {
   explanation: string;
 }
 
-export interface DailyCheck {
+/** Item kinds the player can show. A kind is added here only together with its renderer and checks. */
+export const DAILY_ITEM_KINDS = ['choice'] as const;
+export type DailyItemKind = (typeof DAILY_ITEM_KINDS)[number];
+
+/** A multiple-choice item. An item with no `kind` is a choice item. */
+export interface DailyChoiceItem {
+  kind?: 'choice';
   id: string;
   prompt: string;
   options: readonly DailyCheckOption[];
+}
+
+/** One item of a unit: a union of the item kinds, of which only `choice` exists today. */
+export type DailyCheck = DailyChoiceItem;
+
+/**
+ * Why an item cannot be shown, or null when its kind is known. Fails closed on any kind this
+ * player does not render, so a pack using a newer kind stops the build instead of showing it wrong.
+ */
+export function dailyItemKindError(item: { readonly id?: unknown; readonly kind?: unknown }): string | null {
+  if (item.kind === undefined || (DAILY_ITEM_KINDS as readonly unknown[]).includes(item.kind)) return null;
+  return `Daily Dojo: item "${String(item.id)}" has unknown kind "${String(item.kind)}"; known kinds: ${DAILY_ITEM_KINDS.join(', ')}.`;
 }
 
 export interface DailyWorkedExample {

@@ -64,7 +64,7 @@ jobs:
       # requests, the answer flow and saved progress in two time zones, and no serious or
       # critical axe-core violation at 360/1280 px in light and dark. Uses the runner's
       # preinstalled google-chrome; runs before the warm-rebuild proof rebuilds dist/.
-      - name: Daily Dojo browser e2e (flow, analytics, axe)
+      - name: Daily Dojo e2e (built pages and links, browser flow, analytics, axe)
         run: node tests/daily-e2e.mjs
 
       # Timeline readability (#4142): every Mermaid timeline renders as a reflowing list whose
