@@ -1,0 +1,28 @@
+{
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
+  "page_digest": "sha256:c572e1b829c25bb8fefc976256483416a08378d1b6367d6adc7f8474ea27baf7",
+  "publication": {
+    "http": {
+      "status": 200,
+      "url": "https://kube-dojo.github.io/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative/",
+      "html_sha256": "a82b646fdf8ed7886d800215a8b8ad05de4673461221adcaec80368ff49f7f2e",
+      "retrieved_at": "2026-12-08T07:56:51Z",
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "75c9d74cf385d46bc014e1f54d67732040c1414e",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48013867718"
+      },
+      "checks": {
+        "After a successful submission": true,
+        "Use that UID for the reapply comparison.": true,
+        "Before deletion:": true,
+        "The solution reads the first owner reference": true,
+        "Diagnose a competing writer": true,
+        "Setup uses ^[0123456789abcdef]{64}$": true,
+        "Setup omits the former bracket ranges": true,
+        "Transfer feedback is closed by default": true
+      }
+    }
+  }
+}
