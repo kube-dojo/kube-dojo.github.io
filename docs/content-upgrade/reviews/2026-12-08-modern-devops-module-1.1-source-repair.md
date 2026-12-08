@@ -57,4 +57,16 @@ The title is “Module 1.1: Infrastructure as Code,” the published slug is `pr
 | Diagnose drift | The state and evidence tables, quiz 4, and Task 3's live/configuration/diff comparison with a stated incident disposition. |
 | Evaluate IaC tools | The dated tool snapshot, a resource-ownership scenario and quiz 5. |
 
-The lab's `iac-lab` namespace contains Deployment `iac-demo` and ConfigMap `app-settings`. The Deployment uses `app: iac-demo` for its selector and template label. The web server container does not consume the ConfigMap. It is a standalone drift fixture with `theme: "dark"`, temporarily patched to `light`. The proof checks the Deployment UID and each stage's replica counts, including the unchanged live count during the preview. It checks the ConfigMap at all three stages and verifies cleanup.
+The lab's `iac-lab` namespace contains Deployment `iac-demo` and ConfigMap `app-settings`. The Deployment uses `app: iac-demo` for its selector and template label. The web server container does not consume the ConfigMap. It is a standalone drift fixture with `theme: "dark"`, temporarily patched to `light`. The exercise queries the example's `.data.theme` field. The proof checks the Deployment UID and each stage's replica counts, including the unchanged live count during the preview. It checks the ConfigMap at all three stages and verifies cleanup.
+
+## Author omission census
+
+| Surface | Author coverage |
+| --- | --- |
+| Frontmatter, banner and outcomes | The page-specific record, the committed hub and the linked prerequisite pages cover the publication and planning metadata. |
+| Constructive examples and workflow | Declared examples establish fixture values. Captured upstream documentation supports resource identity, repeat effects, previews, state, policy, environment inputs and controller behavior. |
+| Vendor table and citations | Each tool row binds its upstream description and linked destinations. The date comes from this preparation. |
+| Practice, quiz and transfer | Question setups and fixture values are stipulated on the page. Upstream command references and API definitions support the command behavior and output fields. The proof is execution evidence, with no lab-proof file in the candidate set. |
+| Sources and next module | Each external destination has a capture. The internal route matches the committed GitOps module. |
+
+The census covers all 456 lines. Claims cover 258 lines. The other 198 are blank lines, headings, table structure, fence delimiters and disclosure markup. The author census lists zero uncovered material statements. The 131 claim proposals include 24 labelled advice claims and 56 premises. The proposed first round has 11 batches of at most 12 claims. Batch 1 also repeats the whole-page omission census.
