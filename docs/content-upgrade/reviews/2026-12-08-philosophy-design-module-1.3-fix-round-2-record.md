@@ -16,7 +16,7 @@ Main's builder reproduced packet SHA-256 `107f7207517feec012bb06ddf8403fe2af5e4d
 
 ## Verifier and replay
 
-All five batches ran on Claude Opus 5.5 (Anthropic, native Claude Code) at unpublished pin `02e22af4a788286e10143303d6e78d9c6c5dfbdc`. This is the same verifier identity as fix round 1. Each counted reply passed dispatcher attestation, packet binding, claim coverage, and literal quote and digest checks. The receipt replay checked 21 retained external captures with TruffleHog 3.99.0 for redaction re-derivation.
+All five batches ran on Claude Opus 5.5 (Anthropic, native Claude Code) at unpublished pin `02e22af4a788286e10143303d6e78d9c6c5dfbdc`. This is the same verifier identity as fix round 1. Each counted reply passed dispatcher attestation, packet binding, claim coverage, and literal quote and digest checks. The receipt replay checked 21 retained external captures. TruffleHog 3.99.0 scanned the captured text during reseeding, and the seed records zero redactions.
 
 | Batch | Run nonce | Supported | Unsupported | Contradicted | Omissions |
 | --- | --- | ---: | ---: | ---: | ---: |
