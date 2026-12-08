@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
-  "page_sha256": "08d25fc365f81a7eb90f9c2f18dc468ee19a9023ec27605c6dde551a55212159",
+  "page_sha256": "5abe270568a52ee685f57177a874312c2cf709e2106552e8d8c85987057bf9eb",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 120,
   "blocks": [
@@ -146,9 +146,12 @@
       "heading": "Transfer. Split one change and fold a later correction",
       "line": 470,
       "lang": "bash",
-      "sha256": "c774115f96296982dc6e12d889cb286f0c90fe040641881f5a9ffb79a6be57cc",
-      "statements": 15,
+      "sha256": "72fb1726f3098175d554b2433bdf839ea8749bb05e4959c7a97f90e8ed1e73a7",
+      "statements": 16,
       "run": "required",
+      "expect_output": [
+        "?? operator-note.txt\n?? probe.txt"
+      ],
       "verify": [
         "test \"$(git branch --show-current)\" = feature/health",
         "test \"$(git rev-list --count main..HEAD)\" = 2",
@@ -162,7 +165,7 @@
     {
       "n": 9,
       "heading": "Transfer. Split one change and fold a later correction",
-      "line": 495,
+      "line": 496,
       "lang": "bash",
       "sha256": "83cac8de2f3fb8d44b7bd855692d20056dd548688eed36e86b1c8f77efdd0fb8",
       "statements": 7,
@@ -181,7 +184,7 @@
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 529,
+      "line": 530,
       "lang": "bash",
       "sha256": "e012aa70ab753ffe9cb2e06ce11a1da93f35215c710ac51cbbe7c7f13e122257",
       "statements": 1,

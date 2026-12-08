@@ -10,7 +10,7 @@ revision_pending: false
 >
 > **Time to Complete**: 90–120 minutes (planning estimate for reading, practice and quiz)
 >
-> **Prerequisites**: [Module 1: The Ghost in the Machine — Git Internals](../module-1-git-internals/) and [Module 2: The Art of the Branch — Advanced Merging](../module-2-advanced-merging/). You should be able to read a branch graph, stage a file and resolve a merge conflict.
+> **Prerequisites**: Module 1: The Ghost in the Machine — Git Internals in the [Git Deep Dive course index](../), and [Module 2: The Art of the Branch — Advanced Merging](../module-2-advanced-merging/). You should be able to read a branch graph, stage a file and resolve a merge conflict.
 
 ---
 
@@ -178,7 +178,7 @@ If the old branch name is gone, the old tip's commit ID can serve as the boundar
 <details>
 <summary>A deployment fix and a documentation fix are both titled “cleanup.” How do you group them?</summary>
 
-Inspect their patches and fold a repair only into the commit whose change it completes. If the documentation describes an independent operational decision, keep it in its own commit. Use a message that explains the resulting patch and keep any rationale the reviewer needs.
+**Advice.** Inspect their patches and fold a repair into the commit whose change it completes. If the documentation describes an independent operational decision, keep it in its own commit. Use a message that explains the resulting patch and keep any rationale the reviewer needs.
 
 </details>
 
@@ -192,7 +192,7 @@ The next commit applies its own patch to the base plus the commits already repla
 <details>
 <summary>You corrected the tip, but an older commit held a real API token. What do you do first?</summary>
 
-Revoke or rotate the token and follow your incident process. Check where it might have been copied. For an unpublished branch, amend or fold the introducing change and verify each surviving snapshot. Those Git steps address the branch history, while token rotation addresses whether a copy can still grant access.
+**Advice.** Revoke or rotate the token and follow your incident process. Check where it might have been copied. For an unpublished branch, amend or fold the introducing change and verify each surviving snapshot. Those Git steps address the branch history, while token rotation addresses whether a copy can still grant access.
 
 </details>
 
@@ -213,14 +213,14 @@ A mixed reset updates the index to match the parent. The file remains on disk as
 <details>
 <summary>You started a rebase on the wrong private branch. How do you recover?</summary>
 
-If the replay is still running, use `git rebase --abort`, then confirm the current branch and inspect its graph and range before you retry. If the replay already finished, inspect the branch reflog for the earlier tip before changing the branch again.
+**Advice.** If the replay is still running, use `git rebase --abort`, then confirm the current branch and inspect its graph and range before you retry. If the replay already finished, inspect the branch reflog for the earlier tip before changing the branch again.
 
 </details>
 
 <details>
 <summary>A colleague needs the newest changes from main on a branch they use. How do you choose a merge or rebase?</summary>
 
-Choose a merge when you need to bring in main while preserving commits your colleague already depends on. A rebase replays commits and is appropriate when you can change their identities. An explicit old and new base helps when your goal is to move dependent work without replaying the old base.
+**Advice.** Choose a merge when you need to bring in main while preserving commits your colleague already depends on. A rebase replays commits and is appropriate when you can change their identities. An explicit old and new base helps when your goal is to move dependent work without replaying the old base.
 
 </details>
 
@@ -481,6 +481,7 @@ EDITOR
 chmod +x ../split-sequence
 GIT_SEQUENCE_EDITOR=../split-sequence git rebase -i main
 git reset HEAD~1
+git status --short
 git add probe.txt
 git commit -m 'Add health check'
 check_tip=$(git rev-parse HEAD)

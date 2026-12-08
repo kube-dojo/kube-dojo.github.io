@@ -38,8 +38,25 @@ Remove the old release-history factoids and numeric reflog-expiry aside. Keep th
 
 GPT-6.2 Sol (OpenAI, Codex) prepared the repair. The title is “Module 3: History as a Choice — Interactive Rebasing,” the slug is `prerequisites/git-deep-dive/module-3-interactive-rebasing`, the sidebar order is 3, and `revision_pending` is false. `[MEDIUM]` reflects the sequence, conflict and boundary decisions. The 90–120 minute planning estimate allows 35–45 minutes for reading, 10–15 for the quiz and 45–60 for hands-on practice and cleanup. The hub's title, time and summary still apply.
 
+The course index lists the Git Internals prerequisite. The seed scanner refused the embedded snapshot of the whole Git Internals page, so the prerequisite links through the accepted index and cites that entry. This preserves the prerequisite and the scanner gate. The accepted pages remain outside the repair.
+
 Lab execution applies. The baseline invocation of the shared harness completed 18 of 18 setup statements and skipped the three text fences that display illustrative instruction lists. It exercised no replay. The revised lab uses a disposable Git repository, Bash editor scripts, and commit and tree checks. Its reference release is Git 2.56.1, the release recorded by recent hosted lab job 147027499010. Configuration claims use the upstream documentation for that release. The proof binds the runnable path and verifies post-state. The pull request records the hosted run ID and the page and proof digests. [Hosted reference job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47933393590/job/147027499010)
 
 ## Source-round boundary
 
 The canonical seed replaces the October seed. The author census includes metadata, prose, code, advice premises, exercises, assessment, disclosure labels and link destinations. Advice is identified separately from factual premises. Upstream captures and exact Git objects support the proposal. The proof specification supplies the separate lab check. The next round repeats the whole-page omission census in batch 1 and judges no more than 12 claims per batch.
+
+| Surface | Author census |
+| --- | --- |
+| Lines 1–24 | Frontmatter, complexity, planned time and both prerequisite entries have Git candidates. The outcome list states learning intentions. |
+| Lines 25–226 | The Git object model, diagrams, decisions, controls, configuration and quiz answers have pinned Git documentation or upstream host documentation. The hypothetical cases fix the inputs to those claims. |
+| Lines 227–534 | The proposal covers setup, editor scripts, shell actions and expected results, hints, transfer, success criteria and cleanup. The expected results also have separate executable checks. |
+| Lines 535–547 | The proposal binds each source URL and the exact next title and route. |
+
+The census assigns 268 lines to claims and accounts for the other 279 as markup, labels, blank lines, instructions or questions. It leaves no uncovered author statements across 547 lines. The proposal contains 115 claims, including 27 advice entries. Its line census has SHA-256 `9d2fa4c8f6abdf02bf3a12353eda7f3b847fc6638e723fcfc132b9501a5a0a3d`.
+
+## Local checks
+
+The local shared harness completed 112 of 112 statements in 10 required blocks with Git 2.53.0. Page SHA-256 `5abe270568a52ee685f57177a874312c2cf709e2106552e8d8c85987057bf9eb`. Proof SHA-256 `569f4f2ca71a8097c4e1a91ee0b471ff8c69a623ca2a7c0e191d9a9680b3c5ca`. A separate control kept the two final commits but dropped both configuration changes. The harness rejected it at Task 1 because the second commit lacked `configmap.yaml`.
+
+The module verifier returned T0 with all seven source links reachable. The structural suite passed eight tests. The selected lab and source-receipt tests passed 19. The site health and hosted verification results are recorded on the pull request.
