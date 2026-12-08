@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-6-troubleshooting.md",
   "module_key": "prerequisites/git-deep-dive/module-6-troubleshooting",
-  "page_sha256": "8bcd3b702dba0b91eab9dcf91dd1728c88bd66d39ff75c6e86d218ad6303bdcf",
-  "page_commit": "7fd9284c2521d08cec903825deb7a681a9bb9f79",
-  "page_blob": "93e415b3d1952e3a4953ea9ef95f3c5786184e47",
+  "page_sha256": "2ba7e857441d1173b49b6a18e62b7c68ba2e64474add6acdd1b82e02d8aae1ad",
+  "page_commit": "69f6e2698f520e47564cf004b006e08e3c019db3",
+  "page_blob": "5b8cf13f313f91daa0da6902ac67a8eeb82ab641",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,7 +18,7 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
       ]
     },
@@ -29,7 +29,7 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
@@ -39,7 +39,7 @@
       "line_end": 4,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
       ]
     },
@@ -50,7 +50,7 @@
       "line_end": 6,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
@@ -60,7 +60,7 @@
       "line_end": 7,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
@@ -70,7 +70,7 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
@@ -80,7 +80,7 @@
       "line_end": 12,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
       ]
     },
@@ -91,7 +91,7 @@
       "line_end": 14,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "git-object://214d74a14a037512550f41e553d5aeb87c632303",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.56.1.adoc"
       ]
@@ -103,7 +103,7 @@
       "line_end": 18,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc"
       ]
     },
@@ -114,7 +114,7 @@
       "line_end": 19,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/blame-options.adoc"
       ]
@@ -126,7 +126,7 @@
       "line_end": 20,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc"
@@ -139,7 +139,7 @@
       "line_end": 21,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
@@ -153,7 +153,7 @@
       "line_end": 22,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc"
       ]
@@ -165,7 +165,7 @@
       "line_end": 26,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc"
       ]
@@ -179,7 +179,7 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/bisect.c",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
@@ -336,7 +336,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/grep.1.html",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
@@ -808,12 +808,12 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
       "claim_id": "GDD6-060",
-      "claim_text": "The placeholders `%h`, `%an`, `%aI`, `%cI` and `%s` display an abbreviated hash, author name, author date, committer date and subject. Separating them with literal commas does not escape commas in names or subjects.",
+      "claim_text": "The placeholders `%h` and `%H` display an abbreviated and a full hash, respectively. `%an`, `%aI`, `%cI` and `%s` display the author name, author date, committer date and subject. Separating them with literal commas does not escape commas in names or subjects.",
       "line_start": 165,
       "line_end": 165,
       "kind": "external",
@@ -942,7 +942,7 @@
     },
     {
       "claim_id": "GDD6-G15",
-      "claim_text": "| Which changes to this directory fall in the audit window? | Use `git log --since-as-filter --until --name-status -- <path>` and verify the selected revision range. |",
+      "claim_text": "| Which changes to this directory fall in the audit window? | Use `git log --since-as-filter=<start> --until=<end> --name-status -- <path>` and verify the selected revision range. |",
       "line_start": 181,
       "line_end": 181,
       "kind": "external",
@@ -972,20 +972,10 @@
       ]
     },
     {
-      "claim_id": "GDD6-063",
-      "claim_text": "- `git bisect replay` can continue a recorded search after you reset the session and correct a recorded classification.",
-      "line_start": 186,
-      "line_end": 186,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc"
-      ]
-    },
-    {
       "claim_id": "GDD6-G16",
       "claim_text": "| The command prints several possible first bad commits. | Save the candidate list and the bisect log. Classify the skipped revisions before reporting a single boundary. |",
-      "line_start": 192,
-      "line_end": 192,
+      "line_start": 191,
+      "line_end": 191,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
@@ -1000,8 +990,8 @@
     {
       "claim_id": "GDD6-G17",
       "claim_text": "| A copied line is still attributed to the copy commit. | Check the copy threshold and compare the suspected source with the patch. |",
-      "line_start": 193,
-      "line_end": 193,
+      "line_start": 192,
+      "line_end": 192,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc",
@@ -1017,8 +1007,8 @@
     {
       "claim_id": "GDD6-G18",
       "claim_text": "| A default path log omits an in-window merge. | Check the selected range and compare the merge with its first parent for an integration audit. |",
-      "line_start": 194,
-      "line_end": 194,
+      "line_start": 193,
+      "line_end": 193,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1033,23 +1023,26 @@
     },
     {
       "claim_id": "GDD6-G19",
-      "claim_text": "**Answer. Lesson advice.** Return `125` when the revision cannot run the routing test. A status of `1` marks the revision bad even though the routing test produced no result.",
-      "line_start": 201,
-      "line_end": 201,
+      "claim_text": "**Answer. Lesson advice.** Use `125` for the revision with the missing input. Preserve the interrupt status so Git aborts the run. Mapping both events to `125` would turn a request to stop into a skipped revision and allow another test to start.",
+      "line_start": 200,
+      "line_end": 200,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/bisect.c",
+        "https://man7.org/linux/man-pages/man1/bash.1.html"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "Bisect treats status 125 as skip and status 1 as bad."
+        "P1": "Bisect treats status 125 as skip and higher statuses as abort.",
+        "P2": "Bash uses status 128 plus the signal number when a command terminates on a fatal signal."
       }
     },
     {
-      "claim_id": "GDD6-064",
-      "claim_text": "**Answer.** `-G` can match the removed or added declaration line with a regular expression. `-S containerPort` looks for a change in the count of that literal string.",
-      "line_start": 208,
-      "line_end": 208,
+      "claim_id": "GDD6-063",
+      "claim_text": "**Answer.** A pickaxe query with `--diff-merges=first-parent` compares the merge result with the first parent. When that parent is the preceding release tip, the comparison can expose the setting added by the merge. The default query omits merge diffs.",
+      "line_start": 207,
+      "line_end": 207,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1059,36 +1052,38 @@
     },
     {
       "claim_id": "GDD6-G20",
-      "claim_text": "**Answer. Lesson advice.** Compare `-w` with `-w -C -C`. The latter also looks for copies from other files at creation. Read the source patch to check the attribution.",
-      "line_start": 215,
-      "line_end": 215,
+      "claim_text": "**Answer. Lesson advice.** Start with plain `git blame` on the new path. It follows whole-file renames, so an unchanged line can still point to its earlier commit. Use `git log --follow -- <path>` for the history of the single renamed file and inspect the change that moved it.",
+      "line_start": 214,
+      "line_end": 214,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/blame-options.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "Blame -w ignores whitespace when comparing the parent and child.",
-        "P2": "Two -C flags include copies from other files when the target pathname was created."
+        "P1": "Plain blame follows whole-file renames.",
+        "P2": "Git log --follow continues the history of one file beyond renames."
       }
     },
     {
-      "claim_id": "GDD6-065",
-      "claim_text": "**Answer.** The classifier needs to test the artifact associated with the selected revision. A response from a deployment independent of the checkout provides no result for that revision's artifact.",
-      "line_start": 222,
-      "line_end": 222,
-      "kind": "external",
+      "claim_id": "GDD6-064",
+      "claim_text": "**Answer.** Preflighting identical code at opposite anchors exposed the shared input. Rendering the manifest from each selected checkout lets the classifier observe the revision's own artifact.",
+      "line_start": 221,
+      "line_end": 221,
+      "kind": "mixed",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
       "claim_id": "GDD6-G21",
       "claim_text": "**Answer. Lesson advice.** Pass the tag to `git grep`, as in `git grep -n -e 'containerPort: 80$' v1.0 -- deployment.yaml`. The query searches the tag's stored tree.",
-      "line_start": 229,
-      "line_end": 229,
+      "line_start": 228,
+      "line_end": 228,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
@@ -1104,10 +1099,10 @@
       }
     },
     {
-      "claim_id": "GDD6-066",
+      "claim_id": "GDD6-065",
       "claim_text": "**Answer.** Git's log date filters use the committer date. `--format=fuller` can display both dates for inspection.",
-      "line_start": 236,
-      "line_end": 236,
+      "line_start": 235,
+      "line_end": 235,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1120,11 +1115,11 @@
     {
       "claim_id": "GDD6-G22",
       "claim_text": "**Answer. Lesson advice.** Identify the deployed revision and the rendered configuration, then check whether the runtime symptom follows the change. The lab assertion compares one line of manifest text.",
-      "line_start": 243,
-      "line_end": 243,
+      "line_start": 242,
+      "line_end": 242,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
         "https://man7.org/linux/man-pages/man1/grep.1.html"
       ],
@@ -1135,32 +1130,32 @@
       }
     },
     {
-      "claim_id": "GDD6-067",
+      "claim_id": "GDD6-066",
       "claim_text": "The release rule for this fixture is a text assertion. The selected `deployment.yaml` contains a port declaration whose value should be exactly `80`. Find the boundary, trace a copied configuration line and write an audit entry for the manifest change. You will work with local files.",
-      "line_start": 249,
-      "line_end": 249,
+      "line_start": 248,
+      "line_end": 248,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://man7.org/linux/man-pages/man1/grep.1.html"
       ]
     },
     {
-      "claim_id": "GDD6-068",
+      "claim_id": "GDD6-067",
       "claim_text": "Start a fresh Bash and wait for its prompt before continuing. Use this same shell through Cleanup.",
-      "line_start": 253,
-      "line_end": 253,
+      "line_start": 252,
+      "line_end": 252,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-069",
+      "claim_id": "GDD6-068",
       "claim_text": "bash --noprofile --norc",
-      "line_start": 256,
-      "line_end": 256,
+      "line_start": 255,
+      "line_end": 255,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html"
@@ -1169,12 +1164,12 @@
     {
       "claim_id": "GDD6-G23",
       "claim_text": "**Lesson advice.** If setup exits the child Bash, stop there. Start a new child after diagnosing the error.",
-      "line_start": 259,
-      "line_end": 259,
+      "line_start": 258,
+      "line_end": 258,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1182,10 +1177,10 @@
       }
     },
     {
-      "claim_id": "GDD6-070",
+      "claim_id": "GDD6-069",
       "claim_text": "{\nset -e\nlab_parent=$(pwd -P)\nunset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY\nunset GIT_COMMON_DIR GIT_CONFIG GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS\nunset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C\nlab_root=$(mktemp -d \"${TMPDIR:-/tmp}/gdd6.XXXXXXXX\")\ncd \"$lab_root\"\nlab_root=$(pwd -P)\nmkdir repo good missing candidate parent evidence\ncd repo\ngit init -q --template= -b main\ntest \"$(git rev-parse --show-toplevel)\" = \"$lab_root/repo\"\ngit config --local user.name 'Lab Learner'\ngit config --local user.email learner@example.invalid",
-      "line_start": 262,
-      "line_end": 277,
+      "line_start": 261,
+      "line_end": 276,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1195,41 +1190,41 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-config.adoc",
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://man7.org/linux/man-pages/man1/mkdir.1.html",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-071",
+      "claim_id": "GDD6-070",
       "claim_text": "fixture_commit() {\n  GIT_AUTHOR_DATE=\"2025-01-01T10:00:00+00:00\" \\\n    GIT_COMMITTER_DATE=\"2025-01-$1T10:00:00+00:00\" git commit -qm \"$2\"",
-      "line_start": 279,
-      "line_end": 281,
+      "line_start": 278,
+      "line_end": 280,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-072",
+      "claim_id": "GDD6-071",
       "claim_text": "'YAML'",
-      "line_start": 284,
-      "line_end": 303,
+      "line_start": 283,
+      "line_end": 302,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/cat.1.html",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
         "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-073",
+      "claim_id": "GDD6-072",
       "claim_text": "printf '%s\\n' 'application_upstream_connection_timeout_milliseconds=5000' > defaults.env\ngit add deployment.yaml defaults.env\nfixture_commit 02 'fixture: baseline'\ngit tag v1.0",
-      "line_start": 304,
-      "line_end": 307,
+      "line_start": 303,
+      "line_end": 306,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1237,28 +1232,28 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-tag.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-074",
+      "claim_id": "GDD6-073",
       "claim_text": "{ printf '# Local overrides\\n'; cat defaults.env; } > prod.env\ngit add prod.env\nfixture_commit 03 'fixture: update A'\n\nprintf '# legacy-mode\\n' >> deployment.yaml\ngit add deployment.yaml\nfixture_commit 04 'fixture: update B'",
-      "line_start": 309,
-      "line_end": 315,
+      "line_start": 308,
+      "line_end": 314,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/cat.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-075",
+      "claim_id": "GDD6-074",
       "claim_text": "sed 's/containerPort: 80$/containerPort: 8080/' deployment.yaml > deployment.next\nmv deployment.next deployment.yaml\ngit add deployment.yaml\nfixture_commit 05 'fixture: update C'\n\nsed '/^# legacy-mode$/d' deployment.yaml > deployment.next\nmv deployment.next deployment.yaml\ngit add deployment.yaml\nfixture_commit 06 'fixture: update D'",
-      "line_start": 317,
-      "line_end": 325,
+      "line_start": 316,
+      "line_end": 324,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1266,14 +1261,14 @@
         "https://man7.org/linux/man-pages/man1/mv.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-076",
+      "claim_id": "GDD6-075",
       "claim_text": "sed 's/^/  /' prod.env > prod.next\nmv prod.next prod.env\ngit add prod.env\nfixture_commit 02 'fixture: update E'\n\nprintf '# Rollout note\\n' >> deployment.yaml\ngit add deployment.yaml\nfixture_commit 08 'fixture: update F'\ntest -z \"$(git status --porcelain)\"\nprintf 'Practice repository ready.\\n'\nset +e",
-      "line_start": 327,
-      "line_end": 337,
+      "line_start": 326,
+      "line_end": 336,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1282,17 +1277,17 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-077",
+      "claim_id": "GDD6-076",
       "claim_text": "Record the tip. Use snapshot searches to check which anchor passes the port assertion. Find the introduction and removal of `legacy-mode`. Predict how a count query for `containerPort` and a line-pattern query differ when you limit them to commits after `v1.0`.",
-      "line_start": 343,
-      "line_end": 343,
+      "line_start": 342,
+      "line_end": 342,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc"
@@ -1301,13 +1296,13 @@
     {
       "claim_id": "GDD6-G24",
       "claim_text": "**Lesson advice.** Decide whether each question concerns a single snapshot or the change between two snapshots.",
-      "line_start": 348,
-      "line_end": 348,
+      "line_start": 347,
+      "line_end": 347,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1318,8 +1313,8 @@
     {
       "claim_id": "GDD6-G25",
       "claim_text": "**Lesson advice.** Include the end-of-line anchor when checking the declared port. Give the snapshot query a ref. Give the history queries the range `v1.0..HEAD` and the manifest path.",
-      "line_start": 355,
-      "line_end": 355,
+      "line_start": 354,
+      "line_end": 354,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
@@ -1337,10 +1332,10 @@
       }
     },
     {
-      "claim_id": "GDD6-078",
+      "claim_id": "GDD6-077",
       "claim_text": "bad_tip=$(git rev-parse HEAD)\ngit grep -n -e 'containerPort: 80$' v1.0 -- deployment.yaml\ngit grep -n -e 'containerPort: 8080$' HEAD -- deployment.yaml\nif git grep -n -F -e 'legacy-mode' HEAD -- deployment.yaml; then\n  exit 1\nelse\n  test \"$?\" -eq 1\nfi\ngit log --format='%s' -Slegacy-mode v1.0..HEAD -- deployment.yaml\ngit log --format='%s' -ScontainerPort v1.0..HEAD -- deployment.yaml\ngit log --format='%s' -G'containerPort:[[:blank:]]*[0-9]+' v1.0..HEAD -- deployment.yaml",
-      "line_start": 363,
-      "line_end": 373,
+      "line_start": 362,
+      "line_end": 372,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1351,31 +1346,31 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-079",
+      "claim_id": "GDD6-078",
       "claim_text": "In your notes, explain the difference between status `1` from the snapshot search and the empty result from the count-based log query. Compare the two legacy setting commits with the port result.",
-      "line_start": 378,
-      "line_end": 378,
+      "line_start": 377,
+      "line_end": 377,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/grep.c",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-080",
+      "claim_id": "GDD6-079",
       "claim_text": "Design a classifier for the declaration in the fixture. Show how it rejects `8080` and how it treats a missing file. Run the same script against `v1.0`, the saved tip and a directory with no manifest.",
-      "line_start": 382,
-      "line_end": 382,
+      "line_start": 381,
+      "line_end": 381,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/grep.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc"
@@ -1384,8 +1379,8 @@
     {
       "claim_id": "GDD6-G26",
       "claim_text": "**Lesson advice.** Classify the target assertion separately from the ability to read the test input.",
-      "line_start": 387,
-      "line_end": 387,
+      "line_start": 386,
+      "line_end": 386,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
@@ -1400,8 +1395,8 @@
     {
       "claim_id": "GDD6-G27",
       "claim_text": "**Lesson advice.** Read the search's status immediately. A lack of a match and an error require different answers. Export the tagged file with `git show v1.0:deployment.yaml` for preflight.",
-      "line_start": 394,
-      "line_end": 394,
+      "line_start": 393,
+      "line_end": 393,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/grep.1.html",
@@ -1418,10 +1413,10 @@
       }
     },
     {
-      "claim_id": "GDD6-081",
-      "claim_text": "cat > \"$lab_root/check-port\" <<'BASH'\n#!/usr/bin/env bash\nif grep -E '^[[:blank:]]*-[[:blank:]]*containerPort:[[:blank:]]*80[[:blank:]]*$' deployment.yaml; then\n  exit 0\nelse\n  status=$?\n  case $status in\n    1) exit 1 ;;\n    2) exit 125 ;;\n    *) exit \"$status\" ;;\n  esac\nfi\nBASH\nchmod +x \"$lab_root/check-port\"\ngit show v1.0:deployment.yaml > \"$lab_root/good/deployment.yaml\"\n(cd \"$lab_root/good\" && \"$lab_root/check-port\")\nif \"$lab_root/check-port\"; then exit 1; else test \"$?\" -eq 1; fi\nif (cd \"$lab_root/missing\" && \"$lab_root/check-port\"); then\n  exit 1\nelse\n  test \"$?\" -eq 125\nfi\nprintf 'Classifier checks passed.\\n'",
-      "line_start": 402,
-      "line_end": 424,
+      "claim_id": "GDD6-080",
+      "claim_text": "cat > \"$lab_root/check-port\" <<'BASH'\n#!/usr/bin/env bash\nif grep -E '^[[:blank:]]*-[[:blank:]]*containerPort:[[:blank:]]*80[[:blank:]]*$' deployment.yaml; then\n  exit 0\nelse\n  status=$?\n  case $status in\n    1) exit 1 ;;\n    2) exit 125 ;;\n    *) exit \"$status\" ;;\n  esac\nfi\nBASH\nchmod +x \"$lab_root/check-port\"\ngit show v1.0:deployment.yaml > \"$lab_root/good/deployment.yaml\"\ngood_status=0\n(cd \"$lab_root/good\" && \"$lab_root/check-port\") || good_status=$?\ntest \"$good_status\" -eq 0 || exit 1\nbad_status=0\n\"$lab_root/check-port\" || bad_status=$?\ntest \"$bad_status\" -eq 1 || exit 1\nmissing_status=0\n(cd \"$lab_root/missing\" && \"$lab_root/check-port\") || missing_status=$?\ntest \"$missing_status\" -eq 125 || exit 1\nprintf 'Classifier checks passed.\\n'",
+      "line_start": 401,
+      "line_end": 425,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1432,29 +1427,29 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-082",
+      "claim_id": "GDD6-081",
       "claim_text": "Record the three statuses and the meaning you assigned to each. In this fixed test, grep status `2` means the input could not be searched. The classifier passes unexpected statuses through.",
-      "line_start": 429,
-      "line_end": 429,
+      "line_start": 430,
+      "line_end": 430,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://man7.org/linux/man-pages/man1/grep.1.html"
       ]
     },
     {
-      "claim_id": "GDD6-083",
+      "claim_id": "GDD6-082",
       "claim_text": "Start a bisection with your verified anchors. Let Git run the classifier. Keep the candidate ID and log before resetting. Test the candidate and its parent with the same classifier and inspect the patch.",
-      "line_start": 433,
-      "line_end": 433,
+      "line_start": 434,
+      "line_end": 434,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc"
       ]
@@ -1462,8 +1457,8 @@
     {
       "claim_id": "GDD6-G28",
       "claim_text": "**Lesson advice.** Find the place where the same test changes result between a child and its parent. First save the search state so you can explain its result later.",
-      "line_start": 438,
-      "line_end": 438,
+      "line_start": 439,
+      "line_end": 439,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
@@ -1479,14 +1474,14 @@
     {
       "claim_id": "GDD6-G29",
       "claim_text": "**Lesson advice.** Take the result from the reported first bad commit. The last tested checkout can differ. The bad ref `refs/bisect/bad` holds the identified bad commit after this unambiguous run.",
-      "line_start": 445,
-      "line_end": 445,
+      "line_start": 446,
+      "line_end": 446,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/bisect.c",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1495,10 +1490,10 @@
       }
     },
     {
-      "claim_id": "GDD6-084",
-      "claim_text": "git bisect start\ngit bisect bad \"$bad_tip\"\ngit bisect good v1.0\ngit bisect run \"$lab_root/check-port\"\nboundary=$(git rev-parse --verify refs/bisect/bad)\ngit bisect log > \"$lab_root/evidence/bisect.log\"\ngit show \"$boundary:deployment.yaml\" > \"$lab_root/candidate/deployment.yaml\"\ngit show \"$boundary^:deployment.yaml\" > \"$lab_root/parent/deployment.yaml\"\nif (cd \"$lab_root/candidate\" && \"$lab_root/check-port\"); then\n  exit 1\nelse\n  test \"$?\" -eq 1\nfi\n(cd \"$lab_root/parent\" && \"$lab_root/check-port\")\ngit --no-pager show --format=fuller \"$boundary\" -- deployment.yaml\ngit bisect reset\ntest \"$(git branch --show-current)\" = main\ntest \"$(git rev-parse HEAD)\" = \"$bad_tip\"\ntest -z \"$(git status --porcelain)\"",
-      "line_start": 453,
-      "line_end": 471,
+      "claim_id": "GDD6-083",
+      "claim_text": "git bisect start\ngit bisect bad \"$bad_tip\"\ngit bisect good v1.0\ngit bisect run \"$lab_root/check-port\" || exit 1\nboundary=$(git rev-parse --verify refs/bisect/bad)\ngit bisect log > \"$lab_root/evidence/bisect.log\"\ngit show \"$boundary:deployment.yaml\" > \"$lab_root/candidate/deployment.yaml\"\ngit show \"$boundary^:deployment.yaml\" > \"$lab_root/parent/deployment.yaml\"\ncandidate_status=0\n(cd \"$lab_root/candidate\" && \"$lab_root/check-port\") || candidate_status=$?\ntest \"$candidate_status\" -eq 1 || exit 1\nparent_status=0\n(cd \"$lab_root/parent\" && \"$lab_root/check-port\") || parent_status=$?\ntest \"$parent_status\" -eq 0 || exit 1\ngit --no-pager show --format=fuller \"$boundary\" -- deployment.yaml\ngit bisect reset\ntest \"$(git branch --show-current)\" = main\ntest \"$(git rev-parse HEAD)\" = \"$bad_tip\"\ntest -z \"$(git status --porcelain)\"",
+      "line_start": 454,
+      "line_end": 472,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1510,17 +1505,17 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-085",
+      "claim_id": "GDD6-084",
       "claim_text": "Record the boundary ID, the two preflight statuses for its snapshots, the patch and the restored branch and tip. Use the results to explain the scope of the boundary.",
-      "line_start": 476,
-      "line_end": 476,
+      "line_start": 477,
+      "line_end": 477,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
@@ -1528,13 +1523,13 @@
       ]
     },
     {
-      "claim_id": "GDD6-086",
+      "claim_id": "GDD6-085",
       "claim_text": "Compare the declaration's attribution with the boundary. Then see how the attribution of the timeout setting changes when you ignore whitespace, look for copies or ignore the formatting revision. Which revision does each query identify?",
-      "line_start": 480,
-      "line_end": 480,
+      "line_start": 481,
+      "line_end": 481,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/blame-options.adoc"
       ]
@@ -1542,13 +1537,13 @@
     {
       "claim_id": "GDD6-G30",
       "claim_text": "**Lesson advice.** Choose a comparison for each kind of change. Indenting a line and creating a file from an existing line are two different steps in its history.",
-      "line_start": 485,
-      "line_end": 485,
+      "line_start": 486,
+      "line_end": 486,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/blame-options.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1559,8 +1554,8 @@
     {
       "claim_id": "GDD6-G31",
       "claim_text": "**Lesson advice.** Limit blame to the matching line. Use the last commit that touched `prod.env` as the formatting revision in this fixture. Compare the commit and the filename attributed by the broader copy search.",
-      "line_start": 492,
-      "line_end": 492,
+      "line_start": 493,
+      "line_end": 493,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc",
@@ -1568,7 +1563,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1578,10 +1573,10 @@
       }
     },
     {
-      "claim_id": "GDD6-087",
+      "claim_id": "GDD6-086",
       "claim_text": "git blame -L '/containerPort:/',+1 -- deployment.yaml\nformatter=$(git log -1 --format='%H' -- prod.env)\ngit blame -L '/application_upstream_connection_timeout/',+1 -- prod.env\ngit blame -w -L '/application_upstream_connection_timeout/',+1 -- prod.env\ngit blame --ignore-rev \"$formatter\" -L '/application_upstream_connection_timeout/',+1 -- prod.env\ngit blame -w -C -C -L '/application_upstream_connection_timeout/',+1 -- prod.env",
-      "line_start": 500,
-      "line_end": 505,
+      "line_start": 501,
+      "line_end": 506,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc",
@@ -1590,29 +1585,29 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-088",
+      "claim_id": "GDD6-087",
       "claim_text": "Check the attributed source patches before using these results in your report.",
-      "line_start": 510,
-      "line_end": 510,
+      "line_start": 511,
+      "line_end": 511,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc"
       ]
     },
     {
-      "claim_id": "GDD6-089",
+      "claim_id": "GDD6-088",
       "claim_text": "Write an audit query for manifest changes by the fixture author between the start of January 4 and the end of January 6, 2025, UTC. Show author and committer dates, change types and paths. Compare the reported port change with the boundary from Task 3. Assume a separate deployment record would be needed to say what went live.",
-      "line_start": 514,
-      "line_end": 514,
+      "line_start": 515,
+      "line_end": 515,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
@@ -1623,8 +1618,8 @@
     {
       "claim_id": "GDD6-G32",
       "claim_text": "**Lesson advice.** Write the audit question as constraints on path, recorded author and time. Then choose a displayed date for each timestamp the reader needs to inspect.",
-      "line_start": 519,
-      "line_end": 519,
+      "line_start": 520,
+      "line_end": 520,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1640,8 +1635,8 @@
     {
       "claim_id": "GDD6-G33",
       "claim_text": "**Lesson advice.** Use an author pattern, a manifest path and explicit UTC bounds. Use the full-range date filter because the history includes an older timestamp after newer ones.",
-      "line_start": 526,
-      "line_end": 526,
+      "line_start": 527,
+      "line_end": 527,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1649,7 +1644,7 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/revision.c",
         "https://raw.githubusercontent.com/git/git/v2.56.1/commit.c",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ],
       "claim_class": "author_guidance",
       "premises": {
@@ -1659,10 +1654,10 @@
       }
     },
     {
-      "claim_id": "GDD6-090",
-      "claim_text": "git log --author='^Lab Learner' \\\n  --since-as-filter='2025-01-04T00:00:00+00:00' \\\n  --until='2025-01-06T23:59:59+00:00' \\\n  --format='%H %an author=%aI committer=%cI %s' --name-status \\\n  v1.0..HEAD -- deployment.yaml > \"$lab_root/evidence/audit.log\"\ncat \"$lab_root/evidence/audit.log\"\ngit --no-pager show --format=fuller \"$boundary\" -- deployment.yaml\n{\n  printf 'branch=%s\\ngood=%s\\nbad=%s\\nboundary=%s\\n' \\\n    \"$(git branch --show-current)\" \"$(git rev-parse v1.0)\" \"$bad_tip\" \"$boundary\"\n  printf '%s\\n' 'anchor statuses: good=0 bad=1 missing=125' 'boundary statuses: candidate=1 parent=0'\n  git blame -L '/containerPort:/',+1 -- deployment.yaml\n} > \"$lab_root/evidence/investigation.txt\"\ncat \"$lab_root/evidence/investigation.txt\"",
-      "line_start": 534,
-      "line_end": 547,
+      "claim_id": "GDD6-089",
+      "claim_text": "git log --author='^Lab Learner' \\\n  --since-as-filter='2025-01-04T00:00:00+00:00' \\\n  --until='2025-01-06T23:59:59+00:00' \\\n  --format='%H %an author=%aI committer=%cI %s' --name-status \\\n  v1.0..HEAD -- deployment.yaml > \"$lab_root/evidence/audit.log\"\ncat \"$lab_root/evidence/audit.log\"\ngit --no-pager show --format=fuller \"$boundary\" -- deployment.yaml\n{\n  printf 'branch=%s\\ngood=%s\\nbad=%s\\nboundary=%s\\n' \\\n    \"$(git branch --show-current)\" \"$(git rev-parse v1.0)\" \"$bad_tip\" \"$boundary\"\n  printf 'anchor statuses: good=%s bad=%s missing=%s\\n' \"$good_status\" \"$bad_status\" \"$missing_status\"\n  printf 'boundary statuses: candidate=%s parent=%s\\n' \"$candidate_status\" \"$parent_status\"\n  git blame -L '/containerPort:/',+1 -- deployment.yaml\n} > \"$lab_root/evidence/investigation.txt\"\ncat \"$lab_root/evidence/investigation.txt\"",
+      "line_start": 535,
+      "line_end": 549,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1676,79 +1671,79 @@
         "https://man7.org/linux/man-pages/man1/cat.1.html",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-091",
+      "claim_id": "GDD6-090",
       "claim_text": "Record the command, interval, ref range, boundary patch and one extra field you would request from a deployment or review record.",
-      "line_start": 552,
-      "line_end": 552,
+      "line_start": 554,
+      "line_end": 554,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc"
       ]
     },
     {
-      "claim_id": "GDD6-092",
+      "claim_id": "GDD6-091",
       "claim_text": "- [ ] You compared snapshot search, historical diff search and filtered history. You recorded which tool answered each investigation question and what each query searched.",
-      "line_start": 556,
-      "line_end": 556,
+      "line_start": 558,
+      "line_end": 558,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc"
       ]
     },
     {
-      "claim_id": "GDD6-093",
+      "claim_id": "GDD6-092",
       "claim_text": "- [ ] You recorded the classifier's results for both anchors and the missing-file case.",
-      "line_start": 557,
-      "line_end": 557,
+      "line_start": 559,
+      "line_end": 559,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://man7.org/linux/man-pages/man1/grep.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc"
       ]
     },
     {
-      "claim_id": "GDD6-094",
+      "claim_id": "GDD6-093",
       "claim_text": "- [ ] You saved the bisect log and retested the boundary and its parent with the same classifier.",
-      "line_start": 558,
-      "line_end": 558,
+      "line_start": 560,
+      "line_end": 560,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc"
       ]
     },
     {
-      "claim_id": "GDD6-095",
+      "claim_id": "GDD6-094",
       "claim_text": "- [ ] You verified a clean return to the original branch and tip.",
-      "line_start": 559,
-      "line_end": 559,
+      "line_start": 561,
+      "line_end": 561,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc"
       ]
     },
     {
-      "claim_id": "GDD6-096",
+      "claim_id": "GDD6-095",
       "claim_text": "- [ ] You compared plain, whitespace-aware and copy-aware attribution with patches, and saved an audit entry with dates, paths and change types.",
-      "line_start": 560,
-      "line_end": 560,
+      "line_start": 562,
+      "line_end": 562,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/blame-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1758,9 +1753,9 @@
     },
     {
       "claim_id": "GDD6-G34",
-      "claim_text": "**Lesson advice.** Return `125` when the required render is unavailable. Use the target assertion on both anchors and on any reported boundary candidates and parents that can be tested. Preserve the list of possible commits if the skipped revision leaves more than one candidate. Compare attribution with `-w` and inspect the patch. In the audit, name the fetched release ref and compare the merge with its first parent. Record the UTC bounds, relevant paths and both dates. Compare with the deployed render before drawing a runtime conclusion.",
-      "line_start": 569,
-      "line_end": 569,
+      "claim_text": "**Lesson advice.** Return `125` when the required render is unavailable. In this linear segment, the skipped revision and its confirmed bad child are both possible first bad commits. Report both until a test classifies the skipped revision. Use `-w` for whitespace-only edits. For a known formatter commit that changed other text, compare ordinary blame with `--ignore-rev <formatter>` and inspect the formatter's patch before accepting earlier attribution. In the audit, name the fetched release ref and compare the merge with its first parent. Record the UTC bounds, relevant paths and both dates. Compare with the deployed render before drawing a runtime conclusion.",
+      "line_start": 571,
+      "line_end": 571,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
@@ -1771,24 +1766,25 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ],
       "claim_class": "author_guidance",
       "premises": {
         "P1": "Bisect status 125 skips an untestable revision and skipped revisions can leave more than one candidate.",
         "P2": "Blame -w ignores whitespace differences during attribution.",
         "P3": "Log can use revision and date limits and display both timestamps.",
-        "P4": "A first-parent diff shows changes introduced by a merge relative to its first parent."
+        "P4": "A first-parent diff shows changes introduced by a merge relative to its first parent.",
+        "P5": "Blame --ignore-rev can omit changes made by a named revision during attribution."
       }
     },
     {
       "claim_id": "GDD6-G35",
       "claim_text": "**Lesson advice.** Keep the evidence you need from `bisect.log`, `audit.log` and `investigation.txt` in your notes before removing the practice directory.",
-      "line_start": 575,
-      "line_end": 575,
+      "line_start": 577,
+      "line_end": 577,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1800,52 +1796,53 @@
       }
     },
     {
-      "claim_id": "GDD6-097",
-      "claim_text": "[[ \"$(pwd -P)\" == \"$lab_root/repo\" && \"$lab_root\" == */gdd6.???????? ]] &&\n  cd \"$lab_parent\" &&\n  rm -r -- \"$lab_root\"",
-      "line_start": 578,
-      "line_end": 580,
+      "claim_id": "GDD6-096",
+      "claim_text": "[[ \"$(pwd -P)\" == \"$lab_root/repo\" && \"$lab_root\" == */gdd6.???????? ]] &&\n  cd \"$lab_parent\" &&\n  chmod -R u+w -- \"$lab_root\" &&\n  rm -r -- \"$lab_root\"",
+      "line_start": 580,
+      "line_end": 583,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
+        "https://man7.org/linux/man-pages/man1/chmod.1.html",
         "https://man7.org/linux/man-pages/man1/rm.1.html",
-        "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4"
+        "git-object://2235e3c01468c617cfab9a5f732cad69427fe865"
       ]
     },
     {
-      "claim_id": "GDD6-098",
+      "claim_id": "GDD6-097",
       "claim_text": "- [Git v2.56.1 release notes](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.56.1.adoc)",
-      "line_start": 585,
-      "line_end": 585,
+      "line_start": 588,
+      "line_end": 588,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.56.1.adoc"
       ]
     },
     {
-      "claim_id": "GDD6-099",
+      "claim_id": "GDD6-098",
       "claim_text": "- [Bisect and classifier statuses](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc)",
-      "line_start": 586,
-      "line_end": 586,
+      "line_start": 589,
+      "line_end": 589,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-bisect.adoc"
       ]
     },
     {
-      "claim_id": "GDD6-100",
+      "claim_id": "GDD6-099",
       "claim_text": "- [Bisect command implementation](https://raw.githubusercontent.com/git/git/v2.56.1/builtin/bisect.c)",
-      "line_start": 587,
-      "line_end": 587,
+      "line_start": 590,
+      "line_end": 590,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/bisect.c"
       ]
     },
     {
-      "claim_id": "GDD6-101",
+      "claim_id": "GDD6-100",
       "claim_text": "- [Blame](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc) and [blame options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/blame-options.adoc)",
-      "line_start": 588,
-      "line_end": 588,
+      "line_start": 591,
+      "line_end": 591,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-blame.adoc",
@@ -1853,10 +1850,10 @@
       ]
     },
     {
-      "claim_id": "GDD6-102",
+      "claim_id": "GDD6-101",
       "claim_text": "- [Log](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc), [revision filtering](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc) and [diff options](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc)",
-      "line_start": 589,
-      "line_end": 589,
+      "line_start": 592,
+      "line_end": 592,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1865,10 +1862,10 @@
       ]
     },
     {
-      "claim_id": "GDD6-103",
+      "claim_id": "GDD6-102",
       "claim_text": "- [Git grep](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc) and [GNU grep](https://man7.org/linux/man-pages/man1/grep.1.html)",
-      "line_start": 590,
-      "line_end": 590,
+      "line_start": 593,
+      "line_end": 593,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-grep.adoc",
@@ -1876,10 +1873,10 @@
       ]
     },
     {
-      "claim_id": "GDD6-104",
+      "claim_id": "GDD6-103",
       "claim_text": "[Module 7: Professional Collaboration - Remotes and PRs](../module-7-remotes-prs/)",
-      "line_start": 594,
-      "line_end": 594,
+      "line_start": 597,
+      "line_end": 597,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://700fbcf0e00b06a2e92d3d235bfa6dc60e29573d"
@@ -1887,11 +1884,11 @@
     }
   ],
   "sources": {
-    "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4": {
-      "retrieval_uri": "git-object://98d0a2827983747811fcd2157ccb85fe15a652a4",
-      "snapshot_digest": "sha256:1f869a0b7a938ddf64c8e8eedf5c09ec8ffad95ce62bb4ec36d009e8f1b8396e",
+    "git-object://2235e3c01468c617cfab9a5f732cad69427fe865": {
+      "retrieval_uri": "git-object://2235e3c01468c617cfab9a5f732cad69427fe865",
+      "snapshot_digest": "sha256:c4fd90780af9f7f79226f1610d685d2b8f3a47e9ebbe0caae1d4c8a938be4af8",
       "path": "docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-6-source-repair.md",
-      "text": "# Git Deep Dive 6 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe 903-line English lesson at main `abae4b5db221f12c995d00c73e50c3db531e5e8c` has Git blob `c75f80bbb5b3d1ebbfe961b7d12fc055c6dc5f44` and SHA-256 `dd7b2bcb6961301069c74e952040500d929c5143a9a804def82b29daf1d3b361`. The canonical seed path is absent at that commit. GPT-6.2 Sol (OpenAI, Codex) is the author of this preparation. [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nThe lesson follows Module 5, Worktrees and Stashing. Learners can read a commit log, inspect a patch and switch branches. Retain the five outcomes covering bisection, line attribution, choice of search, filtered audit trails and a reproducible investigation record. The lab works with Bash and Git in a disposable repository. The task ends at preparation for the first source round.\n\n## Author omission census\n\n| Surface | Audit |\n| --- | --- |\n| Frontmatter, banner and navigation | Bind title, order, description, route, time, prerequisites and revision flag to page-specific evidence. Link to the next lesson by title and route. |\n| Mechanisms, examples and comparisons | Check the pinned Git manuals and source for behavior, command scope, output fields, status semantics and date handling. |\n| Advice and assessment | Label advice in the page, seed it by claim ID and validate each material premise against its candidate. Check explanatory answers as well as examples and tables. |\n| Exercise | Inventory each command and distinguish fixture instructions, upstream behavior and actual observations. Run the required path in an isolated repository. |\n| Links and code literals | Capture each external destination, bind internal routes to exact files and run the main builder's packet check. |\n\n## Baseline lab decision\n\nThe shared lab inventory found seven fenced blocks under Hands-On Exercise, six Bash blocks and one explanatory output block. Lab execution applies. A local replay of the setup, tip inspection and reference bisection in Bash with Git 2.53.0 exited zero. The reference preflight passed, the inspected patch changed the port declaration from 80 to 8080, the reported boundary matched the port line's attribution, and the original branch and tip checks passed. The two recovery blocks describe a separate active bisection and cannot follow the reference reset in a single linear run. The baseline left disposable files behind and printed its STOP trap even after success.\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` at checkpoint `fb58c44c9c4a98186db59e3bbc1aa65f2b37dca0`, with the main lesson bytes above. Task `turn-kd-36-gdd6prep-ed1`, nonce `916e7637ac2441f5b73db799809e4758`, reached `done` on 2026-12-08 at 10:43:52 UTC. Teaching scored 26/40 (D1–D8: 3, 3, 3, 4, 3, 3, 4, 3). The lab scored 18/25 (L1–L5: 4, 3, 4, 3, 4). The evidence archive retains the verbatim reply with sealed SHA-256 `7ed8bf74e7515b419c1112aa2920e0636f166656daa4dee6a48ee398f34a4a72`.\n\n## Findings and cuts\n\n| Finding and baseline lines | Repair and effect on outcomes |\n| --- | --- |\n| F1. Audit history and dates, L441–498, L592–595 | Keep author, path, date and patch queries. Teach history simplification, explicit release refs, first-parent integration diffs, committer-date bounds and both displayed dates. Replace simulated log output and truncated short dates with the worked integration example and a fixture audit. Task 5 and the transfer challenge now exercise the audit outcome. |\n| F2. Unsafe classifiers, L135–243 | Replace the dry-run and integration-test templates, made-up output and production-process advice with the status contract, a local grep classifier and tests of both anchors and the error case. Preserve executable and signal statuses, explain an abort versus a skipped input, and keep the script under a disposable root outside the test checkout. Keep the outcome about repeatable bisection. |\n| F3. Last tested checkout and replay, L37–134, L180–211, L800–827 | Keep the bisection diagram and make the good parent and bad candidate explicit. Teach reading the candidate, diagnosing skips and replaying corrected marks in the main narrative. Remove the separate executable recovery blocks that required an active session after the example had reset it. Task 3 retains the search log and tests the reported candidate and parent. |\n| F4. Duplicated cards and gaps in practice, L90–99, L310–319, L369–378, L419–428, L499–564, L798–855 | Remove post-reveal directions, repeated cards and the duplicate patterns table and decision tree. Keep the decision table, three distinct in-body predictions and concise error recovery. Give each lab task a decision, two hints and a closed reference. The exercise adds actual search, advanced attribution and audit tasks. Transfer combines missing-input triage, a formatter and an integration-window merge. |\n| F5. Search scope, L325–440, L572–575, L587–590, L597–600 | Keep count-versus-line matching, fixed strings, multi-pattern file matching and branch snapshots. Teach the merge and ref limits, directory scope and grep statuses. Replace the unbounded expansion of every commit with named trees. Remove the credential lifecycle and cluster-readiness detours. The search comparison outcome gains an exercised difference between unchanged counts and changed lines. |\n| F6. Blame scope, L244–324, L577–580, L829–837 | Keep the range and whitespace examples, add same-file and cross-file thresholds and explain boundary markers and file-setting failures. Replace invented attribution output with a real copied and reformatted line. The author probe found that an empty `--ignore-revs-file` argument still fails if an earlier configured file is absent. The repair describes that order. Task 4 checks the formatter, copy and origin separately. |\n| F7. Evidence persistence and cleanup, L602–715, L742–794, L856–871 | Replace the randomized 50-commit setup with seven neutral-subject fixture commits. Keep the local port text assertion. The fixture puts the classifier and reports outside the repository but inside one disposable directory. Task 5 saves the branch, anchors, boundary, classification statuses and blame line in addition to the bisect and audit logs. Cleanup removes only that directory after inspection. |\n| Source, metadata and framing, L1–36, L873–903 | Keep the title, order, route, complexity, duration, description and prerequisites. Replace the long hypothetical outage with a release-check scenario and keep the distinction between text evidence and deployment records. Drop current-cluster claims, the Kubernetes validation detours and their links. Pin the Git references to the release tag. The next-module link uses the destination's title and route. |\n\nThe cuts remove duplicate scaffolding, simulated command output, the cluster-validation alternatives, exhaustive snapshot expansion and an unsafe active-bisect copy path. The five outcomes remain. Sections 1–2 and Task 3 cover boundary diagnosis. Section 3 and Task 4 cover line attribution. Sections 4–6 and Tasks 1 and 5 compare search strategies. Section 6 and Task 5 produce the audit trail. The third and fifth lab tasks and the transfer check require a reproducible investigation record.\n\n## Final lesson metadata and fixture\n\nThe English title is “Module 6: The Digital Detective — Troubleshooting and Search”. Its sidebar order is 6 and its explicit slug is `prerequisites/git-deep-dive/module-6-troubleshooting`, the original file-derived route. The description is “Use Git search, blame, and bisection to investigate configuration changes and test a historical regression.” The revision marker is `revision_pending: false`. The complexity is `[MEDIUM]` because the work combines staged guidance with separate revision, attribution, snapshot and date queries. The 90–120 minute planning estimate allows time for reading, independent attempts before opening the lab references, and a concise audit entry. The estimate comes from the course plan, without a learner timing study. Module 5 is the preceding lesson.\n\nThe exercise uses Bash, Git and shell utilities. It creates a fresh `main` branch, records the author as `Lab Learner`, and tags the baseline `v1.0`. In order, the fixture adds a copy of the timeout setting, adds a legacy note, changes the port declaration from 80 to 8080, removes the legacy note, indents the copied setting, and adds a rollout note. The indentation commit's committer timestamp precedes its parent's timestamp. The experiment classifies the exact port declaration as text. It uses no cluster operations.\n\nThe hosted Git reference is 2.56.1, the release reported by the prior main-push lab job. [Hosted reference job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47989786320/job/147218977880)\n\n## Lab and source-round boundary\n\nLab execution applies. The final inventory has eight blocks, seven required and one skipped interactive shell startup. The proof checks 42 learner statements, 43 state assertions and three cleanup preconditions. It checks the snapshots, the two distinct pickaxe results, positive and negative classifier cases, the first bad commit and its parent, branch and tip restoration, three different attribution outcomes, the audit entry and disposal of the practice root. The PR records the hosted workflow result; the next round can use observations from the main-push lab run.\n\nThe canonical seed covers exact quotes from the lesson. Labelled advice has stable claim IDs and premises from independent candidate sources. The lab-proof specification is excluded from candidate sources. The line census covers frontmatter, banners, lesson text, quiz answers, commands, source links and navigation. The evidence archive retains the proposal, captures, scratch packet and prepared batch plan. The first source batch checks the full-page omission census. Each batch contains at most twelve claims.\n"
+      "text": "# Git Deep Dive 6 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe 903-line English lesson at main `abae4b5db221f12c995d00c73e50c3db531e5e8c` has Git blob `c75f80bbb5b3d1ebbfe961b7d12fc055c6dc5f44` and SHA-256 `dd7b2bcb6961301069c74e952040500d929c5143a9a804def82b29daf1d3b361`. The canonical seed path is absent at that commit. GPT-6.2 Sol (OpenAI, Codex) is the author of this preparation. [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nThe lesson follows Module 5, Worktrees and Stashing. Learners can read a commit log, inspect a patch and switch branches. Retain the five outcomes covering bisection, line attribution, choice of search, filtered audit trails and a reproducible investigation record. The lab works with Bash and Git in a disposable repository. The task ends at preparation for the first source round.\n\n## Author omission census\n\n| Surface | Audit |\n| --- | --- |\n| Frontmatter, banner and navigation | Bind title, order, description, route, time, prerequisites and revision flag to page-specific evidence. Link to the next lesson by title and route. |\n| Mechanisms, examples and comparisons | Check the pinned Git manuals and source for behavior, command scope, output fields, status semantics and date handling. |\n| Advice and assessment | Label advice in the page, seed it by claim ID and validate each material premise against its candidate. Check explanatory answers as well as examples and tables. |\n| Exercise | Inventory each command and distinguish fixture instructions, upstream behavior and actual observations. Run the required path in an isolated repository. |\n| Links and code literals | Capture each external destination, bind internal routes to exact files and run the main builder's packet check. |\n\n## Baseline lab decision\n\nThe shared lab inventory found seven fenced blocks under Hands-On Exercise, six Bash blocks and one explanatory output block. Lab execution applies. A local replay of the setup, tip inspection and reference bisection in Bash with Git 2.53.0 exited zero. The reference preflight passed, the inspected patch changed the port declaration from 80 to 8080, the reported boundary matched the port line's attribution, and the original branch and tip checks passed. The two recovery blocks describe a separate active bisection and cannot follow the reference reset in a single linear run. The baseline left disposable files behind and printed its STOP trap even after success.\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` at checkpoint `fb58c44c9c4a98186db59e3bbc1aa65f2b37dca0`, with the main lesson bytes above. Task `turn-kd-36-gdd6prep-ed1`, nonce `916e7637ac2441f5b73db799809e4758`, reached `done` on 2026-12-08 at 10:43:52 UTC. Teaching scored 26/40 (D1–D8: 3, 3, 3, 4, 3, 3, 4, 3). The lab scored 18/25 (L1–L5: 4, 3, 4, 3, 4). The evidence archive retains the verbatim reply with sealed SHA-256 `7ed8bf74e7515b419c1112aa2920e0636f166656daa4dee6a48ee398f34a4a72`.\n\n## Findings and cuts\n\n| Finding and baseline lines | Repair and effect on outcomes |\n| --- | --- |\n| F1. Audit history and dates, L441–498, L592–595 | Keep author, path, date and patch queries. Teach history simplification, explicit release refs, first-parent integration diffs, committer-date bounds and both displayed dates. Replace simulated log output and truncated short dates with the worked integration example and a fixture audit. Task 5 and the transfer challenge now exercise the audit outcome. |\n| F2. Unsafe classifiers, L135–243 | Replace the dry-run and integration-test templates, made-up output and production-process advice with the status contract, a local grep classifier and tests of both anchors and the error case. Preserve executable and signal statuses, explain an abort versus a skipped input, and keep the script under a disposable root outside the test checkout. Keep the outcome about repeatable bisection. |\n| F3. Last tested checkout and replay, L37–134, L180–211, L800–827 | Keep the bisection diagram and make the good parent and bad candidate explicit. Teach reading the candidate, diagnosing skips and replaying corrected marks in the main narrative. Remove the separate executable recovery blocks that required an active session after the example had reset it. Task 3 retains the search log and tests the reported candidate and parent. |\n| F4. Duplicated cards and gaps in practice, L90–99, L310–319, L369–378, L419–428, L499–564, L798–855 | Remove post-reveal directions, repeated cards and the duplicate patterns table and decision tree. Keep the decision table, three distinct in-body predictions and concise error recovery. Give each lab task a decision, two hints and a closed reference. The exercise adds actual search, advanced attribution and audit tasks. Transfer combines missing-input triage, a formatter and an integration-window merge. |\n| F5. Search scope, L325–440, L572–575, L587–590, L597–600 | Keep count-versus-line matching, fixed strings, multi-pattern file matching and branch snapshots. Teach the merge and ref limits, directory scope and grep statuses. Replace the unbounded expansion of every commit with named trees. Remove the credential lifecycle and cluster-readiness detours. The search comparison outcome gains an exercised difference between unchanged counts and changed lines. |\n| F6. Blame scope, L244–324, L577–580, L829–837 | Keep the range and whitespace examples, add same-file and cross-file thresholds and explain boundary markers and file-setting failures. Replace invented attribution output with a real copied and reformatted line. The author probe found that an empty `--ignore-revs-file` argument still fails if an earlier configured file is absent. The repair describes that order. Task 4 checks the formatter, copy and origin separately. |\n| F7. Evidence persistence and cleanup, L602–715, L742–794, L856–871 | Replace the randomized 50-commit setup with seven neutral-subject fixture commits. Keep the local port text assertion. The fixture puts the classifier and reports outside the repository but inside one disposable directory. Task 5 saves the branch, anchors, boundary, classification statuses and blame line in addition to the bisect and audit logs. Cleanup removes only that directory after inspection. |\n| Source, metadata and framing, L1–36, L873–903 | Keep the title, order, route, complexity, duration, description and prerequisites. Replace the long hypothetical outage with a release-check scenario and keep the distinction between text evidence and deployment records. Drop current-cluster claims, the Kubernetes validation detours and their links. Pin the Git references to the release tag. The next-module link uses the destination's title and route. |\n\nThe cuts remove duplicate scaffolding, simulated command output, the cluster-validation alternatives, exhaustive snapshot expansion and an unsafe active-bisect copy path. The five outcomes remain. Sections 1–2 and Task 3 cover boundary diagnosis. Section 3 and Task 4 cover line attribution. Sections 4–6 and Tasks 1 and 5 compare search strategies. Section 6 and Task 5 produce the audit trail. The third and fifth lab tasks and the transfer check require a reproducible investigation record.\n\n## Final lesson metadata and fixture\n\nThe English title is “Module 6: The Digital Detective — Troubleshooting and Search”. Its sidebar order is 6 and its explicit slug is `prerequisites/git-deep-dive/module-6-troubleshooting`, the original file-derived route. The description is “Use Git search, blame, and bisection to investigate configuration changes and test a historical regression.” The revision marker is `revision_pending: false`. The complexity is `[MEDIUM]` because the work combines staged guidance with separate revision, attribution, snapshot and date queries. The 90–120 minute planning estimate allows time for reading, independent attempts before opening the lab references, and a concise audit entry. The estimate comes from the course plan, without a learner timing study. Module 5 is the preceding lesson.\n\nThe exercise uses Bash, Git and shell utilities. It creates a fresh `main` branch, records the author as `Lab Learner`, and tags the baseline `v1.0`. In order, the fixture adds a copy of the timeout setting, adds a legacy note, changes the port declaration from 80 to 8080, removes the legacy note, indents the copied setting, and adds a rollout note. The indentation commit's committer timestamp precedes its parent's timestamp. The experiment classifies the exact port declaration as text. It uses no cluster operations.\n\nThe hosted Git reference is 2.56.1, the release reported by the prior main-push lab job. [Hosted reference job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47989786320/job/147218977880)\n\n## Lab and source-round boundary\n\nLab execution applies. The final inventory has eight blocks, seven required and one skipped interactive shell startup. The proof checks 52 learner statements, 43 state assertions and three cleanup preconditions. It checks the snapshots, the two distinct pickaxe results, positive and negative classifier cases, the first bad commit and its parent, branch and tip restoration, three different attribution outcomes, the audit entry and disposal of the practice root. The PR records the hosted workflow result. The next round can use observations from the main-push lab run.\n\nThe first cross-family review found one blocking terminal cleanup behavior (`GDD6-CLEANUP-TTY`). With the review head's Cleanup in a pseudo-terminal, GNU `rm` prompted 22 times about write-protected Git objects and left the directory behind (exit 1). The repaired block makes the guarded disposable tree writable before removing it. An interactive replay of the required blocks exited zero, emitted zero prompts and left no practice root. The Cleanup block is the lesson's only tree-removal command.\n\nThe review also identified one report-quality issue (`GDD6-RECORD-HARDCODED`). All five classroom checks now save the observed statuses and stop the reference on a mismatch. The report writes those captured results. The lab proof checks the good, bad, missing-file and boundary status fields in the saved file.\n\n## First candidate editorial and repair\n\nGemini 4 Neon High (Google, native AGY, high effort) returned `NEEDS_CHANGES` for `cfdc98804728776c08d789ce8035991daaa0c1f3`. Task `turn-kd-36-gdd6prep-ed2`, nonce `9aa92180d8e540c9934cd2fcf872a095`, reached `done` on 2026-12-08 at 11:06:32 UTC. Teaching scored 31/40 (D1–D8: 4, 4, 3, 5, 3, 4, 4, 4). The lab scored 21/25 (L1–L5: 4, 5, 4, 4, 4). The reply approved 34 of 35 guidance rows. Its verbatim SHA-256 is `325c4d266dcc87f08a868034fb14262beca8cc6ba2ffaed80dfd7db46c75dfab`.\n\n| Finding | Disposition |\n| --- | --- |\n| `ED-F1`. Equivalent quiz and prediction cases | Keep the three in-body predictions and specify that the copied line was present when its file was created. Replace the first four quiz questions with missing input versus interrupt, merge-only pickaxe, whole-file rename and cached-input preflight cases. Each requires a different decision from the in-body predictions. |\n| `ED-F2`. Missing boundary confidence and attribution distinctions in transfer | Give the transfer case adjacent good, skipped and bad revisions on a linear segment. The answer names both possible boundaries, distinguishes whitespace from a known formatter commit that changes text, and checks the formatter patch before trusting attribution. |\n| `ED-F3`. Whole-file rename assessment gap | Quiz question 3 asks the learner to trace unchanged contents across a rename and choose the single-path history query. The original outcome remains. |\n\nThe repair also defines `%H`, supplies both date placeholders in the decision table and removes the duplicate replay fact. The final editorial reviews the repaired text, exercise and guidance IDs.\n\nThe canonical seed covers exact quotes from the lesson. Labelled advice has stable claim IDs and premises from independent candidate sources. The lab-proof specification is excluded from candidate sources. The line census covers frontmatter, banners, lesson text, quiz answers, commands, source links and navigation. The evidence archive retains the proposal, captures, scratch packet and prepared batch plan. The first source batch checks the full-page omission census. Each batch contains at most twelve claims.\n"
     },
     "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293": {
       "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
