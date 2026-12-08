@@ -6,7 +6,9 @@
 
 export const DAILY_FEATURE_NAME = 'Daily Dojo';
 export const DAILY_ROUTE = '/daily/';
+export const DAILY_MIN_UNIT_WORDS = 120;
 export const DAILY_MAX_UNIT_WORDS = 450;
+export const DAILY_MAX_ITEM_WORDS = 200;
 
 export interface DailySource {
   title: string;
@@ -32,6 +34,10 @@ export interface DailyChoiceItem {
   kind?: 'choice';
   id: string;
   prompt: string;
+  /** Plain text shown with the question. */
+  code?: string;
+  /** Id of the original item in this unit. Variants cannot have variants of their own. */
+  variantOf?: string;
   options: readonly DailyCheckOption[];
   fixedOrder?: string;
 }
@@ -99,28 +105,40 @@ export interface DailyWithdrawnPack {
   parentModulePath: string;
 }
 
-/**
- * Count all learner-visible prose/example/check words in a unit.
- * Used by tests to enforce the 450-word cap.
- */
+/** One group per original item, in its authored order, followed by its variants in authored order. */
+export function dailyCheckGroups(checks: readonly DailyCheck[]): [DailyCheck, ...DailyCheck[]][] {
+  const groups = new Map<string, [DailyCheck, ...DailyCheck[]]>();
+  for (const check of checks) {
+    if (check.variantOf === undefined) groups.set(check.id, [check]);
+  }
+  for (const check of checks) {
+    if (check.variantOf !== undefined) groups.get(check.variantOf)?.push(check);
+  }
+  return [...groups.values()];
+}
+
+function countWords(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+export function countItemWords(check: DailyCheck): number {
+  return countWords(check.prompt) + countWords(check.code ?? '') + check.options.reduce(
+    (total, option) => total + countWords(option.label) + countWords(option.explanation),
+    0,
+  );
+}
+
+/** Count the reading and the first item of each group, as shown on the first pass. */
 export function countUnitWords(unit: DailyUnit): number {
-  const parts: string[] = [
+  const reading = [
     unit.title,
     unit.idea,
     unit.workedExample.title,
     unit.workedExample.code,
     unit.workedExample.takeaway,
-  ];
-  for (const check of unit.checks) {
-    parts.push(check.prompt);
-    for (const option of check.options) {
-      parts.push(option.label, option.explanation);
-    }
-  }
-  const tokens = parts
-    .join(' ')
-    .trim()
-    .split(/\s+/)
-    .filter((token) => token.length > 0);
-  return tokens.length;
+  ].join(' ');
+  return dailyCheckGroups(unit.checks).reduce(
+    (total, [first]) => total + countItemWords(first),
+    countWords(reading),
+  );
 }

@@ -278,7 +278,9 @@ export function mountDailyPlayer(
   const initialRec = getDailyRecommendation(pack.units, state, initialToday, SESSION_BUDGET_MINUTES);
   let activeUnitId = pickInitialUnitId(pack.units, initialRec);
   let chosenPlanTrack: 'review' | 'new' | null = null;
-  let session = createUnitSession(activeUnitId, unitView(state, activeUnitId, initialToday, lateStart), initialToday);
+  let session = createUnitSession(
+    activeUnitId, unitView(state, activeUnitId, initialToday, lateStart), initialToday, savedReviewCount(activeUnitId),
+  );
   /** Seconds of units and re-asks finished during this visit; the session budget compares against it. */
   let secondsThisVisit = 0;
   /** First answers given in this visit, re-asks included: the re-ask gap is counted in these. */
@@ -403,9 +405,13 @@ export function mountDailyPlayer(
 
   function startSession(unitId: string, unitViewMode: UnitView, reask: PendingReask | null = null): void {
     activeUnitId = unitId;
-    session = createUnitSession(unitId, unitViewMode, getToday(), reask);
+    session = createUnitSession(unitId, unitViewMode, getToday(), savedReviewCount(unitId), reask);
     if (unitViewMode !== 'reask') sessions.set(unitId, session);
     clearLive();
+  }
+
+  function savedReviewCount(unitId: string): number {
+    return Object.hasOwn(state.units, unitId) ? state.units[unitId].reviewCount : 0;
   }
 
   /** A new question session never inherits the previous one's announcement (it may hold an answer). */
@@ -1036,14 +1042,21 @@ export function mountDailyPlayer(
     return section;
   }
 
-  /** The worked example: the code block scrolls sideways on phones, so it must be keyboard-focusable. */
-  function exampleBody(unit: DailyUnit, heading: HTMLElement): Node[] {
+  /** A long line scrolls sideways, so the code block must be keyboard-focusable. */
+  function codeBlock(code: string, labelId: string): HTMLElement {
     const pre = el('pre', 'dd-code');
     pre.tabIndex = 0;
     pre.setAttribute('role', 'region');
-    pre.setAttribute('aria-labelledby', heading.id);
-    pre.appendChild(el('code', undefined, unit.workedExample.code));
-    return [pre, el('p', 'dd-takeaway', unit.workedExample.takeaway)];
+    pre.setAttribute('aria-labelledby', labelId);
+    pre.appendChild(el('code', undefined, code));
+    return pre;
+  }
+
+  function exampleBody(unit: DailyUnit, heading: HTMLElement): Node[] {
+    return [
+      codeBlock(unit.workedExample.code, heading.id),
+      el('p', 'dd-takeaway', unit.workedExample.takeaway),
+    ];
   }
 
   function exampleSection(unit: DailyUnit): HTMLElement {
@@ -1084,6 +1097,10 @@ export function mountDailyPlayer(
     legend.tabIndex = -1;
     legend.dataset.checkQuestion = check.id;
     fieldset.appendChild(legend);
+    if (check.code !== undefined) {
+      legend.id = `dd-check-question-${check.id}`;
+      fieldset.appendChild(codeBlock(check.code, legend.id));
+    }
 
     const answered = Object.hasOwn(session.firstOption, check.id);
     const optionsWrap = el('div', 'dd-options');

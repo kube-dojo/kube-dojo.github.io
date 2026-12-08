@@ -1135,3 +1135,69 @@ async function keyboardAnswerWrong(cdp, sessionId, check) {
 }
 
 await closedBook();
+
+// DD-4 defect classes: the saved review count picks the wrong item, scoring swaps the item
+// mid-session, a standalone question is skipped, or a code question has a serious axe finding.
+async function reviewVariants() {
+  const { cdp, sessionId, baseUrl, close } = await launchBrowser();
+  try {
+    const pack = packOf(expected[0].id);
+    const unit = pack.units[0];
+    const [original] = unit.checks;
+    const variant = {
+      ...original,
+      id: 'alternate-situation',
+      prompt: 'Predict what this command prints.',
+      code: 'printf "%s\\n" "A deliberately long argument so the code block can scroll without widening the question on a phone."',
+      variantOf: original.id,
+    };
+    const standalone = { ...original, id: 'standalone-question', prompt: 'What else should you check?' };
+    unit.checks = [original, variant, standalone];
+    const fixture = readBuiltPage(`daily/${pack.id}`).replace(
+      /(<script type="application\/json" data-daily-pack>)[\s\S]*?(<\/script>)/,
+      (_, opening, closing) => opening + JSON.stringify(pack).replaceAll('<', '\\u003c') + closing,
+    );
+    const url = `${baseUrl}/daily/${pack.id}/`;
+    await cdp.send('Fetch.enable', { patterns: [{ urlPattern: url }] }, sessionId);
+    cdp.on('Fetch.requestPaused', ({ requestId }) => {
+      cdp.send('Fetch.fulfillRequest', {
+        requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: 'Content-Type', value: 'text/html; charset=utf-8' }],
+        body: Buffer.from(fixture).toString('base64'),
+      }, sessionId).catch(() => {});
+    });
+    await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' }, sessionId);
+    const firstClock = await setClock(cdp, sessionId, `${REVIEW_DAY}T12:00:00Z`);
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `if (localStorage.getItem("kubedojo-daily-v1") === null) {
+        localStorage.setItem("kubedojo-daily-v1", ${JSON.stringify(dueRecord([unit.id]))});
+      }`,
+    }, sessionId);
+    await cdp.send('Page.navigate', { url }, sessionId);
+    await waitForCondition(cdp, sessionId, 'document.querySelector("[data-daily-root]")?.dataset.dailyMounted === "true"', 'variant fixture mounted');
+
+    const shownIds = () => evalValue(cdp, sessionId, 'Array.from(document.querySelectorAll("[data-check-id]"), (node) => node.dataset.checkId)');
+    async function score(first, savedCount) {
+      assert.deepEqual(await shownIds(), [first], 'one question before the first answer');
+      await evalValue(cdp, sessionId, answerUnitExpression(true));
+      assert.deepEqual(await shownIds(), [first, standalone.id], 'the scored review keeps its two displayed items');
+      assert.equal(await evalValue(cdp, sessionId, 'document.querySelector(\'[data-unit-result="correct"]\')?.dataset.unitSaved'), 'true');
+      assert.equal(await evalValue(cdp, sessionId, `JSON.parse(localStorage.getItem("kubedojo-daily-v1")).units[${JSON.stringify(unit.id)}].reviewCount`), savedCount);
+    }
+
+    assert.equal(await text(cdp, sessionId, '[data-check-id] pre code'), variant.code);
+    await assertNoSeriousAxe(cdp, sessionId, 'DD-4 code question');
+    await score(variant.id, 2);
+
+    await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: firstClock }, sessionId);
+    await setClock(cdp, sessionId, '2026-12-13T12:00:00Z');
+    await reloadPack(cdp, sessionId);
+    await score(original.id, 3);
+    console.log('DD-4: two scored reviews rotated the pair and repeated the standalone item. Code fixture axe clean at 360px and 1280px in light and dark.');
+  } finally {
+    await close();
+  }
+}
+
+await reviewVariants();

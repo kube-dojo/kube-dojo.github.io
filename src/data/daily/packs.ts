@@ -5,10 +5,94 @@
 
 import * as registry from './registry';
 import { DAILY_WITHDRAWN_PACKS } from './withdrawn';
-import { DAILY_ROUTE, dailyItemKindError, type DailyPack, type DailyWithdrawnPack } from './types';
+import {
+  DAILY_MAX_ITEM_WORDS,
+  DAILY_MAX_UNIT_WORDS,
+  DAILY_MIN_UNIT_WORDS,
+  DAILY_ROUTE,
+  countItemWords,
+  countUnitWords,
+  dailyCheckGroups,
+  dailyItemKindError,
+  type DailyPack,
+  type DailyUnit,
+  type DailyWithdrawnPack,
+} from './types';
 
 // Type-checks that registry.ts exports only DailyPack constants.
 const registered: Record<string, DailyPack> = registry;
+
+// Generated from the registry at DD-4's base (d30785140). DD-5 removes each backfilled pack.
+const PACKS_AWAITING_VARIANTS = new Set([
+  'cka-module-2.1',
+  'cka-module-2.2',
+  'cka-module-2.6',
+  'cloud-native-101-module-1.1',
+  'cloud-native-101-module-1.2',
+  'cloud-native-101-module-1.3',
+  'cloud-native-101-module-1.4',
+  'cloud-native-101-module-1.5',
+  'git-deep-dive-internals',
+  'kubernetes-basics-module-1.1',
+  'kubernetes-basics-module-1.2',
+  'kubernetes-basics-module-1.3',
+  'kubernetes-basics-module-1.4',
+  'kubernetes-basics-module-1.5',
+  'kubernetes-basics-module-1.6',
+  'kubernetes-basics-module-1.7',
+  'kubernetes-basics-module-1.8',
+  'philosophy-dead-ends',
+  'ztt-module-0.1',
+  'ztt-module-0.10',
+  'ztt-module-0.11',
+  'ztt-module-0.2',
+  'ztt-module-0.3',
+  'ztt-module-0.4',
+  'ztt-module-0.5',
+  'ztt-module-0.6',
+  'ztt-module-0.7',
+  'ztt-module-0.8',
+  'ztt-module-0.9',
+]);
+
+function validateUnitItems(unit: DailyUnit, awaitingVariants: boolean): void {
+  const name = `Daily Dojo: unit "${unit.id}"`;
+  const minItems = awaitingVariants ? 1 : 2;
+  if (unit.checks.length < minItems || unit.checks.length > 4) {
+    throw new Error(`${name} must have ${minItems}–4 items (found ${unit.checks.length}).`);
+  }
+  const byId = new Map(unit.checks.map((check) => [check.id, check]));
+  if (byId.size !== unit.checks.length) throw new Error(`${name} has duplicate item ids.`);
+  for (const check of unit.checks) {
+    const kindError = dailyItemKindError(check);
+    if (kindError !== null) throw new Error(kindError);
+    const item = `${name} item "${check.id}"`;
+    if (check.variantOf !== undefined) {
+      const original = byId.get(check.variantOf);
+      if (!original) {
+        throw new Error(`${item} variantOf "${check.variantOf}" must name an item in the same unit.`);
+      }
+      if (original.variantOf !== undefined) {
+        throw new Error(`${item} variantOf "${check.variantOf}" must name an original item. Chains and self-references are invalid.`);
+      }
+    }
+    if (check.code !== undefined && (typeof check.code !== 'string' || check.code.trim() === '')) {
+      throw new Error(`${item} code must be a non-empty text block.`);
+    }
+    const words = countItemWords(check);
+    if (words > DAILY_MAX_ITEM_WORDS) {
+      throw new Error(`${item} exceeds ${DAILY_MAX_ITEM_WORDS} words (found ${words}).`);
+    }
+  }
+  if (!awaitingVariants) {
+    const singleton = dailyCheckGroups(unit.checks).find((group) => group.length === 1);
+    if (singleton) throw new Error(`${name} item "${singleton[0].id}" needs at least one variant.`);
+  }
+  const words = countUnitWords(unit);
+  if (words < DAILY_MIN_UNIT_WORDS || words > DAILY_MAX_UNIT_WORDS) {
+    throw new Error(`${name} must have ${DAILY_MIN_UNIT_WORDS}–${DAILY_MAX_UNIT_WORDS} first-pass words (found ${words}).`);
+  }
+}
 
 /**
  * Normalize a module route pathname so registry lookups agree on leading and trailing slashes.
@@ -24,7 +108,7 @@ export function normalizeDailyParentPath(pathname: string): string {
  * normalized parentModulePath would make two lessons share saved state or fight over one banner,
  * so the build stops and names the duplicate.
  */
-function validatePacks(packs: readonly DailyPack[]): readonly DailyPack[] {
+export function validatePacks(packs: readonly DailyPack[]): readonly DailyPack[] {
   if (packs.length === 0) throw new Error('Daily Dojo: registry.ts registers no packs.');
   const packIds = new Set<string>();
   const unitOwners = new Map<string, string>();
@@ -47,10 +131,7 @@ function validatePacks(packs: readonly DailyPack[]): readonly DailyPack[] {
         throw new Error(`Daily Dojo: unit id "${unit.id}" is used by packs "${owner}" and "${pack.id}".`);
       }
       unitOwners.set(unit.id, pack.id);
-      for (const check of unit.checks) {
-        const kindError = dailyItemKindError(check);
-        if (kindError !== null) throw new Error(kindError);
-      }
+      validateUnitItems(unit, PACKS_AWAITING_VARIANTS.has(pack.id));
     }
   }
   return packs;
