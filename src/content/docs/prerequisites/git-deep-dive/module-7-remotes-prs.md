@@ -238,7 +238,7 @@ After you rewrite a branch in review, `git range-diff` shows the differences bet
 git range-diff main old-tip new-tip
 ```
 
-When a project merges a pull request, the merge method decides what survives on the target branch. On GitHub, **Squash and merge** combines the pull request's commits into one commit. GitHub notes that you lose information about when specific changes were originally made and who authored the squashed commits. GitHub's default **Merge pull request** option instead adds all of the branch's commits to the base branch in a merge commit, and **Rebase and merge** adds them individually without a merge commit.
+On GitHub, the merge method decides which commits reach the base branch. **Squash and merge** combines the pull request's commits into one commit. GitHub notes that you lose information about when specific changes were originally made and who authored the squashed commits. GitHub's default **Merge pull request** option instead adds all of the branch's commits to the base branch in a merge commit, and **Rebase and merge** adds them individually without a merge commit.
 
 In Git, `git merge --squash` produces the working tree and index of a merge without making a commit, moving `HEAD` or recording the merge. The commit you then create is a single commit on top of the current branch. The feature branch's tip is not part of that history, so `git branch -d` refuses to delete the branch as not fully merged, and `git branch -D` deletes it anyway. After a squash merge, `main` holds one commit for the whole pull request, and reverting that commit reverses all of it.
 
@@ -317,7 +317,7 @@ flowchart TD
 
 ## Common Mistakes
 
-| Mistake | What goes wrong | Lesson advice: fix |
+| Mistake | What goes wrong | Lesson advice |
 | --- | --- | --- |
 | Treating `origin/main` as the remote's current state | It reflects your last fetch. | Fetch, or check with `git ls-remote`, before deciding. |
 | Expecting `git pull` to merge diverged branches | Without a configured method, the default fast-forward-only pull fails. | Fetch, inspect, then rebase or merge deliberately, or configure `pull.rebase` or `pull.ff`. |
@@ -377,7 +377,7 @@ Answer: An allowed signers file. **Lesson advice.** Set `gpg.ssh.allowedSignersF
 
 ### Setup
 
-Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup ignores your global and system Git settings in this session and works in a new temporary directory. It creates `upstream.git` for the project, `fork.git` for your fork, a `maintainer` clone and your clone `work`.
+Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup ignores your global and system Git settings in this session and works in a new temporary directory. It creates `upstream.git` for the project, `fork.git` for your fork, a `maintainer` repository and `work`, your clone of the fork.
 
 ```bash
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C
