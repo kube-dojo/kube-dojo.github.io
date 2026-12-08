@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-4-undo-recovery.md",
+  "page_digest": "sha256:750e38ed5f70238ccdb8e773adbed91efc6c0603481daa267fb0be035e78f485",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-4-undo-recovery/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T15:00:08.716641+00:00",
+      "html_sha256": "98ce4ec8a77fde706537da33a929ae3592a43e9c770cc5ba134865a4adfd5a0a",
+      "checks": {
+        "Git can show the conflicting area in the working tree file between conflict markers": true,
+        "other unmerged paths, such as binary files and file deletions, can have no markers": true,
+        "The new commit appears first, with its abbreviated ID and the picked commit": true,
+        "git rev-parse --local-env-vars": true,
+        "href=\"/prerequisites/git-deep-dive/module-5-worktrees-stashing/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "7f00b1dab3149c0cd0f17bd67574e2d136047f0b",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48084749090"
+      }
+    }
+  }
+}
