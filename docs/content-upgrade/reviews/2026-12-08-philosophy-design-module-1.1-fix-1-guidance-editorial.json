@@ -1,0 +1,37 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:1eda0264ef9aed98d24b2c63f360ced061f7aa0b1f203012e732a8680da50c4e",
+  "reviewer": {
+    "identity": "turn-kd-35-pd11fix1-ed2",
+    "family": "google",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-08-philosophy-design-module-1.1-fix-1-repair.md"
+  },
+  "approved_claim_ids": [
+    "PD11-021",
+    "PD11-031",
+    "PD11-036",
+    "PD11-041",
+    "PD11-055",
+    "PD11-056",
+    "PD11-057",
+    "PD11-058",
+    "PD11-059",
+    "PD11-060",
+    "PD11-061",
+    "PD11-064",
+    "PD11-065",
+    "PD11-066",
+    "PD11-067",
+    "PD11-068",
+    "PD11-070",
+    "PD11-075",
+    "PD11-077",
+    "PD11-078",
+    "PD11-079",
+    "PD11-082",
+    "PD11-084",
+    "PD11-136",
+    "PD11-137",
+    "PD11-138"
+  ]
+}

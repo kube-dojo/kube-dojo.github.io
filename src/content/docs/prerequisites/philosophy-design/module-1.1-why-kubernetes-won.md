@@ -47,7 +47,7 @@ A container [image packages application files and dependencies](https://docs.doc
 <details>
 <summary>Check the rollout coordination problem</summary>
 
-One answer is rollout coordination. If two people make changes using separate notes, they may start different versions after the same failure. A shared record of the intended version gives them a way to resolve the conflict. Your answer can identify another failure point and explain what information would help the team act.
+**Lesson advice.** One answer is rollout coordination. Suppose two people updating containers by hand follow separate notes that name different versions. They could start different versions after the same failure. Ask what shared record would tell them which version to start. When the team manages the service with a Kubernetes Deployment, check the container image in the shared manifest's Pod template. You can also identify another failure point and explain what information would help the team act.
 
 </details>
 
@@ -89,28 +89,28 @@ Imperative: Start one replacement on host B now.
 Declarative: Maintain three replicas of this version of the service.
 ```
 
-In Kubernetes, the [API server exposes the API, and etcd holds cluster data](https://kubernetes.io/docs/concepts/architecture/). A Deployment controller manages ReplicaSets, and the ReplicaSet controller maintains the requested Pod count. When a replacement Pod exists without an assigned node, the scheduler selects a feasible node. The kubelet on that node works to run its containers.
+In Kubernetes, the [API server exposes the API, and etcd holds cluster data](https://kubernetes.io/docs/concepts/architecture/). The node controller notices when a node goes down. A Deployment controller manages ReplicaSets, and the ReplicaSet controller maintains the requested Pod count. When a replacement Pod exists without an assigned node, the scheduler selects a feasible node. The kubelet on that node works to run its containers.
 
 **Pause and predict:** if a Deployment declares three replicas and someone manually deletes two matching pods, what should a declarative system do after it observes the mismatch? Write the controller's next action and one condition that might stop it.
 
 <details>
 <summary>Check replica replacement and scheduling</summary>
 
-The ReplicaSet controller creates replacement Pods. The scheduler still needs a feasible node for each Pod. If no node fits, the desired replica count still stands and the unscheduled Pod stays Pending. The [scheduler documentation](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/) explains the feasibility check.
+The ReplicaSet controller creates replacement Pods. The scheduler still needs a feasible node for each Pod. If no node fits, the desired replica count still stands and the Pod stays unscheduled. The [scheduler documentation](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/) explains the feasibility check.
 
 </details>
 
 The declared intent and the API's report on current state answer different questions. A [Deployment's status](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#deployment-status) can report that a rollout has stalled. A version-controlled manifest can record what the team meant to deploy, and the live API object can show what the controllers are trying to reconcile.
 
-**Lesson advice.** For the launch scenario, compare the live Deployment's desired count with its status before taking action. If a replacement stays Pending, ask whether the scheduler has a feasible node. Check that the maintained manifest still expresses the intended version before using it again.
+**Lesson advice.** For the launch scenario, compare the live Deployment's desired count with its status before taking action. If a replacement stays unscheduled, ask whether the scheduler has a feasible node. Check that the maintained manifest still expresses the intended version before using it again.
 
 ---
 
 ## Experience, governance, and managed services
 
-Google's [Borg paper](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/) describes a cluster manager that placed and managed jobs on shared machines. The [Omega paper](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/) describes schedulers that work in parallel against shared cluster state. The [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) traces the open-source project's roots to work on those systems. The [comparison by engineers who worked on the systems](https://research.google/pubs/borg-omega-and-kubernetes/) discusses lessons carried into Kubernetes.
+Google's [Borg paper](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/) describes a cluster manager that placed and managed jobs on shared machines. The [Omega paper](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/) describes schedulers that work in parallel against shared cluster state. The [Kubernetes project history](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) traces the project's start to Google engineers familiar with Borg and Omega. A [Google Research article](https://research.google/pubs/borg-omega-and-kubernetes/) presents lessons from all three systems.
 
-The engineers' [account of Borg's influence](https://kubernetes.io/blog/2015/04/borg-predecessor-to-kubernetes/) gives two examples. Borg could place a web server and its log collector together. In Kubernetes, containers in the same [Pod](https://kubernetes.io/docs/concepts/workloads/pods/) are likewise scheduled together. Kubernetes also uses labels so one team can group Pods by service and another can group the same Pods by environment.
+The engineers' [account of Borg's influence](https://kubernetes.io/blog/2015/04/borg-predecessor-to-kubernetes/) discusses four features. Two of them are Pods and labels. Borg could place a web server and its log collector together. In Kubernetes, containers in the same [Pod](https://kubernetes.io/docs/concepts/workloads/pods/) are likewise scheduled together. With labels, users can tag the same Pod with both its service name and its environment, such as staging or production.
 
 The Cloud Native Computing Foundation (CNCF) hosts Kubernetes. The [Kubernetes project governance charter](https://raw.githubusercontent.com/kubernetes/steering/main/charter.md) assigns governance oversight to a project committee and delegates technical work to special interest groups. The [project's account of its relationship with CNCF](https://raw.githubusercontent.com/kubernetes/steering/main/operations/cncf-and-k8s.md) describes the foundation's legal and logistical support. Reading both documents shows who makes decisions and what hosting provides.
 
@@ -140,7 +140,7 @@ Other integrations can work with existing types. For example, the [Horizontal Po
 | --- | --- |
 | June 2014 | The [Kubernetes project's first commit](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/) appeared on GitHub. Google [announced the open-source project at DockerCon](https://www.docker.com/blog/10-years-since-kubernetes-launched-at-dockercon/). |
 | September 2014 | [Mesos 0.20.0](https://mesos.apache.org/blog/mesos-0-20-0-released/) added native Docker support. |
-| November 2014 | Google offered an [alpha of Google Container Engine](https://kubernetes.io/blog/2019/05/17/kubernetes-cloud-native-and-the-future-of-software/), later called Google Kubernetes Engine (GKE). |
+| November 2014 | Google offered an [alpha of Google Container Engine](https://docs.cloud.google.com/kubernetes-engine/docs/release-notes-archive), later called [Google Kubernetes Engine (GKE)](https://kubernetes.io/blog/2019/05/17/kubernetes-cloud-native-and-the-future-of-software/). |
 | July 2015 | [Kubernetes 1.0 shipped](https://kubernetes.io/blog/2024/06/06/10-years-of-kubernetes/). Google [announced Kubernetes as seed technology](https://www.cncf.io/announcements/2015/06/21/new-cloud-native-computing-foundation-to-drive-alignment-among-container-technologies/) for the new CNCF. |
 | September 2015 | HashiCorp's source records [Nomad v0.1.0](https://github.com/hashicorp/nomad/commit/520763c0715ee88b6571db840e62fab186d7fe59). |
 | March 2016 | [CNCF accepted Kubernetes](https://www.cncf.io/announcements/2016/03/10/cloud-native-computing-foundation-accepts-kubernetes-as-first-hosted-project-technical-oversight-committee-elected/) as its first hosted project and announced the planned transfer of its intellectual property. |
@@ -194,7 +194,7 @@ The June 2018 entry records managed service availability. The March 2016 entry r
 
 ## Common Mistakes
 
-| Mistake | What to check |
+| Mistake | Lesson advice |
 | --- | --- |
 | Treating every failed check as a rejection | Separate hard requirements from preferences. A missing required integration may stop the choice. A team willing to operate a private scheduler can account for that responsibility in its comparison. |
 | Using an announcement as proof that a dependency can move | Check the dependency in the target environment. An availability announcement can establish when a provider offered a service. Check whether the workload can use the target's storage, networking, and identity setup. |
@@ -268,13 +268,13 @@ Write a short recommendation for the hypothetical launch team using the lesson a
 
 <details><summary>Hint for identifying a recovery dependency</summary>
 
-Write the failure as a sequence. The service loses one host. The platform or operator notices. A replacement has to run elsewhere. Clients must reach it. Assign an owner to each step for both options.
+**Lesson advice.** For each option, identify who notices the host failure, who starts a replacement on a surviving host and how clients reach it. In Kubernetes, use the node controller, ReplicaSet, scheduler and Service to trace those steps.
 
 </details>
 
 <details><summary>Hint for separating evidence from your recommendation</summary>
 
-Begin with “The source describes …” and use only what it establishes. Then write “For this team, I infer …”. If the second sentence depends on local response time or costs, say what you would measure to check it.
+**Lesson advice.** Start one sentence with "The source describes" and the next with "For this team, I infer". If your inference depends on local response time or costs, say what you would measure to check it.
 
 </details>
 
@@ -348,7 +348,8 @@ Practise diagnosing the operating risk of a manual change. During a different in
 - [Kubernetes role-based access control](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
 - [Docker's account of the DockerCon announcement](https://www.docker.com/blog/10-years-since-kubernetes-launched-at-dockercon/)
 - [Mesos 0.20.0 release notes](https://mesos.apache.org/blog/mesos-0-20-0-released/)
-- [Kubernetes project history of Google Container Engine](https://kubernetes.io/blog/2019/05/17/kubernetes-cloud-native-and-the-future-of-software/)
+- [Google Kubernetes Engine release notes archive](https://docs.cloud.google.com/kubernetes-engine/docs/release-notes-archive)
+- [Kubernetes project history of Google Kubernetes Engine (GKE)](https://kubernetes.io/blog/2019/05/17/kubernetes-cloud-native-and-the-future-of-software/)
 - [CNCF founding announcement](https://www.cncf.io/announcements/2015/06/21/new-cloud-native-computing-foundation-to-drive-alignment-among-container-technologies/)
 - [Nomad v0.1.0 commit](https://github.com/hashicorp/nomad/commit/520763c0715ee88b6571db840e62fab186d7fe59)
 - [CNCF acceptance announcement](https://www.cncf.io/announcements/2016/03/10/cloud-native-computing-foundation-accepts-kubernetes-as-first-hosted-project-technical-oversight-committee-elected/)
