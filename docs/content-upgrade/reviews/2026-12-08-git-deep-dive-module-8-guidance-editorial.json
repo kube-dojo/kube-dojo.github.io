@@ -1,0 +1,27 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:a2ba9fdc5af60eefdcb4d74bb54b946f97e96a635fa5b1d43ab14fce1ad47983",
+  "reviewer": {
+    "identity": "turn-kd-37-gdd8prep-ed5",
+    "family": "google",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-8-final-editorial.md#final-editorial"
+  },
+  "approved_claim_ids": [
+    "GDD8-G01",
+    "GDD8-G02",
+    "GDD8-G03",
+    "GDD8-G04",
+    "GDD8-G05",
+    "GDD8-G06",
+    "GDD8-G07",
+    "GDD8-G08",
+    "GDD8-G09",
+    "GDD8-G10",
+    "GDD8-G11",
+    "GDD8-G12",
+    "GDD8-G13",
+    "GDD8-G14",
+    "GDD8-G15",
+    "GDD8-G16"
+  ]
+}
