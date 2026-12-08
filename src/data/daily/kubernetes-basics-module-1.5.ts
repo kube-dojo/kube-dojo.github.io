@@ -356,7 +356,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      "Your client runs in one namespace and calls a Service that lives in another. A short lookup such as payments can select a Service in the caller's own namespace. Used from another namespace, a bare Service name either fails or returns the caller's own same-named Service. With the cluster's normal DNS settings, a name that includes the namespace, such as payments.finance, reaches the Service in its own namespace, and the full name with the cluster domain does not rely on those settings. A lookup checks the name: a normal Service can continue to resolve while all of its ready backends are gone, so missing backends do not explain a failed lookup.",
+      "Your client runs in one namespace and calls a Service that lives in another. A short lookup such as payments can select a Service in the caller's own namespace. Used from another namespace, a bare Service name either fails or returns the caller's own same-named Service. With the cluster's normal DNS settings, a name that includes the namespace, such as payments.finance, or the full name with the cluster domain, reaches the Service in its own namespace. A lookup checks the name: a normal Service can continue to resolve while all of its ready backends are gone, so missing backends do not explain a failed lookup.",
     workedExample: {
       title: 'Two Services named payments',
       language: 'text',
