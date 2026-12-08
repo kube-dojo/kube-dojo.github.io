@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md",
   "module_key": "prerequisites/git-deep-dive/module-5-worktrees-stashing",
-  "page_sha256": "932473c031cfbafdcac019c29bf49d9116f467ae87066dffd1395cb6a59afec2",
-  "page_commit": "73f49cf6e6576a9651fc53d8496c27fcdf967e6f",
-  "page_blob": "bf9ed076ddf3015c15197d20ac522e85670a679d",
+  "page_sha256": "62020ce9e02d92e7c536b79bd8fa132f9ba1018a057102f8fd61f8b95f489ff8",
+  "page_commit": "97310b280f7919d00f1f855e0684ab25dd3da420",
+  "page_blob": "214d74a14a037512550f41e553d5aeb87c632303",
   "author": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
@@ -18,9 +18,9 @@
       "line_end": 2,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -30,9 +30,9 @@
       "line_end": 3,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
         "git-object://a10e6af0187fb09952af1388a21cd8457ac7629c",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -52,8 +52,8 @@
       "line_end": 7,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -63,8 +63,8 @@
       "line_end": 10,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -74,9 +74,9 @@
       "line_end": 12,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -96,8 +96,8 @@
       "line_end": 20,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -107,8 +107,8 @@
       "line_end": 21,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -118,8 +118,8 @@
       "line_end": 22,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -129,8 +129,8 @@
       "line_end": 23,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -140,8 +140,8 @@
       "line_end": 24,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
@@ -151,7 +151,7 @@
       "line_end": 28,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
@@ -580,93 +580,109 @@
       "line_end": 137,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-G14",
-      "claim_text": "**Lesson advice**. Use a fresh Bash session for this exercise. Run the blocks in order and stop at unexpected errors. Work only in the temporary practice repository. The files are sample inputs for a Git exercise.",
+      "claim_text": "**Lesson advice**. Use a fresh Bash session for this exercise. Setup clears inherited repository-specific Git variables in that session. Run the blocks in order and stop at unexpected errors. Work only in the temporary practice repository. The files are sample inputs for a Git exercise.",
       "line_start": 139,
       "line_end": 139,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "https://man7.org/linux/man-pages/man1/mktemp.1.html"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/githooks.adoc",
+        "https://man7.org/linux/man-pages/man1/mktemp.1.html",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The mktemp command can create a temporary directory."
+        "P1": "The mktemp command can create a temporary directory.",
+        "P2": "Git can list the names of repository-local environment variables."
       }
+    },
+    {
+      "claim_id": "GDD5-073",
+      "claim_text": "git_local_env=$(git rev-parse --local-env-vars) || exit\nwhile IFS= read -r variable; do\n  unset \"$variable\" || exit\ndone <<< \"$git_local_env\"",
+      "line_start": 144,
+      "line_end": 147,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/githooks.adoc",
+        "https://man7.org/linux/man-pages/man1/bash.1.html",
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
+      ]
     },
     {
       "claim_id": "GDD5-033",
       "claim_text": "practice_start=$(pwd -P) || exit\npractice_root=$(mktemp -d \"${TMPDIR:-/tmp}/gdd5-worktrees.XXXXXXXX\") || exit\ncd -- \"$practice_root\" || exit\npractice_root=$(pwd -P) || exit\nreadonly practice_root",
-      "line_start": 144,
-      "line_end": 148,
+      "line_start": 148,
+      "line_end": 152,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/mktemp.1.html",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-034",
-      "claim_text": "git init -b main --template= project || exit\ncd -- project || exit",
-      "line_start": 149,
-      "line_end": 150,
+      "claim_text": "git init -b main --template= project || exit\ncd -- ./project || exit",
+      "line_start": 153,
+      "line_end": 154,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-035",
       "claim_text": "git config --local user.name \"Practice Learner\"\ngit config --local user.email learner@example.invalid\ngit config --local commit.gpgSign false",
-      "line_start": 151,
-      "line_end": 153,
+      "line_start": 155,
+      "line_end": 157,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-config.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-var.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-036",
       "claim_text": "git config --local core.hooksPath /dev/null\ngit config --local core.excludesFile /dev/null\ngit config --local stash.index false",
-      "line_start": 154,
-      "line_end": 156,
+      "line_start": 158,
+      "line_end": 160,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-config.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/core.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/stash.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-037",
       "claim_text": "printf '%s\\n' 'image=fleet-api:v1.0.0' > release.env\nprintf '%s\\n' 'cache.local' > .gitignore\ngit add release.env .gitignore\ngit commit -m \"Record the production image\"",
-      "line_start": 157,
-      "line_end": 160,
+      "line_start": 161,
+      "line_end": 164,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/gitignore.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-038",
       "claim_text": "git switch -c feature/upgrade || exit\nprintf '%s\\n' 'image=fleet-api:v1.1.0-rc1' > release.env\ngit add release.env\nprintf '%s\\n' 'Check startup time before release.' > draft.txt\nprintf '%s\\n' 'Disposable cache' > cache.local\ngit status --short --ignored",
-      "line_start": 161,
-      "line_end": 166,
+      "line_start": 165,
+      "line_end": 170,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc",
@@ -674,25 +690,25 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/gitignore.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-039",
       "claim_text": "You need to keep both feature files in place and patch the production image. Before opening the solution, choose a workspace and starting commit, and write which two checks will show the feature state survived. The hotfix commit should change only the image.",
-      "line_start": 171,
-      "line_end": 171,
+      "line_start": 175,
+      "line_end": 175,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
       "claim_id": "GDD5-G15",
       "claim_text": "**Lesson advice.** Use the production commit as the starting point. The original directory's index is the evidence for the staged feature change.",
-      "line_start": 176,
-      "line_end": 176,
+      "line_start": 180,
+      "line_end": 180,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
@@ -707,8 +723,8 @@
     {
       "claim_id": "GDD5-G16",
       "claim_text": "**Lesson advice.** Give `git worktree add` a new branch name and the production starting point. If ordinary removal refuses the checkout, leave it in place and check for tracked or untracked changes from that directory.",
-      "line_start": 183,
-      "line_end": 183,
+      "line_start": 187,
+      "line_end": 187,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
@@ -724,47 +740,47 @@
     {
       "claim_id": "GDD5-040",
       "claim_text": "git worktree add -b hotfix/image-patch ../hotfix main\ncd -- ../hotfix || exit\ngit status --short\ncat release.env",
-      "line_start": 191,
-      "line_end": 194,
+      "line_start": 195,
+      "line_end": 198,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
         "https://man7.org/linux/man-pages/man1/cat.1.html",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-041",
       "claim_text": "printf '%s\\n' 'image=fleet-api:v1.0.1' > release.env\ngit add release.env\ngit commit -m \"Patch the production image\"",
-      "line_start": 195,
-      "line_end": 197,
+      "line_start": 199,
+      "line_end": 201,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-042",
       "claim_text": "cd -- ../project || exit\ngit worktree remove ../hotfix",
-      "line_start": 198,
-      "line_end": 199,
+      "line_start": 202,
+      "line_end": 203,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-G17",
       "claim_text": "**Lesson advice.** From the original checkout, use the following checks after completing the task. If the hotfix shows the release candidate, recheck its starting commit and staged change. If the feature diff is empty, check your directory and branch.",
-      "line_start": 204,
-      "line_end": 204,
+      "line_start": 208,
+      "line_end": 208,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
@@ -784,8 +800,8 @@
     {
       "claim_id": "GDD5-043",
       "claim_text": "git branch --show-current\ngit show hotfix/image-patch:release.env\ngit diff --cached\ngit status --short",
-      "line_start": 207,
-      "line_end": 210,
+      "line_start": 211,
+      "line_end": 214,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
@@ -793,25 +809,25 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-044",
       "claim_text": "Under the practice root, simulate a review checkout that moved on disk. Decide what would happen if you pruned the missing registration while the files still existed. Then compare that case with an empty checkout that really disappeared.",
-      "line_start": 215,
-      "line_end": 215,
+      "line_start": 219,
+      "line_end": 219,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
       "claim_id": "GDD5-G18",
       "claim_text": "**Lesson advice**. Compare the registered path and the actual directory. Git can repair the link to files that still exist. A dry-run prune shows eligible registrations without removing them.",
-      "line_start": 220,
-      "line_end": 220,
+      "line_start": 224,
+      "line_end": 224,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc"
@@ -825,43 +841,43 @@
     {
       "claim_id": "GDD5-045",
       "claim_text": "test \"$(pwd -P)\" = \"$practice_root/project\" || exit\ngit worktree add --detach ../review main\nmv -- ../review ../review-moved\ngit worktree list\ngit worktree repair ../review-moved",
-      "line_start": 228,
-      "line_end": 232,
+      "line_start": 232,
+      "line_end": 236,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
         "https://man7.org/linux/man-pages/man1/mv.1.html",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-046",
       "claim_text": "git worktree lock --reason \"Simulated portable checkout\" ../review-moved\ngit worktree list -v",
-      "line_start": 233,
-      "line_end": 234,
+      "line_start": 237,
+      "line_end": 238,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-047",
       "claim_text": "In the moved-checkout case, compare the recorded paths and find the reason for the lock.",
-      "line_start": 237,
-      "line_end": 237,
+      "line_start": 241,
+      "line_end": 241,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-048",
       "claim_text": "git worktree unlock ../review-moved\ngit worktree remove ../review-moved\ngit worktree add --detach --no-checkout ../stale main || exit\nrm -- ../stale/.git\nrmdir -- ../stale",
-      "line_start": 240,
-      "line_end": 244,
+      "line_start": 244,
+      "line_end": 248,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
@@ -869,26 +885,26 @@
         "https://man7.org/linux/man-pages/man1/rm.1.html",
         "https://man7.org/linux/man-pages/man1/rmdir.1.html",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-049",
       "claim_text": "git worktree prune -n -v --expire now\ngit worktree prune --expire now",
-      "line_start": 245,
-      "line_end": 246,
+      "line_start": 249,
+      "line_end": 250,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/worktree.c",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-G19",
       "claim_text": "**Lesson advice.** Compare the registered path before and after repair. In the deleted-checkout case, look for the stale registration in the dry run and check that it is absent after pruning. Run the file deletion only on the exercise's `stale` checkout created with checkout suppressed. For routine removal, use Git so it checks whether the worktree is dirty.",
-      "line_start": 251,
-      "line_end": 251,
+      "line_start": 255,
+      "line_end": 255,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/rm.1.html",
@@ -907,30 +923,30 @@
     {
       "claim_id": "GDD5-050",
       "claim_text": "git worktree list -v",
-      "line_start": 254,
-      "line_end": 254,
+      "line_start": 258,
+      "line_end": 258,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-051",
       "claim_text": "Decide which stash option is needed for the untracked note and what should happen to the ignored cache file. After saving two entries, prove that you can restore the older one in a clean checkout. Then try the newer entry on a branch based on the hotfix and recover both feature files on their original base. Explain what you would inspect between those steps.",
-      "line_start": 259,
-      "line_end": 259,
+      "line_start": 263,
+      "line_end": 263,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-G20",
       "claim_text": "**Lesson advice**. Check the list after the conflict. A failed pop leaves the entry. Recovery on the saved base belongs in a separate clean checkout so you can still inspect the conflicted one.",
-      "line_start": 264,
-      "line_end": 264,
+      "line_start": 268,
+      "line_end": 268,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc",
@@ -946,35 +962,35 @@
     {
       "claim_id": "GDD5-052",
       "claim_text": "git stash push -m \"Tracked image only\"\ngit status --short\ngit stash apply --index 'stash@{0}'\ngit diff --cached",
-      "line_start": 272,
-      "line_end": 275,
+      "line_start": 276,
+      "line_end": 279,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/stash.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-053",
       "claim_text": "git stash push -u -m \"Feature image and draft note\"\ngit status --short --ignored\ngit stash list\ngit stash show -p --include-untracked 'stash@{0}'\ngit stash show -p --include-untracked 'stash@{1}'",
-      "line_start": 276,
-      "line_end": 280,
+      "line_start": 280,
+      "line_end": 284,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/diff-options.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-054",
       "claim_text": "git worktree add --detach ../recover main\ncd -- ../recover || exit\ngit stash apply --index 'stash@{1}'\ngit diff --cached\ngit status --short",
-      "line_start": 281,
-      "line_end": 285,
+      "line_start": 285,
+      "line_end": 289,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
@@ -982,14 +998,14 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-G21",
       "claim_text": "**Lesson advice.** Check the staged image in the recovery checkout and look for the untracked note. Use the earlier stash patches to explain the difference between the two entries. Restore the clean exercise baseline before trying the newer entry on the hotfix branch.",
-      "line_start": 288,
-      "line_end": 288,
+      "line_start": 292,
+      "line_end": 292,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
@@ -1008,21 +1024,21 @@
     {
       "claim_id": "GDD5-055",
       "claim_text": "git restore --source=HEAD --staged --worktree release.env\ncd -- ../project || exit\ngit switch -c replay-attempt hotfix/image-patch || exit",
-      "line_start": 291,
-      "line_end": 293,
+      "line_start": 295,
+      "line_end": 297,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-restore.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-G22",
       "claim_text": "**Lesson advice.** The next command deliberately attempts to replay a conflicting edit. The saved change and the hotfix replace the same original image line with different values. At the conflict, check the unmerged path and stash list before recovery.",
-      "line_start": 296,
-      "line_end": 296,
+      "line_start": 300,
+      "line_end": 300,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/stash.c",
@@ -1040,21 +1056,21 @@
     {
       "claim_id": "GDD5-056",
       "claim_text": "git stash pop 'stash@{0}'\ngit status --short\ngit stash list",
-      "line_start": 299,
-      "line_end": 301,
+      "line_start": 303,
+      "line_end": 305,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/builtin/stash.c",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-G23",
       "claim_text": "**Lesson advice.** Recover the saved state from a clean linked checkout. Inspect the staged image and untracked note before committing.",
-      "line_start": 304,
-      "line_end": 304,
+      "line_start": 308,
+      "line_end": 308,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc",
@@ -1073,8 +1089,8 @@
     {
       "claim_id": "GDD5-057",
       "claim_text": "cd -- ../recover || exit\ngit stash branch recovered-feature 'stash@{0}'\ngit diff --cached\ngit status --short\ncat draft.txt\ngit stash list",
-      "line_start": 307,
-      "line_end": 312,
+      "line_start": 311,
+      "line_end": 316,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1082,28 +1098,28 @@
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
         "https://man7.org/linux/man-pages/man1/cat.1.html",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-058",
       "claim_text": "git add draft.txt\ngit commit -m \"Save the recovered feature draft\"\ncd -- ../project || exit\ngit worktree remove ../recover",
-      "line_start": 313,
-      "line_end": 316,
+      "line_start": 317,
+      "line_end": 320,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-G24",
       "claim_text": "**Lesson advice.** After recovery and commit, inspect the saved branch and the stack. Match entries by message because positions can change after a drop. If a file is missing, compare the selected entry with your earlier patch inspection.",
-      "line_start": 321,
-      "line_end": 321,
+      "line_start": 325,
+      "line_end": 325,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
@@ -1121,32 +1137,32 @@
     {
       "claim_id": "GDD5-059",
       "claim_text": "git show recovered-feature:release.env\ngit show recovered-feature:draft.txt\ngit stash list\ngit status --short",
-      "line_start": 324,
-      "line_end": 327,
+      "line_start": 328,
+      "line_end": 331,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-show.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-060",
       "claim_text": "**Hypothetical scenario.** Imagine the release team asks for another urgent patch. Its baseline is a release tag, your feature checkout contains staged and untracked edits, and both test suites start a web server on port 8080. Write a short runbook. Choose a Git workspace, identify the starting commit and define an independent check for each checkout and for the runtime.",
-      "line_start": 332,
-      "line_end": 332,
+      "line_start": 336,
+      "line_end": 336,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-G25",
       "claim_text": "**Lesson advice**. Use a named worktree from the release tag. Keep the original edits in their directory and compare the hotfix commit to the tag. Inspect the feature status and staged diff before you resume. Assign the test servers separate ports so they can run concurrently in this scenario.",
-      "line_start": 337,
-      "line_end": 337,
+      "line_start": 341,
+      "line_end": 341,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
@@ -1167,52 +1183,52 @@
     {
       "claim_id": "GDD5-061",
       "claim_text": "- Show the hotfix commit's patched image and the unchanged staged feature image from Task 1.",
-      "line_start": 343,
-      "line_end": 343,
+      "line_start": 347,
+      "line_end": 347,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
       "claim_id": "GDD5-062",
       "claim_text": "- Explain why the moved checkout needed repair and the deleted checkout needed prune.",
-      "line_start": 344,
-      "line_end": 344,
+      "line_start": 348,
+      "line_end": 348,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
       "claim_id": "GDD5-063",
       "claim_text": "- Identify which files the plain stash and the stash with `-u` saved. Explain what the conflict and the later recovery did to the stack.",
-      "line_start": 345,
-      "line_end": 345,
+      "line_start": 349,
+      "line_end": 349,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
       "claim_id": "GDD5-064",
       "claim_text": "- Explain the port choice in your runbook.",
-      "line_start": 346,
-      "line_end": 346,
+      "line_start": 350,
+      "line_end": 350,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-        "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+        "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd"
       ]
     },
     {
       "claim_id": "GDD5-G26",
       "claim_text": "**Lesson advice**. After checking your results, close any terminals inside the practice directory. The following commands intentionally discard the disposable repository, including the conflicted replay and the older stash. Use them only with the temporary root from setup.",
-      "line_start": 348,
-      "line_end": 348,
+      "line_start": 352,
+      "line_end": 352,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1231,22 +1247,22 @@
     {
       "claim_id": "GDD5-065",
       "claim_text": "cd -- \"$practice_root\" &&\n  [[ \"${practice_root##*/}\" == gdd5-worktrees.???????? ]] &&\n  test -d project/.git &&\n  chmod -R u+w project &&\n  rm -r -- project\ncd -- \"$practice_start\" && rmdir -- \"$practice_root\"",
-      "line_start": 351,
-      "line_end": 356,
+      "line_start": 355,
+      "line_end": 360,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
         "https://man7.org/linux/man-pages/man1/chmod.1.html",
         "https://man7.org/linux/man-pages/man1/rm.1.html",
         "https://man7.org/linux/man-pages/man1/rmdir.1.html",
-        "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d"
+        "git-object://214d74a14a037512550f41e553d5aeb87c632303"
       ]
     },
     {
       "claim_id": "GDD5-066",
       "claim_text": "The Git command references are scoped to [Git 2.56.1](https://github.com/git/git/releases/tag/v2.56.1).",
-      "line_start": 361,
-      "line_end": 361,
+      "line_start": 365,
+      "line_end": 365,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/git/git/releases/tag/v2.56.1",
@@ -1260,8 +1276,8 @@
     {
       "claim_id": "GDD5-067",
       "claim_text": "- [Git worktree reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc)",
-      "line_start": 363,
-      "line_end": 363,
+      "line_start": 367,
+      "line_end": 367,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc"
@@ -1270,8 +1286,8 @@
     {
       "claim_id": "GDD5-068",
       "claim_text": "- [Git stash reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc)",
-      "line_start": 364,
-      "line_end": 364,
+      "line_start": 368,
+      "line_end": 368,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc"
@@ -1280,8 +1296,8 @@
     {
       "claim_id": "GDD5-069",
       "claim_text": "- [Git clone reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc)",
-      "line_start": 365,
-      "line_end": 365,
+      "line_start": 369,
+      "line_end": 369,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc"
@@ -1290,8 +1306,8 @@
     {
       "claim_id": "GDD5-070",
       "claim_text": "- [Git diff reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc)",
-      "line_start": 366,
-      "line_end": 366,
+      "line_start": 370,
+      "line_end": 370,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc"
@@ -1300,8 +1316,8 @@
     {
       "claim_id": "GDD5-071",
       "claim_text": "- [Git status reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc)",
-      "line_start": 367,
-      "line_end": 367,
+      "line_start": 371,
+      "line_end": 371,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc"
@@ -1310,8 +1326,8 @@
     {
       "claim_id": "GDD5-072",
       "claim_text": "[Module 6: The Digital Detective — Troubleshooting and Search](../module-6-troubleshooting/)",
-      "line_start": 371,
-      "line_end": 371,
+      "line_start": 375,
+      "line_end": 375,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://c75f80bbb5b3d1ebbfe961b7d12fc055c6dc5f44"
@@ -1319,11 +1335,11 @@
     }
   ],
   "sources": {
-    "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d": {
-      "retrieval_uri": "git-object://bf9ed076ddf3015c15197d20ac522e85670a679d",
-      "snapshot_digest": "sha256:932473c031cfbafdcac019c29bf49d9116f467ae87066dffd1395cb6a59afec2",
+    "git-object://214d74a14a037512550f41e553d5aeb87c632303": {
+      "retrieval_uri": "git-object://214d74a14a037512550f41e553d5aeb87c632303",
+      "snapshot_digest": "sha256:62020ce9e02d92e7c536b79bd8fa132f9ba1018a057102f8fd61f8b95f489ff8",
       "path": "src/content/docs/prerequisites/git-deep-dive/module-5-worktrees-stashing.md",
-      "text": "---\ntitle: \"Module 5: Multi-Tasking Mastery - Worktrees and Stashing\"\nprerequisites: \"Module 4 of Git Deep Dive\"\nnext_module: \"[Module 6: The Digital Detective — Troubleshooting and Search](../module-6-troubleshooting/)\"\nrevision_pending: false\nsidebar:\n  order: 5\n---\n\n> **Complexity**: `[MEDIUM]`\n>\n> **Time to Complete**: 80–110 minutes (unmeasured planning estimate for reading and local practice)\n>\n> **Prerequisites**: [Module 4: The Safety Net — Undo and Recovery](../module-4-undo-recovery/)\n\n---\n\n## Learning Outcomes\n\n- Create and use a linked worktree while leaving unfinished work in the original checkout.\n- Diagnose a missing or moved worktree and choose among remove, repair, prune and lock.\n- Choose among a branch switch, a stash, a worktree and a separate clone based on the state each one shares.\n- Inspect and restore a selected stash, including untracked files and staged changes, and recover a stash on its original base after a conflict.\n- Plan an interruption workflow and verify that the hotfix and the original edits stayed separate.\n\n## Why This Module Matters\n\n**Hypothetical scenario.** You have staged an image change for a fleet manager and created a draft release note. A bug in the current production image needs a patch. The release manager asks you to base the fix on the production branch and show which image you committed. Your original edits need to survive the interruption.\n\nA branch names a commit through a ref. Switching branches updates the index and working tree for the target branch. Git can carry compatible local changes across a switch and refuses when the switch would lose local changes. A second branch name alone gives you no second directory. [Git switch reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc)\n\nA stash records local changes for later replay. A linked worktree gives you another directory and index while sharing the repository. [Git stash reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc) · [Git worktree reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc)\n\n## What a Linked Worktree Shares\n\nEach linked worktree has its own files, index and `HEAD`. A linked worktree's `.git` file points to its administrative directory in the common repository. Objects and ordinary refs, including local branch refs and `refs/stash`, are shared. Some refs, such as `refs/bisect`, are worktree-specific.\n\n```text\nWorking files + index + HEAD        Working files + index + HEAD\n         feature checkout                    hotfix checkout\n                 \\                              /\n                  shared objects and branch refs\n```\n\nIn the fleet-manager case, the feature checkout can hold a staged edit of `release.env` while the hotfix checkout starts at committed `main`. `git worktree add -b hotfix/image-patch ../hotfix main` creates both the new branch and the checkout at that starting point. `git diff --cached` in each directory compares that directory's index with its `HEAD`.\n\n**Pause and predict**. You already have `feature/upgrade` checked out. What happens if you try to add a second worktree for the same branch? Write your prediction before opening the answer.\n\n<details>\n<summary>Check the branch constraint</summary>\n\nOrdinary `git worktree add` refuses the second checkout. The branch ref is shared even though the two indexes would be separate. A new named branch gives the second directory its own ref. A detached worktree checks out a commit directly.\n\n</details>\n\n## Diagnose the Worktree Record\n\n`git worktree list` describes registered worktrees. It reports their paths, checked-out revisions and branches or detached state. The list can include a record whose directory is missing.\n\n**Lesson advice**. Check the directory and its Git status before choosing a cleanup command. A missing path might point to files you moved or to a removable drive you can reconnect.\n\n| What you found | Tool behavior |\n| --- | --- |\n| A clean linked checkout you finished using | `git worktree remove` removes the checkout and its administrative data. Removing the checkout leaves its branch. Ordinary removal refuses a checkout with tracked modifications or untracked files. |\n| A checkout moving to a new path | `git worktree move <old-path> <new-path>` moves a linked checkout and updates its registration. |\n| A linked directory already moved outside Git | From the main checkout, `git worktree repair <new-path>` reconnects the moved directory. |\n| A deleted linked checkout with stale metadata | `git worktree prune -n -v` previews eligible removals. `git worktree prune` removes eligible administrative records. An expiration setting controls when missing entries become eligible. The command operates on the registration. |\n| A portable checkout that may be temporarily unavailable | `git worktree lock --reason <reason> <path>` protects the record against pruning and prevents ordinary moves and removals. `git worktree list -v` displays the lock reason. `git worktree unlock <path>` lifts the lock. |\n\n## Save and Restore Selected Changes\n\n`git stash push` saves tracked changes in the working tree and index and rolls them back to `HEAD`. By default an untracked draft stays in the directory. `-u` includes untracked files in the stash and removes them from the working tree. `-a` also saves and removes ignored files. With `-m`, the stash entry carries a message. The newest entry is `stash@{0}`, and `stash@{1}` identifies the one before it.\n\n**Lesson advice.** Inspect ignored paths before choosing `-a`. An ignored settings file may contain private values. Git saves those file contents in objects and removes the paths from the working tree.\n\n`git stash show -p --include-untracked 'stash@{1}'` displays a patch for the selected entry and includes its saved untracked paths. The index is separate from the file contents. With the default `stash.index` setting, `apply` restores the file changes. `apply --index` also tries to restore the original staging, and conflicts can stop that.\n\n**Pause and predict**. A file has a staged image line and an unstaged comment. After saving the file in a stash, what would you inspect to distinguish recovery of both edits from recovery of their original staging?\n\n<details>\n<summary>Check the staging state separately</summary>\n\n`git diff --cached` compares the index with `HEAD`. `git diff` compares the working tree with the index. The staged image line belongs in the cached diff and the unstaged comment belongs in the working-tree diff when the original staging split has been restored.\n\n</details>\n\n`git stash apply` leaves the stash entry available. `git stash pop` drops the entry after a successful application. If a pop conflicts, the entry remains and the checkout can be left with unmerged paths. `git stash branch recovered-feature 'stash@{0}'` starts a new branch at the stash's original base and restores its saved working tree and index. It drops the selected stash reference on success. A raw stash commit ID selects the saved changes without dropping a reflog entry.\n\n## Patterns & Anti-Patterns\n\n**Lesson advice**. During an urgent patch, use a named sibling worktree when you need the original files and index to stay in place. Start it at the commit you intend to patch. Before returning, inspect the hotfix commit and check the original worktree's index and untracked paths. The new directory and index let you check the two tasks separately.\n\n**Lesson advice.** Inspect a stash before applying it, then use `apply` while checking the result. A successful `pop` removes the entry and stash positions can change as entries come and go. Verify the restored files and staging before choosing whether to drop the entry.\n\n**Lesson advice.** Avoid forcing ordinary worktree removal when it refuses a dirty directory. If you are still inside the linked checkout, change back to the main checkout before removing the linked directory. When stash replay conflicts with a different base, open a clean detached worktree and run `git stash branch` there. This lets you inspect the failed replay in the first worktree while recovering the saved index and files in the second.\n\n## Decision Framework\n\n**Lesson advice**. Choose the smallest boundary that preserves the state the next task needs. For the fleet-manager patch, the comparison looks like this.\n\n| Requirement | Choice | What the choice gives you |\n| --- | --- | --- |\n| The current checkout is clean and you need one branch at a time | Switch branches | One checkout and index updated for the target. |\n| You can pause tracked edits and reuse the directory | Name a stash | A saved entry to inspect and restore. Including new files takes an explicit option, and replay can conflict. |\n| Both sets of files need to stay open | Add a linked worktree | Separate files, index and `HEAD` with shared objects and ordinary refs. |\n| Each task needs its own repository-local refs and configuration | Use a separate clone | A new repository and another checkout. A local clone can still use hard links for objects. |\n\nWorktrees share repository-local configuration by default. With `extensions.worktreeConfig` enabled, `git config --worktree` writes to the selected checkout's configuration file. This gives you a way to vary an applicable setting while still sharing refs.\n\n**Lesson advice**. Treat a running app as a separate boundary. If both tests try to bind the same local address and port, configure separate ports or run the tests separately. Git gives each checkout independent files and an index.\n\n## Quiz\n\n<details>\n<summary>Question 1: Two release investigations need different values of the same local branch name. Would two worktrees satisfy that constraint?</summary>\n\nA linked worktree shares ordinary branch refs with the original checkout. A separate clone gives the investigation its own repository-local branch ref. Either checkout has its own index and files.\n\n</details>\n\n<details>\n<summary>Question 2: You can find a missing review directory on a drive that is disconnected. What would you do with its Git registration?</summary>\n\n**Lesson advice**. Keep the record and protect it with a worktree lock before the next disconnection. Pruning removes eligible stale administrative files, and locking prevents the portable checkout from being pruned while it is unavailable.\n\n</details>\n\n<details>\n<summary>Question 3: Your old stash contains a staged fix, and your current index has unrelated staged changes. Where would you restore the stash to examine its original staging?</summary>\n\n**Lesson advice**. Keep your current changes where they are and use a clean checkout for recovery. `git stash branch` restores the saved working tree and index on a new branch at the stash's original base.\n\n</details>\n\n## Hands-On Exercise: The Mid-Flight Hotfix\n\n**Hypothetical scenario.** The production branch names image `fleet-api:v1.0.0`. Your staged feature points at `fleet-api:v1.1.0-rc1`, and `draft.txt` contains your unfinished release note. The urgent patch needs image `fleet-api:v1.0.1` on a separate branch.\n\n**Lesson advice**. Use a fresh Bash session for this exercise. Run the blocks in order and stop at unexpected errors. Work only in the temporary practice repository. The files are sample inputs for a Git exercise.\n\n### Set up the practice repository\n\n```bash\npractice_start=$(pwd -P) || exit\npractice_root=$(mktemp -d \"${TMPDIR:-/tmp}/gdd5-worktrees.XXXXXXXX\") || exit\ncd -- \"$practice_root\" || exit\npractice_root=$(pwd -P) || exit\nreadonly practice_root\ngit init -b main --template= project || exit\ncd -- project || exit\ngit config --local user.name \"Practice Learner\"\ngit config --local user.email learner@example.invalid\ngit config --local commit.gpgSign false\ngit config --local core.hooksPath /dev/null\ngit config --local core.excludesFile /dev/null\ngit config --local stash.index false\nprintf '%s\\n' 'image=fleet-api:v1.0.0' > release.env\nprintf '%s\\n' 'cache.local' > .gitignore\ngit add release.env .gitignore\ngit commit -m \"Record the production image\"\ngit switch -c feature/upgrade || exit\nprintf '%s\\n' 'image=fleet-api:v1.1.0-rc1' > release.env\ngit add release.env\nprintf '%s\\n' 'Check startup time before release.' > draft.txt\nprintf '%s\\n' 'Disposable cache' > cache.local\ngit status --short --ignored\n```\n\n### Task 1. Patch the production image in a sibling checkout\n\nYou need to keep both feature files in place and patch the production image. Before opening the solution, choose a workspace and starting commit, and write which two checks will show the feature state survived. The hotfix commit should change only the image.\n\n<details>\n<summary>Hint: choose the starting point</summary>\n\n**Lesson advice.** Use the production commit as the starting point. The original directory's index is the evidence for the staged feature change.\n\n</details>\n\n<details>\n<summary>Hint: choose the command and diagnose removal</summary>\n\n**Lesson advice.** Give `git worktree add` a new branch name and the production starting point. If ordinary removal refuses the checkout, leave it in place and check for tracked or untracked changes from that directory.\n\n</details>\n\n<details>\n<summary>Solution: open and verify the hotfix checkout</summary>\n\n```bash\ngit worktree add -b hotfix/image-patch ../hotfix main\ncd -- ../hotfix || exit\ngit status --short\ncat release.env\nprintf '%s\\n' 'image=fleet-api:v1.0.1' > release.env\ngit add release.env\ngit commit -m \"Patch the production image\"\ncd -- ../project || exit\ngit worktree remove ../hotfix\n```\n\n</details>\n\n**Lesson advice.** From the original checkout, use the following checks after completing the task. If the hotfix shows the release candidate, recheck its starting commit and staged change. If the feature diff is empty, check your directory and branch.\n\n```bash\ngit branch --show-current\ngit show hotfix/image-patch:release.env\ngit diff --cached\ngit status --short\n```\n\n### Task 2. Reconnect a moved checkout and remove a stale registration\n\nUnder the practice root, simulate a review checkout that moved on disk. Decide what would happen if you pruned the missing registration while the files still existed. Then compare that case with an empty checkout that really disappeared.\n\n<details>\n<summary>Hint: check what is missing</summary>\n\n**Lesson advice**. Compare the registered path and the actual directory. Git can repair the link to files that still exist. A dry-run prune shows eligible registrations without removing them.\n\n</details>\n\n<details>\n<summary>Solution: repair and prune the two cases</summary>\n\n```bash\ntest \"$(pwd -P)\" = \"$practice_root/project\" || exit\ngit worktree add --detach ../review main\nmv -- ../review ../review-moved\ngit worktree list\ngit worktree repair ../review-moved\ngit worktree lock --reason \"Simulated portable checkout\" ../review-moved\ngit worktree list -v\n```\n\nIn the moved-checkout case, compare the recorded paths and find the reason for the lock.\n\n```bash\ngit worktree unlock ../review-moved\ngit worktree remove ../review-moved\ngit worktree add --detach --no-checkout ../stale main || exit\nrm -- ../stale/.git\nrmdir -- ../stale\ngit worktree prune -n -v --expire now\ngit worktree prune --expire now\n```\n\n</details>\n\n**Lesson advice.** Compare the registered path before and after repair. In the deleted-checkout case, look for the stale registration in the dry run and check that it is absent after pruning. Run the file deletion only on the exercise's `stale` checkout created with checkout suppressed. For routine removal, use Git so it checks whether the worktree is dirty.\n\n```bash\ngit worktree list -v\n```\n\n### Task 3. Recover staged and untracked work after a conflict\n\nDecide which stash option is needed for the untracked note and what should happen to the ignored cache file. After saving two entries, prove that you can restore the older one in a clean checkout. Then try the newer entry on a branch based on the hotfix and recover both feature files on their original base. Explain what you would inspect between those steps.\n\n<details>\n<summary>Hint: distinguish the saved entry from the failed replay</summary>\n\n**Lesson advice**. Check the list after the conflict. A failed pop leaves the entry. Recovery on the saved base belongs in a separate clean checkout so you can still inspect the conflicted one.\n\n</details>\n\n<details>\n<summary>Solution: inspect the two entries and recover the draft</summary>\n\n```bash\ngit stash push -m \"Tracked image only\"\ngit status --short\ngit stash apply --index 'stash@{0}'\ngit diff --cached\ngit stash push -u -m \"Feature image and draft note\"\ngit status --short --ignored\ngit stash list\ngit stash show -p --include-untracked 'stash@{0}'\ngit stash show -p --include-untracked 'stash@{1}'\ngit worktree add --detach ../recover main\ncd -- ../recover || exit\ngit stash apply --index 'stash@{1}'\ngit diff --cached\ngit status --short\n```\n\n**Lesson advice.** Check the staged image in the recovery checkout and look for the untracked note. Use the earlier stash patches to explain the difference between the two entries. Restore the clean exercise baseline before trying the newer entry on the hotfix branch.\n\n```bash\ngit restore --source=HEAD --staged --worktree release.env\ncd -- ../project || exit\ngit switch -c replay-attempt hotfix/image-patch || exit\n```\n\n**Lesson advice.** The next command deliberately attempts to replay a conflicting edit. The saved change and the hotfix replace the same original image line with different values. At the conflict, check the unmerged path and stash list before recovery.\n\n```bash\ngit stash pop 'stash@{0}'\ngit status --short\ngit stash list\n```\n\n**Lesson advice.** Recover the saved state from a clean linked checkout. Inspect the staged image and untracked note before committing.\n\n```bash\ncd -- ../recover || exit\ngit stash branch recovered-feature 'stash@{0}'\ngit diff --cached\ngit status --short\ncat draft.txt\ngit stash list\ngit add draft.txt\ngit commit -m \"Save the recovered feature draft\"\ncd -- ../project || exit\ngit worktree remove ../recover\n```\n\n</details>\n\n**Lesson advice.** After recovery and commit, inspect the saved branch and the stack. Match entries by message because positions can change after a drop. If a file is missing, compare the selected entry with your earlier patch inspection.\n\n```bash\ngit show recovered-feature:release.env\ngit show recovered-feature:draft.txt\ngit stash list\ngit status --short\n```\n\n### Transfer the workflow\n\n**Hypothetical scenario.** Imagine the release team asks for another urgent patch. Its baseline is a release tag, your feature checkout contains staged and untracked edits, and both test suites start a web server on port 8080. Write a short runbook. Choose a Git workspace, identify the starting commit and define an independent check for each checkout and for the runtime.\n\n<details>\n<summary>Compare your runbook with one possible response</summary>\n\n**Lesson advice**. Use a named worktree from the release tag. Keep the original edits in their directory and compare the hotfix commit to the tag. Inspect the feature status and staged diff before you resume. Assign the test servers separate ports so they can run concurrently in this scenario.\n\n</details>\n\n### Success criteria and cleanup\n\n- Show the hotfix commit's patched image and the unchanged staged feature image from Task 1.\n- Explain why the moved checkout needed repair and the deleted checkout needed prune.\n- Identify which files the plain stash and the stash with `-u` saved. Explain what the conflict and the later recovery did to the stack.\n- Explain the port choice in your runbook.\n\n**Lesson advice**. After checking your results, close any terminals inside the practice directory. The following commands intentionally discard the disposable repository, including the conflicted replay and the older stash. Use them only with the temporary root from setup.\n\n```bash\ncd -- \"$practice_root\" &&\n  [[ \"${practice_root##*/}\" == gdd5-worktrees.???????? ]] &&\n  test -d project/.git &&\n  chmod -R u+w project &&\n  rm -r -- project\ncd -- \"$practice_start\" && rmdir -- \"$practice_root\"\n```\n\n## Sources\n\nThe Git command references are scoped to [Git 2.56.1](https://github.com/git/git/releases/tag/v2.56.1).\n\n- [Git worktree reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc)\n- [Git stash reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc)\n- [Git clone reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc)\n- [Git diff reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc)\n- [Git status reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc)\n\n## Next Module\n\n[Module 6: The Digital Detective — Troubleshooting and Search](../module-6-troubleshooting/)\n"
+      "text": "---\ntitle: \"Module 5: Multi-Tasking Mastery - Worktrees and Stashing\"\nprerequisites: \"Module 4 of Git Deep Dive\"\nnext_module: \"[Module 6: The Digital Detective — Troubleshooting and Search](../module-6-troubleshooting/)\"\nrevision_pending: false\nsidebar:\n  order: 5\n---\n\n> **Complexity**: `[MEDIUM]`\n>\n> **Time to Complete**: 80–110 minutes (unmeasured planning estimate for reading and local practice)\n>\n> **Prerequisites**: [Module 4: The Safety Net — Undo and Recovery](../module-4-undo-recovery/)\n\n---\n\n## Learning Outcomes\n\n- Create and use a linked worktree while leaving unfinished work in the original checkout.\n- Diagnose a missing or moved worktree and choose among remove, repair, prune and lock.\n- Choose among a branch switch, a stash, a worktree and a separate clone based on the state each one shares.\n- Inspect and restore a selected stash, including untracked files and staged changes, and recover a stash on its original base after a conflict.\n- Plan an interruption workflow and verify that the hotfix and the original edits stayed separate.\n\n## Why This Module Matters\n\n**Hypothetical scenario.** You have staged an image change for a fleet manager and created a draft release note. A bug in the current production image needs a patch. The release manager asks you to base the fix on the production branch and show which image you committed. Your original edits need to survive the interruption.\n\nA branch names a commit through a ref. Switching branches updates the index and working tree for the target branch. Git can carry compatible local changes across a switch and refuses when the switch would lose local changes. A second branch name alone gives you no second directory. [Git switch reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-switch.adoc)\n\nA stash records local changes for later replay. A linked worktree gives you another directory and index while sharing the repository. [Git stash reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc) · [Git worktree reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc)\n\n## What a Linked Worktree Shares\n\nEach linked worktree has its own files, index and `HEAD`. A linked worktree's `.git` file points to its administrative directory in the common repository. Objects and ordinary refs, including local branch refs and `refs/stash`, are shared. Some refs, such as `refs/bisect`, are worktree-specific.\n\n```text\nWorking files + index + HEAD        Working files + index + HEAD\n         feature checkout                    hotfix checkout\n                 \\                              /\n                  shared objects and branch refs\n```\n\nIn the fleet-manager case, the feature checkout can hold a staged edit of `release.env` while the hotfix checkout starts at committed `main`. `git worktree add -b hotfix/image-patch ../hotfix main` creates both the new branch and the checkout at that starting point. `git diff --cached` in each directory compares that directory's index with its `HEAD`.\n\n**Pause and predict**. You already have `feature/upgrade` checked out. What happens if you try to add a second worktree for the same branch? Write your prediction before opening the answer.\n\n<details>\n<summary>Check the branch constraint</summary>\n\nOrdinary `git worktree add` refuses the second checkout. The branch ref is shared even though the two indexes would be separate. A new named branch gives the second directory its own ref. A detached worktree checks out a commit directly.\n\n</details>\n\n## Diagnose the Worktree Record\n\n`git worktree list` describes registered worktrees. It reports their paths, checked-out revisions and branches or detached state. The list can include a record whose directory is missing.\n\n**Lesson advice**. Check the directory and its Git status before choosing a cleanup command. A missing path might point to files you moved or to a removable drive you can reconnect.\n\n| What you found | Tool behavior |\n| --- | --- |\n| A clean linked checkout you finished using | `git worktree remove` removes the checkout and its administrative data. Removing the checkout leaves its branch. Ordinary removal refuses a checkout with tracked modifications or untracked files. |\n| A checkout moving to a new path | `git worktree move <old-path> <new-path>` moves a linked checkout and updates its registration. |\n| A linked directory already moved outside Git | From the main checkout, `git worktree repair <new-path>` reconnects the moved directory. |\n| A deleted linked checkout with stale metadata | `git worktree prune -n -v` previews eligible removals. `git worktree prune` removes eligible administrative records. An expiration setting controls when missing entries become eligible. The command operates on the registration. |\n| A portable checkout that may be temporarily unavailable | `git worktree lock --reason <reason> <path>` protects the record against pruning and prevents ordinary moves and removals. `git worktree list -v` displays the lock reason. `git worktree unlock <path>` lifts the lock. |\n\n## Save and Restore Selected Changes\n\n`git stash push` saves tracked changes in the working tree and index and rolls them back to `HEAD`. By default an untracked draft stays in the directory. `-u` includes untracked files in the stash and removes them from the working tree. `-a` also saves and removes ignored files. With `-m`, the stash entry carries a message. The newest entry is `stash@{0}`, and `stash@{1}` identifies the one before it.\n\n**Lesson advice.** Inspect ignored paths before choosing `-a`. An ignored settings file may contain private values. Git saves those file contents in objects and removes the paths from the working tree.\n\n`git stash show -p --include-untracked 'stash@{1}'` displays a patch for the selected entry and includes its saved untracked paths. The index is separate from the file contents. With the default `stash.index` setting, `apply` restores the file changes. `apply --index` also tries to restore the original staging, and conflicts can stop that.\n\n**Pause and predict**. A file has a staged image line and an unstaged comment. After saving the file in a stash, what would you inspect to distinguish recovery of both edits from recovery of their original staging?\n\n<details>\n<summary>Check the staging state separately</summary>\n\n`git diff --cached` compares the index with `HEAD`. `git diff` compares the working tree with the index. The staged image line belongs in the cached diff and the unstaged comment belongs in the working-tree diff when the original staging split has been restored.\n\n</details>\n\n`git stash apply` leaves the stash entry available. `git stash pop` drops the entry after a successful application. If a pop conflicts, the entry remains and the checkout can be left with unmerged paths. `git stash branch recovered-feature 'stash@{0}'` starts a new branch at the stash's original base and restores its saved working tree and index. It drops the selected stash reference on success. A raw stash commit ID selects the saved changes without dropping a reflog entry.\n\n## Patterns & Anti-Patterns\n\n**Lesson advice**. During an urgent patch, use a named sibling worktree when you need the original files and index to stay in place. Start it at the commit you intend to patch. Before returning, inspect the hotfix commit and check the original worktree's index and untracked paths. The new directory and index let you check the two tasks separately.\n\n**Lesson advice.** Inspect a stash before applying it, then use `apply` while checking the result. A successful `pop` removes the entry and stash positions can change as entries come and go. Verify the restored files and staging before choosing whether to drop the entry.\n\n**Lesson advice.** Avoid forcing ordinary worktree removal when it refuses a dirty directory. If you are still inside the linked checkout, change back to the main checkout before removing the linked directory. When stash replay conflicts with a different base, open a clean detached worktree and run `git stash branch` there. This lets you inspect the failed replay in the first worktree while recovering the saved index and files in the second.\n\n## Decision Framework\n\n**Lesson advice**. Choose the smallest boundary that preserves the state the next task needs. For the fleet-manager patch, the comparison looks like this.\n\n| Requirement | Choice | What the choice gives you |\n| --- | --- | --- |\n| The current checkout is clean and you need one branch at a time | Switch branches | One checkout and index updated for the target. |\n| You can pause tracked edits and reuse the directory | Name a stash | A saved entry to inspect and restore. Including new files takes an explicit option, and replay can conflict. |\n| Both sets of files need to stay open | Add a linked worktree | Separate files, index and `HEAD` with shared objects and ordinary refs. |\n| Each task needs its own repository-local refs and configuration | Use a separate clone | A new repository and another checkout. A local clone can still use hard links for objects. |\n\nWorktrees share repository-local configuration by default. With `extensions.worktreeConfig` enabled, `git config --worktree` writes to the selected checkout's configuration file. This gives you a way to vary an applicable setting while still sharing refs.\n\n**Lesson advice**. Treat a running app as a separate boundary. If both tests try to bind the same local address and port, configure separate ports or run the tests separately. Git gives each checkout independent files and an index.\n\n## Quiz\n\n<details>\n<summary>Question 1: Two release investigations need different values of the same local branch name. Would two worktrees satisfy that constraint?</summary>\n\nA linked worktree shares ordinary branch refs with the original checkout. A separate clone gives the investigation its own repository-local branch ref. Either checkout has its own index and files.\n\n</details>\n\n<details>\n<summary>Question 2: You can find a missing review directory on a drive that is disconnected. What would you do with its Git registration?</summary>\n\n**Lesson advice**. Keep the record and protect it with a worktree lock before the next disconnection. Pruning removes eligible stale administrative files, and locking prevents the portable checkout from being pruned while it is unavailable.\n\n</details>\n\n<details>\n<summary>Question 3: Your old stash contains a staged fix, and your current index has unrelated staged changes. Where would you restore the stash to examine its original staging?</summary>\n\n**Lesson advice**. Keep your current changes where they are and use a clean checkout for recovery. `git stash branch` restores the saved working tree and index on a new branch at the stash's original base.\n\n</details>\n\n## Hands-On Exercise: The Mid-Flight Hotfix\n\n**Hypothetical scenario.** The production branch names image `fleet-api:v1.0.0`. Your staged feature points at `fleet-api:v1.1.0-rc1`, and `draft.txt` contains your unfinished release note. The urgent patch needs image `fleet-api:v1.0.1` on a separate branch.\n\n**Lesson advice**. Use a fresh Bash session for this exercise. Setup clears inherited repository-specific Git variables in that session. Run the blocks in order and stop at unexpected errors. Work only in the temporary practice repository. The files are sample inputs for a Git exercise.\n\n### Set up the practice repository\n\n```bash\ngit_local_env=$(git rev-parse --local-env-vars) || exit\nwhile IFS= read -r variable; do\n  unset \"$variable\" || exit\ndone <<< \"$git_local_env\"\npractice_start=$(pwd -P) || exit\npractice_root=$(mktemp -d \"${TMPDIR:-/tmp}/gdd5-worktrees.XXXXXXXX\") || exit\ncd -- \"$practice_root\" || exit\npractice_root=$(pwd -P) || exit\nreadonly practice_root\ngit init -b main --template= project || exit\ncd -- ./project || exit\ngit config --local user.name \"Practice Learner\"\ngit config --local user.email learner@example.invalid\ngit config --local commit.gpgSign false\ngit config --local core.hooksPath /dev/null\ngit config --local core.excludesFile /dev/null\ngit config --local stash.index false\nprintf '%s\\n' 'image=fleet-api:v1.0.0' > release.env\nprintf '%s\\n' 'cache.local' > .gitignore\ngit add release.env .gitignore\ngit commit -m \"Record the production image\"\ngit switch -c feature/upgrade || exit\nprintf '%s\\n' 'image=fleet-api:v1.1.0-rc1' > release.env\ngit add release.env\nprintf '%s\\n' 'Check startup time before release.' > draft.txt\nprintf '%s\\n' 'Disposable cache' > cache.local\ngit status --short --ignored\n```\n\n### Task 1. Patch the production image in a sibling checkout\n\nYou need to keep both feature files in place and patch the production image. Before opening the solution, choose a workspace and starting commit, and write which two checks will show the feature state survived. The hotfix commit should change only the image.\n\n<details>\n<summary>Hint: choose the starting point</summary>\n\n**Lesson advice.** Use the production commit as the starting point. The original directory's index is the evidence for the staged feature change.\n\n</details>\n\n<details>\n<summary>Hint: choose the command and diagnose removal</summary>\n\n**Lesson advice.** Give `git worktree add` a new branch name and the production starting point. If ordinary removal refuses the checkout, leave it in place and check for tracked or untracked changes from that directory.\n\n</details>\n\n<details>\n<summary>Solution: open and verify the hotfix checkout</summary>\n\n```bash\ngit worktree add -b hotfix/image-patch ../hotfix main\ncd -- ../hotfix || exit\ngit status --short\ncat release.env\nprintf '%s\\n' 'image=fleet-api:v1.0.1' > release.env\ngit add release.env\ngit commit -m \"Patch the production image\"\ncd -- ../project || exit\ngit worktree remove ../hotfix\n```\n\n</details>\n\n**Lesson advice.** From the original checkout, use the following checks after completing the task. If the hotfix shows the release candidate, recheck its starting commit and staged change. If the feature diff is empty, check your directory and branch.\n\n```bash\ngit branch --show-current\ngit show hotfix/image-patch:release.env\ngit diff --cached\ngit status --short\n```\n\n### Task 2. Reconnect a moved checkout and remove a stale registration\n\nUnder the practice root, simulate a review checkout that moved on disk. Decide what would happen if you pruned the missing registration while the files still existed. Then compare that case with an empty checkout that really disappeared.\n\n<details>\n<summary>Hint: check what is missing</summary>\n\n**Lesson advice**. Compare the registered path and the actual directory. Git can repair the link to files that still exist. A dry-run prune shows eligible registrations without removing them.\n\n</details>\n\n<details>\n<summary>Solution: repair and prune the two cases</summary>\n\n```bash\ntest \"$(pwd -P)\" = \"$practice_root/project\" || exit\ngit worktree add --detach ../review main\nmv -- ../review ../review-moved\ngit worktree list\ngit worktree repair ../review-moved\ngit worktree lock --reason \"Simulated portable checkout\" ../review-moved\ngit worktree list -v\n```\n\nIn the moved-checkout case, compare the recorded paths and find the reason for the lock.\n\n```bash\ngit worktree unlock ../review-moved\ngit worktree remove ../review-moved\ngit worktree add --detach --no-checkout ../stale main || exit\nrm -- ../stale/.git\nrmdir -- ../stale\ngit worktree prune -n -v --expire now\ngit worktree prune --expire now\n```\n\n</details>\n\n**Lesson advice.** Compare the registered path before and after repair. In the deleted-checkout case, look for the stale registration in the dry run and check that it is absent after pruning. Run the file deletion only on the exercise's `stale` checkout created with checkout suppressed. For routine removal, use Git so it checks whether the worktree is dirty.\n\n```bash\ngit worktree list -v\n```\n\n### Task 3. Recover staged and untracked work after a conflict\n\nDecide which stash option is needed for the untracked note and what should happen to the ignored cache file. After saving two entries, prove that you can restore the older one in a clean checkout. Then try the newer entry on a branch based on the hotfix and recover both feature files on their original base. Explain what you would inspect between those steps.\n\n<details>\n<summary>Hint: distinguish the saved entry from the failed replay</summary>\n\n**Lesson advice**. Check the list after the conflict. A failed pop leaves the entry. Recovery on the saved base belongs in a separate clean checkout so you can still inspect the conflicted one.\n\n</details>\n\n<details>\n<summary>Solution: inspect the two entries and recover the draft</summary>\n\n```bash\ngit stash push -m \"Tracked image only\"\ngit status --short\ngit stash apply --index 'stash@{0}'\ngit diff --cached\ngit stash push -u -m \"Feature image and draft note\"\ngit status --short --ignored\ngit stash list\ngit stash show -p --include-untracked 'stash@{0}'\ngit stash show -p --include-untracked 'stash@{1}'\ngit worktree add --detach ../recover main\ncd -- ../recover || exit\ngit stash apply --index 'stash@{1}'\ngit diff --cached\ngit status --short\n```\n\n**Lesson advice.** Check the staged image in the recovery checkout and look for the untracked note. Use the earlier stash patches to explain the difference between the two entries. Restore the clean exercise baseline before trying the newer entry on the hotfix branch.\n\n```bash\ngit restore --source=HEAD --staged --worktree release.env\ncd -- ../project || exit\ngit switch -c replay-attempt hotfix/image-patch || exit\n```\n\n**Lesson advice.** The next command deliberately attempts to replay a conflicting edit. The saved change and the hotfix replace the same original image line with different values. At the conflict, check the unmerged path and stash list before recovery.\n\n```bash\ngit stash pop 'stash@{0}'\ngit status --short\ngit stash list\n```\n\n**Lesson advice.** Recover the saved state from a clean linked checkout. Inspect the staged image and untracked note before committing.\n\n```bash\ncd -- ../recover || exit\ngit stash branch recovered-feature 'stash@{0}'\ngit diff --cached\ngit status --short\ncat draft.txt\ngit stash list\ngit add draft.txt\ngit commit -m \"Save the recovered feature draft\"\ncd -- ../project || exit\ngit worktree remove ../recover\n```\n\n</details>\n\n**Lesson advice.** After recovery and commit, inspect the saved branch and the stack. Match entries by message because positions can change after a drop. If a file is missing, compare the selected entry with your earlier patch inspection.\n\n```bash\ngit show recovered-feature:release.env\ngit show recovered-feature:draft.txt\ngit stash list\ngit status --short\n```\n\n### Transfer the workflow\n\n**Hypothetical scenario.** Imagine the release team asks for another urgent patch. Its baseline is a release tag, your feature checkout contains staged and untracked edits, and both test suites start a web server on port 8080. Write a short runbook. Choose a Git workspace, identify the starting commit and define an independent check for each checkout and for the runtime.\n\n<details>\n<summary>Compare your runbook with one possible response</summary>\n\n**Lesson advice**. Use a named worktree from the release tag. Keep the original edits in their directory and compare the hotfix commit to the tag. Inspect the feature status and staged diff before you resume. Assign the test servers separate ports so they can run concurrently in this scenario.\n\n</details>\n\n### Success criteria and cleanup\n\n- Show the hotfix commit's patched image and the unchanged staged feature image from Task 1.\n- Explain why the moved checkout needed repair and the deleted checkout needed prune.\n- Identify which files the plain stash and the stash with `-u` saved. Explain what the conflict and the later recovery did to the stack.\n- Explain the port choice in your runbook.\n\n**Lesson advice**. After checking your results, close any terminals inside the practice directory. The following commands intentionally discard the disposable repository, including the conflicted replay and the older stash. Use them only with the temporary root from setup.\n\n```bash\ncd -- \"$practice_root\" &&\n  [[ \"${practice_root##*/}\" == gdd5-worktrees.???????? ]] &&\n  test -d project/.git &&\n  chmod -R u+w project &&\n  rm -r -- project\ncd -- \"$practice_start\" && rmdir -- \"$practice_root\"\n```\n\n## Sources\n\nThe Git command references are scoped to [Git 2.56.1](https://github.com/git/git/releases/tag/v2.56.1).\n\n- [Git worktree reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-worktree.adoc)\n- [Git stash reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-stash.adoc)\n- [Git clone reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc)\n- [Git diff reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc)\n- [Git status reference](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc)\n\n## Next Module\n\n[Module 6: The Digital Detective — Troubleshooting and Search](../module-6-troubleshooting/)\n"
     },
     "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293": {
       "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
@@ -1331,11 +1347,11 @@
       "path": "src/content/docs/prerequisites/git-deep-dive/index.md",
       "text": "---\ntitle: \"Git Deep Dive\"\nsidebar:\n  order: 0\n---\n\n**Go deeper with Git, from repository internals to team workflows.**\n\nStart here after practicing `git add`, `git commit`, and `git push`. Explore how Git stores work, how history changes, and how to choose recovery and collaboration tools for a particular situation.\n\nExamples include Kubernetes manifests, Helm charts, and infrastructure files.\n\n---\n\n## Modules\n\n| # | Module | Time | Topics |\n|---|--------|------|--------------------|\n| 1 | [Module 1: The Ghost in the Machine — Git Internals](module-1-git-internals/) | 100–140 min | .git directory, objects, SHA hashing, the DAG |\n| 2 | [Module 2: The Art of the Branch — Advanced Merging](module-2-advanced-merging/) | 100–130 min | FF vs 3-way merges, conflict resolution, branching strategies |\n| 3 | [Module 3: History as a Choice — Interactive Rebasing](module-3-interactive-rebasing/) | 90–120 min | Interactive rebase, squash, fixup, the Golden Rule |\n| 4 | [Module 4: The Safety Net — Undo and Recovery](module-4-undo-recovery/) | 100–130 min | reset, reflog, revert, and recovery limits |\n| 5 | [Module 5: Multi-Tasking Mastery — Worktrees and Stashing](module-5-worktrees-stashing/) | 80–110 min | Worktrees, stash, parallel branch work |\n| 6 | [Module 6: The Digital Detective — Troubleshooting and Search](module-6-troubleshooting/) | 90–120 min | bisect, blame, pickaxe search, history forensics |\n| 7 | [Module 7: Professional Collaboration — Remotes and PRs](module-7-remotes-prs/) | 90–120 min | Remotes, PRs, fetch vs pull, atomic commits |\n| 8 | [Module 8: Efficiency at Scale — Sparse Checkout and LFS](module-8-scale/) | 90–120 min | Sparse checkout, LFS, shallow clones, monorepos |\n| 9 | [Module 9: Automation and Customization — Hooks and Rerere](module-9-hooks-rerere/) | 100–140 min | Hooks, rerere, aliases, team config |\n| 10 | [Module 10: Bridge to GitOps — The Infrastructure Source](module-10-gitops-bridge/) | 80–110 min | Git as source of truth, directory patterns, ArgoCD/Flux |\n\nThese are planning estimates copied from the ten module headers, not measured learner completion times. Their arithmetic gives an aggregate range of **920–1240 minutes (about 15 hours 20 minutes–20 hours 40 minutes)**; individual setup, reading, and practice time will vary.\n\n---\n\n## Prerequisites\n\n- [Zero to Terminal](../zero-to-terminal/) — especially Module 0.6 (Git Basics)\n- Basic comfort with the command line (`cd`, `ls`, `cat`, `nano`)\n\n## Continue Learning\n\nChoose a next route:\n- [Modern DevOps](../modern-devops/) — the next step on the prerequisites route; CI/CD and GitOps build directly on this course\n- [CKA Certification](../../k8s/cka/) — an optional route into Kubernetes administration\n- [Linux](/linux/) — optional deeper systems knowledge if you skipped the Linux fork earlier\n"
     },
-    "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a": {
-      "retrieval_uri": "git-object://56d9b5cea8b7919c24c80199bbbfc349e44ef17a",
-      "snapshot_digest": "sha256:f9245cd14c32750ec45317d9e268425e516416637f22054dfacab87b71c43946",
+    "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd": {
+      "retrieval_uri": "git-object://ae85d3c5eb7fe6a3042919cac4e7e0d3802447cd",
+      "snapshot_digest": "sha256:0516ecd4b5617532fda343be39155f9f1a977e4789a689f750634bb5dafd967a",
       "path": "docs/content-upgrade/reviews/2026-12-08-git-deep-dive-module-5-source-repair.md",
-      "text": "# Git Deep Dive 5 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe English lesson at main `3016878e0376bbd9a45f2e6f3086c1210f383573` has 672 lines, Git blob `2a52e5539d60b213ffcae3c94a4691a788e80cd1`, and SHA-256 `09ce2ec23eacd7ff5ebabad0ae7bd4cfbbc64161ea560d95ec28cd21441153be`. The branch base `0db996a1df29bfff9dabb706bbc6cc0ba1ad91b6` has the same lesson, old seed and receipt-builder bytes. The repair author is GPT-6.2 Sol (OpenAI, Codex). [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nThe task preserves five outcomes. Learners use parallel Git checkouts, diagnose missing or moved worktrees, choose among stash, worktree and clone, recover staged and untracked changes, and verify unfinished edits after a simulated hotfix. The exercise works on local files in disposable repositories.\n\nThe title stays “Module 5: Multi-Tasking Mastery - Worktrees and Stashing” and the sidebar order stays 5. The prerequisite is Git Deep Dive 4, “Module 4: The Safety Net — Undo and Recovery.” The frontmatter keeps `revision_pending: false`, the banner stays `[MEDIUM]` and 80–110 minutes remains an unmeasured planning estimate for reading and local practice. The new next link uses the exact title of Module 6, “Module 6: The Digital Detective — Troubleshooting and Search.”\n\n## Author omission census\n\n| Surface | Audit |\n| --- | --- |\n| Frontmatter, banner and navigation | Bind the route, title, sidebar order, availability, tier, time and prerequisites to exact page or course evidence. Keep only the next lesson's title and route. |\n| Mechanisms, examples and comparisons | Check shared Git state, checkout-local state, plain branch switching, clone boundaries, stash selection, staged and untracked files, conflict retention, and worktree lifecycle against the relevant Git release. |\n| Advice and assessment | Give lesson advice a visible label and a claim ID. Check each premise against evidence outside the reviewed page. Review every closed answer, including quiz feedback. |\n| Exercise setup, steps and expectations | Distinguish the authored fixture and learner instructions from upstream semantics and tool observations. Run every learner command and test the resulting state in a disposable repository. |\n| Links and code literals | Capture each external destination, match internal destinations to Git objects and replay the candidate check with main's builder. |\n\n## Baseline lab inventory\n\nThe shared lab inventory found nine required Bash blocks with 25 shell statements in the hands-on exercise. The exercise creates and removes a hotfix worktree. It inspects the stash list without saving or restoring a stash. The separate stash practice and prose-only moved-worktree challenge are outside the executable coverage of the original exercise inventory.\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline page at checkpoint `6992c497adb9c78e1ddc02501045375b651e4be2`. Task `turn-kd-36-gdd5prep-ed1`, nonce `c8be8d8fe33f49a79a51e48bc6f8c058`, completed at 07:03:28 UTC on 2026-12-08. It returned `NEEDS_CHANGES`. It scored every D dimension 3 (24/40) and every L dimension 3 (15/25). The verbatim reply is retained with SHA-256 `574f394d0c231305dfe0f1e0d5de737f6297a3f49ce46f232a9484870ecd3dc8`.\n\n## Findings and cuts\n\n| Class and baseline members | Disposition and learning impact |\n| --- | --- |\n| M1, M2 and M9. Duplicate cards, answer exposure and hidden verification, L54–61, L105–112, L256–265, L333–340, L504–632 | Remove the four duplicate cards and the repeated post-solution prediction. Keep two distinct closed predictions. The lab gives each task a decision before its hint and solution, checks the hotfix and recovered branch outside the solution, and closes with a new runbook scenario and feedback. |\n| M3. Unpractised worktree lifecycle, L267–292, L388–391, L504–562 and L625–632 | Teach lifecycle commands with a state-to-command table. The lab compares a moved checkout with a deleted one, checks the repaired path and lock reason, removes a clean linked checkout and prunes a stale registration. Preserve the refusal to remove dirty checkouts. Force overrides are outside the practice scope. |\n| M4. Stash selection, staged restoration, ignored files and conflict recovery, L77–84, L105–140, L142–196 and L384 | Keep the distinction between tracked, untracked, ignored and staged state. Replace the single-entry practice with two stashes and actual selection of the older one. Check ignored-file behavior, restore staging, deliberately exercise the conflict, preserve the failed replay for inspection, and recover the newer stash in a clean linked checkout. |\n| M5. Unguarded examples and unsourced output and version claims, L69–140, L238–292 and L419 | Use inline command references in the teaching and keep runnable shell fences in the disposable exercise. Remove fabricated example hashes, incidental history trivia and generic version-test claims. The release tag identifies the reference revision. The hosted lab supplies the runner's version and output. |\n| M6. Repetitive Kubernetes stories, L30–32, L293–308, L436–500 and L660–663 | Retain the interruption and one runtime-resource decision. Replace Deployment YAML with the single image value learners need to inspect. Webhooks, CRDs, probes, resource requests, cluster setup and Kubernetes links were incidental to all five outcomes. |\n| M7. Unsafe or incomplete teardown, L192–196 and L634 | The exercise uses a named temporary parent, aborts unsafe directory changes, restricts the recursive removal to its fixed fixture child, and restores the original directory before removing the empty parent. The proof checks the old root is gone. |\n| M8. Unexplained per-worktree config and missing workflow design, L26, L331, L384 and L502–583 | Explain the config extension and clean linked-checkout recovery before learners need them. The transfer task asks for a runbook with a Git base, workspace checks and a port decision. It assesses the original interruption-design outcome directly. |\n| Repeated diagram and assessments, L212–234 and L373–415 | Combine the architecture diagrams into one shared-versus-private diagram beside the administrative pointer explanation. The shorter quiz keeps the independent refs, portable checkout and clean recovery decisions. Lab checkpoints cover the removed quiz cases about untracked files, stash selection, base images and runtime boundaries. |\n| Candidate gaps from the Module 2 round, including advice, metadata, versions, shell semantics, links and runtime observations | Bind metadata to the exact page and named course records. Label advice visibly and cite each technical premise with outside evidence. Cover Bash, Git and file utilities used in the exercise. Treat the fixture as authored input, with execution judged separately by the proof. Keep only the title and route in next-module copy. |\n\n## Lab decision\n\nLab execution applies. The shared harness binds each Bash fence in the hands-on exercise to the exact page. The exercise uses Git and Bash in disposable repositories. The separate job gate uses the existing hosted Lab proofs on kind workflow.\n\nThe local run passed all 87 statements in 12 required blocks with no skips on Git 2.53.0 and Bash 5.3.9. The proof checks the distinct branch snapshots, the worktree registration and lock, indexed and ignored state, the expected stash-pop failure, the recovered commit and cleanup. Page SHA-256 `932473c031cfbafdcac019c29bf49d9116f467ae87066dffd1395cb6a59afec2`. Proof SHA-256 `664d6752431bc2e62aa800e4eecb9487b57577ca21f090e9e1795dc4256b158e`.\n\n## Final author coverage\n\n| Page lines | Coverage |\n| --- | --- |\n| 1–28 | Frontmatter, banner, prerequisites, five outcome promises and the hypothetical incident. |\n| 29–95 | Git state, the checkout diagram, lifecycle commands, stash flags, staged replay, both prediction reveals and interruption patterns. |\n| 96–134 | The decision rows, worktree configuration, runtime boundary and all three quiz answers. |\n| 135–211 | The authored fixture, setup commands and hotfix task, including both hints and the outside-solution inspection. |\n| 212–328 | Move, lock and prune, both stash entries, restoration of the older staged change, the failed replay and separate recovery. All learner commands have upstream syntax and semantic candidates. The hosted lab owns the execution evidence. |\n| 329–371 | The runbook prompt and feedback, success criteria, cleanup, Git release and reference links, and exact next-lesson route. |\n\nThe line ledger accounts for all 371 lines with zero uncovered material statements. The author proposal contains 98 claims, including 26 visibly labelled guidance rows. The independent source verifier checks semantic support and omissions in the separate source round.\n"
+      "text": "# Git Deep Dive 5 source-round preparation (#2278)\n\n## Baseline and scope\n\nThe English lesson at main `3016878e0376bbd9a45f2e6f3086c1210f383573` has 672 lines, Git blob `2a52e5539d60b213ffcae3c94a4691a788e80cd1`, and SHA-256 `09ce2ec23eacd7ff5ebabad0ae7bd4cfbbc64161ea560d95ec28cd21441153be`. The branch base `0db996a1df29bfff9dabb706bbc6cc0ba1ad91b6` has the same lesson, old seed and receipt-builder bytes. The repair author is GPT-6.2 Sol (OpenAI, Codex). [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)\n\nThe task preserves five outcomes. Learners use parallel Git checkouts, diagnose missing or moved worktrees, choose among stash, worktree and clone, recover staged and untracked changes, and verify unfinished edits after a simulated hotfix. The exercise works on local files in disposable repositories.\n\nThe title stays “Module 5: Multi-Tasking Mastery - Worktrees and Stashing” and the sidebar order stays 5. The prerequisite is Git Deep Dive 4, “Module 4: The Safety Net — Undo and Recovery.” The frontmatter keeps `revision_pending: false`, the banner stays `[MEDIUM]` and 80–110 minutes remains an unmeasured planning estimate for reading and local practice. The new next link uses the exact title of Module 6, “Module 6: The Digital Detective — Troubleshooting and Search.”\n\n## Author omission census\n\n| Surface | Audit |\n| --- | --- |\n| Frontmatter, banner and navigation | Bind the route, title, sidebar order, availability, tier, time and prerequisites to exact page or course evidence. Keep only the next lesson's title and route. |\n| Mechanisms, examples and comparisons | Check shared Git state, checkout-local state, plain branch switching, clone boundaries, stash selection, staged and untracked files, conflict retention, and worktree lifecycle against the relevant Git release. |\n| Advice and assessment | Give lesson advice a visible label and a claim ID. Check each premise against evidence outside the reviewed page. Review every closed answer, including quiz feedback. |\n| Exercise setup, steps and expectations | Distinguish the authored fixture and learner instructions from upstream semantics and tool observations. Run every learner command and test the resulting state in a disposable repository. |\n| Links and code literals | Capture each external destination, match internal destinations to Git objects and replay the candidate check with main's builder. |\n\n## Baseline lab inventory\n\nThe shared lab inventory found nine required Bash blocks with 25 shell statements in the hands-on exercise. The exercise creates and removes a hotfix worktree. It inspects the stash list without saving or restoring a stash. The separate stash practice and prose-only moved-worktree challenge are outside the executable coverage of the original exercise inventory.\n\n## Independent baseline editorial\n\nGemini 4 Neon High (Google, native AGY, high effort) reviewed the baseline page at checkpoint `6992c497adb9c78e1ddc02501045375b651e4be2`. Task `turn-kd-36-gdd5prep-ed1`, nonce `c8be8d8fe33f49a79a51e48bc6f8c058`, completed at 07:03:28 UTC on 2026-12-08. It returned `NEEDS_CHANGES`. It scored every D dimension 3 (24/40) and every L dimension 3 (15/25). The verbatim reply is retained with SHA-256 `574f394d0c231305dfe0f1e0d5de737f6297a3f49ce46f232a9484870ecd3dc8`.\n\n## Findings and cuts\n\n| Class and baseline members | Disposition and learning impact |\n| --- | --- |\n| M1, M2 and M9. Duplicate cards, answer exposure and hidden verification, L54–61, L105–112, L256–265, L333–340, L504–632 | Remove the four duplicate cards and the repeated post-solution prediction. Keep two distinct closed predictions. The lab gives each task a decision before its hint and solution, checks the hotfix and recovered branch outside the solution, and closes with a new runbook scenario and feedback. |\n| M3. Unpractised worktree lifecycle, L267–292, L388–391, L504–562 and L625–632 | Teach lifecycle commands with a state-to-command table. The lab compares a moved checkout with a deleted one, checks the repaired path and lock reason, removes a clean linked checkout and prunes a stale registration. Preserve the refusal to remove dirty checkouts. Force overrides are outside the practice scope. |\n| M4. Stash selection, staged restoration, ignored files and conflict recovery, L77–84, L105–140, L142–196 and L384 | Keep the distinction between tracked, untracked, ignored and staged state. Replace the single-entry practice with two stashes and actual selection of the older one. Check ignored-file behavior, restore staging, deliberately exercise the conflict, preserve the failed replay for inspection, and recover the newer stash in a clean linked checkout. |\n| M5. Unguarded examples and unsourced output and version claims, L69–140, L238–292 and L419 | Use inline command references in the teaching and keep runnable shell fences in the disposable exercise. Remove fabricated example hashes, incidental history trivia and generic version-test claims. The release tag identifies the reference revision. The hosted lab supplies the runner's version and output. |\n| M6. Repetitive Kubernetes stories, L30–32, L293–308, L436–500 and L660–663 | Retain the interruption and one runtime-resource decision. Replace Deployment YAML with the single image value learners need to inspect. Webhooks, CRDs, probes, resource requests, cluster setup and Kubernetes links were incidental to all five outcomes. |\n| M7. Unsafe or incomplete teardown, L192–196 and L634 | The exercise uses a named temporary parent, aborts unsafe directory changes, restricts the recursive removal to its fixed fixture child, and restores the original directory before removing the empty parent. The proof checks the old root is gone. |\n| M8. Unexplained per-worktree config and missing workflow design, L26, L331, L384 and L502–583 | Explain the config extension and clean linked-checkout recovery before learners need them. The transfer task asks for a runbook with a Git base, workspace checks and a port decision. It assesses the original interruption-design outcome directly. |\n| Repeated diagram and assessments, L212–234 and L373–415 | Combine the architecture diagrams into one shared-versus-private diagram beside the administrative pointer explanation. The shorter quiz keeps the independent refs, portable checkout and clean recovery decisions. Lab checkpoints cover the removed quiz cases about untracked files, stash selection, base images and runtime boundaries. |\n| Candidate gaps from the Module 2 round, including advice, metadata, versions, shell semantics, links and runtime observations | Bind metadata to the exact page and named course records. Label advice visibly and cite each technical premise with outside evidence. Cover Bash, Git and file utilities used in the exercise. Treat the fixture as authored input, with execution judged separately by the proof. Keep only the title and route in next-module copy. |\n| Formal review F1. Inherited path selection before lab setup, first repair L144–166 | Bash could resolve the bare `cd project` through `CDPATH`. The author census checked each other directory transition and found it already used an absolute or dot-relative path. A second control showed that an inherited `GIT_DIR` could also redirect `git init`. Setup now clears Git's documented repository-local environment variables in the practice shell and enters `./project` explicitly. The control repository kept its commit, config, branch and clean files through the full replay. |\n\n## Lab decision\n\nLab execution applies. The shared harness binds each Bash fence in the hands-on exercise to the exact page. The exercise uses Git and Bash in disposable repositories. The separate job gate uses the existing hosted Lab proofs on kind workflow.\n\nThe local run passed all 89 statements in 12 required blocks with no skips on Git 2.53.0 and Bash 5.3.9. The control supplied `CDPATH`, `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` for a separate disposable repository. The proof checks the practice worktree and Git directory, the distinct branch snapshots, the worktree registration and lock, indexed and ignored state, the expected stash-pop failure, the recovered commit and cleanup. Page SHA-256 `62020ce9e02d92e7c536b79bd8fa132f9ba1018a057102f8fd61f8b95f489ff8`. Proof SHA-256 `9f36c428428ac9efa363ef04a140a182316599640687cc35e6edf6a0d55e13d5`.\n\n## Final author coverage\n\n| Page lines | Coverage |\n| --- | --- |\n| 1–28 | Frontmatter, banner, prerequisites, five outcome promises and the hypothetical incident. |\n| 29–95 | Git state, the checkout diagram, lifecycle commands, stash flags, staged replay, both prediction reveals and interruption patterns. |\n| 96–134 | The decision rows, worktree configuration, runtime boundary and all three quiz answers. |\n| 135–215 | The authored fixture, repository environment and setup commands, and hotfix task, including both hints and the outside-solution inspection. |\n| 216–332 | Move, lock and prune, both stash entries, restoration of the older staged change, the failed replay and separate recovery. All learner commands have upstream syntax and semantic candidates. The hosted lab owns the execution evidence. |\n| 333–375 | The runbook prompt and feedback, success criteria, cleanup, Git release and reference links, and exact next-lesson route. |\n\nThe line ledger accounts for all 375 lines with zero uncovered material statements. The author proposal contains 99 claims, including 26 visibly labelled guidance rows. The independent source verifier checks semantic support and omissions in the separate source round.\n"
     },
     "git-object://a10e6af0187fb09952af1388a21cd8457ac7629c": {
       "retrieval_uri": "git-object://a10e6af0187fb09952af1388a21cd8457ac7629c",
@@ -1519,6 +1535,16 @@
       "text": "bind(2) - Linux manual page\n \n \n\n \n\n \n \n\n \n \n\n man7.org > Linux > man-pages\n \n \n \n \nLinux/UNIX system programming training\n \n \n \n \n\nbind(2) — Linux manual page\n\n \n \n\nNAME | LIBRARY | SYNOPSIS | DESCRIPTION | RETURN VALUE | ERRORS | VERSIONS | STANDARDS | HISTORY | BUGS | EXAMPLES | SEE ALSO | COLOPHON\n \n \n\n \n \n\n \n \n \n \n \n \n \n\n \n \n \n\nbind(2) System Calls Manual bind(2)\n\nNAME         top\n bind - bind a name to a socket\n\nLIBRARY         top\n Standard C library (libc, -lc)\n\nSYNOPSIS         top\n #include <sys/socket.h>\n\n int bind(int sockfd, const struct sockaddr *addr,\n socklen_t addrlen);\n\nDESCRIPTION         top\n When a socket is created with socket(2), it exists in a name space\n (address family) but has no address assigned to it. bind()\n assigns the address specified by addr to the socket referred to by\n the file descriptor sockfd. addrlen specifies the size, in bytes,\n of the address structure pointed to by addr. Traditionally, this\n operation is called “assigning a name to a socket”.\n\n It is normally necessary to assign a local address using bind()\n before a SOCK_STREAM socket may receive connections (see\n accept(2)).\n\n The rules used in name binding vary between address families.\n Consult the manual entries in Section 7 for detailed information.\n For AF_INET, see ip(7); for AF_INET6, see ipv6(7); for AF_UNIX,\n see unix(7); for AF_APPLETALK, see ddp(7); for AF_PACKET, see\n packet(7); for AF_X25, see x25(7); and for AF_NETLINK, see\n netlink(7).\n\n The actual structure passed for the addr argument will depend on\n the address family. The sockaddr structure is defined as\n something like:\n\n struct sockaddr {\n sa_family_t sa_family;\n char sa_data[14];\n }\n\n The only purpose of this structure is to cast the structure\n pointer passed in addr in order to avoid compiler warnings. See\n EXAMPLES below.\n\nRETURN VALUE         top\n On success, zero is returned. On error, -1 is returned, and errno\n is set to indicate the error.\n\nERRORS         top\n EACCES The address is protected, and the user is not the\n superuser.\n\n EADDRINUSE\n The given address is already in use.\n\n EADDRINUSE\n (Internet domain sockets) The port number was specified as\n zero in the socket address structure, but, upon attempting\n to bind to an ephemeral port, it was determined that all\n port numbers in the ephemeral port range are currently in\n use. See the discussion of\n /proc/sys/net/ipv4/ip_local_port_range ip(7).\n\n EBADF sockfd is not a valid file descriptor.\n\n EINVAL The socket is already bound to an address.\n\n EINVAL addrlen is wrong, or addr is not a valid address for this\n socket's domain.\n\n ENOTSOCK\n The file descriptor sockfd does not refer to a socket.\n\n EADDRNOTAVAIL\n A nonexistent interface was requested or the requested\n address was not local.\n\n The following errors are specific to UNIX domain (AF_UNIX)\n sockets:\n\n EACCES Search permission is denied on a component of the path\n prefix. (See also path_resolution(7).)\n\n EFAULT addr points outside the user's accessible address space.\n\n ELOOP Too many symbolic links were encountered in resolving addr.\n\n ENAMETOOLONG\n addr is too long.\n\n ENOENT A component in the directory prefix of the socket pathname\n does not exist.\n\n ENOMEM Insufficient kernel memory was available.\n\n ENOTDIR\n A component of the path prefix is not a directory.\n\n EROFS The socket inode would reside on a read-only filesystem.\n\n Other errors may be generated by the underlying protocol modules.\n\nVERSIONS         top\n Portable programs must ensure that addr.sun_path is a null-\n terminated string for AF_UNIX sockets.\n\nSTANDARDS         top\n POSIX.1-2024.\n\nHISTORY         top\n POSIX.1-2001, SVr4, 4.2BSD.\n\nBUGS         top\n The transparent proxy options are not described.\n\nEXAMPLES         top\n An example of the use of bind() with Internet domain sockets can\n be found in getaddrinfo(3).\n\n The following example shows how to bind a stream socket in the\n UNIX (AF_UNIX) domain, and accept connections:\n\n #include <err.h>\n #include <stdlib.h>\n #include <string.h>\n #include <sys/socket.h>\n #include <sys/un.h>\n #include <unistd.h>\n\n #define MY_SOCK_PATH \"/somepath\"\n #define LISTEN_BACKLOG 50\n\n int\n main(void)\n {\n int sfd, cfd;\n socklen_t peer_addr_size;\n struct sockaddr_un my_addr, peer_addr;\n\n sfd = socket(AF_UNIX, SOCK_STREAM, 0);\n if (sfd == -1)\n err(EXIT_FAILURE, \"socket\");\n\n memset(&my_addr, 0, sizeof(my_addr));\n my_addr.sun_family = AF_UNIX;\n strncpy(my_addr.sun_path, MY_SOCK_PATH,\n sizeof(my_addr.sun_path) - 1);\n\n if (bind(sfd, (struct sockaddr *) &my_addr,\n sizeof(my_addr)) == -1)\n err(EXIT_FAILURE, \"bind\");\n\n if (listen(sfd, LISTEN_BACKLOG) == -1)\n err(EXIT_FAILURE, \"listen\");\n\n /* Now we can accept incoming connections one\n at a time using accept(2). */\n\n peer_addr_size = sizeof(peer_addr);\n cfd = accept(sfd, (struct sockaddr *) &peer_addr,\n &peer_addr_size);\n if (cfd == -1)\n err(EXIT_FAILURE, \"accept\");\n\n /* Code to deal with incoming connection(s)... */\n\n if (close(sfd) == -1)\n err(EXIT_FAILURE, \"close\");\n\n if (unlink(MY_SOCK_PATH) == -1)\n err(EXIT_FAILURE, \"unlink\");\n }\n\nSEE ALSO         top\n accept(2), connect(2), getsockname(2), listen(2), socket(2),\n getaddrinfo(3), getifaddrs(3), ip(7), ipv6(7), path_resolution(7),\n socket(7), unix(7)\n\nCOLOPHON         top\n This page is part of the man-pages (Linux kernel and C library\n user-space interface documentation) project. Information about\n the project can be found at \n ⟨https://www.kernel.org/doc/man-pages/⟩. If you have a bug report\n for this manual page, see\n ⟨https://git.kernel.org/pub/scm/docs/man-pages/man-pages.git/tree/CONTRIBUTING⟩.\n This page was obtained from the tarball man-pages-6.19.tar.gz\n fetched from\n ⟨https://mirrors.edge.kernel.org/pub/linux/docs/man-pages/⟩ on\n 2026-09-09. If you discover any rendering problems in this HTML\n version of the page, or you believe there is a better or more up-\n to-date source for the page, or you have corrections or\n improvements to the information in this COLOPHON (which is not\n part of the original manual page), send a mail to\n man-pages@man7.org\n\nLinux man-pages 6.19 2026-02-08 bind(2)\n\nPages that refer to this page:\n accept(2), \n connect(2), \n getpeername(2), \n getsockname(2), \n io_uring_enter2(2), \n io_uring_enter(2), \n IP_BIND_ADDRESS_NO_PORT(2const), \n landlock_add_rule(2), \n listen(2), \n pidfd_getfd(2), \n seccomp_unotify(2), \n socket(2), \n socketcall(2), \n syscalls(2), \n bindresvport(3), \n getaddrinfo(3), \n getifaddrs(3), \n if_nameindex(3), \n io_uring_prep_bind(3), \n sctp_bindx(3), \n sockaddr(3type), \n proc_sys_net_ipv4(5), \n services(5), \n systemd.resource-control(5), \n systemd.socket(5), \n ddp(7), \n inotify(7), \n ip(7), \n ipv6(7), \n mctp(7), \n netlink(7), \n packet(7), \n raw(7), \n sctp(7), \n signal-safety(7), \n sock_diag(7), \n socket(7), \n tcp(7), \n udp(7), \n unix(7), \n vsock(7)\n\n \n\n \n\n \n \n\n HTML rendering created 2026-09-09\n by Michael Kerrisk,\n author of\n The Linux Programming Interface.\n \n \n\n For details of in-depth\n Linux/UNIX system programming training courses\n that I teach, look here.\n \n \n\n Hosting by jambit GmbH.",
       "text_extraction": "full-v1"
     },
+    "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/githooks.adoc": {
+      "retrieval_uri": "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/githooks.adoc",
+      "final_url": "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/githooks.adoc",
+      "retrieved_at": "2026-12-08T07:33:05.971297+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:c3aff48667535943bf368c0086567a0f313661bd0544abbb8a41ff90a0cfcdb1",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "githooks(5)\n===========\n\nNAME\n----\ngithooks - Hooks used by Git\n\nSYNOPSIS\n--------\n$GIT_DIR/hooks/* (or \\`git config core.hooksPath`/*)\n\n\nDESCRIPTION\n-----------\n\nHooks are programs you can place in a hooks directory to trigger\nactions at certain points in git's execution. Hooks that don't have\nthe executable bit set are ignored.\n\nBy default the hooks directory is `$GIT_DIR/hooks`, but that can be\nchanged via the `core.hooksPath` configuration variable (see\nlinkgit:git-config[1]).\n\nBefore Git invokes a hook, it changes its working directory to either\n$GIT_DIR in a bare repository or the root of the working tree in a non-bare\nrepository. An exception are hooks triggered during a push ('pre-receive',\n'update', 'post-receive', 'post-update', 'push-to-checkout') which are always\nexecuted in $GIT_DIR.\n\nEnvironment variables, such as `GIT_DIR`, `GIT_WORK_TREE`, etc., are exported\nso that Git commands run by the hook can correctly locate the repository.  If\nyour hook needs to invoke Git commands in a foreign repository or in a\ndifferent working tree of the same repository, then it should clear these\nenvironment variables so they do not interfere with Git operations at the\nforeign location.  For example:\n\n------------\nlocal_desc=$(git describe)\nforeign_desc=$(unset $(git rev-parse --local-env-vars); git -C ../foreign-repo describe)\n------------\n\nHooks can get their arguments via the environment, command-line\narguments, and stdin. See the documentation for each hook below for\ndetails.\n\n`git init` may copy hooks to the new repository, depending on its\nconfiguration. See the \"TEMPLATE DIRECTORY\" section in\nlinkgit:git-init[1] for details. When the rest of this document refers\nto \"default hooks\" it's talking about the default template shipped\nwith Git.\n\nThe currently supported hooks are described below.\n\nHOOKS\n-----\n\napplypatch-msg\n~~~~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-am[1].  It takes a single\nparameter, the name of the file that holds the proposed commit\nlog message.  Exiting with a non-zero status causes `git am` to abort\nbefore applying the patch.\n\nThe hook is allowed to edit the message file in place, and can\nbe used to normalize the message into some project standard\nformat. It can also be used to refuse the commit after inspecting\nthe message file.\n\nThe default 'applypatch-msg' hook, when enabled, runs the\n'commit-msg' hook, if the latter is enabled.\n\npre-applypatch\n~~~~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-am[1].  It takes no parameter, and is\ninvoked after the patch is applied, but before a commit is made.\n\nIf it exits with non-zero status, then the working tree will not be\ncommitted after applying the patch.\n\nIt can be used to inspect the current working tree and refuse to\nmake a commit if it does not pass certain tests.\n\nThe default 'pre-applypatch' hook, when enabled, runs the\n'pre-commit' hook, if the latter is enabled.\n\npost-applypatch\n~~~~~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-am[1].  It takes no parameter,\nand is invoked after the patch is applied and a commit is made.\n\nThis hook is meant primarily for notification, and cannot affect\nthe outcome of `git am`.\n\npre-commit\n~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-commit[1], and can be bypassed\nwith the `--no-verify` option.  It takes no parameters, and is\ninvoked before obtaining the proposed commit log message and\nmaking a commit.  Exiting with a non-zero status from this script\ncauses the `git commit` command to abort before creating a commit.\n\nAll the `git commit` hooks are invoked with the environment\nvariable `GIT_EDITOR=:` if the command will not bring up an editor\nto modify the commit message.\n\nThe default 'pre-commit' hook, when enabled, prevents the introduction\nof non-ASCII filenames and lines with trailing whitespace. The non-ASCII\ncheck can be turned off by setting the `hooks.allownonascii` config\noption to `true`.\n\npre-merge-commit\n~~~~~~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-merge[1], and can be bypassed\nwith the `--no-verify` option.  It takes no parameters, and is\ninvoked after the merge has been carried out successfully and before\nobtaining the proposed commit log message to\nmake a commit.  Exiting with a non-zero status from this script\ncauses the `git merge` command to abort before creating a commit.\n\nThe default 'pre-merge-commit' hook, when enabled, runs the\n'pre-commit' hook, if the latter is enabled.\n\nThis hook is invoked with the environment variable\n`GIT_EDITOR=:` if the command will not bring up an editor\nto modify the commit message.\n\nIf the merge cannot be carried out automatically, the conflicts\nneed to be resolved and the result committed separately (see\nlinkgit:git-merge[1]). At that point, this hook will not be executed,\nbut the 'pre-commit' hook will, if it is enabled.\n\nprepare-commit-msg\n~~~~~~~~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-commit[1] right after preparing the\ndefault log message, and before the editor is started.\n\nIt takes one to three parameters.  The first is the name of the file\nthat contains the commit log message.  The second is the source of the commit\nmessage, and can be: `message` (if a `-m` or `-F` option was\ngiven); `template` (if a `-t` option was given or the\nconfiguration option `commit.template` is set); `merge` (if the\ncommit is a merge or a `.git/MERGE_MSG` file exists); `squash`\n(if a `.git/SQUASH_MSG` file exists); or `commit`, followed by\na commit object name (if a `-c`, `-C` or `--amend` option was given).\n\nIf the exit status is non-zero, `git commit` will abort.\n\nThe purpose of the hook is to edit the message file in place, and\nit is not suppressed by the `--no-verify` option.  A non-zero exit\nmeans a failure of the hook and aborts the commit.  It should not\nbe used as a replacement for the pre-commit hook.\n\nThe sample `prepare-commit-msg` hook that comes with Git removes the\nhelp message found in the commented portion of the commit template.\n\ncommit-msg\n~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-commit[1] and linkgit:git-merge[1], and can be\nbypassed with the `--no-verify` option.  It takes a single parameter,\nthe name of the file that holds the proposed commit log message.\nExiting with a non-zero status causes the command to abort.\n\nThe hook is allowed to edit the message file in place, and can be used\nto normalize the message into some project standard format. It\ncan also be used to refuse the commit after inspecting the message\nfile.\n\nThe default 'commit-msg' hook, when enabled, detects duplicate\n`Signed-off-by` trailers, and aborts the commit if one is found.\n\npost-commit\n~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-commit[1]. It takes no parameters, and is\ninvoked after a commit is made.\n\nThis hook is meant primarily for notification, and cannot affect\nthe outcome of `git commit`.\n\npre-rebase\n~~~~~~~~~~\n\nThis hook is called by linkgit:git-rebase[1] and can be used to prevent a\nbranch from getting rebased.  The hook may be called with one or\ntwo parameters.  The first parameter is the upstream from which\nthe series was forked.  The second parameter is the branch being\nrebased, and is not set when rebasing the current branch.\n\npost-checkout\n~~~~~~~~~~~~~\n\nThis hook is invoked when a linkgit:git-checkout[1] or\nlinkgit:git-switch[1] is run after having updated the\nworktree.  The hook is given three parameters: the ref of the previous HEAD,\nthe ref of the new HEAD (which may or may not have changed), and a flag\nindicating whether the checkout was a branch checkout (changing branches,\nflag=1) or a file checkout (retrieving a file from the index, flag=0).\nThis hook cannot affect the outcome of `git switch` or `git checkout`,\nother than that the hook's exit status becomes the exit status of\nthese two commands.\n\nIt is also run after linkgit:git-clone[1], unless the `--no-checkout` (`-n`) option is\nused. The first parameter given to the hook is the null-ref, the second the\nref of the new HEAD and the flag is always 1. Likewise for `git worktree add`\nunless `--no-checkout` is used.\n\nThis hook can be used to perform repository validity checks, auto-display\ndifferences from the previous HEAD if different, or set working dir metadata\nproperties.\n\npost-merge\n~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-merge[1], which happens when a `git pull`\nis done on a local repository.  The hook takes a single parameter, a status\nflag specifying whether or not the merge being done was a squash merge.\nThis hook cannot affect the outcome of `git merge` and is not executed,\nif the merge failed due to conflicts.\n\nThis hook can be used in conjunction with a corresponding pre-commit hook to\nsave and restore any form of metadata associated with the working tree\n(e.g.: permissions/ownership, ACLS, etc).  See contrib/hooks/setgitperms.perl\nfor an example of how to do this.\n\npre-push\n~~~~~~~~\n\nThis hook is called by linkgit:git-push[1] and can be used to prevent\na push from taking place.  The hook is called with two parameters\nwhich provide the name and location of the destination remote, if a\nnamed remote is not being used both values will be the same.\n\nInformation about what is to be pushed is provided on the hook's standard\ninput with lines of the form:\n\n  <local-ref> SP <local-object-name> SP <remote-ref> SP <remote-object-name> LF\n\nFor instance, if the command +git push origin master:foreign+ were run the\nhook would receive a line like the following:\n\n  refs/heads/master 67890 refs/heads/foreign 12345\n\nalthough the full object name would be supplied.  If the foreign ref does not\nyet exist the `<remote-object-name>` will be the all-zeroes object name.  If a\nref is to be deleted, the `<local-ref>` will be supplied as `(delete)` and the\n`<local-object-name>` will be the all-zeroes object name.  If the local commit\nwas specified by something other than a name which could be expanded (such as\n`HEAD~`, or an object name) it will be supplied as it was originally given.\n\nIf this hook exits with a non-zero status, `git push` will abort without\npushing anything.  Information about why the push is rejected may be sent\nto the user by writing to standard error.\n\n[[pre-receive]]\npre-receive\n~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-receive-pack[1] when it reacts to\n`git push` and updates reference(s) in its repository.\nJust before starting to update refs on the remote repository, the\npre-receive hook is invoked.  Its exit status determines the success\nor failure of the update.\n\nThis hook executes once for the receive operation. It takes no\narguments, but for each ref to be updated it receives on standard\ninput a line of the format:\n\n  <old-oid> SP <new-oid> SP <ref-name> LF\n\nwhere `<old-oid>` is the old object name stored in the ref,\n`<new-oid>` is the new object name to be stored in the ref and\n`<ref-name>` is the full name of the ref.\nWhen creating a new ref, `<old-oid>` is the all-zeroes object name.\n\nIf the hook exits with non-zero status, none of the refs will be\nupdated. If the hook exits with zero, updating of individual refs can\nstill be prevented by the <<update,'update'>> hook.\n\nBoth standard output and standard error output are forwarded to\n`git send-pack` on the other end, so you can simply `echo` messages\nfor the user.\n\nThe number of push options given on the command line of\n`git push --push-option=...` can be read from the environment\nvariable `GIT_PUSH_OPTION_COUNT`, and the options themselves are\nfound in `GIT_PUSH_OPTION_0`, `GIT_PUSH_OPTION_1`,...\nIf it is negotiated to not use the push options phase, the\nenvironment variables will not be set. If the client selects\nto use push options, but doesn't transmit any, the count variable\nwill be set to zero, `GIT_PUSH_OPTION_COUNT=0`.\n\nSee the section on \"Quarantine Environment\" in\nlinkgit:git-receive-pack[1] for some caveats.\n\n[[update]]\nupdate\n~~~~~~\n\nThis hook is invoked by linkgit:git-receive-pack[1] when it reacts to\n`git push` and updates reference(s) in its repository.\nJust before updating the ref on the remote repository, the update hook\nis invoked.  Its exit status determines the success or failure of\nthe ref update.\n\nThe hook executes once for each ref to be updated, and takes\nthree parameters:\n\n - the name of the ref being updated,\n - the old object name stored in the ref,\n - and the new object name to be stored in the ref.\n\nA zero exit from the update hook allows the ref to be updated.\nExiting with a non-zero status prevents `git receive-pack`\nfrom updating that ref.\n\nThis hook can be used to prevent 'forced' update on certain refs by\nmaking sure that the object name is a commit object that is a\ndescendant of the commit object named by the old object name.\nThat is, to enforce a \"fast-forward only\" policy.\n\nIt could also be used to log the old..new status.  However, it\ndoes not know the entire set of branches, so it would end up\nfiring one e-mail per ref when used naively, though.  The\n<<post-receive,'post-receive'>> hook is more suited to that.\n\nIn an environment that restricts the users' access only to git\ncommands over the wire, this hook can be used to implement access\ncontrol without relying on filesystem ownership and group\nmembership. See linkgit:git-shell[1] for how you might use the login\nshell to restrict the user's access to only git commands.\n\nBoth standard output and standard error output are forwarded to\n`git send-pack` on the other end, so you can simply `echo` messages\nfor the user.\n\nThe default 'update' hook, when enabled--and with\n`hooks.allowunannotated` config option unset or set to false--prevents\nunannotated tags from being pushed.\n\n[[proc-receive]]\nproc-receive\n~~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-receive-pack[1].  If the server has\nset the multi-valued config variable `receive.procReceiveRefs`, and the\ncommands sent to 'receive-pack' have matching reference names, these\ncommands will be executed by this hook, instead of by the internal\n`execute_commands()` function.  This hook is responsible for updating\nthe relevant references and reporting the results back to 'receive-pack'.\n\nThis hook executes once for the receive operation.  It takes no\narguments, but uses a pkt-line format protocol to communicate with\n'receive-pack' to read commands, push-options and send results.  In the\nfollowing example for the protocol, the letter 'S' stands for\n'receive-pack' and the letter 'H' stands for this hook.\n\n    # Version and features negotiation.\n    S: PKT-LINE(version=1\\0push-options atomic...)\n    S: flush-pkt\n    H: PKT-LINE(version=1\\0push-options...)\n    H: flush-pkt\n\n    # Send commands from server to the hook.\n    S: PKT-LINE(<old-oid> <new-oid> <ref>)\n    S: ... ...\n    S: flush-pkt\n    # Send push-options only if the 'push-options' feature is enabled.\n    S: PKT-LINE(push-option)\n    S: ... ...\n    S: flush-pkt\n\n    # Receive results from the hook.\n    # OK, run this command successfully.\n    H: PKT-LINE(ok <ref>)\n    # NO, I reject it.\n    H: PKT-LINE(ng <ref> <reason>)\n    # Fall through, let 'receive-pack' execute it.\n    H: PKT-LINE(ok <ref>)\n    H: PKT-LINE(option fall-through)\n    # OK, but has an alternate reference.  The alternate reference name\n    # and other status can be given in option directives.\n    H: PKT-LINE(ok <ref>)\n    H: PKT-LINE(option refname <refname>)\n    H: PKT-LINE(option old-oid <old-oid>)\n    H: PKT-LINE(option new-oid <new-oid>)\n    H: PKT-LINE(option forced-update)\n    H: ... ...\n    H: flush-pkt\n\nEach command for the 'proc-receive' hook may point to a pseudo-reference\nand always has a zero-old as its old-oid, while the 'proc-receive' hook\nmay update an alternate reference and the alternate reference may exist\nalready with a non-zero old-oid.  For this case, this hook will use\n\"option\" directives to report extended attributes for the reference given\nby the leading \"ok\" directive.\n\nThe report of the commands of this hook should have the same order as\nthe input.  The exit status of the 'proc-receive' hook only determines\nthe success or failure of the group of commands sent to it, unless\natomic push is in use.\n\n[[post-receive]]\npost-receive\n~~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-receive-pack[1] when it reacts to\n`git push` and updates reference(s) in its repository.\nThe hook executes on the remote repository once after all the proposed\nref updates are processed and if at least one ref is updated as the\nresult.\n\nThe hook takes no arguments.  It receives one line on standard input for\neach ref that is successfully updated following the same format as the\n<<pre-receive,'pre-receive'>> hook.\n\nThis hook does not affect the outcome of `git receive-pack`, as it\nis called after the real work is done.\n\nThis supersedes the <<post-update,'post-update'>> hook in that it gets\nboth old and new values of all the refs in addition to their\nnames.\n\nBoth standard output and standard error output are forwarded to\n`git send-pack` on the other end, so you can simply `echo` messages\nfor the user.\n\nThe default 'post-receive' hook is empty, but there is\na sample script `post-receive-email` provided in the `contrib/hooks`\ndirectory in Git distribution, which implements sending commit\nemails.\n\nThe number of push options given on the command line of\n`git push --push-option=...` can be read from the environment\nvariable `GIT_PUSH_OPTION_COUNT`, and the options themselves are\nfound in `GIT_PUSH_OPTION_0`, `GIT_PUSH_OPTION_1`,...\nIf it is negotiated to not use the push options phase, the\nenvironment variables will not be set. If the client selects\nto use push options, but doesn't transmit any, the count variable\nwill be set to zero, `GIT_PUSH_OPTION_COUNT=0`.\n\nSee the \"post-receive\" section in linkgit:git-receive-pack[1] for\nadditional details.\n\n[[post-update]]\npost-update\n~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-receive-pack[1] when it reacts to\n`git push` and updates reference(s) in its repository.\nIt executes on the remote repository once after all the refs have\nbeen updated.\n\nIt takes a variable number of parameters, each of which is the\nname of ref that was actually updated.\n\nThis hook is meant primarily for notification, and cannot affect\nthe outcome of `git receive-pack`.\n\nThe 'post-update' hook can tell what are the heads that were pushed,\nbut it does not know what their original and updated values are,\nso it is a poor place to do log old..new. The\n<<post-receive,'post-receive'>> hook does get both original and\nupdated values of the refs. You might consider it instead if you need\nthem.\n\nWhen enabled, the default 'post-update' hook runs\n`git update-server-info` to keep the information used by dumb\ntransports (e.g., HTTP) up to date.  If you are publishing\na Git repository that is accessible via HTTP, you should\nprobably enable this hook.\n\nBoth standard output and standard error output are forwarded to\n`git send-pack` on the other end, so you can simply `echo` messages\nfor the user.\n\nreference-transaction\n~~~~~~~~~~~~~~~~~~~~~\n\nThis hook is invoked by any Git command that performs reference\nupdates. It executes whenever a reference transaction is preparing,\nprepared, committed or aborted and may thus get called multiple times.\nThe hook also supports symbolic reference updates.\n\nThe hook takes exactly one argument, which is the current state the\ngiven reference transaction is in:\n\n    - \"preparing\": All reference updates have been queued to the\n      transaction but references are not yet locked on disk.\n\n    - \"prepared\": All reference updates have been queued to the\n      transaction and references were locked on disk.\n\n    - \"committed\": The reference transaction was committed and all\n      references now have their respective new value.\n\n    - \"aborted\": The reference transaction was aborted, no changes\n      were performed and the locks have been released.\n\nFor each reference update that was added to the transaction, the hook\nreceives on standard input a line of the format:\n\n  <old-value> SP <new-value> SP <ref-name> LF\n\nwhere `<old-value>` is the old object name passed into the reference\ntransaction, `<new-value>` is the new object name to be stored in the\nref and `<ref-name>` is the full name of the ref. When force updating\nthe reference regardless of its current value or when the reference is\nto be created anew, `<old-value>` is the all-zeroes object name. To\ndistinguish these cases, you can inspect the current value of\n`<ref-name>` via `git rev-parse`. During the \"preparing\" state, symbolic\nreferences are not resolved: `<ref-name>` will reflect the symbolic reference\nitself rather than the object it points to.\n\nFor symbolic reference updates the `<old_value>` and `<new-value>`\nfields could denote references instead of objects. A reference will be\ndenoted with a 'ref:' prefix, like `ref:<ref-target>`.\n\nThe exit status of the hook is ignored for any state except for the\n\"preparing\" and \"prepared\" states. In these states, a non-zero exit\nstatus will cause the transaction to be aborted. The hook will not be\ncalled with \"aborted\" state in that case.\n\npush-to-checkout\n~~~~~~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-receive-pack[1] when it reacts to\n`git push` and updates reference(s) in its repository, and when\nthe push tries to update the branch that is currently checked out\nand the `receive.denyCurrentBranch` configuration variable is set to\n`updateInstead`.  Such a push by default is refused if the working\ntree and the index of the remote repository has any difference from\nthe currently checked out commit; when both the working tree and the\nindex match the current commit, they are updated to match the newly\npushed tip of the branch.  This hook is to be used to override the\ndefault behaviour.\n\nThe hook receives the commit with which the tip of the current\nbranch is going to be updated.  It can exit with a non-zero status\nto refuse the push (when it does so, it must not modify the index or\nthe working tree).  Or it can make any necessary changes to the\nworking tree and to the index to bring them to the desired state\nwhen the tip of the current branch is updated to the new commit, and\nexit with a zero status.\n\nFor example, the hook can simply run `git read-tree -u -m HEAD \"$1\"`\nin order to emulate `git fetch` that is run in the reverse direction\nwith `git push`, as the two-tree form of `git read-tree -u -m` is\nessentially the same as `git switch` or `git checkout`\nthat switches branches while\nkeeping the local changes in the working tree that do not interfere\nwith the difference between the branches.\n\n\npre-auto-gc\n~~~~~~~~~~~\n\nThis hook is invoked by `git gc --auto` (see linkgit:git-gc[1]). It\ntakes no parameter, and exiting with non-zero status from this script\ncauses the `git gc --auto` to abort.\n\npost-rewrite\n~~~~~~~~~~~~\n\nThis hook is invoked by commands that rewrite commits\n(linkgit:git-commit[1] when called with `--amend` and\nlinkgit:git-rebase[1]; however, full-history (re)writing tools like\nlinkgit:git-fast-import[1] or\nhttps://github.com/newren/git-filter-repo[git-filter-repo] typically\ndo not call it!).  Its first argument denotes the command it was\ninvoked by: currently one of `amend` or `rebase`.  Further\ncommand-dependent arguments may be passed in the future.\n\nThe hook receives a list of the rewritten commits on stdin, in the\nformat\n\n  <old-object-name> SP <new-object-name> [ SP <extra-info> ] LF\n\nThe 'extra-info' is again command-dependent.  If it is empty, the\npreceding SP is also omitted.  Currently, no commands pass any\n'extra-info'.\n\nThe hook always runs after the automatic note copying (see\n\"notes.rewrite.<command>\" in linkgit:git-config[1]) has happened, and\nthus has access to these notes.\n\nThe following command-specific comments apply:\n\nrebase::\n\tFor the 'squash' and 'fixup' operation, all commits that were\n\tsquashed are listed as being rewritten to the squashed commit.\n\tThis means that there will be several lines sharing the same\n\t'new-object-name'.\n+\nThe commits are guaranteed to be listed in the order that they were\nprocessed by rebase.\n\nsendemail-validate\n~~~~~~~~~~~~~~~~~~\n\nThis hook is invoked by linkgit:git-send-email[1].\n\nIt takes these command line arguments. They are,\n1. the name of the file which holds the contents of the email to be sent.\n2. The name of the file which holds the SMTP headers of the email.\n\nThe SMTP headers are passed in the exact same way as they are passed to the\nuser's Mail Transport Agent (MTA). In effect, the email given to the user's\nMTA, is the contents of $2 followed by the contents of $1.\n\nAn example of a few common headers is shown below. Take notice of the\ncapitalization and multi-line tab structure.\n\n  From: Example <from@example.com>\n  To: to@example.com\n  Cc: cc@example.com,\n\t  A <author@example.com>,\n\t  One <one@example.com>,\n\t  two@example.com\n  Subject: PATCH-STRING\n\nExiting with a non-zero status causes `git send-email` to abort\nbefore sending any e-mails.\n\nThe following environment variables are set when executing the hook.\n\n`GIT_SENDEMAIL_FILE_COUNTER`::\n\tA 1-based counter incremented by one for every file holding an e-mail\n\tto be sent (excluding any FIFOs). This counter does not follow the\n\tpatch series counter scheme. It will always start at 1 and will end at\n\tGIT_SENDEMAIL_FILE_TOTAL.\n\n`GIT_SENDEMAIL_FILE_TOTAL`::\n\tThe total number of files that will be sent (excluding any FIFOs). This\n\tcounter does not follow the patch series counter scheme. It will always\n\tbe equal to the number of files being sent, whether there is a cover\n\tletter or not.\n\nThese variables may for instance be used to validate patch series.\n\nThe sample `sendemail-validate` hook that comes with Git checks that all sent\npatches (excluding the cover letter) can be applied on top of the upstream\nrepository default branch without conflicts. Some placeholders are left for\nadditional validation steps to be performed after all patches of a given series\nhave been applied.\n\nfsmonitor-watchman\n~~~~~~~~~~~~~~~~~~\n\nThis hook is invoked when the configuration option `core.fsmonitor` is\nset to `.git/hooks/fsmonitor-watchman` or `.git/hooks/fsmonitor-watchmanv2`\ndepending on the version of the hook to use.\n\nVersion 1 takes two arguments, a version (1) and the time in elapsed\nnanoseconds since midnight, January 1, 1970.\n\nVersion 2 takes two arguments, a version (2) and a token that is used\nfor identifying changes since the token. For watchman this would be\na clock id. This version must output to stdout the new token followed\nby a NUL before the list of files.\n\nThe hook should output to stdout the list of all files in the working\ndirectory that may have changed since the requested time.  The logic\nshould be inclusive so that it does not miss any potential changes.\nThe paths should be relative to the root of the working directory\nand be separated by a single NUL.\n\nIt is OK to include files which have not actually changed.  All changes\nincluding newly-created and deleted files should be included. When\nfiles are renamed, both the old and the new name should be included.\n\nGit will limit what files it checks for changes as well as which\ndirectories are checked for untracked files based on the path names\ngiven.\n\nAn optimized way to tell git \"all files have changed\" is to return\nthe filename `/`.\n\nThe exit status determines whether git will use the data from the\nhook to limit its search.  On error, it will fall back to verifying\nall files and folders.\n\np4-changelist\n~~~~~~~~~~~~~\n\nThis hook is invoked by `git-p4 submit`.\n\nThe `p4-changelist` hook is executed after the changelist\nmessage has been edited by the user. It can be bypassed with the\n`--no-verify` option. It takes a single parameter, the name\nof the file that holds the proposed changelist text. Exiting\nwith a non-zero status causes the command to abort.\n\nThe hook is allowed to edit the changelist file and can be used\nto normalize the text into some project standard format. It can\nalso be used to refuse the Submit after inspect the message file.\n\nRun `git-p4 submit --help` for details.\n\np4-prepare-changelist\n~~~~~~~~~~~~~~~~~~~~~\n\nThis hook is invoked by `git-p4 submit`.\n\nThe `p4-prepare-changelist` hook is executed right after preparing\nthe default changelist message and before the editor is started.\nIt takes one parameter, the name of the file that contains the\nchangelist text. Exiting with a non-zero status from the script\nwill abort the process.\n\nThe purpose of the hook is to edit the message file in place,\nand it is not suppressed by the `--no-verify` option. This hook\nis called even if `--prepare-p4-only` is set.\n\nRun `git-p4 submit --help` for details.\n\np4-post-changelist\n~~~~~~~~~~~~~~~~~~\n\nThis hook is invoked by `git-p4 submit`.\n\nThe `p4-post-changelist` hook is invoked after the submit has\nsuccessfully occurred in P4. It takes no parameters and is meant\nprimarily for notification and cannot affect the outcome of the\ngit p4 submit action.\n\nRun `git-p4 submit --help` for details.\n\np4-pre-submit\n~~~~~~~~~~~~~\n\nThis hook is invoked by `git-p4 submit`. It takes no parameters and nothing\nfrom standard input. Exiting with non-zero status from this script prevent\n`git-p4 submit` from launching. It can be bypassed with the `--no-verify`\ncommand line option. Run `git-p4 submit --help` for details.\n\n\n\npost-index-change\n~~~~~~~~~~~~~~~~~\n\nThis hook is invoked when the index is written in read-cache.c\ndo_write_locked_index.\n\nThe first parameter passed to the hook is the indicator for the\nworking directory being updated.  \"1\" meaning working directory\nwas updated or \"0\" when the working directory was not updated.\n\nThe second parameter passed to the hook is the indicator for whether\nor not the index was updated and the skip-worktree bit could have\nchanged.  \"1\" meaning skip-worktree bits could have been updated\nand \"0\" meaning they were not.\n\nOnly one parameter should be set to \"1\" when the hook runs.  The hook\nrunning passing \"1\", \"1\" should not be possible.\n\nSEE ALSO\n--------\nlinkgit:git-hook[1]\n\nGIT\n---\nPart of the linkgit:git[1] suite\n",
+      "text_extraction": "full-v1"
+    },
     "https://man7.org/linux/man-pages/man1/mktemp.1.html": {
       "retrieval_uri": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
       "final_url": "https://man7.org/linux/man-pages/man1/mktemp.1.html",
@@ -1527,6 +1553,16 @@
       "snapshot_digest": "sha256:74186433c4e851311ded2cc0f8b14acab913d1c9ba1a2ef9a436548a9c073266",
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "mktemp(1) - Linux manual page\n \n \n\n \n\n \n \n\n \n \n\n man7.org > Linux > man-pages\n \n \n \n \nLinux/UNIX system programming training\n \n \n \n \n\nmktemp(1) — Linux manual page\n\n \n \n\nNAME | SYNOPSIS | DESCRIPTION | AUTHOR | REPORTING BUGS | COPYRIGHT | SEE ALSO | COLOPHON\n \n \n\n \n \n\n \n \n \n \n \n \n \n\n \n \n \n\nMKTEMP(1) User Commands MKTEMP(1)\n\nNAME         top\n mktemp - create a temporary file or directory\n\nSYNOPSIS         top\n mktemp [OPTION]... [TEMPLATE]\n\nDESCRIPTION         top\n Create a temporary file or directory, safely, and print its name.\n TEMPLATE must contain at least 3 consecutive 'X's in last\n component. If TEMPLATE is not specified, use tmp.XXXXXXXXXX, and\n --tmpdir is implied. Files are created u+rw, and directories\n u+rwx, minus umask restrictions.\n\n -d, --directory\n create a directory, not a file\n\n -u, --dry-run\n do not create anything; merely print a name (unsafe)\n\n -q, --quiet\n suppress diagnostics about file/dir-creation failure\n\n --suffix=SUFF\n append SUFF to TEMPLATE; SUFF must not contain a slash.\n This option is implied if TEMPLATE does not end in X\n\n -p DIR, --tmpdir[=DIR]\n interpret TEMPLATE relative to DIR; if DIR is not\n specified, use $TMPDIR if set, else /tmp. With this\n option, TEMPLATE must not be an absolute name; unlike with\n -t, TEMPLATE may contain slashes, but mktemp creates only\n the final component\n\n -t interpret TEMPLATE as a single file name component,\n relative to a directory: $TMPDIR, if set; else the\n directory specified via -p; else /tmp [deprecated]\n\n --help display this help and exit\n\n --version\n output version information and exit\n\nAUTHOR         top\n Written by Jim Meyering and Eric Blake.\n\nREPORTING BUGS         top\n Report bugs to: bug-coreutils@gnu.org\n GNU coreutils home page: <https://www.gnu.org/software/coreutils/>\n General help using GNU software: <https://www.gnu.org/gethelp/>\n Report any translation bugs to\n <https://translationproject.org/team/>\n\nCOPYRIGHT         top\n Copyright © 2026 Free Software Foundation, Inc. License GPLv3+:\n GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.\n This is free software: you are free to change and redistribute it.\n There is NO WARRANTY, to the extent permitted by law.\n\nSEE ALSO         top\n mkstemp(3), mkdtemp(3), mktemp(3)\n\n Full documentation <https://www.gnu.org/software/coreutils/mktemp>\n or available locally via: info '(coreutils) mktemp invocation'\n\nCOLOPHON         top\n This page is part of the coreutils (basic file, shell and text\n manipulation utilities) project. Information about the project\n can be found at ⟨http://www.gnu.org/software/coreutils/⟩. If you\n have a bug report for this manual page, see\n ⟨http://www.gnu.org/software/coreutils/⟩. This page was obtained\n from the tarball coreutils-9.11.tar.xz fetched from\n ⟨http://ftp.gnu.org/gnu/coreutils/⟩ on 2026-08-03. If you\n discover any rendering problems in this HTML version of the page,\n or you believe there is a better or more up-to-date source for the\n page, or you have corrections or improvements to the information\n in this COLOPHON (which is not part of the original manual page),\n send a mail to man-pages@man7.org\n\nGNU coreutils 9.11 April 2026 MKTEMP(1)\n\nPages that refer to this page:\n mkdtemp(3), \n mktemp(3)\n\n \n\n \n\n \n \n\n HTML rendering created 2026-09-09\n by Michael Kerrisk,\n author of\n The Linux Programming Interface.\n \n \n\n For details of in-depth\n Linux/UNIX system programming training courses\n that I teach, look here.\n \n \n\n Hosting by jambit GmbH.",
+      "text_extraction": "full-v1"
+    },
+    "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc": {
+      "retrieval_uri": "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
+      "final_url": "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
+      "retrieved_at": "2026-12-08T06:56:28.667515+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:4d8e9aca13f6ea6808272eb44e417687a5cca7d23cf1ed311f25e9fdeb148902",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "git-rev-parse(1)\n================\n\nNAME\n----\ngit-rev-parse - Pick out and massage parameters\n\n\nSYNOPSIS\n--------\n[verse]\n'git rev-parse' [<options>] <arg>...\n\nDESCRIPTION\n-----------\n\nMany Git porcelainish commands take a mixture of flags\n(i.e. parameters that begin with a dash '-') and parameters\nmeant for the underlying 'git rev-list' command they use internally\nand flags and parameters for the other commands they use\ndownstream of 'git rev-list'.  The primary purpose of this command\nis to allow calling programs to distinguish between them.  There are\na few other operation modes that have nothing to do with the above\n\"help parse command line options\".\n\nUnless otherwise specified, most of the options and operation modes\nrequire you to run this command inside a git repository or a working\ntree that is under the control of a git repository, and will give you\na fatal error otherwise.\n\n\nOPTIONS\n-------\n\nOperation Modes\n~~~~~~~~~~~~~~~\n\nEach of these options must appear first on the command line.\n\n--parseopt::\n\tUse 'git rev-parse' in option parsing mode (see PARSEOPT section below).\n\tThe command in this mode can be used outside a repository or\n\ta working tree controlled by a repository.\n\n--sq-quote::\n\tUse 'git rev-parse' in shell quoting mode (see SQ-QUOTE\n\tsection below). In contrast to the `--sq` option below, this\n\tmode only does quoting. Nothing else is done to command input.\n\tThe command in this mode can be used outside a repository or\n\ta working tree controlled by a repository.\n\nOptions for --parseopt\n~~~~~~~~~~~~~~~~~~~~~~\n\n--keep-dashdash::\n\tOnly meaningful in `--parseopt` mode. Tells the option parser to echo\n\tout the first `--` met instead of skipping it.\n\n--stop-at-non-option::\n\tOnly meaningful in `--parseopt` mode.  Lets the option parser stop at\n\tthe first non-option argument.  This can be used to parse sub-commands\n\tthat take options themselves.\n\n--stuck-long::\n\tOnly meaningful in `--parseopt` mode. Output the options in their\n\tlong form if available, and with their arguments stuck.\n\nOptions for Filtering\n~~~~~~~~~~~~~~~~~~~~~\n\n--revs-only::\n\tDo not output flags and parameters not meant for\n\t'git rev-list' command.\n\n--no-revs::\n\tDo not output flags and parameters meant for\n\t'git rev-list' command.\n\n--flags::\n\tDo not output non-flag parameters.\n\n--no-flags::\n\tDo not output flag parameters.\n\nOptions for Output\n~~~~~~~~~~~~~~~~~~\n\n--default <arg>::\n\tIf there is no parameter given by the user, use `<arg>`\n\tinstead.\n\n--prefix <arg>::\n\tBehave as if 'git rev-parse' was invoked from the `<arg>`\n\tsubdirectory of the working tree.  Any relative filenames are\n\tresolved as if they are prefixed by `<arg>` and will be printed\n\tin that form.\n+\nThis can be used to convert arguments to a command run in a subdirectory\nso that they can still be used after moving to the top-level of the\nrepository.  For example:\n+\n----\nprefix=$(git rev-parse --show-prefix)\ncd \"$(git rev-parse --show-toplevel)\"\n# rev-parse provides the -- needed for 'set'\neval \"set $(git rev-parse --sq --prefix \"$prefix\" -- \"$@\")\"\n----\n\n--verify::\n\tVerify that exactly one parameter is provided, and that it\n\tcan be turned into a raw 20-byte SHA-1 that can be used to\n\taccess the object database. If so, emit it to the standard\n\toutput; otherwise, error out.\n+\nIf you want to make sure that the output actually names an object in\nyour object database and/or can be used as a specific type of object\nyou require, you can add the `^{type}` peeling operator to the parameter.\nFor example, `git rev-parse \"$VAR^{commit}\"` will make sure `$VAR`\nnames an existing object that is a commit-ish (i.e. a commit, or an\nannotated tag that points at a commit).  To make sure that `$VAR`\nnames an existing object of any type, `git rev-parse \"$VAR^{object}\"`\ncan be used.\n+\nNote that if you are verifying a name from an untrusted source, it is\nwise to use `--end-of-options` so that the name argument is not mistaken\nfor another option.\n\n-q::\n--quiet::\n\tOnly meaningful in `--verify` mode. Do not output an error\n\tmessage if the first argument is not a valid object name;\n\tinstead exit with non-zero status silently.\n\tSHA-1s for valid object names are printed to stdout on success.\n\n--sq::\n\tUsually the output is made one line per flag and\n\tparameter.  This option makes output a single line,\n\tproperly quoted for consumption by shell.  Useful when\n\tyou expect your parameter to contain whitespaces and\n\tnewlines (e.g. when using pickaxe `-S` with\n\t'git diff-{asterisk}'). In contrast to the `--sq-quote` option,\n\tthe command input is still interpreted as usual.\n\n--short[=<length>]::\n\tSame as `--verify` but shortens the object name to a unique\n\tprefix with at least `length` characters. The minimum length\n\tis 4, the default is the effective value of the `core.abbrev`\n\tconfiguration variable (see linkgit:git-config[1]).\n\n--not::\n\tWhen showing object names, prefix them with '{caret}' and\n\tstrip '{caret}' prefix from the object names that already have\n\tone.\n\n--abbrev-ref[=(strict|loose)]::\n\tA non-ambiguous short name of the objects name.\n\tThe option core.warnAmbiguousRefs is used to select the strict\n\tabbreviation mode.\n\n--symbolic::\n\tUsually the object names are output in SHA-1 form (with\n\tpossible '{caret}' prefix); this option makes them output in a\n\tform as close to the original input as possible.\n\n--symbolic-full-name::\n\tThis is similar to --symbolic, but it omits input that\n\tare not refs (i.e. branch or tag names; or more\n\texplicitly disambiguating \"heads/master\" form, when you\n\twant to name the \"master\" branch when there is an\n\tunfortunately named tag \"master\"), and shows them as full\n\trefnames (e.g. \"refs/heads/master\").\n\n--output-object-format=(sha1|sha256|storage)::\n\n\tAllow oids to be input from any object format that the current\n\trepository supports.\n+\nSpecifying \"sha1\" translates if necessary and returns a sha1 oid.\n+\nSpecifying \"sha256\" translates if necessary and returns a sha256 oid.\n+\nSpecifying \"storage\" translates if necessary and returns an oid in\nencoded in the storage hash algorithm.\n\nOptions for Objects\n~~~~~~~~~~~~~~~~~~~\n\n--all::\n\tShow all refs found in `refs/`.\n\n--branches[=<pattern>]::\n--tags[=<pattern>]::\n--remotes[=<pattern>]::\n\tShow all branches, tags, or remote-tracking branches,\n\trespectively (i.e., refs found in `refs/heads`,\n\t`refs/tags`, or `refs/remotes`, respectively).\n+\nIf a `pattern` is given, only refs matching the given shell glob are\nshown.  If the pattern does not contain a globbing character (`?`,\n`*`, or `[`), it is turned into a prefix match by appending `/*`.\n\n--glob=<pattern>::\n\tShow all refs matching the shell glob pattern `pattern`. If\n\tthe pattern does not start with `refs/`, this is automatically\n\tprepended.  If the pattern does not contain a globbing\n\tcharacter (`?`, `*`, or `[`), it is turned into a prefix\n\tmatch by appending `/*`.\n\n--exclude=<glob-pattern>::\n\tDo not include refs matching '<glob-pattern>' that the next `--all`,\n\t`--branches`, `--tags`, `--remotes`, or `--glob` would otherwise\n\tconsider. Repetitions of this option accumulate exclusion patterns\n\tup to the next `--all`, `--branches`, `--tags`, `--remotes`, or\n\t`--glob` option (other options or arguments do not clear\n\taccumulated patterns).\n+\nThe patterns given should not begin with `refs/heads`, `refs/tags`, or\n`refs/remotes` when applied to `--branches`, `--tags`, or `--remotes`,\nrespectively, and they must begin with `refs/` when applied to `--glob`\nor `--all`. If a trailing '/{asterisk}' is intended, it must be given\nexplicitly.\n\n--exclude-hidden=(fetch|receive|uploadpack)::\n\tDo not include refs that would be hidden by `git-fetch`,\n\t`git-receive-pack` or `git-upload-pack` by consulting the appropriate\n\t`fetch.hideRefs`, `receive.hideRefs` or `uploadpack.hideRefs`\n\tconfiguration along with `transfer.hideRefs` (see\n\tlinkgit:git-config[1]). This option affects the next pseudo-ref option\n\t`--all` or `--glob` and is cleared after processing them.\n\n--disambiguate=<prefix>::\n\tShow every object whose name begins with the given prefix.\n\tThe <prefix> must be at least 4 hexadecimal digits long to\n\tavoid listing each and every object in the repository by\n\tmistake.\n\nOptions for Files\n~~~~~~~~~~~~~~~~~\n\n--local-env-vars::\n\tList the GIT_* environment variables that are local to the\n\trepository (e.g. GIT_DIR or GIT_WORK_TREE, but not GIT_EDITOR).\n\tOnly the names of the variables are listed, not their value,\n\teven if they are set.\n\n--path-format=(absolute|relative)::\n\tControls the behavior of certain other options. If specified as absolute, the\n\tpaths printed by those options will be absolute and canonical. If specified as\n\trelative, the paths will be relative to the current working directory if that\n\tis possible.  The default is option specific.\n+\nThis option may be specified multiple times and affects only the arguments that\nfollow it on the command line, either to the end of the command line or the next\ninstance of this option.\n\nThe following options are modified by `--path-format`:\n\n--git-dir::\n\tShow `$GIT_DIR` if defined. Otherwise show the path to\n\tthe .git directory. The path shown, when relative, is\n\trelative to the current working directory.\n+\nIf `$GIT_DIR` is not defined and the current directory\nis not detected to lie in a Git repository or work tree\nprint a message to stderr and exit with nonzero status.\n\n--git-common-dir::\n\tShow `$GIT_COMMON_DIR` if defined, else `$GIT_DIR`.\n\n--resolve-git-dir <path>::\n\tCheck if <path> is a valid repository or a gitfile that\n\tpoints at a valid repository, and print the location of the\n\trepository.  If <path> is a gitfile then the resolved path\n\tto the real repository is printed.\n\n--git-path <path>::\n\tResolve \"$GIT_DIR/<path>\" and takes other path relocation\n\tvariables such as $GIT_OBJECT_DIRECTORY,\n\t$GIT_INDEX_FILE... into account. For example, if\n\t$GIT_OBJECT_DIRECTORY is set to /foo/bar then \"git rev-parse\n\t--git-path objects/abc\" returns /foo/bar/abc.\n\n--show-toplevel::\n\tShow the (by default, absolute) path of the top-level directory\n\tof the working tree. If there is no working tree, report an error.\n\n--show-superproject-working-tree::\n\tShow the absolute path of the root of the superproject's\n\tworking tree (if exists) that uses the current repository as\n\tits submodule.  Outputs nothing if the current repository is\n\tnot used as a submodule by any project.\n\n--shared-index-path::\n\tShow the path to the shared index file in split index mode, or\n\tempty if not in split-index mode.\n\nThe following options are unaffected by `--path-format`:\n\n--absolute-git-dir::\n\tLike `--git-dir`, but its output is always the canonicalized\n\tabsolute path.\n\n--is-inside-git-dir::\n\tWhen the current working directory is below the repository\n\tdirectory print \"true\", otherwise \"false\".\n\n--is-inside-work-tree::\n\tWhen the current working directory is inside the work tree of the\n\trepository print \"true\", otherwise \"false\".\n\n--is-bare-repository::\n\tWhen the repository is bare print \"true\", otherwise \"false\".\n\n--is-shallow-repository::\n\tWhen the repository is shallow print \"true\", otherwise \"false\".\n\n--show-cdup::\n\tWhen the command is invoked from a subdirectory, show the\n\tpath of the top-level directory relative to the current\n\tdirectory (typically a sequence of \"../\", or an empty string).\n\n--show-prefix::\n\tWhen the command is invoked from a subdirectory, show the\n\tpath of the current directory relative to the top-level\n\tdirectory.\n\n--show-object-format[=(storage|input|output|compat)]::\n\tShow the object format (hash algorithm) used for the repository for storage\n\tinside the `.git` directory, input, output, or compatibility. For input,\n\tmultiple algorithms may be printed, space-separated. If `compat` is\n\trequested and no compatibility algorithm is enabled, prints an empty line. If\n\tnot specified, the default is \"storage\".\n\n--show-ref-format::\n\tShow the reference storage format used for the repository.\n\n\nOther Options\n~~~~~~~~~~~~~\n\n--since=<datestring>::\n--after=<datestring>::\n\tParse the date string, and output the corresponding\n\t--max-age= parameter for 'git rev-list'.\n\n--until=<datestring>::\n--before=<datestring>::\n\tParse the date string, and output the corresponding\n\t--min-age= parameter for 'git rev-list'.\n\n<arg>...::\n\tFlags and parameters to be parsed.\n\n\ninclude::revisions.adoc[]\n\nPARSEOPT\n--------\n\nIn `--parseopt` mode, 'git rev-parse' helps massaging options to bring to shell\nscripts the same facilities C builtins have. It works as an option normalizer\n(e.g. splits single switches aggregate values), a bit like `getopt(1)` does.\n\nIt takes on the standard input the specification of the options to parse and\nunderstand, and echoes on the standard output a string suitable for `sh(1)` `eval`\nto replace the arguments with normalized ones.  In case of error, it outputs\nusage on the standard error stream, and exits with code 129.\n\nNote: Make sure you quote the result when passing it to `eval`.  See\nbelow for an example.\n\nInput Format\n~~~~~~~~~~~~\n\n'git rev-parse --parseopt' input format is fully text based. It has two parts,\nseparated by a line that contains only `--`. The lines before the separator\n(should be one or more) are used for the usage.\nThe lines after the separator describe the options.\n\nEach line of options has this format:\n\n------------\n<opt-spec><flags>*<arg-hint>? SP+ help LF\n------------\n\n`<opt-spec>`::\n\tits format is the short option character, then the long option name\n\tseparated by a comma. Both parts are not required, though at least one\n\tis necessary. May not contain any of the `<flags>` characters.\n\t`h,help`, `dry-run` and `f` are examples of correct `<opt-spec>`.\n\n`<flags>`::\n\t`<flags>` are of `*`, `=`, `?` or `!`.\n\t* Use `=` if the option takes an argument.\n\n\t* Use `?` to mean that the option takes an optional argument. You\n\t  probably want to use the `--stuck-long` mode to be able to\n\t  unambiguously parse the optional argument.\n\n\t* Use `*` to mean that this option should not be listed in the usage\n\t  generated for the `-h` argument. It's shown for `--help-all` as\n\t  documented in linkgit:gitcli[7].\n\n\t* Use `!` to not make the corresponding negated long option available.\n\n`<arg-hint>`::\n\t`<arg-hint>`, if specified, is used as a name of the argument in the\n\thelp output, for options that take arguments. `<arg-hint>` is\n\tterminated by the first whitespace.  It is customary to use a\n\tdash to separate words in a multi-word argument hint.\n\nThe remainder of the line, after stripping the spaces, is used\nas the help associated with the option.\n\nBlank lines are ignored, and lines that don't match this specification are used\nas option group headers (start the line with a space to create such\nlines on purpose).\n\nExample\n~~~~~~~\n\n------------\nOPTS_SPEC=\"\\\nsome-command [<options>] <args>...\n\nsome-command does foo and bar!\n--\nh,help!   show the help\n\nfoo       some nifty option --foo\nbar=      some cool option --bar with an argument\nbaz=arg   another cool option --baz with a named argument\nqux?path  qux may take a path argument but has meaning by itself\n\n  An option group Header\nC?        option C with an optional argument\"\n\neval \"$(echo \"$OPTS_SPEC\" | git rev-parse --parseopt -- \"$@\" || echo exit $?)\"\n------------\n\n\nUsage text\n~~~~~~~~~~\n\nWhen `\"$@\"` is `-h` or `--help` in the above example, the following\nusage text would be shown:\n\n------------\nusage: some-command [<options>] <args>...\n\n    some-command does foo and bar!\n\n    -h, --help            show the help\n    --[no-]foo            some nifty option --foo\n    --[no-]bar ...        some cool option --bar with an argument\n    --[no-]baz <arg>      another cool option --baz with a named argument\n    --[no-]qux[=<path>]   qux may take a path argument but has meaning by itself\n\nAn option group Header\n    -C[...]               option C with an optional argument\n------------\n\nSQ-QUOTE\n--------\n\nIn `--sq-quote` mode, 'git rev-parse' echoes on the standard output a\nsingle line suitable for `sh(1)` `eval`. This line is made by\nnormalizing the arguments following `--sq-quote`. Nothing other than\nquoting the arguments is done.\n\nIf you want command input to still be interpreted as usual by\n'git rev-parse' before the output is shell quoted, see the `--sq`\noption.\n\nExample\n~~~~~~~\n\n------------\n$ cat >your-git-script.sh <<\\EOF\n#!/bin/sh\nargs=$(git rev-parse --sq-quote \"$@\")   # quote user-supplied arguments\ncommand=\"git frotz -n24 $args\"          # and use it inside a handcrafted\n\t\t\t\t\t# command line\neval \"$command\"\nEOF\n\n$ sh your-git-script.sh \"a b'c\"\n------------\n\nEXAMPLES\n--------\n\n* Print the object name of the current commit:\n+\n------------\n$ git rev-parse --verify HEAD\n------------\n\n* Print the commit object name from the revision in the $REV shell variable:\n+\n------------\n$ git rev-parse --verify --end-of-options $REV^{commit}\n------------\n+\nThis will error out if $REV is empty or not a valid revision.\n\n* Similar to above:\n+\n------------\n$ git rev-parse --default master --verify --end-of-options $REV\n------------\n+\nbut if $REV is empty, the commit object name from master will be printed.\n\nGIT\n---\nPart of the linkgit:git[1] suite\n",
       "text_extraction": "full-v1"
     },
     "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc": {
