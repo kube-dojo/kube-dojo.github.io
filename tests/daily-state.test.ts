@@ -659,6 +659,30 @@ function bannerCountDrift(counts: readonly number[], packUnits: number): string 
   return null;
 }
 
+// pack-spec Q7a: reviews hide the unit's idea and worked example, so a stem never points back at them,
+// at "above", or at another item. Each match is returned in stem order.
+const STEM_BACK_REFERENCES: readonly RegExp[] = [
+  /\babove\b/gi,
+  /\b(?:the|this|that) (?:worked )?example\b/gi,
+  /\b(?:previous|earlier|last|first|second|other|next) (?:question|item|check|unit|example|scenario)\b/gi,
+  /\bas (?:before|shown)\b/gi,
+];
+// "that two-worker cluster": a demonstrative whose noun the stem has not introduced before it.
+const STEM_DEMONSTRATIVE =
+  /\b(?:that|this|these|those|the same)\s+(?:[\w-]+\s+){0,2}?(cluster|configuration|scenario|test|item|question|check|unit)s?\b/gi;
+
+function stemBackReferences(stem: string): string[] {
+  const found: Array<{ index: number; text: string }> = [];
+  for (const pattern of STEM_BACK_REFERENCES) {
+    for (const match of stem.matchAll(pattern)) found.push({ index: match.index, text: match[0] });
+  }
+  for (const match of stem.matchAll(STEM_DEMONSTRATIVE)) {
+    const introduced = new RegExp(`\\b${match[1]}`, 'i').test(stem.slice(0, match.index));
+    if (!introduced) found.push({ index: match.index, text: match[0] });
+  }
+  return found.sort((a, b) => a.index - b.index).map((reference) => reference.text);
+}
+
 describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, AC-04)', () => {
   it('every registered pack defines valid units within 450 words each with official docs and real parent anchors', () => {
     expect(DAILY_PACKS.length).toBeGreaterThanOrEqual(1);
@@ -741,6 +765,34 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
     expect(isOfficialDailyDocUrl('https://gateway-api.sigs.k8s.io/reference/')).toBe(true);
     expect(isOfficialDailyDocUrl('https://etcd.io/docs/')).toBe(true);
     expect(isOfficialDailyDocUrl('https://kind.sigs.k8s.io/docs/user/quick-start/')).toBe(true);
+  });
+
+  it('every review stem stands alone with the idea and example hidden (pack-spec Q7a; defect class: a review stem that depends on hidden context, such as the example, "above" or another item)', () => {
+    // A backstop for the reading the spec requires, not a substitute: it catches the wording that points
+    // back at the example or another item. docs/daily-dojo/stem-and-pair-audit.md records the reading.
+    const offenders: string[] = [];
+    for (const pack of DAILY_PACKS) {
+      for (const unit of pack.units) {
+        for (const check of unit.checks) {
+          const references = stemBackReferences(check.prompt);
+          if (references.length > 0) offenders.push(`${check.id}: ${references.join(', ')}`);
+        }
+      }
+    }
+    expect(offenders, 'stems that refer to hidden context (pack-spec Q7a)').toEqual([]);
+
+    // The stem #4424 rewrote, and the other forms Q7a names, are flagged.
+    expect(
+      stemBackReferences(
+        'You deploy two replicas on that two-worker cluster, and both are Ready. Have you shown that they run on different workers?',
+      ),
+    ).toEqual(['that two-worker cluster']);
+    expect(stemBackReferences('Using the example above, which command fits?')).toEqual(['the example', 'above']);
+    expect(stemBackReferences('As in the previous question, what happens to the Pod?')).toEqual(['previous question']);
+    // A demonstrative whose noun the stem itself introduced is not a back-reference.
+    expect(
+      stemBackReferences('You create a kind cluster with two workers and deploy two replicas to that cluster. Where do they run?'),
+    ).toEqual([]);
   });
 
   it("every registered pack's parent lesson is source-accepted in docs/content-upgrade/page-reviews.json, and the registered and withdrawn id sets are disjoint (defect class: a pack published for a non-green module, or an id both live and withdrawn)", () => {
