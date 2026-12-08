@@ -1,0 +1,197 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
+  "page_sha256": "38149ebb9c32ab0b0fe999a4fd88476304022af941805f20f76dd256aaba9fcd",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 239,
+      "lang": "bash",
+      "sha256": "c986d74353ffa3a22275d417d0711360d9fe6e8ead99bd90eecf3fc04217c2e9",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "kind v0.33.0",
+        "Client Version: v1.37.",
+        "Server Version: v1.37.0",
+        "namespace/declarative-lab created"
+      ],
+      "verify": [
+        "[[ -d $DECL_DIR && -s $DECL_CONFIG && ! -e $DECL_FILE ]]",
+        "[[ $(docker info --format '{{.ID}}') == \"$DECL_DOCKER_ID\" ]]",
+        "[[ $(docker inspect --type container --format '{{.Id}}' \"$DECL_CLUSTER-control-plane\") == \"$DECL_NODE\" ]]",
+        "[[ $(decl_lab get namespace declarative-lab -o jsonpath='{.status.phase}') == Active ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Declare and observe three replicas",
+      "line": 307,
+      "lang": "bash",
+      "sha256": "7f7d76556b2f875bdf911de5d07bc8d8e3b8149ebe3244cb9fe28a2ef55b3040",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/web created",
+        "deployment \"web\" successfully rolled out",
+        "DESIRED",
+        "AVAILABLE"
+      ],
+      "verify": [
+        "[[ -n $DECL_UID && $(decl_lab get deployment web -o jsonpath='{.metadata.uid},{.spec.replicas},{.status.availableReplicas}') == \"$DECL_UID,3,3\" ]]",
+        "[[ $(decl_lab get deployments -o name) == deployment.apps/web ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2. Observe replacement without another apply",
+      "line": 362,
+      "lang": "bash",
+      "sha256": "e1ab2760d1c59745eb68eaf74a7b7f7a875aa2d95e7a8d22d90d420d5ef6138d",
+      "statements": 12,
+      "run": "required",
+      "expect_output": [
+        "Deployment owner: web",
+        "Ready replacement:",
+        "deployment \"web\" successfully rolled out",
+        "DESIRED",
+        "AVAILABLE"
+      ],
+      "verify": [
+        "after=$(decl_pods) && mapfile -t before_names <<<\"$DECL_BEFORE\" && mapfile -t after_names <<<\"$after\" && [[ ${#before_names[@]} == 3 && ${#after_names[@]} == 3 && -n $DECL_VICTIM ]]",
+        "after=$(decl_pods) && mapfile -t originals <<<\"$DECL_BEFORE\" && ! grep -Fxq -- \"${originals[0]}\" <<<\"$after\" && grep -Fxq -- \"${originals[1]}\" <<<\"$after\" && grep -Fxq -- \"${originals[2]}\" <<<\"$after\"",
+        "[[ $(decl_lab get deployment web -o jsonpath='{.metadata.uid},{.spec.replicas},{.status.availableReplicas}') == \"$DECL_UID,3,3\" ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3. Reapply, create drift and correct the file",
+      "line": 424,
+      "lang": "bash",
+      "sha256": "f658ac6ee41924ff3541212082b0a80eb2530b74b78095f39d7b2504f386490f",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "UID",
+        "DESIRED",
+        "deployment.apps/web"
+      ],
+      "verify": [
+        "[[ $(decl_lab get deployments -o name) == deployment.apps/web ]]",
+        "[[ $(decl_lab get deployment web -o jsonpath='{.metadata.uid},{.spec.replicas}') == \"$DECL_UID,3\" ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3. Reapply, create drift and correct the file",
+      "line": 436,
+      "lang": "bash",
+      "sha256": "6292a6c9c9f8bdf14c44c599f08d8a0312e5b662c74571b84203691c7d13a7e5",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/web scaled",
+        "deployment \"web\" successfully rolled out",
+        "UID",
+        "DESIRED"
+      ],
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "-  replicas: 5",
+            "+  replicas: 3"
+          ]
+        }
+      ],
+      "verify": [
+        "grep -Fxq \"  replicas: 3\" \"$DECL_FILE\"",
+        "[[ $(decl_lab get deployment web -o jsonpath='{.metadata.uid},{.spec.replicas},{.status.availableReplicas}') == \"$DECL_UID,5,5\" ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3. Reapply, create drift and correct the file",
+      "line": 445,
+      "lang": "bash",
+      "sha256": "a270f7ca7d2d2ffcbfa00cd830ad77dafe64a0eea287febb732e2fe9342a2a9e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "UID",
+        "DESIRED"
+      ],
+      "verify": [
+        "grep -Fxq \"  replicas: 3\" \"$DECL_FILE\"",
+        "[[ $(decl_lab get deployment web -o jsonpath='{.metadata.uid},{.spec.replicas}') == \"$DECL_UID,3\" ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3. Reapply, create drift and correct the file",
+      "line": 452,
+      "lang": "bash",
+      "sha256": "9fcde7aa1c0feab9765939211aa0aadd276cc53170129bf1403a45ef4b62ed51",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "deployment \"web\" successfully rolled out",
+        "UID",
+        "DESIRED",
+        "AVAILABLE"
+      ],
+      "verify": [
+        "grep -Fxq \"  replicas: 5\" \"$DECL_FILE\"",
+        "[[ $(decl_lab get deployment web -o jsonpath='{.metadata.uid},{.spec.replicas},{.status.availableReplicas}') == \"$DECL_UID,5,5\" ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4. Diagnose a competing writer",
+      "line": 479,
+      "lang": "bash",
+      "sha256": "ce3ba351e590861fcfa401743a574b3c2937067774ed0383e7050c50e83d5c31",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "configmap/field-demo serverside-applied",
+        "Mode: normal"
+      ],
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "conflict",
+            "lesson-release",
+            ".data.mode"
+          ]
+        }
+      ],
+      "verify": [
+        "[[ $(decl_lab get configmap field-demo -o jsonpath='{.data.mode}') == normal ]]",
+        "[[ $(decl_lab get configmap field-demo --show-managed-fields -o jsonpath='{.metadata.managedFields[*].manager}') == lesson-release ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Cleanup",
+      "line": 528,
+      "lang": "bash",
+      "sha256": "f4b15701535db33ccf4ca8e3ae35c74b44e659695ed08660b5f8b45dac928d9a",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Lab cluster and workspace absent:"
+      ],
+      "verify": [
+        "[[ ! ${DECL_DIR+x} && ! ${DECL_CLUSTER+x} && ! ${DECL_CONFIG+x} && ! ${DECL_FILE+x} && ! ${DECL_NODE+x} && ! ${DECL_DOCKER_ID+x} ]]",
+        "[[ ! ${DECL_UID+x} && ! ${DECL_BEFORE+x} && ! ${DECL_VICTIM+x} && ! ${DECL_OWNER+x} ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^pd-decl-\" <<<\"$clusters\"",
+        "! compgen -G \"${TMPDIR:-/tmp}/pd-decl.*\""
+      ]
+    }
+  ]
+}

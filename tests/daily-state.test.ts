@@ -21,6 +21,7 @@ import {
   type DailyWithdrawnPack,
 } from '../src/data/daily/types';
 import {
+  DAILY_SETTINGS,
   DAILY_STORAGE_KEY,
   REVIEW_INTERVALS_DAYS,
   SESSION_BUDGET_MINUTES,
@@ -29,15 +30,19 @@ import {
   createEmptyState,
   daysBetween,
   formatLocalDate,
-  getDailyRecommendation,
   isValidCalendarDate,
   parseDailyState,
   readDailyState,
   recordUnitSession,
   resetDailyState,
+  rungOf,
   type DailyStorage,
+  type SessionOutcome,
 } from '../src/scripts/daily-state';
+// The state engine as shipped before #4417 (a7ef14adb), frozen: the "old tab" of the shared-record test.
+import * as shipped from './fixtures/daily-state-a7ef14adb/daily-state';
 import { mountDailyPlayer } from '../src/scripts/daily-player';
+import { getDailyRecommendation } from '../src/scripts/daily-session';
 import {
   computeHubProgress,
   displayStreak,
@@ -543,25 +548,45 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/gitignore.adoc',
     '/git/git/a018953688f1b10bddf91bff8747068f5f4746a4/Documentation/glossary-content.adoc',
     '/kubernetes/api/v0.37.0/apps/v1/types.go',
+    '/kubernetes/api/v0.37.0/core/v1/types.go',
     '/kubernetes/apimachinery/v0.37.0/pkg/apis/meta/v1/types.go',
+    '/kubernetes/cli-runtime/v0.37.0/pkg/genericclioptions/config_flags.go',
     '/kubernetes/client-go/v0.37.0/tools/clientcmd/api/types.go',
     '/kubernetes/client-go/v0.37.0/tools/clientcmd/client_config.go',
+    '/kubernetes/cri-api/v0.37.0/pkg/apis/runtime/v1/api.proto',
     '/kubernetes/kubernetes/v1.37.0/cmd/kubeadm/app/apis/kubeadm/v1beta4/defaults.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/apis/apps/validation/validation.go',
+    '/kubernetes/kubernetes/v1.37.0/pkg/apis/core/validation/validation.go',
+    '/kubernetes/kubernetes/v1.37.0/pkg/controller/controller_utils.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/controller/deployment/sync.go',
+    '/kubernetes/kubernetes/v1.37.0/pkg/controller/endpointslice/endpointslice_controller.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/controller/replicaset/replica_set.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/kubelet/images/image_manager.go',
+    '/kubernetes/kubernetes/v1.37.0/pkg/kubelet/images/types.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go',
+    '/kubernetes/kubernetes/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_manager.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/kubelet/kubelet_pods.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/kubelet/util/manager/watch_based_manager.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/printers/internalversion/printers.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/volume/configmap/configmap.go',
     '/kubernetes/kubernetes/v1.37.0/pkg/volume/secret/secret.go',
+    '/kubernetes/kubernetes/v1.37.0/plugin/pkg/admission/limitranger/admission.go',
+    '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go',
     '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/core/v1/types.go',
+    '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/api/meta/errors.go',
+    '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go',
+    '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apimachinery/pkg/labels/selector.go',
+    '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/mapper.go',
+    '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/resource/visitor.go',
+    '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/endpointslice/utils.go',
+    '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apply/apply.go',
+    '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/factory_client_access.go',
     '/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/rollback.go',
     '/kubernetes/kubectl/v0.37.3/pkg/cmd/version/version.go',
     '/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/kubeadm/config.go',
     '/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/docker/provider.go',
+    '/kubernetes/kubernetes/v1.37.0/vendor/sigs.k8s.io/yaml/yaml.go',
+    '/kubernetes/kubernetes/v1.37.3/vendor/go.yaml.in/yaml/v2/decode.go',
     '/kubernetes/website/7ed77d72f3314a6b144448b473b94e7845973fdc/content/en/docs/concepts/configuration/secret.md',
     '/mdn/content/main/files/en-us/learn_web_development/getting_started/environment_setup/command_line/index.md',
     '/vim/vim/master/runtime/doc/intro.txt',
@@ -598,12 +623,16 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/rfc/rfc4252',
     '/rfc/rfc4648',
     '/rfc/rfc6335',
+    '/rfc/rfc7468.html',
     '/rfc/rfc791.html',
     '/rfc/rfc792.html',
     '/rfc/rfc9110.html',
     '/rfc/rfc9110.txt',
     '/rfc/rfc9293',
     '/rfc/rfc9499.html',
+  ],
+  'yaml.org': [
+    '/spec/1.2.2/',
   ],
 };
 
@@ -633,6 +662,30 @@ function bannerCountDrift(counts: readonly number[], packUnits: number): string 
   if (counts.length !== 1) return `expected one banner unit count, found ${counts.length}`;
   if (counts[0] !== packUnits) return `banner says ${counts[0]}, pack has ${packUnits}`;
   return null;
+}
+
+// pack-spec Q7a: reviews hide the unit's idea and worked example, so a stem never points back at them,
+// at "above", or at another item. Each match is returned in stem order.
+const STEM_BACK_REFERENCES: readonly RegExp[] = [
+  /\babove\b/gi,
+  /\b(?:the|this|that) (?:worked )?example\b/gi,
+  /\b(?:previous|earlier|last|first|second|other|next) (?:question|item|check|unit|example|scenario)\b/gi,
+  /\bas (?:before|shown)\b/gi,
+];
+// "that two-worker cluster": a demonstrative whose noun the stem has not introduced before it.
+const STEM_DEMONSTRATIVE =
+  /\b(?:that|this|these|those|the same)\s+(?:[\w-]+\s+){0,2}?(cluster|configuration|scenario|test|item|question|check|unit)s?\b/gi;
+
+function stemBackReferences(stem: string): string[] {
+  const found: Array<{ index: number; text: string }> = [];
+  for (const pattern of STEM_BACK_REFERENCES) {
+    for (const match of stem.matchAll(pattern)) found.push({ index: match.index, text: match[0] });
+  }
+  for (const match of stem.matchAll(STEM_DEMONSTRATIVE)) {
+    const introduced = new RegExp(`\\b${match[1]}`, 'i').test(stem.slice(0, match.index));
+    if (!introduced) found.push({ index: match.index, text: match[0] });
+  }
+  return found.sort((a, b) => a.index - b.index).map((reference) => reference.text);
 }
 
 describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, AC-04)', () => {
@@ -717,6 +770,34 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
     expect(isOfficialDailyDocUrl('https://gateway-api.sigs.k8s.io/reference/')).toBe(true);
     expect(isOfficialDailyDocUrl('https://etcd.io/docs/')).toBe(true);
     expect(isOfficialDailyDocUrl('https://kind.sigs.k8s.io/docs/user/quick-start/')).toBe(true);
+  });
+
+  it('every review stem stands alone with the idea and example hidden (pack-spec Q7a; defect class: a review stem that depends on hidden context, such as the example, "above" or another item)', () => {
+    // A backstop for the reading the spec requires, not a substitute: it catches the wording that points
+    // back at the example or another item. docs/daily-dojo/stem-and-pair-audit.md records the reading.
+    const offenders: string[] = [];
+    for (const pack of DAILY_PACKS) {
+      for (const unit of pack.units) {
+        for (const check of unit.checks) {
+          const references = stemBackReferences(check.prompt);
+          if (references.length > 0) offenders.push(`${check.id}: ${references.join(', ')}`);
+        }
+      }
+    }
+    expect(offenders, 'stems that refer to hidden context (pack-spec Q7a)').toEqual([]);
+
+    // The stem #4424 rewrote, and the other forms Q7a names, are flagged.
+    expect(
+      stemBackReferences(
+        'You deploy two replicas on that two-worker cluster, and both are Ready. Have you shown that they run on different workers?',
+      ),
+    ).toEqual(['that two-worker cluster']);
+    expect(stemBackReferences('Using the example above, which command fits?')).toEqual(['the example', 'above']);
+    expect(stemBackReferences('As in the previous question, what happens to the Pod?')).toEqual(['previous question']);
+    // A demonstrative whose noun the stem itself introduced is not a back-reference.
+    expect(
+      stemBackReferences('You create a kind cluster with two workers and deploy two replicas to that cluster. Where do they run?'),
+    ).toEqual([]);
   });
 
   it("every registered pack's parent lesson is source-accepted in docs/content-upgrade/page-reviews.json, and the registered and withdrawn id sets are disjoint (defect class: a pack published for a non-green module, or an id both live and withdrawn)", () => {
@@ -1147,5 +1228,284 @@ describe('Daily Dojo hub (/daily/)', () => {
     expect(page.querySelector('[data-stat="due"] .dd-stat-value')?.textContent).toBe('2');
     expect(store.writes).toHaveLength(0);
     expect(store.raw()).toBe(raw);
+  });
+});
+
+describe('Daily Dojo saved progress shared by old and new player code (#4417 design v4 §5)', () => {
+  it('keeps every correct review, the best streak and earned due dates, and never shows an old tab "corrupted" (defect class: a correct review, a longer best streak or an earned due date lost, or an old tab shown "corrupted", when old and new player code share saved progress)', () => {
+    // The old tab runs this frozen copy; its hash pins it so it cannot drift with src/.
+    const fixturePath = resolve(repoRoot, 'tests/fixtures/daily-state-a7ef14adb/daily-state.ts');
+    expect(createHash('sha256').update(readFileSync(fixturePath)).digest('hex')).toBe(
+      '352a5ba453a3237fa067ea38b7413c809e3e0fcf26a3c085783fdec1183bb40b',
+    );
+
+    // Writers. "shipped" is a tab loaded before DD-1. "dd1" is this code. DD-3 and DD-7 do not exist
+    // yet, so they are modelled from the design: "dd3" adds rule R10 (a learned unit that is not due
+    // on the fresh record writes nothing) and "dd7" adds R10 and raises maxRung to 6, with no
+    // compatibility rule for old tabs.
+    type Writer = 'shipped' | 'dd1' | 'dd3' | 'dd7';
+    const DD7_SETTINGS = { ...DAILY_SETTINGS, maxRung: 6 };
+    const [U1, U2, U3] = FIXTURE_UNITS.map((unit) => unit.id);
+
+    // Rule S-1: every write parses a fresh copy with that tab's own parser, applies, then serialises.
+    function write(raw: string | null, writer: Writer, unitId: string, outcome: SessionOutcome, today: string): string | null {
+      const parsed = writer === 'shipped' ? shipped.parseDailyState(raw) : parseDailyState(raw);
+      if (!parsed.ok) throw new Error(`the ${writer} tab shows saved progress as corrupted: ${parsed.detail}`);
+      const state = parsed.state;
+      const existing = Object.hasOwn(state.units, unitId) ? state.units[unitId] : undefined;
+      let applied;
+      if (writer === 'shipped') applied = shipped.applyUnitSession(state, unitId, outcome, today, validUnitIds);
+      else if (writer !== 'dd1' && existing !== undefined && existing.nextReviewAt > today) applied = { ok: true as const, state };
+      else applied = applyUnitSession(state, unitId, outcome, today, validUnitIds, writer === 'dd7' ? DD7_SETTINGS : DAILY_SETTINGS);
+      if (!applied.ok) throw new Error(`${writer} write failed: ${applied.detail}`);
+      return applied.state === state ? raw : JSON.stringify(applied.state);
+    }
+    const run = (steps: ReadonlyArray<[Writer, string, SessionOutcome, string]>, start: string | null = null) =>
+      steps.reduce<string | null>((raw, [writer, unitId, outcome, today]) => write(raw, writer, unitId, outcome, today), start);
+    const unitOf = (raw: string | null, unitId: string) => JSON.parse(raw!).units[unitId];
+
+    // P1: a new tab records a miss, then an old tab records a correct review the same day; it survives.
+    for (const newTab of ['dd1', 'dd3'] as const) {
+      const p1 = run([[newTab, U1, 'correct', '2026-12-01'], [newTab, U1, 'missed', '2026-12-02'], ['shipped', U1, 'correct', '2026-12-02']]);
+      expect(unitOf(p1, U1)).toEqual({
+        completedAt: '2026-12-01',
+        lastReviewedAt: '2026-12-02',
+        nextReviewAt: '2026-12-05',
+        intervalIndex: 1,
+        reviewCount: 3,
+        lastOutcome: 'correct',
+      });
+      expect(JSON.parse(p1!).streak).toMatchObject({ current: 2, best: 2, lastActiveDate: '2026-12-02' });
+    }
+
+    // P2: the old tab answers first (due Dec 5), then a new tab misses the not-due unit the same day.
+    // The modelled DD-3 tab only practises; the DD-1 tab does exactly what the old code does (P9).
+    const p2 = run([['shipped', U1, 'correct', '2026-12-01'], ['shipped', U1, 'correct', '2026-12-02']]);
+    expect(write(p2, 'dd3', U1, 'missed', '2026-12-02')).toBe(p2);
+    expect(write(p2, 'dd1', U1, 'missed', '2026-12-02')).toBe(write(p2, 'shipped', U1, 'missed', '2026-12-02'));
+
+    // P3, P3b: a modelled DD-7 tab earns rung 5 on Dec 27 (due 2027-02-25). A DD-1 or DD-3 tab answering
+    // the same day writes nothing (S-7, R10); answering the due review keeps rung 5 (S-6, not past the cap).
+    const rung4 = JSON.stringify({
+      version: 1,
+      streak: { current: 1, best: 1, lastActiveDate: '2026-11-27', resumedAfterGap: false },
+      units: {
+        [U1]: { completedAt: '2026-10-01', lastReviewedAt: '2026-11-27', nextReviewAt: '2026-12-27', intervalIndex: 4, reviewCount: 6, lastOutcome: 'correct' },
+      },
+    });
+    const earned5 = write(rung4, 'dd7', U1, 'correct', '2026-12-27');
+    expect(unitOf(earned5, U1)).toMatchObject({ lastReviewedAt: '2026-12-27', nextReviewAt: '2027-02-25', intervalIndex: 4, reviewCount: 7 });
+    expect(rungOf(unitOf(earned5, U1))).toBe(5);
+    for (const newTab of ['dd1', 'dd3'] as const) {
+      for (const outcome of ['correct', 'missed'] as const) {
+        expect(write(earned5, newTab, U1, outcome, '2026-12-27'), `${newTab} ${outcome}`).toBe(earned5);
+      }
+      const due5 = write(earned5, newTab, U1, 'correct', '2027-02-25');
+      expect(unitOf(due5, U1)).toMatchObject({ nextReviewAt: '2027-04-26', intervalIndex: 4, reviewCount: 8 });
+      expect(rungOf(unitOf(due5, U1))).toBe(5);
+    }
+    // P3c, recorded for §5.1 and DD-7: an old tab in the same case erases the earned rung. This is why
+    // maxRung stays 4 until DD-7 ships a compatibility rule (assertion 7 below proves no rung 5 exists).
+    expect(unitOf(write(earned5, 'shipped', U1, 'correct', '2026-12-27'), U1)).toMatchObject({ nextReviewAt: '2027-01-26', intervalIndex: 4 });
+    expect(unitOf(write(earned5, 'shipped', U1, 'missed', '2026-12-27'), U1)).toMatchObject({ nextReviewAt: '2026-12-28', intervalIndex: 0 });
+
+    // P4: split streaks. Old tab days 1-10, gap, new tab days 13-15, old tab day 16: best 10, current 4.
+    for (const newTab of ['dd1', 'dd3'] as const) {
+      const days: Array<[Writer, string, SessionOutcome, string]> = [];
+      for (let day = 1; day <= 16; day += 1) {
+        if (day === 11 || day === 12) continue;
+        const writer: Writer = day >= 13 && day <= 15 ? newTab : 'shipped';
+        days.push([writer, FIXTURE_UNITS[day % FIXTURE_UNITS.length].id, 'correct', addDays('2026-11-30', day)]);
+      }
+      expect(JSON.parse(run(days)!).streak).toMatchObject({ current: 4, best: 10 });
+    }
+
+    // P5: an old tab resets; the new code then reads no record as an empty state, with no alert.
+    const p5 = memoryStorage(p2);
+    expect(shipped.resetDailyState(p5.storage).ok).toBe(true);
+    expect(readDailyState(p5.storage)).toEqual({ ok: true, state: createEmptyState() });
+    const p5Page = document.createElement('main');
+    p5Page.innerHTML =
+      '<div data-daily-stats></div><div data-daily-notice hidden></div><section data-daily-plan></section><nav data-daily-nav></nav><section data-daily-unit></section>';
+    mountDailyPlayer(p5Page, { pack: FIXTURE_PACK, storage: p5.storage, now: () => new Date(2026, 11, 3, 9, 0, 0) });
+    expect(p5Page.querySelector('.dd-alert')).toBeNull();
+
+    // P6: one record with rung-5 and rung-6 units reads the same in the old and new code: same done
+    // and due units and next date, in the planner and the hub.
+    const p6 = JSON.stringify({
+      version: 1,
+      streak: { current: 1, best: 3, lastActiveDate: '2026-12-27', resumedAfterGap: false },
+      units: {
+        [U1]: { completedAt: '2026-10-01', lastReviewedAt: '2026-12-27', nextReviewAt: '2027-02-25', intervalIndex: 4, reviewCount: 7, lastOutcome: 'correct' },
+        [U2]: { completedAt: '2026-08-01', lastReviewedAt: '2026-12-20', nextReviewAt: '2027-04-19', intervalIndex: 4, reviewCount: 8, lastOutcome: 'correct' },
+        [U3]: { completedAt: '2026-12-01', lastReviewedAt: '2026-12-20', nextReviewAt: '2026-12-27', intervalIndex: 2, reviewCount: 3, lastOutcome: 'correct' },
+      },
+    });
+    const oldRead = shipped.parseDailyState(p6);
+    const newRead = parseDailyState(p6);
+    if (!oldRead.ok || !newRead.ok) throw new Error('P6 record must parse in both');
+    expect([rungOf(newRead.state.units[U1]), rungOf(newRead.state.units[U2]), rungOf(newRead.state.units[U3])]).toEqual([5, 6, 2]);
+    const p6Index: HubIndexEntry[] = JSON.parse(serializeForScript([dailyIndexEntry(FIXTURE_PACK, 'Fixture')]));
+    for (const today of ['2026-12-27', '2027-02-25', '2027-04-19']) {
+      const before = shipped.getDailyRecommendation(FIXTURE_UNITS, oldRead.state, today);
+      const after = getDailyRecommendation(FIXTURE_UNITS, newRead.state, today);
+      expect(after.dueUnits.map((u) => u.id), today).toEqual(before.dueUnits.map((u) => u.id));
+      expect([after.mode, after.nextNewUnit?.id, after.nextScheduledDate], today).toEqual([before.mode, before.nextNewUnit?.id, before.nextScheduledDate]);
+      const hub = computeHubProgress(p6Index, newRead.state, today).packs[0];
+      expect([hub.done, hub.due.length], today).toEqual([3, before.dueUnits.length]);
+    }
+
+    // P8: two new tabs open at once, each recording a different unit, end with what one tab records.
+    const shell = () => {
+      const page = document.createElement('main');
+      page.innerHTML =
+        '<div data-daily-stats></div><div data-daily-notice hidden></div><section data-daily-plan></section><nav data-daily-nav></nav><section data-daily-unit></section>';
+      return page;
+    };
+    const p8Day = () => new Date(2026, 11, 3, 9, 0, 0);
+    const twoTabs = memoryStorage(null);
+    const tabA = shell();
+    const tabB = shell();
+    mountDailyPlayer(tabA, { pack: FIXTURE_PACK, storage: twoTabs.storage, now: p8Day });
+    mountDailyPlayer(tabB, { pack: FIXTURE_PACK, storage: twoTabs.storage, now: p8Day });
+    answer(tabA, true);
+    tabB.querySelector<HTMLButtonElement>(`[data-unit-select="${U2}"]`)!.click();
+    answer(tabB, true);
+    const oneTab = memoryStorage(null);
+    const tab = shell();
+    mountDailyPlayer(tab, { pack: FIXTURE_PACK, storage: oneTab.storage, now: p8Day });
+    answer(tab, true);
+    tab.querySelector<HTMLButtonElement>(`[data-unit-select="${U2}"]`)!.click();
+    answer(tab, true);
+    expect(twoTabs.raw()).toBe(oneTab.raw());
+    expect(Object.keys(JSON.parse(twoTabs.raw()!).units)).toEqual([U1, U2]);
+
+    // P10: the round-3 path with every new writer at maxRung 4. A new tab learns a unit and answers each
+    // due review right until rung 5 or 6 would be earned; an old tab then answers the same day. No
+    // record above rung 4 exists, and each record equals an old-tab-only run of the same answers.
+    for (const newTab of ['dd1', 'dd3'] as const) {
+      for (const reviews of [5, 6]) {
+        for (const oldOutcome of ['correct', 'missed'] as const) {
+          let mixed: string | null = null;
+          let oldOnly: string | null = null;
+          let today = '2026-12-01';
+          for (let step = 0; step <= reviews; step += 1) {
+            mixed = write(mixed, newTab, U1, 'correct', today);
+            oldOnly = write(oldOnly, 'shipped', U1, 'correct', today);
+            expect(mixed).toBe(oldOnly);
+            expect(rungOf(unitOf(mixed, U1))).toBeLessThanOrEqual(4);
+            today = unitOf(mixed, U1).nextReviewAt;
+          }
+          const reviewedOn = unitOf(mixed, U1).lastReviewedAt;
+          mixed = write(mixed, 'shipped', U1, oldOutcome, reviewedOn);
+          oldOnly = write(oldOnly, 'shipped', U1, oldOutcome, reviewedOn);
+          expect(mixed, `${newTab} ${reviews} ${oldOutcome}`).toBe(oldOnly);
+          expect(shipped.parseDailyState(mixed).ok).toBe(true);
+        }
+      }
+    }
+
+    // Generated interleavings (fixed seeds, 500 runs of 60 writes on three units): set A has every
+    // writer at maxRung 4; set B adds the modelled DD-7 writer. After every write: (1) the frozen parser
+    // accepts the record; (2) the best streak never falls; (3) reviewCount equals the sessions written;
+    // (4) lastReviewedAt is the last written session's date; (5) no DD-1-or-later write moves a due date
+    // earlier or lowers a rung, except a miss on a due unit and, for the DD-1 writer only, a miss on a
+    // not-due unit at rung 0-4 (today's behaviour). In set A also: (6) P9, the DD-1 transition equals
+    // the frozen one on every record and every answer and day tried; (7) no record is above rung 4.
+    const mulberry32 = (seed: number) => () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const violations: string[] = [];
+    // P9 on the refusals too: an unknown unit and an impossible date fail the same way in both.
+    for (const [id, day] of [['not-a-unit', '2026-12-01'], [U1, '2026-02-30']]) {
+      expect(applyUnitSession(createEmptyState(), id, 'correct', day, validUnitIds)).toEqual(
+        shipped.applyUnitSession(shipped.createEmptyState(), id, 'correct', day, validUnitIds),
+      );
+    }
+    const counts = { writes: 0, p9Comparisons: 0, highestRungB: 0, s7Skips: 0, dd1NotDueMisses: 0 };
+    const sets: ReadonlyArray<[string, readonly Writer[], number]> = [
+      ['A', ['shipped', 'dd1', 'dd3'], 1000],
+      ['B', ['shipped', 'dd1', 'dd3', 'dd7'], 2000],
+    ];
+    for (const [set, writers, seedBase] of sets) {
+      for (let runIndex = 0; runIndex < 250; runIndex += 1) {
+        const rand = mulberry32(seedBase + runIndex);
+        let raw: string | null = null;
+        let today = '2026-12-01';
+        let best = 0;
+        const sessions: Record<string, number> = {};
+        const lastSession: Record<string, string> = {};
+        for (let step = 0; step < 60; step += 1) {
+          const unitId = [U1, U2, U3][Math.floor(rand() * 3)];
+          const writer = writers[Math.floor(rand() * writers.length)];
+          const outcome: SessionOutcome = rand() < 0.75 ? 'correct' : 'missed';
+          const before = raw === null ? undefined : JSON.parse(raw).units[unitId];
+          if (before && rand() < 0.5 && before.nextReviewAt > today) today = before.nextReviewAt;
+          else today = addDays(today, Math.floor(rand() * 3));
+          const where = `set ${set} run ${runIndex} step ${step} ${writer} ${unitId} ${outcome} ${today}`;
+
+          if (set === 'A' && raw !== null && step % 4 === 0) {
+            const parsedOld = shipped.parseDailyState(raw);
+            const parsedNew = parseDailyState(raw);
+            if (!parsedOld.ok || !parsedNew.ok) throw new Error(where);
+            for (const id of [U1, U2, U3]) {
+              const saved = parsedOld.state.units[id];
+              const days = saved ? [saved.lastReviewedAt, addDays(saved.nextReviewAt, -1), saved.nextReviewAt, addDays(saved.nextReviewAt, 7)] : [today];
+              for (const day of days) {
+                for (const answer of ['correct', 'missed'] as const) {
+                  counts.p9Comparisons += 1;
+                  const expected = JSON.stringify(shipped.applyUnitSession(parsedOld.state, id, answer, day, validUnitIds));
+                  const actual = JSON.stringify(applyUnitSession(parsedNew.state, id, answer, day, validUnitIds));
+                  if (actual !== expected) violations.push(`(6) ${where}: ${id} ${answer} ${day} gives ${actual}, frozen ${expected}`);
+                }
+              }
+            }
+          }
+
+          const after = write(raw, writer, unitId, outcome, today);
+          counts.writes += 1;
+          if (after === null) continue;
+          if (!shipped.parseDailyState(after).ok) violations.push(`(1) ${where}`);
+          const stored = JSON.parse(after);
+          if (stored.streak.best < best) violations.push(`(2) ${where}: best ${best} -> ${stored.streak.best}`);
+          best = stored.streak.best;
+          const wrote = after !== raw;
+          if (wrote) {
+            sessions[unitId] = (sessions[unitId] ?? 0) + 1;
+            lastSession[unitId] = today;
+          }
+          const now = stored.units[unitId];
+          if (now !== undefined) {
+            if (now.reviewCount !== sessions[unitId]) violations.push(`(3) ${where}: reviewCount ${now.reviewCount}, sessions ${sessions[unitId]}`);
+            if (now.lastReviewedAt !== lastSession[unitId]) violations.push(`(4) ${where}: ${now.lastReviewedAt} vs ${lastSession[unitId]}`);
+          }
+          if (before !== undefined && writer !== 'shipped') {
+            const due = before.nextReviewAt <= today;
+            if (writer === 'dd1' && !wrote && rungOf(before) > 4 && !due) counts.s7Skips += 1;
+            const allowed = outcome === 'missed' && (due || (writer === 'dd1' && rungOf(before) <= 4));
+            if (writer === 'dd1' && outcome === 'missed' && !due && rungOf(before) <= 4) counts.dd1NotDueMisses += 1;
+            if (!allowed && (now.nextReviewAt < before.nextReviewAt || rungOf(now) < rungOf(before))) {
+              violations.push(`(5) ${where}: ${JSON.stringify(before)} -> ${JSON.stringify(now)}`);
+            }
+          }
+          for (const [id, saved] of Object.entries(stored.units) as Array<[string, Parameters<typeof rungOf>[0]]>) {
+            const rung = rungOf(saved);
+            if (set === 'A' && rung > 4) violations.push(`(7) ${where}: ${id} at rung ${rung}`);
+            if (set === 'B') counts.highestRungB = Math.max(counts.highestRungB, rung);
+          }
+          raw = after;
+        }
+      }
+    }
+    expect(violations.slice(0, 5)).toEqual([]);
+    // The generated runs reach the cases the rules are about, so a pass is not vacuous.
+    expect(counts.writes).toBe(30000);
+    expect(counts.p9Comparisons).toBeGreaterThan(40000);
+    expect(counts.highestRungB).toBe(6);
+    expect(counts.s7Skips).toBeGreaterThan(0);
+    expect(counts.dd1NotDueMisses).toBeGreaterThan(0);
   });
 });

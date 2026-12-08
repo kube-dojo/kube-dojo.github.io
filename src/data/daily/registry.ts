@@ -34,9 +34,11 @@ export { CLOUD_NATIVE_101_MODULE_1_4_PACK } from './cloud-native-101-module-1.4'
 export { CLOUD_NATIVE_101_MODULE_1_5_PACK } from './cloud-native-101-module-1.5';
 export { KUBERNETES_BASICS_MODULE_1_1_PACK } from './kubernetes-basics-module-1.1';
 export { KUBERNETES_BASICS_MODULE_1_2_PACK } from './kubernetes-basics-module-1.2';
+export { KUBERNETES_BASICS_MODULE_1_3_PACK } from './kubernetes-basics-module-1.3';
 export { KUBERNETES_BASICS_MODULE_1_4_PACK } from './kubernetes-basics-module-1.4';
-export { KUBERNETES_BASICS_MODULE_1_5_PACK } from './kubernetes-basics-module-1.5';
 export { KUBERNETES_BASICS_MODULE_1_6_PACK } from './kubernetes-basics-module-1.6';
+export { KUBERNETES_BASICS_MODULE_1_7_PACK } from './kubernetes-basics-module-1.7';
+export { KUBERNETES_BASICS_MODULE_1_8_PACK } from './kubernetes-basics-module-1.8';
 export { PHILOSOPHY_DEAD_ENDS_PACK } from './philosophy-dead-ends';
 export { GIT_DEEP_DIVE_INTERNALS_PACK } from './git-deep-dive-internals';
 export { CKA_MODULE_2_1_PACK } from './cka-module-2.1';

@@ -167,7 +167,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-5-r1-ask-the-owner-q1',
         prompt:
-          'During the pilot, catalog needs to know whether a particular preview is ready. How should catalog find out?',
+          'You have moved preview generation out of a monolith into its own preview service. The catalog service submits an image, and the preview service accepts the job and returns a status URL for it. How should catalog find out whether that preview is ready?',
         options: [
           {
             id: 'a',
@@ -222,7 +222,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-5-r1-way-back-q1',
         prompt:
-          'Previews pass the agreed wait limit, and the monolith can still take requests. What happens to new preview requests and to jobs already accepted?',
+          'Your team pilots a new preview service beside its monolith. A routing layer sends each new preview request to one or the other, and jobs the new service accepts wait in its worker’s queue. Before the pilot, the team agreed on the longest preview wait it would accept. Previews now take longer than that, while the monolith can still take requests. What should happen to new preview requests and to jobs already accepted?',
         options: [
           {
             id: 'a',

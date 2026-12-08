@@ -1,0 +1,304 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
+  "page_sha256": "b15755d360e8e12651d46ace88dad5f51571941ed657e36096f7bd3a75e80f8f",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 520,
+      "lang": "bash",
+      "sha256": "9a21674526e3aca5997a413719964b1995cae53bdcc240340ea8d49f4d7b1de8",
+      "statements": 8,
+      "run": "required",
+      "verify": [
+        "test \"$(pwd -P)\" = \"$(cd \"$practice_root/repo\" && pwd -P)\"",
+        "test \"$(git config --local --get merge.conflictStyle)\" = diff3",
+        "test \"$(git config --local --get user.email)\" = practice@example.invalid",
+        "! git rev-parse --verify --quiet HEAD"
+      ],
+      "expect_output": [
+        "git version "
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 533,
+      "lang": "bash",
+      "sha256": "8f08ce65101b7c3efee8324d6272ae3db233246f1b31e0d6bce23ab54fb7a9e4",
+      "statements": 12,
+      "run": "required",
+      "verify": [
+        "test \"$(command -v kubeconform)\" = \"$practice_root/bin/kubeconform\"",
+        "test \"$kc_actual\" = \"$kc_expected\""
+      ],
+      "expect_output": [
+        "v0.8.0"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Setup",
+      "line": 556,
+      "lang": "bash",
+      "sha256": "6a6649ab497dd98ef4bf85344f47412d0fd508aa9dc2ee394c7b5a161cdc0c4c",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "test \"$(git rev-list --count HEAD)\" = 1",
+        "test \"$(git show HEAD:configmap.yaml | grep -c FEATURE_MODE)\" = 1",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Tasks",
+      "line": 627,
+      "lang": "bash",
+      "sha256": "ee59b87678e934568f7beb45e0c71d7498aaed29c1b73132157ee55c09aba93d",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "Fast-forward"
+      ],
+      "verify": [
+        "test \"$(git rev-parse main)\" = \"$(git rev-parse feature/readme)\"",
+        "test \"$(git rev-list --merges --count main)\" = 0",
+        "test \"$(git rev-list --count main)\" = 2",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Tasks",
+      "line": 646,
+      "lang": "bash",
+      "sha256": "a846ed2c7e604d666f74f37894a18cb95a9450ad5cd6641ad9b39ab0d3bcbfef",
+      "statements": 8,
+      "run": "required",
+      "verify": [
+        "git show feature/harden-api:deployment.yaml | grep -Fx \"  replicas: 3\"",
+        "git show feature/harden-api:deployment.yaml | grep -Fx \"        readinessProbe:\"",
+        "git show feature/harden-api:configmap.yaml | grep -Fx '  FEATURE_MODE: \"strict\"'",
+        "git show feature/scale-api:deployment.yaml | grep -Fx \"  replicas: 5\"",
+        "git show feature/scale-api:configmap.yaml | grep -Fx '  FEATURE_MODE: \"burst\"'",
+        "test \"$(git rev-parse feature/harden-api^)\" = \"$(git rev-parse main)\"",
+        "test \"$(git rev-parse feature/scale-api^)\" = \"$(git rev-parse main)\"",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Tasks",
+      "line": 729,
+      "lang": "bash",
+      "sha256": "a9406503e2108fe5282d3267e240106251a391527c83f583a601dd48d1cb4aee",
+      "statements": 6,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "CONFLICT (content): Merge conflict in configmap.yaml",
+            "CONFLICT (content): Merge conflict in deployment.yaml",
+            "Automatic merge failed; fix conflicts and then commit the result."
+          ]
+        }
+      ],
+      "expect_output": [
+        "UU configmap.yaml",
+        "UU deployment.yaml"
+      ],
+      "verify": [
+        "test \"$(git merge-base HEAD feature/scale-api)\" = \"$(git rev-parse main)\"",
+        "test \"$(git rev-parse MERGE_HEAD)\" = \"$(git rev-parse feature/scale-api)\"",
+        "test \"$(git ls-files -u -- configmap.yaml | wc -l)\" -eq 3",
+        "test \"$(git ls-files -u -- deployment.yaml | wc -l)\" -eq 3",
+        "test \"$(git ls-files -u | awk '{print $3}' | sort -u | tr -d '\\n')\" = 123"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Tasks",
+      "line": 740,
+      "lang": "bash",
+      "sha256": "0f2230551a829a492fba250da77cb9ed1ecd445e0f69c2136d0223635c449fea",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "replicas: 2",
+        "replicas: 3",
+        "replicas: 5",
+        "|||||||",
+        "readinessProbe:"
+      ],
+      "verify": [
+        "test \"$(git show :1:deployment.yaml | grep 'replicas:')\" = \"  replicas: 2\"",
+        "test \"$(git show :2:deployment.yaml | grep 'replicas:')\" = \"  replicas: 3\"",
+        "test \"$(git show :3:deployment.yaml | grep 'replicas:')\" = \"  replicas: 5\"",
+        "test \"$(grep -c '^<<<<<<< ' deployment.yaml)\" = 1",
+        "test \"$(grep -c 'readinessProbe:' deployment.yaml)\" = 1",
+        "awk '/^<<<<<<< /{f=1} /^>>>>>>> /{f=0} f && /readinessProbe/{bad=1} END{exit bad}' deployment.yaml",
+        "awk '/^<<<<<<< /{f=1} /^>>>>>>> /{f=0} f && /replicas:/{n++} END{exit n<3}' deployment.yaml"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Tasks",
+      "line": 758,
+      "lang": "bash",
+      "sha256": "d9b0c3668cffa886bad505332b5bc410ec6e6f9f77757649cdea0fffe0e148db",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "-<<<<<<< ",
+        "-||||||| ",
+        "-  FEATURE_MODE: \"standard\"",
+        "-  FEATURE_MODE: \"burst\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Tasks",
+      "line": 800,
+      "lang": "bash",
+      "sha256": "dc60e0b661a60f1060729836899516f1aecd4b8d96a035cde6badfb57e3c1642",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "Valid: 2, Invalid: 0, Errors: 0, Skipped: 0",
+        "configmap.yaml:4:  name: api-settings",
+        "deployment.yaml:25:            name: api-settings"
+      ],
+      "verify": [
+        "test \"$(git rev-list --parents -n 1 HEAD | wc -w)\" -eq 3",
+        "test -z \"$(git ls-files -u)\"",
+        "! git rev-parse -q --verify MERGE_HEAD",
+        "test -z \"$(git status --porcelain --untracked-files=all)\"",
+        "git show HEAD:deployment.yaml | grep -Fx \"  replicas: 5\"",
+        "git show HEAD:deployment.yaml | grep -Fx \"        readinessProbe:\"",
+        "git show HEAD:configmap.yaml | grep -Fx '  FEATURE_MODE: \"strict\"'",
+        "! git show HEAD:configmap.yaml HEAD:deployment.yaml | grep -E '^(<<<<<<<|=======|>>>>>>>|\\|\\|\\|\\|\\|\\|\\|)'"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Tasks",
+      "line": 819,
+      "lang": "bash",
+      "sha256": "245c42df51f3a08dbabff2377f6cc4f967d274c4700210d35cd92c432ea4e74e",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "remerge CONFLICT (content): Merge conflict in configmap.yaml",
+        "remerge CONFLICT (content): Merge conflict in deployment.yaml",
+        "(from ",
+        "-<<<<<<< "
+      ],
+      "verify": [
+        "test -z \"$(git show --format= HEAD)\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Tasks",
+      "line": 829,
+      "lang": "bash",
+      "sha256": "6a8b65e561071c356f13f565d7bfaf2e5cc0c7cbf4a2126e6dd79fe8a88f1c6d",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Valid: 1, Invalid: 0, Errors: 0, Skipped: 0",
+        "name: absent-settings"
+      ],
+      "verify": [
+        "test -z \"$(git status --porcelain --untracked-files=all)\"",
+        "test -f \"$practice_root/missing-reference.yaml\""
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Tasks",
+      "line": 846,
+      "lang": "bash",
+      "sha256": "41b3fa5187d07d4ca4934b0e6b3b6859b33029250113dad4f141ba07c17206a1",
+      "statements": 17,
+      "run": "required",
+      "verify": [
+        "git show release:configmap.yaml | grep -Fx '  LOG_LEVEL: \"warn\"'",
+        "git show feature/log-level:configmap.yaml | grep -Fx '  LOG_LEVEL: \"debug\"'",
+        "test \"$(git symbolic-ref --short HEAD)\" = release",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Tasks",
+      "line": 868,
+      "lang": "bash",
+      "sha256": "73212ea0d137dae0a25e9630f43b12ea660e3efaeac3bf5567102146fa0e776b",
+      "statements": 6,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "Automatic merge failed; fix conflicts and then commit the result."
+          ]
+        }
+      ],
+      "expect_output": [
+        "UU configmap.yaml",
+        "A  ingress-notes.txt",
+        "A  autoscaling-notes.txt"
+      ],
+      "verify": [
+        "test \"$(git rev-parse release)\" = \"$release_before\"",
+        "! git rev-parse -q --verify MERGE_HEAD",
+        "test -z \"$(git status --porcelain --untracked-files=all)\""
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Tasks",
+      "line": 879,
+      "lang": "bash",
+      "sha256": "b94ecbeb891237317a4b74d18b7a8a6f6c542316a76e40e0f14e125576e8addd",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Should not be doing an octopus.",
+            "Merge with strategy octopus failed."
+          ]
+        }
+      ],
+      "verify": [
+        "test \"$(git rev-parse release)\" = \"$release_before\"",
+        "! git rev-parse -q --verify MERGE_HEAD",
+        "test -z \"$(git status --porcelain --untracked-files=all)\"",
+        "test -z \"$(git ls-files -u)\""
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Cleanup",
+      "line": 903,
+      "lang": "bash",
+      "sha256": "765c44afe6bb692b8cc58d28b4103fab49f0ed9d4c2cf9a765221554a728a2de",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Practice workspace removed."
+      ],
+      "verify": [
+        "test ! -e \"$practice_root\""
+      ]
+    }
+  ]
+}

@@ -268,7 +268,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'k8s-basics-1-1-r1-nodes-for-the-test-q2',
         prompt:
-          'You deploy two replicas on that two-worker cluster, and both are Ready. Have you shown that they run on different workers?',
+          'You create a kind cluster with two workers and deploy two replicas to it, and both are Ready. Have you shown that they run on different workers?',
         options: [
           {
             id: 'a',

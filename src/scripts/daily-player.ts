@@ -1,5 +1,6 @@
 /**
- * Daily Dojo interactive client player.
+ * Daily Dojo interactive client player: the renderer. What to serve next and how answers score
+ * come from daily-session.ts; saved progress and the schedule from daily-state.ts.
  *
  * Runs on one pack page, /daily/<pack-id>/, using safe DOM APIs (no innerHTML with dynamic
  * content) and persists state strictly to localStorage['kubedojo-daily-v1'] with zero network
@@ -33,44 +34,30 @@ import {
   applyUnitSession,
   createEmptyState,
   formatLocalDate,
-  getDailyRecommendation,
   readDailyState,
   resetDailyState,
   writeDailyState,
   type DailyProgressState,
-  type DailyRecommendation,
   type DailyStorage,
-  type DailyUnitSummary,
-  type SessionOutcome,
 } from './daily-state';
+import {
+  createUnitSession,
+  getDailyRecommendation,
+  nextStepAfterResult,
+  pickInitialUnitId,
+  stepFits,
+  unitOutcome,
+  visitMinutes,
+  type DailyRecommendation,
+  type DailyUnitSummary,
+  type NextStep,
+} from './daily-session';
 
 export interface MountDailyPlayerOptions {
   /** The page's pack; the page script reads it from [data-daily-pack]. */
   pack: DailyPack;
   storage?: DailyStorage;
   now?: () => Date;
-}
-
-interface ActiveUnitSession {
-  unitId: string;
-  /** First submitted option per check: the only attempt that counts. */
-  firstOption: Record<string, string>;
-  /** Last submitted ("Check answer") option per check; its explanation is shown. */
-  selectedOption: Record<string, string>;
-  /** Chosen radio not yet submitted. Choosing never writes state. */
-  pendingOption: Record<string, string>;
-  /** Checks whose "Check answer" was pressed with nothing chosen. */
-  promptedEmpty: Record<string, boolean>;
-  recorded: boolean;
-  recordedOutcome: SessionOutcome | null;
-  nextReviewAt: string | null;
-}
-
-/** A step the learner can take next, with the minutes it would add to this visit. */
-interface NextStep {
-  target: DailyUnitSummary;
-  minutes: number;
-  track: 'retry' | 'review' | 'new';
 }
 
 /** Marks the explanation of an answer checked after the first one for the same check. */
@@ -109,14 +96,6 @@ function clearNode(node: Element): void {
 
 function defaultStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   return window.localStorage;
-}
-
-function pickInitialUnitId(pack: DailyPack, recommendation: DailyRecommendation): string {
-  if (recommendation.mode === 'review' || recommendation.mode === 'both' || recommendation.mode === 'choice') {
-    if (recommendation.dueUnits.length > 0) return recommendation.dueUnits[0].id;
-  }
-  if (recommendation.nextNewUnit) return recommendation.nextNewUnit.id;
-  return pack.units[0].id;
 }
 
 /**
@@ -191,19 +170,6 @@ export function resolveLabLink(raw: string, labId: string): ResolvedLabLink | nu
   return { href, external: true, kicker: 'Hands-on Killercoda lab', main: `Launch ${label} ↗` };
 }
 
-function createUnitSession(unitId: string): ActiveUnitSession {
-  return {
-    unitId,
-    firstOption: {},
-    selectedOption: {},
-    pendingOption: {},
-    promptedEmpty: {},
-    recorded: false,
-    recordedOutcome: null,
-    nextReviewAt: null,
-  };
-}
-
 export function mountDailyPlayer(
   root: HTMLElement,
   options: MountDailyPlayerOptions,
@@ -257,7 +223,7 @@ export function mountDailyPlayer(
 
   const initialToday = formatLocalDate(now());
   const initialRec = getDailyRecommendation(pack.units, state, initialToday, SESSION_BUDGET_MINUTES);
-  let activeUnitId = pickInitialUnitId(pack, initialRec);
+  let activeUnitId = pickInitialUnitId(pack.units, initialRec);
   let chosenPlanTrack: 'review' | 'new' | null = null;
   let session = createUnitSession(activeUnitId);
   /** Minutes of units recorded during this visit; the session budget compares against it. */
@@ -362,13 +328,8 @@ export function mountDailyPlayer(
     }
     session.selectedOption[check.id] = option.id;
 
-    const allAnswered = unit.checks.every((item) => Object.hasOwn(session.firstOption, item.id));
-    if (allAnswered && !session.recorded) {
-      const firstCorrect = (item: DailyCheck) =>
-        item.options.some((o) => o.id === session.firstOption[item.id] && o.correct);
-      const outcome: SessionOutcome = unit.checks.every(firstCorrect)
-        ? 'correct'
-        : 'missed';
+    const outcome = unitOutcome(unit, session.firstOption);
+    if (outcome !== null && !session.recorded) {
       const today = getToday();
 
       let baseState = state;
@@ -384,8 +345,7 @@ export function mountDailyPlayer(
 
       const applied = applyUnitSession(baseState, unit.id, outcome, today, validUnitIds);
       if (applied.ok) {
-        // A review of a saved unit is shorter than a first attempt; either way the time was spent.
-        minutesThisVisit += Object.hasOwn(baseState.units, unit.id) ? unit.reviewMinutes : unit.estimatedMinutes;
+        minutesThisVisit += visitMinutes(unit, baseState);
         state = applied.state;
         session.recorded = true;
         session.recordedOutcome = outcome;
@@ -452,7 +412,7 @@ export function mountDailyPlayer(
           storageBlockedDetail = null;
           announce(`Saved ${DAILY_FEATURE_NAME} progress was reset.`);
           const rec = getDailyRecommendation(pack.units, state, getToday(), SESSION_BUDGET_MINUTES);
-          restartUnit(pickInitialUnitId(pack, rec));
+          restartUnit(pickInitialUnitId(pack.units, rec));
         } else {
           storageBlockedReason = 'write';
           storageBlockedDetail = cleared.detail;
@@ -505,24 +465,11 @@ export function mountDailyPlayer(
   }
 
   /**
-   * The next step after the active unit's recorded result, in one order: Retry after a missed
-   * first attempt, else the next due review, else the next new unit (never the active unit).
-   * The result box and the plan card both use it, so they never lead with different steps.
+   * The next step after the active unit's recorded result. The result box and the plan card both
+   * use it, so they never lead with different steps.
    */
-  function nextStepAfterResult(rec: DailyRecommendation): NextStep | null {
-    const unit = findUnit(activeUnitId);
-    if (session.nextReviewAt === null) return { target: unit, minutes: unit.estimatedMinutes, track: 'retry' };
-    const nextDue = rec.dueUnits.find((u) => u.id !== unit.id);
-    if (nextDue) return { target: nextDue, minutes: nextDue.reviewMinutes, track: 'review' };
-    if (rec.nextNewUnit && rec.nextNewUnit.id !== unit.id) {
-      return { target: rec.nextNewUnit, minutes: rec.nextNewUnit.estimatedMinutes, track: 'new' };
-    }
-    return null;
-  }
-
-  /** Whether a step still fits this visit's session budget. */
-  function stepFits(step: NextStep): boolean {
-    return minutesThisVisit + step.minutes <= SESSION_BUDGET_MINUTES;
+  function stepAfterResult(rec: DailyRecommendation): NextStep | null {
+    return nextStepAfterResult(findUnit(activeUnitId), rec, session.nextReviewAt);
   }
 
   /** "That's today's practice": "Done for today" leads and the step, if any, stays optional. */
@@ -570,8 +517,8 @@ export function mountDailyPlayer(
     // While the active unit shows a recorded result, the card offers exactly the result box's
     // next step: it leads when it fits; otherwise "Done for today" leads.
     if (session.recorded) {
-      const step = nextStepAfterResult(rec);
-      if (!step || !stepFits(step)) {
+      const step = stepAfterResult(rec);
+      if (!step || !stepFits(step, minutesThisVisit)) {
         renderDoneForToday(box, step);
         return;
       }
@@ -930,9 +877,9 @@ export function mountDailyPlayer(
       resultBox.appendChild(el('p', 'dd-result-text', resultSummary()));
 
       // Stopping point: the next step leads only while it fits the session budget.
-      const candidate = nextStepAfterResult(rec);
+      const candidate = stepAfterResult(rec);
       const retry = candidate?.track === 'retry';
-      const fits = candidate !== null && stepFits(candidate);
+      const fits = candidate !== null && stepFits(candidate, minutesThisVisit);
       const actions = el('div', 'dd-result-actions');
       if (candidate && fits) {
         actions.appendChild(nextButton(candidate.target, candidate.minutes, retry, 'dd-btn dd-btn-primary'));

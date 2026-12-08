@@ -69,6 +69,7 @@ review metadata (V4).
 | Q5 | Options have similar length (no option more than about 1.5 times the length of another), the same grammatical form, and no "all/none of the above". Absolute words (only, any, always, never) do not appear in distractors unless the correct option uses them too. The correct option is not always the longest one, and its position varies across the pack (the player keeps authored order). The stem does not name the answer or rule out a distractor (a stem that says "disk full" answers a storage question), and every distractor responds to the stem's situation. |
 | Q6 | Every option's `explanation` teaches. The correct option says why it is right. A distractor's explanation names the misconception and what is actually true. "Incorrect." or a restated label is not an explanation. |
 | Q7 | The unit's `idea` and worked example alone are enough to answer the check. No check needs a fact the unit has not taught. |
+| Q7a | Each stem is self-contained, because reviews hide the idea: it restates its situation and never refers to the example, to "above", or to another item ("that cluster"). Q7 stays as an authoring rule. Enforcement: `tests/daily-state.test.ts` flags the back-references a pattern can find; the writer and the reviewer read every stem with the idea and example hidden, because only a reading catches a stem that leans on a fact only the idea or example states (#4424). |
 | Q8 | The stem is a situation the learner might meet (apply, predict, diagnose), not a recall of a definition, where the lesson's outcome allows it. |
 
 **Reviewer checklist, applied to every check.** Any "no" fails the check.
@@ -81,6 +82,7 @@ review metadata (V4).
 - [ ] Could you spot the answer from length, form, position, absolute wording or a word in the stem alone? Must be no. Does every distractor respond to the stem's situation? (Q5)
 - [ ] Does each explanation teach something, including why the distractor is wrong? (Q6)
 - [ ] Does the unit's idea teach what is needed to answer? (Q7)
+- [ ] With the idea and example hidden, does the stem still state every fact its answer and distractors depend on, with no reference to the example, "above" or another item? (Q7a)
 - [ ] Is the correct answer backed by SUPPORTED, qualifying claim IDs in the PR claim map? (S1, S4)
 
 ## 5. Sources and claims

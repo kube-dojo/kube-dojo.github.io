@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
+  "page_digest": "sha256:38149ebb9c32ab0b0fe999a4fd88476304022af941805f20f76dd256aaba9fcd",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/philosophy-design/module-1.2-declarative-vs-imperative/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T01:28:53.171373+00:00",
+      "html_sha256": "3f00c08d394918889d90b8c9197f9360f72970dc3ce9dc75240962526b953f4c",
+      "checks": {
+        "The Reconciliation Loop": true,
+        "The Imperative Trap": true,
+        "Reading Ownership in a Declarative Failure": true,
+        "Declare and observe three replicas": true,
+        "Diagnose a competing writer": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "87e0714619bd92f1fe05aa975e126dd5c9d8f66e",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47961947170"
+      }
+    }
+  }
+}
