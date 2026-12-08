@@ -10,7 +10,7 @@ sidebar:
 >
 > **Time to Complete**: 65–90 minutes (planning estimate for reading and practice)
 >
-> **Prerequisites**: [Module 1.1: Why Kubernetes Won](../module-1.1-why-kubernetes-won/), basic container and Bash familiarity, and [Module 1.2: kubectl Basics](../../kubernetes-basics/module-1.2-kubectl-basics/)
+> **Prerequisites**: [Module 1.1: Kubernetes Origins and Orchestration Tradeoffs](../module-1.1-why-kubernetes-won/), basic container and Bash familiarity, and [Module 1.2: kubectl Basics](../../kubernetes-basics/module-1.2-kubectl-basics/)
 >
 > **Kubernetes Version**: 1.37
 

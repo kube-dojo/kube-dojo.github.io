@@ -2,7 +2,7 @@
 
 The 750-line English lesson on main at `40b52993fb4451b91036c454f9f9cbf3bc4da08e` had blob `ff4ee5b52721921022bebe687ac0ce6a86702601` and SHA-256 `90448594fa4d4d32cbcca22bcff8616ddb1a469ea30382cf35f46d0595c9be7d`. GPT-6.2 Sol (OpenAI, Codex) prepared the repair under [#2278](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278) and the [single-page diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627).
 
-Readers arrive after Why Kubernetes Won. This lesson teaches how to compare command sequences and declarations, predict workload reconciliation, design a reviewed delivery path and diagnose drift when multiple writers disagree. The exercise uses a disposable cluster. A production rollout, application-specific recovery test and GitOps-controller installation are outside its scope.
+Readers arrive after Kubernetes Origins and Orchestration Tradeoffs. This lesson teaches how to compare command sequences and declarations, predict workload reconciliation, design a reviewed delivery path and diagnose drift when multiple writers disagree. The exercise uses a disposable cluster. A production rollout, application-specific recovery test and GitOps-controller installation are outside its scope.
 
 The baseline lab inventory found nine Bash blocks with 22 statements. The old setup expected an existing context and could print a setup failure while exiting successfully. The Pod watch depended on a keyboard interrupt, and the final replica-count edit was manual. The page itself is unchanged in the baseline editorial checkpoint.
 
@@ -59,3 +59,5 @@ The line census in the handoff archive accounts for every line, including prompt
 ## Review finding and retry proof
 
 The first hosted run, [47951149347](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/47951149347/job/147089271175), passed the nine blocks and 41 statements on the pre-fix page. The independent formal review found that Setup's retry instruction looped back to the same guard after successful Cleanup. Cleanup now clears the recorded cluster, workspace and task observations after guarded deletion. The proof checks that the shell variables, local lab workspace and the disposable cluster are all absent. The F2 hub estimate follow-up stays with the prerequisites lead.
+
+The prerequisite link now uses the title introduced by [PR #4411](https://github.com/kube-dojo/kube-dojo.github.io/pull/4411) at the same route. A census found one instance of the old title in this lesson, in the prerequisites banner. The seed binds the updated prerequisite's Git blob and the link contains its title and route.
