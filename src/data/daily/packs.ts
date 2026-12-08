@@ -5,7 +5,7 @@
 
 import * as registry from './registry';
 import { DAILY_WITHDRAWN_PACKS } from './withdrawn';
-import { DAILY_ROUTE, type DailyPack, type DailyWithdrawnPack } from './types';
+import { DAILY_ROUTE, dailyItemKindError, type DailyPack, type DailyWithdrawnPack } from './types';
 
 // Type-checks that registry.ts exports only DailyPack constants.
 const registered: Record<string, DailyPack> = registry;
@@ -47,6 +47,10 @@ function validatePacks(packs: readonly DailyPack[]): readonly DailyPack[] {
         throw new Error(`Daily Dojo: unit id "${unit.id}" is used by packs "${owner}" and "${pack.id}".`);
       }
       unitOwners.set(unit.id, pack.id);
+      for (const check of unit.checks) {
+        const kindError = dailyItemKindError(check);
+        if (kindError !== null) throw new Error(kindError);
+      }
     }
   }
   return packs;
