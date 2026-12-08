@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
-  "page_sha256": "45a3a70fa74b2a3b3919f50cb514d2ed7633ab40fee5eb50190af710725ed233",
-  "page_commit": "b9235dccac3fb47a18565a63db17bbc74314af44",
-  "page_blob": "920465fcde537e72d1fcf54147b2245cb0913684",
+  "page_sha256": "97d4a9e535c9e79dff69cf482199e340268abc7c94599447e5351a2ea3b6c308",
+  "page_commit": "35de3a67b3464197fe60b587280d54dba54f5376",
+  "page_blob": "277a90fb6045eb6243648e848edea80bc566b8f0",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -744,20 +744,24 @@
     },
     {
       "claim_id": "GDD7-G04",
-      "claim_text": "**Lesson advice.** Do not switch to `--force`. Fetch, save the tip of the remote-tracking branch again, inspect `HEAD..\"$expected\"`, and bring any commits you lack into your branch. Then retry with that saved tip.",
+      "claim_text": "**Lesson advice.** Do not switch to `--force`. Run `git fetch --prune origin`, which also removes remote-tracking references that no longer exist on the remote, then save the tip again with the same `git rev-parse --verify` command. If that command fails, stop instead of retrying. Otherwise inspect `HEAD..\"$expected\"`, bring any commits you lack into your branch and retry with that saved tip.",
       "line_start": 214,
       "line_end": 214,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/fetch-options.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc"
       ],
       "claim_class": "author_guidance",
       "premises": {
         "P1": "--force disables the lease check and can cause the remote repository to lose commits.",
         "P2": "Fetching updates the remote-tracking branches.",
-        "P3": "The explicit lease form compares the remote ref with the value given as <expect>."
+        "P3": "The explicit lease form compares the remote ref with the value given as <expect>.",
+        "P4": "git fetch --prune removes, before fetching, any remote-tracking references that no longer exist on the remote.",
+        "P5": "git rev-parse --verify fails when its argument cannot be resolved to an object."
       }
     },
     {
@@ -976,9 +980,9 @@
     },
     {
       "claim_id": "GDD7-079",
-      "claim_text": "```mermaid\nflowchart TD\n    S[\"Does origin already have your checked-out branch?\"] -->|No: first push| I\n    S -->|Yes| B[\"git fetch origin\"]\n    B --> C[\"Integrate fetched commits\"]\n    C -->|No local commits| D[\"git merge --ff-only origin/branch\"]\n    C -->|Local commits too| E[\"Inspect branch..origin/branch\"]\n    E --> K[\"Save and inspect the tip of origin/branch\"]\n    K --> L[\"Does the saved tip have commits you lack?\"]\n    L -->|Yes| M[\"Integrate their changes or agree with their author\"]\n    L -->|No| F[\"Rebase unshared commits or merge\"]\n    M --> F\n    F --> G[\"Was the pushed branch rewritten?\"]\n    G -->|Yes| H[\"Push with an explicit lease for the saved tip\"]\n    G -->|No| I[\"git push origin refs/heads/branch:refs/heads/branch\"]\n    H --> J[\"Open or update the pull request\"]\n    I --> J\n```",
+      "claim_text": "```mermaid\nflowchart TD\n    S[\"Does origin already have your checked-out branch?\"] -->|No: first push| I\n    S -->|Yes| B[\"git fetch origin\"]\n    B --> C[\"Integrate fetched commits\"]\n    C -->|No local commits| D[\"git merge --ff-only origin/branch\"]\n    C -->|Local commits too| E[\"Inspect branch..origin/branch\"]\n    E --> K[\"Save and inspect the tip of origin/branch\"]\n    K --> L[\"Does the saved tip have commits you lack?\"]\n    L -->|Yes| M[\"Integrate their changes or agree with their author\"]\n    L -->|No| F[\"Rebase unshared commits or merge\"]\n    M --> F\n    F --> G[\"Was the pushed branch rewritten?\"]\n    G -->|Yes| H[\"Push with an explicit lease for the saved tip\"]\n    G -->|No| I[\"git push origin refs/heads/branch:refs/heads/branch\"]\n    H --> J[\"Open or update the pull request\"]\n    I --> J\n    D --> J\n```",
       "line_start": 289,
-      "line_end": 306,
+      "line_end": 307,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-remote.adoc",
@@ -993,9 +997,9 @@
     },
     {
       "claim_id": "GDD7-080",
-      "claim_text": "| See what the remote has now | `git ls-remote origin` | Prints the remote's references and their commit IDs |",
-      "line_start": 310,
-      "line_end": 310,
+      "claim_text": "| See what the remote has now | `git ls-remote origin` | Prints the remote's references with their IDs |",
+      "line_start": 311,
+      "line_end": 311,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-remote.adoc"
@@ -1004,8 +1008,8 @@
     {
       "claim_id": "GDD7-081",
       "claim_text": "| Update your record of the remote | `git fetch origin` | Updates remote-tracking branches |",
-      "line_start": 311,
-      "line_end": 311,
+      "line_start": 312,
+      "line_end": 312,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc"
@@ -1014,8 +1018,8 @@
     {
       "claim_id": "GDD7-082",
       "claim_text": "| Follow the project on your fork's `main` | `git merge --ff-only upstream/main` | Can fast-forward the current branch, which should be local `main`, and refuses when the two histories have diverged |",
-      "line_start": 312,
-      "line_end": 312,
+      "line_start": 313,
+      "line_end": 313,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/merge-options.adoc",
@@ -1026,18 +1030,6 @@
     {
       "claim_id": "GDD7-083",
       "claim_text": "| Publish new commits | `git push origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` and the remote-tracking branch that the fetch configuration maps it to |",
-      "line_start": 313,
-      "line_end": 313,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/transport.c",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/remote.c"
-      ]
-    },
-    {
-      "claim_id": "GDD7-084",
-      "claim_text": "| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |",
       "line_start": 314,
       "line_end": 314,
       "kind": "external",
@@ -1048,10 +1040,22 @@
       ]
     },
     {
-      "claim_id": "GDD7-085",
-      "claim_text": "| Compare two versions of a series | `git range-diff <base> <old-tip> <new-tip>` | Compares the commit ranges `<base>..<old-tip>` and `<base>..<new-tip>` |",
+      "claim_id": "GDD7-084",
+      "claim_text": "| Replace a rewritten branch | `git push --force-with-lease=refs/heads/<branch>:<expect> origin refs/heads/<branch>:refs/heads/<branch>` | When `origin` accepts it, updates `<branch>` on `origin` only if it still equals `<expect>`, and then the remote-tracking branch that the fetch configuration maps it to |",
       "line_start": 315,
       "line_end": 315,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/transport.c",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/remote.c"
+      ]
+    },
+    {
+      "claim_id": "GDD7-085",
+      "claim_text": "| Compare two versions of a series | `git range-diff <base> <old-tip> <new-tip>` | Compares the commit ranges `<base>..<old-tip>` and `<base>..<new-tip>` |",
+      "line_start": 316,
+      "line_end": 316,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-range-diff.adoc"
@@ -1060,8 +1064,8 @@
     {
       "claim_id": "GDD7-086",
       "claim_text": "1. When you open a pull request, GitHub creates temporary Git references that point to the pull request's head branch and, when possible, to a simulated merge result.",
-      "line_start": 319,
-      "line_end": 319,
+      "line_start": 320,
+      "line_end": 320,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests"
@@ -1070,8 +1074,8 @@
     {
       "claim_id": "GDD7-087",
       "claim_text": "2. If the `<expect>` value of `--force-with-lease=<refname>:<expect>` is the empty string, Git updates the named ref only if it does not exist yet.",
-      "line_start": 320,
-      "line_end": 320,
+      "line_start": 321,
+      "line_end": 321,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
@@ -1081,8 +1085,8 @@
     {
       "claim_id": "GDD7-088",
       "claim_text": "3. A refspec that starts with `^` is a negative refspec. It excludes matching refs from a pattern instead of fetching them.",
-      "line_start": 321,
-      "line_end": 321,
+      "line_start": 322,
+      "line_end": 322,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pull-fetch-param.adoc"
@@ -1091,8 +1095,8 @@
     {
       "claim_id": "GDD7-G06",
       "claim_text": "| Treating `origin/main` as the remote's current state | It reflects your last fetch or push. | Fetch, or check with `git ls-remote`, before deciding. |",
-      "line_start": 327,
-      "line_end": 327,
+      "line_start": 328,
+      "line_end": 328,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/glossary-content.adoc",
@@ -1111,8 +1115,8 @@
     {
       "claim_id": "GDD7-G07",
       "claim_text": "| Expecting `git pull` to merge diverged branches | Without a configured method, the default fast-forward-only pull fails. | Fetch, inspect, then rebase or merge deliberately, or configure `pull.rebase` or `pull.ff`. |",
-      "line_start": 328,
-      "line_end": 328,
+      "line_start": 329,
+      "line_end": 329,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-pull.adoc",
@@ -1128,8 +1132,8 @@
     {
       "claim_id": "GDD7-G08",
       "claim_text": "| Pushing a rewritten branch with `--force` | It skips the lease check and can drop commits someone else pushed. | Use `--force-with-lease=<ref>:<expect>` with a saved, inspected tip. |",
-      "line_start": 329,
-      "line_end": 329,
+      "line_start": 330,
+      "line_end": 330,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc"
@@ -1143,8 +1147,8 @@
     {
       "claim_id": "GDD7-G09",
       "claim_text": "| Retrying a refused lease with `--force` | The refusal means the remote branch no longer equals the expected tip; it may have moved or been deleted. | Fetch, confirm the branch still exists on `origin`, inspect the new tip and integrate before retrying. |",
-      "line_start": 330,
-      "line_end": 330,
+      "line_start": 331,
+      "line_end": 331,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
@@ -1162,8 +1166,8 @@
     {
       "claim_id": "GDD7-G10",
       "claim_text": "| Committing on your fork's `main` | On `main`, a later `git merge --ff-only upstream/main` refuses once `upstream/main` has commits yours lacks while yours has a commit it lacks. While `upstream/main` has nothing yours lacks, it reports \"Already up to date.\" and a `git push origin refs/heads/main:refs/heads/main` that your fork accepts publishes your commit. | Keep `main` following `upstream` and work on feature branches. |",
-      "line_start": 331,
-      "line_end": 331,
+      "line_start": 332,
+      "line_end": 332,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/merge-options.adoc",
@@ -1180,8 +1184,8 @@
     {
       "claim_id": "GDD7-G11",
       "claim_text": "| Setting up SSH signing without an allowed signers file | `git verify-commit` cannot verify the signature. | Set `gpg.ssh.allowedSignersFile` to a file listing your principal and public key. |",
-      "line_start": 332,
-      "line_end": 332,
+      "line_start": 333,
+      "line_end": 333,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc",
@@ -1196,8 +1200,8 @@
     {
       "claim_id": "GDD7-G12",
       "claim_text": "| Expecting `git branch -d` to accept a squash-merged branch that has no upstream | `-d` then checks the branch against `HEAD`, and the squash commit does not contain the branch tip, so `-d` refuses. | Confirm with `git diff --quiet main <branch>` that `main` has the branch tip's files, then use `git branch -D`. |",
-      "line_start": 333,
-      "line_end": 333,
+      "line_start": 334,
+      "line_end": 334,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/merge-options.adoc",
@@ -1215,8 +1219,8 @@
     {
       "claim_id": "GDD7-089",
       "claim_text": "<summary>Question 1: <code>git status</code> says your branch is up to date with <code>origin/main</code>, but a teammate says they pushed ten minutes ago. Which command shows what <code>origin</code> has now, and why can both messages be true?</summary>",
-      "line_start": 338,
-      "line_end": 338,
+      "line_start": 339,
+      "line_end": 339,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
@@ -1229,8 +1233,8 @@
     {
       "claim_id": "GDD7-090",
       "claim_text": "Answer: `git ls-remote origin refs/heads/main` lists the remote's current commit for `main`. `git status` compares with `origin/main`, your record from the last fetch or push, so it can report \"up to date\" after the remote has moved. A fetch would update `origin/main`.",
-      "line_start": 340,
-      "line_end": 340,
+      "line_start": 341,
+      "line_end": 341,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-remote.adoc",
@@ -1244,8 +1248,8 @@
     {
       "claim_id": "GDD7-091",
       "claim_text": "<summary>Question 2: Local <code>main</code> has one commit that <code>main</code> on the <code>upstream</code> remote lacks, and that branch has three commits you lack. Nothing in your configuration sets a pull method. What does <code>git pull upstream main</code> do, and what are your options?</summary>",
-      "line_start": 345,
-      "line_end": 345,
+      "line_start": 346,
+      "line_end": 346,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-pull.adoc"
@@ -1254,8 +1258,8 @@
     {
       "claim_id": "GDD7-092",
       "claim_text": "Answer: The pull fetches `main` from `upstream` and then fails, because the default integration is fast-forward only and the branches have diverged. You can rerun it as `git pull --rebase upstream main`, which rebases your local work onto the fetched branch (it can skip your commit if upstream already has its change, and it stops if the commit conflicts), or as `git pull --no-rebase upstream main`, which runs `git merge` and, when the merge succeeds, records a merge commit that joins the two histories.",
-      "line_start": 347,
-      "line_end": 347,
+      "line_start": 348,
+      "line_end": 348,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-pull.adoc",
@@ -1267,8 +1271,8 @@
     {
       "claim_id": "GDD7-093",
       "claim_text": "<summary>Question 3: You saved <code>expected</code> from <code>origin/feat/web-tier</code>, amended your commit, and the lease push is refused with <code>stale info</code>. After you fetch and save the new tip as <code>expected</code>, <code>git log --oneline HEAD..\"$expected\"</code> shows two commits: your pre-amend commit and a teammate's commit. What do you do?</summary>",
-      "line_start": 352,
-      "line_end": 352,
+      "line_start": 353,
+      "line_end": 353,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
@@ -1281,8 +1285,8 @@
     {
       "claim_id": "GDD7-094",
       "claim_text": "Answer: The pre-amend commit is the old version of your own work, which the amend replaces. The teammate's commit is not in your branch's history, although your branch could already hold an equivalent change.",
-      "line_start": 354,
-      "line_end": 354,
+      "line_start": 355,
+      "line_end": 355,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
@@ -1293,8 +1297,8 @@
     {
       "claim_id": "GDD7-G13",
       "claim_text": "**Lesson advice.** Bring its change into your branch, for example with `git cherry-pick`, which applies it as a new commit. If your branch already has that change, the cherry-pick stops instead; run `git cherry-pick --skip` to skip that commit. Then rerun the same lease push with the newly saved `expected` as the lease value.",
-      "line_start": 354,
-      "line_end": 354,
+      "line_start": 355,
+      "line_end": 355,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc",
@@ -1312,8 +1316,8 @@
     {
       "claim_id": "GDD7-095",
       "claim_text": "<summary>Question 4: A reviewer asks you to split a pull request whose single commit adds a namespace file and changes a deployment file and a typo in the README. How do you restructure it, and what reaches the base branch if the project uses GitHub's Squash and merge?</summary>",
-      "line_start": 359,
-      "line_end": 359,
+      "line_start": 360,
+      "line_end": 360,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc",
@@ -1324,8 +1328,8 @@
     {
       "claim_id": "GDD7-G14",
       "claim_text": "Answer: **Lesson advice.** Undo the commit while keeping its changes in the working tree with `git reset -N HEAD~1`. The `-N` marks the namespace file, which the commit added, as intent-to-add, so its contents show as unstaged changes that `git add -p` can stage. Then stage and commit each purpose separately by path, using `git add -p` if a file mixes purposes. Each purpose then has its own commit for review. With Squash and merge, the base branch still receives one commit for the whole pull request.",
-      "line_start": 361,
-      "line_end": 361,
+      "line_start": 362,
+      "line_end": 362,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-reset.adoc",
@@ -1345,8 +1349,8 @@
     {
       "claim_id": "GDD7-096",
       "claim_text": "<summary>Question 5: Your pipeline derives versions from Conventional Commits. Which version change does <code>chore(deps): update the base image</code> imply, and which does <code>fix(api)!: remove the v1 endpoint</code> imply?</summary>",
-      "line_start": 366,
-      "line_end": 366,
+      "line_start": 367,
+      "line_end": 367,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.conventionalcommits.org/en/v1.0.0/"
@@ -1355,8 +1359,8 @@
     {
       "claim_id": "GDD7-097",
       "claim_text": "Answer: `chore` has no implicit effect on the version. The `!` marks a breaking change, which correlates with a major release, whatever the type.",
-      "line_start": 368,
-      "line_end": 368,
+      "line_start": 369,
+      "line_end": 369,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.conventionalcommits.org/en/v1.0.0/"
@@ -1365,8 +1369,8 @@
     {
       "claim_id": "GDD7-098",
       "claim_text": "<summary>Question 6: You configured <code>gpg.format ssh</code> and <code>user.signingKey</code> and signed a commit, but you never set <code>gpg.ssh.allowedSignersFile</code>, and <code>git verify-commit HEAD</code> fails. What is missing?</summary>",
-      "line_start": 373,
-      "line_end": 373,
+      "line_start": 374,
+      "line_end": 374,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-verify-commit.adoc",
@@ -1376,8 +1380,8 @@
     {
       "claim_id": "GDD7-099",
       "claim_text": "Answer: A file of allowed signers that lists your public key. When the signing key is not in the file named by `gpg.ssh.allowedSignersFile`, the trust level is `undefined` and `git verify-commit` fails.",
-      "line_start": 375,
-      "line_end": 375,
+      "line_start": 376,
+      "line_end": 376,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc"
@@ -1386,8 +1390,8 @@
     {
       "claim_id": "GDD7-G15",
       "claim_text": "**Lesson advice.** Set `gpg.ssh.allowedSignersFile` to a file with a line listing your principal, such as your email address, followed by your public key.",
-      "line_start": 375,
-      "line_end": 375,
+      "line_start": 376,
+      "line_end": 376,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc",
@@ -1402,8 +1406,8 @@
     {
       "claim_id": "GDD7-100",
       "claim_text": "**Hypothetical scenario.** You contribute to a small project through a fork. A maintainer updates the project, a teammate pushes to your review branch, and the maintainer squash-merges your pull request.",
-      "line_start": 381,
-      "line_end": 381,
+      "line_start": 382,
+      "line_end": 382,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests",
@@ -1413,8 +1417,8 @@
     {
       "claim_id": "GDD7-101",
       "claim_text": "Bare repositories on disk stand in for GitHub, so you need no network access, permissions or hosting account.",
-      "line_start": 381,
-      "line_end": 381,
+      "line_start": 382,
+      "line_end": 382,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc",
@@ -1425,8 +1429,8 @@
     {
       "claim_id": "GDD7-102",
       "claim_text": "Open a fresh Bash session and run each block in that same session, in order. Stop if a command fails. The setup first clears inherited repository-specific Git variables in this session. It then ignores your global and system Git settings and works in a new temporary directory. It creates `upstream.git` for the project, `fork.git` for your fork, a `maintainer` repository and `work`, your clone of the fork.",
-      "line_start": 385,
-      "line_end": 385,
+      "line_start": 386,
+      "line_end": 386,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1442,8 +1446,8 @@
     {
       "claim_id": "GDD7-103",
       "claim_text": "```bash\ngit_local_env=$(git rev-parse --local-env-vars) || exit\nwhile IFS= read -r variable; do\n  unset \"$variable\" || exit\ndone <<< \"$git_local_env\"\nexport GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null LC_ALL=C\nlab_parent=$(pwd -P)\nif ! lab_root=$(mktemp -d) || ! cd \"$lab_root\"; then\n  printf '%s\\n' 'Could not create the practice directory.' >&2\n  exit 1\nfi\nreadonly lab_parent lab_root\ngit init -q --bare -b main upstream.git\ngit init -q --bare -b main fork.git\ngit init -q -b main maintainer\ngit -C maintainer config user.name 'Project Maintainer'\ngit -C maintainer config user.email maintainer@example.invalid\nprintf '%s\\n' 'name: web' 'replicas: 2' > maintainer/deployment.yaml\ngit -C maintainer add deployment.yaml\ngit -C maintainer commit -q -m 'feat: add web deployment settings'\ngit -C maintainer push -q \"$lab_root/upstream.git\" main\ngit -C maintainer push -q \"$lab_root/fork.git\" main\ngit clone -q \"$lab_root/fork.git\" work\ncd \"$lab_root/work\"\ngit config user.name 'Lab Learner'\ngit config user.email learner@example.invalid\ngit remote add upstream \"$lab_root/upstream.git\"\ngit fetch -q upstream\ngit remote -v\n```",
-      "line_start": 387,
-      "line_end": 416,
+      "line_start": 388,
+      "line_end": 417,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1466,8 +1470,8 @@
     {
       "claim_id": "GDD7-104",
       "claim_text": "`git remote -v` should list `origin` for `fork.git` and `upstream` for `upstream.git`, each with a fetch and a push line.",
-      "line_start": 418,
-      "line_end": 418,
+      "line_start": 419,
+      "line_end": 419,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-remote.adoc",
@@ -1478,8 +1482,8 @@
     {
       "claim_id": "GDD7-105",
       "claim_text": "The maintainer pushes a commit to the project. Before you run the block, predict which of its last two commands shows the new commit.",
-      "line_start": 422,
-      "line_end": 422,
+      "line_start": 423,
+      "line_end": 423,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
@@ -1493,8 +1497,8 @@
     {
       "claim_id": "GDD7-106",
       "claim_text": "```bash\nprintf '%s\\n' 'Web service settings for the practice project.' > \"$lab_root/maintainer/README.md\"\ngit -C \"$lab_root/maintainer\" add README.md\ngit -C \"$lab_root/maintainer\" commit -q -m 'docs: describe the settings'\ngit -C \"$lab_root/maintainer\" push -q \"$lab_root/upstream.git\" main\ngit rev-parse upstream/main\ngit ls-remote upstream refs/heads/main\n```",
-      "line_start": 424,
-      "line_end": 431,
+      "line_start": 425,
+      "line_end": 432,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1509,8 +1513,8 @@
     {
       "claim_id": "GDD7-107",
       "claim_text": "`git rev-parse upstream/main` prints the old commit, your record from the fetch in Setup. `git ls-remote` asks the remote and prints the maintainer's new commit.",
-      "line_start": 436,
-      "line_end": 436,
+      "line_start": 437,
+      "line_end": 437,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
@@ -1522,8 +1526,8 @@
     {
       "claim_id": "GDD7-108",
       "claim_text": "Your goal: refresh your record of `upstream`, list the commits that arrived, move local `main` forward without a merge commit, confirm that `main` has no local-only commits and update `main` on your fork. Write your commands before you open the hint or solution.",
-      "line_start": 440,
-      "line_end": 440,
+      "line_start": 441,
+      "line_end": 441,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -1535,8 +1539,8 @@
     {
       "claim_id": "GDD7-109",
       "claim_text": "`git log <rev1>..<rev2>` lists the commits reachable from `<rev2>` but not from `<rev1>`. `git merge --ff-only` resolves the merge as a fast-forward when possible.",
-      "line_start": 445,
-      "line_end": 445,
+      "line_start": 446,
+      "line_end": 446,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
@@ -1547,8 +1551,8 @@
     {
       "claim_id": "GDD7-110",
       "claim_text": "```bash\ngit fetch upstream\ngit log --oneline main..upstream/main\ngit merge --ff-only upstream/main\ngit log --oneline upstream/main..main\ngit push origin refs/heads/main:refs/heads/main\n```",
-      "line_start": 452,
-      "line_end": 458,
+      "line_start": 453,
+      "line_end": 459,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -1562,8 +1566,8 @@
     {
       "claim_id": "GDD7-111",
       "claim_text": "The first `git log` lists `docs: describe the settings`, and the fast-forward moves `main` to it. The second `git log` prints nothing, so `main` has no local-only commits, and the push updates `main` on your fork.",
-      "line_start": 465,
-      "line_end": 465,
+      "line_start": 466,
+      "line_end": 466,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-log.adoc",
@@ -1578,8 +1582,8 @@
     {
       "claim_id": "GDD7-112",
       "claim_text": "This block creates a practice SSH key and an allowed signers file. The key has no passphrase and exists only for this exercise. The allowed signers line holds the principal, the `namespaces=\"git\"` option, which limits the key to Git signatures, and the key type and key read from the `.pub` file, without the key's comment.",
-      "line_start": 471,
-      "line_end": 471,
+      "line_start": 472,
+      "line_end": 472,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/ssh-keygen.1.html",
@@ -1592,8 +1596,8 @@
     {
       "claim_id": "GDD7-113",
       "claim_text": "```bash\nssh-keygen -q -t ed25519 -N '' -C 'practice signing key' -f \"$lab_root/signing_key\"\nread -r key_type key_data _ < \"$lab_root/signing_key.pub\"\nprintf '%s namespaces=\"git\" %s %s\\n' learner@example.invalid \"$key_type\" \"$key_data\" > \"$lab_root/allowed_signers\"\n```",
-      "line_start": 473,
-      "line_end": 477,
+      "line_start": 474,
+      "line_end": 478,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/ssh-keygen.1.html",
@@ -1605,8 +1609,8 @@
     {
       "claim_id": "GDD7-114",
       "claim_text": "Your goal: configure SSH signing for this repository only, using the private key `$lab_root/signing_key` and the allowed signers file. On a new branch `feat/web-tier`, make two signed commits with Conventional Commits messages. The first adds `namespace.yaml` containing `name: web-tier`. The second appends `namespace: web-tier` to `deployment.yaml`. Verify both signatures and push the branch to your fork.",
-      "line_start": 479,
-      "line_end": 479,
+      "line_start": 480,
+      "line_end": 480,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc",
@@ -1622,8 +1626,8 @@
     {
       "claim_id": "GDD7-115",
       "claim_text": "Set `gpg.format`, `user.signingKey` and `gpg.ssh.allowedSignersFile` with `git config`. `git commit -S` signs one commit, and `%G?` shows each commit's signature status. Stage each file on its own.",
-      "line_start": 484,
-      "line_end": 484,
+      "line_start": 485,
+      "line_end": 485,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc",
@@ -1637,8 +1641,8 @@
     {
       "claim_id": "GDD7-116",
       "claim_text": "```bash\ngit config gpg.format ssh\ngit config user.signingKey \"$lab_root/signing_key\"\ngit config gpg.ssh.allowedSignersFile \"$lab_root/allowed_signers\"\ngit switch -c feat/web-tier\nprintf '%s\\n' 'name: web-tier' > namespace.yaml\ngit add namespace.yaml\ngit commit -q -S -m 'feat(web): add web-tier namespace'\nprintf '%s\\n' 'namespace: web-tier' >> deployment.yaml\ngit add deployment.yaml\ngit commit -q -S -m 'feat(web): run the deployment in web-tier'\ngit log --format='%h %G? %s' main..HEAD\ngit verify-commit HEAD\ngit push origin refs/heads/feat/web-tier:refs/heads/feat/web-tier\n```",
-      "line_start": 491,
-      "line_end": 505,
+      "line_start": 492,
+      "line_end": 506,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc",
@@ -1660,8 +1664,8 @@
     {
       "claim_id": "GDD7-117",
       "claim_text": "`git log` shows two commits, each with `G`. `git verify-commit` exits successfully and reports a good signature for `learner@example.invalid`.",
-      "line_start": 512,
-      "line_end": 512,
+      "line_start": 513,
+      "line_end": 513,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/pretty-formats.adoc",
@@ -1674,8 +1678,8 @@
     {
       "claim_id": "GDD7-118",
       "claim_text": "On GitHub, you would now open a pull request from this branch of your fork.",
-      "line_start": 512,
-      "line_end": 512,
+      "line_start": 513,
+      "line_end": 513,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests"
@@ -1684,8 +1688,8 @@
     {
       "claim_id": "GDD7-119",
       "claim_text": "A reviewer asks for three replicas. This block saves the tip you are about to replace and checks that it holds nothing you lack. Then a teammate clones your fork and pushes a notes file to the same branch, and you amend your commit and push with the saved tip as the lease. Predict what the lease push does.",
-      "line_start": 518,
-      "line_end": 518,
+      "line_start": 519,
+      "line_end": 519,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -1699,8 +1703,8 @@
     {
       "claim_id": "GDD7-120",
       "claim_text": "```bash\ngit fetch origin\nexpected=$(git rev-parse --verify 'refs/remotes/origin/feat/web-tier^{commit}')\ngit log --oneline HEAD..\"$expected\"\ngit clone -q \"$lab_root/fork.git\" \"$lab_root/teammate\"\ngit -C \"$lab_root/teammate\" config user.name 'Team Mate'\ngit -C \"$lab_root/teammate\" config user.email teammate@example.invalid\ngit -C \"$lab_root/teammate\" switch -q feat/web-tier\nprintf '%s\\n' 'Rollout checks: watch the web pods.' > \"$lab_root/teammate/NOTES.md\"\ngit -C \"$lab_root/teammate\" add NOTES.md\ngit -C \"$lab_root/teammate\" commit -q -m 'docs: add rollout notes'\ngit -C \"$lab_root/teammate\" push -q origin refs/heads/feat/web-tier:refs/heads/feat/web-tier\nprintf '%s\\n' 'name: web' 'replicas: 3' 'namespace: web-tier' > deployment.yaml\ngit add deployment.yaml\ngit commit -q --amend --no-edit -S\nif git push \"--force-with-lease=refs/heads/feat/web-tier:$expected\" origin refs/heads/feat/web-tier:refs/heads/feat/web-tier; then\n  printf '%s\\n' 'Unexpected: the push was accepted.'\nelse\n  printf '%s\\n' 'The lease push was refused, as predicted.'\nfi\n```",
-      "line_start": 520,
-      "line_end": 540,
+      "line_start": 521,
+      "line_end": 541,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -1722,8 +1726,8 @@
     {
       "claim_id": "GDD7-121",
       "claim_text": "The first `git log` prints nothing, because at that moment the remote branch holds nothing you lack. The push is refused with `stale info`, because the teammate's push moved the branch away from the saved tip.",
-      "line_start": 545,
-      "line_end": 545,
+      "line_start": 546,
+      "line_end": 546,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
@@ -1735,8 +1739,8 @@
     {
       "claim_id": "GDD7-122",
       "claim_text": "Your goal: fetch, save the new tip, list the commits it has that your branch lacks, bring the teammate's work into your branch and push again with the new saved tip as the lease.",
-      "line_start": 549,
-      "line_end": 549,
+      "line_start": 550,
+      "line_end": 550,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -1748,8 +1752,8 @@
     {
       "claim_id": "GDD7-123",
       "claim_text": "The new tip is the teammate's commit. Its parent is your pre-amend commit, which your amended commit already replaces, so you need only the tip.",
-      "line_start": 554,
-      "line_end": 554,
+      "line_start": 555,
+      "line_end": 555,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
@@ -1759,8 +1763,8 @@
     {
       "claim_id": "GDD7-124",
       "claim_text": "```bash\ngit fetch origin\nexpected=$(git rev-parse --verify 'refs/remotes/origin/feat/web-tier^{commit}')\ngit log --format='%h %an %s' HEAD..\"$expected\"\ngit cherry-pick \"$expected\"\ngit push \"--force-with-lease=refs/heads/feat/web-tier:$expected\" origin refs/heads/feat/web-tier:refs/heads/feat/web-tier\ngit log --format='%h %G? %an %s' main..HEAD\n```",
-      "line_start": 561,
-      "line_end": 568,
+      "line_start": 562,
+      "line_end": 569,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -1776,8 +1780,8 @@
     {
       "claim_id": "GDD7-125",
       "claim_text": "The inspection lists the teammate's `docs: add rollout notes` and your pre-amend commit. The cherry-pick applies the teammate's change as a new commit on your branch, and the second push succeeds. The final log shows your two commits with `G` and the new copy of the teammate's commit with `N`",
-      "line_start": 575,
-      "line_end": 575,
+      "line_start": 576,
+      "line_end": 576,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/revisions.adoc",
@@ -1795,8 +1799,8 @@
     {
       "claim_id": "GDD7-126",
       "claim_text": "Your goal: act as the maintainer in `$lab_root/maintainer`. Fetch `feat/web-tier` from the fork, stage its combined changes as a squash, commit them as one commit with the subject `feat(web): run the web service in its own namespace` and the footer `Refs: #1`, and push `main` to the project. Then show the new commit's parents.",
-      "line_start": 581,
-      "line_end": 581,
+      "line_start": 582,
+      "line_end": 582,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -1810,8 +1814,8 @@
     {
       "claim_id": "GDD7-127",
       "claim_text": "`git -C` runs a command in another repository. `git merge --squash` stages the changes without committing. A second `-m` on `git commit` adds a separate paragraph, and the `%p` placeholder prints parent IDs.",
-      "line_start": 586,
-      "line_end": 586,
+      "line_start": 587,
+      "line_end": 587,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
@@ -1823,8 +1827,8 @@
     {
       "claim_id": "GDD7-128",
       "claim_text": "```bash\ngit -C \"$lab_root/maintainer\" fetch -q \"$lab_root/fork.git\" feat/web-tier\ngit -C \"$lab_root/maintainer\" merge --squash FETCH_HEAD\ngit -C \"$lab_root/maintainer\" status --short\ngit -C \"$lab_root/maintainer\" commit -q -m 'feat(web): run the web service in its own namespace' -m 'Refs: #1'\ngit -C \"$lab_root/maintainer\" push -q \"$lab_root/upstream.git\" main\ngit -C \"$lab_root/maintainer\" log --format='%h %p %s' -1\n```",
-      "line_start": 593,
-      "line_end": 600,
+      "line_start": 594,
+      "line_end": 601,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
@@ -1844,8 +1848,8 @@
     {
       "claim_id": "GDD7-129",
       "claim_text": "`git status --short` lists the three files as staged before the commit. The last line shows one parent ID (`%p`) for the squash commit.",
-      "line_start": 607,
-      "line_end": 607,
+      "line_start": 608,
+      "line_end": 608,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-status.adoc",
@@ -1856,8 +1860,8 @@
     {
       "claim_id": "GDD7-130",
       "claim_text": "Your goal: bring local `main` and your fork's `main` up to date with the project. Then try `git branch -d feat/web-tier` and predict whether it succeeds. Confirm that `main` has the same files as the branch tip, then delete the branch locally and on your fork, and list the fork's branches.",
-      "line_start": 613,
-      "line_end": 613,
+      "line_start": 614,
+      "line_end": 614,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -1872,8 +1876,8 @@
     {
       "claim_id": "GDD7-131",
       "claim_text": "Run the fork sync on `main`: fetch `upstream`, run `git merge --ff-only upstream/main`, check `upstream/main..main` for local-only commits and push `main` to `origin`. `git diff --quiet main feat/web-tier` exits with status 0 only when the two commits' files match. `git push origin --delete <branch>` removes that branch on `origin`.",
-      "line_start": 618,
-      "line_end": 618,
+      "line_start": 619,
+      "line_end": 619,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-diff.adoc",
@@ -1889,8 +1893,8 @@
     {
       "claim_id": "GDD7-132",
       "claim_text": "```bash\ngit fetch upstream\ngit switch main\ngit merge --ff-only upstream/main\ngit log --oneline upstream/main..main\ngit push origin refs/heads/main:refs/heads/main\nif git branch -d feat/web-tier; then\n  printf '%s\\n' 'Unexpected: the branch was deleted.'\nelse\n  printf '%s\\n' 'git branch -d refused, as predicted.'\nfi\ngit diff --quiet main feat/web-tier\ngit branch -D feat/web-tier\ngit push origin --delete feat/web-tier\ngit ls-remote --heads origin\n```",
-      "line_start": 625,
-      "line_end": 640,
+      "line_start": 626,
+      "line_end": 641,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -1910,8 +1914,8 @@
     {
       "claim_id": "GDD7-133",
       "claim_text": "You pushed `feat/web-tier` without `-u`, so it has no upstream, and `git branch -d` checks it against `HEAD`. The squash commit does not contain the branch tip, so `-d` refuses. `git diff --quiet` exits with status 0, so `main` has every file of the branch tip, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.",
-      "line_start": 647,
-      "line_end": 647,
+      "line_start": 648,
+      "line_end": 648,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
@@ -1926,8 +1930,8 @@
     {
       "claim_id": "GDD7-134",
       "claim_text": "- [ ] In Task 1 you can explain why `git rev-parse upstream/main` and `git ls-remote` printed different commits before the fetch.",
-      "line_start": 653,
-      "line_end": 653,
+      "line_start": 654,
+      "line_end": 654,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc",
@@ -1940,8 +1944,8 @@
     {
       "claim_id": "GDD7-135",
       "claim_text": "- [ ] Your fork's `main` followed the project by fast-forward in Tasks 1 and 5.",
-      "line_start": 654,
-      "line_end": 654,
+      "line_start": 655,
+      "line_end": 655,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/merge-options.adoc",
@@ -1954,8 +1958,8 @@
     {
       "claim_id": "GDD7-136",
       "claim_text": "- [ ] Task 2 produced two single-purpose commits with Conventional Commits messages, and both verified with `G`.",
-      "line_start": 655,
-      "line_end": 655,
+      "line_start": 656,
+      "line_end": 656,
       "kind": "external",
       "candidate_source_refs": [
         "https://www.conventionalcommits.org/en/v1.0.0/",
@@ -1970,8 +1974,8 @@
     {
       "claim_id": "GDD7-137",
       "claim_text": "- [ ] In Task 3 the stale lease was refused, and after the retry with the newly saved tip your branch holds the teammate's change in a new commit.",
-      "line_start": 656,
-      "line_end": 656,
+      "line_start": 657,
+      "line_end": 657,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
@@ -1981,8 +1985,8 @@
     {
       "claim_id": "GDD7-138",
       "claim_text": "- [ ] You can explain why `git branch -d` refused after the squash merge in Task 5 and what the squash merge lost.",
-      "line_start": 657,
-      "line_end": 657,
+      "line_start": 658,
+      "line_end": 658,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-branch.adoc",
@@ -1995,8 +1999,8 @@
     {
       "claim_id": "GDD7-139",
       "claim_text": "Your editor fetches in the background every few minutes. A teammate sometimes pushes fixes to your review branch. Write the commands you would run before replacing that branch after a rebase, and say which push form you would use and why. Then name one GitHub branch protection behaviour that stops a forced push entirely.",
-      "line_start": 661,
-      "line_end": 661,
+      "line_start": 662,
+      "line_end": 662,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc",
@@ -2006,8 +2010,8 @@
     {
       "claim_id": "GDD7-G16",
       "claim_text": "**Lesson advice.** Fetch, save the branch's tip with `git rev-parse --verify`, and inspect `HEAD..\"$expected\"` before you rebase. If the saved tip has teammate commits that your branch lacks, bring their changes into your branch or agree with the teammate first, as in Task 3. The lease only checks that the remote still has the saved tip; it does not check that your branch keeps that tip's changes. Then push with `--force-with-lease=<refname>:<expect>`, because a background fetch can move your remote-tracking branch but not the value you saved. On GitHub, a branch protection rule disables force pushes to the matching branches by default.",
-      "line_start": 666,
-      "line_end": 666,
+      "line_start": 667,
+      "line_end": 667,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -2027,8 +2031,8 @@
     {
       "claim_id": "GDD7-140",
       "claim_text": "This block returns to your starting directory, makes the practice files writable and removes them. Making them writable avoids confirmation prompts on read-only files in an interactive terminal. To keep the files, skip the block and note the path in `lab_root`.",
-      "line_start": 672,
-      "line_end": 672,
+      "line_start": 673,
+      "line_end": 673,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -2039,8 +2043,8 @@
     {
       "claim_id": "GDD7-141",
       "claim_text": "```bash\ncd \"$lab_parent\" &&\n  test -d \"$lab_root/work/.git\" &&\n  chmod -R u+w \"$lab_root\" &&\n  rm -r -- \"$lab_root\"\n```",
-      "line_start": 674,
-      "line_end": 679,
+      "line_start": 675,
+      "line_end": 680,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -2051,8 +2055,8 @@
     {
       "claim_id": "GDD7-142",
       "claim_text": "- [Git 2.56.1: fetch](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc)\n- [Git 2.56.1: pull](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-pull.adoc)\n- [Git 2.56.1: push](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-push.adoc)\n- [Git 2.56.1: merge](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-merge.adoc)\n- [Git 2.56.1: remote-tracking branch in the glossary](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/glossary-content.adoc)\n- [Git 2.56.1: signing configuration](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gpg.adoc)\n- [Git 2.34.0 release notes](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.34.0.adoc)\n- [Pro Git: Remote Branches](https://git-scm.com/book/en/v2/Git-Branching-Remote-Branches)",
-      "line_start": 683,
-      "line_end": 690,
+      "line_start": 684,
+      "line_end": 691,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-fetch.adoc",
@@ -2069,8 +2073,8 @@
     {
       "claim_id": "GDD7-143",
       "claim_text": "- [GitHub Docs: Pull requests](https://docs.github.com/en/pull-requests/reference/pull-requests)\n- [GitHub Docs: Syncing a fork](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork)\n- [GitHub Docs: About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)\n- [GitHub Docs: About commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)\n- [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)",
-      "line_start": 691,
-      "line_end": 695,
+      "line_start": 692,
+      "line_end": 696,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests",
@@ -2083,8 +2087,8 @@
     {
       "claim_id": "GDD7-144",
       "claim_text": "[Module 8: Efficiency at Scale — Sparse Checkout and LFS](../module-8-scale/)",
-      "line_start": 699,
-      "line_end": 699,
+      "line_start": 700,
+      "line_end": 700,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://64deb4e0cf2eacbd984d8ac271524af9d47d775e",
@@ -2095,8 +2099,8 @@
     {
       "claim_id": "GDD7-147",
       "claim_text": "because you did not sign it. A GitHub branch that requires signed commits would refuse that unsigned commit.",
-      "line_start": 575,
-      "line_end": 575,
+      "line_start": 576,
+      "line_end": 576,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-cherry-pick.adoc",
