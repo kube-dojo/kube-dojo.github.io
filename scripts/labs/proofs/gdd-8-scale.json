@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
-  "page_sha256": "8d41954e28017445a672fa1a5c223385171584e80b6914fa6b57ccbed0ce21df",
+  "page_sha256": "5145b6ea8286687cf67ac5abfa5a4e71831f681fca244f0b930fd924d103f1e1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
