@@ -788,6 +788,8 @@ cplab_node systemctl is-active kubelet containerd
 cplab_node crictl ps --label io.kubernetes.pod.namespace=kube-system
 ```
 
+The first node listing can show `NotReady` for a few seconds after Setup returns. Repeat that command until the status is `Ready`, then read the rows below.
+
 Expected results:
 
 - One node, `<cluster>-control-plane`, `Ready`, VERSION `v1.37.0`.
