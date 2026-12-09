@@ -4,7 +4,7 @@
 
 On 2026-12-09, `origin/main` at `fe71556ae17764df992242436bcfac9a38c50eac` contained the 518-line English lesson, Git blob `d58f7890520c382ae0d3275c3e38675ca12cb5a9`, SHA-256 `ba0182d8e1ebb5a5801914016cbd3822032a59ad74e213555d8f7637a91d50dc`. This preparation is grok-4.7 (xAI, native Grok CLI, high effort). The round verifier sits outside xAI. [Prerequisites card](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278) · [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)
 
-The first repair, the page the second editorial scored, is commit `1e899687d2dbf97458daabbd118f7d65ba5fbb91`, blob `23f92722bfc491b7d66216f6ffa62407f77edf48`, 338 lines, SHA-256 `2eac139f5f37ea3e318cebdabd236dd1860163a06299c9ee516290d94b578607`. The page bytes this record now binds are commit `5aefe2df0a3de2b2bbef263b19d23e7510c8d05b`, blob `4f208c1d40ca87abde6e6bddca6bdca702255921`, 395 lines, SHA-256 `355a74a3709d7de923f925a60cf21ca0385f92e4a560e83f03bc2b0ee3023eea`.
+The first repair, the page the second editorial scored, is commit `1e899687d2dbf97458daabbd118f7d65ba5fbb91`, blob `23f92722bfc491b7d66216f6ffa62407f77edf48`, 338 lines, SHA-256 `2eac139f5f37ea3e318cebdabd236dd1860163a06299c9ee516290d94b578607`. The page the third editorial scored is commit `5aefe2df0a3de2b2bbef263b19d23e7510c8d05b`, blob `4f208c1d40ca87abde6e6bddca6bdca702255921`, 395 lines, SHA-256 `355a74a3709d7de923f925a60cf21ca0385f92e4a560e83f03bc2b0ee3023eea`. The bytes this record now binds are in "Granted combined repair" below.
 
 ## Independent baseline diagnosis
 
@@ -135,4 +135,99 @@ Module sum 29/40 (D1=5, D2=3, D3=3, D4=4, D5=4, D6=3, D7=3, D8=4). Lab sum 19/25
 | One pause, then a long passive stretch, an ungrouped snapshot, and repeated pattern prose | Lines 52–182 | Open. This is the D3, D6, and D7 miss. |
 | Card 3 summary says "Read the feedback" | Line 362 | Open. This is the clause 3 miss. |
 
-This was the one repeat the brief allows. No further editorial is launched until the lead decides. The page bytes are unchanged by this section.
+This was the one repeat the brief allows. The lead then granted one combined repair and one confirmation editorial. That repair is the next section. The Open rows above describe the 395-line page only.
+
+## Granted combined repair
+
+Lead ruling MD15P-ED4 (2026-12-09T05:55:23Z) granted one combined repair and one confirmation editorial. The repaired page is commit `10190884b5b3084629a5669c8c6c4dfd76fdc839`, blob `e3e27bbe6295901b2abd261df60b3b4205e7764e`, 413 lines, SHA-256 `d2c8a35eab43dfb291a7134c18a7731ffecdfe58bde4384192645c5ab34d34d0`. No stated outcome was removed. The page grew from 395 lines to 413 because the request-path diagram came back and the worked example moved above the quiz.
+
+| ed3 finding | Disposition on these bytes | Outcome effect |
+| --- | --- | --- |
+| Transfer card 2 repeated quiz 2 | Card 2 is now "A button that files a ticket." Quiz 2 still teaches the paved-road and self-service distinction. | None. Both still practise the golden-path outcome, on different failures. |
+| Worked example sat under the quiz | `## Worked example` now sits immediately before `## Quiz` and walks the three waits in the opening payments scenario. Sibling lessons are title-and-route links only. | None. The design outcome's boundary is still taught before the exercise. |
+| Closed "starting set" | Decision item 1 now says the white paper's examples of a place to start include pipelines, databases, and observability. | None. |
+| Hints only said where to reread | Each of the six tasks has a hint that narrows the decision. The hints sit in a disclosure under the prompt and above the answer. | None. |
+| Passive stretch, ungrouped snapshot, repeated rows | The snapshot intro says each row is one capability and that the third column loosely relates it to example projects. Pattern, decision, and mistake rows state a distinct tradeoff. The request-path diagram is back in "What an internal platform is," and the pause uses it. | None. The same five outcomes are taught. |
+| Card 3 summary said "Read the feedback" | The summary is "Check what the response omits." | None. |
+
+## Diagram and the four YAML cuts
+
+Main's blob `d58f7890520c382ae0d3275c3e38675ca12cb5a9` has five fenced blocks: a Mermaid diagram at lines 120–132, and YAML at lines 138–168, 176–191, 197–213, and 369–409. This page has one fenced block, the Mermaid diagram at lines 43–55. Count: main 1 Mermaid, this page 1 Mermaid.
+
+The diagram nodes and edges are the main diagram, unchanged. The captured white paper, maturity model, and glossaries do not describe this graph, and no captured sentence states a different box or a different edge, so no node was corrected. The caption says the parenthetical names are labels on this module's map, and that the dated snapshot is the white paper's example-project list. The pause asks which box keeps the database server and which box has to run before a locator comes back. The answer is labelled lesson advice.
+
+| Main YAML block | What it served | Decision | Outcome effect |
+| --- | --- | --- | --- |
+| Lines 138–168, a Backstage catalog file, including integration annotations | An unsourced claim that a catalog file changes incident response | Cut. The portal-contents outcome is taught from the white paper's web-portal row. The exercise does not ask for a catalog file. | None. |
+| Lines 176–191, a Score workload file | An unsourced environment-mapping paragraph | Cut. Self-service is taught as a locator and credentials. | None. |
+| Lines 197–213, a Promise file the old page already called illustrative | A file format the old page said varies | Cut. | None. |
+| Lines 369–409, the old exercise solution, another catalog file | A solution the current design exercise does not ask for | Cut. The block also contained secret-shaped strings. | None. |
+
+SPACE and CDF stay unexpanded. The white paper names the SPACE framework and the header "Example CNCF/CDF Projects" and does not expand either acronym in those sentences. GUI, CLI, and API stay as the white paper writes them. PaaS, COTS, and SRE are expanded at first use from the glossary sentences that define them.
+
+## Lab applicability on the repaired bytes
+
+`lab_execution: not_applicable`.
+
+Exact check on blob `e3e27bbe6295901b2abd261df60b3b4205e7764e` (413 lines), page SHA-256 `d2c8a35eab43dfb291a7134c18a7731ffecdfe58bde4384192645c5ab34d34d0`. `scripts.labs.lab_proof inventory` at 2026-12-09T06:07:39Z, default section `## Hands-On Exercise`, returned `blocks: []`. The section match covers line 255 `## Hands-On Exercise: Design one platform slice` through the line before `## Sources` at line 403. `hands_on_exercise_lines=255..402`. `fences_in_exercise=[]`. `shell_or_console_fences_anywhere=[]`. `other_fences=[{lines: 43-55, language: mermaid, role: this module's request-path map}]`. The exercise asks the learner to design on paper. No lab-proof file is part of this preparation.
+
+## Source packet and omission census on the repaired bytes
+
+The 199-claim seed (SHA-256 `3ed8b259c32cdd379c00ba5c4e763e97eb23f0337ab968e43d02684ffad4b612`) bound the 395-line page and is superseded.
+
+The main builder reseeded the canonical seed at these 413-line bytes on 2026-12-09T06:09:18Z. 203 claims, 43 `author_guidance`, 11 sources (6 git objects: this page and the five sibling lessons that are linked, plus 5 HTTPS captures). Seed SHA-256 `4b953a3db96954d5881ffc6b3ba0c5b7d2ae8c45834c5df7b85afc2f2c1912b5`. Scratch packet at 2026-12-09T06:09:19Z, exit 0, SHA-256 `3f1eb1e3a25a297cbcc2aac959822edb1bcdd50a30220130621acb611635bcbf`, `guidance_policy` `author-guidance-v1`. Literal gaps 0. Link gaps 0. Waivers: none. No lab-proof file is a candidate. A first attempt that passed a parent seed was not used: this is the first source round, and the packet then required prior verdicts that do not exist.
+
+The claim spans are a partition of lines 1–413: every line is in exactly one span. Uncovered statements: zero.
+
+| Lines | What the claims cover |
+| --- | --- |
+| 1–16 | Frontmatter, complexity, time, and the four prerequisite title-and-route links. |
+| 17–26 | Learning outcomes. These are the lesson's intentions. |
+| 27–34 | The opening hypothetical and the white paper's reasons to invest. |
+| 35–69 | The platform definition, the request-path diagram, the pause, and the labelled advice that reads the runtime box as the backing implementation. |
+| 70–95 | Platform as a product, golden path, self-service, and the labelled advice. |
+| 96–125 | Cognitive load, the thinnest viable layer, the three glossary entries, and the comparison table. |
+| 126–163 | When not to thicken the platform, and every capability row in the dated snapshot. |
+| 164–169 | The measuring section: three groups, named metrics, and the smallest viable effort. |
+| 170–200 | Pattern rows, the decision list, and the common-mistake rows. Each advice row is its own guidance claim. |
+| 201–210 | The worked example: the three opening waits, white-paper sentences, and sibling title-and-route links. |
+| 211–254 | Quiz prompts and the sourced answers. |
+| 255–402 | Design exercise, six tasks with hints, four transfer cases, and the success criteria. Hypotheticals cite this page. Advice cites the captures. |
+| 403–413 | The five source links and the Module 1.6 title-and-route link. |
+
+Round batches, at most 12 claims, in seed order. The two identifiers in a row are the first and last claim of that batch. Batch 1 also carries the whole-page omission census above.
+
+| Batch | Claims |
+| --- | --- |
+| 1 | MD15-C001–MD15-C012 (12), plus this census |
+| 2 | MD15-C013–MD15-C023 (12) |
+| 3 | MD15-C024–MD15-C032 (12) |
+| 4 | MD15-C033–MD15-C042 (12) |
+| 5 | MD15-C043–MD15-C051 (12) |
+| 6 | MD15-G010–MD15-C062 (12) |
+| 7 | MD15-C063–MD15-G013 (12) |
+| 8 | MD15-G014–MD15-C073 (12) |
+| 9 | MD15-C074–MD15-C081 (12) |
+| 10 | MD15-C082–MD15-C089 (12) |
+| 11 | MD15-C090–MD15-C099 (12) |
+| 12 | MD15-C100–MD15-C110 (12) |
+| 13 | MD15-C111–MD15-C120 (12) |
+| 14 | MD15-C121–MD15-C131 (12) |
+| 15 | MD15-C132–MD15-C141 (12) |
+| 16 | MD15-C142–MD15-G042 (12) |
+| 17 | MD15-C151–MD15-C160 (11) |
+
+The guidance record for the confirmation editorial is [2026-12-09-modern-devops-module-1.5-guidance-record.md](2026-12-09-modern-devops-module-1.5-guidance-record.md). 43 `author_guidance` claims.
+
+## Class census before the confirmation editorial
+
+| Class | Members on this page | Disposition |
+| --- | --- | --- |
+| Audit voice | "By the end of this module" (line 19); "this module's map" (line 57); "this scenario does not state" (lines 265 and 271) | Kept. The first is the outcome frame. The second labels the figure as the lesson's own map. The third is the scenario boundary, not a remark about a missing source. No "the page says," "this lesson does not," or "Reread" remains. |
+| Repetition instead of a new decision | Worked example, transfer card 2, pattern and mistake rows | The worked example walks the opening waits. Card 2 is the ticket button. Each pattern, decision, and mistake row states a tradeoff or a next action. |
+| Outcome checked before it is taught | Measuring section, quiz, exercise | The five outcomes are taught in the body before the quiz and the exercise. |
+| Hint placement | Six task hints | Each hint is in a disclosure under its prompt and above the answer. |
+| Learner shell `test` or `exit 1` | None | No shell fence on the page. |
+| Snapshot axis, acronyms, unused tools | One capability table; PaaS, COTS, and SRE expanded; SPACE, CDF, GUI, CLI, and API left as the cited sentences write them | The figure's product names are map labels. The snapshot is the white paper's example list. |
+| Cuts against stated outcomes | Four YAML blocks in the table above | Each cut's outcome effect is none. |
+| Protected visual | Main Mermaid 1, this page 1 | Restored. Nodes unchanged because no capture contradicts one. |
