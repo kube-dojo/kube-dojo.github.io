@@ -1,0 +1,99 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
+  "page_sha256": "2c4090baf36d1b07a95ef41d1c943122d64dae8b68d2b6b2b8c2ef44d9da6dbf",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 441,
+      "lang": "bash",
+      "sha256": "ab9c4bb045d278c65ca0c9c9bc3b5a13e972148b3422c305469920c3ce7700d7",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "test -s \"$DSO_CONFIG\"",
+        "test \"$(dso_kubectl config current-context)\" = \"kind-$DSO_CLUSTER\"",
+        "test \"$(dso_kubectl get namespace dso-baseline -o jsonpath='{.metadata.name}')\" = dso-baseline",
+        "test \"$(dso_kubectl get namespace dso-restricted -o jsonpath='{.metadata.name}')\" = dso-restricted",
+        "dso_kubectl version | grep -Fx \"Server Version: v1.37.0\""
+      ],
+      "expect_output": [
+        "Lab cluster:",
+        "Lab workspace:"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Ask baseline enforcement about a privileged Pod",
+      "line": 506,
+      "lang": "bash",
+      "sha256": "c019868d0f2fa4ad501d1995b1ea5abd567c61b74d988022ac09f6a7e7052a2e",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "test -z \"$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name)\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2. Compare a Deployment that uses the same container",
+      "line": 559,
+      "lang": "bash",
+      "sha256": "c1a39db32feb5a56bc7e62a1de5dda8d789fa72b08da70be3e8a96d725855bdd",
+      "statements": 9,
+      "run": "required",
+      "verify": [
+        "test -n \"$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name)\"",
+        "test -z \"$(dso_kubectl get pods -n dso-baseline -l app=dso-insecure --ignore-not-found -o name)\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3. Run a restricted Deployment",
+      "line": 635,
+      "lang": "bash",
+      "sha256": "976d1e3e2414d94350a176593adc455182af8e5d0fbad654eb72361f1c830526",
+      "statements": 8,
+      "run": "required",
+      "verify": [
+        "test -n \"$(dso_kubectl get deployment dso-secure -n dso-restricted -o name)\"",
+        "test -n \"$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name)\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4. Store a NetworkPolicy and a narrow Role",
+      "line": 702,
+      "lang": "bash",
+      "sha256": "7d91dc3cb218c025085cfe91b30d58dd49a906aa67a02ebefce678e95fcf09ce",
+      "statements": 15,
+      "run": "required",
+      "verify": [
+        "test \"$(dso_kubectl get networkpolicy default-deny-ingress -n dso-restricted -o jsonpath='{.spec.policyTypes[*]}')\" = Ingress",
+        "test \"$(dso_kubectl get role dso-pod-reader -n dso-restricted -o jsonpath='{.rules[0].verbs[*]}/{.rules[0].resources[*]}')\" = 'get list/pods'",
+        "test \"$(dso_kubectl get rolebinding dso-pod-reader -n dso-restricted -o jsonpath='{.subjects[0].kind}/{.subjects[0].name}')\" = ServiceAccount/dso-reader"
+      ],
+      "expect_output": [
+        "policyTypes Ingress; rule get list/pods; subject ServiceAccount/dso-reader"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Cleanup",
+      "line": 792,
+      "lang": "bash",
+      "sha256": "dc542afb0b99ffca003148f8f8053037f49810fb07b42b41b2707c755a2a08dc",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test -z \"${DSO_DIR:-}${DSO_CONFIG:-}${DSO_CLUSTER:-}${DSO_NODE:-}\""
+      ],
+      "expect_output": [
+        "Lab cluster and workspace removed:"
+      ]
+    }
+  ]
+}
