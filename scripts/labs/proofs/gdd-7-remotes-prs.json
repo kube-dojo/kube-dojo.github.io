@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "fffdf43fb25c65959eb03993edd67312227ec4f3d0758fb6d6f3b1e324a31f36",
+  "page_sha256": "e055b3947ce23494b273f55d96abdce40aae2c0193558dea0d0394010b885577",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -154,7 +154,8 @@
         "chk_head=$(git show HEAD:NOTES.md) && chk_saved=$(git show \"$expected\":NOTES.md) && test \"$chk_head\" = \"$chk_saved\"",
         "{ git merge-base --is-ancestor \"$expected\" HEAD; test \"$?\" -eq 1; }",
         "chk_deploy=$(git show HEAD:deployment.yaml) && test \"$chk_deploy\" = \"$(printf '%s\\n' 'name: web' 'replicas: 3' 'namespace: web-tier')\"",
-        "git show-ref --verify -q refs/heads/feat/web-tier && chk_upstream=$(git for-each-ref --format='%(upstream)' refs/heads/feat/web-tier) && test -z \"$chk_upstream\""
+        "git show-ref --verify -q refs/heads/feat/web-tier && chk_upstream=$(git for-each-ref --format='%(upstream)' refs/heads/feat/web-tier) && test -z \"$chk_upstream\"",
+        "chk_parent_notes=$(git ls-tree --name-only 'HEAD~1' -- NOTES.md) && test -z \"$chk_parent_notes\""
       ]
     },
     {
