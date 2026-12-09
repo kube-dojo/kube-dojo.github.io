@@ -1,0 +1,36 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:3f60c1106db6aae0ce2c4c0b9761d7f4f3ba39ce18518c1928af3618b8d1d400",
+  "reviewer": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai",
+    "evidence_ref": "dispatch turn-kd-41-md16fix2-ed3, sealed reply SHA-256 c3e14c154bb0621bdd7004dee23767ae6d59f7c4f57ecc44069354cddce46091"
+  },
+  "approved_claim_ids": [
+    "MD16-G001",
+    "MD16-G002",
+    "MD16-G003",
+    "MD16-G004",
+    "MD16-G005",
+    "MD16-G006",
+    "MD16-G008",
+    "MD16-G007",
+    "MD16-G009",
+    "MD16-G010",
+    "MD16-G026",
+    "MD16-G013",
+    "MD16-G011",
+    "MD16-G014",
+    "MD16-G015",
+    "MD16-G016",
+    "MD16-G017",
+    "MD16-G025",
+    "MD16-G018",
+    "MD16-G019",
+    "MD16-G020",
+    "MD16-G021",
+    "MD16-G022",
+    "MD16-G023",
+    "MD16-G024"
+  ]
+}

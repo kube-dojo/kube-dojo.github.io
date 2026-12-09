@@ -41,6 +41,8 @@ GPT-6.2 Sol (OpenAI) scored head `c94070d6` ([editorial 1](2026-12-09-modern-dev
 
 The nits were not changed, except the ones the fixes above cover.
 
+[Editorial 3](2026-12-09-modern-devops-module-1.6-fix2-editorial-3.md) (task `turn-kd-41-md16fix2-ed3`, head `9ffbc592`, the confirmation call on the final bytes) returned PASS. It scored the module 33/40 (every D at least 4) and the lab 21/25 (every L at least 4), found E03 resolved and raised no material finding. Guidance was 18 APPROVE, 7 NIT and 0 MATERIAL. Under the lead's ruling a NIT is a non-blocking note on an approved advice claim. The [fix-2 guidance record](2026-12-09-modern-devops-module-1.6-fix2-guidance-editorial.json) binds page digest `sha256:3f60c110…` and all 25 guidance IDs, with editorial 3 as evidence. Its nits are listed in the editorial record and were not applied, so the approved bytes stay unchanged.
+
 ## New capture
 
 | URI | Snapshot digest |
