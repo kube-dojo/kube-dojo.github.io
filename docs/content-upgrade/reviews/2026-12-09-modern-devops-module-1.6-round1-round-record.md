@@ -49,7 +49,12 @@ Four attempts were refused and rerun as new attempts; none entered the merge:
 
 After the first two, the prompt gained a hard length budget (fewest sources, short quotes and locators); after batch 12 a, a rule never to quote across a redaction marker; after batch 12 b, a rule to group closely related implied premises while judging every material assertion. Each later attempt used the prompt as it stood at launch. Three launch tries were refused by a release hold and retried; they produced no attempt.
 
-The refused attempts differ from the accepted ones in two places, neither counted. Batch 1 a reported one omission, at page line 253: the advice assumes no other authorization grant gives the pipeline identity more permissions. Batch 1 b reported none, and the same gap appears in the accepted MD16-G009 findings. Batch 12 a judged MD16-G024 UNSUPPORTED on an added premise that the Docker `inspect` `.Id` template returns the node container's ID; batches 12 b and 12 c judged it SUPPORTED. The accepted batch 12 c also finds, under MD16-C112, that the Docker `inspect` capture omits the `.Id` key. Section 3 adjudication is not available on a first-round packet: `batch --adjudicate MD16-G024` exited 1 with `refused: adjudication requires a fix-round packet built with --prior-verdicts`. The fix round should pass `--reverify MD16-G024`. Batch 3 a and 3 b differ only by two implied MD16-G004 premises with swapped IDs; matched by premise text, their premise verdicts and claim verdicts agree.
+The refused attempts are not counted. Compared with its accepted rerun, each one differs as follows:
+- **Claim verdicts and verifier classes:** these match in every pair but one. Batch 12 a judged MD16-G024 UNSUPPORTED on an added premise that the Docker `inspect` `.Id` template returns the node container's ID; batches 12 b and 12 c judged it SUPPORTED. The accepted batch 12 c also finds, under MD16-C112, that the Docker `inspect` capture omits the `.Id` key. Section 3 adjudication is not available on a first-round packet: `batch --adjudicate MD16-G024` exited 1 with `refused: adjudication requires a fix-round packet built with --prior-verdicts`. The fix round should pass `--reverify MD16-G024`.
+- **Wording and citations:** no rationale is identical in any pair. Identical citation sets: 0 of 12 claims for 1 a and 1 b, 1 for 3 a and 3 b, 7 for 12 a and 12 c, and 5 for 12 b and 12 c.
+- **Added premises:** every rerun rewords and regroups them. MD16-G001 has 8 premises in 1 a and 7 in 1 b. MD16-G005 has 6 in 3 a and 5 in 3 b. MD16-G023 has 14 in 12 a, 13 in 12 b and 10 in 12 c (12 c ran after the grouping rule). MD16-G024 has 9, 9 and 8.
+- **Negative premises:** the number per claim is unchanged in each pair except MD16-G024 (1 in 12 a, 0 in 12 b and 12 c). In batch 3, MD16-G004's two implied assertions keep their verdicts under swapped IDs and new wording.
+- **Omissions:** batch 1 a reported one omission, at page line 253: the advice assumes no other authorization grant gives the pipeline identity more permissions. Batch 1 b reported none, and the same gap appears in the accepted MD16-G009 findings.
 
 The combined verdicts have SHA-256 `c9d1e6c85811814f3091031ab756fd34f3cd42f82205a41c64135df1cbf191d5`. `merge-batches` accepted the OpenAI verifier as independent of the Anthropic author. The verifier confirmed 23 of the 25 advice claims as advice and judged two as factual: MD16-G007 (supported) and the snapshot diagram MD16-G012 (unsupported), because neither carries an advice label. It judged all 84 author premises of the confirmed advice and added 55 implied premises. One negative premise is the author's (MD16-G004.P2); the other 11 are added ones.
 
@@ -63,15 +68,15 @@ The combined verdicts have SHA-256 `c9d1e6c85811814f3091031ab756fd34f3cd42f82205
 | --- | --- | --- | --- |
 | Pod Security level rule outside the admission candidate | The claim or premise needs the Pod Security Standards rule that a privileged container violates the Baseline (and Restricted) level, but its only candidate is the admission page, which leaves each level's requirements to the Standards. `MD16-G018` also fails on its late-scan premise. | `MD16-C040`, `MD16-C041`, `MD16-G001`, `MD16-G001.I1`, `MD16-G018`, `MD16-G018.I1` | Add the already-seeded Pod Security Standards page as a candidate of these claims, beside the admission page that names the exemptions. `MD16-G018` also needs its late-scan premise fixed (`MD16-G018.I3`, runtime class below). |
 | Image pull rule stated without its condition | The page states when the kubelet pulls an image without the guide's conditions: a digest reference with no policy defaults to `IfNotPresent`, every launch pulls only under `Always`, and a local image can still need a pull for credential verification. It also says a moved tag causes no restart, which the guide does not state. | `MD16-C021`, `MD16-G004`, `MD16-G004.P2`, `MD16-G004.I1` | In `MD16-C021`, add the digest default (`IfNotPresent`) to the omitted-tag rule and the credential-verification exception to the local-copy rule. In `MD16-G004`, tie the pull at every launch to `Always`, and drop the restart sentence or bind a captured source that states it. |
-| RBAC reach beyond the Role | The advice says a leaked pipeline credential can do only what its Role names. Default discovery permissions, other bindings and authorizers, and escalation-capable grants can give it more. | `MD16-G009`, `MD16-G009.I2`, `MD16-G009.I4` | Say the Role limits what this binding grants, that the account still holds default discovery permissions and any other grants, and that the Role must not include permissions the RBAC page lists as leading to wider access; drop "can do only those things". |
+| RBAC reach beyond the Role | The advice says a leaked pipeline credential can do only what its Role names. Default discovery permissions, other bindings and authorizers, and escalation-capable grants can give it more. | `MD16-G009`, `MD16-G009.I2`, `MD16-G009.I4` | Say the Role limits what this binding grants; that the account still holds default discovery permissions and anything other bindings or authorizers grant; and that the Role must not include escalation-capable permissions (the seeded RBAC page's privilege-escalation section). Drop "can do only those things". |
 | NetworkPolicy isolation stated too absolutely | The egress text and diagram say an isolated Pod sends only what egress rules allow, though the guide also allows a Pod's traffic to its own node; the Task 4 hint applies the unspecified-`policyTypes` default to a direction that an explicit list leaves out. | `MD16-C051`, `MD16-C053`, `MD16-C105` | Add the own-node exception to the egress sentence (`MD16-C051`) and the egress diagram branch (`MD16-C053`). Reword the hint (`MD16-C105`): an explicit list isolates only the directions it names, and the default applies only when `policyTypes` is unspecified. |
 | Risk tied to a control or phase the source places elsewhere | The page links a risk to a control or phase the source assigns differently: narrowing list access offered as the stop for unencrypted storage, NetworkPolicy drawn under Runtime while the source lists it under networking and security, and a risk map that claims every lesson risk but has no encryption-at-rest check. `MD16-G011` also fails on its Falco process-launch premise. | `MD16-C010`, `MD16-C018`, `MD16-G011`, `MD16-G011.I4` | Make the scenario question (`MD16-C010`) ask which check stops API list exposure, and name encryption at rest as the separate storage control. Move NetworkPolicy out of the diagram's Runtime node (`MD16-C018`) to the place the source uses. In `MD16-G011`, add an encryption-at-rest row or limit the map to the scenario's three risks, and fix `MD16-G011.I3` (runtime class below). |
-| Runtime and late-phase detection without a stating source | The page says what a later-phase or running-cluster check can see (a problem earlier checks miss, a process launch, a vulnerability in a deployed component) or puts Trivy's Kubernetes target before deploy; the candidates do not state it, or the Trivy README shows a scan of an existing cluster. `MD16-G012` was judged factual because the diagram has no advice label. | `MD16-G002`, `MD16-G002.I1`, `MD16-G011.I3`, `MD16-G012`, `MD16-G018.I3` | `MD16-G002`: bind a captured statement that a runtime check sees behaviour earlier phases cannot, or drop that clause. `MD16-G011.I3`: say Falco observes events such as syscalls, or capture a pinned Falco rule source that names process spawning. `MD16-G012`: move Trivy's Kubernetes target out of the before-deploy group. `MD16-G018.I3`: add the seeded Trivy README as a candidate for the cluster scan, or drop the late-scan clause. |
+| Runtime and late-phase detection without a stating source | The page says what a later-phase or running-cluster check can see (a problem earlier checks miss, a process launch, a vulnerability in a deployed component) or puts Trivy's Kubernetes target before deploy; the candidates do not state it, or the Trivy README shows a scan of an existing cluster. `MD16-G012` was judged factual because the diagram has no advice label. | `MD16-G002`, `MD16-G002.I1`, `MD16-G011.I3`, `MD16-G012`, `MD16-G018.I3` | `MD16-G002`: bind a captured statement that a runtime check sees behaviour earlier phases cannot, or drop that clause. `MD16-G011.I3`: reword the map's runtime item to an event the pinned Falco README names (syscalls), or capture a pinned Falco rules source that names process spawning. `MD16-G012`: move Trivy's Kubernetes target out of the before-deploy group. `MD16-G018.I3`: add the seeded Trivy README as a candidate and limit the late-scan clause to what it states (Kubernetes as a scan target, a `trivy k8s` cluster scan, known vulnerabilities as a scanner), or drop the late-scan clause. |
 | Gatekeeper admission timing not in the pinned README | The page places Gatekeeper's checks at admission; the pinned Gatekeeper README describes constraints and policy CRDs without saying when they are evaluated. | `MD16-C111`, `MD16-G023`, `MD16-G023.I3` | Capture a pinned Gatekeeper source that states its admission-webhook role and add it as a candidate of these claims, or describe Gatekeeper only as the README does. |
 | Exercise checks continue after a failed check | In a pasted default Bash session a failed check prints its message and the block runs on to its success line; a failed Pod lookup with empty output counts as absence, any ReplicaSet in the namespace satisfies the check, and the reads after a timed-out wait still run. | `MD16-C092`, `MD16-C093`, `MD16-C097`, `MD16-C098`, `MD16-C102`, `MD16-C107` | Make each verification block fail closed: test the Pod lookup's exit status apart from its output, select the Deployment's own ReplicaSet, stop the block at the first failed check (and the wait loop without a final sleep) so the success line prints only when every check passed, then describe that behaviour in `MD16-C093` and `MD16-C098` and rerun the lab proof on the changed blocks. |
 | Exercise prose that the commands or shell contradict | The text describing setup, verification or retry says something the commands or the shell do not do: you pass the namespace on each command, the verification reads events and then checks Pods, and a fresh terminal clears an environment override. The ReplicaSet query `MD16-C096` describes also accepts any ReplicaSet in the namespace. | `MD16-C087`, `MD16-C096`, `MD16-G019`, `MD16-G019.I2` | `MD16-C087`: say the namespace comes from each manifest or from the command's argument. `MD16-C096`: describe the real order (a Pod check before each ReplicaSet check, the events read after the loop) and select the Deployment's own ReplicaSet. `MD16-G019`: tell the learner to unset `DOCKER_HOST` and select a local context before starting again. |
-| Tool output or image content with no captured source | An exercise statement relies on an exact tool output, template field, flag or image content that no candidate states: kind's version output, the Docker fields the guards read (including `.Id`), `kind delete cluster` with `--kubeconfig`, `sleep` in the pinned nginx image and its default command. `MD16-C088` also lets Setup succeed when the first namespace creation fails. | `MD16-C088`, `MD16-C101`, `MD16-C112` | Bind a captured source that states each item (capture one where the seeded captures lack it), or drop the dependence on the exact output. `MD16-C088` also needs Setup to stop when either namespace creation fails. |
-| Version claim without release evidence | The outcome says the work uses the Kubernetes v1.37 documentation, but the RBAC page capture carries no release identifier and the repository pin names the exam target. | `MD16-C007` | Add the already-seeded v1.37.3 RBAC API types as a candidate, or drop the version from the outcome. |
+| Tool output or image content with no captured source | An exercise statement relies on an exact tool output, template field, flag or image content that no candidate states: kind's version output, the Docker fields the guards read (including `.Id`), `kind delete cluster` with `--kubeconfig`, `sleep` in the pinned nginx image and its default command. `MD16-C088` also lets Setup succeed when the first namespace creation fails. | `MD16-C088`, `MD16-C101`, `MD16-C112` | For each dependency, bind a captured source that states it (capture one where the seeded captures lack it) or remove the dependency: drop the exact-output comparisons on kind's version and on the Docker fields the guards and cleanup read, including `.Id` (`MD16-C088`, `MD16-C112`); drop `--kubeconfig` from the cluster deletion unless a source states it (`MD16-C112`); for `MD16-C101`, bind a source for the pinned image's contents and default command (its Dockerfile at the tag), or drop the default-server sentence and run a command a capture shows the image provides. `MD16-C088` also needs Setup to stop when either namespace creation fails. |
+| Version claim without release evidence | The outcome says the work uses the Kubernetes v1.37 documentation, but the RBAC page capture carries no release identifier and the repository pin names the exam target. | `MD16-C007` | Drop the version from the outcome, or capture a version-bound v1.37 RBAC documentation page and cite it; the seeded v1.37.3 RBAC API types file dates a source file, not the documentation page. |
 | Unlabelled instruction | An imperative sentence in the snapshot introduction is not labelled as lesson advice, and no candidate states it. | `MD16-C059` | Label the release-check sentence as lesson advice with its premise, or reword it as a statement of the table's date. |
 | Sealed Secrets decryption exception omitted | The row says nobody but the target cluster's controller can decrypt a SealedSecret; the README's recovery section documents offline decryption with a backed-up sealing private key. | `MD16-C066` | Add the backed-up private key exception, for example: only a holder of the controller's sealing private key can decrypt it. |
 
@@ -101,7 +106,7 @@ Pod Security level rule outside the admission candidate. Page line 29.
 
 ### MD16-G001.I1, UNSUPPORTED
 
-Pod Security level rule outside the admission candidate. Added premise: This Pod creation request is subject to a namespace enforce level that disallows privileged containers, with no applicable exemption.
+Pod Security level rule outside the admission candidate. Page line 29 (claim MD16-G001). Added premise: This Pod creation request is subject to a namespace enforce level that disallows privileged containers, with no applicable exemption.
 
 > The admission page lists selectable levels and exemptions and refers readers to the Standards for level-specific requirements.
 
@@ -119,7 +124,7 @@ Runtime and late-phase detection without a stating source. Page line 55.
 
 ### MD16-G002.I1, UNSUPPORTED
 
-Runtime and late-phase detection without a stating source. Added premise: Some security problems cannot be observed by earlier-phase checks and become observable in later phases.
+Runtime and late-phase detection without a stating source. Page line 55 (claim MD16-G002). Added premise: Some security problems cannot be observed by earlier-phase checks and become observable in later phases.
 
 > The glossary discusses late discovery, leaving the asserted difference in what earlier and later checks can observe unverified.
 
@@ -137,13 +142,13 @@ Image pull rule stated without its condition. Page line 77.
 
 ### MD16-G004.P2, CONTRADICTED
 
-Image pull rule stated without its condition. Author premise: every time the kubelet launches a container, the kubelet requests the container runtime to pull the image.
+Image pull rule stated without its condition. Page line 77 (claim MD16-G004). Author premise: every time the kubelet launches a container, the kubelet requests the container runtime to pull the image.
 
 > Every launch requests a pull under Always, while IfNotPresent skips the pull when the image is already local.
 
 ### MD16-G004.I1, UNSUPPORTED
 
-Image pull rule stated without its condition. Added premise: Moving a registry tag alone does not trigger a restart or an image pull for the running workload.
+Image pull rule stated without its condition. Page line 77 (claim MD16-G004). Added premise: Moving a registry tag alone does not trigger a restart or an image pull for the running workload.
 
 > The guide describes mixed versions following a registry tag change and leaves restart behavior unstated.
 
@@ -167,13 +172,13 @@ RBAC reach beyond the Role. Page line 253.
 
 ### MD16-G009.I2, CONTRADICTED
 
-RBAC reach beyond the Role. Added premise: A dedicated account with a narrow Role and no direct cluster-admin binding has no other effective API grants.
+RBAC reach beyond the Role. Page line 253 (claim MD16-G009). Added premise: A dedicated account with a narrow Role and no direct cluster-admin binding has no other effective API grants.
 
 > Default discovery and parallel authorizers can grant access outside the Role.
 
 ### MD16-G009.I4, UNSUPPORTED
 
-RBAC reach beyond the Role. Added premise: The pipeline’s permitted actions cannot themselves be used to acquire broader privileges.
+RBAC reach beyond the Role. Page line 253 (claim MD16-G009). Added premise: The pipeline’s permitted actions cannot themselves be used to acquire broader privileges.
 
 > The pipeline’s grants are unspecified. The reference shows how some permissions can lead to wider access.
 
@@ -197,13 +202,13 @@ Risk tied to a control or phase the source places elsewhere. Page lines 335–34
 
 ### MD16-G011.I3, UNSUPPORTED
 
-Runtime and late-phase detection without a stating source. Added premise: Falco can observe a process launch in an already-running Pod.
+Runtime and late-phase detection without a stating source. Page lines 335–349 (claim MD16-G011). Added premise: Falco can observe a process launch in an already-running Pod.
 
 > The pinned README describes rule-based syscall observation without specifying process-start events or the rules needed to observe them.
 
 ### MD16-G011.I4, CONTRADICTED
 
-Risk tied to a control or phase the source places elsewhere. Added premise: The map includes a corresponding check for each risk covered in the lesson.
+Risk tied to a control or phase the source places elsewhere. Page lines 335–349 (claim MD16-G011). Added premise: The map includes a corresponding check for each risk covered in the lesson.
 
 > Page lines 198 and 208 cover unencrypted storage in etcd, and the map gives no encryption-at-rest check.
 
@@ -233,13 +238,13 @@ Pod Security level rule outside the admission candidate. Page line 420.
 
 ### MD16-G018.I1, UNSUPPORTED
 
-Pod Security level rule outside the admission candidate. Added premise: An incoming non-exempt Pod requesting a privileged container violates the baseline and restricted Pod Security levels.
+Pod Security level rule outside the admission candidate. Page line 420 (claim MD16-G018). Added premise: An incoming non-exempt Pod requesting a privileged container violates the baseline and restricted Pod Security levels.
 
 > The admission capture names the levels and refers elsewhere for their field restrictions.
 
 ### MD16-G018.I3, UNSUPPORTED
 
-Runtime and late-phase detection without a stating source. Added premise: Scanning the running cluster after release can detect vulnerabilities in deployed components.
+Runtime and late-phase detection without a stating source. Page line 420 (claim MD16-G018). Added premise: Scanning the running cluster after release can detect vulnerabilities in deployed components.
 
 > The captured Kubernetes guidance discusses runtime monitoring generally and assigns artifact vulnerability scanning to distribution.
 
@@ -263,7 +268,7 @@ Exercise prose that the commands or shell contradict. Page line 485.
 
 ### MD16-G019.I2, CONTRADICTED
 
-Exercise prose that the commands or shell contradict. Added premise: Selecting a local context and opening a fresh terminal clears any environment override that triggered the refusal.
+Exercise prose that the commands or shell contradict. Page line 485 (claim MD16-G019). Added premise: Selecting a local context and opening a fresh terminal clears any environment override that triggered the refusal.
 
 > A new Bash invocation can inherit an exported override, leaving the setup guard's refusal in effect.
 
@@ -335,7 +340,7 @@ Gatekeeper admission timing not in the pinned README. Page line 781.
 
 ### MD16-G023.I3, UNSUPPORTED
 
-Gatekeeper admission timing not in the pinned README. Added premise: Gatekeeper's constraints can act at Pod admission.
+Gatekeeper admission timing not in the pinned README. Page line 781 (claim MD16-G023). Added premise: Gatekeeper's constraints can act at Pod admission.
 
 > The constraints section leaves their evaluation timing unstated.
 
