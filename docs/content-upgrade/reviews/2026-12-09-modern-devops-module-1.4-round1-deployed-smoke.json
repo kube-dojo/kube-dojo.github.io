@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.4-observability.md",
+  "page_digest": "sha256:825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.4-observability/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T07:22:35.853196+00:00",
+      "html_sha256": "d34c6f822e0fcab98ede50b11b4d1f9cc7cf0de1c94c7c1c2f29da7bb8c9165f",
+      "checks": {
+        "Observability": true,
+        "High request latency": true,
+        "Diagnose a readiness probe that does not succeed": true,
+        "href=\"/prerequisites/modern-devops/module-1.5-platform-engineering/\"": true,
+        "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "85388c75dbd65ea4f39cd8d8c4026a95c4304b2b",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48249422285"
+      }
+    }
+  }
+}
