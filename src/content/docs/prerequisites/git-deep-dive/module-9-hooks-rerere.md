@@ -479,7 +479,7 @@ printf '%s\n' 'check: alias recorded'
 
 </details>
 
-The hook prints `Pre-commit validation passed.` The commit subject is `feat: add the clean manifest`. `git config --global --get alias.st` prints `status`. The alias manual's example includes `st = status`. Equivalence is stated for `git last`, not for that example. This exercise records the alias and does not run it.
+The hook prints `Pre-commit validation passed.` The commit subject is `feat: add the clean manifest`. `git config --global --get alias.st` prints `status`, confirming the stored value. The alias manual uses `st = status` as an example.
 
 ### Task 2. Reject a token and a large blob
 
@@ -607,7 +607,7 @@ Hooks that do not have the executable bit set are ignored. `commit-msg` still ru
 <details>
 <summary>Hint 3. If the token is still rejected</summary>
 
-Move `pre-commit` aside, commit, return with `git reset --hard HEAD~1`, move the file back, clear the executable bit, and commit again. Restore the bit at the end. If the hook prints `FATAL: Forbidden token`, check the file name and executable bit for that attempt.
+Move `pre-commit` aside and create the first test commit. Once it succeeds, run `git reset --hard HEAD~1`. Move the file back, clear the executable bit, and create the second test commit. After it succeeds, run the same reset again to remove the test commit and its token file. Restore the executable bit at the end. If the hook prints `FATAL: Forbidden token`, check the file name and executable bit for that attempt.
 
 </details>
 
@@ -778,7 +778,7 @@ Goal: record one resolution, replay it on the same conflict during a rebase, and
 
 </details>
 
-Before this block, write what you expect `git diff --diff-filter=U` to list after the rebase stops. Part 6 predicted the index when `rerere.autoUpdate` is unset.
+Before this block, write what you expect `git diff --diff-filter=U` to list after the rebase stops. The `U` filter selects unmerged paths. Part 6 predicted the index when `rerere.autoUpdate` is unset.
 
 <details>
 <summary>Check this prediction</summary>
