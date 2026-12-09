@@ -182,7 +182,7 @@ When a platform is worth starting, the white paper suggests starting small. Capa
 - A routine request depends on one person who remembers the steps. The model's first investment level gives the example of an employee seen as the test environment expert, whose solution has no maintenance and no shared understanding of how to triage a broken environment.
 - Standard requests wait on manual steps that a provider could automate.
 
-**Hypothetical scenario:** An early-stage company has twelve engineers, one product, and two services. Its database and storage are managed cloud services. Every team deploys through the same shared pipeline, and no team keeps its own deployment scripts. A wiki page links to the procedures for provisioning the managed services, which any engineer can follow alone, so no standard request waits on someone else's manual step and no step depends on one person who remembers it. The company has not yet written down shared expectations for how engineers request a capability. A chat channel shows who owns each service. A director proposes spending a quarter on a custom developer portal.
+**Hypothetical scenario:** An early-stage company has twelve engineers, one product, and two services. Its database and storage are managed cloud services. Every team deploys through the same shared pipeline, and no team keeps its own deployment or provisioning scripts. A wiki page links to the procedures for provisioning the managed services through the cloud provider's own self-service console, which creates each one in a few minutes, so no standard request waits on a manual step and no step depends on one person who remembers it. The company has not yet written down shared expectations for how engineers request a capability. A chat channel shows who owns each service. A director proposes spending a quarter on a custom developer portal.
 
 **Lesson advice.** None of the signals above is true yet. The wiki of procedures already matches the white paper's very simple example of a platform, and the maturity model's custom-process level suits a company that has not documented shared expectations. Keep the managed services and the wiki, and revisit the decision when a repeated request appears.
 
@@ -243,7 +243,7 @@ What each field records:
 - `spec.system` names the system the component belongs to, and `spec.dependsOn` lists the components and resources it depends on. A Resource entity describes infrastructure a system needs to operate, such as a database. In `resource:default/payments-db`, `default` is the namespace an entity has when none is specified.
 - `links` holds external hyperlinks related to the entity, such as an admin dashboard.
 
-**Lesson advice.** Keep the descriptor in the service's own repository, beside the code it describes. Have the golden-path template create it and register it with the catalog, as the template example on the descriptor-format page does with its publish and register steps.
+**Lesson advice.** Keep the descriptor in the service's own repository, beside the code it describes. Put it in the golden-path template, and register it with the catalog when the template publishes a new repository: the Template example on the descriptor-format page publishes the repository and then registers its catalog file.
 
 ## Measuring a platform
 
@@ -251,8 +251,8 @@ The white paper says platform teams should continuously gather user feedback and
 
 | Group | Example measures the white paper names | Lesson advice: a decision the measure can change |
 | --- | --- | --- |
-| User satisfaction and productivity | Active users and retention; Net Promoter Score (NPS) or other satisfaction surveys; developer productivity metrics such as those in the SPACE framework | Active use and retention: whether teams keep returning to a path, and so whether to keep investing in it, but not why some leave. A low survey score flags a problem without locating it; interviews or targeted questions find what to improve. |
-| Organizational efficiency | Latency from request to fulfillment of a capability such as a database or test environment; latency to build and deploy a brand new service into production; time for a new user to submit a first code change | Whether requests take long enough to investigate. The total does not say which step waits; locating the wait needs a time for each step before you choose what to automate. A short wait alone does not show self-service; that needs standard requests to complete without an operator. |
+| User satisfaction and productivity | Active users and retention; Net Promoter Score (NPS) or other satisfaction surveys; developer productivity metrics such as those in the SPACE framework | Active use and retention: whether teams keep returning to a path, and so whether to keep investing in it, but not why some leave. A low survey score flags a problem without locating it; follow it with interviews, one of the white paper's ways to learn what users need. |
+| Organizational efficiency | Latency from request to fulfillment of a capability such as a database or test environment; latency to build and deploy a brand new service into production; time for a new user to submit a first code change | Whether requests take long enough to investigate. The total does not say which step waits, so look at the request's steps before you choose what to automate. A short wait alone does not show self-service; that needs standard requests to complete without an operator. |
 | Product and feature delivery | The four metrics the paper attributes to the DevOps Research and Assessment (DORA) institute at Google: deployment frequency, lead time for changes, time to restore services after failure, and change failure rate | Whether delivery on the path is improving. The number does not say which step slows it; a flat or worsening number is the cue to examine the path's delivery steps |
 
 The paper adds that the ultimate measure of a platform's success is the success of the organization's products and applications.
@@ -336,15 +336,15 @@ The maturity model's first adoption level describes product teams that each main
 
 <details><summary>5. Six months after launch, the platform team reports how many people opened the portal. A director must decide whether to fund a second golden path. Which measures would change that decision, and why is the visit count weak?</summary>
 
-**Lesson advice.** Use measures from the white paper's groups, each for its own question. Active users and retention of the first path show whether teams keep returning to it, though not why some stop. A satisfaction survey such as NPS shows how users rate it, which is a different question: a good score can sit beside falling use, and a low score does not say what to fix. The latency from request to fulfillment shows whether requests take too long; finding where they wait takes a time for each step. A DORA metric such as lead time for changes shows whether delivery improved, but not which step changed it. A visit count says people arrived, not that the path saved them work. If the visit count becomes a target, the maturity model's reference to Goodhart's Law applies: a measure that becomes a target stops being a good measure.
+**Lesson advice.** Use measures from the white paper's groups, each for its own question. Active users and retention of the first path show whether teams keep returning to it, though not why some stop. A satisfaction survey such as NPS shows how users rate it, which is a different question: a good score can sit beside falling use, and a low score does not say what to fix. The latency from request to fulfillment shows whether requests take too long, but not which step they wait in. A DORA metric such as lead time for changes shows whether delivery improved, but not which step changed it. A visit count says people arrived, not that the path saved them work. If the visit count becomes a target, the maturity model's reference to Goodhart's Law applies: a measure that becomes a target stops being a good measure.
 
 </details>
 
-<details><summary>6. During an incident, nobody can say who owns a payment service or where its dashboard is. Which platform capability should have answered both questions, and which descriptor fields in the worked example record them?</summary>
+<details><summary>6. During an incident, nobody can say who owns a payment service or where its dashboard is. Which platform capability records both answers, and which descriptor fields in the worked example hold them?</summary>
 
 The web-portal capability, which in the white paper's table publishes service catalogs and documentation. In the Backstage descriptor format, `spec.owner` names the team that is the point of contact if something goes wrong, and `links` can hold a link to a dashboard.
 
-**Lesson advice.** Make the golden-path template create the descriptor and register it with the catalog, and keep the descriptor in the service's repository beside the code.
+**Lesson advice.** Put the descriptor in the golden-path template, register it with the catalog when the template publishes a new repository, and keep it in the service's repository beside the code.
 
 </details>
 
@@ -381,13 +381,13 @@ Use the comparison table: a handoff between groups, a production behaviour probl
 
 <details><summary>Hint 2: a common mistake</summary>
 
-**Lesson advice.** Do not file the incident wait only under reliability. Ask what the on-call engineer was doing during the delay, and which capability would have removed that part.
+**Lesson advice.** Do not file the incident wait only under reliability. Ask what the on-call engineer was doing during the delay, and which capability records the information the engineer was looking for.
 
 </details>
 
 <details><summary>Check your sorting</summary>
 
-**Lesson advice.** Waits 1 and 2 are platform questions: product teams lack a supported, repeatable way to start a service and to obtain a database. Wait 3 is a DevOps question: work queues for another group on the path from development to production. Wait 4 holds two questions. The latency itself is a reliability question for SRE. The time spent finding the owner and dashboard is a platform question, answered by a service catalog.
+**Lesson advice.** Waits 1 and 2 are platform questions: product teams lack a supported, repeatable way to start a service and to obtain a database. Wait 3 is a DevOps question: work queues for another group on the path from development to production. Wait 4 holds two questions. The latency itself is a reliability question for SRE. The time spent finding the owner and dashboard is a platform question: a service catalog is the capability that records both.
 
 </details>
 
@@ -437,7 +437,7 @@ Use the white paper's golden-path example, its self-service database example, an
 
 ### Task 4: A catalog entry
 
-Write a descriptor for one fictional FinTech-Fast service in the Backstage format from the worked example. It must answer wait 4: who owns the service, and where its dashboard is. Add the database it depends on.
+Write a descriptor for one fictional FinTech-Fast service in the Backstage format from the worked example. It must record what wait 4 was missing: who owns the service, and where its dashboard is. Add the database it depends on.
 
 <details><summary>Hint 1: where to look</summary>
 
@@ -518,7 +518,7 @@ The measurement table and the white paper's list of ways to learn user requireme
 
 <details><summary>Check your measures</summary>
 
-**Lesson advice.** User satisfaction and productivity: active users and retention of the path, which show whether teams keep choosing it and so whether to keep investing, though not why some leave; a short survey with the same questions each quarter shows whether users rate it well, and interviews with low scorers find what to fix. Organizational efficiency: the latency from a database request to a usable connection string, which shows whether requests take too long; locating the wait needs a time for each step before you choose what to automate; call the path self-service only when standard requests also complete without an operator. Product delivery: lead time for changes on services created from the path, which shows whether delivery is improving but not which step slows it, so a flat number is the cue to examine the path's delivery steps. For learning, combine interviews with teams that avoid the path and direct observation of one team creating a service. A platform product manager, or the lead acting in that role, carries the findings onto a published roadmap.
+**Lesson advice.** User satisfaction and productivity: active users and retention of the path, which show whether teams keep choosing it and so whether to keep investing, though not why some leave; a short survey with the same questions each quarter shows whether users rate it well, then interview low scorers about what to fix. Organizational efficiency: the latency from a database request to a usable connection string, which shows whether requests take too long but not which step they wait in, so look at the steps before you choose what to automate; call the path self-service only when standard requests also complete without an operator. Product delivery: lead time for changes on services created from the path, which shows whether delivery is improving but not which step slows it, so a flat number is the cue to examine the path's delivery steps. For learning, combine interviews with teams that avoid the path and direct observation of one team creating a service. A platform product manager, or the lead acting in that role, carries the findings onto a published roadmap.
 
 </details>
 
@@ -544,7 +544,7 @@ These four fictional cases practise the investment decision, the shape of a self
 
 </details>
 
-**A new SRE group inherits everything.** A company forms an SRE group and gives it the on-call rotation, the developer portal, the service templates, and the release approvals.
+**A new SRE group inherits everything.** A company forms an SRE group and gives it the on-call rotation, the developer portal, the service templates, and the release approvals, so every product team's release now waits in the SRE group's queue for approval.
 
 <details>
 <summary>Review the charter</summary>
