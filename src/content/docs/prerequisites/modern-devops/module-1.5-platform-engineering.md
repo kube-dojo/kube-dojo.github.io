@@ -30,7 +30,7 @@ By the end of this module, you will be able to:
 
 The [CNCF Platforms White Paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) describes that shift. Flexible services for infrastructure and for developer work have moved supporting responsibility onto product teams. Those teams then spend more time and cognitive energy on infrastructure, and less time on value their organization recognizes. The paper's reasons to invest in a platform start with reducing that cognitive load, and continue with reliability and resiliency from experts dedicated to configure and manage the shared capabilities, reuse of platform tools and knowledge across teams, governance of those capabilities, and productive use of public clouds and other managed offerings while keeping control of the user experience.
 
-A platform, in the [Platforms Working Group glossary](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), is a collection of capabilities, documentation, and tools that support developing, deploying, operating, or managing the delivery of products and services. It may include web portals, APIs, CLIs, protocol definitions, documentation, standards, or golden-path templates. The same glossary says a platform may be called an internal developer platform, a delivery platform, or a PaaS when it is adopted from outside the organization. The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) says these platforms target an enterprise's internal users, and that it often calls them internal platforms.
+A platform, in the [Platforms Working Group glossary](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), is a collection of capabilities, documentation, and tools that support developing, deploying, operating, or managing the delivery of products and services. It may include web portals, APIs, CLIs, protocol definitions, documentation, standards, or golden-path templates. The same glossary says a platform may be called an internal developer platform, a delivery platform, or a platform as a service (PaaS) when it is adopted from outside the organization. The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) says these platforms target an enterprise's internal users, and that it often calls them internal platforms.
 
 ## What an internal platform is
 
@@ -40,12 +40,30 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 Product teams meet that layer because cloud-style systems split supporting capabilities from application logic. The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) lists the kind of resource that split creates: databases and object stores, message queues and brokers, observability collectors and dashboards, user directories and authentication systems, and task runners and reconcilers. An internal platform provides those resources in ways that make them easy to integrate.
 
-**Pause and predict.** A product developer needs a database. Using only the split in the paragraph above, name who can maintain the database server, and name what the platform layer still has to keep consistent. Write both before you open the feedback.
+```mermaid
+flowchart TD
+    DP["DEVELOPER PORTAL (GUI)<br>(Service Catalog, Scaffolding, Documentation, Metrics, Ownership)"]
+    PO["PLATFORM ORCHESTRATOR / API<br>(Translates developer intent into infrastructure configurations)"]
+    CI["CI/CD PIPELINE<br>(GitHub Actions, GitLab CI)"]
+    IaC["INFRASTRUCTURE AS CODE<br>(Terraform, Crossplane)"]
+    RE["RUNTIME ENVIRONMENT<br>(Kubernetes, AWS, GCP)"]
+
+    DP -- "API / Git Commits" --> PO
+    PO --> CI
+    PO --> IaC
+    PO --> RE
+```
+
+The figure is this module's map of that request path. Its parenthetical names are labels on the map. The dated snapshot later in the module is the [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s example-project list.
+
+**Pause and predict.** A product developer needs a database and clicks the developer portal in the figure. Name the box that keeps the database server, and name the box that has to run before a locator comes back. Write both before you open the feedback.
 
 <details>
 <summary>Who keeps the backing implementation</summary>
 
 The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) says managed service providers or dedicated internal teams can maintain the backing implementations. The platform is the thinnest reasonable layer that keeps those implementations consistent and still meets the organization's requirements.
+
+**Lesson advice.** Read the runtime box as that backing implementation. Read the developer portal as the thin layer the developer touches. If the click never reaches the orchestrator box, the request is still waiting on a person, which is not yet the paper's self-service example.
 
 </details>
 
@@ -87,19 +105,19 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 **Lesson advice.** If teams are not yet repeating the same provisioning work, keep the platform as thin as a documented procedure and a managed service. Fund a thicker layer when you can name the repeated work and its cost. The maturity model says a higher level is not the goal by itself.
 
-## Platform engineering, SRE, and DevOps
+## Platform engineering, site reliability engineering, and DevOps
 
 **Lesson advice.** Treat these three names as answers to different questions in the glossary entries below. Do not treat them as three titles for one team.
 
 [DevOps](https://glossary.cncf.io/devops/index.md), in the Cloud Native Glossary, is a methodology in which teams own the entire process from application development to production operations. The glossary says it requires a complete shift in culture and processes, and that it goes beyond a set of technologies, and that groups working on small components decrease handoffs. Its "how it helps" section says one team owning the application lifecycle minimizes handoffs, and that the team is also responsible for how the code performs in production.
 
-[Site reliability engineering](https://glossary.cncf.io/site-reliability-engineering/index.md), in the same glossary, combines operations and software engineering. The engineering is applied to infrastructure and operations problems. Site reliability engineers build systems to run applications rather than building product features. The glossary contrasts the two disciplines in one sentence: DevOps focuses on getting code to production, and SRE ensures that the code running in production works properly. The capabilities it names for that work are performance monitoring, alerting, debugging, and troubleshooting. The help it describes is a system that measures and monitors infrastructure and application components, points to when, where, and how to fix a failure, and automates operational tasks.
+[Site reliability engineering](https://glossary.cncf.io/site-reliability-engineering/index.md), in the same glossary, combines operations and software engineering. The engineering is applied to infrastructure and operations problems. Site reliability engineers build systems to run applications rather than building product features. DevOps focuses on getting code to production, and site reliability engineering (SRE) ensures that the code running in production works properly. The capabilities it names for that work are performance monitoring, alerting, debugging, and troubleshooting. The help it describes is a system that measures and monitors infrastructure and application components, points to when, where, and how to fix a failure, and automates operational tasks.
 
-[Platform engineering](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), in the Platforms Working Group glossary, is the design, construction, operation, and evolution of a platform. The glossary distinguishes it from DevOps by the tangible product: DevOps practices can exist without a dedicated platform, and platform engineering scales those principles by delivering a platform for the organization. The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) describes the same relationship as an explicit form of the cooperation DevOps promised. Platform users, in the working-group glossary, include app developers, app operators, data scientists, COTS software operators, and information workers: whoever runs software on the platform, uses a platform capability, or needs insight into that use.
+[Platform engineering](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), in the Platforms Working Group glossary, is the design, construction, operation, and evolution of a platform. The glossary distinguishes it from DevOps by the tangible product: DevOps practices can exist without a dedicated platform, and platform engineering scales those principles by delivering a platform for the organization. The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) describes the same relationship as an explicit form of the cooperation DevOps promised. Platform users, in the working-group glossary, include app developers, app operators, data scientists, commercial off-the-shelf (COTS) software operators, and information workers: whoever runs software on the platform, uses a platform capability, or needs insight into that use.
 
 | Question | DevOps | Site reliability engineering | Platform engineering |
 | --- | --- | --- | --- |
-| What the glossary says the discipline focuses on | Owning the path from application development through production operations, and reducing handoffs | Building systems so the code running in production works, using monitoring, alerting, debugging, and troubleshooting | Designing, building, operating, and evolving the platform product |
+| Focus of the discipline | Owning the path from application development through production operations, and reducing handoffs | Building systems so the code running in production works, using monitoring, alerting, debugging, and troubleshooting | Designing, building, operating, and evolving the platform product |
 | Primary actor named in the cited definition | The team that owns the path from application development through production operations | Site reliability engineers, who build systems to run applications rather than product features | The platform team, which builds and manages the platform |
 | What the cited definition treats as the result | A shift in culture and processes, with one team owning the application lifecycle and how the code performs in production | Automated operational tasks and a system that points to when, where, and how to fix a failure | A tangible platform product for the organization |
 
@@ -107,7 +125,7 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 ## When not to thicken the platform
 
-The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) says a maturity assessment's useful output is the list of improvements to work on next, not the level number. Martin Fowler's sentence, as quoted in the model, is that the true outcome is that list, and the current level is only a step toward it. Each higher level demands more funding and more of people's time. The model says the highest level should not be a goal in itself.
+The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) says a maturity assessment's useful output is the list of improvements to work on next, not the level number. Martin Fowler, as quoted in the model, says the true outcome is the list of things to work on to improve, and that the current level is intermediate work used to find that list. Each higher level demands more funding and more of people's time. The model says the highest level should not be a goal in itself.
 
 The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s challenges section says the first capabilities to enable are the frequently required, undifferentiated ones, and that a platform team may start with a limited number of engaged app teams. It also says leaders sometimes treat the platform as an infrastructure expense disconnected from their primary value streams, and that the team needs to show its effect on product and value stream teams.
 
@@ -121,7 +139,7 @@ The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cad
 
 ## Capability snapshot — as of 2026-12
 
-The table below follows the capability list in the [CNCF Platforms White Paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md). The paper's third-column header is "Example CNCF/CDF Projects."
+The table below follows the capability list in the [CNCF Platforms White Paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md). Each row is one capability. The paper uses the third column to loosely relate that capability to example projects. Its header is "Example CNCF/CDF Projects."
 
 **Lesson advice.** Verify a project's current documentation before you treat an example cell as a choice. The header lists example projects under a capability.
 
@@ -153,10 +171,10 @@ The same [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/c
 
 | Pattern or anti-pattern | Lesson advice |
 | --- | --- |
-| Start with one repeated capability | Choose pipelines, databases, or observability, which the white paper calls frequently required and undifferentiated. Ship the template and the docs for that path before you add another. |
-| Attach the interface to user research | Use the paper's list: interviews, hackathons, issue trackers, surveys, and observation of usage. Put a product manager on the roadmap when the team can staff one. |
-| Keep the path optional | State the graph-database rule in the paper's terms: a product team may provision and operate a capability the platform does not offer. |
-| Prefer a thin layer over managed providers | Build the interface. Leave the backing service with a managed provider or an internal infrastructure team when that service already exists. |
+| Start with one repeated capability | Choose pipelines, databases, or observability, which the white paper calls frequently required and undifferentiated. Ship the template and the docs for that path before you add another. The tradeoff is a narrower catalog until that first template is in use. |
+| Attach the interface to user research | Use the paper's list: interviews, hackathons, issue trackers, surveys, and observation of usage. Put a product manager on the roadmap when the team can staff one. The tradeoff is waiting to hear from users, against a mandate the paper treats as a likely source of resistance. |
+| Keep the path optional | State the graph-database rule in the paper's terms: a product team may provision and operate a capability the platform does not offer. If that limit is missing, the extra store has no named operator. |
+| Prefer a thin layer over managed providers | Build the interface. Leave the backing service with a managed provider or an internal infrastructure team when that service already exists. The tradeoff is that the platform team spends its time on the interface, and a provider or an internal infrastructure team keeps operating the server. |
 | A portal button that only opens a ticket | The white paper's self-service example returns a database locator and credentials from a tool or a form, with minimal manual intervention. A button that files a request for a person to finish later is still the maturity model's provisional, manual request. Label it as a manual request until the automation returns the result. |
 | Mandating migration before anyone has succeeded with the path | The white paper says mandates without feedback meet resistance. The maturity model separates that extrinsic push from intrinsic pull, where users choose the platform because it reduces cognitive load. |
 | Treating the top maturity level as the goal | The model says each higher level costs more funding and time, and that the useful output is the list of next improvements. |
@@ -166,31 +184,41 @@ The same [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/c
 
 **Lesson advice.** Use the questions in this order when someone asks whether to buy, build, or wait.
 
-1. Name the repeated work. The white paper's starting set is pipelines, databases, and observability. If the pain is production behavior rather than the request path, the Cloud Native Glossary's SRE entry is the discipline that addresses monitoring, alerting, and debugging.
-2. Name the interface you would add. A golden path, in the paper, is a template and documentation. Self-service, in the paper, returns the capability with minimal manual intervention. A portal, in the capability table, publishes documentation, a service catalog, and project templates.
+1. Name the repeated work. The white paper's examples of a place to start include pipelines, databases, and observability. The tradeoff of a rare first store is a path the other teams do not share. If the pain is production behavior rather than the request path, the Cloud Native Glossary's site reliability engineering entry is the discipline that addresses monitoring, alerting, and debugging.
+2. Name the interface you would add. A golden path, in the paper, is a template and documentation. Self-service, in the paper, returns the capability with minimal manual intervention. A portal, in the capability table, publishes documentation, a service catalog, and project templates. The tradeoff of a template that does not return the capability is a document a person still has to finish.
 3. Name the maturity step and its cost. The model says a higher level needs more funding and more time, and that the highest level is not the goal. If a wiki page that links to procedures for provisioning capabilities from providers already covers the request, that is the paper's small example of a platform.
-4. Name who implements the capability. The paper says the platform team should build a capability only when no managed provider and no internal infrastructure team already provides it.
+4. Name who implements the capability. The paper says the platform team should build a capability only when no managed provider and no internal infrastructure team already provides it. The tradeoff of building it anyway is a second team operating a server a provider already runs.
 
 ## Common Mistakes
 
 | Mistake | Lesson advice |
 | --- | --- |
-| Renaming the operations group "platform" while requests still wait on a person | Compare the request with the white paper's self-service example. If a person still fulfills it, say so. |
-| Hiding every operational detail, including configuration and observation | The paper says to hide implementation complexity and still allow users to configure and observe certain services. |
+| Renaming the operations group "platform" while requests still wait on a person | Compare the request with the white paper's self-service example. If a person still fulfills it, say so. The tradeoff of the new name alone is the same wait with a new label. |
+| Hiding every operational detail, including configuration and observation | The paper says to hide implementation complexity and still allow users to configure and observe certain services. The tradeoff of hiding those two is a user who cannot configure the service or observe it. |
 | Substituting a portal visit count for the paper's measures | Report a measure the white paper names: active users or retention, a satisfaction survey such as Net Promoter Score, the wait from request to fulfillment, or one of the four delivery metrics it attributes to DORA. |
-| Staffing one group to own reliability, the portal, and every delivery handoff | Use the three glossary questions in the comparison table. Split the work by the question, or record that one group has accepted more than one of those definitions. |
+| Staffing one group to own reliability, the portal, and every delivery handoff | Use the three glossary questions in the comparison table. Split the work by the question, or record that one group has accepted more than one of those definitions. The tradeoff of one roster is that a production failure, a missing request path, and a delivery handoff get the same answer. |
+
+## Worked example
+
+**Hypothetical scenario:** The payments company in the opening has three waits. Each team edits its own delivery files. A database change waits on another group. People hunt for the dashboard and the on-call rotation.
+
+| Wait in that company | What the white paper puts on the platform side | What stays off the platform team's list |
+| --- | --- | --- |
+| Delivery files each team edits | The white paper's golden path for that repeated delivery is a template and documentation. The route already includes [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) and [Module 1.3: CI/CD Pipelines](/prerequisites/modern-devops/module-1.3-cicd-pipelines/). | The product team still writes the service. |
+| A database change that waits on another group | The white paper's self-service example returns a locator and credentials from a command-line tool or a portal form. The thin layer is what keeps that request consistent. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) is the previous lesson on this route. | The white paper says managed providers or an internal infrastructure team can maintain the database server. |
+| The hunt for the dashboard | The white paper's observability capability publishes telemetry to stakeholders, and its web portal publishes documentation and telemetry about the service. [Module 1.4: Observability Fundamentals](/prerequisites/modern-devops/module-1.4-observability/) is the previous lesson on this route. | The product team does not operate the telemetry system. |
 
 ## Quiz
 
 <details><summary>1. Production is failing for users, and developers also say the template for a new service is confusing. Which glossary discipline answers which complaint?</summary>
 
-**Lesson advice.** Use the site reliability engineering entry for the production failure: that glossary page says SRE is about code in production working, through monitoring, alerting, debugging, and troubleshooting. Use the platform engineering entry for the confusing template: that discipline designs and evolves the platform, whose interfaces include templates and documentation. The two complaints can be open at the same time. They are not the same question.
+**Lesson advice.** Use the site reliability engineering entry for the production failure: site reliability engineering is about code in production working, through monitoring, alerting, debugging, and troubleshooting. Use the platform engineering entry for the confusing template: that discipline designs and evolves the platform, whose interfaces include templates and documentation. The two complaints can be open at the same time. They are not the same question.
 
 </details>
 
 <details><summary>2. A team published a project template and a README for one web service. Every new service still needs the person who wrote them in the room. Which level is that?</summary>
 
-**Lesson advice.** A template and documentation are the white paper's golden path. The maturity model says that pattern may still need maintainer support, which is the paved-road level, not self-service. Self-service, in the same model, gives users autonomy and needs little maintainer support. Needing the author in the room means the path is still the level that needs the maintainer.
+**Lesson advice.** A template and documentation are the white paper's golden path. The maturity model says that pattern may still need maintainer support, which is the paved-road level, not self-service. Self-service, in the same model, gives users autonomy and needs little maintainer support. Needing the author in the room means the path is still the level that needs the maintainer. Keep that help visible until a user can finish the common request alone.
 
 </details>
 
@@ -224,16 +252,6 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 </details>
 
-**Worked example.** The opening scenario has product teams editing their own delivery files, waiting on a database, and hunting for a dashboard. The route here started at [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/), [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/), [Module 1.3: CI/CD Pipelines](/prerequisites/modern-devops/module-1.3-cicd-pipelines/), and [Module 1.4: Observability Fundamentals](/prerequisites/modern-devops/module-1.4-observability/). The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) then draws the platform boundary in three parts.
-
-| Part the white paper separates | What that part keeps |
-| --- | --- |
-| Backing implementation | The white paper says managed service providers or dedicated internal teams can maintain the backing implementations. |
-| Platform layer | The white paper says the platform is the thinnest reasonable layer that keeps those implementations consistent. |
-| Product team | The white paper's example is a graph database: if the platform does not offer one, the product team can provision and operate it. |
-
-A golden path, in the [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md), for the repeated database request is a template and documentation. The self-service example returns a locator and credentials from a command-line tool or a portal form.
-
 ## Hands-On Exercise: Design one platform slice
 
 **Hypothetical scenario:** You are the platform product lead at FinTech-Fast, a fictional company. Product teams repeatedly create similar services. Database requests wait on a central group. Infrastructure changes share one large state file, so locks are common. Production delivery still waits on a manual approval from a central operations group. Design the first slice only. Do not invent a tool the sources below do not describe. The tasks below use those waits. They do not add a second company.
@@ -244,7 +262,7 @@ FinTech-Fast has two waits: production delivery still needs a manual approval fr
 
 <details><summary>Hint: where to look</summary>
 
-Reread the comparison table. Match each wait to the question row. Do not match it to a job title.
+Separate a handoff on the way to production from a request that has not returned. This scenario states those two. It does not state a failure users are hitting in production. Assign the two it states.
 
 </details>
 
@@ -260,7 +278,7 @@ List what a person must be able to find for one fictional service, without inven
 
 <details><summary>Hint: which rows</summary>
 
-Reread the capability snapshot. Use the web-portal row, the application-observability row, and the identity row.
+The person needs three finds: where the service is published, where its telemetry is published, and how a workload gets a locator. Use one snapshot row for each find.
 
 </details>
 
@@ -276,7 +294,7 @@ Name two ways, from the white paper's list, that the platform team will learn wh
 
 <details><summary>Hint: the list is already in the product section</summary>
 
-Reread the product section's list of ways to learn requirements. Pick two, and name who represents those users on the roadmap.
+A survey is only one way to learn what users need. Pick two ways, and name who carries those users onto the roadmap. Do not stop at the survey.
 
 </details>
 
@@ -292,7 +310,7 @@ Name one measure from each of the white paper's three measurement groups. Say wh
 
 <details><summary>Hint: three groups, one decision each</summary>
 
-Reread Measuring a platform. Pick one named measure from each group, then name the roadmap decision that measure can change.
+Leave a count of portal visits out of the answer. Pick one named measure from each of the three groups, and write the roadmap choice that measure would change.
 
 </details>
 
@@ -308,7 +326,7 @@ FinTech-Fast can spend the next quarter on a developer portal written from scrat
 
 <details><summary>Hint: cost of a thicker layer</summary>
 
-Reread the thinnest viable platform paragraphs and the example-project header before you choose.
+One option writes the portal from nothing. The other keeps a thin interface over services the company already pays for. Choose the option that leaves the backing server where it already is, and name what you would still check in that project's own documentation.
 
 </details>
 
@@ -324,19 +342,19 @@ Name one common service shape FinTech-Fast should support first. State what the 
 
 <details><summary>Hint: template, documentation, and the database example</summary>
 
-Reread the golden-path paragraph and the self-service database example. Then name what the slice will not operate.
+Choose the shape more than one team already repeats. State the template, the documentation, and how the database request returns a locator. Then name one store this slice will not operate.
 
 </details>
 
 <details><summary>One path that matches the white paper</summary>
 
-**Lesson advice.** Pick the service shape the teams actually repeat. The white paper's starting examples are pipelines, databases, and observability, and its golden-path example is a template plus documentation for a web application, including build, scan, test, deploy, and observe. Offer a managed data store through the self-service shape: the user requests it and receives a locator and credentials. Write down the capabilities you will not operate. The paper's graph-database paragraph is the pattern for that sentence.
+**Lesson advice.** Pick the service shape the teams actually repeat. The white paper's starting examples are pipelines, databases, and observability, and its golden-path example is a template plus documentation for a web application, including build, scan, test, deploy, and observe. Offer a managed data store through the self-service shape: the user requests it and receives a locator and credentials. Write down the capabilities you will not operate. A product team may provision and operate a data store the platform does not offer, and the paper's example of that store is a graph database.
 
 </details>
 
 ### Transfer: four platform decisions
 
-These cases practise the outcomes listed at the top of this lesson. For each case, write the failure and the next action before you open the feedback.
+These cases practise the boundary, the three questions, the investment decision, the golden path, and a named measure. For each case, write the failure and the next action before you open the feedback.
 
 **A director wants the highest label.** A company's shared delivery aids are a wiki of procedures and one managed database service. A director wants the top of a maturity scale because that label sounds finished.
 
@@ -347,19 +365,19 @@ These cases practise the outcomes listed at the top of this lesson. For each cas
 
 </details>
 
-**Templates nobody else can run.** A central group published infrastructure templates. Every use still needs the person who wrote them. The group calls the templates a self-service golden path.
+**A button that files a ticket.** The portal's database button creates a ticket. A person on the platform team still creates the database the next day. The team calls this self-service.
 
 <details>
-<summary>Which interface level this actually is</summary>
+<summary>What the button returns</summary>
 
-**Lesson advice.** The failure is calling maintainer-dependent templates self-service. The maturity model says paved roads and golden paths at that level often still need deep expertise and maintainer support. Self-service, in the same model, gives users autonomy and needs little maintainer support. The next action is to say which of those two levels the template has reached, and to keep maintainer help visible until a user can finish the common request alone.
+**Lesson advice.** The failure is a portal button that only opens a ticket. The white paper's self-service example returns a locator and credentials from a tool or a form. A person who finishes the request the next day means the path is still the maturity model's provisional, manual request. The next action is to label it as a manual request until the automation returns the locator and credentials.
 
 </details>
 
 **A response that says ready.** A request returns the word "ready" and no locator, no credential path, and no dashboard. The platform team says hiding the infrastructure is the product.
 
 <details>
-<summary>Read the feedback</summary>
+<summary>Check what the response omits</summary>
 
 **Lesson advice.** The failure is hiding configuration and observation along with the implementation. The white paper says to encapsulate implementation details, and it also says users should be able to configure and observe certain services. The database example returns a locator and credentials. The next action is to return those, plus a way to see the service, and to keep the backing implementation off the user's list of things to operate.
 
