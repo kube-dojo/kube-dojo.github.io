@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md",
+  "page_digest": "sha256:d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.2-gitops/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T11:19:27.928998+00:00",
+      "html_sha256": "5bb9a03260dac920aea1081056353d7d5e8817fe13722703f6d21e3e57cdb111",
+      "checks": {
+        "The Four Principles": true,
+        "The wait checks the exact count even if rollout status has already reported success.": true,
+        "so it can remove the repository without those prompts.": true,
+        "The live spec is 5 while the file still says 2.": true,
+        "href=\"/prerequisites/modern-devops/module-1.3-cicd-pipelines/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "fad76954eae6d3dac18828cd23015e660df519cd",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48288785070"
+      }
+    }
+  }
+}
