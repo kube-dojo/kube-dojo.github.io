@@ -40,3 +40,9 @@ The scratch packet exited 0 with no literal gap, no link gap and no waiver. The 
 ## Cuts and what the lesson still teaches
 
 Removing the ignore-path alternative does not remove the supported advice to leave `replicas` out of Git when another controller should own the count. The exercise still shows a file, a preview and a live Deployment, including the UID read and the empty diff override. No exercise command changed.
+
+## Editorial
+
+Gemini 4 Neon High (Google, native AGY, high effort) approved the repaired page, seed and proof at unpublished pin `81d6a25da7684460415c0c04270835c892437cc4` on the local side branch `grok/turn-kd-38-md12fix1-ed1`. Dispatch `turn-kd-38-md12fix1-ed1` (nonce `f035b8c86d9543d3968917ab0561a584`) settled `done` at 2026-12-09T04:10:38Z and attested `gemini-4-neon-high`. `wait --reply` withheld the text with `review_not_of_parent_branch` because the pin is that side branch. The lead staged the sealed reply in this task's inputs. Its file SHA-256 is `991a47dfe855c09537b538ead66a77dd353d7bd1820016468700d1ef64af5c1d`, equal to the dispatch record's `result_sha256`.
+
+The lesson scored 35/40 (D1–D8: 5, 4, 5, 4, 5, 4, 4, 4). The lab scored 22/25 (L1–L5: 4, 5, 4, 5, 4). Every dimension scored at least 4. The reviewer approved all 18 advice claims and named no material finding. The two nits are not taken: reordering the `DOCKER_HOST` sentence would reopen MD12-G015, and shortening the repeated Bash sentence in cleanup would reopen MD12-G017. The setup guard still refuses a set `DOCKER_HOST`, and cleanup stays true on its own. [Guidance editorial record](2026-12-09-modern-devops-module-1.2-fix-1-guidance-editorial.json)
