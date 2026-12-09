@@ -297,10 +297,10 @@ flowchart TD
     K --> L["Does the saved tip have commits you lack?"]
     L -->|Yes| M["Integrate their changes"]
     L -->|No| F["Rebase unshared commits or merge"]
-    F --> G["Was the pushed branch rewritten?"]
-    G -->|Yes| N["Agree with collaborators before replacing the saved tip"]
-    G -->|No| I["git push origin refs/heads/branch:refs/heads/branch"]
-    M --> N --> H["Push with an explicit lease for the saved tip"]
+    M --> G["Is the saved tip an ancestor of your branch tip?"]
+    F --> G
+    G -->|Yes| I["git push origin refs/heads/branch:refs/heads/branch"]
+    G -->|No| N["Agree with collaborators before replacing the saved tip"] --> H["Push with an explicit lease for the saved tip"]
 ```
 
 | Goal | Command | Main effect |
