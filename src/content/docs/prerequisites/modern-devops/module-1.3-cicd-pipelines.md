@@ -6,712 +6,611 @@ sidebar:
   order: 4
 ---
 
-> **Complexity:** `[MEDIUM]`
+> **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 100–130 minutes (long-form read + hands-on exercise)
+> **Time to Complete**: 100–130 minutes (planning estimate for reading, setup, practice and cleanup).
 >
-> **Prerequisites:** [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/), [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/), basic Git knowledge
+> **Prerequisites**: [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) and [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/).
 
 ---
 
-## Learning Outcomes
+## What You'll Be Able to Do
 
-By the end of this module, you will be able to:
-
-- Differentiate Continuous Integration, Continuous Delivery, and Continuous Deployment by analyzing release scenarios and identifying where automation stops.
-- Architect a multi-stage container-native pipeline that builds, tests, scans, signs, stores, and deploys one immutable artifact.
-- Evaluate the trade-offs between GitHub Actions, GitLab CI, Jenkins, and Tekton for Kubernetes-native delivery workflows.
-- Compare Kubernetes deployment strategies and GitOps pull-based delivery against traditional push-based cluster deployment.
-- Diagnose pipeline failures and optimize delivery performance using caching, timeouts, immutable tags, and earlier security gates.
+- Apply the three stopping points: say which of continuous integration, continuous delivery, and continuous deployment has finished for a change, and which automatic path has not started.
+- Apply checksum identity to one file: refuse a changed copy, store the original bytes, and promote those same bytes. Explain how Trivy's targets and findings differ from Cosign's signing and verification. Do not run either program, and do not start a cluster.
+- Distinguish GitHub Actions, GitLab CI, Tekton, and Argo Workflows by the shape of a run: jobs on a runner or in a container, stages and jobs from a file at the project root, a Task that runs as a Pod, and a container step in a custom resource. State the uses Jenkins lists: building, tests, static analysis, and deployment.
+- Compare Recreate and RollingUpdate, including a canary split across Deployments, Recreate's manual-delete exception, and a revision history limit of 0, and contrast that Pod replacement with OpenGitOps principle 3.
+- Decide whether a tag or a digest is the identity to promote, and show a gate that refuses promotion when the checksum changes.
 
 ## Why This Module Matters
 
-On [July 2, 2019](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/), Cloudflare pushed a new Web Application Firewall rule to every edge node simultaneously. The rule contained a regular expression whose backtracking behaviour was quadratic, and within seconds CPU on every machine serving HTTP traffic saturated to 100%. Global traffic dropped 82%; the fix took twenty-seven minutes. The rule had passed static review, but a safety mechanism that would have caught the catastrophic regex had been deleted in a refactor weeks earlier. A CI/CD pipeline is the single chokepoint where the safety of an artifact is decided. If the pipeline's verification weakens, every downstream node receives the same flawed artifact at the same time; if the verification holds, the blast radius of a human error stays bounded by the gates the pipeline still enforces.
+**Hypothetical scenario:** A pipeline checks one file. A later job runs a file that was rebuilt under the same name. The gate has to compare an identity, not the reused name.
 
-In [2020](https://www.cisa.gov/news-events/alerts/2020/12/13/active-exploitation-solarwinds-software), attackers compromised the SolarWinds Orion build environment and inserted malicious code into a signed software update that customers trusted. That incident widened the definition of deployment risk from "will our app crash?" to "can we prove where this artifact came from, who changed it, which dependencies are inside it, and whether anything touched it after the build?" A modern pipeline is therefore not a convenience script wrapped around Git. It is the software factory, the audit trail, the security checkpoint, the release controller, and the first place where weak engineering discipline becomes visible.
+Continuous integration can finish and still leave you with a file whose name lies. [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) is where a declarative definition lives. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) is where the OpenGitOps principles are taught. The contrast below is principle 3: agents pull desired state. It is not a retelling of that module. The exercise then rehearses the identity check on one local file, with Bash and the GNU long options named in the exercise. It does not install a CI product, push to a registry, or create a Deployment. A userland without those long options will not run the blocks as written.
 
-Think of CI/CD as the automated assembly line for software. Source code enters as raw material, moves through quality stations, becomes a container image, receives a label and signature, and is promoted only if each station records a clean result. A team can still choose when a release reaches users, but the release should never depend on someone remembering which commands to run on which host. Kubernetes 1.35+ assumes this world: applications arrive as versioned container images, rollout controllers converge toward desired state, and platform teams rely on repeatable automation rather than personal deployment folklore.
+## Three names
 
-This module turns that assembly line into a design skill. You will separate CI from the two meanings of CD, model pipelines as stages and jobs, connect Infrastructure as Code to delivery gates, secure container artifacts with scans and provenance, compare common CI/CD tools, and choose rollout strategies that fit the risk of the change. Later Kubernetes modules may mention interactive shell shorthand for `kubectl`, but every runnable command in this module uses the full `kubectl` binary name so copied examples behave the same way in scripts and CI jobs.
+A tested artifact is the handoff. Continuous delivery and continuous deployment describe what happens after that handoff, and they stop in different places. You need the stopping point before you can decide whether a change is ready for an environment.
 
-## Core Concepts: CI, Delivery, and Deployment
+Continuous integration is the practice of integrating code changes as regularly as possible, and it is a prerequisite for continuous delivery ([continuous integration](https://glossary.cncf.io/continuous-integration/index.md)). The process traditionally begins when code changes are committed to a source control system and ends with a tested artifact ready to be consumed by a CD system. CI software automatically checks that code changes merge cleanly whenever a developer commits a change. CI allows teams to turn every code commit into either a concrete failure or a viable release candidate. The cost of stopping there is that production has not moved. The gain is that a commit which fails the check is a concrete failure, not the artifact a later system deploys.
 
-The phrase "CI/CD" hides three related but different promises, and confusing them leads to brittle release designs. Continuous Integration asks whether a change can merge safely with the shared codebase. Continuous Delivery asks whether the merged artifact is ready to be released on demand. Continuous Deployment asks whether every passing change should flow to production automatically without a final human approval. Those boundaries matter because each step requires more trust in automation, observability, rollback, and organizational discipline than the one before it.
+Continuous delivery is a set of practices in which code changes are automatically deployed into an acceptance environment, or, for continuous deployment, into production ([continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md)). The practices include procedures to ensure that software is adequately tested before deployment and a way to rollback changes if deemed necessary. Continuous integration is the first step towards continuous delivery, because changes have to merge cleanly before being tested and deployed. Continuous-delivery strategies create a fully automatic path to production that tests and deploys the software, including canary releases and blue-green releases. Choosing delivery keeps an acceptance environment on the path. Choosing deployment removes that stop.
 
-Continuous Integration exists to prevent integration hell, the familiar late-project moment when several long-running branches finally collide and nobody knows which failure came from which change. In a mature CI workflow, developers merge small changes frequently, and every pull request or push triggers a fast feedback loop: checkout, compile, unit tests, linting, static analysis, secret scanning, and sometimes a lightweight integration test. The golden rule is that a red main branch stops normal feature work, because a broken main branch turns the pipeline from a signal into background noise.
+Continuous deployment goes a step further than continuous delivery by deploying finished software directly to production ([continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md)). The CI process tests if the changes to a given application are valid, and the CD process automatically deploys the code changes through an organization's environments from test to production. The tradeoff against delivery is the missing acceptance stop: a change that passed the tests goes to production on the automatic path.
 
-Continuous Delivery builds on that foundation by producing a validated, versioned, immutable artifact that could be released at any time. The important word is "could." The pipeline may deploy automatically to a staging environment, run end-to-end checks, publish reports, and wait at a production approval gate because the business wants to coordinate the release with customer support, compliance, or a maintenance window. The final action is still manual, but the manual action is a release decision, not a hand-built deployment procedure.
+```text
+commit
+  |
+  v
+CI checks ---- tested artifact ---- name the bytes
+                     |                    |
+                     |                    +-- changed bytes: refuse
+                     |
+                     +-- a CD system can consume the tested artifact
+```
 
-Continuous Deployment removes that final human approval. If a change passes all automated gates, the system promotes it to production. This is powerful, but it is not a badge a team earns by deleting an approval button. It requires tests that catch real failures, feature flags that limit exposure, metrics that detect customer impact quickly, and rollback automation that can act faster than a meeting can be scheduled. Without those controls, Continuous Deployment simply accelerates mistakes.
+Continuous integration ends at a tested artifact. A checksum gate then refuses changed bytes. A continuous-delivery system is what can consume the artifact that passed.
 
-**Pause and predict:** If a team moves from Continuous Delivery to Continuous Deployment, which system becomes more important than the deploy button: the test suite, the observability stack, or rollback automation?
+**Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which stopping point has finished, and which automatic path has not started?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Where the hand copy sits</summary>
 
-The practical answer is that all three become one safety system, because a fully automated release path needs automated evidence before, during, and after the rollout.
+Continuous integration ends with a tested artifact ready for a CD system, so that stopping point has finished. The hand copy is not an automatic deployment into an acceptance environment, and it is not a direct deploy of finished software to production. The automatic path has not started.
 
 </details>
 
-Write which system you would trust before you continue. The next paragraphs contrast a manual Friday deploy with an automated one. They do not pick among those three systems.
+## Name the bytes before you promote them
 
-Consider two release scenarios. In the first, a developer merges to `main`, the code compiles, tests run, and a Docker image is pushed to a registry, but the operations team later SSHes into a host and manually pulls the tag on Friday evening. That team has CI, not delivery, because the deployment path still depends on human memory. In the second, the pipeline builds the image, deploys it to QA, waits for a reviewer to approve the production environment, and then performs the deployment automatically. That is Continuous Delivery because the release decision is manual while the mechanics are automated.
+Continuous integration hands a tested artifact to a CD system. A rebuilt file can reuse the artifact's name, so the next decision is which identity a later environment can check.
 
-The distinction also affects incident review. If production broke because a test missed a regression, the pipeline may need better coverage or a safer rollout strategy. If production broke because an engineer ran the wrong command, the problem is not only testing; the deployment procedure itself was outside the pipeline. A senior engineer reviewing a failed release asks where the artifact changed hands, where automation stopped, and whether the next change will travel through the same unreliable gap.
+Tags identify different versions of the same series of images, and digests are a unique identifier for a specific version ([Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)). A digest is a hash of the image's content and is immutable. A tag can be moved to point at a different image. A digest stays fixed. If you do not specify a tag, Kubernetes assumes the tag `latest`. Avoid `:latest` when deploying containers in production: it is harder to track which version of the image is running and more difficult to roll back properly. Specify a meaningful tag or a digest instead. A meaningful tag is readable and can still be moved later. A digest stays on the bytes. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches. Leaving the tag off selects `latest`, which makes rollback harder.
 
-## Anatomy of a Pipeline
+An OCI image consists of several different components, and a content descriptor describes the disposition of the targeted content ([OCI Content Descriptors](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md), spec v1.1.1). The `digest` property is required. Retrieved content should be verified against this digest when consumed via untrusted sources. That is a check on bytes you received, not a claim that the image is free of bugs.
 
-A pipeline is easiest to understand as a hierarchy of workflow, stages, jobs, steps, and artifacts. The workflow is the entire process triggered by an event such as a pull request, push, tag, schedule, or manual dispatch. Stages are ordered groups such as build, test, package, scan, and deploy. Jobs are independent units that run on runners or containers, often in parallel. Steps are the commands inside a job, and artifacts are the outputs passed forward, such as test reports, compiled binaries, SBOMs, signatures, or container image references.
+**Lesson advice.** When a manifest names an image, do not rely on a tag that can move, and do not leave the tag off. Name a digest, or a tag you mean. The digest stays fixed, so it is the identity to promote when the bytes must not change.
 
-The restaurant kitchen analogy is useful because it shows why ordering and parallelism both matter. Dinner service is the workflow. Appetizers, mains, and desserts are stages because the kitchen should not plate dessert before the mains are ready. The grill and fry stations are jobs because they can work at the same time on separate equipment. Chopping, seasoning, and searing are steps because each one depends on the previous one inside the station. The plated dish is the artifact, and if the waiter receives a different dish than the one inspected by the chef, quality control has failed.
+### One file, in words
+
+The same identity check works on a file before you touch a registry. Suppose the file is `notes.txt` and the line is `alpha`. [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) prints a checksum, a space, a character for the input mode, and the name. Field 1 of that line is the checksum. Store the original bytes under that checksum. Change the line and checksum the file again. [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) checksums the file it reads, so the new line is a different input and the first field changes. Equal checksums mean the bytes you stored. Unequal checksums mean the copy forward does not run. The exercise repeats those steps on `artifact.txt`.
 
 ```mermaid
 flowchart LR
-    subgraph Pipeline [PIPELINE / WORKFLOW]
-        direction LR
-        subgraph S1 [STAGE 1: Build]
-            J_A[JOB A: Compile]
-        end
-        subgraph S2 [STAGE 2: Test]
-            J_B[JOB B: Unit Test]
-            J_C[JOB C: Linting]
-        end
-        subgraph S3 [STAGE 3: Package]
-            J_D[JOB D: Docker]
-        end
-        subgraph S4 [STAGE 4: Deploy]
-            J_E[JOB E: K8s]
-        end
-        J_A --> J_B
-        J_A --> J_C
-        J_B --> J_D
-        J_C --> J_D
-        J_D --> J_E
-    end
+  file[File] --> sum[sha256sum checksum]
+  sum --> gate{Same checksum?}
+  gate -- No --> halt[checksum mismatch]
+  gate -- Yes --> onward["cp copy files"]
 ```
 
-This diagram shows a small but important design principle: build once, then fan out where possible. The compile job must succeed before testing and linting can evaluate the result, but the unit test and lint jobs can run at the same time because neither one needs the other. The Docker packaging stage waits for both checks, then produces the artifact used by the deployment job. When pipelines feel slow, the fix is often not more runners; it is recognizing which jobs are truly independent and which ones accidentally serialize work that could be parallel.
+The Yes edge runs cp copy files. The No edge is a checksum mismatch and does not run cp.
 
-Pipeline-as-code makes that hierarchy reviewable. GitHub Actions stores workflow YAML under `.github/workflows/`, GitLab CI uses `.gitlab-ci.yml`, Jenkins commonly uses a `Jenkinsfile`, and Tekton represents pipelines as Kubernetes Custom Resources such as `Task`, `Pipeline`, `TaskRun`, and `PipelineRun`. Keeping the pipeline definition beside the application means the deployment process changes in the same pull request as the application code that needs it. A new service, a new test dependency, or a new scan rule should be reviewed with the code it affects, rather than patched later in a hidden CI dashboard.
+A scanner and a signer answer different questions, and neither question is "are these the bytes I stored?" The dated snapshot below is where those product facts live, because a version change belongs in that table.
 
-The artifact boundary is the most important boundary in the whole pipeline. If you build one image for testing and a second image for production, you have not promoted evidence; you have produced a look-alike. Package managers, base images, and remote build steps can change between those builds, which means production may run dependencies that tests never saw. A mature pipeline builds a single immutable image, tags it with a commit SHA or release identifier, scans that exact image, signs that exact image, and promotes that exact image through staging and production.
+## Tool snapshot — as of 2026-12-09
 
-### Worked Example: Following One Commit Through the Line
+**Snapshot as of 2026-12-09.** This changes fast; verify against the linked vendor docs before relying on specifics.
 
-Imagine a developer changes the login service to add stricter session expiration. The pull request should first answer whether the change fits with the existing codebase, so CI checks formatting, compiles the service, runs fast unit tests, and searches for leaked credentials or unsafe patterns. These checks are intentionally close to the developer because they catch mistakes while the change is still small. A failure here should feel like a normal part of editing, not like a release emergency.
+Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as. Infrastructure as Code (IaC) is the name of Module 1.1; Trivy uses IaC for misconfigurations among the things a scanner can find. SBOM and CVE are Trivy's labels for software dependencies in use and for known vulnerabilities.
 
-After the quick checks pass, the pipeline can build the container image. This is the point where the change stops being an abstract set of source files and becomes the artifact Kubernetes will eventually run. The image should receive a tag tied to the commit and, more importantly, a digest that identifies its exact content. Tags are convenient labels, but digests are the stronger identity because they change when any byte in the image changes.
+Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md)). Common uses are building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment.
 
-The next stage tests the artifact rather than rebuilding it. Integration tests might start the login service with a database container, exercise the session expiration path, and publish a report for reviewers. If the test suite needs supporting services, the pipeline should create them from disposable infrastructure rather than relying on a shared environment with unknown state. Shared test environments often produce misleading failures because one team's cleanup job or fixture data can change another team's result.
+| Project | Source | Arrangement or listed uses |
+| --- | --- | --- |
+| GitHub Actions | [understand-github-actions.md](https://raw.githubusercontent.com/github/docs/1786ead80137c817211938e68b02e3cf23b848dd/content/actions/get-started/understand-github-actions.md) at commit `1786ead80137c817211938e68b02e3cf23b848dd` | You can create workflows that build and test every pull request to your repository, or deploy merged pull requests to production. Your workflow contains one or more jobs which can run in sequential order or in parallel. Each job will run inside its own virtual machine runner, or inside a container. |
+| GitLab CI | [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/), captured 2026-12-09 | CI/CD is a continuous method of software development, where you continuously build, test, deploy, and monitor iterative code changes. To use GitLab CI/CD, add a `.gitlab-ci.yml` file to the root of your project. Pipelines are made up of stages and jobs. Stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. GitLab creates a pipeline each time it is triggered, for example by a commit, a merge request, a schedule, or a manual run. A runner then executes the pipeline's jobs. |
+| Jenkins | [README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md) at tag `jenkins-2.594` | Automate a development workflow. Common uses: building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment. |
+| Tekton Pipelines | [pipelines.md](https://raw.githubusercontent.com/tektoncd/pipeline/v1.19.0/docs/pipelines.md) at `v1.19.0` | A `Pipeline` is a collection of `Tasks` that you define and arrange in a specific order of execution as part of your continuous integration flow. Each `Task` in a `Pipeline` executes as a `Pod` on your Kubernetes cluster. Required fields are `apiVersion`, `kind`, `metadata`, and `spec`. That `spec` must include `tasks`. The example `apiVersion` is `tekton.dev/v1beta1`. |
+| Argo Workflows | [README](https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.7/README.md) at `v4.1.7` | Argo Workflows is an open source container-native workflow engine for orchestrating parallel jobs on Kubernetes. Argo Workflows is implemented as a Kubernetes CRD (Custom Resource Definition). Define workflows where each step is a container. |
 
-Security checks then inspect the same image from a different angle. A vulnerability scan asks whether the base operating system and language dependencies contain known issues. An SBOM records what is inside the image so the team can answer future vulnerability questions. A signature records that the approved pipeline produced the artifact. None of these checks proves the login logic is correct, but together they prove the artifact is known, inspected, and traceable.
+| Project | Source | Check or signature |
+| --- | --- | --- |
+| Trivy | [README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md) at `v0.77.0` | Trivy is a security scanner. Targets: container image, filesystem, git repository (remote), virtual machine image, and Kubernetes. Findings it lists: OS packages and software dependencies in use (SBOM), known vulnerabilities (CVEs), IaC issues and misconfigurations, sensitive information and secrets, and software licenses. |
+| Cosign | [README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.6/README.md) at `v3.1.6` | Cosign signs OCI containers and other artifacts using Sigstore. One listed capability is Container Signing, Verification and Storage in an OCI registry. |
 
-At this stage, the pipeline has enough evidence to promote the image to a staging environment. In Continuous Delivery, staging deployment should still be automated because manual staging deploys are where drift quietly enters the system. If the staging namespace is missing a secret, has an outdated manifest, or depends on a different database migration state, the pipeline should expose that mismatch before production is involved. Staging is most valuable when it is similar enough to production to reveal deployment problems and isolated enough to be safely disposable.
-
-Production promotion should be boring because every interesting question was asked earlier. The approval gate, if one exists, should ask whether the business is ready for this release, not whether the engineer remembers the deployment command. The job after approval should update a GitOps repository, call a progressive delivery controller, or apply a reviewed manifest using tightly scoped credentials. The approver should see the image digest, test summary, scan result, and target environment, because approving a release without evidence is just a ritual.
-
-Observability closes the loop after the rollout begins. The pipeline can start the deployment, but service health must be measured from production signals such as error rate, latency, saturation, restart count, and domain-specific behavior like login success rate. A rollout controller can pause or rollback when those signals degrade. This is why mature delivery teams treat metrics and alerts as part of the release design rather than a separate operations concern that appears only after an outage.
-
-When this commit later causes an incident, the same evidence chain helps the review stay factual. The team can identify the exact image digest, the workflow run that built it, the tests that passed, the vulnerabilities that were accepted or rejected, the approval that promoted it, and the metrics that changed after rollout. Without that chain, incident review turns into speculation about which server, which image, which dependency, or which manual command was involved. CI/CD is therefore also an investigation tool.
-
-The same chain also helps teams improve without blaming whoever happened to click the final approval. If the login regression escaped because no test covered expired sessions, the corrective action is a test and perhaps a canary metric. If it escaped because staging used a different configuration than production, the corrective action is environment parity and configuration review. If it escaped because the image tag moved after approval, the corrective action is digest pinning and immutable promotion. Good pipelines make the next improvement obvious, concrete, and repeatable.
-
-This worked example shows why a pipeline is not just a set of commands in YAML. It is a sequence of claims: this source merged cleanly, this artifact was built once, this artifact passed checks, this artifact was promoted intentionally, and this deployment behaved acceptably under real conditions. If any claim is missing, the pipeline may still be automated, but it is not yet trustworthy. The engineering task is to make those claims explicit and cheap enough that every change can carry them.
-
-**Pause and predict:** Before running this in a real project, what do you expect if an integration test uses one image digest, but the deployment manifest points to a tag that was rebuilt later?
-
-<details>
-<summary>Check your prediction</summary>
-
-The likely result is a confusing incident where every pipeline check appears green while production behaves differently, because the tested artifact and deployed artifact are no longer the same object.
-
-</details>
-
-Write the failure mode before you continue. The next section is infrastructure changes in the same pipeline. It does not describe this image mismatch.
-
-## Infrastructure as Code in the Pipeline
-
-CI/CD is not only for application code. Terraform, Pulumi, CloudFormation, Kubernetes manifests, Helm charts, and Crossplane resources all need the same discipline because infrastructure changes can be more dangerous than application changes. A broken web route can produce errors; a broken network policy, IAM role, or database migration can take away the recovery path. The pipeline must therefore validate infrastructure code before it reaches an account, cluster, or production namespace.
-
-Traditional IaC delivery lets the CI server execute the infrastructure change. A pull request runs formatting, validation, linting, security scanning, cost estimation, and `terraform plan`; after approval, the pipeline runs `terraform apply` using credentials stored in the CI system. This model is direct and widely understood, but it also makes the CI platform a privileged actor. If its credentials are too broad, a compromised runner can mutate production infrastructure far beyond the intended change.
-
-GitOps changes the direction of control. Instead of letting the CI platform push directly into the cluster, the pipeline updates a Git repository that describes desired state, and an in-cluster reconciler such as Argo CD or Flux pulls those changes and applies them locally. For external cloud resources, teams may use Crossplane or provider controllers so Kubernetes Custom Resources represent cloud databases, buckets, and network objects. The tradeoff is more moving parts, but the security boundary is cleaner: the cluster watches Git, and CI does not need a standing admin token for the cluster.
-
-Cost estimation belongs early enough to change behavior. If a developer adds a managed database, the useful moment for financial feedback is the pull request, not the monthly invoice and not the final production gate. Tools such as Infracost can comment on a PR with estimated monthly impact, while policy tools can reject missing tags, public storage buckets, or overly broad security groups. The goal is not to embarrass the developer; it is to make cost and risk visible while the change is still small.
-
-Infrastructure checks should be layered from cheap to expensive. Formatting and syntax validation should run first because they fail quickly and provide precise feedback. Static policy checks and secret scanning should run next because they do not need cloud access. Plans, previews, and environment-specific checks can run after that because they may need remote state, provider credentials, or cluster access. This ordering keeps feedback fast and reduces the number of times privileged credentials enter the pipeline.
-
-## Container-Native CI/CD and Supply Chain Security
-
-Kubernetes delivery changes the artifact from "some files copied to a server" to "a container image referenced by a workload manifest." That sounds simple, but it expands the security surface. The image contains operating system packages, language dependencies, application code, build metadata, and sometimes misconfigured defaults inherited from the base image. A cloud-native pipeline must inspect that artifact before it reaches a registry and must leave enough evidence for operators to answer what is running later.
+GitLab stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. A GitHub Actions workflow contains one or more jobs which can run in sequential order or in parallel.
 
 ```mermaid
-graph LR
-    A[Git Push] --> B(Build Code)
-    B --> C(Run Tests)
-    C --> D(Build Image)
-    D --> E(Scan Image)
-    E --> F{Vulnerabilities?}
-    F -- Yes --> G[Fail Pipeline]
-    F -- No --> H(Sign Image & Generate SBOM)
-    H --> I(Push to Registry)
-    I --> J(Deploy to K8s)
+flowchart LR
+  subgraph buildStage [Build]
+    buildJob[Job]
+  end
+  subgraph testStage [Test]
+    testJobA[Job]
+    testJobB[Job]
+  end
+  subgraph deployStage [Deploy]
+    deployJob[Job]
+  end
+  buildJob --> testJobA
+  buildJob --> testJobB
+  testJobA --> deployJob
+  testJobB --> deployJob
 ```
 
-This flow places security before registry promotion because the registry should be a library of trusted artifacts, not a junk drawer of every experimental build. The pipeline builds an image, scans it, fails on policy violations, generates an SBOM, signs the artifact, and only then pushes or promotes it. In stricter systems, admission control in the cluster later verifies the signature before a Pod starts. That second check matters because it catches images that were modified, replaced, or pulled from an unapproved source after CI completed.
+**Lesson advice.** Choose the product by the shape of the run. Use GitHub Actions when the run is workflows of jobs on a virtual-machine runner or in a container. Use GitLab CI when the run is stages and jobs from a file at the project root. Use Tekton when each step should be a Task that runs as a Pod. Use Argo Workflows when each step should be a container in a custom resource.
 
-An SBOM, or Software Bill of Materials, is the dependency inventory for the image. Physical manufacturers use bills of materials to identify which products contain a recalled part; software teams use SBOMs to identify which services contain a vulnerable package after a disclosure. Tools such as Syft can generate SBOMs during CI, and vulnerability scanners such as Trivy or Grype can compare image contents against vulnerability databases. During a Log4j-style emergency, the team with SBOMs searches evidence, while the team without SBOMs searches guesses.
+A digest check tells you the bytes you received are the bytes you named. A Trivy scan tells you what that scanner found on a target. Cosign tells you an artifact was signed and that the signature can be checked and stored in a registry. A scan does not sign the artifact. A signature does not answer the digest check.
 
-SLSA, the Supply-chain Levels for Software Artifacts framework, gives teams a maturity model for build integrity. At early levels, the build is automated and produces provenance describing how an artifact was made. At stronger levels, the build service is hosted, isolated, ephemeral, and protected against tampering. The practical takeaway for this module is that the pipeline should be able to answer who changed the code, which workflow built it, which source revision was used, which dependencies were present, and whether the resulting artifact was signed.
+**Lesson advice.** Verify retrieved content against its digest. Use a scanner when you need the findings Trivy lists, such as known vulnerabilities or misconfigurations. Use Cosign when you need a signature stored and checked in a registry. Keep those jobs separate from the checksum that names a file.
 
-| Security Tool | Primary Use Case | Open Source? | Notes |
-| :--- | :--- | :--- | :--- |
-| **Trivy** (Aqua) | Comprehensive Container & Repo scanning | Yes | Incredibly fast. Scans OS packages, language dependencies, and Infrastructure as Code (Terraform). The gold standard for easy CI integration. |
-| **Grype** (Anchore) | Vulnerability scanning for containers | Yes | Often paired directly with Syft (for SBOM generation). Excellent accuracy and deep inspection. |
-| **Snyk** | Developer-focused security platform | Freemium | Deep IDE integration, provides automated fix pull requests to developers before they even commit code. |
-| **KubeLinter** | IaC / Kubernetes Manifest scanning | Yes | Checks Kubernetes YAML manifests for security misconfigurations (e.g., running containers as root, missing resource limits) *before* deployment. |
+## How a Deployment replaces Pods
 
-Security gates need thresholds, not vibes. Blocking on every low-severity finding can train developers to ignore the pipeline, especially when the fix is unavailable or unrelated to runtime risk. Blocking on critical exploitable vulnerabilities in the base image, leaked credentials, unsigned release images, or privileged Kubernetes manifests is much easier to defend. A strong platform team publishes the policy in plain language, runs the checks consistently, and gives developers a fast remediation path instead of a mysterious red mark.
+A pipeline can produce an artifact. Replacing Pods is a different decision: who is running during the update, and who fetches the desired state.
 
-Image signing closes the loop between CI and the cluster. Tools such as Cosign attach signatures to image digests, and admission controllers such as Kyverno or OPA Gatekeeper can reject unsigned or untrusted images before scheduling. The signature does not prove the application is bug-free, but it proves the artifact came from the expected pipeline and was not swapped on the way to production. That distinction is central to supply chain security because attackers often target the delivery path rather than the application repository.
+`.spec.strategy` specifies the strategy used to replace old Pods by new ones ([Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)). `.spec.strategy.type` can be `Recreate` or `RollingUpdate`. `RollingUpdate` is the default.
 
-## Tool Comparison Deep-Dive
+When `.spec.strategy.type` is `Recreate`, all existing Pods are killed before new ones are created. On an upgrade, all Pods of the old revision are terminated immediately, and successful removal is awaited before any Pod of the new revision is created. During that upgrade the old Pods are gone before the new ones exist, so the workload has a gap. That guarantee is for upgrades. If you manually delete a Pod, the lifecycle is controlled by the ReplicaSet and the replacement is created immediately, even if the old Pod is still Terminating. A hand delete can therefore show a new Pod while the old one is still terminating. If you need an at-most guarantee, consider a StatefulSet. Choose Recreate when an upgrade must not run old and new Pods together, and accept the gap. Do not expect the same gap when a person deletes one Pod.
 
-CI/CD tools differ less in their vocabulary than in their operating model. GitHub Actions and GitLab CI are convenient when the source hosting platform is already central to team workflow. Jenkins remains valuable when organizations need unusual plugins, legacy build environments, or dedicated administrators who can maintain it responsibly. Tekton fits Kubernetes-heavy platform teams that want pipeline execution to be expressed as Kubernetes resources and scheduled as Pods. The best choice is not the newest tool; it is the tool whose failure modes your team can operate.
+When `.spec.strategy.type` is `RollingUpdate`, the Deployment updates Pods in a rolling update fashion, gradually scaling down the old ReplicaSets and scaling up the new one. Old and new revisions exist together during the update. `maxUnavailable` and `maxSurge` are optional and bound that overlap. `maxUnavailable` is the maximum number of Pods that can be unavailable during the update. `maxSurge` is the maximum number of Pods that can be created over the desired number of Pods. With `maxUnavailable` at 30%, the old ReplicaSet scales down to 70% of desired Pods immediately, so availability stays at least at that 70%. With `maxSurge` at 30%, the new ReplicaSet scales up so the total of old and new Pods does not exceed 130% of desired Pods. A percentage for `maxUnavailable` is rounded down. A percentage for `maxSurge` is rounded up. The default of each field is 25%.
 
-| Feature | GitHub Actions | GitLab CI | Jenkins | Tekton |
-| :--- | :--- | :--- | :--- | :--- |
-| **Architecture** | SaaS / Self-hosted runners | SaaS / Self-hosted runners | Master-Worker architecture | Kubernetes-native (CRDs) |
-| **Configuration** | YAML (`.github/workflows`) | YAML (`.gitlab-ci.yml`) | Groovy (`Jenkinsfile`) | YAML (K8s Manifests) |
-| **Strengths** | Massive ecosystem of pre-built community actions, tightest possible GitHub integration. Very low barrier to entry. | Excellent all-in-one platform (code, registry, CI/CD, issue tracking), robust environment dashboard. | Unmatched flexibility, thousands of plugins, handles legacy systems and custom physical hardware exceptionally well. | Runs natively inside K8s, highly scalable, stateless, standardized execution via Pods. Designed for platform engineers. |
-| **Weaknesses** | Debugging complex workflows locally is difficult (requires community tools like `act`). | Best experience requires using GitLab as your Git repository host as well. | "Plugin hell", requires significant, painful ongoing maintenance, not inherently cloud-native. | Extremely steep learning curve, very verbose YAML, total overkill for simple static site projects. |
-| **Best For** | Open-source projects, teams already locked into the GitHub ecosystem. | Enterprises wanting a cohesive, single-pane-of-glass DevOps platform. | Complex legacy builds, large monoliths, teams with deep Groovy expertise and dedicated Jenkins admins. | Kubernetes-heavy platform engineering teams wanting infrastructure-as-code for CI. |
+Both fields at 0 close both openings. With `maxUnavailable` at 0, no Pod may be unavailable, so the old ReplicaSet cannot shrink to make room. With `maxSurge` at 0, the new ReplicaSet cannot grow above the desired count, so it cannot start a Pod first. The `maxUnavailable` value cannot be 0 if `maxSurge` is 0, and the `maxSurge` value cannot be 0 if `maxUnavailable` is 0. A rolling update needs one of those two openings. Choose RollingUpdate when the workload should keep serving on the old Pods while new ones start, and spend the unavailable budget or the surge budget to make the overlap possible.
 
-GitHub Actions is often the fastest path for teams already using GitHub because the trigger model, permission model, marketplace, and pull request checks are integrated. The risk is that marketplace actions are code you execute in your pipeline, so pinning versions and reviewing permissions matter. GitLab CI gives a more integrated DevOps platform when repository hosting, container registry, environments, and deployment views all live together. Jenkins offers enormous flexibility, but that flexibility becomes an operational cost when plugins drift, agents become snowflakes, and Groovy logic grows beyond what reviewers can reason about.
-
-Tekton changes the mental model by making pipeline definitions Kubernetes resources. A `PipelineRun` creates Pods for tasks, those Pods can use cluster scheduling and autoscaling, and GitOps tools can manage the pipeline resources like any other manifest. That is elegant for platform teams standardizing on Kubernetes, but it is verbose for a small static site or a simple library package. If your team cannot explain Kubernetes RBAC, Pod scheduling, storage workspaces, and controller reconciliation, Tekton may move complexity from the CI dashboard into the cluster without reducing it.
-
-**Pause and predict:** Which approach would you choose here and why? A startup runs every workload on Kubernetes, wants CI jobs to scale with cluster capacity, and already manages platform resources through GitOps. They also need something that can ship this week, and they do not yet have a platform engineering team.
+**Pause and predict:** A team wants new Pods to be running before any old Pod is removed. Which of `maxUnavailable` and `maxSurge` has to be above 0 to open that path, and which strategy type removes every old Pod before it creates a new one?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Which opening starts the new Pods first</summary>
 
-Tekton is architecturally aligned because it treats pipelines as Kubernetes objects, but GitHub Actions might still be the pragmatic first step if the team needs a working path this week and lacks platform engineering capacity.
+`maxSurge` above 0 lets the new ReplicaSet create Pods over the desired count, so new Pods can exist before old ones are removed. `maxUnavailable` above 0 is the other opening: old Pods may become unavailable first, which removes capacity before the new Pods exist. Recreate kills all existing Pods before creating new ones on an upgrade. RollingUpdate is the type that can overlap the two revisions.
 
 </details>
 
-Write the engine before you continue. The next section is about how a rollout proves itself. It does not choose this team's CI engine.
+To roll a release out to a subset of users or servers, create multiple Deployments, one for each release. That split is the canary: one Deployment per release, for a subset of users or servers. The split names the subset. It does not name a traffic percentage.
 
-## Deployment Strategies via Pipelines
+By default, all of the Deployment's rollout history is kept so that you can roll back. You change that by modifying the revision history limit. `.spec.revisionHistoryLimit` is how many old ReplicaSets to retain. The default is 10. Setting the field to 0 cleans up the history of the Deployment, and that Deployment will not be able to roll back. Cleanup starts after the Deployment reaches a complete state. A rollout still creates a new ReplicaSet before Kubernetes removes the old one. A Deployment that never reaches a complete state can retain more ReplicaSets than the limit. A revision is created when the Pod template changes. Other updates, such as scaling the Deployment, do not create a revision. When you roll back to an earlier revision, the Pod template part is what is rolled back. Set the limit to 0 when you accept that you cannot roll the Pod template back. Leave the default when you still want that history.
 
-Once an image is built, scanned, signed, and stored, the pipeline still has to decide how users meet it. Kubernetes gives you a default rolling update, but a pipeline can coordinate richer strategies through manifests, deployment controllers, service mesh routing, progressive delivery tools, or GitOps reconciler changes. The strategy should match the risk of the change, not the seniority of the person pressing the deploy button. A CSS fix and a database-backed recommendation engine rewrite should not share the same release plan.
+The desired state of a managed system must be declarative, versioned and immutable, pulled automatically, and continuously reconciled ([OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)). Principle 3 is software agents automatically pulling the desired state declarations from the source. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) teaches the principles as a set. A strategy type is how a Deployment replaces Pods. Principle 3 is an agent pulling desired state. An API call fired from outside the cluster does not become a pull just because Pods were replaced.
 
-| Strategy | Risk | Rollback Speed | Infrastructure Cost | Best Use Case |
-| :--- | :--- | :--- | :--- | :--- |
-| **Rolling Update** | Medium | Slow | Low (No extra infra) | Default for most stateless applications. |
-| **Blue-Green** | Low | Instant | High (2x resources) | Critical applications requiring zero downtime and instant rollback. |
-| **Canary** | Very Low | Fast | Low | Testing new features on real users with minimal blast radius. |
-| **Shadow** | None | N/A | High | Testing backend refactors or load capacity without user impact. |
+**Lesson advice.** A job that applies a change by calling the cluster API from outside the cluster is not principle 3. Principle 3 is agents that pull desired state from the source. Recreate and RollingUpdate are how a Deployment replaces Pods. Replacing Pods is the strategy type. Pulling desired state is principle 3.
 
-Push-based deployment is the traditional pattern: the CI pipeline authenticates to the Kubernetes API and runs commands or applies manifests after the build. It is direct, simple to understand, and easy to demonstrate, but it places cluster credentials in the CI system. Pull-based GitOps reverses that trust relationship. The pipeline updates Git with the desired image tag or manifest change, and a controller inside the cluster pulls and reconciles that change. CI no longer needs direct production cluster access, and Git becomes the auditable source of desired state.
+## Patterns
 
-Rolling updates are the Kubernetes default for Deployments. The controller incrementally creates Pods for the new ReplicaSet and removes old Pods while respecting availability limits. This is efficient and often correct for stateless services, but it assumes old and new versions can run at the same time. If version two changes a database schema in a way version one cannot read, a rolling update can create a mixed-version failure. The pipeline should catch that risk before rollout, often by requiring expand-and-contract database migrations.
+**Handoff at a tested artifact.** Stop the automatic path at a tested artifact when a failed merge must not reach an environment. Continuous integration ends there and is a prerequisite for continuous delivery. Continuous delivery then deploys into an acceptance environment. Continuous deployment goes on to production and does not keep that acceptance stop. Pay for the stop when you want a place to roll back before production. Skip it when the tests themselves are the gate you accept for production.
 
-Blue-green deployment keeps two complete environments: blue is live, green is idle or warming. The pipeline deploys the new version to green, runs checks there, and then switches routing. Rollback is fast because traffic can flip back to blue, but the cost is high because the team needs duplicate capacity and careful state management. This strategy fits high-value applications where the cost of idle resources is lower than the cost of a slow recovery.
+**Promote the identity that cannot move.** Promote a digest when a later environment must prove it has the same bytes. A tag can be moved onto different bytes under a name people can read. An omitted tag selects `latest`, which is harder to track and harder to roll back. The file exercise is the same choice with a checksum: copy the stored bytes whose checksum you recorded, and refuse the rebuilt file that reused the name.
 
-Canary deployment gradually exposes the new version to a small percentage of traffic, watches metrics, and increases exposure only if the signals stay healthy. A team once failed a canary because its load balancer routed the selected percentage to internal administrators running unusually heavy reporting queries, which made latency look worse than it was. The lesson is that canaries require thoughtful segmentation and meaningful metrics. A canary based only on Pod readiness can miss business failures, while a canary based on biased traffic can reject a healthy release.
+**Separate the overlap from the pull.** Choose Recreate when an upgrade must not run two revisions together, and accept the gap while old Pods are gone and new ones do not yet exist. Choose RollingUpdate when old Pods should keep serving, and spend `maxUnavailable` or `maxSurge` so the overlap can start. Neither choice is principle 3. Principle 3 is an agent pulling desired state. Use it when the cluster should fetch declarations. A choice about which Pods die first is still the strategy type, not the pull.
 
-Shadow deployment, sometimes called dark launching, duplicates production traffic to the new version while returning only the old version's response to users. It is excellent for read-heavy services, search behavior, and performance testing under real load. It is dangerous for code paths that mutate state, send emails, charge cards, or write analytics events, because duplicated traffic can create duplicated side effects. A safe shadow pipeline needs strict controls that prevent the shadow service from writing to production systems.
+## Decision guide
 
-**Pause and predict:** Why might a team choose a slower canary deployment over a near-instant blue-green switch?
-
-<details>
-<summary>Check your prediction</summary>
-
-The answer is evidence. Blue-green proves the new version can start and pass checks before traffic moves; canary proves the new version behaves acceptably under a controlled slice of real user behavior before everyone receives it.
-
-</details>
-
-Write the evidence each strategy collects before you continue. The next section is a pattern catalog. It does not choose canary or blue-green for this team.
-
-## Patterns & Anti-Patterns
-
-Healthy pipelines share a few patterns that make releases boring. They build once, promote the same artifact, fail early on cheap checks, isolate runners, keep credentials narrow, and make rollback a tested action rather than a document nobody has opened during an incident. These patterns are less glamorous than a complex dashboard, but they are what let teams deploy on ordinary workdays without changing their breathing.
-
-| Pattern | When to Use It | Why It Works | Scaling Consideration |
-| :--- | :--- | :--- | :--- |
-| Build once, promote everywhere | Any containerized service moving through staging and production | The tested artifact is the deployed artifact, so evidence follows the image digest | Store image digests, SBOMs, signatures, and scan results together |
-| Fast checks before slow checks | Repositories with growing test suites or costly integration environments | Developers receive useful failures quickly and runners are not wasted | Split jobs by dependency boundaries and run independent jobs in parallel |
-| Ephemeral runners | Teams handling production credentials, secrets, or supply chain risk | Each build starts clean, reducing contamination from previous jobs | Provision runners through IaC or managed pools rather than manual setup |
-| GitOps promotion | Kubernetes platforms with multiple environments and audit needs | CI updates desired state while the cluster reconciles from inside the trust boundary | Use clear repository layout and review rules for environment changes |
-
-A badly designed pipeline can be worse than no pipeline because it creates a false sense of safety. If developers learn that failures are random, approvals are ceremonial, or deployments still depend on a hidden shell script, they will route around the system. The anti-patterns below are not personality flaws; they are structural traps that appear when teams add automation without deciding what evidence the automation must produce.
-
-| Anti-Pattern | Description & Impact | The Fix (Best Practice) |
-| :--- | :--- | :--- |
-| **"Deploy on Friday" Phobia** | Fearing deployments at the end of the week implies your automated testing suite is inadequate and your CI/CD pipeline is fundamentally untrustworthy. | The goal of continuous delivery is boring, uneventful deployments. Build trust through exhaustive automated testing and robust rollback mechanisms so deploying late in the week is safe. |
-| **The Snowflake Build Agent** | Using a self-hosted CI runner that was manually configured years ago. If the hard drive dies, the company cannot deploy code for a week. | Build agents must be completely ephemeral, stateless, and provisioned dynamically via Infrastructure as Code. |
-| **Ignored Flaky Tests** | Tests that randomly fail 10% of the time destroy trust. Developers will ignore failures, assuming it's just the flaky test, masking real bugs. | Flaky tests must be deleted, disabled, or fixed immediately. They are pipeline poison. |
-| **Secrets in Code** | Hardcoding API keys or database passwords in the pipeline definition YAML file exposes them to anyone with repository read access. | Use native secret management, HashiCorp Vault, or Kubernetes External Secrets and inject values purely at runtime. |
-| **The "God" Script** | A pipeline consisting of a single unreadable, un-debuggable 800-line `deploy.sh` script that cannot utilize parallel execution. | Break scripts into discrete, logical CI/CD jobs and tightly scoped steps that can run concurrently. |
-| **Manual Gates Everywhere** | Requiring a human manager's manual approval for every single stage creates massive bottlenecks. | Automate the quality gates based on strict thresholds. Reserve manual approvals only for the final business decision to release to production. |
-| **The Monolithic Pipeline** | A single pipeline that builds many different microservices sequentially, even if only one microservice changed, recreates integration hell inside CI. | Scope pipelines to the codebase that changed using path filtering, affected-project detection, or monorepo tooling. |
-| **Orphaned Artifacts** | Building Docker images for failed deployments and never cleaning the registry leads to avoidable cloud storage costs over time. | Container registries must have lifecycle policies configured to delete untagged or old development images. |
-| **Pipeline as an Afterthought** | Writing application code for months and then building the CI/CD pipeline right before launch creates a fragile release path. | The pipeline should be one of the first pieces of project code so delivery constraints shape the service early. |
-
-## Decision Framework
-
-Pipeline design is a set of trade-offs, not a universal template. Start by asking what must be proven before merge, what must be proven before release, who is allowed to promote an artifact, and how the system recovers when the answer is wrong. A small internal tool may need fast tests, a vulnerability scan, and manual deployment. A payment service may need signed images, SBOM retention, canary analysis, environment approvals, and a GitOps controller enforcing production state.
-
-| Decision Point | Choose the Simpler Option When | Choose the Stronger Option When | Operational Tradeoff |
-| :--- | :--- | :--- | :--- |
-| CI only vs Continuous Delivery | The team is still creating reliable builds and tests | Staging and production deployments need repeatability | Delivery adds environment management and approval design |
-| Continuous Delivery vs Continuous Deployment | Releases need business timing or compliance approval | Tests, metrics, feature flags, and rollback are mature | Deployment removes waiting but raises automation requirements |
-| Push CD vs GitOps pull CD | The platform is small and CI credentials are tightly scoped | Kubernetes is central and production credentials need stronger boundaries | GitOps adds controllers and repository design decisions |
-| Rolling update vs canary | The service is stateless and the change is low risk | Real-user behavior is needed before broad exposure | Canary needs traffic splitting and meaningful metrics |
-| GitHub Actions vs Tekton | Source hosting integration and speed matter most | Pipelines should run as Kubernetes-native resources | Tekton fits platform teams but increases YAML and cluster complexity |
-
-Use this sequence as a practical review checklist. First, identify the artifact and make sure it is built once. Second, decide which checks must block merge and which checks must block promotion. Third, choose whether CI pushes to the cluster or updates Git for an in-cluster reconciler. Fourth, select a rollout strategy based on blast radius and rollback speed. Fifth, define the metrics that determine success. A pipeline without explicit success metrics is just a sequence of commands with optimism attached.
-
-When a pipeline fails, diagnose it by layer. If the build fails, inspect dependency changes, runner images, and cache keys. If tests fail, determine whether the failure is deterministic, flaky, or environment-specific. If image scanning fails, check the base image and dependency tree before suppressing the finding. If deployment fails, compare the manifest, image digest, namespace policy, and rollout events. If users report errors after a green rollout, review whether the deployment strategy monitored the right business and service-level indicators.
+| Decision | What you accept |
+| --- | --- |
+| Recreate on an upgrade | Old Pods are killed before new ones are created. The workload has a gap during the upgrade. The guarantee is for upgrades, not for a later hand delete. |
+| Manual delete of one Pod | The ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. You do not get the upgrade gap. An at-most guarantee is a reason to consider a StatefulSet. |
+| RollingUpdate with room to move | The default. Old and new revisions overlap. `maxUnavailable` lets Pods be unavailable. `maxSurge` lets Pods exist above the desired count. A percentage unavailable rounds down. A percentage surge rounds up. Each defaults to 25%. |
+| Both `maxUnavailable` and `maxSurge` at 0 | Refused. The old set cannot shrink, and the new set cannot grow above the desired count, so neither opening a rolling update uses is available. |
+| Canary across Deployments | One Deployment per release, for a subset of users or servers. The split names that subset, not a traffic percentage. |
+| OpenGitOps principle 3 | Agents pull desired state from the source. A strategy type does not do that pull. An outside API call is not the pull either. |
+| `revisionHistoryLimit` set to 0 | History is cleaned up after the Deployment is complete, and that Deployment cannot roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling does not create a revision. A rollback restores the Pod template. |
+| Omitted image tag | Kubernetes assumes `latest`. Tracking and rollback get harder. The alternative is a meaningful tag or a digest. |
+| A tag that a later push moves | The name can point at different bytes. A digest stays fixed. Promote the digest when the bytes must not change. |
 
 ## Did You Know?
 
-- **Deploy far more frequently:** The [DORA research program](https://dora.dev/research/) has repeatedly found that high-performing software delivery organizations deploy far more frequently than low performers while also recovering faster from incidents.
-- **Less time remediating vulnerabilities:** Teams that integrate automated vulnerability scanning early in the pipeline often spend far less time remediating critical security issues than teams that scan only before release.
-- **The First CI Server:** CruiseControl, one of the first widely used Continuous Integration tools, was created by ThoughtWorks developers in 2001 and helped popularize automated build feedback.
-- **10 Deploys a Day:** In 2009, Flickr engineers presented "10+ Deploys per Day," a talk that made frequent production deployment feel practical to many teams that still treated monthly releases as fast.
+For [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) on Debian bookworm, text mode is the default, and on GNU systems there is no difference between binary mode and text mode. The exercise uses the default and does not pass `--binary`. On a non-GNU userland the same flag can change the checksum, which is why the blocks stay on the default.
 
 ## Common Mistakes
 
-| Mistake | Why it happens | How to fix it |
-| :--- | :--- | :--- |
-| **Using `latest` image tags** | Developers use `image: myapp:latest` in Kubernetes deployment files out of convenience during early testing. | **Never use `:latest`.** Use specific, immutable tags or image digests, such as a Git commit SHA, so a restarted node cannot pull a different artifact than the one tested. |
-| **No timeout limits on jobs** | A process hangs indefinitely while waiting for a slow API, an unavailable dependency, or an infinite loop inside a test. | Define explicit timeouts for every job and step, such as `timeout-minutes: 15` in GitHub Actions, so failed work releases the runner quickly. |
-| **Building images multiple times** | The team rebuilds the Docker image for testing, staging, and production because each environment owns its own pipeline stage. | Build once, scan once, sign once, and promote the exact immutable image artifact through every environment. |
-| **Running scans at the end** | Security checks are placed right before deployment, where they feel like a painful release bottleneck. | Shift scans left by running secret scanning, SAST, IaC checks, and image scanning as early as their inputs are available. |
-| **No cache utilization** | The pipeline downloads the same dependency archive on every run even when the lockfile has not changed. | Use dependency caching keyed from lockfiles, and invalidate the cache automatically when dependencies change. |
-| **Alert fatigue** | The pipeline sends a notification for every successful step, so developers mute the channel and miss real failures. | Notify only on failures, recovery from failure, and events that require human action, such as a production approval. |
+**Promoting the rebuilt file because the name matched.** The name is not the checksum. `sha256sum` reads the file you give it. After the line changes, that checksum is not the one you stored, and the gate's copy does not run. The file under the stored checksum is the one that still matches.
+
+**Leaving the image tag off.** Kubernetes assumes `latest`. That tag makes the running version harder to track and harder to roll back. Name a digest, or a tag you mean, before the manifest ships.
+
+**Expecting Recreate's gap on a hand delete.** The termination-before-creation behavior is for upgrades. A manual delete is controlled by the ReplicaSet, and the replacement is created immediately even while the old Pod is Terminating. You can have two Pods when you wanted at most one. A StatefulSet is the controller to consider for an at-most guarantee.
+
+**Setting `revisionHistoryLimit` to 0 and then expecting a rollback.** The history is cleaned up, and that Deployment will not be able to roll back. Cleanup waits until the Deployment is complete, but the result you accepted is still no rollback of the Pod template. Scaling does not create a revision you could return to either.
+
+**Calling an outside apply a pull.** Principle 3 names software agents that pull desired state from the source. A job that calls the cluster API from outside does not pull. Recreate and RollingUpdate still mean how Pods are replaced, even if that job used one of them.
+
+**Treating a scan as a signature, or a signature as a test.** Trivy reports findings on a target, including known vulnerabilities and misconfigurations. Cosign signs an artifact and can store and check that signature in a registry. A green scan does not mean the bytes match a stored checksum. A signature does not mean the change produced a tested artifact.
 
 ## Quiz
 
 <details>
-<summary>1. Scenario: A team builds and tests a container image on every merge, then an operator manually deploys that image to production later in the week. Is this CI, Continuous Delivery, or Continuous Deployment?</summary>
-This is Continuous Integration only. The pipeline integrates the change, validates it, and produces an artifact, but the deployment process remains manual and separate from the automated workflow. Continuous Delivery would automate the deployment mechanics and leave only the release decision to a human approval. Continuous Deployment would remove that production approval and release every passing change automatically.
-</details>
+<summary>1. Every green commit is deployed straight to production, with no separate acceptance environment. Which stopping point is a step further, and which practice is still the prerequisite?</summary>
 
-<details>
-<summary>2. Scenario: A pipeline builds one Docker image for integration tests, then rebuilds a second image from the same source for production. Why is this dangerous?</summary>
-The production image is not the same artifact that passed testing, so the team has broken the evidence chain. A package manager, base image, or transitive dependency could change between the two builds even if the application source is unchanged. The safer design is to build one immutable image, scan and sign that exact image, and promote it through staging and production. That makes failures easier to diagnose because every environment refers to the same digest.
-</details>
-
-<details>
-<summary>3. Scenario: A retail service is releasing a new recommendation engine during a busy season. Why might the team choose canary deployment instead of a normal rolling update?</summary>
-A canary limits blast radius by exposing the new behavior to a small slice of real traffic before expanding the rollout. A rolling update can prove Pods are healthy, but it does not automatically prove the recommendation engine is producing acceptable business behavior. With canary analysis, the team can watch error rates, latency, conversion impact, and other service indicators before everyone receives the new version. The tradeoff is that canaries require routing control and meaningful metrics.
-</details>
-
-<details>
-<summary>4. Scenario: A platform team wants pipeline definitions managed as Kubernetes Custom Resources and wants build steps to execute as Pods. Which tool is the best fit, and why?</summary>
-Tekton is the best architectural fit because it defines CI/CD workflows through Kubernetes resources and executes tasks as Pods. That lets the team manage pipeline infrastructure with the same GitOps practices used for application manifests. It also allows pipeline workloads to use cluster scheduling and autoscaling behavior. The tradeoff is complexity, because Tekton requires comfort with Kubernetes controllers, RBAC, workspaces, and verbose YAML definitions.
-</details>
-
-<details>
-<summary>5. Scenario: Security asks why the CI system should not hold a standing production cluster admin token. How does pull-based GitOps reduce that risk?</summary>
-Pull-based GitOps keeps the production reconciler inside the cluster and lets it pull desired state from Git. The CI system updates a repository or image tag reference rather than directly applying manifests to the Kubernetes API. This reduces the blast radius of a compromised CI runner because it no longer needs broad production cluster credentials. It also makes Git the auditable record of what the cluster should be running.
-</details>
-
-<details>
-<summary>6. Scenario: A GitHub Actions workflow takes 45 minutes because it downloads the same npm dependencies on every run. What should you change, and what should key the cache?</summary>
-
-Add dependency caching and key the cache from the lockfile, such as `package-lock.json`, so the cache changes only when dependencies change. That avoids repeated downloads while preserving correctness when the dependency graph is updated. The cache should speed up feedback without hiding dependency changes from the build. If the lockfile changes, the pipeline should create or restore a different cache entry rather than reusing stale packages.
+Continuous deployment is a step further than continuous delivery, because finished software goes directly to production. Continuous integration is a prerequisite for continuous delivery, and it is the first step towards continuous delivery, because a change has to merge cleanly before it is tested and deployed. The hand-copy case is different: there the automatic path has not started, so neither delivery nor deployment has finished.
 
 </details>
 
 <details>
-<summary>7. Scenario: A signed image passes CI, but Kubernetes rejects the Pod at admission time. What should you inspect first?</summary>
-Start by comparing the image reference in the manifest with the digest that CI signed. Admission controllers usually verify a specific digest or trusted identity, so a mutable tag, wrong registry path, or unsigned rebuild can cause rejection. Then inspect the policy rule to confirm which issuer, repository, or signature identity it expects. This failure is useful because it means the cluster is enforcing the artifact trust contract instead of running an unverified image.
+<summary>2. A rebuild keeps the filename and changes the bytes. A scanner report is clean, and a signature exists in a registry. Which bytes do you promote, and what do the scan and the signature fail to prove?</summary>
+
+Promote the stored original, the bytes whose checksum you recorded. The rebuilt file is a different input to `sha256sum`, so the gate does not copy it. Trivy lists targets and findings, including known vulnerabilities and Infrastructure as Code misconfigurations. Cosign lists signing, verification, and storage in a registry. A clean scan is not a signature, a signature is not a passing test, and neither one is the checksum of the file you stored.
+
 </details>
 
 <details>
-<summary>8. Scenario: A service needs a database schema migration that old Pods cannot read. Why is a basic rolling update risky, and what should the team do instead?</summary>
-A rolling update temporarily runs old and new Pods together, so incompatible schema changes can break one version while the other is still serving traffic. The team should decouple the database migration from the application rollout or use an expand-and-contract migration pattern that keeps both versions compatible during the transition. They may also choose a safer rollout strategy with explicit checks and rollback planning. The key is to preserve compatibility until no old Pods need the old schema.
+<summary>3. Old Pods should keep serving while new ones start, a second Deployment should serve a subset of users, and a colleague sets both maxUnavailable and maxSurge to 0. What applies, why does that pair fail, and why is this not principle 3?</summary>
+
+RollingUpdate overlaps revisions by scaling the old ReplicaSet down and the new one up, which is how old Pods can keep serving. A canary here is multiple Deployments, one for each release, for a subset of users or servers. `maxUnavailable` at 0 means no Pod may be unavailable, so the old set cannot shrink. `maxSurge` at 0 means no Pod may be created above the desired count, so the new set cannot grow first. Each of those values cannot be 0 when the other is 0, so the pair closes both openings a rolling update uses. Principle 3 is software agents automatically pulling desired state from the source. A strategy type does not pull.
+
+</details>
+
+<details>
+<summary>4. Match each run shape, and place the remaining use list. First: workflows of jobs, each job on a virtual-machine runner or in a container. Second: stages and jobs from a file at the project root. Third: a Pipeline of Tasks, each Task running as a Pod. Fourth: a custom resource whose steps are containers. Fifth: building projects, running tests, static code analysis, and deployment.</summary>
+
+First, GitHub Actions, because the run is workflows of jobs and each job runs on a virtual-machine runner or in a container. Second, GitLab CI, because the run is stages and jobs from a file at the project root. Third, Tekton, because each Task in a Pipeline runs as a Pod. Fourth, Argo Workflows, because each step is a container in a custom resource. Fifth, Jenkins: those are the uses it lists, which are building, tests, static analysis, and deployment.
+
+</details>
+
+<details>
+<summary>5. One manifest omits the image tag. Another pins a tag you mean, and you still need the bytes to stay put if that tag is moved later. What does Kubernetes assume in the first case, and which identity do you promote in the second?</summary>
+
+If you do not specify a tag, Kubernetes assumes `latest`, which is harder to track and harder to roll back. A tag you mean is readable and can still be moved onto different bytes. Promote the digest when the bytes must not change, because digests are fixed.
+
+</details>
+
+<details>
+<summary>6. An upgrade used Recreate. Later someone deletes one Pod by hand. Separately, revisionHistoryLimit is 0. What happens in each case?</summary>
+
+On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. A StatefulSet is the controller to consider when you need an at-most guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling would not have created a revision anyway.
+
 </details>
 
 ## Hands-On Exercise
 
-In this exercise, you will create a GitHub Actions workflow that builds a container image, uses caching to speed up dependency installation, scans the image with Trivy, simulates a Continuous Delivery approval gate, and adds a timeout so a stuck job fails quickly. The application is intentionally small because the goal is to study the pipeline mechanics, not to build a production web service. You will first create an insecure image and watch the security gate fail, then remediate the base image and let the pipeline pass.
+You are the gate for one file named `artifact.txt`. A later step may rebuild that file under the same name. Store the original bytes, refuse the rebuild, promote the stored bytes, and put them back if the promoted copy is overwritten. The file is a stand-in for an artifact. The checksum is the SHA256 checksum `sha256sum` prints. It is not an OCI image digest and it is not a signature.
 
-### Task 1: Create the Application and Dockerfile
+**Lesson advice.** `sha256sum` prints a SHA256 checksum of the file it reads. Cosign signs an artifact and can store and check that signature in a registry. A checksum from `sha256sum` is not that signature. Do not call the checksum a Cosign signature.
 
-Create a simple Node.js application that deliberately uses an outdated, vulnerable base image to demonstrate pipeline security gates in action. This mirrors real incidents where the application code is harmless, but the inherited operating system layer carries critical vulnerabilities into production. The point is to see that the pipeline must evaluate the whole artifact, not just the lines written by the application developer.
+The blocks use the GNU long options named below. Run every block in the same shell. A new shell does not keep `LAB_DIR` or `digest`.
 
-1. Create a new directory and initialize a git repository.
-2. Create a file named `app.js`:
+Commands for every block below:
 
-```javascript
-const http = require('http');
-const server = http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/plain' });
-  res.end('Hello KubeDojo Secure Pipeline!');
-});
-// Listen on port 8080
-server.listen(8080, () => {
-    console.log('Server is listening on port 8080');
-});
-```
+- [bash(1)](https://man7.org/linux/man-pages/man1/bash.1.html) for `cd`, `printf`, `test`, `if`, `false`, `case`, and command substitution. `false` does nothing and returns a non-zero status.
+- [mktemp(1)](https://manpages.debian.org/bookworm/coreutils/mktemp.1.en.html) on Debian bookworm, coreutils 9.1. `--directory` creates a directory. `--tmpdir=DIR` interprets the template relative to that directory.
+- [mkdir(1)](https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html). `--parents` makes parent directories as needed.
+- [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html). It prints or checks SHA256 checksums. The default mode prints a line with the checksum, a space, a character indicating input mode, and the name. Text mode is the default. On GNU systems there is no difference between binary mode and text mode.
+- [cut(1)](https://manpages.debian.org/bookworm/coreutils/cut.1.en.html). `--delimiter` sets the field delimiter and `--fields` selects fields.
+- [cp(1)](https://manpages.debian.org/bookworm/coreutils/cp.1.en.html) copies a source to a destination.
+- [rm(1)](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html). `--recursive` removes directories and their contents. `--force` ignores nonexistent files and arguments, and never prompts.
 
-3. Create a `package.json` (no runtime dependencies — the app uses only Node's built-in `http` module):
+Each task states what to achieve. The concept hint names the idea. The approach hint names the steps without every flag. The command hint is the block to run. Open that third hint when you want the commands. A failing checksum prints `checksum mismatch` and does not continue into the success line. If Task 4's overwrite leaves the checksum unchanged, the block prints `overwrite did not change checksum` and does not restore. Either failure uses `false`, so the shell stays open.
 
-```json
-{
-  "name": "kubedojo-pipeline-app",
-  "version": "1.0.0"
-}
-```
+### Setup
 
-4. Generate a lockfile for the npm cache key: run `npm install` locally and commit the resulting `package-lock.json` before pushing (the workflow's `cache: 'npm'` keys off that file).
+Create a private directory under `/tmp`, enter it, and write one artifact line.
 
-5. Create a `Dockerfile`. Notice that this base image is intentionally outdated for the lab:
+**If you see** an error from `mktemp`, the shell could not create a directory under `/tmp`. If a later block reports that `digest` is unset, run this setup again in the shell you will use for the tasks.
 
-```dockerfile
-# INSECURE BASE IMAGE FOR TESTING PIPELINE GATES
-FROM node:14.16.0-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY app.js .
-CMD ["node", "app.js"]
-```
+**Before you run it.** You need a new directory under `/tmp`, with `store` and `promoted` inside it, and one line in `artifact.txt`. Nothing is promoted yet.
 
 <details>
-<summary>Solution</summary>
+<summary>Concept hint for setup</summary>
+
+A private directory keeps the rehearsal off any repository you already have open. `mktemp` creates it. The artifact is one line of text so the later checksum has a file to read.
+
+</details>
+
+<details>
+<summary>Approach hint for setup</summary>
+
+Ask `mktemp` for a directory under `/tmp`, change into it, create `store` and `promoted`, and write `login-service v1` into `artifact.txt`. Print the directory path.
+
+</details>
+
+<details>
+<summary>Command hint for setup</summary>
 
 ```bash
-mkdir my-pipeline-lab
-cd my-pipeline-lab
-git init
-
-# Create app.js
-cat <<EOF > app.js
-const http = require('http');
-const server = http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/plain' });
-  res.end('Hello KubeDojo Secure Pipeline!');
-});
-server.listen(8080, () => {
-    console.log('Server is listening on port 8080');
-});
-EOF
-
-# Create package.json
-cat <<EOF > package.json
-{
-  "name": "kubedojo-pipeline-app",
-  "version": "1.0.0"
-}
-EOF
-
-# Generate package-lock.json for the workflow cache key
-npm install
-git add package-lock.json
-
-# Create Dockerfile
-cat <<EOF > Dockerfile
-FROM node:14.16.0-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY app.js .
-CMD ["node", "app.js"]
-EOF
-```
-</details>
-
-### Task 2: Define the CI Pipeline with Caching
-
-Create a GitHub Actions workflow file that sets up Node.js, caches npm dependencies to speed up future runs, and builds the Docker image. Caching is safe here because the cache is tied to the dependency definition rather than reused blindly. If the dependency lockfile changes, the cache key changes, and the workflow naturally refreshes the dependency set.
-
-1. Create the workflow directory structure: `.github/workflows/`
-2. Create a file named `ci-cd.yml` in that directory.
-3. Configure it to trigger on `push` events to the `main` branch.
-4. Add a job named `build-and-test` that runs on `ubuntu-latest`.
-5. Add steps to checkout code, set up Node.js, install dependencies, and build the Docker image as `kubedojo-app:test`.
-
-<details>
-<summary>Solution</summary>
-
-```yaml
-# .github/workflows/ci-cd.yml
-name: Secure CI/CD Pipeline
-
-on:
-  push:
-    branches: [ "main" ]
-
-jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-
-    # This action natively handles caching node_modules based on package-lock.json
-    - name: Setup Node.js and Cache
-      uses: actions/setup-node@v4
-      with:
-        node-version: '22'
-        cache: 'npm'
-
-    - name: Install dependencies
-      run: npm install
-
-    - name: Build Docker image
-      run: docker build -t kubedojo-app:test .
-```
-</details>
-
-### Task 3: Add Vulnerability Scanning
-
-Extend the `build-and-test` job to scan the built image. The scan belongs after the image build because it needs the completed artifact, but before deployment because the registry and cluster should not receive an artifact that violates policy. For this lab, the policy blocks critical vulnerabilities so the failure is obvious and tied to the intentionally outdated base image.
-
-1. Edit `.github/workflows/ci-cd.yml`.
-2. At the end of the `build-and-test` job, add a step using the official Trivy action.
-3. Configure it to scan the `kubedojo-app:test` image.
-4. Set `exit-code: '1'` so the pipeline fails on matching vulnerabilities.
-5. Set `severity: 'CRITICAL'` to block only the highest risk issues in this lab.
-
-<details>
-<summary>Solution</summary>
-
-Append this step to your `build-and-test` job:
-
-```yaml
-    - name: Run Trivy vulnerability scanner
-      uses: aquasecurity/trivy-action@v0.36.0
-      with:
-        image-ref: 'kubedojo-app:test'
-        format: 'table'
-        exit-code: '1'          # 1 means fail the GitHub Action if vulns found
-        ignore-unfixed: true
-        vuln-type: 'os,library'
-        severity: 'CRITICAL'    # Only block the build on CRITICAL severity
-```
-</details>
-
-### Task 4: Execute and Observe the Security Failure
-
-If you pushed this to GitHub, the workflow would run and fail when Trivy reports critical vulnerabilities in the old base image. For a local simulation, build the image and run Trivy with Docker against the local image. The important learning moment is the non-zero exit code: CI/CD tools do not need to understand every vulnerability detail as long as the scanning step produces a clear pass or fail result.
-
-1. Build the image locally to test: `docker build -t kubedojo-app:test .`
-2. Run Trivy locally using Docker (match CI flags): `docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image --severity CRITICAL --ignore-unfixed --vuln-type os,library --exit-code 1 kubedojo-app:test`
-3. Observe that the scanner returns exit code `1`, which would halt the pipeline before deployment.
-
-<details>
-<summary>Solution output snippet</summary>
-
-```text
-node:14.16.0-alpine (alpine 3.13.2)
-===================================
-Total: 3 (CRITICAL: 3)
-
-┌─────────────┬────────────────┬──────────┬───────────────────┬───────────────┬───────────────────────────────────────────────────────┐
-│   Library   │ Vulnerability  │ Severity │ Installed Version │ Fixed Version │                         Title                         │
-├─────────────┼────────────────┼──────────┼───────────────────┼───────────────┼───────────────────────────────────────────────────────┤
-│ apk-tools   │ CVE-2021-36159 │ CRITICAL │ 2.12.5-r0         │ 2.12.7-r0     │ libfetch before 2021-07-26, as used in apk-tools,     │
-│             │                │          │                   │               │ OSv, and other products, mishandles...                │
-...
-```
-</details>
-
-### Task 5: Fix the Vulnerability
-
-To make the pipeline pass, fix the root cause rather than suppressing the finding. In this case, the root cause is the unsupported base image. Updating to a current base image changes the operating system package set and lets the same scan policy succeed without weakening the gate.
-
-1. Open your `Dockerfile`.
-2. Change the `FROM` line to use `node:22-alpine`.
-3. Re-run the local Docker build: `docker build -t kubedojo-app:test .`
-4. Re-run the local Trivy scan and confirm it exits successfully.
-
-<details>
-<summary>Solution</summary>
-
-**Updated Dockerfile:**
-
-```dockerfile
-FROM node:22-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY app.js .
-CMD ["node", "app.js"]
+LAB_DIR=$(mktemp --directory --tmpdir=/tmp)
+cd "$LAB_DIR"
+mkdir --parents store promoted
+printf 'login-service v1\n' > artifact.txt
+printf '%s\n' "$LAB_DIR"
 ```
 
-When you re-run Trivy, the output should end with `Total: 0 (CRITICAL: 0)`, and the process will exit successfully. The pipeline gate is now unblocked.
 </details>
 
-### Task 6: Implement Continuous Delivery
+**What you should see and why.** The block prints the workspace path. That path is the directory `mktemp` created. Later blocks use it. `promoted` exists and is empty.
 
-Now that the image is secure and building correctly, simulate a Continuous Delivery workflow by adding a deployment job that requires manual human approval before executing. In a real repository, the `environment: production` setting can require reviewers before the job starts. That keeps the deployment mechanics automated while preserving a deliberate release decision.
+### Task 1. Store the original bytes under the checksum
 
-1. Edit `.github/workflows/ci-cd.yml`.
-2. Add a new job named `deploy-to-production`.
-3. Ensure this job only runs if the first job succeeds by using `needs: build-and-test`.
-4. Add an `environment: production` key to this job.
-5. Add a mock step that echoes deployment activity.
+Record the checksum and store the original file under that checksum. Do not write a promotion pointer yet. Promotion has not happened.
+
+**If you see** an empty checksum, `sha256sum` did not write `checksum.txt` or `cut` did not select a field.
+
+**Before you run it.** `artifact.txt` is still the original line. `store` has no checksum directory.
+
+**Predict.** You checksum the original line and copy that file under the checksum. If you then change `artifact.txt` and leave the stored copy alone, which file still matches the checksum you recorded?
 
 <details>
-<summary>Solution</summary>
+<summary>Which file keeps the recorded checksum</summary>
 
-**Final Complete Pipeline (`.github/workflows/ci-cd.yml`):**
+The stored copy does. `sha256sum` checksums the file it reads. The stored copy is the original line. The working file, once changed, is a different input.
 
-```yaml
-name: Secure CI/CD Pipeline
-
-on:
-  push:
-    branches: [ "main" ]
-
-jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-
-    - name: Setup Node.js and Cache
-      uses: actions/setup-node@v4
-      with:
-        node-version: '22'
-        cache: 'npm'
-
-    - name: Install dependencies
-      run: npm install
-
-    - name: Build Docker image
-      run: docker build -t kubedojo-app:test .
-
-    - name: Run Trivy vulnerability scanner
-      uses: aquasecurity/trivy-action@v0.36.0
-      with:
-        image-ref: 'kubedojo-app:test'
-        format: 'table'
-        exit-code: '1'
-        ignore-unfixed: true
-        vuln-type: 'os,library'
-        severity: 'CRITICAL'
-
-  deploy-to-production:
-    needs: build-and-test
-    runs-on: ubuntu-latest
-    # This environment keyword hooks into GitHub's deployment protection rules
-    # allowing you to mandate manual approval before this job starts.
-    environment: production
-    steps:
-    - name: Authenticate with Kubernetes Cluster
-      run: echo "Simulating OIDC authentication to K8s cluster..."
-      
-    - name: Deploy Image
-      run: |
-        echo "Simulating applying Kubernetes manifests..."
-        echo "kubectl set image deployment/myapp myapp=kubedojo-app:test"
-        echo "Deployment successful!"
-```
 </details>
 
-### Task 7: Configure a Pipeline Timeout
+<details>
+<summary>Concept hint for storing bytes</summary>
 
-One common and expensive CI/CD mistake is allowing a pipeline to hang indefinitely while waiting for an external service or a broken test. A timeout is not just a cost control; it is a diagnostic boundary. When a job times out consistently, the team can investigate a specific stage instead of discovering hours later that a runner has been occupied by work that was never going to complete.
+The checksum names the bytes `sha256sum` just read. The store keeps those bytes where a later step can copy them even after the working file changes.
 
-1. Edit your `.github/workflows/ci-cd.yml` file one last time.
-2. Add a `timeout-minutes` configuration to the `build-and-test` job.
-3. Use a strict 15-minute timeout for this lab.
+</details>
 
 <details>
-<summary>Solution</summary>
+<summary>Approach hint for storing bytes</summary>
 
-Update the `build-and-test` job definition:
+Checksum `artifact.txt`, take the checksum field, make a directory under `store` with that name, and copy the original file there. Print a short confirmation and the checksum. Leave `promoted/current` absent.
 
-```yaml
-jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
-    # Enforce a strict 15-minute timeout for the entire job
-    timeout-minutes: 15
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      # ...rest of steps...
+</details>
+
+<details>
+<summary>Command hint for storing bytes</summary>
+
+```bash
+sha256sum artifact.txt > checksum.txt
+digest=$(cut --delimiter=' ' --fields=1 checksum.txt)
+mkdir --parents "store/$digest"
+cp artifact.txt "store/$digest/artifact.txt"
+printf '%s\n' "stored digest"
+printf '%s\n' "$digest"
 ```
 
-If a slow install, hung test, or stalled scan takes longer than 15 minutes, GitHub Actions cancels the job, fails the pipeline with a clear error, and frees the runner for other work.
 </details>
 
-**Card A: Only the test suite matters once deploys are automatic.** The team removed the deploy button. Rollback and observability are treated as later projects. The suite is green, so production is considered safe.
+**What you should see and why.** The block prints `stored digest` and then the checksum. The file under `store` is the original bytes. `promoted/current` does not exist yet. The word digest here is the exercise's name for that checksum. It is not an OCI image digest.
+
+### Task 2. Refuse a changed file
+
+Change the working file. The promoted directory must not receive that changed file.
+
+**Predict.** You are about to change one line and checksum it again. Will the new checksum equal `digest`? If it does not, should the changed file be copied?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Whether the changed line is the stored bytes</summary>
 
-Failure layer: one gate instead of a safety system. Next action: require evidence before the rollout, during it, and after it. Tests, signals, and rollback are one system once nobody is pressing deploy.
+The new checksum will not equal `digest`. `sha256sum` reads the file you name, and the line changed, so the first field is a different input. The changed file is not copied.
 
 </details>
 
-**Card B: A rebuilt tag is the tested digest.** CI tested image digest `sha256:abc`. The manifest deploys `app:1.4`, and that tag was rebuilt after the test. The pipeline is green, so production is expected to match the test.
+**If you see** a copy appear under `promoted`, the checksum did not change. Rewrite the file before you checksum it again. If `digest` is empty, run Setup and Task 1 again in this same shell. An empty `digest` can make the comparison fail for the wrong reason.
+
+**Before you run it.** Task 1 left the original bytes under `store/$digest`. The working `artifact.txt` is the file you are about to overwrite.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Concept hint for the gate</summary>
 
-Failure layer: artifact identity. Next action: deploy the digest that was tested. A tag that moved is a different object, and a green pipeline does not make them the same.
+A promotion copies bytes whose checksum matches the one you stored. A changed file is a different input, so its checksum is not that identity.
 
 </details>
-
-**Card C: Tekton is required this week.** The startup runs on Kubernetes and wants cluster-scaled CI. They have no platform team and need a working path before Friday. The plan is to block on Tekton because it is the aligned design.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Approach hint for the gate</summary>
 
-Failure layer: architecture versus capacity. Next action: GitHub Actions can be the pragmatic first path. Move to Tekton when the team can operate pipelines as cluster objects.
+Rewrite `artifact.txt` to `login-service v2`, checksum it, and compare the new checksum with `digest`. Copy into `promoted` in the equal branch. In the unequal branch, print a refusal and do not copy.
 
 </details>
-
-**Card D: Blue-green already proved real-user behavior.** The new version started and passed checks, then all traffic moved. The team treats that as the same evidence a canary would have collected.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Command hint for the gate</summary>
 
-Failure layer: startup checks versus a slice of real traffic. Next action: use a canary when you need to watch real behavior before everyone receives the version. Blue-green does not collect that slice.
+```bash
+printf 'login-service v2\n' > artifact.txt
+sha256sum artifact.txt > changed.txt
+changed=$(cut --delimiter=' ' --fields=1 changed.txt)
+if test "$digest" = "$changed"
+then
+  cp artifact.txt promoted/artifact.txt
+  printf '%s\n' promoted
+else
+  printf '%s\n' "promotion refused"
+fi
+```
 
 </details>
 
-### Success Criteria
+**What you should see and why.** The block prints `promotion refused`. `promoted/artifact.txt` is still absent. The stored original is untouched. Refusing the copy is the gate: unequal checksums are not a promotion. The success line of this block is the refusal. The copy line does not run.
 
-- [ ] The workflow builds one container image and uses that same image reference for scanning and deployment simulation.
-- [ ] The first Trivy run fails because the intentionally outdated base image contains critical vulnerabilities.
-- [ ] Updating the Dockerfile to `node:22-alpine` allows the critical vulnerability gate to pass.
-- [ ] The deployment job depends on the build job and uses a production environment gate to model Continuous Delivery.
-- [ ] The build job includes a timeout so a stuck pipeline does not consume runner capacity indefinitely.
+### Task 3. Promote the stored bytes
+
+Copy the stored original into the promoted directory, and write `promoted/current` to the stored checksum when the copy matches.
+
+**Predict.** The working `artifact.txt` is the changed line from Task 2. What fails if you copy that working file into `promoted` instead of the stored file?
+
+<details>
+<summary>What a copy of the changed line fails</summary>
+
+The promoted checksum will not equal `digest`, because the working file is the changed line. The success branch does not run, and `promoted/current` stays unwritten.
+
+</details>
+
+**If you see** `checksum mismatch`, the copy did not come from `store/$digest/artifact.txt`. Copy the stored file, not the changed working file.
+
+**Before you run it.** The stored file is the original line. The working `artifact.txt` is the changed line. `promoted/current` is still absent.
+
+**Lesson advice.** `sha256sum` prints a checksum of each file it reads. `cp` copies the source file to the destination, and that destination is a separate file from the working path you later overwrite. When the promoted file must match the checksum you recorded, copy the stored file and checksum that copy.
+
+<details>
+<summary>Concept hint for promotion</summary>
+
+The promoted directory should receive the bytes you stored, which are the bytes `digest` names. The pointer file is written after that check succeeds, not before.
+
+</details>
+
+<details>
+<summary>Approach hint for promotion</summary>
+
+Copy the stored file to `promoted/artifact.txt` and checksum that copy. When the checksum equals `digest`, write `digest` to `promoted/current` and print a confirmation. When it does not, print `checksum mismatch` and stop.
+
+</details>
+
+<details>
+<summary>Command hint for promotion</summary>
+
+```bash
+cp "store/$digest/artifact.txt" promoted/artifact.txt
+sha256sum promoted/artifact.txt > promoted.txt
+same=$(cut --delimiter=' ' --fields=1 promoted.txt)
+if test "$same" = "$digest"
+then
+  printf '%s\n' "$digest" > promoted/current
+  printf '%s\n' "promoted stored bytes"
+else
+  printf '%s\n' "checksum mismatch"
+  false
+fi
+```
+
+</details>
+
+**What you should see and why.** The block prints `promoted stored bytes`. The promoted file matches the stored file. `promoted/current` contains `digest`. The check is the checksum, not the file name. A mismatch does not print the success line.
+
+### Task 4. Restore the promoted bytes and the pointer
+
+Overwrite the promoted file with the changed line, and write a wrong value into `promoted/current`. Then copy the stored bytes back and, when the checksum matches, write `digest` into the pointer again.
+
+**If you see** `overwrite did not change checksum`, the changed line hashed to the stored digest, so the restore did not run. **If you see** `checksum mismatch`, the copy did not come from `store/$digest/artifact.txt`, or the file you checksummed was still the changed line.
+
+**Before you run it.** Task 3 left the original bytes in `promoted/artifact.txt` and left `digest` in `promoted/current`. This task breaks both on purpose.
+
+<details>
+<summary>Concept hint for restore</summary>
+
+A pointer file that holds a checksum does not contain the artifact bytes. Restoring the identity means copying the stored bytes back, checking the checksum, and writing the pointer after that check succeeds.
+
+</details>
+
+<details>
+<summary>Approach hint for restore</summary>
+
+Write `login-service v2` over `promoted/artifact.txt` and write a value that is not `digest` into `promoted/current`. Checksum the broken file. If that checksum equals `digest`, print `overwrite did not change checksum` and do not copy the stored file back. Otherwise copy the stored file back, checksum it, and write `digest` to `promoted/current` when the checksum matches. On a mismatch, print `checksum mismatch`. Either failure leaves the shell open.
+
+</details>
+
+<details>
+<summary>Command hint for restore</summary>
+
+```bash
+printf 'login-service v2\n' > promoted/artifact.txt
+printf '%s\n' "not-the-stored-checksum" > promoted/current
+sha256sum promoted/artifact.txt > broken.txt
+broken=$(cut --delimiter=' ' --fields=1 broken.txt)
+if test "$broken" = "$digest"
+then
+  printf '%s\n' "overwrite did not change checksum"
+  false
+else
+  ok=1
+fi
+test "$ok" = 1 && cp "store/$digest/artifact.txt" promoted/artifact.txt
+test "$ok" = 1 && sha256sum promoted/artifact.txt > restored.txt
+test "$ok" = 1 && again=$(cut --delimiter=' ' --fields=1 restored.txt)
+if test "$ok" = 1 && test "$again" = "$digest"
+then
+  printf '%s\n' "$digest" > promoted/current
+  printf '%s\n' "bytes restored"
+else
+  if test "$ok" = 1
+  then
+    printf '%s\n' "checksum mismatch"
+    false
+  fi
+fi
+```
+
+</details>
+
+**What you should see and why.** The block prints `bytes restored`. The promoted file matches the stored file again. `promoted/current` is `digest` again. Writing the pointer without copying the stored bytes would have left the changed line in place, and the success line would not have run.
+
+### Stretch. A second file reuses a name
+
+Suppose a second file, `checkout.txt`, arrives and someone copies it over `artifact.txt` after you have already stored the login-service bytes. You still have `store/$digest`. What do you refuse to promote, and what do you record before `checkout.txt` itself can be promoted?
+
+<details>
+<summary>What the second name has to earn</summary>
+
+Refuse the overwritten `artifact.txt`. Its checksum is no longer `digest`, so it is not the stored login-service bytes. Before `checkout.txt` can be promoted, checksum that file and store those bytes under the new checksum. A reused name is not a promotion. The same gate you just ran is the gate for the second file.
+
+</details>
+
+### Cleanup
+
+Leave the workspace and remove it when the path is under `/tmp`.
+
+**If you see** `refusing cleanup`, the workspace path did not match `/tmp/*`. The block does not remove it. Check `LAB_DIR` in this same shell. A path such as `/var/tmp/lab` takes that refusing branch and does not run `rm`.
+
+**Before you run it.** The block changes to `/` first, so `rm` is not asked to delete the directory you are standing in. The `case` branch that runs `rm` is `/tmp/*`.
+
+<details>
+<summary>Concept hint for cleanup</summary>
+
+The rehearsal directory was private and temporary. Removing it is safe when you still know it is the directory under `/tmp` that `mktemp` created. Any other path is left alone.
+
+</details>
+
+<details>
+<summary>Approach hint for cleanup</summary>
+
+Change to `/`. If `LAB_DIR` matches `/tmp/*`, remove it with `rm` and print `workspace removed`. Otherwise print `refusing cleanup`.
+
+</details>
+
+<details>
+<summary>Command hint for cleanup</summary>
+
+```bash
+cd /
+case "$LAB_DIR" in
+  /tmp/*)
+    rm --recursive --force "$LAB_DIR"
+    printf '%s\n' "workspace removed"
+    ;;
+  *)
+    printf '%s\n' "refusing cleanup"
+    ;;
+esac
+```
+
+</details>
+
+**What you should see and why.** The block prints `workspace removed`. The directory `mktemp` created is gone. The refusing branch is for a path outside `/tmp/*`, which this workspace is not.
+
+### Transfer
+
+This practises the outcome on a moved tag versus a digest. The exercise stored bytes under a checksum. A second environment that verifies an image digest cannot see this directory.
+
+Someone pushes a rebuild to the tag `login-service:1`. You can read the digest of the image the cluster is running, and you still have the digest you promoted yesterday. What do you compare, and what do you do if the two values differ?
+
+<details>
+<summary>How you check the running image</summary>
+
+Compare the running image's digest with the digest you promoted. A tag can be moved and a digest stays fixed, so the tag `login-service:1` is not evidence that the cluster still has yesterday's bytes. If the digests differ, the running image is not the bytes you promoted. Do not pull that tag again and treat it as the promoted image. The exercise's stored file is the local stand-in for bytes named by a checksum. That checksum is not itself an image digest, and it is not a signature.
+
+</details>
+
+### Success criteria
+
+- [ ] You can say which stopping point has been reached: continuous integration ends at a tested artifact, continuous delivery deploys automatically into an acceptance environment, and continuous deployment deploys finished software directly to production.
+- [ ] You can say what a movable tag can do, that a digest stays fixed, and what Kubernetes assumes when the tag is omitted.
+- [ ] You can name Trivy's targets and findings and Cosign's signing capability, and you can say why neither one proves a stored checksum, without having run either tool.
+- [ ] You can match workflows of jobs on a runner or in a container to GitHub Actions, stages and jobs from a file at the project root to GitLab CI, a Task that runs as a Pod to Tekton, and a container step in a custom resource to Argo Workflows, and you can state the uses Jenkins lists.
+- [ ] You can say what Recreate does on an upgrade, what a manual Pod delete does instead, why both RollingUpdate fields at 0 are refused, that a canary split is one Deployment per release for a subset of users or servers, and why none of those facts is OpenGitOps principle 3.
+- [ ] The original bytes are stored under the checksum, the changed working file was not copied into the promoted directory, the promoted file matches the stored checksum, `promoted/current` names that checksum, and the workspace directory is gone.
 
 ## Sources
 
-- [Cloudflare outage on July 2, 2019 (post-mortem)](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
-- [CISA: SolarWinds Orion supply-chain compromise (2020)](https://www.cisa.gov/news-events/alerts/2020/12/13/active-exploitation-solarwinds-software)
-- [DORA Research Program](https://dora.dev/research/)
-- [CruiseControl (ThoughtWorks, 2001)](https://www.thoughtworks.com/en-us/insights/blog/history-cruise-control)
-- [Flickr: 10+ Deploys Per Day (Velocity 2009)](https://www.slideshare.net/slideshow/velocity-2009/1302790)
-- [GitHub Actions workflow syntax](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions)
-- [GitHub Actions dependency caching](https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows)
-- [GitLab CI/CD YAML syntax reference](https://docs.gitlab.com/ci/yaml/)
-- [Jenkins Pipeline documentation](https://www.jenkins.io/doc/book/pipeline/)
-- [Tekton Pipelines documentation](https://tekton.dev/docs/pipelines/)
-- [Kubernetes Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
-- [Argo CD documentation](https://argo-cd.readthedocs.io/en/stable/)
-- [Flux documentation](https://fluxcd.io/flux/)
-- [Trivy documentation](https://aquasecurity.github.io/trivy/)
-- [Syft SBOM tool documentation](https://github.com/anchore/syft)
-- [Sigstore Cosign documentation](https://docs.sigstore.dev/cosign/signing/overview/)
-- [SLSA specification](https://slsa.dev/spec/v1.0/)
+- [CNCF glossary: continuous integration](https://glossary.cncf.io/continuous-integration/index.md)
+- [CNCF glossary: continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md)
+- [CNCF glossary: continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md)
+- [Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)
+- [OCI image descriptor v1.1.1](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md)
+- [Trivy v0.77.0 README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md)
+- [Cosign v3.1.6 README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.6/README.md)
+- [GitHub Actions introduction at 1786ead](https://raw.githubusercontent.com/github/docs/1786ead80137c817211938e68b02e3cf23b848dd/content/actions/get-started/understand-github-actions.md)
+- [GitLab CI/CD getting started](https://docs.gitlab.com/ci/)
+- [Jenkins README at jenkins-2.594](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md)
+- [Tekton Pipelines v1.19.0](https://raw.githubusercontent.com/tektoncd/pipeline/v1.19.0/docs/pipelines.md)
+- [Argo Workflows v4.1.7 README](https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.7/README.md)
+- [Kubernetes Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)
+- [Bash man page](https://man7.org/linux/man-pages/man1/bash.1.html)
+- [mktemp(1) Debian bookworm](https://manpages.debian.org/bookworm/coreutils/mktemp.1.en.html)
+- [mkdir(1) Debian bookworm](https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html)
+- [sha256sum(1) Debian bookworm](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html)
+- [cut(1) Debian bookworm](https://manpages.debian.org/bookworm/coreutils/cut.1.en.html)
+- [cp(1) Debian bookworm](https://manpages.debian.org/bookworm/coreutils/cp.1.en.html)
+- [rm(1) Debian bookworm](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html)
 
 ## Next Module
 
-A green pipeline proves that the artifact passed the checks you designed, but it does not prove that users are happy after the rollout. The next module moves from delivery to production feedback by examining metrics, logs, and traces as the evidence system for running services.
-
-[Proceed to Module 1.4: Observability](/prerequisites/modern-devops/module-1.4-observability/)
+Next: [Module 1.4: Observability Fundamentals](/prerequisites/modern-devops/module-1.4-observability/).
