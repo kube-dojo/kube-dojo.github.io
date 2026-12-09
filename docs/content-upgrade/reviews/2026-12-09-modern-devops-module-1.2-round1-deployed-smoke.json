@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md",
+  "page_digest": "sha256:46770d951fb220a30f8a161bb0d813919dec17e4524aff257d6f7034510f1b53",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.2-gitops/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T02:35:19.953271+00:00",
+      "html_sha256": "6410327f8c43a478dc8c2d81a67148255e05c92519c1c0a1af93b1cfdda8d3cf",
+      "checks": {
+        "Desired state, drift and reconciliation.": true,
+        "The Four Principles": true,
+        "The live image stays on the digest Task 1 applied": true,
+        "href=\"/prerequisites/modern-devops/module-1.3-cicd-pipelines/\"": true,
+        "the same shape as this lesson's <code>kubectl apply</code>": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "1595f8e24a0ab87fe0a7236bf940159d351eb3c6",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48212079322"
+      }
+    }
+  }
+}
