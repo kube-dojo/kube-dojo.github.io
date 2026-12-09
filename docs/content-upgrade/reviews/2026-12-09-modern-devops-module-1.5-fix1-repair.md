@@ -69,6 +69,10 @@ The fix-round packet carries 19 verdicts and re-verifies 121 claims: 50 `affecte
 
 The repair adds no runnable block. Main's `lab_proof.py inventory` on blob `952a562e` finds one block in `## Hands-On Exercise`: the YAML catalog entry under Task 4 at line 457, `run: skip`, block SHA-256 `497ada250d4d9f00fd699d7c7d8e2befdae440d116c9b33885caf4ef20211387` (unchanged from round 1). The page has four fences, two `mermaid` (lines 45 and 268) and two `yaml` (lines 217 and 456), and no shell or console fence. No claim uses `lab_run` evidence. The lead decides `lab_execution: not_applicable` at acceptance.
 
+## Editorial
+
+One Gemini 4 Neon High editorial (task `turn-kd-40-md15fix1-ed1`, pinned head `0c9da36064dec8016aa60b6f5d4c33f8d8f779f8`) approved the final page bytes: 35/40 for the lesson, 23/25 for the exercise, every dimension at 4 or above, 42 of 42 advice claims, all class checks and the decision flow passed, and no material finding. Its six nits are declined so the approved bytes stay unchanged. [Editorial record](2026-12-09-modern-devops-module-1.5-fix-1-editorial.md) · [Fix-1 guidance editorial](2026-12-09-modern-devops-module-1.5-fix-1-guidance-editorial.json)
+
 ## Verification before review
 
 Main's `verify_module --skip-source-check` passed the lesson at tier T0 with all gates true. The packet built with exit 0 and no coverage gap.
