@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
+  "page_digest": "sha256:d6380ff689d221eef38fbed5a9c2aa633e5996d38cf1aea20c2c23a38f52e876",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.6-devsecops/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T15:09:53.520735+00:00",
+      "html_sha256": "a9ac1feec48663b740e7e0dec520e76599e84793b04204a0a640be0a34590faa",
+      "checks": {
+        "Module 1.6: Security Practices (DevSecOps)": true,
+        "list access to Secrets lets that identity fetch their contents": true,
+        "Exemptions must be explicitly enumerated in the admission controller configuration": true,
+        "neither a tag nor a digest": true,
+        "Task 3. Run a restricted Deployment": true,
+        "href=\"/k8s/cka/part0-environment/module-0.1-cluster-setup/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "de5bbe2cae692f7b8690e47fdb92debd9e218cd4",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48326874113"
+      }
+    }
+  }
+}
