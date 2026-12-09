@@ -16,27 +16,27 @@ sidebar:
 
 ## What You'll Be Able to Do
 
-- Apply the CNCF glossary stopping points: say which of continuous integration, continuous delivery, and continuous deployment has finished for a change, and which automatic path has not started.
+- Apply the three stopping points: say which of continuous integration, continuous delivery, and continuous deployment has finished for a change, and which automatic path has not started.
 - Apply checksum identity to one file: refuse a changed copy, store the original bytes, and promote those same bytes. Explain how Trivy's targets and findings differ from Cosign's signing and verification. Do not run either program, and do not start a cluster.
-- Distinguish GitHub Actions, GitLab CI, Tekton, and Argo Workflows by how each pinned page arranges a run, and distinguish Jenkins by the uses its pinned README lists.
+- Distinguish GitHub Actions, GitLab CI, Tekton, and Argo Workflows by the shape of a run: jobs on a runner or in a container, stages and jobs from a file at the project root, a Task that runs as a Pod, and a container step in a custom resource. State the uses Jenkins lists: building, tests, static analysis, and deployment.
 - Compare Recreate and RollingUpdate, including a canary split across Deployments, Recreate's manual-delete exception, and a revision history limit of 0, and contrast that Pod replacement with OpenGitOps principle 3.
-- Decide whether a tag or a digest is the identity to promote, using the Kubernetes images page, and show a gate that refuses promotion when the checksum changes.
+- Decide whether a tag or a digest is the identity to promote, and show a gate that refuses promotion when the checksum changes.
 
 ## Why This Module Matters
 
 **Hypothetical scenario:** A pipeline checks one file. A later job runs a file that was rebuilt under the same name. The gate has to compare an identity, not the reused name.
 
-Continuous integration can finish and still leave you with a file whose name lies. [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) is where a declarative definition lives. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) is where the OpenGitOps principles are taught. The contrast below uses principle 3 from the v1.0.0 principles document, not a retelling of that module. The exercise then rehearses the identity check on one local file, with Bash and GNU coreutils long options from the Debian bookworm pages linked in the exercise. It does not install a CI product, push to a registry, or create a Deployment. A userland without those long options will not run the blocks as written.
+Continuous integration can finish and still leave you with a file whose name lies. [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) is where a declarative definition lives. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) is where the OpenGitOps principles are taught. The contrast below is principle 3: agents pull desired state. It is not a retelling of that module. The exercise then rehearses the identity check on one local file, with Bash and the GNU long options named in the exercise. It does not install a CI product, push to a registry, or create a Deployment. A userland without those long options will not run the blocks as written.
 
 ## Three names
 
 A tested artifact is the handoff. Continuous delivery and continuous deployment describe what happens after that handoff, and they stop in different places. You need the stopping point before you can decide whether a change is ready for an environment.
 
-The [continuous integration](https://glossary.cncf.io/continuous-integration/index.md) glossary page defines CI as the practice of integrating code changes as regularly as possible, and calls CI a prerequisite for continuous delivery. The process it describes traditionally begins when code changes are committed to a source control system and ends with a tested artifact ready to be consumed by a CD system. It also says CI software automatically checks that code changes merge cleanly whenever a developer commits a change, and that CI allows teams to turn every code commit into either a concrete failure or a viable release candidate. The cost of stopping there is that production has not moved. The gain is that a commit which fails the check is a concrete failure, not the artifact a later system deploys.
+Continuous integration is the practice of integrating code changes as regularly as possible, and it is a prerequisite for continuous delivery ([continuous integration](https://glossary.cncf.io/continuous-integration/index.md)). The process traditionally begins when code changes are committed to a source control system and ends with a tested artifact ready to be consumed by a CD system. CI software automatically checks that code changes merge cleanly whenever a developer commits a change. CI allows teams to turn every code commit into either a concrete failure or a viable release candidate. The cost of stopping there is that production has not moved. The gain is that a commit which fails the check is a concrete failure, not the artifact a later system deploys.
 
-The [continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md) glossary page describes a set of practices in which code changes are automatically deployed into an acceptance environment (or, in the case of continuous deployment, into production). It includes procedures to ensure that software is adequately tested before deployment and provides a way to rollback changes if deemed necessary. It calls CI the first step towards continuous delivery, because changes have to merge cleanly before being tested and deployed. It says CD strategies create a fully automatic path to production that tests and deploys the software using various deployment strategies such as canary or blue-green releases. That page names those strategies. It does not describe how traffic moves between them, so you cannot choose a percentage from that sentence. Choosing delivery rather than deployment keeps an acceptance environment on the path. Choosing deployment, as the next page defines it, removes that stop.
+Continuous delivery is a set of practices in which code changes are automatically deployed into an acceptance environment, or, for continuous deployment, into production ([continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md)). The practices include procedures to ensure that software is adequately tested before deployment and a way to rollback changes if deemed necessary. Continuous integration is the first step towards continuous delivery, because changes have to merge cleanly before being tested and deployed. Continuous-delivery strategies create a fully automatic path to production that tests and deploys the software, including canary releases and blue-green releases. Choosing delivery keeps an acceptance environment on the path. Choosing deployment removes that stop.
 
-The [continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md) glossary page says continuous deployment goes a step further than continuous delivery by deploying finished software directly to production. It says the CI process tests if the changes to a given application are valid, and the CD process automatically deploys the code changes through an organization's environments from test to production. The tradeoff against delivery is the missing acceptance stop: a change that passed the tests goes to production on the automatic path.
+Continuous deployment goes a step further than continuous delivery by deploying finished software directly to production ([continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md)). The CI process tests if the changes to a given application are valid, and the CD process automatically deploys the code changes through an organization's environments from test to production. The tradeoff against delivery is the missing acceptance stop: a change that passed the tests goes to production on the automatic path.
 
 ```text
 commit
@@ -51,24 +51,24 @@ CI checks ---- tested artifact ---- name the bytes
 
 Continuous integration ends at a tested artifact. A checksum gate then refuses changed bytes. A continuous-delivery system is what can consume the artifact that passed.
 
-**Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which glossary description has finished, and which automatic path has not started?
+**Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which stopping point has finished, and which automatic path has not started?
 
 <details>
 <summary>Where the hand copy sits</summary>
 
-The continuous-integration page says the CI process ends with a tested artifact ready for a CD system, so that description has finished. The hand copy is not the continuous-delivery page's automatic deployment into an acceptance environment, and it is not continuous deployment's direct deploy of finished software to production. The automatic path has not started.
+Continuous integration ends with a tested artifact ready for a CD system, so that stopping point has finished. The hand copy is not an automatic deployment into an acceptance environment, and it is not a direct deploy of finished software to production. The automatic path has not started.
 
 </details>
 
 ## Name the bytes before you promote them
 
-The glossary hands a tested artifact to a CD system. A rebuilt file can reuse the artifact's name, so the next decision is which identity a later environment can check.
+Continuous integration hands a tested artifact to a CD system. A rebuilt file can reuse the artifact's name, so the next decision is which identity a later environment can check.
 
-The [Kubernetes images page](https://kubernetes.io/docs/concepts/containers/images/) says tags let you identify different versions of the same series of images. It says digests are a unique identifier for a specific version of an image, digests are hashes of the image's content and are immutable, and tags can be moved to point to different images, but digests are fixed. It says that if you do not specify a tag, Kubernetes assumes you mean the tag `latest`. It also says you should avoid using the `:latest` tag when deploying containers in production, because it is harder to track which version of the image is running and more difficult to roll back properly, and that you should instead specify a meaningful tag or a digest. A meaningful tag is readable and can still be moved later. A digest stays on the bytes. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches. Leaving the tag off selects `latest`, which the same page treats as the choice that makes rollback harder.
+Tags identify different versions of the same series of images, and digests are a unique identifier for a specific version ([Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)). A digest is a hash of the image's content and is immutable. A tag can be moved to point at a different image. A digest stays fixed. If you do not specify a tag, Kubernetes assumes the tag `latest`. Avoid `:latest` when deploying containers in production: it is harder to track which version of the image is running and more difficult to roll back properly. Specify a meaningful tag or a digest instead. A meaningful tag is readable and can still be moved later. A digest stays on the bytes. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches. Leaving the tag off selects `latest`, which makes rollback harder.
 
-The [OCI image descriptor](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md) for spec v1.1.1 is titled OCI Content Descriptors. An OCI image, in that document, consists of several different components, and a content descriptor describes the disposition of the targeted content. The `digest` property is required. Retrieved content should be verified against this digest when consumed via untrusted sources. That is a check on bytes you received, not a claim that the image is free of bugs.
+An OCI image consists of several different components, and a content descriptor describes the disposition of the targeted content ([OCI Content Descriptors](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md), spec v1.1.1). The `digest` property is required. Retrieved content should be verified against this digest when consumed via untrusted sources. That is a check on bytes you received, not a claim that the image is free of bugs.
 
-**Lesson advice.** When a manifest names an image, follow the images page: do not rely on a tag that can move, and do not leave the tag off. Name a digest, or a tag you mean. The digest stays fixed, so it is the identity to promote when the bytes must not change.
+**Lesson advice.** When a manifest names an image, do not rely on a tag that can move, and do not leave the tag off. Name a digest, or a tag you mean. The digest stays fixed, so it is the identity to promote when the bytes must not change.
 
 ### One file, in words
 
@@ -80,40 +80,40 @@ A scanner and a signer answer different questions, and neither question is "are 
 
 **Snapshot as of 2026-12-09.** This changes fast; verify against the linked vendor docs before relying on specifics.
 
-Two tables follow. The first is CI and workflow products: how each pinned page describes that product's work. The second is a scanner and a signer. A custom resource definition (CRD) is the Kubernetes extension the Argo README names. Infrastructure as Code (IaC) is the name of Module 1.1; the Trivy README uses IaC for misconfigurations among the things a scanner can find. SBOM and CVE are the labels that README puts on software dependencies in use and on known vulnerabilities.
+Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as. Infrastructure as Code (IaC) is the name of Module 1.1; Trivy uses IaC for misconfigurations among the things a scanner can find. SBOM and CVE are Trivy's labels for software dependencies in use and for known vulnerabilities.
 
-Jenkins is the product whose pinned page does not describe a run. The [Jenkins README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md) at tag `jenkins-2.594` says to use Jenkins to automate a development workflow, and says Jenkins is commonly used for building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment. It does not describe a workflow of jobs, a stage list, or a Pod. Distinguish Jenkins by that use list. Distinguish the other four by the arrangement in the table.
+Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md)). Common uses are building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment.
 
-| Project | Pinned page | What that page states about the work |
+| Project | Source | Arrangement or listed uses |
 | --- | --- | --- |
 | GitHub Actions | [understand-github-actions.md](https://raw.githubusercontent.com/github/docs/1786ead80137c817211938e68b02e3cf23b848dd/content/actions/get-started/understand-github-actions.md) at commit `1786ead80137c817211938e68b02e3cf23b848dd` | You can create workflows that build and test every pull request to your repository, or deploy merged pull requests to production. Your workflow contains one or more jobs which can run in sequential order or in parallel. Each job will run inside its own virtual machine runner, or inside a container. |
 | GitLab CI | [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/), captured 2026-12-09 | CI/CD is a continuous method of software development, where you continuously build, test, deploy, and monitor iterative code changes. To use GitLab CI/CD, add a `.gitlab-ci.yml` file to the root of your project. Pipelines are made up of stages and jobs. Stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. GitLab creates a pipeline each time it is triggered, for example by a commit, a merge request, a schedule, or a manual run. A runner then executes the pipeline's jobs. |
 | Jenkins | [README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md) at tag `jenkins-2.594` | Automate a development workflow. Common uses: building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment. |
-| Tekton Pipelines | [pipelines.md](https://raw.githubusercontent.com/tektoncd/pipeline/v1.19.0/docs/pipelines.md) at `v1.19.0` | A `Pipeline` is a collection of `Tasks` that you define and arrange in a specific order of execution as part of your continuous integration flow. Each `Task` in a `Pipeline` executes as a `Pod` on your Kubernetes cluster. Required fields on that page are `apiVersion`, `kind`, `metadata`, and `spec`. That `spec` must include `tasks`. The example `apiVersion` on that page is `tekton.dev/v1beta1`. |
+| Tekton Pipelines | [pipelines.md](https://raw.githubusercontent.com/tektoncd/pipeline/v1.19.0/docs/pipelines.md) at `v1.19.0` | A `Pipeline` is a collection of `Tasks` that you define and arrange in a specific order of execution as part of your continuous integration flow. Each `Task` in a `Pipeline` executes as a `Pod` on your Kubernetes cluster. Required fields are `apiVersion`, `kind`, `metadata`, and `spec`. That `spec` must include `tasks`. The example `apiVersion` is `tekton.dev/v1beta1`. |
 | Argo Workflows | [README](https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.7/README.md) at `v4.1.7` | Argo Workflows is an open source container-native workflow engine for orchestrating parallel jobs on Kubernetes. Argo Workflows is implemented as a Kubernetes CRD (Custom Resource Definition). Define workflows where each step is a container. |
 
-| Project | Pinned page | What that page states about checking or signing |
+| Project | Source | Check or signature |
 | --- | --- | --- |
 | Trivy | [README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md) at `v0.77.0` | Trivy is a security scanner. Targets: container image, filesystem, git repository (remote), virtual machine image, and Kubernetes. Findings it lists: OS packages and software dependencies in use (SBOM), known vulnerabilities (CVEs), IaC issues and misconfigurations, sensitive information and secrets, and software licenses. |
-| Cosign | [README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.6/README.md) at `v3.1.6` | The README opens with signing OCI containers and other artifacts using Sigstore. One listed capability is Container Signing, Verification and Storage in an OCI registry. |
+| Cosign | [README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.6/README.md) at `v3.1.6` | Cosign signs OCI containers and other artifacts using Sigstore. One listed capability is Container Signing, Verification and Storage in an OCI registry. |
 
-**Lesson advice.** Pick the product whose page matches the shape of the work. Use GitHub Actions when the run is workflows of jobs on a virtual-machine runner or in a container. Use GitLab CI when the run is stages and jobs from a file at the project root. Use Jenkins when the work is that README's list: building, tests, static analysis, or deployment. Use Tekton when each step should be a Task that runs as a Pod. Use Argo Workflows when each step should be a container in a custom resource. Do not describe one project with another project's page.
+**Lesson advice.** Choose the product by the shape of the run. Use GitHub Actions when the run is workflows of jobs on a virtual-machine runner or in a container. Use GitLab CI when the run is stages and jobs from a file at the project root. Use Tekton when each step should be a Task that runs as a Pod. Use Argo Workflows when each step should be a container in a custom resource.
 
 A digest check tells you the bytes you received are the bytes you named. A Trivy scan tells you what that scanner found on a target. Cosign tells you an artifact was signed and that the signature can be checked and stored in a registry. A scan does not sign the artifact. A signature does not answer the digest check.
 
 **Lesson advice.** Verify retrieved content against its digest. Use a scanner when you need the findings Trivy lists, such as known vulnerabilities or misconfigurations. Use Cosign when you need a signature stored and checked in a registry. Keep those jobs separate from the checksum that names a file.
 
-## What the Deployment page says about replacement
+## How a Deployment replaces Pods
 
 A pipeline can produce an artifact. Replacing Pods is a different decision: who is running during the update, and who fetches the desired state.
 
-The [Deployment page](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) says `.spec.strategy` specifies the strategy used to replace old Pods by new ones. It says `.spec.strategy.type` can be `Recreate` or `RollingUpdate`, and that `RollingUpdate` is the default.
+`.spec.strategy` specifies the strategy used to replace old Pods by new ones ([Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)). `.spec.strategy.type` can be `Recreate` or `RollingUpdate`. `RollingUpdate` is the default.
 
-For Recreate, that page says all existing Pods are killed before new ones are created when `.spec.strategy.type` is `Recreate`. On an upgrade, all Pods of the old revision are terminated immediately, and successful removal is awaited before any Pod of the new revision is created. During that upgrade the old Pods are gone before the new ones exist, so the workload has a gap. The same page limits that guarantee to upgrades. If you manually delete a Pod, the lifecycle is controlled by the ReplicaSet and the replacement is created immediately, even if the old Pod is still Terminating. A hand delete can therefore show a new Pod while the old one is still terminating. If you need an at-most guarantee, that page says you should consider a StatefulSet. Choose Recreate when an upgrade must not run old and new Pods together, and accept the gap. Do not expect the same gap when a person deletes one Pod.
+When `.spec.strategy.type` is `Recreate`, all existing Pods are killed before new ones are created. On an upgrade, all Pods of the old revision are terminated immediately, and successful removal is awaited before any Pod of the new revision is created. During that upgrade the old Pods are gone before the new ones exist, so the workload has a gap. That guarantee is for upgrades. If you manually delete a Pod, the lifecycle is controlled by the ReplicaSet and the replacement is created immediately, even if the old Pod is still Terminating. A hand delete can therefore show a new Pod while the old one is still terminating. If you need an at-most guarantee, consider a StatefulSet. Choose Recreate when an upgrade must not run old and new Pods together, and accept the gap. Do not expect the same gap when a person deletes one Pod.
 
-For RollingUpdate, that page says the Deployment updates Pods in a rolling update fashion, gradually scaling down the old ReplicaSets and scaling up the new one, when `.spec.strategy.type` is `RollingUpdate`. Old and new revisions exist together during the update. `maxUnavailable` and `maxSurge` are optional and bound that overlap. `maxUnavailable` is the maximum number of Pods that can be unavailable during the update. `maxSurge` is the maximum number of Pods that can be created over the desired number of Pods. The page's 30% example for `maxUnavailable` scales the old ReplicaSet down to 70% of desired Pods immediately, so availability stays at least at that 70%. The page's 30% example for `maxSurge` scales the new ReplicaSet up so the total of old and new Pods does not exceed 130% of desired Pods. A percentage for `maxUnavailable` is rounded down. A percentage for `maxSurge` is rounded up. The default of each field is 25%.
+When `.spec.strategy.type` is `RollingUpdate`, the Deployment updates Pods in a rolling update fashion, gradually scaling down the old ReplicaSets and scaling up the new one. Old and new revisions exist together during the update. `maxUnavailable` and `maxSurge` are optional and bound that overlap. `maxUnavailable` is the maximum number of Pods that can be unavailable during the update. `maxSurge` is the maximum number of Pods that can be created over the desired number of Pods. With `maxUnavailable` at 30%, the old ReplicaSet scales down to 70% of desired Pods immediately, so availability stays at least at that 70%. With `maxSurge` at 30%, the new ReplicaSet scales up so the total of old and new Pods does not exceed 130% of desired Pods. A percentage for `maxUnavailable` is rounded down. A percentage for `maxSurge` is rounded up. The default of each field is 25%.
 
-Both fields at 0 close both openings. With `maxUnavailable` at 0, no Pod may be unavailable, so the old ReplicaSet cannot shrink to make room. With `maxSurge` at 0, the new ReplicaSet cannot grow above the desired count, so it cannot start a Pod first. The Deployment page states both directions: the `maxUnavailable` value cannot be 0 if `maxSurge` is 0, and the `maxSurge` value cannot be 0 if `maxUnavailable` is 0. A rolling update needs one of those two openings. Choose RollingUpdate when the workload should keep serving on the old Pods while new ones start, and spend the unavailable budget or the surge budget to make the overlap possible.
+Both fields at 0 close both openings. With `maxUnavailable` at 0, no Pod may be unavailable, so the old ReplicaSet cannot shrink to make room. With `maxSurge` at 0, the new ReplicaSet cannot grow above the desired count, so it cannot start a Pod first. The `maxUnavailable` value cannot be 0 if `maxSurge` is 0, and the `maxSurge` value cannot be 0 if `maxUnavailable` is 0. A rolling update needs one of those two openings. Choose RollingUpdate when the workload should keep serving on the old Pods while new ones start, and spend the unavailable budget or the surge budget to make the overlap possible.
 
 **Pause and predict:** A team wants new Pods to be running before any old Pod is removed. Which of `maxUnavailable` and `maxSurge` has to be above 0 to open that path, and which strategy type removes every old Pod before it creates a new one?
 
@@ -124,13 +124,13 @@ Both fields at 0 close both openings. With `maxUnavailable` at 0, no Pod may be 
 
 </details>
 
-On canary, that page says that if you want to roll out releases to a subset of users or servers using the Deployment, you can create multiple Deployments, one for each release, following the canary pattern described in managing resources. The mechanism you can take from that sentence is one Deployment per release, aimed at a subset of users or servers. The sentence does not state a traffic percentage, so the split size is not something you can read off it. The continuous-delivery glossary names blue-green releases and does not describe their traffic either. A canary split across Deployments is a choice you can point at. Blue-green, on the pages quoted here, is a name without a traffic rule.
+To roll a release out to a subset of users or servers, create multiple Deployments, one for each release. That split is the canary: one Deployment per release, for a subset of users or servers. The split names the subset. It does not name a traffic percentage.
 
-On rollback, that page says that by default all of the Deployment's rollout history is kept so that you can roll back, and that you can change that by modifying the revision history limit. It says you can set `.spec.revisionHistoryLimit` to specify how many old ReplicaSets to retain, and that the default is 10. Setting the field to 0 cleans up the history of the Deployment, and that Deployment will not be able to roll back. Cleanup starts after the Deployment reaches a complete state. A rollout still creates a new ReplicaSet before Kubernetes removes the old one. A Deployment that never reaches a complete state can retain more ReplicaSets than the limit. A revision is created when the Pod template changes. Other updates, such as scaling the Deployment, do not create a revision. When you roll back to an earlier revision, the Pod template part is what is rolled back. Set the limit to 0 when you accept that you cannot roll the Pod template back. Leave the default when you still want that history.
+By default, all of the Deployment's rollout history is kept so that you can roll back. You change that by modifying the revision history limit. `.spec.revisionHistoryLimit` is how many old ReplicaSets to retain. The default is 10. Setting the field to 0 cleans up the history of the Deployment, and that Deployment will not be able to roll back. Cleanup starts after the Deployment reaches a complete state. A rollout still creates a new ReplicaSet before Kubernetes removes the old one. A Deployment that never reaches a complete state can retain more ReplicaSets than the limit. A revision is created when the Pod template changes. Other updates, such as scaling the Deployment, do not create a revision. When you roll back to an earlier revision, the Pod template part is what is rolled back. Set the limit to 0 when you accept that you cannot roll the Pod template back. Leave the default when you still want that history.
 
-The [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md) say the desired state of a managed system must be declarative, versioned and immutable, pulled automatically, and continuously reconciled. Principle 3 says software agents automatically pull the desired state declarations from the source. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) teaches the principles as a set. A strategy type says how a Deployment replaces Pods. Principle 3 says an agent pulls desired state. An API call fired from outside the cluster does not become a pull just because Pods were replaced.
+The desired state of a managed system must be declarative, versioned and immutable, pulled automatically, and continuously reconciled ([OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)). Principle 3 is software agents automatically pulling the desired state declarations from the source. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) teaches the principles as a set. A strategy type is how a Deployment replaces Pods. Principle 3 is an agent pulling desired state. An API call fired from outside the cluster does not become a pull just because Pods were replaced.
 
-**Lesson advice.** A job that applies a change by calling the cluster API from outside the cluster is not principle 3. Principle 3 names agents that pull. The principles document does not define the word push. Recreate and RollingUpdate describe how a Deployment replaces Pods. They do not define principle 3.
+**Lesson advice.** A job that applies a change by calling the cluster API from outside the cluster is not principle 3. Principle 3 is agents that pull desired state from the source. Recreate and RollingUpdate are how a Deployment replaces Pods. Replacing Pods is the strategy type. Pulling desired state is principle 3.
 
 ## Patterns
 
@@ -145,40 +145,39 @@ The [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops
 | Decision | What you accept |
 | --- | --- |
 | Recreate on an upgrade | Old Pods are killed before new ones are created. The workload has a gap during the upgrade. The guarantee is for upgrades, not for a later hand delete. |
-| Manual delete of one Pod | The ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. You do not get the upgrade gap. An at-most guarantee is the page's reason to consider a StatefulSet. |
+| Manual delete of one Pod | The ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. You do not get the upgrade gap. An at-most guarantee is a reason to consider a StatefulSet. |
 | RollingUpdate with room to move | The default. Old and new revisions overlap. `maxUnavailable` lets Pods be unavailable. `maxSurge` lets Pods exist above the desired count. A percentage unavailable rounds down. A percentage surge rounds up. Each defaults to 25%. |
 | Both `maxUnavailable` and `maxSurge` at 0 | Refused. The old set cannot shrink, and the new set cannot grow above the desired count, so neither opening a rolling update uses is available. |
-| Canary across Deployments | One Deployment per release, for a subset of users or servers. You do not get a traffic percentage from that sentence. |
-| Blue-green | The continuous-delivery glossary names blue-green releases. You do not get a traffic rule from that sentence. |
+| Canary across Deployments | One Deployment per release, for a subset of users or servers. The split names that subset, not a traffic percentage. |
 | OpenGitOps principle 3 | Agents pull desired state from the source. A strategy type does not do that pull. An outside API call is not the pull either. |
 | `revisionHistoryLimit` set to 0 | History is cleaned up after the Deployment is complete, and that Deployment cannot roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling does not create a revision. A rollback restores the Pod template. |
-| Omitted image tag | Kubernetes assumes `latest`. Tracking and rollback get harder. The alternative on the images page is a meaningful tag or a digest. |
+| Omitted image tag | Kubernetes assumes `latest`. Tracking and rollback get harder. The alternative is a meaningful tag or a digest. |
 | A tag that a later push moves | The name can point at different bytes. A digest stays fixed. Promote the digest when the bytes must not change. |
 
 ## Did You Know?
 
-The [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) page on Debian bookworm says text mode is the default, and that on GNU systems there is no difference between binary mode and text mode. The exercise uses the default and does not pass `--binary`. On a non-GNU userland the same flag can change the checksum, which is why the blocks stay on the default.
+For [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) on Debian bookworm, text mode is the default, and on GNU systems there is no difference between binary mode and text mode. The exercise uses the default and does not pass `--binary`. On a non-GNU userland the same flag can change the checksum, which is why the blocks stay on the default.
 
 ## Common Mistakes
 
 **Promoting the rebuilt file because the name matched.** The name is not the checksum. `sha256sum` reads the file you give it. After the line changes, that checksum is not the one you stored, and the gate's copy does not run. The file under the stored checksum is the one that still matches.
 
-**Leaving the image tag off.** Kubernetes assumes `latest`. The images page says that tag makes the running version harder to track and harder to roll back. Name a digest, or a tag you mean, before the manifest ships.
+**Leaving the image tag off.** Kubernetes assumes `latest`. That tag makes the running version harder to track and harder to roll back. Name a digest, or a tag you mean, before the manifest ships.
 
-**Expecting Recreate's gap on a hand delete.** The termination-before-creation behavior is for upgrades. A manual delete is controlled by the ReplicaSet, and the replacement is created immediately even while the old Pod is Terminating. You can have two Pods when you wanted at most one. The Deployment page points at a StatefulSet for an at-most guarantee.
+**Expecting Recreate's gap on a hand delete.** The termination-before-creation behavior is for upgrades. A manual delete is controlled by the ReplicaSet, and the replacement is created immediately even while the old Pod is Terminating. You can have two Pods when you wanted at most one. A StatefulSet is the controller to consider for an at-most guarantee.
 
 **Setting `revisionHistoryLimit` to 0 and then expecting a rollback.** The history is cleaned up, and that Deployment will not be able to roll back. Cleanup waits until the Deployment is complete, but the result you accepted is still no rollback of the Pod template. Scaling does not create a revision you could return to either.
 
 **Calling an outside apply a pull.** Principle 3 names software agents that pull desired state from the source. A job that calls the cluster API from outside does not pull. Recreate and RollingUpdate still mean how Pods are replaced, even if that job used one of them.
 
-**Treating a scan as a signature, or a signature as a test.** Trivy reports findings on a target, including known vulnerabilities and misconfigurations. Cosign signs an artifact and can store and check that signature in a registry. A green scan does not mean the bytes match a stored checksum. A signature does not mean the glossary's CI process produced a tested artifact.
+**Treating a scan as a signature, or a signature as a test.** Trivy reports findings on a target, including known vulnerabilities and misconfigurations. Cosign signs an artifact and can store and check that signature in a registry. A green scan does not mean the bytes match a stored checksum. A signature does not mean the change produced a tested artifact.
 
 ## Quiz
 
 <details>
-<summary>1. Every green commit is deployed straight to production, with no separate acceptance environment. Which glossary page calls that a step further, and which practice is still the prerequisite?</summary>
+<summary>1. Every green commit is deployed straight to production, with no separate acceptance environment. Which stopping point is a step further, and which practice is still the prerequisite?</summary>
 
-The continuous-deployment page calls that a step further than continuous delivery, because finished software goes directly to production. The continuous-integration page calls CI a prerequisite for continuous delivery, and the continuous-delivery page calls CI the first step, because a change has to merge cleanly before it is tested and deployed. The hand-copy case is different: there the automatic path has not started, so neither delivery nor deployment has finished.
+Continuous deployment is a step further than continuous delivery, because finished software goes directly to production. Continuous integration is a prerequisite for continuous delivery, and it is the first step towards continuous delivery, because a change has to merge cleanly before it is tested and deployed. The hand-copy case is different: there the automatic path has not started, so neither delivery nor deployment has finished.
 
 </details>
 
@@ -192,28 +191,28 @@ Promote the stored original, the bytes whose checksum you recorded. The rebuilt 
 <details>
 <summary>3. Old Pods should keep serving while new ones start, a second Deployment should serve a subset of users, and a colleague sets both maxUnavailable and maxSurge to 0. What applies, why does that pair fail, and why is this not principle 3?</summary>
 
-RollingUpdate overlaps revisions by scaling the old ReplicaSet down and the new one up, which is how old Pods can keep serving. The canary sentence is multiple Deployments, one for each release, for a subset of users or servers. `maxUnavailable` at 0 means no Pod may be unavailable, so the old set cannot shrink. `maxSurge` at 0 means no Pod may be created above the desired count, so the new set cannot grow first. The Deployment page says each of those values cannot be 0 when the other is 0, so the pair closes both openings a rolling update uses. Principle 3 says software agents automatically pull desired state from the source. A strategy type does not pull, and the principles document does not define push.
+RollingUpdate overlaps revisions by scaling the old ReplicaSet down and the new one up, which is how old Pods can keep serving. A canary here is multiple Deployments, one for each release, for a subset of users or servers. `maxUnavailable` at 0 means no Pod may be unavailable, so the old set cannot shrink. `maxSurge` at 0 means no Pod may be created above the desired count, so the new set cannot grow first. Each of those values cannot be 0 when the other is 0, so the pair closes both openings a rolling update uses. Principle 3 is software agents automatically pulling desired state from the source. A strategy type does not pull.
 
 </details>
 
 <details>
-<summary>4. Match each description to GitHub Actions, GitLab CI, Jenkins, Tekton, or Argo Workflows. First: workflows of jobs, each job on a virtual-machine runner or in a container. Second: a CI file at the project root, with stages and jobs. Third: common uses of building projects, running tests, static code analysis, and deployment. Fourth: a Pipeline of Tasks, each Task running as a Pod. Fifth: a custom resource whose steps are containers.</summary>
+<summary>4. Match each run shape, and place the remaining use list. First: workflows of jobs, each job on a virtual-machine runner or in a container. Second: stages and jobs from a file at the project root. Third: a Pipeline of Tasks, each Task running as a Pod. Fourth: a custom resource whose steps are containers. Fifth: building projects, running tests, static code analysis, and deployment.</summary>
 
-First, GitHub Actions. Second, GitLab CI. Third, Jenkins, from the use list on its README, not from a run structure that README does not state. Fourth, Tekton. Fifth, Argo Workflows.
+First, GitHub Actions, because the run is workflows of jobs and each job runs on a virtual-machine runner or in a container. Second, GitLab CI, because the run is stages and jobs from a file at the project root. Third, Tekton, because each Task in a Pipeline runs as a Pod. Fourth, Argo Workflows, because each step is a container in a custom resource. Fifth, Jenkins: those are the uses it lists, which are building, tests, static analysis, and deployment.
 
 </details>
 
 <details>
 <summary>5. One manifest omits the image tag. Another pins a tag you mean, and you still need the bytes to stay put if that tag is moved later. What does Kubernetes assume in the first case, and which identity do you promote in the second?</summary>
 
-If you do not specify a tag, Kubernetes assumes `latest`, which the images page says is harder to track and harder to roll back. A tag you mean is readable and can still be moved onto different bytes. Promote the digest when the bytes must not change, because digests are fixed.
+If you do not specify a tag, Kubernetes assumes `latest`, which is harder to track and harder to roll back. A tag you mean is readable and can still be moved onto different bytes. Promote the digest when the bytes must not change, because digests are fixed.
 
 </details>
 
 <details>
 <summary>6. An upgrade used Recreate. Later someone deletes one Pod by hand. Separately, revisionHistoryLimit is 0. What happens in each case?</summary>
 
-On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. The page points at a StatefulSet when you need an at-most guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling would not have created a revision anyway.
+On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. A StatefulSet is the controller to consider when you need an at-most guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling would not have created a revision anyway.
 
 </details>
 
@@ -221,27 +220,27 @@ On the upgrade, old Pods are terminated and removed before any new Pod of the ne
 
 You are the gate for one file named `artifact.txt`. A later step may rebuild that file under the same name. Store the original bytes, refuse the rebuild, promote the stored bytes, and put them back if the promoted copy is overwritten. The file is a stand-in for an artifact. The checksum is the SHA256 checksum `sha256sum` prints. It is not an OCI image digest and it is not a signature.
 
-**Lesson advice.** `sha256sum` prints a SHA256 checksum of the file it reads. The Cosign README describes signing, verification, and storage in a registry, and it does not describe a sha256sum checksum as a signature. Do not call that checksum a Cosign signature.
+**Lesson advice.** `sha256sum` prints a SHA256 checksum of the file it reads. Cosign signs an artifact and can store and check that signature in a registry. A checksum from `sha256sum` is not that signature. Do not call the checksum a Cosign signature.
 
-The blocks use GNU long options from the Debian bookworm pages below. Run every block in the same shell. A new shell does not keep `LAB_DIR` or `digest`.
+The blocks use the GNU long options named below. Run every block in the same shell. A new shell does not keep `LAB_DIR` or `digest`.
 
-Command pages for every block below:
+Commands for every block below:
 
-- [Bash man page](https://man7.org/linux/man-pages/man1/bash.1.html) for `cd`, `printf`, `test`, `if`, `exit`, `case`, and command substitution.
+- [bash(1)](https://man7.org/linux/man-pages/man1/bash.1.html) for `cd`, `printf`, `test`, `if`, `false`, `case`, and command substitution. `false` does nothing and returns a non-zero status.
 - [mktemp(1)](https://manpages.debian.org/bookworm/coreutils/mktemp.1.en.html) on Debian bookworm, coreutils 9.1. `--directory` creates a directory. `--tmpdir=DIR` interprets the template relative to that directory.
 - [mkdir(1)](https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html). `--parents` makes parent directories as needed.
-- [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html). It prints or checks SHA256 checksums. The default mode prints a line with the checksum, a space, a character indicating input mode, and the name. Text mode is the default. On GNU systems that page says there is no difference between binary mode and text mode.
+- [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html). It prints or checks SHA256 checksums. The default mode prints a line with the checksum, a space, a character indicating input mode, and the name. Text mode is the default. On GNU systems there is no difference between binary mode and text mode.
 - [cut(1)](https://manpages.debian.org/bookworm/coreutils/cut.1.en.html). `--delimiter` sets the field delimiter and `--fields` selects fields.
 - [cp(1)](https://manpages.debian.org/bookworm/coreutils/cp.1.en.html) copies a source to a destination.
-- [rm(1)](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html). `--recursive` removes directories and their contents. `--force` is the force option on that page.
+- [rm(1)](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html). `--recursive` removes directories and their contents. `--force` ignores nonexistent files and arguments, and never prompts.
 
-Each task states what to achieve. The concept hint names the idea. The approach hint names the steps without every flag. The command hint is the block to run. Open that third hint when you want the commands. A failing check prints `checksum mismatch` and stops. It does not continue into the success line.
+Each task states what to achieve. The concept hint names the idea. The approach hint names the steps without every flag. The command hint is the block to run. Open that third hint when you want the commands. A failing checksum prints `checksum mismatch` and does not continue into the success line. If Task 4's overwrite leaves the checksum unchanged, the block prints `overwrite did not change checksum` and does not restore. Either failure uses `false`, so the shell stays open.
 
 ### Setup
 
 Create a private directory under `/tmp`, enter it, and write one artifact line.
 
-**If you see** an error from `mktemp`, the shell could not create a directory under `/tmp`. If a later block says `digest` is unset, run this setup again in the shell you will use for the tasks.
+**If you see** an error from `mktemp`, the shell could not create a directory under `/tmp`. If a later block reports that `digest` is unset, run this setup again in the shell you will use for the tasks.
 
 **Before you run it.** You need a new directory under `/tmp`, with `store` and `promoted` inside it, and one line in `artifact.txt`. Nothing is promoted yet.
 
@@ -418,7 +417,7 @@ then
   printf '%s\n' "promoted stored bytes"
 else
   printf '%s\n' "checksum mismatch"
-  exit 1
+  false
 fi
 ```
 
@@ -430,7 +429,7 @@ fi
 
 Overwrite the promoted file with the changed line, and write a wrong value into `promoted/current`. Then copy the stored bytes back and, when the checksum matches, write `digest` into the pointer again.
 
-**If you see** `checksum mismatch`, the copy did not come from `store/$digest/artifact.txt`, or the file you checksummed was still the changed line.
+**If you see** `overwrite did not change checksum`, the changed line hashed to the stored digest, so the restore did not run. **If you see** `checksum mismatch`, the copy did not come from `store/$digest/artifact.txt`, or the file you checksummed was still the changed line.
 
 **Before you run it.** Task 3 left the original bytes in `promoted/artifact.txt` and left `digest` in `promoted/current`. This task breaks both on purpose.
 
@@ -444,7 +443,7 @@ A pointer file that holds a checksum does not contain the artifact bytes. Restor
 <details>
 <summary>Approach hint for restore</summary>
 
-Write `login-service v2` over `promoted/artifact.txt` and write a value that is not `digest` into `promoted/current`. Checksum the broken file. If that checksum equals `digest`, stop. Otherwise copy the stored file back, checksum it, and write `digest` to `promoted/current` when the checksum matches. On a mismatch, print `checksum mismatch` and stop.
+Write `login-service v2` over `promoted/artifact.txt` and write a value that is not `digest` into `promoted/current`. Checksum the broken file. If that checksum equals `digest`, print `overwrite did not change checksum` and do not copy the stored file back. Otherwise copy the stored file back, checksum it, and write `digest` to `promoted/current` when the checksum matches. On a mismatch, print `checksum mismatch`. Either failure leaves the shell open.
 
 </details>
 
@@ -458,19 +457,24 @@ sha256sum promoted/artifact.txt > broken.txt
 broken=$(cut --delimiter=' ' --fields=1 broken.txt)
 if test "$broken" = "$digest"
 then
-  printf '%s\n' "checksum mismatch"
-  exit 1
+  printf '%s\n' "overwrite did not change checksum"
+  false
+else
+  ok=1
 fi
-cp "store/$digest/artifact.txt" promoted/artifact.txt
-sha256sum promoted/artifact.txt > restored.txt
-again=$(cut --delimiter=' ' --fields=1 restored.txt)
-if test "$again" = "$digest"
+test "$ok" = 1 && cp "store/$digest/artifact.txt" promoted/artifact.txt
+test "$ok" = 1 && sha256sum promoted/artifact.txt > restored.txt
+test "$ok" = 1 && again=$(cut --delimiter=' ' --fields=1 restored.txt)
+if test "$ok" = 1 && test "$again" = "$digest"
 then
   printf '%s\n' "$digest" > promoted/current
   printf '%s\n' "bytes restored"
 else
-  printf '%s\n' "checksum mismatch"
-  exit 1
+  if test "$ok" = 1
+  then
+    printf '%s\n' "checksum mismatch"
+    false
+  fi
 fi
 ```
 
@@ -540,17 +544,17 @@ Someone pushes a rebuild to the tag `login-service:1`. You can read the digest o
 <details>
 <summary>How you check the running image</summary>
 
-Compare the running image's digest with the digest you promoted. The images page says tags can be moved and digests are fixed, so the tag `login-service:1` is not evidence that the cluster still has yesterday's bytes. If the digests differ, the running image is not the bytes you promoted. Do not pull that tag again and treat it as the promoted image. The exercise's stored file is the local stand-in for bytes named by a checksum. That checksum is not itself an image digest, and it is not a signature.
+Compare the running image's digest with the digest you promoted. A tag can be moved and a digest stays fixed, so the tag `login-service:1` is not evidence that the cluster still has yesterday's bytes. If the digests differ, the running image is not the bytes you promoted. Do not pull that tag again and treat it as the promoted image. The exercise's stored file is the local stand-in for bytes named by a checksum. That checksum is not itself an image digest, and it is not a signature.
 
 </details>
 
 ### Success criteria
 
-- [ ] You can point to the glossary sentence that ends CI at a tested artifact, the sentence that deploys automatically into an acceptance environment, and the sentence that deploys finished software directly to production.
-- [ ] You can say what a movable tag can do, what a digest does not do, and what Kubernetes assumes when the tag is omitted.
+- [ ] You can say which stopping point has been reached: continuous integration ends at a tested artifact, continuous delivery deploys automatically into an acceptance environment, and continuous deployment deploys finished software directly to production.
+- [ ] You can say what a movable tag can do, that a digest stays fixed, and what Kubernetes assumes when the tag is omitted.
 - [ ] You can name Trivy's targets and findings and Cosign's signing capability, and you can say why neither one proves a stored checksum, without having run either tool.
-- [ ] You can match GitHub Actions to jobs on runners, GitLab CI to stages in a file at the project root, Jenkins to its use list, Tekton to a Task that executes as a Pod, and Argo Workflows to a container step.
-- [ ] You can say what Recreate does on an upgrade, what a manual Pod delete does instead, why both RollingUpdate fields at 0 are refused, what a canary split across Deployments does not tell you, and why none of those facts is OpenGitOps principle 3.
+- [ ] You can match workflows of jobs on a runner or in a container to GitHub Actions, stages and jobs from a file at the project root to GitLab CI, a Task that runs as a Pod to Tekton, and a container step in a custom resource to Argo Workflows, and you can state the uses Jenkins lists.
+- [ ] You can say what Recreate does on an upgrade, what a manual Pod delete does instead, why both RollingUpdate fields at 0 are refused, that a canary split is one Deployment per release for a subset of users or servers, and why none of those facts is OpenGitOps principle 3.
 - [ ] The original bytes are stored under the checksum, the changed working file was not copied into the promoted directory, the promoted file matches the stored checksum, `promoted/current` names that checksum, and the workspace directory is gone.
 
 ## Sources

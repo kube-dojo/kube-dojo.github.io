@@ -1,12 +1,122 @@
 # Modern DevOps 1.3 source-round preparation (#2278)
 
-> Sections before "Ed3 repair" describe earlier candidates and are not the current page. "Ed3 repair" is the authoritative description of the page this preparation seeds.
+> Sections after "Ed4 repair" describe earlier candidates and are not the current page. "Ed4 repair" is the authoritative description of the page this preparation seeds.
 
 Recorded 2026-12-09T03:35:53Z. Grok 4.7 (xAI, native Grok CLI, high effort) prepared this repair as dispatch task `turn-kd-38-md13prep`. Commits carry `X-Agent: grok/turn-kd-38-md13prep`. The round verifier will sit outside xAI. The baseline editorial reviewer is Gemini 4 Neon High (Google). [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)
 
+## Ed4 repair
+
+Recorded 2026-12-09T05:13:11Z. `date -u` printed `Wed Dec  9 05:13:11 AM UTC 2026`. This section is the authoritative description of the page this preparation seeds. Sections after this heading, including "Ed3 repair", describe earlier candidates. Do not quote those sections as the current page.
+
+The fourth editorial, pinned to `bfcfcc940518425ccd5b22cfdc5f50707390553d`, scored the 582-line page NEEDS_CHANGES: module 30/40 (D7 3, D8 3) and lab 19/25 (L4 3). Citation Gate passed. Prediction clauses 1 through 5 passed. Guidance G002, G003, G006, G007, and G008 were sound. G001 was unsound. Driver ruling MD13P-ED5 granted one combined repair of findings M1, M2, and M3, a lab re-run, a reseed, and one confirmation editorial. N1 through N4 stay. This section is that repair.
+
+### Page bytes
+
+The repaired page is 586 lines, SHA-256 `e9ab7fd6ab9783843a76eeb690428d4fe0dde867eb9168b31f3366feb8faf328`. The page the fourth editorial scored was 582 lines, SHA-256 `15221a8b2df3f9297fc86970f426b70fffffc77575fda512e6ac62e4ef89623e`. This repair changes wording and two exercise fences. It does not trim the page to chase the score.
+
+### Outcome effect
+
+The stated outcomes are the five bullets on lines 19–23. None was removed.
+
+| Change | Effect on the stated outcomes |
+| --- | --- |
+| The blue-green decision row was removed. | No outcome asks for a traffic rule. Canary stays one Deployment per release for a subset of users or servers. The continuous-delivery paragraph still names canary releases and blue-green releases as strategies on the automatic path. |
+| The Jenkins selection sentence was removed. The use list stays. | Outcome 3 now distinguishes GitHub Actions, GitLab CI, Tekton, and Argo Workflows by run shape, and states the uses Jenkins lists. The use list is taught at line 85, before the table and before Quiz 4. It is not a reason to pick Jenkins. |
+| Audit wording was restated as the engineering fact or limit. | No outcome removed. Each limit stays bounded: Recreate's gap is for upgrades, a hand delete replaces immediately, both RollingUpdate fields at 0 are refused, a canary names a subset rather than a traffic percentage, and a Deployment that never reaches a complete state can retain more ReplicaSets than the limit. |
+| Task 4's equal-checksum branch now says the overwrite did not change the checksum, and `exit 1` is `false`. | Outcomes 2 and 5 still practise refuse, store, promote, and restore. The happy path still prints `promoted stored bytes` and `bytes restored`. A failure leaves the shell open. |
+
+### Class census
+
+Grep of the repaired page for `sentence`, `page says`, `does not say`, `does not describe`, `does not state`, `does not define`, and `pinned` has no matches. `glossary` remains only inside the three `glossary.cncf.io` links and the three source-list labels `CNCF glossary:`. `never` remains in two sourced limits: a Deployment that never reaches a complete state, and `rm --force`, which ignores nonexistent files and arguments and never prompts.
+
+| Class | Members | Disposition |
+| --- | --- | --- |
+| Jenkins chosen by a generic use list | Old G001 and Quiz 4 | G001 now chooses by the four run shapes. Jenkins keeps the use list at line 85 and in the table. Quiz 4 and success criterion 4 ask for the run shape and explain the match. |
+| Prose about a page, a sentence, or what a source does not say | The grep above | Restated as the fact or the limit. The heading is `## How a Deployment replaces Pods`. Success criterion 1 asks which stopping point has been reached. |
+| Inverted Task 4 message and `exit 1` | The restore fence and the Task 3 mismatch branch | The equal branch prints `overwrite did not change checksum` and does not restore. Each `exit 1` is `false`. The block stays 9 statements. The proof stays 30 statements. |
+| Blue-green decision row | The old decision-table row | Cut. No outcome names it. |
+
+### Lab
+
+`lab_proof check` and `lab_proof run` passed at 2026-12-09T05:12:08Z. The run log finished at that instant. Result PASS. 6 required blocks, 30 of 30 statements, lab shell exit 0. Page SHA-256 `e9ab7fd6ab9783843a76eeb690428d4fe0dde867eb9168b31f3366feb8faf328`. Proof SHA-256 `cb51241d8f66ea039bae3f0174227ad07940e08178666332fe6bf306709971b7`. Block fence SHA-256 values: Setup `80cfcad063faed816e04aee4668c5515918376d1449377503939610e7da8bf1c` (line 265, 5), Task 1 `ae6f55f2f3862ed699289f0846ce7cc70d70aa2e4344a17afbd7ca1bab09c373` (line 311, 6), Task 2 `91713a0c786f6030d288b23857be4cd7b3ef6b061be5d17911b246df372df3d8` (line 358, 4), Task 3 `5a2bcc56896eae889e779640871461dbd6fc9ab5ad72264b1c95acd60c919b02` (line 411, 4), Task 4 `aee3711389dba36f3ca1fcfbb96506e5a63be035841ea21766bc2a6d79c721b4` (line 454, 9), Cleanup `4b936717616e3ed7d5ed3513fa80ffa84eb89f32de777b76a7cee3d1b9daf61c` (line 522, 2).
+
+### Guidance
+
+Six `author_guidance` claims remain. G001's premises are the GitHub Actions run of jobs on a runner or in a container, the GitLab CI file of stages and jobs at the project root, the Tekton Task that runs as a Pod, and the Argo Workflows container step in a custom resource. Jenkins is not a premise of G001. G006 no longer says the principles document does not define push. Principle 3 remains agents pulling desired state, and Recreate and RollingUpdate remain how a Deployment replaces Pods. G007 still separates a `sha256sum` checksum from Cosign signing. G002, G003, and G008 keep their premises.
+
+### Lines this record quotes
+
+The claim ledger cites this file for labels, the planning-estimate line, and the snapshot date. The exact lines are:
+
+- Line 2: `title: "Module 1.3: CI/CD Pipelines"`
+- Line 3: `slug: prerequisites/modern-devops/module-1.3-cicd-pipelines`
+- Line 4: `revision_pending: false`
+- Line 5: `sidebar:`
+- Line 6: `  order: 4`
+- Line 9: `> **Complexity**: `[MEDIUM]``
+- Line 11: `> **Time to Complete**: 100–130 minutes (planning estimate for reading, setup, practice and cleanup).`
+- Line 27: `**Hypothetical scenario:** A pipeline checks one file. A later job runs a file that was rebuilt under the same name. The gate has to compare an identity, not the reused name.`
+- Line 57: `<summary>Where the hand copy sits</summary>`
+- Line 81: `**Snapshot as of 2026-12-09.** This changes fast; verify against the linked vendor docs before relying on specifics.`
+- Line 87: `| Project | Source | Arrangement or listed uses |`
+- Line 145: `| Decision | What you accept |`
+- Line 227: `Commands for every block below:`
+- Line 248: `<summary>Concept hint for setup</summary>`
+- Line 255: `<summary>Approach hint for setup</summary>`
+- Line 262: `<summary>Command hint for setup</summary>`
+- Line 294: `<summary>Concept hint for storing bytes</summary>`
+- Line 301: `<summary>Approach hint for storing bytes</summary>`
+- Line 308: `<summary>Command hint for storing bytes</summary>`
+- Line 341: `<summary>Concept hint for the gate</summary>`
+- Line 348: `<summary>Approach hint for the gate</summary>`
+- Line 355: `<summary>Command hint for the gate</summary>`
+- Line 394: `<summary>Concept hint for promotion</summary>`
+- Line 401: `<summary>Approach hint for promotion</summary>`
+- Line 408: `<summary>Command hint for promotion</summary>`
+- Line 437: `<summary>Concept hint for restore</summary>`
+- Line 444: `<summary>Approach hint for restore</summary>`
+- Line 451: `<summary>Command hint for restore</summary>`
+- Line 490: `<summary>What the second name has to earn</summary>`
+- Line 505: `<summary>Concept hint for cleanup</summary>`
+- Line 512: `<summary>Approach hint for cleanup</summary>`
+- Line 519: `<summary>Command hint for cleanup</summary>`
+- Line 545: `<summary>How you check the running image</summary>`
+
+The planning-estimate label on line 11 is the hub's 100–130 minute range, labelled here as a planning estimate. The snapshot date on line 81 is 2026-12-09, with the note to verify against the linked vendor docs before relying on specifics.
+
+### Claim batches
+
+274 claims. At most 12 per batch. Batch 1 also carries the whole-page omission census. Uncovered statements: none.
+
+| Batch | Claims | Lines | Count |
+| --- | --- | --- | --- |
+| 1 | MD13-C001–MD13-C012 | 2–22 | 12 |
+| 2 | MD13-C013–MD13-C024 | 23–46 | 12 |
+| 3 | MD13-C025–MD13-C035 | 47–75; guidance MD13-G002 | 12 |
+| 4 | MD13-C036–MD13-C047 | 77–97 | 12 |
+| 5 | MD13-C048–MD13-C057 | 98–123; guidance MD13-G001, MD13-G003 | 12 |
+| 6 | MD13-C058–MD13-C068 | 127–150; guidance MD13-G006 | 12 |
+| 7 | MD13-C069–MD13-C080 | 151–173 | 12 |
+| 8 | MD13-C081–MD13-C092 | 178–215 | 12 |
+| 9 | MD13-C093–MD13-C103 | 221–237; guidance MD13-G007 | 12 |
+| 10 | MD13-C104–MD13-C115 | 241–268 | 12 |
+| 11 | MD13-C116–MD13-C127 | 269–303 | 12 |
+| 12 | MD13-C128–MD13-C139 | 308–332 | 12 |
+| 13 | MD13-C140–MD13-C151 | 336–362 | 12 |
+| 14 | MD13-C152–MD13-C163 | 363–389 | 12 |
+| 15 | MD13-G008–MD13-C174 | 391–416; guidance MD13-G008 | 12 |
+| 16 | MD13-C175–MD13-C186 | 417–444 | 12 |
+| 17 | MD13-C187–MD13-C198 | 446–463 | 12 |
+| 18 | MD13-C199–MD13-C210 | 464–475 | 12 |
+| 19 | MD13-C211–MD13-C222 | 476–507 | 12 |
+| 20 | MD13-C223–MD13-C234 | 512–530 | 12 |
+| 21 | MD13-C235–MD13-C246 | 531–558 | 12 |
+| 22 | MD13-C247–MD13-C258 | 562–573 | 12 |
+| 23 | MD13-C259–MD13-C268 | 574–586 | 10 |
+
 ## Ed3 repair
 
-Recorded 2026-12-09T04:47:34Z. This section is the authoritative description of the page this preparation seeds. Sections before this heading, and the sections after "Baseline" below, describe earlier candidates. Do not quote those sections as the current page.
+Recorded 2026-12-09T04:47:34Z. This section described the 582-line candidate. Ed4 repair is the authoritative description of the page this preparation seeds. Sections before this heading, and the sections after "Baseline" below, describe earlier candidates. Do not quote those sections as the current page.
 
 The third editorial, on the 545-line page (SHA-256 `0deda091298a3371770e4e3053936198c37a0e91278806b5eeac3e6d628b64e6`), returned NEEDS_CHANGES. Module 23/40 and lab 15/25. Driver ruling MD13P-ED4 granted one structural repair of that page, a lab re-run, a reseed, and then one further Neon editorial. This section is that repair. It does not start the source round.
 
