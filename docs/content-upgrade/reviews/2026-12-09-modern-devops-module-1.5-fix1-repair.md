@@ -71,7 +71,18 @@ The repair adds no runnable block. Main's `lab_proof.py inventory` on blob `0795
 
 ## Editorial
 
-One Gemini 4 Neon High editorial (task `turn-kd-40-md15fix1-ed1`, pinned head `0c9da36064dec8016aa60b6f5d4c33f8d8f779f8`) approved the final page bytes: 35/40 for the lesson, 23/25 for the exercise, every dimension at 4 or above, 42 of 42 advice claims, all class checks and the decision flow passed, and no material finding. Its six nits are declined so the approved bytes stay unchanged. [Editorial record](2026-12-09-modern-devops-module-1.5-fix-1-editorial.md) · [Fix-1 guidance editorial](2026-12-09-modern-devops-module-1.5-fix-1-guidance-editorial.json)
+Gemini 4 Neon High editorial 1 (task `turn-kd-40-md15fix1-ed1`, pinned head `0c9da36064dec8016aa60b6f5d4c33f8d8f779f8`) approved the first repaired bytes with 35/40, 23/25, 42 of 42 advice claims and no material finding. Review round 1 then changed the page, so editorial 2 (task `turn-kd-40-md15fix1-ed2`, pinned head `6613fa08e26983cfb2deda1f6a849119f612f716`) judged the final bytes: APPROVE, 35/40 for the lesson (D1 5, D2 4, D3 4, D4 4, D5 5, D6 4, D7 4, D8 5), 23/25 for the exercise (L1 5, L2 4, L3 5, L4 4, L5 5), 42 of 42 advice claims, class checks a–g and the decision flow passed, and no material finding. Both editorials' nits are declined so the approved bytes stay unchanged. The guidance JSON binds editorial 2 and the final page digest. [Editorial 1](2026-12-09-modern-devops-module-1.5-fix-1-editorial.md) · [Editorial 2](2026-12-09-modern-devops-module-1.5-fix-1-editorial-2.md) · [Fix-1 guidance editorial](2026-12-09-modern-devops-module-1.5-fix-1-guidance-editorial.json)
+
+## Review of record, round 1, and its repair
+
+GPT-6.2 Sol (OpenAI, Codex, high effort; task `turn-kd-40-md15fix1-rv1`) reviewed head `8e06acd3aeb8737c2a315154a98847c7ffda79ea` and requested changes with four P2 findings. It reproduced the packet digest and counts, the editorial hash and the 42 guidance IDs. Each finding is fixed in the page and, where a claim changed, in the seed; the class-first census rows above include the siblings each finding reached.
+
+| Finding | Class | Fix |
+| --- | --- | --- |
+| F1 | Diagnosis stated as a requirement or guarantee | G014, G024 and G039 say the total latency does not show which step waits (G014 and G039: look at the steps before automating) and that a low survey score is followed by interviews, not that interviews find what to fix. |
+| F2 | Setup facts behind an investment or queue judgment | The early-stage scenario rules out provisioning scripts and manual waits (provider self-service console); the SRE case says every product team's release waits in the SRE group's queue for approval. |
+| F3 | Descriptor generation credited to the cited example | G013 and G025 say to put the descriptor in the template and register it when the template publishes a repository; the Backstage example is cited only for publish-then-register. |
+| F4 | Capability promised to remove an incident delay | Task 1's hint (G028) and answer (G029), Quiz 6's stem and Task 4's prompt ask which capability records the owner and dashboard. |
 
 ## Verification before review
 

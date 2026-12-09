@@ -8,7 +8,7 @@
 - Page at that head: 584 lines, SHA-256 `3199d42f5988b191af24102b27e9605b7e0fa9ca739d2a76e1466c8f7a08abc0`, Git blob `952a562e8652c163abd11cac90f1a01169f3970e`
 - Verdict: APPROVE. Citation Gate PASS. Module 35/40 (D1 5, D2 4, D3 4, D4 4, D5 5, D6 4, D7 4, D8 5). Lab 23/25 (L1 5, L2 4, L3 5, L4 4, L5 5). Clauses 1–5 PASS. Advice claims 42 of 42. Class checks a–e and the decision flow PASS. No material finding.
 - Nits: all six are declined so the approved bytes stay unchanged; none changes a claim, a premise or a score floor.
-- Guidance record: [fix-1 guidance editorial](2026-12-09-modern-devops-module-1.5-fix-1-guidance-editorial.json), the 42 approved IDs for this page digest.
+- Guidance record: superseded for these bytes. Review round 1 changed the page after this approval, so the [fix-1 guidance editorial](2026-12-09-modern-devops-module-1.5-fix-1-guidance-editorial.json) binds [editorial 2](2026-12-09-modern-devops-module-1.5-fix-1-editorial-2.md) and the final page digest.
 
 ## Verbatim reply
 

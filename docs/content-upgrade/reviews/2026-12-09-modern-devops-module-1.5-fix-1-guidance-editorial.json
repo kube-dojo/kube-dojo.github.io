@@ -1,10 +1,10 @@
 {
   "schema": "kubedojo.source_editorial.v1",
-  "page_digest": "sha256:3199d42f5988b191af24102b27e9605b7e0fa9ca739d2a76e1466c8f7a08abc0",
+  "page_digest": "sha256:00e85a667b000b7ff7708d77f356443e510a1f602e00dff971a6d5ad25a91f6c",
   "reviewer": {
     "identity": "gemini-4-neon-high",
     "family": "google",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.5-fix-1-editorial.md"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.5-fix-1-editorial-2.md"
   },
   "approved_claim_ids": [
     "MD15-G001",
