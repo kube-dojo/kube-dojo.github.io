@@ -126,28 +126,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'md-1-2-r1-hand-off-a-revision-q1',
         prompt:
-          'You enable automated sync for an Argo CD application that tracks a Git repository. Your CI job is preparing the next release, which changes a Deployment manifest. Which sequence is needed from CI to hand this revision off to the application?',
+          'You are updating a Git-backed Argo CD application with automated sync. Your CI job prepared a change to the Deployment manifest. Which action supplies the new desired state for this application?',
         options: [
           {
             id: 'a',
-            label: 'It publishes the commit and asks Argo CD to sync.',
+            label: 'Requesting an Argo CD sync of the Git revision.',
             correct: false,
             explanation:
-              'You supply the declaration when you publish the commit. The application can sync that revision through its own policy without the additional request.',
+              'You can ask Argo CD to sync a revision. The request supplies no new declaration because the application reads that from its tracked repository.',
           },
           {
             id: 'b',
-            label: 'It publishes the commit for Argo CD to pick up.',
+            label: 'Publishing the updated declaration in a Git commit.',
             correct: true,
             explanation:
               'You supply the updated declaration where Argo CD reads desired state. The application can sync that revision through its own automated policy.',
           },
           {
             id: 'c',
-            label: 'It publishes the commit and applies the manifest.',
+            label: 'Applying the file from Git through the Kubernetes API.',
             correct: false,
             explanation:
-              'You would add a direct write to the cluster with that push workflow. Argo CD can act on the desired state you published without that extra write.',
+              'You would change the live object with that push workflow. Argo CD reads the declaration for automated sync from the tracked repository.',
           },
         ],
       },
@@ -194,7 +194,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You are retiring a Deployment that Argo CD previously applied. The Git revision you want to sync removes its manifest and still defines the rest of the application. By default, automated sync leaves live resources that have disappeared from Git in place. Enabling prune in the automated sync policy lets that sync delete the retired resource. Self-heal addresses a live change to an object whose desired state is still defined. Other objects remain in your revision, so the application has a target after the deletion.',
+      'You are retiring a Deployment that Argo CD previously applied. The Git revision you want to sync removes its manifest and still defines the rest of the application. By default, automated sync leaves live resources that have disappeared from Git in place. Enabling prune in the automated sync policy lets that sync delete the retired resource. Self-heal addresses a live change to an object whose desired state is still defined. If your new revision leaves the application with no target resources, automated prune needs allowEmpty to remove the last resources.',
     workedExample: {
       title: 'One component is retired',
       language: 'text',
@@ -224,7 +224,7 @@ const units: readonly DailyUnit[] = [
             label: 'Turn on automatic pruning.',
             correct: true,
             explanation:
-              'You enable Argo CD to delete a managed resource missing from the new desired state. Other objects remain in the application, so the sync can remove this one.',
+              'You enable Argo CD to delete a managed resource missing from the new desired state. Your other declarations keep targets in the application, so the protection against emptying it does not block this deletion.',
           },
           {
             id: 'c',
@@ -274,7 +274,7 @@ const units: readonly DailyUnit[] = [
   {
     id: 'md-1-2-r1-read-a-drift-preview',
     number: 4,
-    title: 'Read a Drift Preview',
+    title: 'Read a Command Result',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
@@ -298,24 +298,24 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'It failed to compare the values and left the live object as it was.',
+            label: 'It failed to compare the values and made no update.',
             correct: false,
             explanation:
               'You would see a status above 1 for an error in the command. Here the comparison ran and the nonzero status tells you the two states differed.',
           },
           {
             id: 'b',
-            label: 'It found a difference and left the live object as it was.',
+            label: 'It found differing values and made no update.',
             correct: true,
             explanation:
               'You compared the current object against what applying the file would produce. The comparison found a difference and did not update the live object.',
           },
           {
             id: 'c',
-            label: 'It found a difference and applied the file to the live object.',
+            label: 'It found matching values and made no update.',
             correct: false,
             explanation:
-              'You can see the change that an apply would make. This command reports the comparison without performing that apply.',
+              'You would get exit status 0 from a comparison with matching values. With status 1, the result tells you the proposed and live values differ.',
           },
         ],
       },
@@ -323,25 +323,25 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-2-r1-read-a-drift-preview-q2',
         variantOf: 'md-1-2-r1-read-a-drift-preview-q1',
         prompt:
-          'A job checking a proposed edit runs kubectl diff -f deployment.yaml with the default diff tool. You are categorising the job result for a teammate. It records status 1. Which message accurately describes what the command established?',
+          'Your release job logs a single outcome for each run of kubectl diff -f deployment.yaml using the default diff tool. On a proposed edit the command exits with status 1. Which message belongs in that log?',
         options: [
           {
             id: 'a',
-            label: 'The values match and the check left the object unchanged.',
+            label: 'The comparison found a match.',
             correct: false,
             explanation:
               'You would get status 0 if the comparison found a match. Status 1 means the job found a difference.',
           },
           {
             id: 'b',
-            label: 'The check failed and the comparison is unavailable.',
+            label: 'The comparison failed to run.',
             correct: false,
             explanation:
               'You have a usable comparison from this status. An error in kubectl or the diff tool would return a status above 1.',
           },
           {
             id: 'c',
-            label: 'The values differ and the check left the object unchanged.',
+            label: 'The comparison found a difference.',
             correct: true,
             explanation:
               'You have a preview of a difference from the live object. The job reports it without making the proposed change.',
@@ -360,7 +360,7 @@ const units: readonly DailyUnit[] = [
 export const MODERN_DEVOPS_MODULE_1_2_PACK: DailyPack = {
   id: 'modern-devops-module-1.2',
   title: 'GitOps',
-  subtitle: 'Practice handing off a manifest revision, separating write access, removing a resource, and reading a drift preview.',
+  subtitle: 'Practice decisions about manifest repositories, deployment handoffs, sync policies and command results.',
   parentModulePath: MODULE_PATH,
   parentModuleTitle: 'Module 1.2: GitOps',
   labId: LAB_ID,

@@ -184,7 +184,7 @@ and two variants to write. Moving a unit between B and D therefore changes no es
 | `md-1-2-r1-separate-commit-access` | V | new (written with its variant) | S2–S4: choose a layout for two services with separate release responsibilities | S2–S4: apply the same grant rule when reevaluating an existing repository |
 | `md-1-2-r1-hand-off-a-revision` | V | new (written with its variant) | S2–S3: identify the handoff the release job sends with automated sync | S2–S3: use the same handoff to decide which access the job needs |
 | `md-1-2-r1-retire-a-managed-resource` | V | new (written with its variant) | S3–S4: automated pruning enables deletion of a retired Deployment | S3–S4: use the same rule for the old Deployment when a new one replaces it |
-| `md-1-2-r1-read-a-drift-preview` | V | new (written with its variant) | S3: read exit status 1 as a difference from the live object before an incident repair | S3: report the same successful comparison and unchanged object from an automated check |
+| `md-1-2-r1-read-a-drift-preview` | V | new (written with its variant) | S3: read exit status 1 as a difference from the live object before an incident repair | S3: classify the same exit status as a difference in a release job’s log |
 | `k8s-basics-1-5-r2-first-broken-link` | B | new (#4438) | S3: a selector that matches no Pods leaves the slices with no endpoints while DNS still resolves | S4, with S2: an unready selected Pod can appear with ready set to false, and ordinary routing uses the ready endpoints. Choice: S1–S2 (find the first broken link along the request's links) |
 
 **Totals:** 20 multi-item units, all with two items: V 1, B 5, D 14. Against section 4.2, the 16 units still
