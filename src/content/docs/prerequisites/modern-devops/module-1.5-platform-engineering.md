@@ -60,7 +60,7 @@ flowchart LR
     P --> C
 ```
 
-This figure is the lesson's drawing of the relationship the white paper describes: platforms bridge from the underlying capability providers to platform users such as application developers. The boxes inside each layer are interface types and provider types the paper names. They show where responsibility sits, not a required architecture.
+This figure is the lesson's drawing of the relationship the white paper describes: platforms bridge from the underlying capability providers to platform users such as application developers. The users box lists platform users the glossary names. The boxes inside the other two layers are interface types and provider types the white paper names. They show where responsibility sits, not a required architecture.
 
 **Pause and predict.** A portal page in your platform has a button that provisions an identity for an application. A cloud-hosted identity service issues the identity. The identity service's own team asks whether the platform team now operates their service. Before you open the feedback, write down which parts the platform team manages and which part it does not.
 
@@ -73,6 +73,20 @@ The white paper uses this exact case. The platform team may manage the web page 
 
 </details>
 
+## Reading the maturity model
+
+Several sections below place a situation on the [Platform Engineering Maturity Model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md), a CNCF framework for reflecting on an organization's platform work and identifying opportunities for improvement. It describes five aspects, each with four levels:
+
+| Aspect | The question it asks | 1. Provisional | 2. Operational | 3. Scalable | 4. Optimizing |
+| --- | --- | --- | --- | --- | --- |
+| Investment | How are staff and funds allocated to platform capabilities? | Voluntary or temporary | Dedicated team | As product | Enabled ecosystem |
+| Adoption | Why and how do users discover and use internal platforms and platform capabilities? | Erratic | Extrinsic push | Intrinsic pull | Participatory |
+| Interfaces | How do users interact with and consume platform capabilities? | Custom processes | Standard tooling | Self-service solutions | Integrated services |
+| Operations | How are platforms and their capabilities planned, prioritized, developed and maintained? | By request | Centrally tracked | Centrally enabled | Managed services |
+| Measurement | What is the process for gathering and incorporating feedback and learning? | Ad hoc | Consistent collection | Insights | Quantitative and qualitative |
+
+The model says each aspect is meant to be evaluated and evolved independently, so one organization can sit at different levels in different rows. It also says no level is inherently good or bad, only contextual to the team's goals. When this lesson says "the second interface level", read across the Interfaces row: standard tooling.
+
 ## Platform as a product
 
 The white paper's first attribute of a successful platform is **platform as a product**. A platform exists to serve the requirements of its users, and it should be designed and evolved from those requirements, like other software products. It should provide the capabilities that support the most common use cases across product teams, and prioritize them over capabilities that only one team uses.
@@ -81,7 +95,7 @@ That changes who sits on the team. The glossary's **platform team** is the peopl
 
 The white paper gives a platform team three jobs: research user requirements and plan a feature roadmap; market and advocate for the platform; and manage and develop the interfaces for using and observing capabilities, including portals, APIs, documentation, templates, and CLI tools. Its ways to learn about user requirements are user interviews, interactive hackathons, issue trackers and surveys, and direct observation of usage through observability tools.
 
-Renaming a team does not make that change. The [Platform Engineering Maturity Model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) describes, at its second investment level, a dedicated team that may be called DevOps, Engineering Enablement, Developer Experience, Shared Tools, a Centre of Excellence, or even Platform. Such teams often focus on reactive technical requirements, and their people rarely have the time or experience with customer research to validate their designs. At the model's next level, investment is made "as product": the team staffs roles such as product management and user experience, publicizes a roadmap, and treats feature removal as part of keeping a well-supported, well-used set of capabilities.
+Renaming a team does not make that change. The maturity model describes, at its second investment level, a dedicated team that may be called DevOps, Engineering Enablement, Developer Experience, Shared Tools, a Centre of Excellence, or even Platform. Such teams often focus on reactive technical requirements, and their people rarely have the time or experience with customer research to validate their designs. At the model's next level, investment is made "as product": the team staffs roles such as product management and user experience, publicizes a roadmap, and treats feature removal as part of keeping a well-supported, well-used set of capabilities.
 
 The white paper also warns that platform teams which release features without feedback, or which rely on top-down mandates for adoption, are almost certain to meet resistance and resentment from their users. Its counter is to include product managers from the start, to share roadmaps, gather feedback, and represent the needs of platform users. The maturity model's mandate example is an organization that instructs every team to use one standard deployment tool. Some teams struggle because their needs are not met by the new process, and they do not understand it or are not allowed to extend it.
 
@@ -89,13 +103,13 @@ The white paper also warns that platform teams which release features without fe
 
 ## Golden paths and self-service
 
-The white paper describes a reusable supply chain workflow for building, scanning, testing, deploying, and observing a web application on Kubernetes. Offered with an initial project template and documentation, such a workflow forms a bundle often described as a **golden path**. The maturity model uses "paved roads" and "golden paths" for documentation and templates that define how to provision and manage typical capabilities using compliant and tested patterns.
+The white paper describes a reusable supply chain workflow for building, scanning, testing, deploying, and observing a web application on Kubernetes. Offered with an initial project template and documentation, such a workflow forms a bundle often described as a **golden path**. The maturity model places "paved roads" and "golden paths" at its second interface level, standard tooling: documentation and templates that define how to provision and manage typical capabilities using compliant and tested patterns.
 
-The model is plain about what a first golden path does not yet do. At that level, some users are able to use the path on their own, but it often still requires deep domain expertise, so support from its maintainers remains vital. Teams that deviate from the path quickly find few customization options, because the work went into building a single option. Teams may also take a template, customize it, and then be unable to merge in later changes from the central team, so implementations drift.
+The model is plain about what a path at that level does not yet do. At standard tooling, some users are able to use the path on their own, but it often still requires deep domain expertise, so support from its maintainers remains vital. Teams that deviate from the path quickly find few customization options, because the work went into building a single option. Teams may also take a template, customize it, and then be unable to merge in later changes from the central team, so implementations drift.
 
 **Lesson advice.** Design the path for the changes that come after day one. Decide which parts of a generated project a team may edit. Give updates a way to reach copies teams have already made, for example by keeping shared delivery steps in one place the template refers to, instead of pasting them into every repository.
 
-A path becomes **self-service** when users can request and receive a capability autonomously and automatically, on demand, with minimal manual intervention. The white paper's example is a user who requests a database and receives its locator and credentials by running a command-line tool or filling out a form on a web portal. The maturity model's self-service level describes solutions that give users autonomy and require little support from maintainers, with consistent interfaces so the experience carries from one capability to another. Its example is an API that abstracts the creation and maintenance of databases and gives users what they need to use the database, such as a connection string, a location for secret data, and a dashboard with observability data.
+A path becomes **self-service** when users can request and receive a capability autonomously and automatically, on demand, with minimal manual intervention. The white paper's example is a user who requests a database and receives its locator and credentials by running a command-line tool or filling out a form on a web portal. The maturity model's third interface level, self-service solutions, describes solutions that give users autonomy and require little support from maintainers, with consistent interfaces so the experience carries from one capability to another. Its example is an API that abstracts the creation and maintenance of databases and gives users what they need to use the database, such as a connection string, a location for secret data, and a dashboard with observability data.
 
 Self-service has limits the model names. A solution may be easy to create but offer less usability for its day-2 management. A narrow path of available solutions can leave users with unique requirements unsure how to proceed.
 
@@ -154,9 +168,9 @@ The Cloud Native Glossary notes similarities between DevOps and SRE, and the Pla
 
 ## When not to build, or thicken, a platform
 
-The maturity model is explicit about cost. Each additional level of maturity comes with greater requirements for funding and people's time, so reaching the highest level should not be a goal in itself. No level is inherently good or bad, only contextual to the team's goals. The model quotes Martin Fowler: "The true outcome of a maturity model assessment isn't what level you are at but the list of things you need to work on to improve."
+The maturity model is explicit about cost. Each additional level of maturity comes with greater requirements for funding and people's time, so reaching the highest level should not be a goal in itself. The model quotes Martin Fowler: "The true outcome of a maturity model assessment isn't what level you are at but the list of things you need to work on to improve."
 
-Most of that cost arrives after launch. The model says most of the work to provide a capability is spent after its initial release: on seamless upgrades, new and improved features, operational support, and end-user enablement and education. At its first operations level, capabilities built on request are generally out of date and awaiting updates. The model's example at that level is the Log4Shell vulnerability announcement: a specialty team has to work hand in hand with many teams because each one manages its servers and upgrade processes differently, and even when the work is deemed complete, confidence is low that no more vulnerable instances will turn up.
+Most of that cost arrives after launch. The model says most of the work to provide a capability is spent after its initial release: on seamless upgrades, new and improved features, operational support, and end-user enablement and education. At its first operations level, capabilities built on request are generally out of date and awaiting updates.
 
 A lower level can be the right choice. The model's first interface level, custom processes, is appropriate when a company has not yet identified and documented its expectations. It can be particularly effective for teams at early stage companies or platform efforts, because those teams can evolve processes to their needs, deliver more quickly, and pay the price of standardization only when it becomes necessary.
 
@@ -226,7 +240,7 @@ What each field records:
 - `kind: Component` describes a software component, typically linked to the source code that makes it up. A `service` type is a backend service, typically exposing an API.
 - `spec.owner` names the single entity, commonly a team, that bears ultimate responsibility for the component and is the point of contact if something goes wrong or a feature is requested. The descriptor-format page says the field is mainly for display, and is not meant to be used by automated processes to assign authorization in runtime systems.
 - `spec.lifecycle` records the component's lifecycle state. The well-known values are `experimental`, `production`, and `deprecated`.
-- `spec.system` names the system the component belongs to, and `spec.dependsOn` lists the components and resources it depends on. A Resource entity describes infrastructure a system needs to operate, such as a database.
+- `spec.system` names the system the component belongs to, and `spec.dependsOn` lists the components and resources it depends on. A Resource entity describes infrastructure a system needs to operate, such as a database. In `resource:default/payments-db`, `default` is the namespace an entity has when none is specified.
 - `links` holds external hyperlinks related to the entity, such as an admin dashboard.
 
 **Lesson advice.** Keep the descriptor in the service's own repository, so a change of owner or dependency goes through the same review as a code change. Have the golden-path template create it, so the catalog entry exists from the first commit.
@@ -267,7 +281,7 @@ The first question separates the SRE question from the platform question. The se
 ## Did You Know?
 
 - The Platform Engineering Maturity Model was created after the Platforms White Paper was originally published, and the white paper's text points readers to it.
-- The maturity model says each of its aspects is meant to be evaluated and evolved independently, so one organization can sit at different levels for investment, adoption, interfaces, operations, and measurement.
+- The white paper's example of meeting users where they are is one capability, deploying an application, offered three ways: developers might use it from an IDE, testers from a command-line tool, and a product owner from a web portal.
 - In the Platforms Working Group glossary, platform users can include other platform engineers who create higher-level platform services on top of lower-level capabilities.
 
 ## Common Mistakes
@@ -294,7 +308,7 @@ The checkout errors are the site reliability question: the glossary's SRE entry 
 
 <details><summary>2. A team published a project template and a README for web services. New services now start from the template, but each one still needs the template's author on a call. Which maturity-model interface level does this describe?</summary>
 
-It is the second level, standard tooling. The model describes paved roads and golden paths as documentation and templates, and says that some users can use them alone but they often still require deep domain expertise, so maintainer support remains vital. That is exactly the author on the call. The self-service level is the next one: users have autonomy and need little support from maintainers.
+It is the second interface level, standard tooling. The model describes paved roads and golden paths as documentation and templates, and says that some users can use them alone but they often still require deep domain expertise, so maintainer support remains vital. That is exactly the author on the call. The third interface level, self-service solutions, is the next one: users have autonomy and need little support from maintainers.
 
 **Lesson advice.** Find the step that needs the author, and either document it well enough or automate it, before you call the path self-service.
 
@@ -308,13 +322,11 @@ The white paper's optional-and-composable attribute covers this exact case: if t
 
 </details>
 
-<details><summary>4. A director at a twelve-person company with one product proposes spending next quarter building a custom developer portal. Which evidence would you ask for before agreeing?</summary>
+<details><summary>4. Three of a company's six product teams each keep their own deployment scripts. No standard request waits on a person, and no routine work depends on one expert. Leadership will fund one thing this quarter: a developer portal, or a golden path for deployment. Which would you fund, and why?</summary>
 
-**Lesson advice.** Ask whether several teams repeat the same requests, whether routine work depends on one person, and whether standard requests wait on manual steps.
+**Lesson advice.** Fund the golden path for deployment. Only one of the signals from "When not to build, or thicken, a platform" is true, and it is repeated deployment work, which a template and its documentation address directly. A portal adds another interface, but by itself it does not replace the copied scripts.
 
-The maturity model says each higher level needs more funding and people's time and should not be a goal in itself, and that its custom-process interface level can be particularly effective for teams at early stage companies.
-
-**Lesson advice.** Without those signals, keep a wiki of procedures and managed services, which matches the white paper's very simple example of a platform, and revisit the question when a repeated request appears.
+The maturity model's first adoption level describes product teams that each maintain their own set of scripts or tools to deploy their applications. The white paper describes a golden path as a workflow offered with an initial project template and documentation.
 
 </details>
 
@@ -510,19 +522,19 @@ The measurement table and the white paper's list of ways to learn user requireme
 
 These four fictional cases practise the investment decision, the shape of a self-service response, the discipline split, and measurement, in organizations other than FinTech-Fast. For each case, write what is going wrong and the next action before you open the feedback.
 
-**A director wants the top level.** A company's shared delivery aids are a wiki of procedures and one managed database service. Nobody reports repeated requests. A director wants the platform at the highest maturity level by next year, because that label sounds finished.
+**A director wants the top level.** A company with five product teams already offers a golden path for web services and a self-service database request. A director wants every row of the maturity model at its highest level by next year, because that label sounds finished.
 
 <details>
 <summary>Weigh the proposal</summary>
 
-**Lesson advice.** The mistake is treating a level as the goal. The maturity model says each higher level needs more funding and people's time, and that the useful output of an assessment is the list of things to improve. The next action is to list the requests the wiki does not answer well. Fund work for those only.
+**Lesson advice.** The mistake is treating a level as the goal. The maturity model says each higher level needs more funding and people's time, and that the useful output of an assessment is the list of things to improve. The next action is to list the requests the current platform does not answer well. Fund work for those only.
 
 </details>
 
 **A response that says "ready".** A team requests a message queue through the platform API. The response says "ready" and nothing else: no connection details, no location for credentials, no dashboard. The platform team says hiding the infrastructure is the point.
 
 <details>
-<summary>Check what the response leaves out</summary>
+<summary>Evaluate the response</summary>
 
 **Lesson advice.** The mistake is hiding configuration and observation along with the implementation. The white paper says to hide implementation complexity while letting users configure and observe certain services. The next action is to return the connection details, the credential location, and a dashboard link, as in the maturity model's database API example, while the provider keeps operating the queue.
 
@@ -531,7 +543,7 @@ These four fictional cases practise the investment decision, the shape of a self
 **A new SRE group inherits everything.** A company forms an SRE group and gives it the on-call rotation, the developer portal, the service templates, and the release approvals.
 
 <details>
-<summary>Split the charter</summary>
+<summary>Review the charter</summary>
 
 **Lesson advice.** The mistake is one group answering three different questions. On-call and production reliability fit the SRE definition. The portal and templates are platform work for users inside the company. Release approvals that queue work between groups are the DevOps handoff problem. The next action is to split the charter by question, or to record explicitly that this group answers more than one of them, so reliability work is not crowded out.
 
