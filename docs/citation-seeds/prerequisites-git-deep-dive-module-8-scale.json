@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
   "module_key": "prerequisites/git-deep-dive/module-8-scale",
   "page_sha256": "a4fd8d0d16f87e3774bda13fbca7b032a67fe5cdf5254fa3b5d8e595f79b5649",
-  "page_commit": "d21491a94db699df6bf4b019ea42cff5a25b9da2",
+  "page_commit": "ce7b9d19cadc82883c20ad808d1afbe65c73dd24",
   "page_blob": "c64b6ebcfaa8f71a925982896da4c8f68a6805de",
   "author": {
     "identity": "claude-opus-5-5",
@@ -2275,13 +2275,11 @@
       "claim_text": "The commit count is `3`:",
       "line_start": 588,
       "line_end": 588,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/contrib/subtree/git-subtree.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-list.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc"
-      ]
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b8s9/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "GDD8-193",
@@ -2301,12 +2299,14 @@
       "claim_text": "Your goal: in `seed`, show the counts of loose objects and packs, run `git gc`, show the counts again and confirm that a commit-graph file exists.",
       "line_start": 594,
       "line_end": 594,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-count-objects.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-gc.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/glossary-content.adoc"
-      ]
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s1/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s2/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s3/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s4/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "GDD8-170",
@@ -2340,13 +2340,13 @@
       "claim_text": "Before `git gc`, `count` is greater than zero. After it, `count` is `0`, `packs` is `1` and the last line prints `commit-graph present`.",
       "line_start": 618,
       "line_end": 618,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-count-objects.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-gc.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gc.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/technical/commit-graph.adoc"
-      ]
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s1/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s3/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s4/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "GDD8-173",
@@ -2426,11 +2426,13 @@
       "claim_text": "- [ ] `vendor/shared` in `app-copy` is empty after the clone and contains `policy.yaml` after `git submodule update --init`.",
       "line_start": 647,
       "line_end": 647,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-submodule.adoc"
-      ]
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s2/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s3/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s4/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "GDD8-192",
@@ -2448,12 +2450,12 @@
       "claim_text": "- [ ] `git count-objects -v` in `seed` shows `count: 0` after `git gc`, and the commit-graph file exists.",
       "line_start": 649,
       "line_end": 649,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-count-objects.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-gc.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/gc.adoc"
-      ]
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s3/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s4/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "GDD8-183",
@@ -3189,6 +3191,116 @@
       "text": "Git v2.30.6 Release Notes\n=========================\n\nThis release addresses the security issues CVE-2022-39253 and\nCVE-2022-39260.\n\nFixes since v2.30.5\n-------------------\n\n * CVE-2022-39253:\n   When relying on the `--local` clone optimization, Git dereferences\n   symbolic links in the source repository before creating hardlinks\n   (or copies) of the dereferenced link in the destination repository.\n   This can lead to surprising behavior where arbitrary files are\n   present in a repository's `$GIT_DIR` when cloning from a malicious\n   repository.\n\n   Git will no longer dereference symbolic links via the `--local`\n   clone mechanism, and will instead refuse to clone repositories that\n   have symbolic links present in the `$GIT_DIR/objects` directory.\n\n   Additionally, the value of `protocol.file.allow` is changed to be\n   \"user\" by default.\n\n * CVE-2022-39260:\n   An overly-long command string given to `git shell` can result in\n   overflow in `split_cmdline()`, leading to arbitrary heap writes and\n   remote code execution when `git shell` is exposed and the directory\n   `$HOME/git-shell-commands` exists.\n\n   `git shell` is taught to refuse interactive commands that are\n   longer than 4MiB in size. `split_cmdline()` is hardened to reject\n   inputs larger than 2GiB.\n\nCredit for finding CVE-2022-39253 goes to Cory Snider of Mirantis. The\nfix was authored by Taylor Blau, with help from Johannes Schindelin.\n\nCredit for finding CVE-2022-39260 goes to Kevin Backhouse of GitHub.\nThe fix was authored by Kevin Backhouse, Jeff King, and Taylor Blau.\n\n\nJeff King (2):\n      shell: add basic tests\n      shell: limit size of interactive commands\n\nKevin Backhouse (1):\n      alias.c: reject too-long cmdline strings in split_cmdline()\n\nTaylor Blau (11):\n      builtin/clone.c: disallow `--local` clones with symlinks\n      t/lib-submodule-update.sh: allow local submodules\n      t/t1NNN: allow local submodules\n      t/2NNNN: allow local submodules\n      t/t3NNN: allow local submodules\n      t/t4NNN: allow local submodules\n      t/t5NNN: allow local submodules\n      t/t6NNN: allow local submodules\n      t/t7NNN: allow local submodules\n      t/t9NNN: allow local submodules\n      transport: make `protocol.file.allow` be \"user\" by default\n",
       "text_extraction": "full-v1"
     },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b8s9/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b8s9/stdout",
+      "snapshot_digest": "sha256:776fd957c115307f6b2a4f035bc80a27e3f0b7fc535f85b588fa3a6ed6764dd1",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b8s9",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C app-subtree rev-list --count HEAD\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2",
+          "text": "3\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s1/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s1/stdout",
+      "snapshot_digest": "sha256:ab233ec0ccfaa3de445475a3db808b7909cf24534596b86446f7754e41b3c20c",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b9s1",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C \"$lab_root/seed\" count-objects -v\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "0510d275c403b72d23f401d9bd7dd2b7599dd7527adc88b72ecf5f69090200e9",
+          "text": "count: 49\nsize: 196\nin-pack: 0\npacks: 0\nsize-pack: 0\nprune-packable: 0\ngarbage: 0\nsize-garbage: 0\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s2/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s2/stdout",
+      "snapshot_digest": "sha256:41ff158b0f8f566a84bab6906872a5db93cc26d874d61f97c764ce7856eeb03b",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b9s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C \"$lab_root/seed\" gc --quiet && echo 'gc finished'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "554584e649ce98266d38a26ef7fd972b955dcc8471c0c5e082182e0f859cacc9",
+          "text": "gc finished\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s3/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s3/stdout",
+      "snapshot_digest": "sha256:d43310bd47617bc05cfc9fa4a0f6babadef0905fff1f0e04354292dcf35dff30",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b9s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C \"$lab_root/seed\" count-objects -v\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "dd59ecfeab9659a7725a46c40ca730ae2dbc4ef8d2a269bd7d89a363f9206880",
+          "text": "count: 0\nsize: 0\nin-pack: 49\npacks: 1\nsize-pack: 5\nprune-packable: 0\ngarbage: 0\nsize-garbage: 0\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s4/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b9s4/stdout",
+      "snapshot_digest": "sha256:1015214e7622b08d17c304fe6680677fc5bc0e8b3b29ed1996ca5330c366534e",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b9s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "test -f \"$lab_root/seed/.git/objects/info/commit-graph\" && echo 'commit-graph present'\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "55880788b2e4fa341dd780fbc374cd3432e5b05211acbcb97d80815b406c7f66",
+          "text": "commit-graph present\n"
+        }
+      }
+    },
     "https://man7.org/linux/man-pages/man1/test.1.html": {
       "retrieval_uri": "https://man7.org/linux/man-pages/man1/test.1.html",
       "final_url": "https://man7.org/linux/man-pages/man1/test.1.html",
@@ -3209,6 +3321,72 @@
       "text": "rm(1) - Linux manual page\n \n \n\n \n\n \n \n\n \n \n\n man7.org > Linux > man-pages\n \n \n \n \nLinux/UNIX system programming training\n \n \n \n \n\nrm(1) — Linux manual page\n\n \n \n\nNAME | SYNOPSIS | DESCRIPTION | OPTIONS | AUTHOR | REPORTING BUGS | COPYRIGHT | SEE ALSO | COLOPHON\n \n \n\n \n \n\n \n \n \n \n \n \n \n\n \n \n \n\nRM(1) User Commands RM(1)\n\nNAME         top\n rm - remove files or directories\n\nSYNOPSIS         top\n rm [OPTION]... [FILE]...\n\nDESCRIPTION         top\n This manual page documents the GNU version of rm. rm removes each\n specified file. By default, it does not remove directories.\n\n If the -I or --interactive=once option is given, and there are\n more than three files or the -r, -R, or --recursive are given,\n then rm prompts the user for whether to proceed with the entire\n operation. If the response is not affirmative, the entire command\n is aborted.\n\n Otherwise, if a file is unwritable, standard input is a terminal,\n and the -f or --force option is not given, or the -i or\n --interactive=always option is given, rm prompts the user for\n whether to remove the file. If the response is not affirmative,\n the file is skipped.\n\nOPTIONS         top\n Remove (unlink) the FILE(s).\n\n -f, --force\n ignore nonexistent files and arguments, never prompt\n\n -i prompt before every removal\n\n -I prompt once before removing more than three files, or when\n removing recursively; less intrusive than -i, while still\n giving protection against most mistakes\n\n --interactive[=WHEN]\n prompt according to WHEN: never, once (-I), or always (-i);\n without WHEN, prompt always\n\n --one-file-system\n when removing a hierarchy recursively, skip any directory\n that is on a file system different from that of the\n corresponding command line argument\n\n --no-preserve-root\n do not treat '/' specially\n\n --preserve-root[=all]\n do not remove '/' (default); with 'all', reject any command\n line argument on a separate device from its parent\n\n -r, -R, --recursive\n remove directories and their contents recursively\n\n -d, --dir\n remove empty directories\n\n -v, --verbose\n explain what is being done\n\n --help display this help and exit\n\n --version\n output version information and exit\n\n By default, rm does not remove directories. Use the --recursive\n (-r or -R) option to remove each listed directory, too, along with\n all of its contents.\n\n Any attempt to remove a file whose last file name component is '.'\n or '..' is rejected with a diagnostic.\n\n To remove a file whose name starts with a '-', for example '-foo',\n use one of these commands:\n\n rm -- -foo\n\n rm ./-foo\n\n If you use rm to remove a file, it might be possible to recover\n some of its contents, given sufficient expertise and/or time. For\n greater assurance that the contents are unrecoverable, consider\n using shred(1).\n\nAUTHOR         top\n Written by Paul Rubin, David MacKenzie, Richard M. Stallman, and\n Jim Meyering.\n\nREPORTING BUGS         top\n Report bugs to: bug-coreutils@gnu.org\n GNU coreutils home page: <https://www.gnu.org/software/coreutils/>\n General help using GNU software: <https://www.gnu.org/gethelp/>\n Report any translation bugs to\n <https://translationproject.org/team/>\n\nCOPYRIGHT         top\n Copyright © 2026 Free Software Foundation, Inc. License GPLv3+:\n GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.\n This is free software: you are free to change and redistribute it.\n There is NO WARRANTY, to the extent permitted by law.\n\nSEE ALSO         top\n unlink(1), unlink(2), chattr(1), shred(1)\n\n Full documentation <https://www.gnu.org/software/coreutils/rm>\n or available locally via: info '(coreutils) rm invocation'\n\nCOLOPHON         top\n This page is part of the coreutils (basic file, shell and text\n manipulation utilities) project. Information about the project\n can be found at ⟨http://www.gnu.org/software/coreutils/⟩. If you\n have a bug report for this manual page, see\n ⟨http://www.gnu.org/software/coreutils/⟩. This page was obtained\n from the tarball coreutils-9.11.tar.xz fetched from\n ⟨http://ftp.gnu.org/gnu/coreutils/⟩ on 2026-08-03. If you\n discover any rendering problems in this HTML version of the page,\n or you believe there is a better or more up-to-date source for the\n page, or you have corrections or improvements to the information\n in this COLOPHON (which is not part of the original manual page),\n send a mail to man-pages@man7.org\n\nGNU coreutils 9.11 April 2026 RM(1)\n\nPages that refer to this page:\n pmlock(1), \n rmdir(2), \n unlink(2), \n remove(3), \n mq_overview(7), \n symlink(7), \n debugfs(8), \n lsof(8)\n\n \n\n \n\n \n \n\n HTML rendering created 2026-09-09\n by Michael Kerrisk,\n author of\n The Linux Programming Interface.\n \n \n\n For details of in-depth\n Linux/UNIX system programming training courses\n that I teach, look here.\n \n \n\n Hosting by jambit GmbH.",
       "text_extraction": "full-v1"
     },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s2/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s2/stdout",
+      "snapshot_digest": "sha256:f28be3a0832eeace9ba5e665ea64080ee25b29f8958c2b0fcdaf87ea33545c83",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b7s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "ls -A app-copy/vendor/shared | wc -l\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "text": "0\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s3/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s3/stdout",
+      "snapshot_digest": "sha256:625eb9a53049bc6f631372b3b039308b4dbd05f5f8882657d91be3cece250232",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b7s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C app-copy -c protocol.file.allow=always submodule update --init\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "6ef721f870226ba1c4247ee4b9ea327d55e3d885653b0ee5b0c6f87c733e3058",
+          "text": "Submodule 'vendor/shared' (/tmp/tmp.Cvyb7U2WSc/shared) registered for path 'vendor/shared'\nCloning into '/tmp/tmp.Cvyb7U2WSc/app-copy/vendor/shared'...\ndone.\n"
+        },
+        "stdout": {
+          "sha256": "6ad81d0996c35e67bdb4ff0287d114bb76d4bafb75d2f1d4a16cc295ecfd7e57",
+          "text": "Submodule path 'vendor/shared': checked out '77e7bbe42c270c55c8165d27581e7ca4dae97738'\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s4/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s4/stdout",
+      "snapshot_digest": "sha256:93e38784b4e671a78a936627822bb29c327964d0cfe435b41902b1582bd18892",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b7s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "ls app-copy/vendor/shared\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "7d73ea75bc4f77bcb8a4a76ece483b9b0d0032e685f182343601ec85046a8a42",
+          "text": "policy.yaml\n"
+        }
+      }
+    },
     "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.56.1.adoc": {
       "retrieval_uri": "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.56.1.adoc",
       "final_url": "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.56.1.adoc",
@@ -3228,6 +3406,191 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "guidance_policy": "author-guidance-v1",
+  "lab_runs": {
+    "16245760249": {
+      "manifest": "fdcbcc6863ad2ab2660679229f22a176452ba416ab447e47e8110de6b3ab3008  cka-2.1-pods/index.json\na0b866d7b39d5824c21886f573c39447aef2064de3a83fc2f5d6f8e25b005b9f  cka-2.2-deployments/index.json\n98aa88e6c2d7d0a4b5f9f241828aaf084f3507b482d0a4780baf595d1a22a90a  cn101-1.1-what-are-containers/index.json\n6abc1bce9a74a42700af0ffadca077e46e380a965882f68086b6d772d0d7e277  cn101-1.2-docker-fundamentals/index.json\n158f9677fa2e16da36ec01f5ef8fb57909038a20de28ad291ebe4639afd7b32b  cn101-1.3-what-is-kubernetes/index.json\n28ff2445da5478a3af00e1e4d8d4a7ea8fc4bdf3a0320885dc4c77f64a4119ff  cn101-1.4-cloud-native-ecosystem/index.json\nea9b1c71a94971f7975ce365a9bb774a67739f483e13e01a4595dc52ec8b8d27  gdd-10-gitops-bridge/index.json\nbfe966be04afed3e8b8c31e2d069cc6ebb6497944c40d94159b54615bf9deef0  gdd-2-advanced-merging/index.json\n2c2caac3a1721eded74a12befc53018355ff3dfc162dd0d3655e7dd7652c0765  gdd-3-interactive-rebasing/index.json\n2282fb51b3ad735da48b5e323a213a4322c4fa6451abd7ee239a052a278e0ed2  gdd-4-undo-recovery/index.json\n12c2c265471498a965a7efd0e4d816e0e659884516cd0ad20491576fed567519  gdd-5-worktrees-stashing/index.json\n263d89ba6a6f3f236a745805f2da8c54c939be3d77635d8a15e59c91345e6ecd  gdd-6-troubleshooting/index.json\n87996b8908098f5c9fe14b918d11b61797c64eb82e52a1870ba35d3e217c6c32  gdd-7-remotes-prs/index.json\nfbaa1941304f9f3f3cbd3e017d40c139061ce548a85ef66ad80139d84821321b  gdd-8-scale/index.json\n2681d8ab5cd33ce0f6c0844519841ea07b76f50cd083a49fe1aa4a387f287df3  gdd-9-hooks-rerere/index.json\nba15b5879dbbb4e42f74f2ebb96407aa7c7b8a66445c386164844ef70b194be6  kb-1.1-first-cluster/index.json\n7f698d1e152b8529a88356edcd43d4ba5e85820a1c35ded4eed28f136f1d6662  kb-1.2-kubectl-basics/index.json\n883e5530f3ece392c58f1a9355193196bb0f679538d858f747562d8681c829e6  kb-1.3-pods/index.json\ndb87d765b2b0e60bb5e2ee79fc625e632feb0a7a002d6cafe0d979847df3c63b  kb-1.4-deployments/index.json\n29fda98c4acc24f6f768591fe2c6bf1f8b09f48db0f0f27cc6a7ce70f5aafe3f  kb-1.5-services/index.json\n1ee5fcdb7a30d788c04beca0175935c4df80497abad05cb2d1bab7a717f4598f  kb-1.6-configmaps-secrets/index.json\nc7f8bb2333f5f0addd19e0e1042634eac23ff8f422ea31b0a338ad0df2f18090  kb-1.7-namespaces-labels/index.json\nd46ad435fb7403946f0e126bd8b496d19a2bdeac67f8df5c72509da67b54b5a5  kb-1.8-yaml-kubernetes/index.json\nf9e3b27e8ae18213de2b6f56b7712a9c8c21efa1bfb6631b6c6e61b4f1d61b5a  md-1.1-infrastructure-as-code/index.json\n768f72ed5b590ccc0e408f531be5fb0c97079b1674946fcd150b5357b5dd8c82  md-1.2-gitops/index.json\na8ee505f788db377fa9c7847d75ee24e1b66d80ef38976d86274c34ea98ceaaa  pd-1.2-declarative-vs-imperative/index.json\n6d1f0bc3957ac1df6a70b10ca67082663f6db1f7456fe9dfae9bcb9103ef20d7  ztt-0.10-what-is-the-cloud/index.json\n11366cb6e8f46f4c9e8266f7fe75d5658a94adda9289b3ddb7aa656e5a9d3732  ztt-0.11-your-first-server/index.json\n419a997cdd11aa578bc7c06728cd38ed90257ab23748609539123ee55f042c9a  ztt-0.2-what-is-a-terminal/index.json\n9641111c69b5945367e16d6ca5741020676476d93c5a827f17780173d1e9a8ad  ztt-0.3-first-commands/index.json\n8d89446e838cfcf2772993080e5c902516afe9d749629f781d5f89c8896ad3e2  ztt-0.4-files-and-directories/index.json\n65148e0095d9fb549f359e0b74b558be1e6207f056d47ec6a1439cd7029f76ec  ztt-0.5-editing-files/index.json\n2503d38359af1bd92d09dd4315158cb604e01153fae0fc57b186f55523f7e8c7  ztt-0.6-git-basics/index.json\nde702ba069f61680b0171bcd890caee6bb82d62bff680232f5ac39e4451c615c  ztt-0.7-what-is-networking/index.json\nb66492b4431359fb8a988e0208e8d5653a7e4adf9813e5af36f16e963376aacc  ztt-0.8-servers-and-ssh/index.json\nb8dbd64ba07ad78ae02d5033e9d468d3dd8f3b5f7aa74e270ac0c4f3ea476df4  ztt-0.9-software-and-packages/index.json\n",
+      "archive_digest": "sha256:59f4ff96d81a5dd77b0551e62c1ea09fb2bd3c6f331101b5d4d2e5c4f86cbed4",
+      "proofs": {
+        "scripts/labs/proofs/gdd-8-scale.json": {
+          "blocks": {
+            "1": "PASS",
+            "10": "PASS",
+            "2": "PASS",
+            "3": "PASS",
+            "4": "PASS",
+            "5": "PASS",
+            "6": "PASS",
+            "7": "PASS",
+            "8": "PASS",
+            "9": "PASS"
+          },
+          "checkout": "ce7b9d19cadc82883c20ad808d1afbe65c73dd24",
+          "event": "push",
+          "job_id": 148011599967,
+          "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
+          "page_sha256": "a4fd8d0d16f87e3774bda13fbca7b032a67fe5cdf5254fa3b5d8e595f79b5649",
+          "proof": "scripts/labs/proofs/gdd-8-scale.json",
+          "proof_sha256": "555aa7b09172f74bfd7e98a76d3e6ce98740b15397cfe721d281b13d9452f6ad",
+          "ref": "refs/heads/main",
+          "repository": "kube-dojo/kube-dojo.github.io",
+          "run_attempt": 1,
+          "run_id": 48218281568,
+          "schema": "kubedojo.lab_run.v1",
+          "statements": {
+            "b10s1": "182791a77f12e19a5dca1d5fff94258f9d7842cecde73f55dde0a6e00d866b09",
+            "b10s2": "2003e4c52eb2da6a9054ced17a7df9189b7bc20529ada7494218d699f4dd43bd",
+            "b10v1": "a73b92d20720648939177e0a21acc93220041f9ca51819401c47524d6c83e6c3",
+            "b10v2": "4f6bd918edcf4e149862a39321e2aac8779f98cfab149c65613bbd4e0ec0edc8",
+            "b1s1": "b5938e832231abf1b5d1a682c0d2cc2df9e2bb7a915d6d02b0b02ed336f571a9",
+            "b1s10": "12ca29aa3aa1edaec5d08758b41b46723dc1eecae2606dcbaab9f4e20aa03f35",
+            "b1s11": "109c04e014a4aecfb4bfdc61fbd5444c9a578e511e2009e8acc787f18d7a6474",
+            "b1s12": "4d4513af36ffe2f4af5693a12b8d7e45d234da29df6a9e3ea595f36b459faa1d",
+            "b1s13": "5cabeef4d2aeaee80041ca8cf033aa368a7e2851cb4f528a73f2bc121dfe097f",
+            "b1s14": "ade21f94251dc8bba4d197d27712e02a743d3d60b6f160925ac5f3a54769b9c8",
+            "b1s15": "7bc896417f31124f2b259071a74af855a94ecdb71aa679dbdb36a219db92f5ec",
+            "b1s16": "4d5bb506d961e1d302e0943a5786503599c6c4ef90a03728f1b8a9d112e1c491",
+            "b1s17": "fd55a0b8ac64fb5adbaabf5dd7579d9c57b986dfd9edb970e72a70bd4e602f12",
+            "b1s18": "2787887cf002694cfdb2ad8f291b7c62390817b7d1f47e549f23ca73f62910e0",
+            "b1s19": "49c0b7638f2d673ba8c379be20c27db9559aea202fcbf0bfb3b3709a6bfdfca3",
+            "b1s2": "018f19f260ddbc0d3284a5af37bcedb313b614f9a46531666d73453d5721dd46",
+            "b1s20": "d4c49cffce7293d0b247b185fd80e6df5c989ab05585ac211fb15fcecda14201",
+            "b1s21": "ff7e08c464d8dbe7dab4633639b8a08617fcaa477255880cfc96666cb244f154",
+            "b1s22": "4c1f3f54622a5faaa22a57777da0c8739868576a5e4345f8c2592d8126faec0f",
+            "b1s3": "c9b2fcbaa28a6b6070cc16cf3dd4ec1d43e73f0a9545eb4404040bf3f2f0156c",
+            "b1s4": "9b7f2436b6efa914bf93ba5439b08be4156878027456beccb8583283f714bddb",
+            "b1s5": "6fc948b1dd3be88fb1347beed63cb0e2687213ac377dd662bd39f32ef8569d1f",
+            "b1s6": "7b956fe066227515e36fc901fb0e3ea7186d207c962ee5b592d1cae2494bdad3",
+            "b1s7": "01b00c68d6f50f7b922fa2c0745ac141f97ea8141c0c364d4c01a8030248e211",
+            "b1s8": "2d0fdb5d834fc5f570ae19cf688eec1c95adce443eac15642fa7a63d3edc5d44",
+            "b1s9": "f76c32e48d3439824400e95978cbe2c56bbae3b6f410939e412e8db1dee414fb",
+            "b1v1": "0fea24360fc276555b02b9f0626c1847d5771253949d8b5557308a64bc0974d8",
+            "b1v10": "5bfb4c60a8048d8770b682f243aa47baa9e343758d701753cbb348a6c1555790",
+            "b1v2": "ee513103bb0067a1b6b2f78812c70f01f8ab31a116b594b34f50a9d1697bc959",
+            "b1v3": "d32548276a04eb370d830fe4c69c7f30d37409fb2706981b5b7cec8a8714a580",
+            "b1v4": "92a532bf1d9d5ed75ac84d03e87a2180d8935ce41c3ed70944cc7e500cf9dbd2",
+            "b1v5": "b4bf33b8cc6a5f47383cdcd62f2024ded65bcdfb33f42d15aa61a5f0e1037fd4",
+            "b1v6": "4e169287f137c4a2740d2450cde066ca941321005c76b2695018e92d54195972",
+            "b1v7": "c1ffbdd1601f8af995539b8d490750af8b5ce541ad1aa02dda4a06f9a5bb6987",
+            "b1v8": "b860cbcb2a8556293aa06081e19e09ecfb6011edd8ed44bc8a5816b3801b7802",
+            "b1v9": "a3dbf18edb64a3ef209c1b5989c2b75e3af0e5852431b9cf6a1dbc0610b49846",
+            "b2s1": "e5d2a429eeb3520a316c8a9b50c67fa79d5b6ca1a614538d636df96e67d71611",
+            "b2s2": "f6ecf4d1f6d18872006b52bfef43d932e1e9f62d2f4a7c1fed6d865410b2a2e8",
+            "b2s3": "d0442b3a4ed163307d953e331f85aa56497562241b4334376ac44cfaf9ec2722",
+            "b2s4": "f45ee83b4ff26a5f14b25cce43ac89a5874693feece7924a6e197b604c7cd337",
+            "b2s5": "782042f81250d8e977192c976f48f548f5333d49c0c4e433433465554f8063d4",
+            "b2s6": "41c5f72f17609768068ab8945ffef988acf15204caecbf5ed7f1ee8203eb0b0e",
+            "b2s7": "d23d8b67d8f34fb682b326babcf312fe96e66bd964fcef46131465750f70b2a4",
+            "b2v1": "7f6129a37629e75cfcd1748c8e5f4ff9fd5dd1f3acc4f8f338a78c7a39047828",
+            "b2v2": "eff237de4d3037043832a99a6e025ca0ae0ad915c5df85343e7c5a4259b1d076",
+            "b2v3": "880a59e716c7791d3ec8db1f506ef5936d6114089046a536f9461f665108a26e",
+            "b2v4": "4eb057719ef7985f5dec6d3d2da62e87201df1bc2b807bb896a6c93dd0401d74",
+            "b2v5": "a4d57c8da09c6b3a1dc23592f6d123fc4a2a6c90550fe11ea47efcf1ca390113",
+            "b2v6": "bcbf2b5dc4ce3d27d79d2c618f4115f3d8ac675c6746a86b7bb3fdca38139ec4",
+            "b2v7": "7e1e6085f2aeee52286606d34d91fffccdf472821187e22e357971908bd63d12",
+            "b3s1": "8f58d33ef93ccfb679961b4099a4b0c5f3ca0af1ff02f36006e039aa6c1d1b68",
+            "b3s2": "a981a044959bd02358b1976b36b55b4794d567cb428c049e07fd28b602d136b7",
+            "b3s3": "7632856dccc355fd8dcf4845fec378ba8bc4915235e10a361f6388dbb7c59b17",
+            "b3s4": "e3d45a8c09a4d75d8a4116860eaa17380ea661419ac32c00538ceafea200ccf8",
+            "b3s5": "21b3af977c30173206cc619b820410101494cf7385a919ffde2873dd5d134fd3",
+            "b3s6": "43b32572b86eda852be49502990f6f9bba91d13876cddf31832b89f32bc4570f",
+            "b3s7": "2ce894fbc52f7e0f04971c4bb51bf0ae25f4d982b601832ce878f156d53204b4",
+            "b3v1": "0a1da12baafb90a1375b1c7526dd79675b9bcf888b6280e72477989009a88c90",
+            "b3v2": "513f2f59b3cb83fd33965a269ddb59bff2aefc63ddbea0b55d946698f94b1f46",
+            "b3v3": "c9209a046eed04e6dc447cec825f09d55e017b682b925757a26fb676f2cefbe0",
+            "b3v4": "a8ab28fb53dc1e1363a5f41d60e9ec599349a7c06eac78198a37505c04c574a5",
+            "b3v5": "e165e25fdf573eadd6f9e4d9a945f7f4f4dd9cc31c5b5103a1d1cafc00e6e3dd",
+            "b3v6": "69adb697e2178345fbcde843dfc4a99ca728f95920e42ed63af11ea57e31a307",
+            "b4s1": "85934c083287d0bb504d1345f52346d16c7a6e45f532a2956402821b9ab9c816",
+            "b4s2": "97480f23d9c7c68487c4283a17b4cd1d9180ea75a629d2ca364e693d3fcb5e54",
+            "b4s3": "bb91f0df43b32bbf80c04fbeca65dd084c14277cf8ef96edc73fb8b2ee453f36",
+            "b4s4": "c320b319919be4e8da1f9a3843e27391bf7952b329b0795eb2c67b7f1ea25963",
+            "b4v1": "0b1b83652ac4c0ce8031ebf6253fb384c15abbe46fa3e223b849d4b9ce599475",
+            "b4v2": "803bdae5fb98ca9e7453fb6fa7732810e78749aaf3de9354739387231264986a",
+            "b4v3": "5fc11934f931df30e52e10a07c291fe9fd94d5f1584929c5a6e08d4a9959af4d",
+            "b5s1": "f6ecf4d1f6d18872006b52bfef43d932e1e9f62d2f4a7c1fed6d865410b2a2e8",
+            "b5s10": "ee97997c01ac2756cfa06f79c6ff264cbadf623bbd45a2085996583f71aabfd0",
+            "b5s11": "bd1e57e431e848e32e6c7e6b3a48ff76b1d450644283e05bfd447bf31b0005d7",
+            "b5s12": "046ff25ba0b9002888ffa9c46e2497c82221ec08f3b5bbad5c9ad06a095c07dd",
+            "b5s13": "0193d5d628224357f10a55348ec49c9b1841ce925d23a195278032ebb786380c",
+            "b5s2": "4d5ed3747653f053f34559f123db1452c8868bcc08a691c24c9a16c8d3e779e8",
+            "b5s3": "4f93b45ed95897d46f56b7cc4fc7fb145857a0ab69ffd56e6e25195dbab5d51d",
+            "b5s4": "278b2c08df36da9e4dbe2c343b86f700e719c76f08689e0dd2723208d0203596",
+            "b5s5": "38be349d8e0579ffe540e0e821ff7ab2173058dcd6e91faff32ec0adc6fe99fa",
+            "b5s6": "7e425db5c63f5e8c0701145ae627c0eeb05375c8f9314abbdc32153c73234bb4",
+            "b5s7": "6958987f3af1295c6c717587dd8315d05d93e9bab0f3ac2f9d7d0543c0280add",
+            "b5s8": "fc66a814cabd71f4fc28cce1f0f4275062e383dd0b8da908ea4aaba470506594",
+            "b5s9": "7626f81405d030216f689d0c50f586337a9e870e59f1948a14a627e27d305b92",
+            "b5v1": "7f6129a37629e75cfcd1748c8e5f4ff9fd5dd1f3acc4f8f338a78c7a39047828",
+            "b5v2": "d7e4970f114219863e68440bb8c515b04992c9d0314e671024889a89b431bdbb",
+            "b5v3": "9aa64e787c8d8b1dcfca4342f86676721048de39ce0c8a4bc54fd48986bff464",
+            "b5v4": "535a6efe70cd113772be473831074545156f8fdef2d449bc77d684c5a413d796",
+            "b5v5": "90147f1a38015c81c44e8a3b923a4e112819ee538e0bce0d809933736b775e9b",
+            "b5v6": "eab06daf373a9d1f8e8dfdf9c46aa439da0de17c8ccccc2d1aee6b47632e6a12",
+            "b5v7": "c683b5bde7e790f0caf1176f99fb479bd4bd0f8a052c6846e6462c0b8adb950d",
+            "b5v8": "7e1e6085f2aeee52286606d34d91fffccdf472821187e22e357971908bd63d12",
+            "b5v9": "28cb1d5e1589420ab89d3059629b44ef192274dc7427f1e7d2d141d2a2ff8115",
+            "b6s1": "8f58d33ef93ccfb679961b4099a4b0c5f3ca0af1ff02f36006e039aa6c1d1b68",
+            "b6s10": "77e263e31cf575ed58bb9012242a0c19f5c50c6ad3a60fdec8b1dc7544b8c594",
+            "b6s11": "82830757bbb98f36d5afbf1ad64bc0b534c9d1fce5c728977b6915247a4721a5",
+            "b6s12": "a31b20b8deabd354f6947249a8657e8901dc098b264f197f49882b16e94ba90f",
+            "b6s2": "9db42c040b52fcf455dd1e4dd79c2a65d9c522d68777234cccbff8d3c6c3a691",
+            "b6s3": "0ff2eb35e57c206525f11462f5b338d1d54483168d36621a02fccb544d0be259",
+            "b6s4": "7b3bf05c58f6e26d0fcc7217cf31fd1f4383c7ce45db216d1ea13e0058762b82",
+            "b6s5": "4394c3fff9ee09673121e6de69a4bd0f8c2e2c2a4b6b13c3f810f56af407686c",
+            "b6s6": "af736aa1cfcd32c4e33e9ed39f644f6c51534781604edabe9433c24d168a26de",
+            "b6s7": "4c93e1d779dc549884de2a641abebfec707253b1293f62d9ab4d3a4c5cfb0d09",
+            "b6s8": "2a1cbc4b16612961a9de68e917702b244a0530b36f4f95251e0c500899cf5ec5",
+            "b6s9": "208367211eee298a6acd422a76d10fa8a1e895918f4d4001f089e2c4eccdae4a",
+            "b6v1": "0fea24360fc276555b02b9f0626c1847d5771253949d8b5557308a64bc0974d8",
+            "b6v2": "08141d685b86ae675b76d4a9136b108d3bcbac84ea624ece0d5d9a75f2e8980d",
+            "b6v3": "657859c588e07a78cd64220b0a11c17ccb501934308475be5abb7b7a71c08a5f",
+            "b6v4": "d93880bbf971d0e77e34281334bbd048229836d07bdd96be2bb1a2e4f3136b3a",
+            "b7s1": "63a352829fb6df727523d9901b7380d103bfa8661cc130c53374b5b3c250715a",
+            "b7s2": "f28be3a0832eeace9ba5e665ea64080ee25b29f8958c2b0fcdaf87ea33545c83",
+            "b7s3": "625eb9a53049bc6f631372b3b039308b4dbd05f5f8882657d91be3cece250232",
+            "b7s4": "93e38784b4e671a78a936627822bb29c327964d0cfe435b41902b1582bd18892",
+            "b7v1": "f99937b8a9f0ad2fa8a0e8ee5cd1df576e44fea516560120a7799317941c1d28",
+            "b7v2": "4a824d965e0718bf057c219b6b530a8442cd341694d2f2b76d12cd5b30719f51",
+            "b8s1": "8f58d33ef93ccfb679961b4099a4b0c5f3ca0af1ff02f36006e039aa6c1d1b68",
+            "b8s2": "cd1e06cd792b57624f883955e12f20eaf2a9cd0709caea08e4a288d36dcfd70c",
+            "b8s3": "c3a5aa80af7588822704944b724fd3c2c8672d6e436a09b502e9f375d10d53ac",
+            "b8s4": "576418194c30e2850d30d73b586b771a5fcb8e221974e95f70c2425923b4ee85",
+            "b8s5": "9b800c6ec5f5687ce6859a5608e74842f676706b2268ed1aee66e91e13c1b725",
+            "b8s6": "de7082ba624222cb1c6a33011020f7d3dc0ecba1b5320d43f8271181ff95200d",
+            "b8s7": "e999447930c8bc30add197a2a3d3f1ceb89b173d6fb7ebf972a4fa2555639cc2",
+            "b8s8": "d32906798b6b34e279f21112802488099583615d85b915015e8f96cd0c754ca8",
+            "b8s9": "776fd957c115307f6b2a4f035bc80a27e3f0b7fc535f85b588fa3a6ed6764dd1",
+            "b8v1": "0fea24360fc276555b02b9f0626c1847d5771253949d8b5557308a64bc0974d8",
+            "b8v2": "ff1093a79d13affc969eda718a03cbb37d1099a40c75314f12684a35e26af487",
+            "b8v3": "e281c6025e081d16fbb258bd3be87a8b1bff82dec8b963bb3a814443afacd480",
+            "b8v4": "386884201df76a24d053841f9dde94367f0849ff6bb15070418c9e137ab7befb",
+            "b8v5": "0d2974b6bbbea29c4a0b8830c28ef1532262810f657590aad59bbf9fdb3d18ae",
+            "b8v6": "ec603cc0e00c20bb80e44d6c7a23c16f8364f0cc5b6f41fbc1a0b5d3b9e4292e",
+            "b8v7": "62e6a804347fa391c2e1dd3085635d8c3b7b66bf0b9ccc5464efff5a15d3f375",
+            "b9s1": "ab233ec0ccfaa3de445475a3db808b7909cf24534596b86446f7754e41b3c20c",
+            "b9s2": "41ff158b0f8f566a84bab6906872a5db93cc26d874d61f97c764ce7856eeb03b",
+            "b9s3": "d43310bd47617bc05cfc9fa4a0f6babadef0905fff1f0e04354292dcf35dff30",
+            "b9s4": "1015214e7622b08d17c304fe6680677fc5bc0e8b3b29ed1996ca5330c366534e",
+            "b9v1": "f2affddb5f8638fd8e7db79690a47973c664eebc101babf9a86ae5099a706136",
+            "b9v2": "8c88b0967a95888270e04324178c3a41fb25c68c4a38c0bc334ca37e9fda0d07"
+          },
+          "tools": {
+            "bash": "5.2.21(1)-release",
+            "buildx": "github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25",
+            "compose": "2.38.2",
+            "curl": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10",
+            "docker": "28.0.4 / 28.0.4",
+            "git": "git version 2.56.1",
+            "image": "ubuntu24 20261129.29.1",
+            "kind": "kind v0.33.0 go1.26.7 linux/amd64",
+            "kubectl": "v1.37.3"
+          },
+          "workflow_path": ".github/workflows/lab-pilot.yml",
+          "workflow_revision": "ce7b9d19cadc82883c20ad808d1afbe65c73dd24"
+        }
+      }
+    }
+  },
   "parent": {
     "seed_digest": "sha256:e985997918a5850087a6fed28358935ea9ccb92aeb03decd28481041851e4734",
     "page_digest": "sha256:fbd31d91aad462d634f13ff291fa6e882613a96af79689d61810b411524460cb"
