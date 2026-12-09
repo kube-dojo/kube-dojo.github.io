@@ -63,16 +63,14 @@ Drift is actual state that has moved away from desired state. An intentional new
 
 ## Pull Delivery and Push Delivery
 
-The principles say software agents pull desired-state declarations from the source. In that shape, the new version in the state store is the commit. The person or the pipeline does not call the cluster API to perform that step.
+OpenGitOps v1.0.0 says software agents pull desired-state declarations from the source. This lesson uses the word push for a job that calls the cluster API. The table says who makes that call.
 
-A push is the other shape, and it is this lesson's name for it, not a term the v1.0.0 principles define. A job calls the cluster API and sends the change. The exercise's `kubectl apply` is that push. It uses the kubeconfig created for the private cluster. It does not pull on a timer.
+| Shape | Who calls the cluster API for that step |
+| --- | --- |
+| Pull | The person or the pipeline does not. The new version in the state store is the commit. |
+| Push | The job does. This lesson's `kubectl apply` is that call. The v1.0.0 principles do not define the word push. |
 
-| Shape | What the cited text says | Who calls the cluster API for that step |
-| --- | --- | --- |
-| Pull | Software agents pull desired-state declarations from the source. | The person or the pipeline does not call the cluster API to perform that step. The new version is the commit. |
-| Push | This lesson's name for a job that calls the cluster API and sends the change. The v1.0.0 principles do not define the word. | The exercise's `kubectl apply` is that push. |
-
-The access a pipeline can give up is a product fact stated in the snapshot's automated-sync notes, for the Argo CD API server.
+The access a pipeline can give up is stated in the snapshot's Argo CD row, for the Argo CD API server.
 
 ## Drift, Apply, and Field Ownership
 
@@ -122,7 +120,7 @@ The glossary notes that desired state often includes credentials, or configurati
 
 ## Rollback as a New Commit
 
-The [Git 2.56.1 revert manual](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc) says `git revert` records new commits that reverse the changes earlier commits introduced, and that this requires a clean working tree. It points to `git reset`, particularly `--hard`, when the goal is to throw away uncommitted changes. This exercise does not use `git reset`.
+The [Git 2.56.1 revert manual](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc) says `git revert` records new commits that reverse the changes earlier commits introduced, and that this requires a clean working tree. It points to `git reset`, particularly `--hard`, when the goal is to throw away uncommitted changes.
 
 Reverting a merge commit needs `-m` and a parent number. The manual says you otherwise do not know which side of the merge is the mainline. It also says reverting a merge declares that you will never want the tree changes brought in by the merge, and that this may or may not be what you want. The exercise reverts an ordinary non-merge commit, so the command does not pass `-m`.
 
@@ -137,15 +135,13 @@ The OpenGitOps documents are pinned at tag v1.0.0. The Argo CD documents are pin
 | Project | Pin | Dated fact from that pin |
 | --- | --- | --- |
 | OpenGitOps | documents v1.0.0 | Four required properties of desired state: declarative, versioned and immutable, pulled automatically, continuously reconciled. |
-| Argo CD | docs at v3.6.4 | Automated sync pulls after a commit. By default it does not delete resources removed from Git and does not sync merely because the live object changed. `prune: true` and `selfHeal: true` change those two defaults. `timeout.reconciliation` in `argocd-cm` defaults to 120s with 60s of jitter. Rollback cannot be performed while automated sync is enabled. |
-| Flux | kustomize-controller v1.10.2 | `.spec.interval` and `.spec.prune` are required. The documented example sets `interval: 10m` and `prune: true`, and says that example runs a server-side apply dry-run every ten minutes as specified by `.spec.interval`. The spec says the minimum interval should be 60 seconds. Prune true deletes previously applied objects that are missing from the current revision. The annotation `kustomize.toolkit.fluxcd.io/prune: disabled` disables prune for one resource. |
+| Argo CD | docs at v3.6.4 | Automated sync pulls after a commit. By default it does not delete resources removed from Git and does not sync merely because the live object changed. `prune: true` and `selfHeal: true` change those two defaults. With prune, automated sync still refuses to empty the application unless `allowEmpty` is true. `timeout.reconciliation` in `argocd-cm` defaults to 120s with 60s of jitter. Rollback cannot be performed while automated sync is enabled. CI/CD pipelines no longer need direct access to the Argo CD API server to perform the deployment: the pipeline makes a commit and pushes the manifest change, and the agent pulls. |
+| Flux | kustomize-controller v1.10.2 | `.spec.interval` and `.spec.prune` are required. The documented example sets `interval: 10m` and `prune: true`, and says that example runs a server-side apply dry-run every ten minutes as specified by `.spec.interval`. The spec says the minimum interval should be 60 seconds. When the Git revision changes, the manifests are reconciled automatically. A change to `.metadata.generation`, or a change to the source revision, is handled outside that interval. Prune true deletes previously applied objects that are missing from the current revision. The annotation `kustomize.toolkit.fluxcd.io/prune: disabled` disables prune for one resource. |
 | CNCF project pages | retrieved 2026-12-08 | Argo was accepted on March 26, 2020 at Incubating and moved to Graduated on December 6, 2022. Flux was accepted on July 15, 2019, moved to Incubating on March 12, 2021, and moved to Graduated on November 30, 2022. |
 
-The [Argo CD v3.6.4 automated sync page](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md) states a benefit of automatic sync: CI/CD pipelines no longer need direct access to the Argo CD API server to perform the deployment. The pipeline makes a commit and pushes the manifest change. The agent pulls.
+Read the Argo CD row for automated sync, prune, self-heal, the rollback limit, and the access a pipeline can give up. The illustrations below are samples from those pages, not a second copy of the row.
 
-**Lesson advice.** Read the cited benefit as a statement about pipeline access to the Argo CD API server. Do not treat it as a description of every credential a controller can hold. Decide which jobs may call an API and which jobs may commit without calling one.
-
-On that same v3.6.4 page, `spec.syncPolicy.automated.enabled` set to true turns automated sync on, and false makes the controller skip automated sync even when `prune`, `selfHeal` and `allowEmpty` are set. A null `enabled` value is treated as enabled. With `enabled` false, those three fields can be set without turning automated sync on. By default automated sync will not delete a resource that is no longer defined in Git. Prune becomes automatic when `prune` is true. Allow-empty is a separate safety switch: with prune, automated sync still refuses to empty the application unless `allowEmpty` is true. Automated sync attempts one synchronization per commit SHA and parameters unless `selfHeal` is true. With `selfHeal` true, it tries again after the self-heal timeout, 5 seconds by default, controlled by `--self-heal-timeout-seconds` on `argocd-application-controller`. Disabling self-heal does not guarantee that live changes in a multi-source application persist, because a change in another source can still trigger autosync. The same page states a product limit: rollback cannot be performed against an application that has automated sync enabled.
+**Lesson advice.** Read the pipeline-access sentence in that row as a statement about the Argo CD API server. Do not treat it as a description of every credential a controller can hold. Decide which jobs may call an API and which jobs may commit without calling one.
 
 The [Argo CD v3.6.4 best-practices page](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/best_practices.md) recommends a separate Git repository for Kubernetes manifests, so config stays apart from application source. The five reasons are the comparison table in Repository Separation and Promotion.
 
@@ -174,9 +170,9 @@ spec:
         - /spec/replicas
 ```
 
-The [Flux kustomize-controller v1.10.2 spec](https://raw.githubusercontent.com/fluxcd/kustomize-controller/v1.10.2/docs/spec/v1/kustomizations.md) describes an example, not a default for every Kustomization. In that example a GitRepository named podinfo uses `interval: 5m`, and a Kustomization named podinfo uses `interval: 10m`, `prune: true` and `timeout: 1m`. The spec says that example runs a server-side apply dry-run every ten minutes as specified by `.spec.interval`. It also says the minimum value should be 60 seconds. When the Git revision changes, the manifests are reconciled automatically. If previously applied objects are missing from the current revision, those objects are deleted from the cluster when `.spec.prune` is enabled. A change to `.metadata.generation`, or a change to the source revision, is handled outside that interval. The annotation `kustomize.toolkit.fluxcd.io/prune: disabled` disables prune for one resource. The [source-controller GitRepository spec](https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md) at the same tag is the peer document for the Git source. It is not a ranking.
+Read the Flux row for the interval, the prune behavior and the example's timing. The [source-controller GitRepository spec](https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md) at the same tag is the peer document for the Git source. It is not a ranking.
 
-Illustration from that v1.10.2 example. It is not part of the exercise, and this lesson does not clone the example repository.
+Illustration from that v1.10.2 example. It is not a default for every Kustomization, it is not part of the exercise, and this lesson does not clone the example repository.
 
 ```yaml
 apiVersion: source.toolkit.fluxcd.io/v1
@@ -212,7 +208,7 @@ spec:
 | --- | --- |
 | Treating a live replica count as the new desired state with no commit | **Lesson advice.** Compare the Git file, the preview and the live spec. Commit the live value when a review says the live change is the new target. |
 | Tracking `replicas` in Git while expecting an autoscaler to own the count | **Lesson advice.** Leave `replicas` out of the manifest, or ignore that path, when the autoscaler should manage it. |
-| Expecting a removed Git file to delete the live object | **Lesson advice.** Read the snapshot's automated-sync notes before you remove a file. Those notes state Argo CD's prune default and the allow-empty switch. The Flux row states that prune true deletes previously applied objects that are missing from the current revision. |
+| Expecting a removed Git file to delete the live object | **Lesson advice.** Read the Argo CD row before you remove a file. That row states the prune default and the allow-empty switch. The Flux row states that prune true deletes previously applied objects that are missing from the current revision. |
 | Checking a base64 Secret manifest into Git | **Lesson advice.** Base64 is not encryption. Do not commit the manifest that carries the secret data. |
 | Using `git revert` to discard an uncommitted edit | **Lesson advice.** Revert requires a clean working tree and writes a new commit. The revert manual points to `git reset`, particularly `--hard`, for throwing away uncommitted changes. This lesson does not use reset. |
 | Pointing a remote base at a branch HEAD | **Lesson advice.** Pin a tag or commit. The snapshot records why a branch HEAD can change the rendered manifests without a commit in your repository. |
@@ -229,21 +225,21 @@ The three readings are the Git file, a preview of what applying the file would c
 
 <details><summary>2. Bumping the replica count keeps starting an application build, and application developers can push the production manifests. Which two comparison-table rows apply, and what does a separate repository still not do?</summary>
 
-The application-build row is the manifest change that need not start an entire CI build. The commit-access row is the separation between who can push production config and who develops the application. A separate repository does not, by itself, review the production commit.
+The application-build row is the manifest change that need not start an entire CI build. The commit-access row is the separation between who can push production config and who develops the application.
 
 **Lesson advice.** Use the separate repository when those two risks are the ones you need to reduce. A separate repository does not, by itself, review the production commit.
 
 </details>
 
-<details><summary>3. A pipeline currently calls the Argo CD API to deploy. Using the snapshot, what access can that pipeline give up, and what does this lesson's `kubectl apply` still do?</summary>
+<details><summary>3. A deployment job calls the cluster API, the same shape as this lesson's `kubectl apply`. The team changes that job so it commits the manifest and pushes, and it no longer calls the API. What access does the Argo CD row say that job can give up, and what does `kubectl apply` in this exercise still do?</summary>
 
-The snapshot's automated-sync sentence says pipelines no longer need direct access to the Argo CD API server to perform the deployment. The pipeline commits and pushes. This lesson's `kubectl apply` still calls the cluster API. The statement is about the Argo CD API server. It does not list every credential a controller can hold.
+The row says CI/CD pipelines no longer need direct access to the Argo CD API server to perform the deployment: the pipeline commits and the agent pulls. `kubectl apply` still calls the cluster API. That is the push row in Pull Delivery and Push Delivery. The row names the Argo CD API server. It does not list every credential a controller can hold.
 
 </details>
 
-<details><summary>4. Using the snapshot's automated-sync notes: automated sync is enabled and `selfHeal` is not set to true. A person edits the live Deployment and does not commit. What do those notes say happens next?</summary>
+<details><summary>4. The Git manifest for a Deployment is removed, and the live Deployment is still in the cluster. Automated sync is enabled, and prune has not been set to true. Does the Argo CD row's default delete that live object, and which setting would make the deletion part of the sync?</summary>
 
-By default, changes made to the live cluster do not trigger automated sync. One synchronization is attempted per commit SHA and parameters unless `selfHeal` is true. With `selfHeal` true, another attempt follows the self-heal timeout, 5 seconds by default.
+The row says that by default automated sync does not delete resources removed from Git. `prune: true` changes that default. With prune, the same row says automated sync still refuses to empty the application unless `allowEmpty` is true.
 
 </details>
 
@@ -257,7 +253,7 @@ Checking that manifest into a source repository means the secret is available to
 
 ## Hands-On Exercise
 
-**Hypothetical scenario:** Your team keeps the desired replica count of a small web Deployment in Git. First commit that count and apply it. Then change the live object without committing, and repair it from the file. Finally change the Git file, apply the new commit, and revert that commit. The web server does not read a config file. The image is pinned by digest so a moved tag cannot change what this lab pulls.
+**Hypothetical scenario:** Your team keeps the desired replica count of a small web Deployment in Git. First commit that count and apply it. Then change the live object without committing, and repair it from the file. Then change the Git file, apply the new commit, and revert that commit. The stretch commits a different image digest, does not apply that digest, and reverts that commit. The web server does not read a config file. The image is pinned by digest so a moved tag cannot change what this lab pulls.
 
 Predict the result before you open each solution. If a task fails, use its check to decide whether you are looking at the file, the preview or the live object.
 
@@ -268,6 +264,18 @@ Predict the result before you open each solution. If a task fails, use its check
 Start in a fresh Bash terminal and keep it open through cleanup. Setup clears Git's local environment variables before any other Git command, ignores your Git system and global config, and creates a private kind cluster, kubeconfig, namespace and Git repository. `gitops_kubectl` calls the full `kubectl` command with that kubeconfig, context and namespace. `gitops_git` runs Git in the lab repository. Setup records the Docker daemon and node identities to check before cleanup. The commands are the documented [git rev-parse](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc), [git config](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-config.adoc), [git init](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc), [Docker context inspect](https://docs.docker.com/reference/cli/docker/context/inspect/), [Docker info](https://docs.docker.com/reference/cli/docker/system/info/), [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/), [kubectl version](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/), [namespace creation](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/), and [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/).
 
 **Lesson advice.** If setup refuses a Docker endpoint, use a local Docker context and start again in a fresh terminal. If a later step fails, keep this terminal and the printed lab identifiers for cleanup.
+
+Before you run it: what will these commands create, and why?
+
+<details><summary>Hints, in order</summary>
+
+**Concept.** Setup builds a private cluster and a Git repository for this terminal. Later tasks apply a file from that repository.
+
+**Mechanism.** The kind quick start is the cluster create. `git init` creates the repository. `gitops_kubectl` is the wrapper that points kubectl at that cluster and the `gitops-lab` namespace.
+
+**If you see** a refusal about `DOCKER_HOST` or a Docker endpoint, then select a local Unix-socket context and start again in a fresh terminal. If you see "Cluster name in use", then stop. Cleanup is how this lab removes the cluster it created.
+
+</details>
 
 <details><summary>Setup commands</summary>
 
@@ -332,11 +340,15 @@ gitops_setup() {
 gitops_setup
 ```
 
+**What you should see and why.** Setup prints the cluster name, the workspace and the repository. Cleanup later checks those identifiers. The kind quick start is the cluster create this lab runs, and `git init` is the repository.
+
 </details>
 
 ### Task 1. Commit the desired count and apply it
 
 Create `deployment.yaml` in the lab repository with 2 replicas, commit it, and apply it. Before you open the solution, write down the Deployment name, the selector and the template label you expect to match.
+
+Before you run it: what will `kubectl apply` submit to the API, and why?
 
 <details><summary>Hints, in order</summary>
 
@@ -344,7 +356,7 @@ Create `deployment.yaml` in the lab repository with 2 replicas, commit it, and a
 
 **Mechanism.** After apply, read `.spec.replicas` and `.status.readyReplicas` separately. The [Deployment API](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/) treats the desired count and the ready count as different fields. The UID is the object identity you will check again later.
 
-**If you see.** A ready count that is not yet 2 can lag the desired count. The file is a third reading: it does not change when the live object changes and the file was not edited. If the file does not contain `replicas: 2`, the committed declaration is not the count this task applies.
+**If you see** a ready count that is not yet 2, then the ready count can lag the desired count. If you see the file without `replicas: 2`, then the committed declaration is not the count this task applies. The file does not change when the live object changes and the file was not edited.
 
 </details>
 
@@ -381,7 +393,7 @@ test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.status.readyRep
 grep -Fx '  replicas: 2' "${GITOPS_REPO:?Complete Setup first}/deployment.yaml"
 ```
 
-The checks require a non-empty UID, a desired count of 2, a ready count of 2 and the same count still in the file. The commit is the desired-state revision. The apply submits that file. The rollout and the ready count are the readiness check. The desired count, the ready count and the file are three readings: a ready count can lag the desired count, and the file does not change when only the live object changes.
+**What you should see and why.** The checks require a non-empty UID, a desired count of 2, a ready count of 2 and the same count still in the file. The commit is the desired-state revision. [`kubectl apply`](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/) applies that file to the API. The rollout and the ready count are the readiness check. Drift, Apply, and Field Ownership is the section that separates these readings: a ready count can lag the desired count, and the file does not change when the live object changes and the file was not edited.
 
 **Lesson advice.** If the rollout times out, inspect the Pod before you change the replica count. For an image pull error, check the image reference and registry access.
 
@@ -391,13 +403,15 @@ The checks require a non-empty UID, a desired count of 2, a ready count of 2 and
 
 Predict the live count and the file's count after you scale the Deployment to 5 without committing. Then predict what applying the unchanged file does to the UID.
 
+Before you run it: what will `kubectl scale` change, and what will `kubectl apply` put back, and why?
+
 <details><summary>Hints, in order</summary>
 
 **Concept.** [`kubectl scale`](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/) changes the live object. It does not edit `deployment.yaml`.
 
 **Mechanism.** The [`kubectl diff`](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) reference says exit status 1 means differences were found. A status greater than 1 means kubectl or the diff command failed. `KUBECTL_EXTERNAL_DIFF`, when set, is expected to follow that convention. This task clears it for the preview.
 
-**If you see.** Exit status 1 does not apply the file, so the live count can stay 5 until the apply in the solution. Exit status 0 would mean the live object already matched the file. A status greater than 1 means the preview command failed.
+**If you see** exit status 1, then the preview found differences and did not apply the file, so the live count can stay 5 until the apply in the solution. If you see exit status 0, then the live object already matched the file. If you see a status greater than 1, then the preview command failed.
 
 </details>
 
@@ -420,13 +434,15 @@ test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.replicas}'
 test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.status.readyReplicas}')" = 2
 ```
 
-The live spec is 5 while the file still says 2. The diff exits 1 because differences were found, and that exit does not apply the file, so the live count stays 5 until `kubectl apply`. After apply, the live spec is 2 again. The UID check compares the object with the UID Task 1 stored. This task does not delete the Deployment.
+**What you should see and why.** The live spec is 5 while the file still says 2. The diff exits 1 because differences were found, and that exit does not apply the file, so the live count stays 5 until `kubectl apply`. After apply, the live spec is 2 again. The UID check compares the object with the UID Task 1 stored. This task does not delete the Deployment. Drift, Apply, and Field Ownership is the section that treats the file, the preview and the live spec as three inputs.
 
 </details>
 
 ### Task 3. Commit a new count, apply it, and revert that commit
 
-Change the file from 2 replicas to 1, commit, and apply. Then revert that commit and apply the restored file. Predict the live count after each apply. The revert needs a clean working tree, which the commit provides. This commit is not a merge, so the revert does not pass `-m`. What would make revert refuse?
+Change the file from 2 replicas to 1, commit, and apply. Then revert that commit and apply the restored file. Predict the live count after each apply. This commit is not a merge, so the revert does not pass `-m`. What would make revert refuse?
+
+Before you run it: what will each `kubectl apply` set the live count to, and why?
 
 <details><summary>Hints, in order</summary>
 
@@ -434,7 +450,7 @@ Change the file from 2 replicas to 1, commit, and apply. Then revert that commit
 
 **Mechanism.** After the revert, the file should contain `replicas: 2` again. Apply that file and read the live spec.
 
-**If you see.** An uncommitted edit in the lab repository makes revert refuse. The manual requires a clean working tree. This lesson does not use `git reset` to clear that edit.
+**If you see** revert refuse, then an uncommitted edit left the working tree dirty. The manual requires a clean working tree. The commit in this solution is what makes the tree clean before revert.
 
 </details>
 
@@ -464,21 +480,23 @@ test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.replicas}'
 test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.status.readyReplicas}')" = 2
 ```
 
-The first apply in this task moves the live count to 1. The revert adds a commit that restores the file to 2. The second apply moves the live count back to 2. The UID stays the same because this task does not delete the Deployment.
+**What you should see and why.** The first apply in this task moves the live count to 1. The revert adds a commit that restores the file to 2. The second apply moves the live count back to 2. The UID stays the same because this task does not delete the Deployment. Rollback as a New Commit is the section that says `git revert` records a new commit and needs a clean working tree.
 
 </details>
 
-### Stretch. Change the image digest in the file and do not apply
+### Stretch. Commit an image digest, leave it unapplied, and revert that commit
 
-The tasks above change `replicas`. This stretch changes the image digest in the file and stops before apply. Predict whether the live replica count changes. The replacement digest is not an image this lesson runs. Do not apply the file while it names that digest.
+Task 3 commits a replica change, applies it, and reverts it. This stretch is the next case: commit a different container image, prove the live image did not change, and roll the Git file back with `git revert`. The replacement digest is not an image this lesson runs. Do not apply the file while it names that digest.
+
+Before you run it: what will the live container image do if you do not apply the edited file, and why?
 
 <details><summary>Hints, in order</summary>
 
-**Concept.** The file and the live object are different inputs. Editing the file does not submit it.
+**Concept.** A commit stores the file in Git. It does not submit the file to the API. [`kubectl apply`](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/) is the command that applies a configuration from a file.
 
-**Mechanism.** [`kubectl diff`](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) exit status 1 means differences were found, and that exit does not apply the file. `.spec.replicas` is the live desired count.
+**Mechanism.** The [Deployment page](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) names `.spec.template.spec.containers[0].image` as the container image you change. [`kubectl diff`](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) exit status 1 means differences were found, and that exit does not apply the file. `git revert` then writes a new commit that restores the file.
 
-**If you see.** If the live replica count is not 2, a later command submitted the file. If the file no longer contains the original digest, the restore did not put that digest back.
+**If you see** the live image equal the unapplied digest, then a command applied the edited file. If you see revert refuse, then the working tree was not clean.
 
 </details>
 
@@ -487,20 +505,21 @@ The tasks above change `replicas`. This stretch changes the image digest in the 
 ```bash
 sed 's/8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3/0000000000000000000000000000000000000000000000000000000000000000/' "${GITOPS_REPO:?Complete Setup first}/deployment.yaml" > "$GITOPS_REPO/edit.yaml"
 mv -- "${GITOPS_REPO:?Complete Setup first}/edit.yaml" "$GITOPS_REPO/deployment.yaml"
+gitops_git add -- deployment.yaml
+gitops_git commit -m 'Point the image at an unapplied digest'
 grep -F 'sha256:0000000000000000000000000000000000000000000000000000000000000000' "${GITOPS_REPO:?Complete Setup first}/deployment.yaml"
 if KUBECTL_EXTERNAL_DIFF='' gitops_kubectl diff -f "$GITOPS_REPO/deployment.yaml"; then
   false
 else
   test "$?" -eq 1
 fi
-test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.replicas}')" = 2
-sed 's/0000000000000000000000000000000000000000000000000000000000000000/8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3/' "${GITOPS_REPO:?Complete Setup first}/deployment.yaml" > "$GITOPS_REPO/edit.yaml"
-mv -- "${GITOPS_REPO:?Complete Setup first}/edit.yaml" "$GITOPS_REPO/deployment.yaml"
+test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.template.spec.containers[0].image}')" = 'nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3'
+gitops_git revert --no-edit HEAD
 grep -F 'sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3' "${GITOPS_REPO:?Complete Setup first}/deployment.yaml"
-test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.replicas}')" = 2
+test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.template.spec.containers[0].image}')" = 'nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3'
 ```
 
-The diff exits 1 because the file's digest differs from the live object. The live replica count stays 2 because this stretch does not apply. Restoring the original digest puts that digest back in the file. This stretch does not use `git revert` or `git reset` for that restore.
+**What you should see and why.** The diff exits 1 because the committed file's digest differs from the live object, and that exit does not apply the file. The live image stays on the digest Task 1 applied, because this stretch does not run `kubectl apply`, and `kubectl apply` applies a configuration from a file. The field you read is `.spec.template.spec.containers[0].image`, the container image the Deployment page names. `git revert` then restores that digest in the file, which is the rollback in Rollback as a New Commit. The second image check is still the Task 1 digest.
 
 </details>
 
@@ -581,7 +600,7 @@ Suppose production should run a new image digest after a reviewed change, and st
 - [ ] The committed file requested 2 replicas, the Deployment became ready at 2, and the file still said 2.
 - [ ] Scaling the live Deployment to 5 left the file at 2. The diff exited 1. Applying the file restored 2 and kept the same UID.
 - [ ] A commit to 1 replica applied as 1. Reverting that commit and applying again restored 2 without changing the UID.
-- [ ] The stretch changed the file's digest, the diff exited 1, the live replica count stayed 2, and restoring the digest put the original digest back in the file.
+- [ ] The stretch committed an image digest that this lesson does not apply, the diff exited 1, the live container image stayed on the Task 1 digest, and `git revert` put the original digest back in the file.
 - [ ] Cleanup removed the private cluster, the repository and the temporary workspace.
 
 ## Sources
