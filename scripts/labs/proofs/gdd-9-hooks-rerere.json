@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md",
-  "page_sha256": "e08ef965b91888ba145d67f9c721d0cf5e24af4fb015526185b40e71a9f10c5f",
+  "page_sha256": "ce3ba35cac33735a2ed5c00e7b9716981faab911eaf45a348097f52204861bd3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 359,
+      "line": 361,
       "lang": "bash",
       "sha256": "111391aec28039dd17556c25c6995f598e89b77ad08a8317a3e088f7c6885cc5",
       "statements": 30,
@@ -29,7 +29,7 @@
     {
       "n": 2,
       "heading": "Task 1. Accept a staged file and record a status alias",
-      "line": 471,
+      "line": 472,
       "lang": "bash",
       "sha256": "2c0df66aec769d3c1fed97f5c553bf99749ef85bcd014b52b34665e4206c7001",
       "statements": 6,
@@ -74,7 +74,7 @@
     {
       "n": 4,
       "heading": "Task 3. Bypass both hooks",
-      "line": 579,
+      "line": 578,
       "lang": "bash",
       "sha256": "f7c1f84123c9e3833d263f36d46ca9207f49ec0c6f4a630b91ac6e4c1ac4784f",
       "statements": 5,
@@ -91,7 +91,7 @@
     {
       "n": 5,
       "heading": "Task 4. A renamed hook and a non-executable hook",
-      "line": 620,
+      "line": 618,
       "lang": "bash",
       "sha256": "2ed5b24206f96384400ef28795812bc627f9623f413c9c7c52ae441ae9042f30",
       "statements": 14,
@@ -109,7 +109,7 @@
     {
       "n": 6,
       "heading": "Task 5. Reject one first line and accept another",
-      "line": 670,
+      "line": 667,
       "lang": "bash",
       "sha256": "5e6cc233008eaa3b7bfbf4ea66cd83152f756060c2525dc2f47c49e7a47a5469",
       "statements": 4,
@@ -128,7 +128,7 @@
     {
       "n": 7,
       "heading": "Task 6. Staged content, one hooks path, and a hook that cannot reject",
-      "line": 724,
+      "line": 720,
       "lang": "bash",
       "sha256": "5ddcb07fcc362603008ac24c2984183bd8d22e704250cf0ad2ce7b8d954957ed",
       "statements": 20,
@@ -153,7 +153,7 @@
     {
       "n": 8,
       "heading": "Task 7. Record a resolution and replay it",
-      "line": 806,
+      "line": 801,
       "lang": "bash",
       "sha256": "9cace73600a9074aadca993a45662d3cc910e9862cd015b8a43e6315e0ed23be",
       "statements": 30,
@@ -181,7 +181,7 @@
     {
       "n": 9,
       "heading": "Task 8. Remove the temporary directory",
-      "line": 874,
+      "line": 869,
       "lang": "bash",
       "sha256": "bb8c923528be30170e5b28bac69b4993c26e8316903ab6c45939ab9e564fc0fe",
       "statements": 3,
