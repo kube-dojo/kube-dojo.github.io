@@ -23,7 +23,7 @@ sidebar:
 
 ## Why This Module Matters
 
-**Hypothetical scenario.** A checkout service fails after a database migration. The Deployment in the infrastructure repository sets the new database variable, and the deployment job that applied it succeeded. Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. The team's pipeline applies manifests only when a new commit triggers it, so nothing has compared the cluster with the repository since.
+**Hypothetical scenario.** A checkout service fails after a database migration. The Deployment in the infrastructure repository sets the new database variable, and the deployment job that applied it succeeded. Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. The team's pipeline applies manifests only when a new commit triggers it, and those runs are the team's only comparison of the cluster with the repository, so nothing has compared them since.
 
 The repository and the live object now give different answers to "what should production run?" OpenGitOps describes GitOps as a set of principles for operating and managing software systems: the desired state is declared, versioned with a complete history, pulled by software agents and continuously reconciled. This module connects the Git skills of the previous nine modules to that operating model.
 
@@ -157,7 +157,7 @@ Five replicas and the memory limit from the patch; the image and container port 
 
 </details>
 
-**Lesson advice.** Keep environments as overlay directories on one branch rather than as one long-lived branch per environment, so that each environment's difference from the base is a patch in its own overlay directory. Its premises: an overlay refers to the shared base and states only its own patches, Argo CD tracks any Git reference (a branch, a tag or a commit) as an application's revision, and each Argo CD Application names the `path` in its repository that it deploys.
+**Lesson advice.** Keep environments as overlay directories on one branch rather than as one long-lived branch per environment, so that each environment's difference from the base is a patch in its own overlay directory. Its premises: an overlay refers to the shared base and states only its own patches, Argo CD tracks any Git reference (a branch, a tag or a commit) as an application's revision, and an Argo CD Application that deploys from a Git repository names the `path` in that repository that it deploys.
 
 **Lesson advice.** Keep the manifests in a repository separate from application source code. Argo CD's best-practices page recommends this for five reasons: manifests can change without an application build, the configuration history is cleaner for audits, one deployed unit can combine services from several repositories, commit access can be separated, and a CI job that pushes manifest changes to its own repository can trigger an endless loop of builds and commits.
 
@@ -198,8 +198,8 @@ sequenceDiagram
     Dev->>Git: Merge a change to main
     Git-->>Stg: New commit on main
     Stg->>Stg: Apply main to staging
-    Note over Dev,Stg: The team tests that commit in staging
-    Dev->>Git: git tag -a v1.5.0 on the tested commit, then git push origin v1.5.0
+    Note over Dev,Stg: The team tests commit TESTED_SHA of main in staging
+    Dev->>Git: git tag -a v1.5.0 TESTED_SHA, then git push origin v1.5.0
     Dev->>Git: Change the production Application to targetRevision v1.5.0
     Git-->>Prod: The parent application applies the changed Application
     Prod->>Prod: Apply v1.5.0 to production
@@ -224,7 +224,7 @@ Argo CD's documentation notes that rollback cannot be performed against an appli
 
 ## Security and Compliance in the GitOps Pipeline
 
-Once a controller applies whatever the tracked revision says, whoever can change that revision can change whatever the controller's Kubernetes permissions let it apply. On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and, in organization repositories, restrict who can push to the branch. By default, the rule does not apply to people with admin permissions or a custom role with the "bypass branch protections" permission; the setting "Do not allow bypassing the above settings" applies it to them too. The rule can also dismiss stale pull request approvals: when commits that change the pull request's diff are pushed, the approval is dismissed and the pull request cannot be merged until someone approves it again. A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval. GitHub's documentation adds that protecting a repository fully needs an owner for the `CODEOWNERS` file itself. The illustrative file below gives owners to the production overlay, to a directory of production Application manifests and to itself. GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags; a ruleset can also name users, such as repository administrators, who may bypass it. For a tag, a ruleset controls operations on the tag, such as who can delete or rename it. People with admin access to a repository can create, edit and delete its rulesets.
+Once a controller applies whatever the tracked revision says, whoever can change that revision can change whatever the controller's Kubernetes permissions let it apply. On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and, in organization repositories, restrict who can push to the branch. By default, the rule does not apply to people with admin permissions or a custom role with the "bypass branch protections" permission; the setting "Do not allow bypassing the above settings" applies it to them too. The rule can also dismiss stale pull request approvals: when commits that change the pull request's diff are pushed, the approval is dismissed and the pull request cannot be merged until someone approves it again. A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval. GitHub's documentation adds that protecting a repository fully needs an owner for the `CODEOWNERS` file itself. GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags; a ruleset can also name users, such as repository administrators, who may bypass it. For a tag, a ruleset controls operations on the tag, such as who can delete or rename it. People with admin access to a repository can create, edit and delete its rulesets.
 
 ```text
 # Illustrative CODEOWNERS file, kept at .github/CODEOWNERS
@@ -245,7 +245,7 @@ git config --local commit.gpgSign true
 
 `gpg.format ssh` selects SSH signing, and `user.signingKey` names the key: for SSH, the path to the private key, or to the public key when the key is loaded in `ssh-agent`. `commit.gpgSign true` signs every commit; it does not sign tags, which `git tag -s` (or `tag.gpgSign`) signs. To verify SSH signatures, Git reads the public keys you trust from the file that `gpg.ssh.allowedSignersFile` names; an entry can also trust an SSH certificate authority through the `cert-authority` option. When the file trusts neither the signer's key nor a certificate authority for it, `git verify-commit` and `git tag -v` fail. GitHub can mark commits and tags signed locally with GPG, SSH or S/MIME as verified. The exercise signs and verifies a release tag.
 
-**Lesson advice.** If you can add only one control today, start with required pull request review when direct pushes to production paths are still possible, and add required signed commits when spoofed authors are the bigger risk; a mature repository needs both. Its premises: required reviews stop a merge by the people the rule applies to until the required approvals exist, and a valid signature shows that a key you trust signed the commit, which the author line alone cannot show.
+**Lesson advice.** If you can add only one control today, start with required pull request review when direct pushes to production paths are still possible, and add required signed commits when you need to check which trusted key signed each commit; a mature repository needs both. Its premises: required reviews stop a merge by the people the rule applies to until the required approvals exist, and a valid signature shows that a key you trust signed the commit, while the author line stays a field that `git commit --author` can set to anyone.
 
 The diagram below illustrates who can change production in each model: on one side the push pipeline this lesson defines, on the other a repository protected with the controls above.
 
@@ -358,7 +358,7 @@ A commit in the infrastructure repository that names the new image tag or digest
 <details>
 <summary>4. An Argo CD Application with automated sync is <code>OutOfSync</code>, and the live ConfigMap still has old values. What do you check before pressing sync?</summary>
 
-**Lesson advice.** Check the tracked revision and whether it contains the ConfigMap change; the overlay rendered at that revision; the Application's sync status, health and the error message of its last sync operation; and only then the live ConfigMap against the rendered object.
+**Lesson advice.** Check the tracked revision and whether it contains the ConfigMap change; the overlay rendered at that revision; the Application's sync status, health and the state of its last sync operation, with that operation's error message if it failed; and only then the live ConfigMap against the rendered object.
 
 </details>
 

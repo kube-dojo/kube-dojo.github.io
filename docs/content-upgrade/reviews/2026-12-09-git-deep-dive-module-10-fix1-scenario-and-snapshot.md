@@ -13,6 +13,7 @@ The paragraph labelled **Hypothetical scenario** under "Why This Module Matters"
 | Last pipeline run | The deployment job that applied that Deployment succeeded. |
 | Live change | Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. |
 | Pipeline trigger | The team's pipeline applies manifests only when a new commit triggers it, and no commit has triggered it since the hand edit. |
+| Comparison | Those pipeline runs are the team's only comparison of the cluster with the repository; the team has no scheduled or manual drift check. |
 | Result | The repository sets the variable and the live Deployment does not, so the two give different answers to "what should production run?". |
 
 The general behaviour the lesson then teaches (push pipelines, pull-based controllers, drift and reconciliation) is cited to upstream sources in the seed, not to this record.

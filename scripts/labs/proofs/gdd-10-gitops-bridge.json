@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
-  "page_sha256": "3ad6a5919329e7b87380acc1205bf6084500fbb5fb81bb413e7e5884630aa5e4",
+  "page_sha256": "fd8c09aef01ecac8d03408ddd89701f646b576575e52bcf5c02699d174583de3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -127,7 +127,8 @@
         "! git merge-base --is-ancestor main v1.0.1",
         "git merge-base --is-ancestor v1.0.0 v1.0.1",
         "test \"$(git rev-parse --abbrev-ref HEAD)\" = hotfix-1.0.1",
-        "test -z \"$(git status --porcelain)\""
+        "test -z \"$(git status --porcelain)\"",
+        "test \"$(git rev-parse 'v1.0.1^{commit}')\" = \"$(git rev-parse HEAD)\" && test -z \"$(git status --porcelain)\" && kubectl kustomize catalog-api/overlays/prod | grep -q 'image: registry.example.com/catalog-api:1.4.0' && kubectl kustomize catalog-api/overlays/prod | grep -q 'memory: 512Mi'"
       ]
     },
     {
