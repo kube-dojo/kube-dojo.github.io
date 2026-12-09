@@ -445,7 +445,7 @@ The NetworkPolicy manifest copies the default-deny ingress example and is applie
 
 **Lab tool snapshot — as of 2026-12-09.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and [kubectl v1.37.3](https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3). For kubectl, use the [download and checksum procedure](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest used below. The web image is pinned by digest. Allow registry access for images your machine has yet to pull.
 
-Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply or delete, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. Each task below is one function that writes its manifests and then runs its checks. In a task function, a check is a command followed by `|| return 1`, or an `if` test that returns 1 when the check fails. Output that a task's check tests is first read into a variable, and the command that produced it must itself succeed, so no task check depends on the status of a pipeline. A failed check returns before the task's success line prints. Task 1 requires its apply to fail with a Pod Security rejection, and Task 2 repeats its Pod and ReplicaSet lookups up to twelve times; the explanation under each solution says what its checks require.
+Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply or delete, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. If `kind create cluster` or the node lookup fails, Setup runs `kind delete cluster` for the cluster name it chose before it returns 1. If the name is in use or the cluster list cannot be searched, Setup removes its new, empty workspace directory instead and, once that succeeds, clears `DSO_DIR`, `DSO_CLUSTER` and `DSO_CONFIG`, so Setup can run again. When a new Setup run reports `Use Cleanup before repeating Setup.`, run Cleanup first. Each task below is one function that writes its manifests and then runs its checks. In a task function, a check is a command followed by `|| return 1`, or an `if` test that returns 1 when the check fails. Output that a task's check tests is first read into a variable, and the command that produced it must itself succeed, so no task check depends on the status of a pipeline. A failed check returns before the task's success line prints. Task 1 requires its apply to fail with a Pod Security rejection, and Task 2 repeats its Pod and ReplicaSet lookups up to twelve times; the explanation under each solution says what its checks require.
 
 ### Setup
 
@@ -490,13 +490,20 @@ dso_setup() {
   found=0
   grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters" || found=$?
   if (( found != 1 )); then
-    echo 'Cluster name in use, or the cluster list could not be searched. Stop here.' >&2
+    echo 'Cluster name in use, or the cluster list could not be searched.' >&2
+    rmdir -- "$DSO_DIR" && unset DSO_DIR DSO_CLUSTER DSO_CONFIG
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$DSO_CLUSTER" \
+  if ! KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$DSO_CLUSTER" \
     --kubeconfig "$DSO_CONFIG" --wait 180s \
-    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
-  DSO_NODE=$(dso_node_id) || return 1
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5; then
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$DSO_CLUSTER" --kubeconfig "$DSO_CONFIG"
+    return 1
+  fi
+  if ! DSO_NODE=$(dso_node_id); then
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$DSO_CLUSTER" --kubeconfig "$DSO_CONFIG"
+    return 1
+  fi
   dso_kubectl create namespace dso-baseline || return 1
   dso_kubectl create namespace dso-restricted || return 1
   printf 'Setup complete: %s\n' "$DSO_CLUSTER"
@@ -511,7 +518,7 @@ dso_setup
 
 ### Task 1. Ask baseline enforcement about a privileged Pod
 
-Write a Pod named `dso-insecure` in namespace `dso-baseline` whose container uses the nginx digest from the worked manifest, `command: ["sleep", "3600"]`, and `privileged: true`. Submit it once as a server-side dry run, then set `pod-security.kubernetes.io/enforce=baseline` on the namespace and apply it. Predict whether that Pod object is stored.
+Write a Pod named `dso-insecure` in namespace `dso-baseline` whose container uses the nginx digest from the worked manifest, `command: ["sleep", "3600"]`, and `privileged: true`. Submit it once as a server-side dry run, then set `pod-security.kubernetes.io/enforce=baseline` on the namespace and apply it. Start from a namespace without the enforce label: if an earlier run of Task 1 stopped after setting the label, run Cleanup and then Setup first. Predict whether that Pod object is stored.
 
 <details><summary>Hint</summary>
 
