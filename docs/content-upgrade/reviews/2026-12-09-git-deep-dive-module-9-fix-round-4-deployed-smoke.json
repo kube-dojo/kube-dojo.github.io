@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md",
+  "page_digest": "sha256:4af252692b3524288b06229299694619e8fcba2c45c210a1ee3653776f1046aa",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-9-hooks-rerere/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T10:29:55.155747+00:00",
+      "html_sha256": "7700bcc04fc2bc065c7c36d49f28fecc8ab20b69c278e457b1c7c5476bfa5ccf",
+      "checks": {
+        "Automation and Customization": true,
+        "Each task has a Goal line.": true,
+        "Which blob the exercise hook reads": true,
+        "that path is absent from the list": true,
+        "The rebase stops at the conflict.": true,
+        "/prerequisites/git-deep-dive/module-10-gitops-bridge/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "6d702eb4b9d99331cb719082ddcd5b71be5200a9",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48280435030"
+      }
+    }
+  }
+}
