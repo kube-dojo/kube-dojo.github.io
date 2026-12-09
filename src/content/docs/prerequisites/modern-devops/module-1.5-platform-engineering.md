@@ -103,7 +103,7 @@ The white paper also warns that platform teams which release features without fe
 
 ## Golden paths and self-service
 
-The white paper describes a reusable supply chain workflow for building, scanning, testing, deploying, and observing a web application on Kubernetes. Offered with an initial project template and documentation, such a workflow forms a bundle often described as a **golden path**. The maturity model places "paved roads" and "golden paths" at its second interface level, standard tooling: documentation and templates that define how to provision and manage typical capabilities using compliant and tested patterns.
+The white paper describes a reusable supply chain workflow for building, scanning, testing, deploying, and observing a web application. Offered with an initial project template and documentation, such a workflow forms a bundle often described as a **golden path**. The maturity model places "paved roads" and "golden paths" at its second interface level, standard tooling: documentation and templates that define how to provision and manage typical capabilities using compliant and tested patterns.
 
 The model is plain about what a path at that level does not yet do. At standard tooling, some users are able to use the path on their own, but it often still requires deep domain expertise, so support from its maintainers remains vital. Teams that deviate from the path quickly find few customization options, because the work went into building a single option. Teams may also take a template, customize it, and then be unable to merge in later changes from the central team, so implementations drift.
 
@@ -251,8 +251,8 @@ The white paper says platform teams should continuously gather user feedback and
 
 | Group | Example measures the white paper names | Lesson advice: a decision the measure can change |
 | --- | --- | --- |
-| User satisfaction and productivity | Active users and retention; Net Promoter Score (NPS) or other satisfaction surveys; developer productivity metrics such as those in the SPACE framework | Whether to keep investing in a path users are leaving |
-| Organizational efficiency | Latency from request to fulfillment of a capability such as a database or test environment; latency to build and deploy a brand new service into production; time for a new user to submit a first code change | Whether a request path is ready to be called self-service |
+| User satisfaction and productivity | Active users and retention; Net Promoter Score (NPS) or other satisfaction surveys; developer productivity metrics such as those in the SPACE framework | Active use and retention: whether teams keep returning to a path. Survey scores: which parts of the experience to improve first. |
+| Organizational efficiency | Latency from request to fulfillment of a capability such as a database or test environment; latency to build and deploy a brand new service into production; time for a new user to submit a first code change | Where requests still wait, and whether automating that step is the next investment. A short wait alone does not show self-service; that needs standard requests to complete without an operator. |
 | Product and feature delivery | The four metrics the paper attributes to the DevOps Research and Assessment (DORA) institute at Google: deployment frequency, lead time for changes, time to restore services after failure, and change failure rate | Whether the delivery steps of a path are the next investment |
 
 The paper adds that the ultimate measure of a platform's success is the success of the organization's products and applications.
@@ -273,10 +273,12 @@ flowchart TD
     Q2 -->|no| T["Stay thin: a documented<br>procedure and a managed service"]
     Q2 -->|yes| Q3{"Does a provider or an internal team<br>already run the capability?"}
     Q3 -->|yes| I["Build the interface: template,<br>documentation, self-service request"]
-    Q3 -->|no| B["Build the capability as well,<br>and budget for its upkeep"]
+    Q3 -->|no| Q4{"Is the capability required,<br>and worth its ongoing upkeep?"}
+    Q4 -->|yes| B["Build the capability as well,<br>and budget for its upkeep"]
+    Q4 -->|no| W["Wait: keep the current workaround<br>and revisit when the need grows"]
 ```
 
-The first question separates the SRE question from the platform question. The second applies the maturity model's warning that each higher level costs more funding and time. The third applies the white paper's rule that platform teams build their own capabilities only when no managed provider or internal infrastructure team offers them, and the model's point that most of the cost of a capability comes after its release.
+The first question separates the SRE question from the platform question. The second applies the maturity model's warning that each higher level costs more funding and time. The third applies the white paper's rule that platform teams should consider building their own capabilities only when a required capability is not available from a managed provider or an internal infrastructure team. The fourth applies the maturity model's advice to consider whether the benefit is worth the required investment, and its point that most of the cost of a capability comes after its release.
 
 ## Did You Know?
 
@@ -332,7 +334,7 @@ The maturity model's first adoption level describes product teams that each main
 
 <details><summary>5. Six months after launch, the platform team reports how many people opened the portal. A director must decide whether to fund a second golden path. Which measures would change that decision, and why is the visit count weak?</summary>
 
-**Lesson advice.** Use measures from the white paper's groups. Active users and retention of the first path, or a satisfaction survey such as NPS, show whether users keep choosing it. The latency from request to fulfillment shows whether the first path is finished. A DORA metric such as lead time for changes shows whether delivery improved. A visit count says people arrived, not that the path saved them work, and it is easy to turn into a target. The maturity model's reference to Goodhart's Law is the warning: a measure that becomes a target stops being a good measure.
+**Lesson advice.** Use measures from the white paper's groups, each for its own question. Active users and retention of the first path show whether teams keep returning to it. A satisfaction survey such as NPS shows how users rate it, which is a different question: a good score can sit beside falling use. The latency from request to fulfillment shows where requests still wait. A DORA metric such as lead time for changes shows whether delivery improved. A visit count says people arrived, not that the path saved them work, and it is easy to turn into a target. The maturity model's reference to Goodhart's Law is the warning: a measure that becomes a target stops being a good measure.
 
 </details>
 
@@ -514,7 +516,7 @@ The measurement table and the white paper's list of ways to learn user requireme
 
 <details><summary>Check your measures</summary>
 
-**Lesson advice.** User satisfaction: a short survey with the same questions each quarter, which decides whether to keep investing in the path. Organizational efficiency: the latency from a database request to a usable connection string, which decides when the request path can be called self-service. Product delivery: lead time for changes on services created from the path, which decides whether the delivery steps are the next investment. For learning, combine interviews with teams that avoid the path and direct observation of one team creating a service. A platform product manager, or the lead acting in that role, carries the findings onto a published roadmap.
+**Lesson advice.** User satisfaction and productivity: active users and retention of the path, which decide whether teams keep choosing it and so whether to keep investing; a short survey with the same questions each quarter adds which parts to fix first. Organizational efficiency: the latency from a database request to a usable connection string, which shows where requests still wait and whether automating that step is next; call the path self-service only when standard requests also complete without an operator. Product delivery: lead time for changes on services created from the path, which decides whether the delivery steps are the next investment. For learning, combine interviews with teams that avoid the path and direct observation of one team creating a service. A platform product manager, or the lead acting in that role, carries the findings onto a published roadmap.
 
 </details>
 
