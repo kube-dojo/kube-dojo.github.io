@@ -124,7 +124,7 @@ The server must support filtering. A Git server allows it with `uploadpack.allow
 <details>
 <summary>Check your prediction</summary>
 
-It has every commit and tree, so Git can find the version of the path at `HEAD~5`, and it has the blobs of the checked-out files. If the clone lacks that older version's blob, Git fetches it from the remote before showing the diff. A job that must run without network access after the clone would fail at that point.
+It has every commit and tree, so Git can find the version of the path at `HEAD~5`, and it has the blobs of the checked-out files. If the clone lacks that older version's blob, Git fetches it from the remote before showing the diff. Partial clone requires that remote to be available for that fetch, so a job that needs the missing blob must still be able to reach the remote after the clone.
 
 </details>
 
@@ -540,7 +540,7 @@ Your goal: clone `app` into `app-copy`, show that `vendor/shared` is empty, then
 
 ```bash
 git clone -q app app-copy
-ls -A app-copy/vendor/shared
+ls -A app-copy/vendor/shared | wc -l
 git -C app-copy -c protocol.file.allow=always submodule update --init
 ls app-copy/vendor/shared
 ```
@@ -550,7 +550,7 @@ ls app-copy/vendor/shared
 <details>
 <summary>Check your result</summary>
 
-The first `ls -A` prints nothing: the clone has the directory but not the submodule's files. After `git submodule update --init`, `ls` shows `policy.yaml`.
+The first `ls -A` lists no entries, so `wc -l` prints `0`: the clone has the directory but not the submodule's files. After `git submodule update --init`, `ls` shows `policy.yaml`.
 
 </details>
 
@@ -605,7 +605,7 @@ Your goal: in `seed`, show the counts of loose objects and packs, run `git gc`, 
 
 ```bash
 git -C "$lab_root/seed" count-objects -v
-git -C "$lab_root/seed" gc --quiet
+git -C "$lab_root/seed" gc --quiet && echo 'gc finished'
 git -C "$lab_root/seed" count-objects -v
 test -f "$lab_root/seed/.git/objects/info/commit-graph" && echo 'commit-graph present'
 ```
