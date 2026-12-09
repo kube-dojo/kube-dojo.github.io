@@ -26,7 +26,7 @@ sidebar:
 
 GitOps, in the OpenGitOps principles v1.0.0, is a set of principles for operating and managing software systems. The desired state of a system managed this way has to be declarative, versioned and immutable, pulled automatically and continuously reconciled. The glossary's state store is the place that keeps immutable versions of those declarations. Git is the canonical example. Another system that meets the same criteria may be used.
 
-The exercise below does not install Argo CD or Flux. It uses a local Git repository and `kubectl apply` so you can see a file, a preview and a live Deployment change on purpose. Product versions, controller fields and maturity dates are only in the dated snapshot. The teaching before that snapshot is the OpenGitOps spine and this lesson's own exercise.
+The exercise below does not install Argo CD or Flux. It uses a local Git repository and `kubectl apply` so you can see a file, a preview and a live Deployment change on purpose. Dated product versions appear with the example that uses them: Argo CD v3.6.4 in Repository Separation and Promotion and in the snapshot, Git 2.56.1 in Rollback as a New Commit, and the maturity dates in the snapshot. The OpenGitOps wording is the framework for those examples. The exercise follows the snapshot.
 
 ## The Four Principles
 
@@ -76,7 +76,7 @@ The access a pipeline can give up is stated in the snapshot's Argo CD row, for t
 
 The [Deployment concept page](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) says a Deployment provides declarative updates for Pods and ReplicaSets. You describe a desired state in a Deployment, and the Deployment controller changes the actual state to the desired state at a controlled rate. The `.spec.replicas` field is the desired count on the object. Status, including ready replicas, is a separate reading. The controller reconciles the object in the API. It does not read the Git file on your computer.
 
-In this lesson, drift is the glossary's gap between the declaration you stored and the live object. The exercise manufactures it with `kubectl scale`, then uses `kubectl diff` and `kubectl apply` so you can see the file, the preview and the live spec as three different inputs.
+In this lesson, drift is the glossary's name for actual state that has moved, or is moving, away from desired state. The exercise manufactures it with `kubectl scale`, then uses `kubectl diff` and `kubectl apply` so you can see the file, the preview and the live spec as three different inputs.
 
 **Pause and predict.** An autoscaler should own the replica count, and the Git manifest also sets `replicas`. What conflict appears the next time someone applies that manifest? Write your answer before you open the feedback.
 
@@ -84,7 +84,7 @@ In this lesson, drift is the glossary's gap between the declaration you stored a
 
 The manifest still declares a replica count, so an apply that sends that field submits the Git value as the Deployment's desired count. The snapshot records the warning not to track `replicas` in Git when a Horizontal Pod Autoscaler should manage the count, and a sample that ignores `spec.replicas`.
 
-**Lesson advice.** Omit `replicas` from Git when another controller should own the count, or configure the reconciler to ignore that path. Do not describe either choice as "Git always wins."
+**Lesson advice.** Omit `replicas` from Git when another controller should own the count. Do not describe that choice as "Git always wins."
 
 </details>
 
@@ -139,7 +139,7 @@ The OpenGitOps documents are pinned at tag v1.0.0. The Argo CD documents are pin
 | Flux | kustomize-controller v1.10.2 | `.spec.interval` and `.spec.prune` are required. The documented example sets `interval: 10m` and `prune: true`, and says that example runs a server-side apply dry-run every ten minutes as specified by `.spec.interval`. The spec says the minimum interval should be 60 seconds. When the Git revision changes, the manifests are reconciled automatically. A change to `.metadata.generation`, or a change to the source revision, is handled outside that interval. Prune true deletes previously applied objects that are missing from the current revision. The annotation `kustomize.toolkit.fluxcd.io/prune: disabled` disables prune for one resource. |
 | CNCF project pages | retrieved 2026-12-08 | Argo was accepted on March 26, 2020 at Incubating and moved to Graduated on December 6, 2022. Flux was accepted on July 15, 2019, moved to Incubating on March 12, 2021, and moved to Graduated on November 30, 2022. |
 
-Read the Argo CD row for automated sync, prune, self-heal, the rollback limit, and the access a pipeline can give up. The illustrations below are samples from those pages, not a second copy of the row.
+Read the Argo CD row for automated sync, prune, self-heal, the rollback limit, and the access a pipeline can give up. The illustrations below quote fields from those pages. The combined automated block is a lesson adaptation: `prune: true` and `selfHeal: true` appear in separate samples on the automated sync page.
 
 **Lesson advice.** Read the pipeline-access sentence in that row as a statement about the Argo CD API server. Do not treat it as a description of every credential a controller can hold. Decide which jobs may call an API and which jobs may commit without calling one.
 
@@ -147,9 +147,9 @@ The [Argo CD v3.6.4 best-practices page](https://raw.githubusercontent.com/argop
 
 The same page says a remote Kustomize base that tracks a branch HEAD can change meaning without a new commit in your repository, because the upstream base moved. A Kustomize base, in that example, is the upstream manifests the kustomization points at. The page shows a Git tag or commit ref as the form that keeps the rendered manifests stable. It also says that if you want the replica count managed by a Horizontal Pod Autoscaler, you would not want to track `replicas` in Git.
 
-The [Argo CD v3.6.4 diffing page](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/diffing.md) says an application can be OutOfSync immediately after a successful sync. One reason it gives is that a controller or [mutating webhook](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#mutatingadmissionwebhook) is altering the object after it was submitted to Kubernetes so it differs from the one in Git. The [admission controllers page](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#mutatingadmissionwebhook) says the MutatingAdmissionWebhook controller calls any mutating webhooks which match the request, and that each matching webhook may modify the object. For Horizontal Pod Autoscaler objects, that page says the HPA controller is known to reorder `spec.metrics`. The same page shows a sample that ignores `spec.replicas` for Deployments, and a narrower sample that also names one Deployment and namespace.
+The [Argo CD v3.6.4 diffing page](https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/docs/user-guide/diffing.md) says an application can be OutOfSync immediately after a successful sync. One reason it gives is that a controller or [mutating webhook](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#mutatingadmissionwebhook) is altering the object after it was submitted to Kubernetes so it differs from the one in Git. The [admission controllers page](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#mutatingadmissionwebhook) says the MutatingAdmissionWebhook controller calls any mutating webhooks which match the request, and that each matching webhook may modify the object. For Horizontal Pod Autoscaler objects, the Argo CD v3.6.4 diffing page says the HPA controller is known to reorder `spec.metrics`. That diffing page shows a sample that ignores `spec.replicas` for Deployments, and a narrower sample that also names one Deployment and namespace.
 
-Illustration from the v3.6.4 automated sync page. It is not part of the exercise.
+Lesson adaptation of the v3.6.4 automated sync page. `prune: true` and `selfHeal: true` are separate samples on that page, placed together here. It is not part of the exercise.
 
 ```yaml
 spec:
@@ -207,7 +207,7 @@ spec:
 | Mistake | Lesson advice |
 | --- | --- |
 | Treating a live replica count as the new desired state with no commit | **Lesson advice.** Compare the Git file, the preview and the live spec. Commit the live value when a review says the live change is the new target. |
-| Tracking `replicas` in Git while expecting an autoscaler to own the count | **Lesson advice.** Leave `replicas` out of the manifest, or ignore that path, when the autoscaler should manage it. |
+| Tracking `replicas` in Git while expecting an autoscaler to own the count | **Lesson advice.** Leave `replicas` out of the manifest when the autoscaler should manage it. |
 | Expecting a removed Git file to delete the live object | **Lesson advice.** Read the Argo CD row before you remove a file. That row states the prune default and the allow-empty switch. The Flux row states that prune true deletes previously applied objects that are missing from the current revision. |
 | Checking a base64 Secret manifest into Git | **Lesson advice.** Base64 is not encryption. Do not commit the manifest that carries the secret data. |
 | Using `git revert` to discard an uncommitted edit | **Lesson advice.** Revert requires a clean working tree and writes a new commit. The revert manual points to `git reset`, particularly `--hard`, for throwing away uncommitted changes. This lesson does not use reset. |
@@ -253,17 +253,17 @@ Checking that manifest into a source repository means the secret is available to
 
 ## Hands-On Exercise
 
-**Hypothetical scenario:** Your team keeps the desired replica count of a small web Deployment in Git. First commit that count and apply it. Then change the live object without committing, and repair it from the file. Then change the Git file, apply the new commit, and revert that commit. The stretch commits a different image digest, does not apply that digest, and reverts that commit. The web server does not read a config file. The image is pinned by digest so a moved tag cannot change what this lab pulls.
+**Hypothetical scenario:** Your team keeps the desired replica count of a small web Deployment in Git. First commit that count and apply it. Then change the live object without committing, and repair it from the file. Then change the Git file, apply the new commit, and revert that commit. The stretch commits a different image digest, does not apply that digest, and reverts that commit. The lab mounts no custom configuration file. The image is pinned by digest. The [Kubernetes images page](https://kubernetes.io/docs/concepts/containers/images/) says tags can move and digests are fixed, so a moved tag cannot change what this lab pulls.
 
 Predict the result before you open each solution. If a task fails, use its check to decide whether you are looking at the file, the preview or the live object.
 
 ### Setup
 
-**Lab tool snapshot — as of 2026-12.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kubectl v1.37.3](https://github.com/kubernetes/kubernetes/blob/v1.37.3/CHANGELOG/CHANGELOG-1.37.md). For kubectl, use the [download and checksum procedure](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest. The lab pins the node and the web server image by digest. The [Kubernetes images page](https://kubernetes.io/docs/concepts/containers/images/) says tags can move and digests are fixed, and that you should avoid the `:latest` tag in production and specify a meaningful tag or a digest. Allow registry access for images your machine has yet to pull.
+**Lab tool snapshot — as of 2026-12.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kubectl v1.37.3](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md). For kubectl, use the [download and checksum procedure](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest. The lab pins the node and the web server image by digest. The [Kubernetes images page](https://kubernetes.io/docs/concepts/containers/images/) says tags can move and digests are fixed, and that you should avoid the `:latest` tag in production and specify a meaningful tag or a digest. Allow registry access for images your machine has yet to pull.
 
-Start in a fresh Bash terminal and keep it open through cleanup. Setup clears Git's local environment variables before any other Git command, ignores your Git system and global config, and creates a private kind cluster, kubeconfig, namespace and Git repository. `gitops_kubectl` calls the full `kubectl` command with that kubeconfig, context and namespace. `gitops_git` runs Git in the lab repository. Setup records the Docker daemon and node identities to check before cleanup. The commands are the documented [git rev-parse](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc), [git config](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-config.adoc), [git init](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc), [Docker context inspect](https://docs.docker.com/reference/cli/docker/context/inspect/), [Docker info](https://docs.docker.com/reference/cli/docker/system/info/), [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/), [kubectl version](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/), [namespace creation](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/), and [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/).
+Start in a fresh Bash terminal and keep it open through cleanup. Setup clears Git's local environment variables before any other Git command, ignores your Git system and global config, and creates a private kind cluster, kubeconfig, namespace and Git repository. `gitops_kubectl` calls the full `kubectl` command with that kubeconfig, context and namespace. `gitops_git` runs Git in the lab repository. Setup records the Docker info ID and the node container ID to check before cleanup. The commands are the documented [git](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc), [git rev-parse](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc), [git config](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-config.adoc), [git init](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc), [Docker context inspect](https://docs.docker.com/reference/cli/docker/context/inspect/), [Docker info](https://docs.docker.com/reference/cli/docker/system/info/), [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/), [kubectl version](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/), [namespace creation](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/), and [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/).
 
-**Lesson advice.** If setup refuses a Docker endpoint, use a local Docker context and start again in a fresh terminal. If a later step fails, keep this terminal and the printed lab identifiers for cleanup.
+**Lesson advice.** If setup says to unset `DOCKER_HOST`, unset that variable and start setup again in a fresh terminal. The [Docker CLI reference](https://docs.docker.com/reference/cli/docker/) documents `DOCKER_HOST` as the daemon socket to connect to. If setup says to select a local Unix-socket context, run `docker context use` for that context, then start setup again in a fresh terminal. The [docker context use](https://docs.docker.com/reference/cli/docker/context/use/) command sets the default context in the Docker CLI config, so a new terminal session uses it. If a later step fails, keep this terminal: the lab identifiers are shell parameters of that shell and are not marked for export. The [Bash manual](https://man7.org/linux/man-pages/man1/bash.1.html) says that on invocation the shell creates a parameter for each name in the environment it receives, and that only parameters marked for export are passed in that environment.
 
 Before you run it: what will these commands create, and why?
 
@@ -273,7 +273,7 @@ Before you run it: what will these commands create, and why?
 
 **Mechanism.** The kind quick start is the cluster create. `git init` creates the repository. `gitops_kubectl` is the wrapper that points kubectl at that cluster and the `gitops-lab` namespace.
 
-**If you see** a refusal about `DOCKER_HOST` or a Docker endpoint, then select a local Unix-socket context and start again in a fresh terminal. If you see "Cluster name in use", then stop. Cleanup is how this lab removes the cluster it created.
+**If you see** "Unset DOCKER_HOST before this lab.", then unset `DOCKER_HOST` and start setup again in a fresh terminal. **If you see** "Select a local Unix-socket Docker context.", then run `docker context use` for a local context and start setup again in a fresh terminal. If you see "Cluster name in use", then stop. Cleanup is how this lab removes the cluster it created.
 
 </details>
 
@@ -525,7 +525,7 @@ test "$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.template.s
 
 ### Cleanup
 
-**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon or node, stop and recover the original context before retrying.
+**Lesson advice.** Run cleanup in the setup terminal, because the lab identifiers are shell parameters of that shell and are not marked for export. The [Bash manual](https://man7.org/linux/man-pages/man1/bash.1.html) says that on invocation the shell creates a parameter for each name in the environment it receives, and that only parameters marked for export are passed in that environment. If a guard reports a different `docker info` ID or node container ID, stop and recover the original context before retrying.
 
 ```bash
 gitops_cleanup() {
@@ -619,7 +619,7 @@ Suppose production should run a new image digest after a reviewed change, and st
 - [Kubernetes Secret good practices](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)
 - [Git revert at v2.56.1](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-revert.adoc)
 - [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
-- [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/v1.37.3/CHANGELOG/CHANGELOG-1.37.md)
+- [Kubernetes v1.37 changelog (v1.37.3 section, pinned at v1.37.4)](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md)
 - [Install kubectl on Linux](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
 - [Flux source-controller v1.10.2 GitRepository](https://raw.githubusercontent.com/fluxcd/source-controller/v1.10.2/docs/spec/v1/gitrepositories.md)
 - [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/)
@@ -635,9 +635,13 @@ Suppose production should run a new image digest after a reviewed change, and st
 - [Docker context inspect](https://docs.docker.com/reference/cli/docker/context/inspect/)
 - [Docker info](https://docs.docker.com/reference/cli/docker/system/info/)
 - [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/)
+- [Docker CLI](https://docs.docker.com/reference/cli/docker/)
+- [Docker context use](https://docs.docker.com/reference/cli/docker/context/use/)
+- [Bash manual](https://man7.org/linux/man-pages/man1/bash.1.html)
 - [git rev-parse at v2.56.1](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-rev-parse.adoc)
 - [git config at v2.56.1](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-config.adoc)
 - [git init at v2.56.1](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc)
+- [git at v2.56.1](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc)
 - [git add at v2.56.1](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-add.adoc)
 - [git commit at v2.56.1](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc)
 - [git config core at v2.56.1](https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/core.adoc)

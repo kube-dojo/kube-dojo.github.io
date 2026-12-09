@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md",
-  "page_sha256": "46770d951fb220a30f8a161bb0d813919dec17e4524aff257d6f7034510f1b53",
+  "page_sha256": "3918bc54b187a0d7e5135e4910b31939d84063e75fb55dbcb4d7f4721f6b8897",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 720,
   "blocks": [
