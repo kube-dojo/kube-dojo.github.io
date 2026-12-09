@@ -49,6 +49,21 @@ Gemini 4 Neon High (Google, AGY) reviewed the first candidate in `turn-kd-39-gdd
 - Line 781 defines the `U` diff filter before the learner predicts its output.
 - Line 482 explains what the alias read checks and removes the unexplained reference to `git last`.
 
+A disposable repository reproduced the later commit failure without the second
+reset. After the reset, the same step created the expected commit.
+
+The [second editorial](2026-12-09-git-deep-dive-module-9-fix-3-final-editorial.md)
+approved the revised lesson with 34/40 for the module, 21/25 for the lab and
+26/26 guidance approvals. All dimensions met the floor. Optional findings
+cover quiz coverage of the Conventional Commits subset, the transition to
+Part 7's lab setup, and Task 7's reminder to inspect the resolution before staging.
+
+The recorder's branch-aware budget check admitted both PR-less editorial pins.
+It returned no refusal for `bb2f40549ed6cafe7354635b5735185e8d5c50f7` and
+`11c2ef09a20f4a0dd348ba2310f057b7a9f58a14`. Those two pins leave three of five
+review heads available before the repair PR. Two release-hold refusals occurred
+before launch and did not add pins.
+
 ## Claim census
 
 Each class was checked against the full page and seed. Claims can belong to more than one class. The table gives the changed evidence and retained claims by class.
