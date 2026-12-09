@@ -317,3 +317,11 @@ Uncovered statements: 0.
 | 10 | MD15-C080 to MD15-G034 | 12 |
 | 11 | MD15-C085 to MD15-C090 | 12 |
 | 12 | MD15-G041 to MD15-C095 | 8 |
+
+## Editorial 2 (final page bytes)
+
+Gemini 4 Neon High, task `turn-kd-39-md15prep2-ed2`, pinned head `c193e7ec1d63b85c3a75474abc9512230da8a641`, 580-line page SHA-256 `76aad8c456b4baa14bebb76241e8171c1f06316e55001ed91742731a78516c82`: APPROVE. Citation Gate PASS. Module 35/40 (D1 5, D2 4, D3 4, D4 4, D5 5, D6 4, D7 4, D8 5), lab 23/25 (L1 5, L2 4, L3 5, L4 4, L5 5); both floors met. Clauses 1–5 PASS. Guidance 42 of 42 labelled with no overclaim. All three editorial-1 classes verified resolved. Verbatim: [2026-12-09-modern-devops-module-1.5-prep2-editorial-2.md](2026-12-09-modern-devops-module-1.5-prep2-editorial-2.md).
+
+Carried nits (not material; a page change now would void this binding): a phrase that other portal tools use their own catalog schemas (no captured source states it, so it is not added); an optional third in-body prediction between lines 125 and 299; an optional stretch prompt after Task 6; MD15-G016's span ends on the last flow node rather than the closing fence, which states nothing. Owner of the optional teaching nits: the next writer who changes this page.
+
+Editorial budget used: two of three calls.
