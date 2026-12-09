@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md",
+  "page_digest": "sha256:3918bc54b187a0d7e5135e4910b31939d84063e75fb55dbcb4d7f4721f6b8897",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.2-gitops/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T04:55:10.350283+00:00",
+      "html_sha256": "823240ada2ff8746b8ae7ea27cd078a18bb7993caa7b7875ea11b1a7de5ada93",
+      "checks": {
+        "The Four Principles": true,
+        "The live image stays on the digest Task 1 applied": true,
+        "Unset DOCKER_HOST before this lab.": true,
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md": true,
+        "href=\"/prerequisites/modern-devops/module-1.3-cicd-pipelines/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "419977198c6b3d87a9819770863db40178007f35",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48230840621"
+      }
+    }
+  }
+}
