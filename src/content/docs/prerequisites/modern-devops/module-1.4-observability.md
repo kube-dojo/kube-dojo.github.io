@@ -127,7 +127,7 @@ Verify these pins against the upstream pages before you rely on a newer release.
 | Prometheus overview, metric types, data model, and exposition formats | The four Prometheus documentation pages linked in Sources | Pull over HTTP, scrape, label identity, text exposition |
 | OpenTelemetry specification | [v1.63.0](https://github.com/open-telemetry/opentelemetry-specification/releases/tag/v1.63.0) | Signals, spans, SpanContext, log-record fields, collector |
 | Kubernetes logs and the resource metrics pipeline | The kubernetes.io pages in Sources, read in 2026-12 | stdout and stderr, `kubectl logs`, Metrics API, `kubectl top` |
-| Lab client tools | [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kubectl v1.37.3](https://github.com/kubernetes/kubernetes/blob/v1.37.3/CHANGELOG/CHANGELOG-1.37.md) | Used by the hands-on exercise. kubectl install steps are on the [Linux install page](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/) |
+| Lab client tools | [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kubectl v1.37.3](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md) | Used by the hands-on exercise. kubectl install steps are on the [Linux install page](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/) |
 | CNCF maturity | [Announcement of 9 August 2018](https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/) | Prometheus was the second project to graduate, following Kubernetes |
 | CNCF hosting | Prometheus overview | Prometheus joined the CNCF in 2016 as the second hosted project, after Kubernetes |
 
@@ -488,6 +488,7 @@ obs_cleanup
 - [kubectl rollout status](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/)
 - [kubectl create namespace](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/)
 - [kubectl version](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/)
+- [Kubernetes v1.37 changelog (v1.37.3 section, pinned at v1.37.4)](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md)
 - [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
 - [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/)
 - [CNCF Prometheus graduation announcement](https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/)

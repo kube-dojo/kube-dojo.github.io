@@ -4,9 +4,11 @@ Recorded 2026-12-09T04:46:51Z. One scoped repair of `src/content/docs/prerequisi
 
 ## Digests
 
-Page SHA-256 before `1f6ff2a47c0bc31096c0cd76ee229ce9c04c72f13c95d2431537a049650a874c` (733 lines on origin/main `fe71556ae17764df992242436bcfac9a38c50eac`; the page blob is unchanged from the dispatch probe). Page SHA-256 after `5547eb3a72f75f07051c33539fa297fbb57f1f823a417538933e26a06ad4be74` (497 lines).
+Page SHA-256 before `1f6ff2a47c0bc31096c0cd76ee229ce9c04c72f13c95d2431537a049650a874c` (733 lines on origin/main `fe71556ae17764df992242436bcfac9a38c50eac`; the page blob is unchanged from the dispatch probe). Page SHA-256 after `2e9e3c57cb42073fee6668c4250a8a2126950efa4bcf4c900774e48ca31bc4f6` (498 lines).
 
-Lab proof `scripts/labs/proofs/md-1.4-observability.json` SHA-256 `c1e4bacecf91b45cad5baea8bdda60fe9e0e9b8d867a95a05805c86e08620a56`. `scripts/labs/lab_proof.py check` exited 0 at 2026-12-09T04:52:15Z and printed the page SHA above. That check does not start a cluster. The hosted "Lab proofs on kind" run is the execution proof.
+Lab proof `scripts/labs/proofs/md-1.4-observability.json` SHA-256 `ca77ec97d106b617dab0809d15a8485a8465e56cbd25d6050868adc7612ad0e2`. `scripts/labs/lab_proof.py check` exited 0 at 2026-12-09T04:53:37Z and printed the page SHA above. That check does not start a cluster. The hosted "Lab proofs on kind" run is the execution proof.
+
+The kubectl version link is the raw changelog at tag v1.37.4, whose file contains the v1.37.3 client-binaries section. The GitHub HTML page at tag v1.37.3 is navigation, not the changelog body.
 
 Baseline editorial: `docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.4-baseline-editorial.md`. Reviewer `gemini-4-neon-high`, native AGY, high effort, read-only. Task `turn-kd-39-md14prep-ed1`, nonce `8bdd347309ea47d7a223fb8bdf284528`, pinned head `e463a15e45625da7c714d68a06255339afc3086e`, finished 2026-12-09T04:25:11.566531+00:00, sealed reply SHA-256 `f336fd2a8f82fdd719175e6472b3bee645a1158de4736b9b0dec3648a7640501`. Verdict NEEDS_CHANGES. Module 24/40. Lab 10/25.
 

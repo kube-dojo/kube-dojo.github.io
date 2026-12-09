@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.4-observability.md",
-  "page_sha256": "5547eb3a72f75f07051c33539fa297fbb57f1f823a417538933e26a06ad4be74",
+  "page_sha256": "2e9e3c57cb42073fee6668c4250a8a2126950efa4bcf4c900774e48ca31bc4f6",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
