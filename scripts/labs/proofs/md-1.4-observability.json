@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.4-observability.md",
-  "page_sha256": "4ea615e0a721b480cd05dd45c8e2045c64d9fbf26d3c299480ea7e1b1890c35d",
+  "page_sha256": "825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 315,
+      "line": 452,
       "lang": "bash",
       "sha256": "96c8e6408127089137c446622e09d3d165eba7db7997d1235843705f4ec01838",
       "statements": 4,
@@ -27,7 +27,7 @@
     {
       "n": 2,
       "heading": "Task 1. Write one structured record",
-      "line": 379,
+      "line": 516,
       "lang": "bash",
       "sha256": "c8974304472e02cf628d65a79353ed3b6b982f5dc8b0aa35578e5f3a5da031bd",
       "statements": 5,
@@ -41,7 +41,7 @@
     {
       "n": 3,
       "heading": "Task 2. Read the pod phase, the current log, and events",
-      "line": 426,
+      "line": 563,
       "lang": "bash",
       "sha256": "fe12ffe01f1d5b8cdb87036d99093c1e0b1c18c574f54730b608667075b6bd1f",
       "statements": 6,
@@ -52,19 +52,34 @@
     },
     {
       "n": 4,
-      "heading": "Task 3. Predict the classic-histogram expression",
-      "line": 485,
-      "lang": "text",
-      "sha256": "227409757685979ed85afef176e6f652c0a60cfb981915c75ed177f956968275",
-      "run": "skip",
-      "reason": "The kind cluster has no Prometheus server. The fence quotes the Prometheus v3.16.0 functions-page classic-histogram example for the learner to compare. It is not a command."
+      "heading": "Task 3. Diagnose a readiness probe that does not succeed",
+      "line": 622,
+      "lang": "bash",
+      "sha256": "82c6681c0eb07ce3ca781a53c0e4b97c5742f1eab23d95ad34dd469fb41e0fb1",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "Ready status: False"
+      ],
+      "verify": [
+        "test -z \"$(obs_kubectl get deployment web-probe -o name --ignore-not-found)\""
+      ]
     },
     {
       "n": 5,
+      "heading": "Stretch. Which classic-histogram sample is ignored",
+      "line": 709,
+      "lang": "text",
+      "sha256": "3edcc0cdce85bd0136cc8e6adf66f63358c375189e165f7a2dc89a0574c4afad",
+      "run": "skip",
+      "reason": "The kind cluster has no Prometheus server. The fence quotes the Prometheus v3.16.0 functions-page classic-histogram example beside the form that drops le. It is not a command."
+    },
+    {
+      "n": 6,
       "heading": "Cleanup",
-      "line": 497,
+      "line": 722,
       "lang": "bash",
-      "sha256": "446629e304c9a3bd828fc683cb9037257af513a72f03da3cbcad041e5f025e2c",
+      "sha256": "43aebb8eedc08502c5aefcf7aec30ba9fe7d1a1de8652039a3a3c51e0316c571",
       "statements": 2,
       "run": "required",
       "verify": [
