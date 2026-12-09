@@ -42,7 +42,7 @@ The four exercise-output members cannot bind `lab_run` evidence in this repair: 
 | 9 Emergency access premises | GDD10-G01 (+I3) | cut | Cut "and keep human write access for documented emergencies". Effect: the advice keeps the controller as routine writer. |
 | 9 | GDD10-G10 (+I2) | cut | Cut the break-glass clause; the advice now covers any direct live change: commit the intended state or let the controller restore it. |
 | 10 Secret delivery premises | GDD10-G09 (+I2) | page edit and seed | Narrowed to files encrypted with a tool such as SOPS and a controller that can decrypt them, such as Flux's Kustomization. Candidate: SOPS README. |
-| 10 | GDD10-G16 (+I1) | seed-only | Added the Flux Kustomization spec and SOPS README; new premise P2 (Flux decrypts SOPS-encrypted Secrets). |
+| 10 | GDD10-G16 (+I1) | seed, then page edit | Added the Flux Kustomization spec and SOPS README; new premise P2 (Flux decrypts SOPS-encrypted Secrets). After editorial ed1 (NIT 2), the advice cell drops "or secret-store references" to match the narrowed GDD10-G09. |
 | 11 Environment layout premises | GDD10-G02 (+I2, I3) | page edit and seed | "a single review shows every environment's difference" narrowed to "each environment's difference from the base is a patch in its own overlay directory"; third page premise and seed P3 on the Application's `path`. Candidate: Argo CD application.yaml. |
 | 11 | GDD10-G18 (+I2) | page edit | "lives in branch history" becomes "can end up in its branch's history". |
 | 12 Controller status and drift | GDD10-G11 (+P3) | seed-only | Added the Argo CD notification catalog (Application `status.sync.status`, `status.health.status`); P3 reworded to the Application's status. |
@@ -54,7 +54,11 @@ The four exercise-output members cannot bind `lab_run` evidence in this repair: 
 
 ## Census
 
-Every class was censused over the page and the seed with `git grep` before the push (patterns for other forges, emergency or break-glass access, secret-store references, stolen credentials, CPU requests, single review, "necessarily", unauthorized resources, repeated syncs and CI logs). The only remaining hit is the Common Mistakes advice "Commit encrypted values or secret-store references" (GDD10-G16), kept because round 1 supported its secret-store premise (G16.I2) and the repair adds the Flux and SOPS sources for its encrypted-values premise (G16.I1).
+Every class was censused over the page and the seed with `git grep` before the push (patterns for other forges, emergency or break-glass access, secret-store references, stolen credentials, CPU requests, single review, "necessarily", unauthorized resources, repeated syncs and CI logs). After the ed1 changes below, no pattern has a hit on the page.
+
+## Editorial
+
+Gemini 4 Neon High (Google) wrote editorial call ed1 on the first repaired bytes (page SHA-256 `ddc0946a8350b28fb15a2368f817d4ad122270f779f451bbe443a5409d844c53`): `NEEDS_CHANGES`, D 36/40, L 21/25, all 29 guidance claims approved, one MATERIAL finding and three NITs. The MATERIAL finding: the Quiz 6 answer named controls and limits (stale-approval dismissal, owners for the production Application manifests and for `CODEOWNERS`, administrators editing rulesets, the tag-to-commit gap) that the security section did not teach. The fix adds five sourced sentences to that section (new claims GDD10-180 to GDD10-184: stale-approval dismissal, an owner for `CODEOWNERS` itself, the illustration's owners, ruleset operations on tags, administrators editing rulesets), adds the production Application manifests directory and `/.github/CODEOWNERS` to the illustrative `CODEOWNERS` file (GDD10-066), and asks in the Quiz 6 question "and what gaps remain?" (GDD10-107). NIT 2 was taken (GDD10-G16 above). NIT 3 (wording of the "Pressing sync repeatedly" cell) and NIT 4 (adding the sync-operation message to step 3 of the path of intent) were declined: NIT 3's cell already states both sourced rules, and NIT 4 would reopen the unchanged diagnosis section.
 
 ## Reseed and packet
 
