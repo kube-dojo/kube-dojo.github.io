@@ -117,3 +117,22 @@ Round batches, at most 12 claims, in seed order. Batch 1 also carries the whole-
 | 17 | MD15-C151–MD15-C157 (7) |
 
 The guidance record for the next editorial is [2026-12-09-modern-devops-module-1.5-guidance-record.md](2026-12-09-modern-devops-module-1.5-guidance-record.md). 42 `author_guidance` claims.
+
+## Editorial on the 395-line page
+
+Gemini 4 Neon High (Google, native AGY, high effort) reviewed the 395-line page on pinned head `e5b87a5cd2447a45d90f7577fe33256633a0a978`. Read-only task `turn-kd-39-md15prep-ed3`, nonce `015d4ade4b564f16a29acabf09670e3c`, started 2026-12-09T05:44:51Z, finished 2026-12-09T05:51:14Z, duration 371.397 seconds, return code 0. The reply's own `date -u` is Wed Dec 9 05:45:15 AM UTC 2026. Prompt SHA-256 `befe16ac7375d4be7d9b35ba1b1c53a7ed72caf703b2d530c2e55ac42242a528`. Raw result SHA-256 `7590d04563011e364d6614234e1e756cceff12624b8a7f6c9dfc45734bdcd72b`. The worktree was clean on exit. The page digest matched `355a74a3709d7de923f925a60cf21ca0385f92e4a560e83f03bc2b0ee3023eea`.
+
+Verdict `NEEDS_CHANGES`. Citation Gate PASS. 41 of 42 guidance claims had no premise overclaim. `MD15-G019` (line 169) overclaims: it calls pipelines, databases, and observability the white paper's starting set, where the paper's wording is a hedged example.
+
+Module sum 29/40 (D1=5, D2=3, D3=3, D4=4, D5=4, D6=3, D7=3, D8=4). Lab sum 19/25 (L1=4, L2=4, L3=4, L4=3, L5=4). Prediction clauses 1, 4, and 5 passed. Clauses 2 and 3 failed.
+
+| Finding | Where | Status |
+| --- | --- | --- |
+| Transfer card 2 repeats quiz 2 | Lines 350–357 and 191–195 | Open. Awaiting the lead's decision before another page edit. |
+| Worked example sits under the quiz and does not walk the opening scenario | Lines 227–235 | Open. Same hold. |
+| Closed starting set, and the examples are named before the challenges sentence | Lines 169, 72, and 112. Claim `MD15-G019` | Open. Same hold. |
+| Hints only point at a section | Lines 245–329 | Open. This is the L4 miss. |
+| One pause, then a long passive stretch, an ungrouped snapshot, and repeated pattern prose | Lines 52–182 | Open. This is the D3, D6, and D7 miss. |
+| Card 3 summary says "Read the feedback" | Line 362 | Open. This is the clause 3 miss. |
+
+This was the one repeat the brief allows. No further editorial is launched until the lead decides. The page bytes are unchanged by this section.
