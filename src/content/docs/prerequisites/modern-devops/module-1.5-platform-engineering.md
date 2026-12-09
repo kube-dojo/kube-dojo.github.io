@@ -40,7 +40,7 @@ The same paper says a platform team does not necessarily run compute, network, s
 
 The glossary gives the two sides of that line their own names. A **platform capability** is what the platform provides: a user outcome, such as a single database or a test environment that includes a database. A **platform capability provider** is the group that develops and maintains a capability. It can be an external organization or an internal team, and in a smaller organization it is often the same people who build the rest of the platform. The glossary also observes that capabilities are often durable while providers and implementations change faster: an organization is unlikely to stop needing test environments, but it may move them from virtual machines to containers.
 
-**Lesson advice.** Name each offering by its capability (a database, a test environment), not by the product that implements it today. The glossary expects the capability to last longer than its provider and implementation.
+**Lesson advice.** Name each offering by its capability (a database, a test environment), not by the product that implements it today, since the glossary describes the capability as the part that is often durable.
 
 ```mermaid
 flowchart LR
