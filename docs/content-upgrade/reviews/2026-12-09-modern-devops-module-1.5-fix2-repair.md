@@ -46,7 +46,7 @@ The page keeps both Mermaid diagrams (lines 45 and 268), unchanged.
 
 ## Reseed and fix-round plan
 
-The fix-round packet (main's `packet` with `--prior-seed` and `--prior-verdicts`) carries 94 verdicts and re-verifies 46 claims: 31 `source_changed` (they cite the page itself, or sibling module 1.2 or 1.6, whose blobs changed on main after the fix-1 seed), 13 `affected` (unchanged claims in the Quiz block), 1 `touched` (G024) and 1 `prior_disputed` (G011, adjudicated in fix round 1). The census scope is `changed`, over lines 303–360. The builder's four reduced batches, in claim order, are:
+The fix-round packet (main's `packet` with `--prior-seed` and `--prior-verdicts`) carries 94 verdicts and re-verifies 46 claims: 31 `source_changed` (they cite the page itself, or sibling module 1.2 or 1.6, whose blobs changed on main after the fix-1 seed), 13 `affected` (unchanged claims in the Quiz block), 1 `touched` (G024) and 1 `prior_disputed` (G011, adjudicated in fix round 1). The census scope is `changed`, over lines 303–360. The packet SHA-256 is `46f487845bb37276b2e360631e829c5113d0d6dd3bd58a3274db5ded350ea8de`. The builder's four reduced batches, in claim order, are:
 
 | Batch | Claims | Count | Advice |
 | --- | --- | ---: | ---: |
