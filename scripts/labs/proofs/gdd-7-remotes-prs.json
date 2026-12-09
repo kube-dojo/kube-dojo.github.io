@@ -27,8 +27,8 @@
         "test \"$(git config --get remote.origin.url)\" = \"$lab_root/fork.git\"",
         "test \"$(git config --get remote.upstream.url)\" = \"$lab_root/upstream.git\"",
         "test \"$(git config --local --get user.email)\" = learner@example.invalid",
-        "test \"$(git rev-parse main)\" = \"$(git rev-parse upstream/main)\"",
-        "test \"$(git rev-parse main)\" = \"$(git rev-parse origin/main)\"",
+        "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && test \"$chk_local\" = \"$chk_record\"",
+        "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_origin=$(git rev-parse --verify 'refs/remotes/origin/main^{commit}') && test \"$chk_local\" = \"$chk_origin\"",
         "test \"$(git rev-list --count main)\" = 1",
         "chk_status=$(git status --porcelain --untracked-files=all) && test -z \"$chk_status\""
       ]
@@ -43,8 +43,8 @@
       "run": "required",
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git rev-parse upstream/main)\" = \"$(git rev-parse main)\"",
-        "test \"$(git ls-remote upstream refs/heads/main | cut -f1)\" = \"$(git -C \"$lab_root/maintainer\" rev-parse main)\"",
+        "chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_record\" = \"$chk_local\"",
+        "chk_remote=$(git ls-remote --exit-code upstream refs/heads/main) && chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$(printf '%s\\n' \"$chk_remote\" | cut -f1)\" = \"$chk_maint\"",
         "chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_record\" != \"$chk_maint\""
       ]
     },
@@ -62,7 +62,7 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git rev-parse main)\" = \"$(git rev-parse upstream/main)\"",
+        "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && test \"$chk_local\" = \"$chk_record\"",
         "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_local\" = \"$chk_maint\"",
         "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/main^{commit}') && chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_fork\" = \"$chk_local\"",
         "test \"$(git rev-list --count main)\" = 2",
@@ -108,7 +108,7 @@
         "test \"$(git log --format=%G? main..HEAD | tr -d '\\n')\" = GG",
         "test \"$(git diff-tree --no-commit-id --name-only -r HEAD~1)\" = namespace.yaml",
         "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = deployment.yaml",
-        "test \"$(git -C \"$lab_root/fork.git\" rev-parse refs/heads/feat/web-tier)\" = \"$(git rev-parse HEAD)\"",
+        "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/feat/web-tier^{commit}') && chk_head=$(git rev-parse --verify 'HEAD^{commit}') && test \"$chk_fork\" = \"$chk_head\"",
         "chk_status=$(git status --porcelain --untracked-files=all) && test -z \"$chk_status\""
       ]
     },
@@ -127,7 +127,7 @@
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
         "test \"$(git -C \"$lab_root/fork.git\" log -1 --format=%s refs/heads/feat/web-tier)\" = \"docs: add rollout notes\"",
-        "test \"$(git -C \"$lab_root/fork.git\" rev-parse refs/heads/feat/web-tier~1)\" = \"$expected\"",
+        "chk_parent=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/feat/web-tier~1^{commit}') && test -n \"$expected\" && test \"$chk_parent\" = \"$expected\"",
         "test \"$(git show HEAD:deployment.yaml | sed -n 2p)\" = \"replicas: 3\"",
         "test \"$(git log -1 --format=%G?)\" = G"
       ]
@@ -147,7 +147,7 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git -C \"$lab_root/fork.git\" rev-parse refs/heads/feat/web-tier)\" = \"$(git rev-parse HEAD)\"",
+        "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/feat/web-tier^{commit}') && chk_head=$(git rev-parse --verify 'HEAD^{commit}') && test \"$chk_fork\" = \"$chk_head\"",
         "test \"$(git log --format=%G? main..HEAD | tr -d '\\n')\" = NGG",
         "test \"$(git log --format=%an main..HEAD | sed -n 1p)\" = \"Team Mate\"",
         "test -f NOTES.md",
@@ -175,7 +175,7 @@
         "test \"$(git -C \"$lab_root/maintainer\" rev-list --parents -n 1 main | wc -w)\" = 2",
         "chk_project=$(git -C \"$lab_root/upstream.git\" rev-parse --verify 'refs/heads/main^{commit}') && chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_project\" = \"$chk_maint\"",
         "test \"$(git -C \"$lab_root/maintainer\" log -1 --format=%B main | sed -n 3p)\" = \"Refs: #1\"",
-        "test \"$(git -C \"$lab_root/maintainer\" rev-parse \"main^{tree}\")\" = \"$(git -C \"$lab_root/fork.git\" rev-parse \"refs/heads/feat/web-tier^{tree}\")\"",
+        "chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{tree}') && chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/feat/web-tier^{tree}') && test \"$chk_maint\" = \"$chk_fork\"",
         "chk_status=$(git -C \"$lab_root/maintainer\" status --porcelain --untracked-files=all) && test -z \"$chk_status\"",
         "tip=$(git -C \"$lab_root/fork.git\" rev-parse --verify refs/heads/feat/web-tier) && { git -C \"$lab_root/maintainer\" merge-base --is-ancestor \"$tip\" main; test \"$?\" -eq 1; }"
       ]
@@ -196,7 +196,7 @@
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
         "test \"$(git branch --show-current)\" = main",
-        "test \"$(git rev-parse main)\" = \"$(git rev-parse upstream/main)\"",
+        "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && test \"$chk_local\" = \"$chk_record\"",
         "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/main^{commit}') && chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_fork\" = \"$chk_local\"",
         "{ git rev-parse --verify -q refs/heads/feat/web-tier; test \"$?\" -eq 1; }",
         "test \"$(git ls-remote --heads origin | cut -f2)\" = refs/heads/main",
