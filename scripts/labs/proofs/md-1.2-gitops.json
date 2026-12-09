@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md",
-  "page_sha256": "c114105173c616409a21af991405b796e712d96265c5c076ba33717f8e8b68d1",
+  "page_sha256": "d9378d16280500217c35efff3242e579e1944c325efd616b2e1349d85fecb513",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 720,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 226,
+      "line": 222,
       "lang": "bash",
       "sha256": "7550bad688cee11605db53fffb3b406a9643e23bdbccdc1de4f565b30c69518d",
       "statements": 7,
@@ -45,7 +45,7 @@
     {
       "n": 3,
       "heading": "Task 2. Change the live object, preview, and apply the file",
-      "line": 346,
+      "line": 350,
       "lang": "bash",
       "sha256": "1cb6769d01ff5735afaef5da30f1c22501d86d50c6a785729ff96775a030d40d",
       "statements": 10,
@@ -60,7 +60,7 @@
     {
       "n": 4,
       "heading": "Task 3. Commit a new count, apply it, and revert that commit",
-      "line": 377,
+      "line": 385,
       "lang": "bash",
       "sha256": "7d8c43444ee09afa4820460cb86004421435dc2a824be6a92204448912c80d68",
       "statements": 17,
@@ -76,7 +76,7 @@
     {
       "n": 5,
       "heading": "Cleanup",
-      "line": 409,
+      "line": 417,
       "lang": "bash",
       "sha256": "1233605cf9afbf3a412c2476dbb49b98ea901c33c745472fb7f89357737daa65",
       "statements": 2,
