@@ -12,7 +12,7 @@ Claude Opus 5.5 (Anthropic) wrote the page edits, the lab-proof changes and the 
 | --- | --- | --- |
 | Lesson SHA-256 | `97d4a9e535c9e79dff69cf482199e340268abc7c94599447e5351a2ea3b6c308` (700 lines, blob `277a90fb6045eb6243648e848edea80bc566b8f0`) | `fffdf43fb25c65959eb03993edd67312227ec4f3d0758fb6d6f3b1e324a31f36` (698 lines, blob `8322adaadba101df79bf3b57f0c7eea1a1e592f3`) |
 | Seed SHA-256 | `c1c9b23f020b1f8d01e50606e39bb4add85b35f06020dad21f55d63db8e95ae9` (169 claims) | `f76fabe5bebdfa10d39d4fe7cee2e14fb96b3158279d7ae9f6474d7e4e30bec7` (159 claims, 16 advice, 70 sources) |
-| Lab proof SHA-256 | `a80093d80bd1db394bcce48cb19403ab524efd5a4be4322e2c8f871867459b1f` | `32dc71e16e38ded730283746d4d0954e12ffd8749d5ef88c3ba5bd8fb49e9828` (after review round 2; `44b967957f0321840005920de04fd3b7648357709d5d0eb409c125cdc4d0690b` after round 1, `4a98f4938e56947004759fe977162f5922bccbac9ff3ac020896c9f0b4dc3150` before) |
+| Lab proof SHA-256 | `a80093d80bd1db394bcce48cb19403ab524efd5a4be4322e2c8f871867459b1f` | `91bc92902b39c45d28bd9c6b9dfc931811f8bb3c38fd6ef1866834f2e43f5e98` (after review round 3; `32dc71e16e38ded730283746d4d0954e12ffd8749d5ef88c3ba5bd8fb49e9828` after round 2, `44b967957f0321840005920de04fd3b7648357709d5d0eb409c125cdc4d0690b` after round 1, `4a98f4938e56947004759fe977162f5922bccbac9ff3ac020896c9f0b4dc3150` before) |
 
 The seed was built by main's `build_source_receipt seed` with `--parent-seed` set to the fix-round-2 seed (`c1c9b23f…`). Two new captures were added at Git tag v2.56.1: `Documentation/gitcli.adoc` (snapshot `sha256:19829855b2982e1b59e75d08fce4ac4a096510a6fcd1735a1bef163d8bc6031d`) and `builtin/push.c` (snapshot `sha256:a6c0dc07673363a9c5753f054711ed5879b29b00517208fe3e0ef616a5263779`). Every other source reuses its retained capture.
 
@@ -68,9 +68,20 @@ The second review (Gemini 4 Neon High, Google, task `turn-kd-38-gdd7fix3-rv2`) a
 
 Checks: the local lab passes (10 of 10 blocks, 86 of 86 statements, every verification 0). Failure injection on the ten rewritten verifications: every new form exits 128 with either injected `git`; every old form except block 6 v3 (whose `$expected` was set) passed when `git` printed nothing.
 
+## Review round 3 fix
+
+The third review (GPT-6.2 Sol, OpenAI, task `turn-kd-38-gdd7fix3-rv3`) returned CHANGES_REQUESTED at `ad12a20fd3824f9929aadbcee2d4bee2328d8dd7` with two P2 findings on pre-existing Task 5 verifications, fixed in the next commit with the rest of their class.
+
+| Finding | Fix |
+| --- | --- |
+| GDD7-B9V5 Block 9 v5 cannot tell a missing branch from a broken ref (`rev-parse --verify -q` exits 1 for both) | It now runs `git show-ref --exists refs/heads/feat/web-tier` and accepts only exit 2, which `git-show-ref.adoc` (v2.56.1) reserves for a missing reference (0 exists, 1 other lookup error). |
+| GDD7-B9V6 Block 9 v6 drops the exit status of `git ls-remote` inside a pipeline, so refs printed before a failed disconnect pass | It now assigns the listing with `&&` and then compares its second column. The same class covered every other verification that read Git inside `test` or a pipeline and compared the result with a fixed value: block 1 v2, v4 to v9 and v12, block 3 v5 and v6, block 5 v2 to v6, block 6 v2, v4 and v5, block 7 v3, v4 and v8, block 8 v2 and v4, block 9 v2 and v7 now assign each Git read with `&&` first. |
+
+Checks: an audit of all 70 verifications finds every Git command either as an `&&`-chained assignment, as a whole command whose status the verification uses, or inside `{ git ...; test "$?" -eq N; }`, and none inside `test` or before a pipe (the audit flags the old forms). The local lab passes (10 of 10 blocks, 86 of 86 statements, every verification 0). Failure injection: all 27 rewritten verifications fail with a `git` that exits 128. Real Git: block 9 v5 passes for a missing branch and fails for a present branch and for a broken ref (the old form passed the broken ref). Block 9 v6 fails when `git` prints the expected listing and exits 141 (the old form passed) and passes when it exits 0.
+
 ## Editorial
 
-One Gemini 4 Neon High call on AGY (`turn-kd-38-gdd7fix3-ed1`, pinned `51a69e3b480af1cc63ef4d5680a8c8c29d92553c` on an unpushed side branch) judged the final page bytes `fffdf43f…` and lab proof `4a98f493…`: `PASS`, D 36/40 and L 22/25 (every score at least 4), all 16 guidance claims approved, the four labelled-line factual claims approved contingently, no finding. It also ran the lab (10 of 10 blocks). Review rounds 1 and 2 then changed only verification commands in the lab proof (below); no page byte, Bash block or guidance claim changed, so the editorial still binds the page. Its pinned seed predates the seed-only class-3 census commit, which adds candidates to GDD7-110, GDD7-120 and GDD7-128 and changes no page line or guidance claim. [Editorial](2026-12-09-git-deep-dive-module-7-fix-3-editorial.md) · [Guidance record](2026-12-09-git-deep-dive-module-7-fix-3-guidance-editorial.json)
+One Gemini 4 Neon High call on AGY (`turn-kd-38-gdd7fix3-ed1`, pinned `51a69e3b480af1cc63ef4d5680a8c8c29d92553c` on an unpushed side branch) judged the final page bytes `fffdf43f…` and lab proof `4a98f493…`: `PASS`, D 36/40 and L 22/25 (every score at least 4), all 16 guidance claims approved, the four labelled-line factual claims approved contingently, no finding. It also ran the lab (10 of 10 blocks). Review rounds 1 to 3 then changed only verification commands in the lab proof (below); no page byte, Bash block or guidance claim changed, so the editorial still binds the page. Its pinned seed predates the seed-only class-3 census commit, which adds candidates to GDD7-110, GDD7-120 and GDD7-128 and changes no page line or guidance claim. [Editorial](2026-12-09-git-deep-dive-module-7-fix-3-editorial.md) · [Guidance record](2026-12-09-git-deep-dive-module-7-fix-3-guidance-editorial.json)
 
 ## Lab
 
