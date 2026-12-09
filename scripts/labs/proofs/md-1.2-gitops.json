@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md",
-  "page_sha256": "b467668495cf974eeaddc69d9a2b7d707a2b435ced94f3d77ac155931d854c99",
+  "page_sha256": "d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 720,
   "blocks": [
@@ -32,7 +32,7 @@
       "heading": "Task 1. Commit the desired count and apply it",
       "line": 366,
       "lang": "bash",
-      "sha256": "13e61ac511aa68e0ebb7eaf67e1a6a756731db74ad3116a2a6fafdb82b705a73",
+      "sha256": "1d9a8d9d2c7956a381a15bba18dafa5f5ecd4eddb5bc23e8b9843a876fa91b7f",
       "statements": 10,
       "run": "required",
       "verify": [
@@ -47,7 +47,7 @@
       "heading": "Task 2. Change the live object, preview, and apply the file",
       "line": 421,
       "lang": "bash",
-      "sha256": "1cb6769d01ff5735afaef5da30f1c22501d86d50c6a785729ff96775a030d40d",
+      "sha256": "fb2138438b375d456030f7abbb6ec47c8b286b448596a4e5b701ba51c350c4a1",
       "statements": 10,
       "run": "required",
       "verify": [
@@ -62,7 +62,7 @@
       "heading": "Task 3. Commit a new count, apply it, and revert that commit",
       "line": 460,
       "lang": "bash",
-      "sha256": "7d8c43444ee09afa4820460cb86004421435dc2a824be6a92204448912c80d68",
+      "sha256": "dc18e960b6b652718f2bef4eb12add652951c5cbe2196085f1941c82efb837fc",
       "statements": 17,
       "run": "required",
       "verify": [
