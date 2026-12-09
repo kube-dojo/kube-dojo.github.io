@@ -107,21 +107,21 @@ const units: readonly DailyUnit[] = [
       {
         id: 'md-1-1-r1-finish-the-interrupted-worker-q1',
         prompt:
-          'A job runs two steps in production: create a new worker named preview, then attach its configuration. Its first step creates a new worker each time it runs. It crashed after the first step and has no record of attaching the configuration. Staging also has a worker named preview, which has its configuration. You want production to end with one configured worker. Which retry gets you there?',
+          'A job runs two steps in production: create a new worker named preview, then attach its configuration. Its first step creates a new worker each time it runs. It crashed after the first step, leaving one production worker named preview and no record of attaching its configuration. Staging also has a worker named preview, which has its configuration. You want production to end with that one worker, configured, and no other worker. Which retry gets you there?',
         options: [
           {
             id: 'a',
             label: 'Run both steps again: create a worker named preview, then attach its configuration',
             correct: false,
             explanation:
-              'Your job’s first step creates a new worker each time it runs, so running the steps again adds a second worker, while your target state is one configured worker.',
+              'Your job’s first step creates a new worker each time it runs, so running both steps again adds a second production worker, while your target is one configured worker in total.',
           },
           {
             id: 'b',
-            label: 'Find production’s preview worker, check its settings and attach what is missing',
+            label: 'Find production’s preview worker, check its settings and attach the configuration it lacks',
             correct: true,
             explanation:
-              'Your target state is one configured worker, and an operation that checks the settings on that same production worker can apply the missing configuration.',
+              'Your target state is one configured worker, and an operation that checks the settings on that same production worker can apply the configuration it still lacks.',
           },
           {
             id: 'c',
@@ -136,7 +136,7 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-1-r1-finish-the-interrupted-worker-q2',
         variantOf: 'md-1-1-r1-finish-the-interrupted-worker-q1',
         prompt:
-          'A job in production creates a new worker named preview and then attaches its three settings one at a time. Its create step makes a new worker each time it runs. It crashed after creating the worker and attaching two of the settings. Staging also has a worker named preview, which has its three settings. You want production to end with one worker that has its three settings. Which retry gets you there?',
+          'A job in production creates a new worker named preview, then attaches its three settings one at a time; its create step makes a new worker each time it runs. It crashed after attaching two settings, leaving one production worker. Staging also has a worker named preview, which has its three settings. You want production to end with that one worker, with its three settings, and no other worker. Which retry gets you there?',
         options: [
           {
             id: 'a',
@@ -150,14 +150,14 @@ const units: readonly DailyUnit[] = [
             label: 'Run the steps again: create a worker named preview, then attach its three settings',
             correct: false,
             explanation:
-              'Your job’s create step makes a new worker each time it runs, so running the steps again adds a second worker, while your target state is one configured worker.',
+              'Your job’s create step makes a new worker each time it runs, so running the steps again adds a second production worker, while your target is one configured worker in total.',
           },
           {
             id: 'c',
-            label: 'Find production’s preview worker, check its settings and add the missing one',
+            label: 'Find production’s preview worker, check its settings and add the setting it lacks',
             correct: true,
             explanation:
-              'Your target state is one configured worker, and an operation that checks the settings on that same production worker can apply the setting that is still missing.',
+              'Your target state is one configured worker, and an operation that checks the settings on that same production worker can apply the setting it still lacks.',
           },
         ],
       },
@@ -175,7 +175,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You find a setting whose value in your committed file differs from the live object, and you need to decide which value to keep. You compare the live state, the recorded apply and the reviewed intent before you choose a repair. Evidence that the live value was an intentional change for this target, such as an incident record or a later approved deployment, means you put the live value into the declaration and review it before the next apply. This matters because applying the file again can overwrite a field the file declares.',
+      'You find a setting whose value in your committed file differs from the live object, and you need to decide which value the next apply should leave in place. You compare the live state, the recorded apply and the reviewed intent before you choose a repair. Evidence that the live value is an intentional change for this target, such as an incident record or a later approved deployment, means you put the live value into the declaration and review it before the next apply. This matters because applying the file again can overwrite a field the file declares.',
     workedExample: {
       title: 'Three records and an incident note',
       language: 'text',
@@ -185,34 +185,34 @@ const units: readonly DailyUnit[] = [
         'live object              timeout: 30\n' +
         'incident record          30 approved for this environment, to stay',
       takeaway:
-        'The incident record shows that 30 was an intentional change for this environment, so 30 goes into the declaration and through review before the next apply could overwrite it.',
+        'The incident record shows that 30 is intended for this environment, and the next apply can overwrite the live value with what the file declares, so 30 belongs in the declaration before that apply.',
     },
     checks: [
       {
         id: 'md-1-1-r1-keep-a-confirmed-live-value-q1',
         prompt:
-          'Your committed file sets a timeout to 10, the latest reviewed deployment used 10, and the live object shows 30. An incident record says 30 was an approved emergency change for this environment and should stay. What do you do before the next apply?',
+          'Your committed file sets a timeout to 10, the latest reviewed deployment used 10, and the live object shows 30. An incident record says 30 was an approved emergency change for this environment and should stay. Which plan resolves the difference for the next apply?',
         options: [
           {
             id: 'a',
-            label: 'Apply the file as it is so the live value returns to 10',
+            label: 'Apply the file as it is, so the live value goes back to 10',
             correct: false,
             explanation:
-              'Your incident record is evidence that 30 was an intentional change for this environment, and applying the file as it is can overwrite that value with 10.',
+              'Your incident record shows that 30 is intended for this environment, so returning the live value to 10 undoes a change your team approved to keep.',
           },
           {
             id: 'b',
-            label: 'Leave the file at 10 and keep the live value at 30',
+            label: 'Leave the file at 10 and keep the live value at 30 by hand',
             correct: false,
             explanation:
-              'Applying the file again can overwrite a field it declares, so a value kept on the live object alone can go back to 10 at your next apply.',
+              'Applying the file again can overwrite a field it declares, so with your file still at 10, the next apply can put 10 back on the live object.',
           },
           {
             id: 'c',
-            label: 'Put 30 into the declaration and review that change',
+            label: 'Put 30 into the declaration, review it, and then apply the file',
             correct: true,
             explanation:
-              'Your incident record is evidence that 30 was intentional for this environment, so you put it into the declaration and review it before the next apply.',
+              'Your incident record shows that 30 is intended for this environment, and the next apply can overwrite the live value with what your file declares, so your file has to declare 30 first.',
           },
         ],
       },
@@ -220,28 +220,28 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-1-r1-keep-a-confirmed-live-value-q2',
         variantOf: 'md-1-1-r1-keep-a-confirmed-live-value-q1',
         prompt:
-          'Your committed file sets a ConfigMap’s theme to dark, and the live ConfigMap shows light. The deployment record shows a later approved deployment for this environment that set light. What do you do before the next apply?',
+          'Your committed file sets a ConfigMap’s theme to dark, and the live ConfigMap shows light. The deployment record shows a later approved deployment that confirms light is intended for future deploys in this environment, and the file for the next apply still declares dark. Which plan resolves the difference for the next apply?',
         options: [
           {
             id: 'a',
-            label: 'Put light into the declaration and review that change',
-            correct: true,
+            label: 'Leave the file at dark and keep the live ConfigMap at light by hand',
+            correct: false,
             explanation:
-              'The later approved deployment is evidence that light was intentional for this environment, so you put it into the declaration and review it before the next apply.',
+              'Applying the file again can overwrite a field it declares, so with your file still at dark, the next apply can put dark back on the live ConfigMap.',
           },
           {
             id: 'b',
-            label: 'Apply the file as it is so the live value returns to dark',
-            correct: false,
+            label: 'Put light into the declaration, review it, and then apply the file',
+            correct: true,
             explanation:
-              'Your later approved deployment is evidence that light was an intentional change for this environment, and applying the file as it is can overwrite that value with dark.',
+              'Your later approved deployment shows that light is intended for this environment, and the next apply can overwrite the live value with what your file declares, so your file has to declare light first.',
           },
           {
             id: 'c',
-            label: 'Leave the file at dark and keep the live value at light',
+            label: 'Apply the file as it is, so the live value goes back to dark',
             correct: false,
             explanation:
-              'Applying the file again can overwrite a field it declares, so a value kept on the live object alone can go back to dark at your next apply.',
+              'Your later approved deployment shows that light is intended for this environment, so returning the live value to dark undoes a change your team approved to keep.',
           },
         ],
       },
@@ -259,7 +259,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You run the same web service in staging and in production, and the two environments need some different settings. A module packages a resource definition for reuse, and environment inputs let callers use the same definition with different values. So you make the difference a named input and keep the shared definition in one module, and you keep sizing, network exposure and other risk-bearing settings visible as inputs. Separate environment roots make the target explicit. An emergency change made by hand on a live object needs recording before the next apply can overwrite it.',
+      'You run the same web service in staging and in production, and the two environments need some different settings. A module packages a resource definition for reuse, and environment inputs let callers use the same definition with different values. So you make the difference a named input and keep the shared definition in one module, and you keep sizing, network exposure and other risk-bearing settings visible as inputs. Separate environment roots make the target explicit. A value you change by hand on a live object stays outside your repository, and the next apply can overwrite it.',
     workedExample: {
       title: 'One module, two environment roots',
       language: 'text',
@@ -274,28 +274,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'md-1-1-r1-name-the-environment-difference-q1',
         prompt:
-          'Your web service runs in staging and in production with the same network and workload shape, and each environment has its own root, credentials and state. Staging needs one replica and production needs three. Where do you set the replica count?',
+          'Your repository has one shared module that defines the web service, and a root for each environment with its own state. Staging needs one replica and production needs three. Where do you set the replica count?',
         options: [
           {
             id: 'a',
-            label: 'In a copy of the staging root for production, with the count changed to three',
+            label: 'In a copy of the module’s definition in the production root, set to three',
             correct: false,
             explanation:
-              'Copying an environment for a scaling difference is a common mistake, while a named input keeps your difference visible and the shared definition in one module.',
+              'Copying the definition for a scaling difference is a common mistake: you would keep two definitions, while a named input keeps your one shared definition and shows the difference.',
           },
           {
             id: 'b',
-            label: 'In a replicas input that each environment root sets, with one shared module',
+            label: 'In a replicas input that each root passes to the shared module',
             correct: true,
             explanation:
-              'Environment inputs let callers use the same definition with different values, so each of your roots sets its own count while the shared module stays one definition.',
+              'Environment inputs let callers use the same definition with different values, so each of your roots passes its own count to the one shared module.',
           },
           {
             id: 'c',
-            label: 'In production’s live object, raised to three by hand after each deploy of the module',
+            label: 'On production’s live object, raised from one to three by hand',
             correct: false,
             explanation:
-              'A change made by hand on a live object needs recording before the next apply can overwrite it, and you keep sizing visible as an input instead.',
+              'A count you raise by hand stays on the live object, outside your repository, and the next apply can overwrite it, while a named input keeps the difference in your files.',
           },
         ],
       },
@@ -303,28 +303,28 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-1-r1-name-the-environment-difference-q2',
         variantOf: 'md-1-1-r1-name-the-environment-difference-q1',
         prompt:
-          'Your web service runs in staging and in production from one shared definition in a module, and each environment has its own root, credentials and state. Production needs a network rule that staging should not get. Where do you set that rule?',
+          'Your repository has one shared module that defines the web service, and a root for each environment with its own state. Production’s service needs to accept connections from one extra source, and staging’s should not. Where do you set that difference?',
         options: [
           {
             id: 'a',
-            label: 'In a network input that the production root sets, with one shared module',
+            label: 'In an environment input that the production root passes to the shared module',
             correct: true,
             explanation:
-              'Environment inputs let callers use the same definition with different values, so your production root sets the rule while the shared module stays one definition.',
+              'Environment inputs let callers use the same definition with different values, so your production root passes the extra source to the one shared module.',
           },
           {
             id: 'b',
-            label: 'In production’s live object, with the rule added by hand after each deploy of the module',
+            label: 'On production’s live object, with the extra source added by hand',
             correct: false,
             explanation:
-              'A change made by hand on a live object needs recording before the next apply can overwrite it, and you keep network exposure visible as an input instead.',
+              'A source you add by hand stays on the live object, outside your repository, and the next apply can overwrite it, while an environment input keeps the difference in your files.',
           },
           {
             id: 'c',
-            label: 'In a copy of the staging root for production, with the network rule added to the copy',
+            label: 'In a copy of the module’s definition in the production root, with the extra source',
             correct: false,
             explanation:
-              'A copied root puts your difference outside the shared definition, while a named input keeps the difference visible and the shared definition in one module.',
+              'Copying the definition for one environment’s difference leaves you two definitions, while an environment input keeps your one shared definition and shows the difference.',
           },
         ],
       },
@@ -342,7 +342,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You apply a Deployment file, the API accepts it, and you still need to know whether the change is usable. The Deployment’s spec gives the desired replica count, and its status includes a count of ready replicas. Rollout status can report a rollout that is still in progress. Acceptance of the Deployment and readiness are separate checks, so you use the spec for the desired count and the status for the ready count.',
+      'You apply a Deployment file, the API accepts it, and you want to know how many of the replicas you asked for are ready. The Deployment’s spec gives the desired replica count, and its status includes a count of ready replicas. Rollout status can report a rollout that is still in progress. Acceptance of the Deployment and readiness are separate checks, so you use the spec for the desired count and the status for the ready count.',
     workedExample: {
       title: 'Spec and status after one apply',
       language: 'text',
@@ -351,13 +351,13 @@ const units: readonly DailyUnit[] = [
         'spec.replicas         2\n' +
         'status.readyReplicas  1',
       takeaway:
-        'The accepted apply and the spec both show the change you asked for, while the status shows that one of the two replicas is ready so far.',
+        'The accepted apply and the spec both show the two replicas you asked for, while the status reports that one of them is ready so far.',
     },
     checks: [
       {
         id: 'md-1-1-r1-read-readiness-from-status-q1',
         prompt:
-          'You create a new Deployment from a file that sets two replicas, and the API accepts it. Which read tells you whether the Deployment is usable yet?',
+          'You create a new Deployment from a file that sets two replicas, and the API accepts it. Which read reports how many of its replicas are ready?',
         options: [
           {
             id: 'a',
@@ -371,14 +371,14 @@ const units: readonly DailyUnit[] = [
             label: 'The apply command’s result, which shows the API accepted the change',
             correct: false,
             explanation:
-              'Acceptance of the Deployment and readiness are separate checks, so your accepted apply does not tell you whether your replicas are ready.',
+              'Acceptance of the Deployment and readiness are separate checks, so your accepted apply does not report how many replicas are ready.',
           },
           {
             id: 'c',
-            label: 'The Deployment’s status, which includes a count of ready replicas',
+            label: 'The Deployment’s status, which includes a count of the replicas that are ready',
             correct: true,
             explanation:
-              'Status includes a count of ready replicas, so it shows whether both of the replicas your spec asks for are ready.',
+              'Status includes a count of ready replicas, so it reports how many of the two replicas your spec asks for are ready.',
           },
         ],
       },
@@ -386,14 +386,14 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-1-r1-read-readiness-from-status-q2',
         variantOf: 'md-1-1-r1-read-readiness-from-status-q1',
         prompt:
-          'You change an existing Deployment’s file from one replica to two and apply it, and the API accepts the change. Which read tells you whether the scaled Deployment is usable yet?',
+          'You change an existing Deployment’s file from one replica to two and apply it, and the API accepts the change. Which read reports whether its second replica is ready yet?',
         options: [
           {
             id: 'a',
-            label: 'The Deployment’s status, which includes a count of ready replicas',
+            label: 'The Deployment’s status, which includes its count of ready replicas',
             correct: true,
             explanation:
-              'Status includes a count of ready replicas, so it shows whether both of the replicas your spec asks for are ready.',
+              'Status includes a count of ready replicas, so it reports whether both of the replicas your spec asks for are ready.',
           },
           {
             id: 'b',
@@ -404,10 +404,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'The apply command’s result, which shows the API accepted the change',
+            label: 'The apply command’s result, which shows the API accepted your change',
             correct: false,
             explanation:
-              'Acceptance of the Deployment and readiness are separate checks, so your accepted apply does not tell you whether the second replica is ready.',
+              'Acceptance of the Deployment and readiness are separate checks, so your accepted apply does not report whether the second replica is ready.',
           },
         ],
       },
