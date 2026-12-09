@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
+  "page_digest": "sha256:a7132f6e7d493710249082c55931196e92f46ba6924f115f9cb6cb7c69aee929",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-10-gitops-bridge/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T02:56:55.161268+00:00",
+      "html_sha256": "92a3c830e6ccc4237f743219a42190424354d570382dde662a8762364dea43a7",
+      "checks": {
+        "Module 10: Bridge to GitOps": true,
+        "no commit has triggered it since the hand edit": true,
+        "Three replicas and the memory limit from the patch": true,
+        "enable automated sync with self-healing so the controller restores it": true,
+        "dismiss stale pull request approvals": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "96651ee58cfb41c53f050ade47749584a381ca5e",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48215280277"
+      }
+    }
+  }
+}
