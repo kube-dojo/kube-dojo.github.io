@@ -1,6 +1,6 @@
 # Modern DevOps 1.4 Observability source round 1
 
-The source receipt refused with `material_omissions`. verifier found omitted or unreviewed material claims Of 52 claims, 44 supported, 8 unsupported and 0 contradicted. Of 36 guidance premises, 31 supported, 5 unsupported and 0 contradicted. The verifier found 4 material omissions. [Combined verdicts](2026-12-09-modern-devops-module-1.4-round1-source-verdicts.json)
+The source receipt refused with `material_omissions` ("verifier found omitted or unreviewed material claims"). Of 52 claims, 44 supported, 8 unsupported and 0 contradicted. Of 36 guidance premises, 31 supported, 5 unsupported and 0 contradicted. The verifier found 4 material omissions. [Combined verdicts](2026-12-09-modern-devops-module-1.4-round1-source-verdicts.json)
 
 ## Frozen inputs
 
