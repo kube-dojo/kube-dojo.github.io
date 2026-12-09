@@ -67,3 +67,237 @@ Every material cut below names its effect on the stated outcomes. No stated outc
 ## Lab decision
 
 `lab_execution: not_applicable`. The exercise is a design exercise. The exact check is in "Lab inventory" below and binds the final blob.
+
+## Lab inventory (exact check)
+
+Recorded 2026-12-09T07:11:43Z (`date -u` printed `Wed Dec  9 07:11:43 AM UTC 2026`). `scripts/labs/lab_proof.py inventory` on the page reports one block in "## Hands-On Exercise": Task 4's YAML answer, language `yaml`, `run: skip`.
+
+- Page blob `4bb9e6dd8ea46035bef92428106a06ab11879c1e`, 568 lines, SHA-256 `a6a1af822cc069d237d0b285f25eddb4cad85d1000b06c78820f04af5017e79a`.
+- Exercise range: lines 345–548 ("## Hands-On Exercise: Design one platform slice" up to "### Success Criteria" at line 549).
+- Fences in the exercise: one, lines 440–459, `yaml`, a catalog descriptor that answers Task 4. It is a reference artifact, not a command.
+- Shell or console fences anywhere on the page: zero (`grep -cE '^```(bash|sh|shell|console|zsh)'` prints 0).
+- Other fences: `mermaid` at 45–61 (boundary figure) and 254–263 (decision flow); `yaml` at 203–222 (the worked catalog example).
+
+The learner runs no command, so no lab proof file is written and the seed has no `lab_run` candidate. A page change after this check needs a new check on the new blob.
+
+## Fourth-editorial findings on the Grok page
+
+| Finding | Disposition on this page |
+| --- | --- |
+| 1. Figure named tools no capture states, placed Crossplane in a different capability, added an unsourced orchestrator box and edges | The figure was redrawn from the white paper's relationship of users, platform interfaces, and capability providers. No tool name, no orchestrator box. Every node is seeded in MD15-C013; its caption in MD15-C014. |
+| 2. Opening prediction asked about a term before it was defined; MD15-G001 tied self-service to the orchestrator box | The first prediction (line 65) uses only terms taught in lines 35–63: portal, API, provider. Self-service is defined at line 98 before the second prediction at line 102. No advice refers to an orchestrator. |
+| 3. Transfer opener promised practice the cards did not give | The opener names four topics, one per card: investment, a self-service response, the discipline split, measurement. |
+| 4. Hints were one tier and restated prompts | Each of the six tasks has "Hint 1: where to look" and "Hint 2: a common mistake", then the feedback. Six of each. |
+| 5. A state-file lock introduced and never used; disclaimer copy | The lock was cut. The four waits each feed a task (wait 1: Tasks 1 and 3; wait 2: Tasks 1, 2, and 6; wait 3: Task 1; wait 4: Tasks 1 and 4). No disclaimer sentence remains. |
+| Nits: attribution order for "pipelines, databases, observability"; snapshot date wording; label per decision item; tautological tradeoffs; "previous lesson"; quiz 6 label; repeated attribution openings | The starting-capability sentence (line 163) names the three examples where the white paper states them. The table heading reads "from the white paper, retrieved 2026-12" and names the commit. The decision list became one labelled flow. Common Mistakes rows give a sourced cause and a labelled fix. The worked-example route links were removed. Quiz answers label their advice. Most paragraphs state the idea first and name the source once. |
+
+## Baseline-editorial findings on main's page
+
+| Finding | Disposition |
+| --- | --- |
+| F1 unsourced facts and an untraceable source list | Every claim is seeded against six captured sources or committed files. The source list holds exactly those six. |
+| F2 vendor facts outside one dated table | Tool names appear in the dated capability table and in one labelled Backstage descriptor example. |
+| F3 leadership wording | Removed. |
+| F4 invented quantities | Removed (headcount threshold, "a quarter of their week", "the first half hour"). |
+| F5 combined YAML presented as upstream | Both YAML blocks start with comments saying they are lesson examples adapted from the descriptor format with fictional names; every field is documented on the captured page. |
+| F6 next-module paraphrase | Title-and-route link only. |
+| F7 Kubernetes 1.35+ mentions | Removed; no version is stated. |
+| F8 prediction-card defects | Two in-body predictions with closed feedback; four transfer cards under their own heading after Task 6; no canned transitions. |
+| F9 untaught assessment items; missing hints | Crossplane appears only in the table; quiz and tasks test taught material; two hint tiers per task. |
+| F10 repetition between patterns and mistakes | One Common Mistakes table; the patterns prose was folded into the teaching sections. |
+
+## Class census before review
+
+Recorded 2026-12-09T07:11:43Z. Commands run with `git grep` on the page at the bytes above.
+
+| Class | Command | Members | Disposition |
+| --- | --- | --- | --- |
+| Audit voice | `git grep -nE "does not say|does not state|does not describe|the page|this sentence|pinned"` | 0 | None remain. |
+| Universal words | `git grep -nwiE "always|never|only|all|every"` | 24 lines | Each is source-stated ("only when" managed providers or internal teams do not offer a capability; "instructs all teams"), inside a labelled scenario or prompt, or inside labelled advice. One advice row was narrowed from "every capability" to "each capability a user provisions". |
+| Tool names outside the dated table | `git grep -nE "Backstage|Crossplane|Argo|Port\b|Humanitec|Kratix|Terraform|GitHub Actions|Jenkins|Helm"` | 10 lines | Table rows 183–187; Backstage only in the labelled worked example (201, 204), Quiz 6 (329), Task 4 (424, 441), and the source list (564). |
+| Kubernetes version | `git grep -nE "1\.3[0-9]"` | 0 | None. |
+| Invented quantities | `git grep -nE "[0-9]+ ?%|[0-9]{2,} (engineers|minutes|days|teams)"` | 1 | Line 11, the hub's planning range. |
+| Unused scenario conditions | `git grep -nE "state file|second company|lock"` | 1 | Line 133, "lock-in" from the glossary. No state lock. |
+| Hint tiers | `git grep -c "Hint 1"` / `"Hint 2"` | 6 / 6 | One of each per task. |
+| Advice without a label | guidance record | 43 of 43 labelled | Every guidance span opens with **Lesson advice.** or sits under a labelled column header. |
+
+## Guidance claims
+
+43 `author_guidance` claims, MD15-G001 to MD15-G043. Premises and candidate sources per claim are in [2026-12-09-modern-devops-module-1.5-guidance-record.md](2026-12-09-modern-devops-module-1.5-guidance-record.md). No premise cites the lesson itself.
+
+## Seed and packet
+
+Canonical seed `docs/citation-seeds/prerequisites-modern-devops-module-1.5-platform-engineering.json`, SHA-256 `8088652460aca15c19824d3b33a421c635bae54c7e4c65012435012d973292f9`: 138 claims, 14 sources (6 external captures, 8 committed files). The scratch packet from main's builder (`build_source_receipt packet`, builder unchanged from main `3f4d775791aa7fc8dcecfe1601b238158a279bd8`) exited 0 with no candidate-coverage gap and no waiver; packet SHA-256 `88eafb3ce143c9f713a37c226343413e62a78c293584937a13c59a935142cab0`. No lab-proof file is a candidate.
+
+### Omission census
+
+Generated from the seed at page SHA-256 `a6a1af822cc069d237d0b285f25eddb4cad85d1000b06c78820f04af5017e79a` (568 lines). Every non-blank line was read, including frontmatter, banner, tables, quiz answers, hints, the source list, and the next-module line. The table maps each claim span to its claim. Lines outside every span are listed after it; none states a claim.
+
+| Claim | Lines | Kind | Opening words |
+| --- | --- | --- | --- |
+| MD15-C001 | 1–6 | internal | --- |
+| MD15-C002 | 9–9 | internal | > **Complexity**: `[MEDIUM]` |
+| MD15-C003 | 11–11 | internal | > **Time to Complete**: 80–110 minutes (long-form read + design exerci |
+| MD15-C004 | 13–13 | internal | > **Prerequisites**: [Module 1.1: Infrastructure as Code](/prerequisit |
+| MD15-C005 | 19–23 | mixed | - **Design** an internal platform boundary that separates the interfac |
+| MD15-C006 | 27–27 | internal | **Hypothetical scenario:** A payments company has eight product teams. |
+| MD15-C007 | 29–29 | external | The [CNCF Platforms White Paper](https://raw.githubusercontent.com/cnc |
+| MD15-C008 | 31–31 | mixed | Modules 1.1 to 1.4 covered infrastructure as code, GitOps, CI/CD pipel |
+| MD15-C009 | 35–35 | external | The [Platforms Working Group glossary](https://raw.githubusercontent.c |
+| MD15-C010 | 37–37 | external | The white paper separates two jobs: a platform **provides** capabiliti |
+| MD15-C011 | 39–39 | external | The same paper says a platform team does not necessarily run compute,  |
+| MD15-C012 | 41–41 | external | The glossary gives the two sides of that line their own names. A **pla |
+| MD15-G001 | 43–43 | external / guidance | **Lesson advice.** Name each offering by its capability (a database, a |
+| MD15-C013 | 46–60 | external | flowchart LR |
+| MD15-C014 | 63–63 | external | This figure is the lesson's drawing of the relationship the white pape |
+| MD15-C015 | 65–65 | mixed | **Pause and predict.** A portal page in your platform has a button tha |
+| MD15-C016 | 70–70 | external | The white paper uses this exact case. The platform team may manage the |
+| MD15-G002 | 72–72 | external / guidance | **Lesson advice.** Write that split on the portal page itself, so a us |
+| MD15-C017 | 78–78 | external | The white paper's first attribute of a successful platform is **platfo |
+| MD15-C018 | 80–80 | external | That changes who sits on the team. The glossary's **platform team** is |
+| MD15-C019 | 82–82 | external | The white paper gives a platform team three jobs: research user requir |
+| MD15-C020 | 84–84 | external | Renaming a team does not make that change. The [Platform Engineering M |
+| MD15-C021 | 86–86 | external | The white paper also warns that platform teams which release features  |
+| MD15-G003 | 88–88 | external / guidance | **Lesson advice.** When a path has low adoption, find out why before a |
+| MD15-C022 | 92–92 | external | The white paper describes a reusable supply chain workflow for buildin |
+| MD15-C023 | 94–94 | external | The model is plain about what a first golden path does not yet do. At  |
+| MD15-G004 | 96–96 | external / guidance | **Lesson advice.** Design the path for the changes that come after day |
+| MD15-C024 | 98–98 | external | A path becomes **self-service** when users can request and receive a c |
+| MD15-C025 | 100–100 | external | Self-service has limits the model names. A solution may be easy to cre |
+| MD15-C026 | 102–102 | internal | **Pause and predict.** A portal has a "New database" button. Clicking  |
+| MD15-C027 | 107–107 | external | It is not self-service yet. The white paper's self-service attribute i |
+| MD15-G005 | 109–109 | external / guidance | **Lesson advice.** Until the automation returns the result, label the  |
+| MD15-C028 | 115–115 | external | The white paper's attribute **reduced cognitive load for users** sets  |
+| MD15-G006 | 117–117 | external / guidance | **Lesson advice.** Test an abstraction with three questions before you |
+| MD15-C029 | 121–121 | external | The white paper's attribute **optional and composable** keeps the plat |
+| MD15-G007 | 123–123 | external / guidance | **Lesson advice.** Publish the escape hatch next to the golden path, a |
+| MD15-C030 | 127–127 | external | The glossary defines **cognitive load** as a quantification of the men |
+| MD15-G008 | 129–129 | external / guidance | **Lesson advice.** Map the three loads onto one real task before you d |
+| MD15-C031 | 131–131 | external | The maturity model describes that extraneous load at its first interfa |
+| MD15-C032 | 133–133 | external | The **thinnest viable platform (TVP)**, in the glossary, is a concept  |
+| MD15-C033 | 135–135 | external | A platform team carries cognitive load of its own, and the white paper |
+| MD15-C034 | 139–139 | external | The Cloud Native Glossary notes similarities between DevOps and SRE, a |
+| MD15-C035 | 141–141 | external | [DevOps](https://glossary.cncf.io/devops/index.md), in the Cloud Nativ |
+| MD15-C036 | 143–143 | external | [Site reliability engineering (SRE)](https://glossary.cncf.io/site-rel |
+| MD15-C037 | 145–145 | external | **Platform engineering**, in the Platforms Working Group glossary, is  |
+| MD15-C038 | 147–149 | external | / Question / DevOps / Site reliability engineering / Platform engineer |
+| MD15-C039 | 150–150 | external | / Who does the work in its definition? / A team that owns the applicat |
+| MD15-C040 | 151–151 | external | / What does it produce? / A change in culture and processes, with one  |
+| MD15-G009 | 153–153 | external / guidance | **Lesson advice.** When a problem lands, ask which question it is befo |
+| MD15-C041 | 157–157 | external | The maturity model is explicit about cost. Each additional level of ma |
+| MD15-C042 | 159–159 | external | Most of that cost arrives after launch. The model says most of the wor |
+| MD15-C043 | 161–161 | external | A lower level can be the right choice. The model's first interface lev |
+| MD15-C044 | 163–163 | external | When a platform is worth starting, the white paper suggests starting s |
+| MD15-G010 | 165–169 | external / guidance | **Lesson advice.** Look for these signals before you fund a dedicated  |
+| MD15-C045 | 171–171 | internal | **Hypothetical scenario:** An early-stage company has twelve engineers |
+| MD15-G011 | 173–173 | external / guidance | **Lesson advice.** None of the signals above is true yet. The wiki of  |
+| MD15-C046 | 175–175 | mixed | ## Capability snapshot from the white paper, retrieved 2026-12 |
+| MD15-C047 | 177–177 | mixed | The table keeps the white paper's organization by capability, which fi |
+| MD15-G012 | 179–179 | external / guidance | **Lesson advice.** Treat the project cells as examples, not recommenda |
+| MD15-C048 | 181–187 | external | / Capability / What the capability does / Example CNCF/CDF projects / |
+| MD15-C049 | 188–191 | external | / Development environments / Enable research and development of applic |
+| MD15-C050 | 192–195 | external | / Messaging and event services / Enable applications to communicate wi |
+| MD15-C051 | 199–199 | external | Knowing what exists, and who owns it, is a platform capability in its  |
+| MD15-C052 | 201–201 | external | To make that concrete, this example uses the [descriptor format of Bac |
+| MD15-C053 | 204–221 | external | # Lesson example adapted from the Backstage descriptor format. |
+| MD15-C054 | 224–226 | external | What each field records: |
+| MD15-C055 | 227–227 | external | - `spec.owner` names the single entity, commonly a team, that bears ul |
+| MD15-C056 | 228–228 | external | - `spec.lifecycle` records the component's lifecycle state. The well-k |
+| MD15-C057 | 229–229 | external | - `spec.system` names the system the component belongs to, and `spec.d |
+| MD15-C058 | 230–230 | external | - `links` holds external hyperlinks related to the entity, such as an  |
+| MD15-G013 | 232–232 | external / guidance | **Lesson advice.** Keep the descriptor in the service's own repository |
+| MD15-C059 | 236–236 | external | The white paper says platform teams should continuously gather user fe |
+| MD15-G014 | 238–242 | external / guidance | / Group / Example measures the white paper names / Lesson advice: a de |
+| MD15-C060 | 244–244 | external | The paper adds that the ultimate measure of a platform's success is th |
+| MD15-C061 | 246–246 | external | The maturity model warns about two ways measurement fails. At its firs |
+| MD15-G015 | 248–248 | external / guidance | **Lesson advice.** Before you add a measure, write down the roadmap de |
+| MD15-G016 | 252–262 | external / guidance | **Lesson advice.** Use this flow when someone asks whether to buy, bui |
+| MD15-C062 | 265–265 | mixed | The first question separates the SRE question from the platform questi |
+| MD15-C063 | 269–269 | external | - The Platform Engineering Maturity Model was created after the Platfo |
+| MD15-C064 | 270–270 | external | - The maturity model says each of its aspects is meant to be evaluated |
+| MD15-C065 | 271–271 | external | - In the Platforms Working Group glossary, platform users can include  |
+| MD15-G017 | 275–279 | external / guidance | / Mistake / What goes wrong / Better move / |
+| MD15-G018 | 280–283 | external / guidance | / Mandating migration before the path works for users / The white pape |
+| MD15-C066 | 287–287 | internal | <details><summary>1. Users are seeing checkout errors in production. I |
+| MD15-C067 | 289–289 | external | The checkout errors are the site reliability question: the glossary's  |
+| MD15-G019 | 291–291 | internal / guidance | **Lesson advice.** Keep them in separate queues, or at least label the |
+| MD15-C068 | 295–295 | internal | <details><summary>2. A team published a project template and a README  |
+| MD15-C069 | 297–297 | external | It is the second level, standard tooling. The model describes paved ro |
+| MD15-G020 | 299–299 | external / guidance | **Lesson advice.** Find the step that needs the author, and either doc |
+| MD15-C070 | 303–303 | internal | <details><summary>3. A recommendation team needs a graph database. The |
+| MD15-C071 | 305–305 | external | The white paper's optional-and-composable attribute covers this exact  |
+| MD15-G021 | 307–307 | external / guidance | **Lesson advice.** Let the team proceed on the escape hatch, and say p |
+| MD15-C072 | 311–311 | internal | <details><summary>4. A director at a twelve-person company with one pr |
+| MD15-G022 | 313–313 | internal / guidance | **Lesson advice.** Ask whether several teams repeat the same requests, |
+| MD15-C073 | 315–315 | external | The maturity model says each higher level needs more funding and peopl |
+| MD15-G023 | 317–317 | external / guidance | **Lesson advice.** Without those signals, keep a wiki of procedures an |
+| MD15-C074 | 321–321 | internal | <details><summary>5. Six months after launch, the platform team report |
+| MD15-G024 | 323–323 | external / guidance | **Lesson advice.** Use measures from the white paper's groups. Active  |
+| MD15-C075 | 327–327 | internal | <details><summary>6. During an incident, nobody can say who owns a pay |
+| MD15-C076 | 329–329 | external | The web-portal capability, which in the white paper's table publishes  |
+| MD15-G025 | 331–331 | internal / guidance | **Lesson advice.** Make the golden-path template create the descriptor |
+| MD15-C077 | 335–335 | internal | <details><summary>7. Adoption of a new path is low, and a director wan |
+| MD15-G026 | 337–337 | internal / guidance | **Lesson advice.** Learn why teams are not choosing the path first. |
+| MD15-C078 | 339–339 | external | The white paper's ways to learn requirements are user interviews, hack |
+| MD15-G027 | 341–341 | external / guidance | **Lesson advice.** A mandate can make usage numbers rise while that mi |
+| MD15-C079 | 347–352 | internal | **Hypothetical scenario:** You are the platform product lead at FinTec |
+| MD15-C080 | 354–354 | internal | Design the first slice of FinTech-Fast's platform, not the whole platf |
+| MD15-C081 | 356–362 | internal | ### Task 1: Sort the waits by question |
+| MD15-G028 | 368–368 | internal / guidance | **Lesson advice.** Do not file the incident wait only under reliabilit |
+| MD15-G029 | 374–374 | external / guidance | **Lesson advice.** Waits 1 and 2 are platform questions: product teams |
+| MD15-C082 | 378–384 | internal | ### Task 2: Draw the boundary for the database |
+| MD15-G030 | 390–390 | external / guidance | **Lesson advice.** Do not put "run the database servers" on the platfo |
+| MD15-G031 | 396–396 | external / guidance | **Lesson advice.** The platform team manages the request interface (a  |
+| MD15-C083 | 400–406 | mixed | ### Task 3: One golden path |
+| MD15-G032 | 412–412 | external / guidance | **Lesson advice.** Do not stop at the template. The maturity model war |
+| MD15-G033 | 418–418 | external / guidance | **Lesson advice.** Pick the shape most teams already build, such as a  |
+| MD15-C084 | 422–428 | internal | ### Task 4: A catalog entry |
+| MD15-G034 | 434–434 | external / guidance | **Lesson advice.** Do not name a person as the owner, or use the owner |
+| MD15-C085 | 441–458 | external | # Lesson example adapted from the Backstage descriptor format. |
+| MD15-G035 | 461–461 | external / guidance | **Lesson advice.** Compare yours field by field. The owner is a team,  |
+| MD15-C086 | 465–471 | mixed | ### Task 5: Thin layer or a portal from scratch |
+| MD15-G036 | 477–477 | internal / guidance | **Lesson advice.** Do not treat the portal as the platform. Ask which  |
+| MD15-G037 | 483–483 | external / guidance | **Lesson advice.** Prefer the thin layer. The white paper's ways to re |
+| MD15-C087 | 487–493 | internal | ### Task 6: Measures and a feedback loop |
+| MD15-G038 | 499–499 | internal / guidance | **Lesson advice.** Avoid a measure that no decision depends on, such a |
+| MD15-G039 | 505–505 | external / guidance | **Lesson advice.** User satisfaction: a short survey with the same que |
+| MD15-C088 | 509–511 | internal | ### Transfer: four platform decisions |
+| MD15-C089 | 513–513 | internal | **A director wants the top level.** A company's shared delivery aids a |
+| MD15-G040 | 518–518 | external / guidance | **Lesson advice.** The mistake is treating a level as the goal. The ma |
+| MD15-C090 | 522–522 | internal | **A response that says "ready".** A team requests a message queue thro |
+| MD15-G041 | 527–527 | external / guidance | **Lesson advice.** The mistake is hiding configuration and observation |
+| MD15-C091 | 531–531 | internal | **A new SRE group inherits everything.** A company forms an SRE group  |
+| MD15-G042 | 536–536 | external / guidance | **Lesson advice.** The mistake is one group answering three different  |
+| MD15-C092 | 540–540 | internal | **The target that moved.** A platform team was given a target for the  |
+| MD15-G043 | 545–545 | external / guidance | **Lesson advice.** The mistake is a measure that became a target, whic |
+| MD15-C093 | 551–555 | internal | - [ ] Design a boundary for one capability that separates the platform |
+| MD15-C094 | 559–564 | external | - [CNCF Platforms White Paper](https://raw.githubusercontent.com/cncf/ |
+| MD15-C095 | 568–568 | internal | [Module 1.6: Security Practices (DevSecOps)](/prerequisites/modern-dev |
+
+Lines outside every claim span:
+
+- banner separator: 4 lines (7, 10, 12, 15)
+- heading: 20 lines (17, 25, 33, 76, 90, 113, 119, 125, 137, 155, 197, 234, 250, 267, 273, 285, 345, 549, 557, 566)
+- fence marker: 7 lines (45, 61, 203, 222, 263, 440, 459)
+- details or summary tag: 55 lines (67, 68, 74, 104, 105, 111, 293, 301, 309, 319, 325, 333, 343, 364, 366, 370, 372, 376, 386, 388, 392, 394, 398, 408, 410, 414, 416, 420, 430, 432, 436, 438, 463, 473, 475, 479, 481, 485, 495, 497, 501, 503, 507, 515, 516, 520, 524, 525, 529, 533, 534, 538, 542, 543, 547)
+
+Uncovered statements: 0.
+
+### Round batch plan
+
+138 claims, 43 of them `author_guidance`, at most 12 per batch. Batch 1 also carries the whole-page omission census.
+
+| Batch | Claims | Count |
+| --- | --- | --- |
+| 1 | MD15-C001 to MD15-C012 | 12 |
+| 2 | MD15-G001 to MD15-G003 | 12 |
+| 3 | MD15-C022 to MD15-G007 | 12 |
+| 4 | MD15-C030 to MD15-C040 | 12 |
+| 5 | MD15-G009 to MD15-C048 | 12 |
+| 6 | MD15-C049 to MD15-C059 | 12 |
+| 7 | MD15-G014 to MD15-C066 | 12 |
+| 8 | MD15-C067 to MD15-G023 | 12 |
+| 9 | MD15-C074 to MD15-C081 | 12 |
+| 10 | MD15-G028 to MD15-G035 | 12 |
+| 11 | MD15-C086 to MD15-C091 | 12 |
+| 12 | MD15-G042 to MD15-C095 | 6 |
