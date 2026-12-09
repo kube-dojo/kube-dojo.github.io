@@ -1,6 +1,6 @@
 # Modern DevOps 1.6 source-round preparation, second writer (#2278)
 
-Recorded 2026-12-09T08:56:50Z (`date -u` printed `Wed Dec  9 08:56:50 AM UTC 2026`). This record describes the page this preparation seeds. It replaces the earlier preparation record of the same name from [PR #4584](https://github.com/kube-dojo/kube-dojo.github.io/pull/4584), which described a different candidate page.
+Recorded 2026-12-09T08:56:50Z (`date -u` printed `Wed Dec  9 08:56:50 AM UTC 2026`) and updated through review round 2 at 2026-12-09T09:43:56Z (`date -u` printed `Wed Dec  9 09:43:56 AM UTC 2026`). This record describes the page this preparation seeds. It replaces the earlier preparation record of the same name from [PR #4584](https://github.com/kube-dojo/kube-dojo.github.io/pull/4584), which described a different candidate page.
 
 Writer: Claude Opus 5.5 (Anthropic), dispatch task `turn-kd-39-md16prep2`, commits carry `X-Agent: claude/turn-kd-39-md16prep2`. The round verifier will be GPT 6.2 Sol (OpenAI), outside Anthropic. [Prerequisites card](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278) · [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)
 
@@ -10,7 +10,7 @@ Lead ruling MD16P-HANDOFF (turn-kd-39) moved the page to this writer after the G
 
 - The captured upstream sources, unchanged: the Kubernetes v1.37 pages for images, Pod Security Standards, Pod Security Admission, security context, Secrets good practices, RBAC, network policies, Deployments, ReplicaSets and command and arguments; SLSA v1.1 levels at tag v1.2; the in-toto Attestation Framework v1.2.0; the seven tool READMEs at their pinned tags; the kind, kubectl, Docker, Bash and coreutils references the lab uses. The one exception is the GitHub blob capture of `CHANGELOG-1.37.md`, dropped after review round 1 (see below).
 - The lab design: a private kind cluster with a private kubeconfig, the `dso-baseline` and `dso-restricted` namespaces, the Docker daemon and node identity guards, and the setup and cleanup fences byte for byte.
-- The Pod-versus-Deployment admission sequence (Tasks 1 to 3), the worked manifests, the six quiz items, the dated tool table and the transfer card.
+- The Pod-versus-Deployment admission sequence (Tasks 1 to 3), the worked manifests, the six quiz items (Q7 is new), the dated tool table and the transfer card.
 - The baseline editorial on main's bytes, [2026-12-09-modern-devops-module-1.6-baseline-editorial.md](2026-12-09-modern-devops-module-1.6-baseline-editorial.md), and the three later editorials on that preparation's pages (editorials 2 and 3 committed by it, editorial 4 recorded here from its evidence archive). All are Gemini 4 Neon High calls. The baseline call reviewed main's current bytes (SHA-256 `3927a1a9346cf9b599f02ca81c48de6f94711f417951af196cb12008489095c1`, unchanged on main at this record) and is this preparation's diagnosis of main. The fourth call on Grok's last page is recorded verbatim in [2026-12-09-modern-devops-module-1.6-editorial-4.md](2026-12-09-modern-devops-module-1.6-editorial-4.md); its findings are the open findings this repair answers.
 
 The page on main before both preparations has a mixed authoring history. Its teaching structure (DevSecOps as a feedback system, shift left, the artifact supply chain, hardening, Secrets and identity, network and runtime defenses) is the spine this preparation restores on sourced ground.
@@ -23,7 +23,7 @@ The tool table heading date, 2026-12-09, is the retrieval date of the seven READ
 
 ## Lab decision
 
-Applicable. `scripts/labs/lab_proof.py inventory` lists six required Bash blocks in the exercise (Setup, Tasks 1 to 4, Cleanup): 4, 7, 9, 8, 15 and 2 statements. The proof `scripts/labs/proofs/md-1.6-devsecops.json` binds the final page bytes; its page SHA-256 and the hosted "Lab proofs on kind" run on the final head are in the PR body. Setup, Tasks 1 to 3 and Cleanup keep Grok's fence bytes. Task 4 now reads back the stored `policyTypes`, the Role's verbs and resources and the RoleBinding's subject, and the proof's block 5 `verify` and `expect_output` check those three values. This host has no Docker, so the hosted run is the evidence; no local kind cluster was started.
+Applicable. `scripts/labs/lab_proof.py inventory` lists six required Bash blocks in the exercise (Setup, Tasks 1 to 4, Cleanup): 4, 7, 9, 8, 15 and 2 statements. The proof `scripts/labs/proofs/md-1.6-devsecops.json` binds the final page bytes; its page SHA-256 and the hosted "Lab proofs on kind" run on the final head are in the PR body. Setup, Tasks 1 to 3 and Cleanup keep Grok's fence bytes. Task 4 now reads back the stored `policyTypes`, the Role's verbs and resources and the RoleBinding's subject, and the proof's block 5 `verify` and `expect_output` check those three values. No local kind cluster was started; the hosted run is the evidence.
 
 ## Editorial-4 findings on Grok's last page
 
