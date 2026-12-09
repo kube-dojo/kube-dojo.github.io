@@ -8,7 +8,7 @@
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-git-deep-dive-module-8-fix3-repair.md"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-git-deep-dive-module-8-fix-round-4-record.md"
   },
   "claims": [
     {
@@ -2140,7 +2140,12 @@
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/protocol.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.30.6.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-submodule.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-submodule.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/git-submodule.sh",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-init.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-commit.adoc",
+        "https://man7.org/linux/man-pages/man1/printf.1.html"
       ]
     },
     {
@@ -2165,11 +2170,13 @@
       "claim_text": "Your goal: clone `app` into `app-copy`, show that `vendor/shared` is empty, then populate it. Predict what the clone contains first.",
       "line_start": 529,
       "line_end": 529,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-submodule.adoc"
-      ]
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s2/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s3/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s4/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "GDD8-166",
@@ -2181,7 +2188,9 @@
         "https://man7.org/linux/man-pages/man1/ls.1.html",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-submodule.adoc",
         "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/config/protocol.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.30.6.adoc"
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/RelNotes/2.30.6.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git.adoc",
+        "https://raw.githubusercontent.com/git/git/v2.56.1/git-submodule.sh"
       ]
     },
     {
@@ -2390,24 +2399,27 @@
       "claim_text": "- [ ] `ls services` in `mono` shows exactly `service-12` and `service-4`, and `git ls-tree` still lists `services/service-7/app.yaml`.",
       "line_start": 644,
       "line_end": 644,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-sparse-checkout.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-ls-tree.adoc",
-        "https://man7.org/linux/man-pages/man1/ls.1.html"
-      ]
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b2s6/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b2s7/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "GDD8-179",
       "claim_text": "- [ ] The shallow clone counts one commit and the partial clone two, and the missing-object count goes from 22 to 1 to 0.",
       "line_start": 645,
       "line_end": 645,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/rev-list-options.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/technical/partial-clone.adoc"
-      ]
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b3s3/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b3s5/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b3s6/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b4s2/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b4s4/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "GDD8-180",
@@ -2439,11 +2451,12 @@
       "claim_text": "- [ ] `vendor/shared` in `app-subtree-copy` contains `policy.yaml` right after the clone, and `app-subtree` has three commits.",
       "line_start": 648,
       "line_end": 648,
-      "kind": "external",
+      "kind": "lab_run",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/git/git/v2.56.1/contrib/subtree/git-subtree.adoc",
-        "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-clone.adoc"
-      ]
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b8s8/stdout",
+        "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b8s9/stdout"
+      ],
+      "lab_observation": "stdout"
     },
     {
       "claim_id": "GDD8-182",
@@ -3191,6 +3204,82 @@
       "text": "Git v2.30.6 Release Notes\n=========================\n\nThis release addresses the security issues CVE-2022-39253 and\nCVE-2022-39260.\n\nFixes since v2.30.5\n-------------------\n\n * CVE-2022-39253:\n   When relying on the `--local` clone optimization, Git dereferences\n   symbolic links in the source repository before creating hardlinks\n   (or copies) of the dereferenced link in the destination repository.\n   This can lead to surprising behavior where arbitrary files are\n   present in a repository's `$GIT_DIR` when cloning from a malicious\n   repository.\n\n   Git will no longer dereference symbolic links via the `--local`\n   clone mechanism, and will instead refuse to clone repositories that\n   have symbolic links present in the `$GIT_DIR/objects` directory.\n\n   Additionally, the value of `protocol.file.allow` is changed to be\n   \"user\" by default.\n\n * CVE-2022-39260:\n   An overly-long command string given to `git shell` can result in\n   overflow in `split_cmdline()`, leading to arbitrary heap writes and\n   remote code execution when `git shell` is exposed and the directory\n   `$HOME/git-shell-commands` exists.\n\n   `git shell` is taught to refuse interactive commands that are\n   longer than 4MiB in size. `split_cmdline()` is hardened to reject\n   inputs larger than 2GiB.\n\nCredit for finding CVE-2022-39253 goes to Cory Snider of Mirantis. The\nfix was authored by Taylor Blau, with help from Johannes Schindelin.\n\nCredit for finding CVE-2022-39260 goes to Kevin Backhouse of GitHub.\nThe fix was authored by Kevin Backhouse, Jeff King, and Taylor Blau.\n\n\nJeff King (2):\n      shell: add basic tests\n      shell: limit size of interactive commands\n\nKevin Backhouse (1):\n      alias.c: reject too-long cmdline strings in split_cmdline()\n\nTaylor Blau (11):\n      builtin/clone.c: disallow `--local` clones with symlinks\n      t/lib-submodule-update.sh: allow local submodules\n      t/t1NNN: allow local submodules\n      t/2NNNN: allow local submodules\n      t/t3NNN: allow local submodules\n      t/t4NNN: allow local submodules\n      t/t5NNN: allow local submodules\n      t/t6NNN: allow local submodules\n      t/t7NNN: allow local submodules\n      t/t9NNN: allow local submodules\n      transport: make `protocol.file.allow` be \"user\" by default\n",
       "text_extraction": "full-v1"
     },
+    "https://raw.githubusercontent.com/git/git/v2.56.1/git-submodule.sh": {
+      "retrieval_uri": "https://raw.githubusercontent.com/git/git/v2.56.1/git-submodule.sh",
+      "final_url": "https://raw.githubusercontent.com/git/git/v2.56.1/git-submodule.sh",
+      "retrieved_at": "2026-12-09T03:55:30.254740+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:55a1a450b48fb98cc8c3f5745c411e3391ac7659f46eb4b7eef9053aa3614353",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "#!/bin/sh\n#\n# git-submodule.sh: add, init, update or list git submodules\n#\n# Copyright (c) 2007 Lars Hjemli\n\ndashless=$(basename \"$0\" | sed -e 's/-/ /')\nUSAGE=\"[--quiet] [--cached]\n   or: $dashless [--quiet] add [-b <branch>] [-f|--force] [--name <name>] [--reference <repository>] [--] <repository> [<path>]\n   or: $dashless [--quiet] status [--cached] [--recursive] [--] [<path>...]\n   or: $dashless [--quiet] init [--] [<path>...]\n   or: $dashless [--quiet] deinit [-f|--force] (--all| [--] <path>...)\n   or: $dashless [--quiet] update [--init [--filter=<filter-spec>]] [--remote] [-N|--no-fetch] [-f|--force] [--checkout|--merge|--rebase] [--[no-]recommend-shallow] [--reference <repository>] [--recursive] [--[no-]single-branch] [--] [<path>...]\n   or: $dashless [--quiet] set-branch (--default|--branch <branch>) [--] <path>\n   or: $dashless [--quiet] set-url [--] <path> <newurl>\n   or: $dashless [--quiet] summary [--cached|--files] [--summary-limit <n>] [commit] [--] [<path>...]\n   or: $dashless [--quiet] foreach [--recursive] <command>\n   or: $dashless [--quiet] sync [--recursive] [--] [<path>...]\n   or: $dashless [--quiet] absorbgitdirs [--] [<path>...]\"\nOPTIONS_SPEC=\nSUBDIRECTORY_OK=Yes\n. git-sh-setup\nrequire_work_tree\nwt_prefix=$(git rev-parse --show-prefix)\ncd_to_toplevel\n\n# Tell the rest of git that any URLs we get don't come\n# directly from the user, so it can apply policy as appropriate.\nGIT_PROTOCOL_FROM_USER=0\nexport GIT_PROTOCOL_FROM_USER\n\ncommand=\nquiet=\nbranch=\nforce=\nreference=\ncached=\nrecursive=\ninit=\nrequire_init=\nfiles=\nremote=\nno_fetch=\nrebase=\nmerge=\ncheckout=\nname=\ndepth=\nprogress=\ndissociate=\nsingle_branch=\njobs=\nrecommend_shallow=\nfilter=\nall=\ndefault=\nsummary_limit=\nfor_status=\n\n#\n# Add a new submodule to the working tree, .gitmodules and the index\n#\n# $@ = repo path\n#\n# optional branch is stored in global branch variable\n#\ncmd_add()\n{\n\t# parse $args after \"submodule ... add\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t-b | --branch)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tbranch=\"--branch=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t-b* | --branch=*)\n\t\t\tbranch=\"$1\"\n\t\t\t;;\n\t\t-f | --force)\n\t\t\tforce=$1\n\t\t\t;;\n\t\t-q|--quiet)\n\t\t\tquiet=$1\n\t\t\t;;\n\t\t--progress)\n\t\t\tprogress=$1\n\t\t\t;;\n\t\t--reference)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\treference=\"--reference=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t--reference=*)\n\t\t\treference=\"$1\"\n\t\t\t;;\n\t\t--ref-format)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tref_format=\"--ref-format=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t--ref-format=*)\n\t\t\tref_format=\"$1\"\n\t\t\t;;\n\t\t--dissociate)\n\t\t\tdissociate=$1\n\t\t\t;;\n\t\t--name)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tname=\"--name=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t--name=*)\n\t\t\tname=\"$1\"\n\t\t\t;;\n\t\t--depth)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tdepth=\"--depth=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t--depth=*)\n\t\t\tdepth=\"$1\"\n\t\t\t;;\n\t\t--)\n\t\t\tshift\n\t\t\tbreak\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\t\tshift\n\tdone\n\n\tif test -z \"$1\"\n\tthen\n\t\tusage\n\tfi\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper add \\\n\t\t$quiet \\\n\t\t$force \\\n\t\t$progress \\\n\t\t${branch:+\"$branch\"} \\\n\t\t${reference:+\"$reference\"} \\\n\t\t${ref_format:+\"$ref_format\"} \\\n\t\t$dissociate \\\n\t\t${name:+\"$name\"} \\\n\t\t${depth:+\"$depth\"} \\\n\t\t-- \\\n\t\t\"$@\"\n}\n\n#\n# Execute an arbitrary command sequence in each checked out\n# submodule\n#\n# $@ = command to execute\n#\ncmd_foreach()\n{\n\t# parse $args after \"submodule ... foreach\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t-q|--quiet)\n\t\t\tquiet=$1\n\t\t\t;;\n\t\t--recursive)\n\t\t\trecursive=$1\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\t\tshift\n\tdone\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper foreach \\\n\t\t$quiet \\\n\t\t$recursive \\\n\t\t-- \\\n\t\t\"$@\"\n}\n\n#\n# Register submodules in .git/config\n#\n# $@ = requested paths (default to all)\n#\ncmd_init()\n{\n\t# parse $args after \"submodule ... init\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t-q|--quiet)\n\t\t\tquiet=$1\n\t\t\t;;\n\t\t--)\n\t\t\tshift\n\t\t\tbreak\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\t\tshift\n\tdone\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper init \\\n\t\t$quiet \\\n\t\t-- \\\n\t\t\"$@\"\n}\n\n#\n# Unregister submodules from .git/config and remove their work tree\n#\ncmd_deinit()\n{\n\t# parse $args after \"submodule ... deinit\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t-f|--force)\n\t\t\tforce=$1\n\t\t\t;;\n\t\t-q|--quiet)\n\t\t\tquiet=$1\n\t\t\t;;\n\t\t--all)\n\t\t\tall=$1\n\t\t\t;;\n\t\t--)\n\t\t\tshift\n\t\t\tbreak\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\t\tshift\n\tdone\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper deinit \\\n\t\t$quiet \\\n\t\t$force \\\n\t\t$all \\\n\t\t-- \\\n\t\t\"$@\"\n}\n\n#\n# Update each submodule path to correct revision, using clone and checkout as needed\n#\n# $@ = requested paths (default to all)\n#\ncmd_update()\n{\n\t# parse $args after \"submodule ... update\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t-q|--quiet)\n\t\t\tquiet=$1\n\t\t\t;;\n\t\t-v|--verbose)\n\t\t\tquiet=\n\t\t\t;;\n\t\t--progress)\n\t\t\tprogress=$1\n\t\t\t;;\n\t\t-i|--init)\n\t\t\tinit=$1\n\t\t\t;;\n\t\t--require-init)\n\t\t\trequire_init=$1\n\t\t\t;;\n\t\t--remote)\n\t\t\tremote=$1\n\t\t\t;;\n\t\t-N|--no-fetch)\n\t\t\tno_fetch=$1\n\t\t\t;;\n\t\t-f|--force)\n\t\t\tforce=$1\n\t\t\t;;\n\t\t-r|--rebase)\n\t\t\trebase=$1\n\t\t\t;;\n\t\t--ref-format)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tref_format=\"--ref-format=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t--ref-format=*)\n\t\t\tref_format=\"$1\"\n\t\t\t;;\n\t\t--reference)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\treference=\"--reference=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t--reference=*)\n\t\t\treference=\"$1\"\n\t\t\t;;\n\t\t--dissociate)\n\t\t\tdissociate=$1\n\t\t\t;;\n\t\t-m|--merge)\n\t\t\tmerge=$1\n\t\t\t;;\n\t\t--recursive)\n\t\t\trecursive=$1\n\t\t\t;;\n\t\t--checkout)\n\t\t\tcheckout=$1\n\t\t\t;;\n\t\t--recommend-shallow|--no-recommend-shallow)\n\t\t\trecommend_shallow=$1\n\t\t\t;;\n\t\t--depth)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tdepth=\"--depth=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t--depth=*)\n\t\t\tdepth=\"$1\"\n\t\t\t;;\n\t\t-j|--jobs)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tjobs=\"--jobs=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t-j*|--jobs=*)\n\t\t\tjobs=\"$1\"\n\t\t\t;;\n\t\t--single-branch|--no-single-branch)\n\t\t\tsingle_branch=$1\n\t\t\t;;\n\t\t--filter)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tfilter=\"--filter=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t--filter=*)\n\t\t\tfilter=\"$1\"\n\t\t\t;;\n\t\t--)\n\t\t\tshift\n\t\t\tbreak\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\t\tshift\n\tdone\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper update \\\n\t\t$quiet \\\n\t\t$force \\\n\t\t$progress \\\n\t\t$remote \\\n\t\t$recursive \\\n\t\t$init \\\n\t\t$no_fetch \\\n\t\t$rebase \\\n\t\t$merge \\\n\t\t$checkout \\\n\t\t${ref_format:+\"$ref_format\"} \\\n\t\t${reference:+\"$reference\"} \\\n\t\t$dissociate \\\n\t\t${depth:+\"$depth\"} \\\n\t\t$require_init \\\n\t\t$single_branch \\\n\t\t$recommend_shallow \\\n\t\t$jobs \\\n\t\t$filter \\\n\t\t-- \\\n\t\t\"$@\"\n}\n\n#\n# Configures a submodule's default branch\n#\n# $@ = requested path\n#\ncmd_set_branch() {\n\t# parse $args after \"submodule ... set-branch\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t-q|--quiet)\n\t\t\t# we don't do anything with this but we need to accept it\n\t\t\t;;\n\t\t-d|--default)\n\t\t\tdefault=$1\n\t\t\t;;\n\t\t-b|--branch)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tbranch=\"--branch=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t-b*|--branch=*)\n\t\t\tbranch=\"$1\"\n\t\t\t;;\n\t\t--)\n\t\t\tshift\n\t\t\tbreak\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\t\tshift\n\tdone\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper set-branch \\\n\t\t$quiet \\\n\t\t${branch:+\"$branch\"} \\\n\t\t$default \\\n\t\t-- \\\n\t\t\"$@\"\n}\n\n#\n# Configures a submodule's remote url\n#\n# $@ = requested path, requested url\n#\ncmd_set_url() {\n\t# parse $args after \"submodule ... set-url\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t-q|--quiet)\n\t\t\tquiet=$1\n\t\t\t;;\n\t\t--)\n\t\t\tshift\n\t\t\tbreak\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\t\tshift\n\tdone\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper set-url \\\n\t\t$quiet \\\n\t\t-- \\\n\t\t\"$@\"\n}\n\n#\n# Show commit summary for submodules in index or working tree\n#\n# If '--cached' is given, show summary between index and given commit,\n# or between working tree and given commit\n#\n# $@ = [commit (default 'HEAD'),] requested paths (default all)\n#\ncmd_summary() {\n\t# parse $args after \"submodule ... summary\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t--cached)\n\t\t\tcached=$1\n\t\t\t;;\n\t\t--files)\n\t\t\tfiles=$1\n\t\t\t;;\n\t\t--for-status)\n\t\t\tfor_status=$1\n\t\t\t;;\n\t\t-n|--summary-limit)\n\t\t\tcase \"$2\" in '') usage ;; esac\n\t\t\tsummary_limit=\"--summary-limit=$2\"\n\t\t\tshift\n\t\t\t;;\n\t\t-n*|--summary-limit=*)\n\t\t\tsummary_limit=\"$1\"\n\t\t\t;;\n\t\t--)\n\t\t\tshift\n\t\t\tbreak\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\t\tshift\n\tdone\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper summary \\\n\t\t$files \\\n\t\t$cached \\\n\t\t$for_status \\\n\t\t${summary_limit:+\"$summary_limit\"} \\\n\t\t-- \\\n\t\t\"$@\"\n}\n#\n# List all submodules, prefixed with:\n#  - submodule not initialized\n#  + different revision checked out\n#\n# If --cached was specified the revision in the index will be printed\n# instead of the currently checked out revision.\n#\n# $@ = requested paths (default to all)\n#\ncmd_status()\n{\n\t# parse $args after \"submodule ... status\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t-q|--quiet)\n\t\t\tquiet=$1\n\t\t\t;;\n\t\t--cached)\n\t\t\tcached=$1\n\t\t\t;;\n\t\t--recursive)\n\t\t\trecursive=$1\n\t\t\t;;\n\t\t--)\n\t\t\tshift\n\t\t\tbreak\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\t\tshift\n\tdone\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper status \\\n\t\t$quiet \\\n\t\t$cached \\\n\t\t$recursive \\\n\t\t-- \\\n\t\t\"$@\"\n}\n\n#\n# Sync remote urls for submodules\n# This makes the value for remote.$remote.url match the value\n# specified in .gitmodules.\n#\ncmd_sync()\n{\n\t# parse $args after \"submodule ... sync\".\n\twhile test $# -ne 0\n\tdo\n\t\tcase \"$1\" in\n\t\t-q|--quiet)\n\t\t\tquiet=$1\n\t\t\tshift\n\t\t\t;;\n\t\t--recursive)\n\t\t\trecursive=$1\n\t\t\tshift\n\t\t\t;;\n\t\t--)\n\t\t\tshift\n\t\t\tbreak\n\t\t\t;;\n\t\t-*)\n\t\t\tusage\n\t\t\t;;\n\t\t*)\n\t\t\tbreak\n\t\t\t;;\n\t\tesac\n\tdone\n\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper sync \\\n\t\t$quiet \\\n\t\t$recursive \\\n\t\t-- \\\n\t\t\"$@\"\n}\n\ncmd_absorbgitdirs()\n{\n\tgit ${wt_prefix:+-C \"$wt_prefix\"} submodule--helper absorbgitdirs \"$@\"\n}\n\n# This loop parses the command line arguments to find the\n# subcommand name to dispatch.  Parsing of the subcommand specific\n# options are primarily done by the subcommand implementations.\n# Subcommand specific options such as --branch and --cached are\n# parsed here as well, for backward compatibility.\n\nwhile test $# != 0 && test -z \"$command\"\ndo\n\tcase \"$1\" in\n\tadd | foreach | init | deinit | update | set-branch | set-url | status | summary | sync | absorbgitdirs)\n\t\tcommand=$1\n\t\t;;\n\t-q|--quiet)\n\t\tquiet=$1\n\t\t;;\n\t--cached)\n\t\tcached=$1\n\t\t;;\n\t--)\n\t\tbreak\n\t\t;;\n\t-*)\n\t\tusage\n\t\t;;\n\t*)\n\t\tbreak\n\t\t;;\n\tesac\n\tshift\ndone\n\n# No command word defaults to \"status\"\nif test -z \"$command\"\nthen\n    if test $# = 0\n    then\n\tcommand=status\n    else\n\tusage\n    fi\nfi\n\n# \"--cached\" is accepted only by \"status\" and \"summary\"\nif test -n \"$cached\" && test \"$command\" != status && test \"$command\" != summary\nthen\n\tusage\nfi\n\n\"cmd_$(echo $command | sed -e s/-/_/g)\" \"$@\"\n",
+      "text_extraction": "full-v1"
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s2/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s2/stdout",
+      "snapshot_digest": "sha256:f28be3a0832eeace9ba5e665ea64080ee25b29f8958c2b0fcdaf87ea33545c83",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b7s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "ls -A app-copy/vendor/shared | wc -l\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "text": "0\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s3/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s3/stdout",
+      "snapshot_digest": "sha256:625eb9a53049bc6f631372b3b039308b4dbd05f5f8882657d91be3cece250232",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b7s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C app-copy -c protocol.file.allow=always submodule update --init\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "6ef721f870226ba1c4247ee4b9ea327d55e3d885653b0ee5b0c6f87c733e3058",
+          "text": "Submodule 'vendor/shared' (/tmp/tmp.Cvyb7U2WSc/shared) registered for path 'vendor/shared'\nCloning into '/tmp/tmp.Cvyb7U2WSc/app-copy/vendor/shared'...\ndone.\n"
+        },
+        "stdout": {
+          "sha256": "6ad81d0996c35e67bdb4ff0287d114bb76d4bafb75d2f1d4a16cc295ecfd7e57",
+          "text": "Submodule path 'vendor/shared': checked out '77e7bbe42c270c55c8165d27581e7ca4dae97738'\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s4/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s4/stdout",
+      "snapshot_digest": "sha256:93e38784b4e671a78a936627822bb29c327964d0cfe435b41902b1582bd18892",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b7s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "ls app-copy/vendor/shared\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "7d73ea75bc4f77bcb8a4a76ece483b9b0d0032e685f182343601ec85046a8a42",
+          "text": "policy.yaml\n"
+        }
+      }
+    },
     "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b8s9/stdout": {
       "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b8s9/stdout",
       "snapshot_digest": "sha256:776fd957c115307f6b2a4f035bc80a27e3f0b7fc535f85b588fa3a6ed6764dd1",
@@ -3321,17 +3410,149 @@
       "text": "rm(1) - Linux manual page\n \n \n\n \n\n \n \n\n \n \n\n man7.org > Linux > man-pages\n \n \n \n \nLinux/UNIX system programming training\n \n \n \n \n\nrm(1) — Linux manual page\n\n \n \n\nNAME | SYNOPSIS | DESCRIPTION | OPTIONS | AUTHOR | REPORTING BUGS | COPYRIGHT | SEE ALSO | COLOPHON\n \n \n\n \n \n\n \n \n \n \n \n \n \n\n \n \n \n\nRM(1) User Commands RM(1)\n\nNAME         top\n rm - remove files or directories\n\nSYNOPSIS         top\n rm [OPTION]... [FILE]...\n\nDESCRIPTION         top\n This manual page documents the GNU version of rm. rm removes each\n specified file. By default, it does not remove directories.\n\n If the -I or --interactive=once option is given, and there are\n more than three files or the -r, -R, or --recursive are given,\n then rm prompts the user for whether to proceed with the entire\n operation. If the response is not affirmative, the entire command\n is aborted.\n\n Otherwise, if a file is unwritable, standard input is a terminal,\n and the -f or --force option is not given, or the -i or\n --interactive=always option is given, rm prompts the user for\n whether to remove the file. If the response is not affirmative,\n the file is skipped.\n\nOPTIONS         top\n Remove (unlink) the FILE(s).\n\n -f, --force\n ignore nonexistent files and arguments, never prompt\n\n -i prompt before every removal\n\n -I prompt once before removing more than three files, or when\n removing recursively; less intrusive than -i, while still\n giving protection against most mistakes\n\n --interactive[=WHEN]\n prompt according to WHEN: never, once (-I), or always (-i);\n without WHEN, prompt always\n\n --one-file-system\n when removing a hierarchy recursively, skip any directory\n that is on a file system different from that of the\n corresponding command line argument\n\n --no-preserve-root\n do not treat '/' specially\n\n --preserve-root[=all]\n do not remove '/' (default); with 'all', reject any command\n line argument on a separate device from its parent\n\n -r, -R, --recursive\n remove directories and their contents recursively\n\n -d, --dir\n remove empty directories\n\n -v, --verbose\n explain what is being done\n\n --help display this help and exit\n\n --version\n output version information and exit\n\n By default, rm does not remove directories. Use the --recursive\n (-r or -R) option to remove each listed directory, too, along with\n all of its contents.\n\n Any attempt to remove a file whose last file name component is '.'\n or '..' is rejected with a diagnostic.\n\n To remove a file whose name starts with a '-', for example '-foo',\n use one of these commands:\n\n rm -- -foo\n\n rm ./-foo\n\n If you use rm to remove a file, it might be possible to recover\n some of its contents, given sufficient expertise and/or time. For\n greater assurance that the contents are unrecoverable, consider\n using shred(1).\n\nAUTHOR         top\n Written by Paul Rubin, David MacKenzie, Richard M. Stallman, and\n Jim Meyering.\n\nREPORTING BUGS         top\n Report bugs to: bug-coreutils@gnu.org\n GNU coreutils home page: <https://www.gnu.org/software/coreutils/>\n General help using GNU software: <https://www.gnu.org/gethelp/>\n Report any translation bugs to\n <https://translationproject.org/team/>\n\nCOPYRIGHT         top\n Copyright © 2026 Free Software Foundation, Inc. License GPLv3+:\n GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.\n This is free software: you are free to change and redistribute it.\n There is NO WARRANTY, to the extent permitted by law.\n\nSEE ALSO         top\n unlink(1), unlink(2), chattr(1), shred(1)\n\n Full documentation <https://www.gnu.org/software/coreutils/rm>\n or available locally via: info '(coreutils) rm invocation'\n\nCOLOPHON         top\n This page is part of the coreutils (basic file, shell and text\n manipulation utilities) project. Information about the project\n can be found at ⟨http://www.gnu.org/software/coreutils/⟩. If you\n have a bug report for this manual page, see\n ⟨http://www.gnu.org/software/coreutils/⟩. This page was obtained\n from the tarball coreutils-9.11.tar.xz fetched from\n ⟨http://ftp.gnu.org/gnu/coreutils/⟩ on 2026-08-03. If you\n discover any rendering problems in this HTML version of the page,\n or you believe there is a better or more up-to-date source for the\n page, or you have corrections or improvements to the information\n in this COLOPHON (which is not part of the original manual page),\n send a mail to man-pages@man7.org\n\nGNU coreutils 9.11 April 2026 RM(1)\n\nPages that refer to this page:\n pmlock(1), \n rmdir(2), \n unlink(2), \n remove(3), \n mq_overview(7), \n symlink(7), \n debugfs(8), \n lsof(8)\n\n \n\n \n\n \n \n\n HTML rendering created 2026-09-09\n by Michael Kerrisk,\n author of\n The Linux Programming Interface.\n \n \n\n For details of in-depth\n Linux/UNIX system programming training courses\n that I teach, look here.\n \n \n\n Hosting by jambit GmbH.",
       "text_extraction": "full-v1"
     },
-    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s2/stdout": {
-      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s2/stdout",
-      "snapshot_digest": "sha256:f28be3a0832eeace9ba5e665ea64080ee25b29f8958c2b0fcdaf87ea33545c83",
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b2s6/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b2s6/stdout",
+      "snapshot_digest": "sha256:41c5f72f17609768068ab8945ffef988acf15204caecbf5ed7f1ee8203eb0b0e",
       "lab_run": {
         "artifact_id": 16245760249,
         "proof": "scripts/labs/proofs/gdd-8-scale.json",
-        "statement": "b7s2",
+        "statement": "b2s6",
         "scope": "stdout"
       },
       "observation": {
-        "command": "ls -A app-copy/vendor/shared | wc -l\n",
+        "command": "ls services\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "b759c3e632fb45328dfe986a77058519d3af40dc80dff48a4b6f7bc554474a7a",
+          "text": "service-12\nservice-4\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b2s7/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b2s7/stdout",
+      "snapshot_digest": "sha256:d23d8b67d8f34fb682b326babcf312fe96e66bd964fcef46131465750f70b2a4",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b2s7",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git ls-tree -r --name-only HEAD services/service-7\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "2b3a4740afbcc18f9b76ded6437f31014d4b11d2435a7b50a5f09c5243a008a7",
+          "text": "services/service-7/app.yaml\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b3s3/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b3s3/stdout",
+      "snapshot_digest": "sha256:7632856dccc355fd8dcf4845fec378ba8bc4915235e10a361f6388dbb7c59b17",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b3s3",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C shallow rev-list --count HEAD\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+          "text": "1\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b3s5/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b3s5/stdout",
+      "snapshot_digest": "sha256:21b3af977c30173206cc619b820410101494cf7385a919ffde2873dd5d134fd3",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b3s5",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C partial rev-list --count HEAD\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+          "text": "2\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b3s6/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b3s6/stdout",
+      "snapshot_digest": "sha256:43b32572b86eda852be49502990f6f9bba91d13876cddf31832b89f32bc4570f",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b3s6",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C partial rev-list --objects --missing=print HEAD | grep '^?' | wc -l\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "f14b4987904bcb5814e4459a057ed4d20f58a633152288a761214dcd28780b56",
+          "text": "22\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b4s2/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b4s2/stdout",
+      "snapshot_digest": "sha256:97480f23d9c7c68487c4283a17b4cd1d9180ea75a629d2ca364e693d3fcb5e54",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b4s2",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C partial rev-list --objects --missing=print HEAD | grep '^?' | wc -l\n",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+          "text": "1\n"
+        }
+      }
+    },
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b4s4/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b4s4/stdout",
+      "snapshot_digest": "sha256:c320b319919be4e8da1f9a3843e27391bf7952b329b0795eb2c67b7f1ea25963",
+      "lab_run": {
+        "artifact_id": 16245760249,
+        "proof": "scripts/labs/proofs/gdd-8-scale.json",
+        "statement": "b4s4",
+        "scope": "stdout"
+      },
+      "observation": {
+        "command": "git -C partial rev-list --objects --missing=print HEAD | grep '^?' | wc -l\n",
         "exit_status": 0,
         "stderr": {
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3343,39 +3564,17 @@
         }
       }
     },
-    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s3/stdout": {
-      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s3/stdout",
-      "snapshot_digest": "sha256:625eb9a53049bc6f631372b3b039308b4dbd05f5f8882657d91be3cece250232",
+    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b8s8/stdout": {
+      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b8s8/stdout",
+      "snapshot_digest": "sha256:d32906798b6b34e279f21112802488099583615d85b915015e8f96cd0c754ca8",
       "lab_run": {
         "artifact_id": 16245760249,
         "proof": "scripts/labs/proofs/gdd-8-scale.json",
-        "statement": "b7s3",
+        "statement": "b8s8",
         "scope": "stdout"
       },
       "observation": {
-        "command": "git -C app-copy -c protocol.file.allow=always submodule update --init\n",
-        "exit_status": 0,
-        "stderr": {
-          "sha256": "6ef721f870226ba1c4247ee4b9ea327d55e3d885653b0ee5b0c6f87c733e3058",
-          "text": "Submodule 'vendor/shared' (/tmp/tmp.Cvyb7U2WSc/shared) registered for path 'vendor/shared'\nCloning into '/tmp/tmp.Cvyb7U2WSc/app-copy/vendor/shared'...\ndone.\n"
-        },
-        "stdout": {
-          "sha256": "6ad81d0996c35e67bdb4ff0287d114bb76d4bafb75d2f1d4a16cc295ecfd7e57",
-          "text": "Submodule path 'vendor/shared': checked out '77e7bbe42c270c55c8165d27581e7ca4dae97738'\n"
-        }
-      }
-    },
-    "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s4/stdout": {
-      "retrieval_uri": "lab-run://16245760249/scripts/labs/proofs/gdd-8-scale.json/b7s4/stdout",
-      "snapshot_digest": "sha256:93e38784b4e671a78a936627822bb29c327964d0cfe435b41902b1582bd18892",
-      "lab_run": {
-        "artifact_id": 16245760249,
-        "proof": "scripts/labs/proofs/gdd-8-scale.json",
-        "statement": "b7s4",
-        "scope": "stdout"
-      },
-      "observation": {
-        "command": "ls app-copy/vendor/shared\n",
+        "command": "ls app-subtree-copy/vendor/shared\n",
         "exit_status": 0,
         "stderr": {
           "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -3592,8 +3791,8 @@
     }
   },
   "parent": {
-    "seed_digest": "sha256:e985997918a5850087a6fed28358935ea9ccb92aeb03decd28481041851e4734",
-    "page_digest": "sha256:fbd31d91aad462d634f13ff291fa6e882613a96af79689d61810b411524460cb"
+    "seed_digest": "sha256:8b48102aef7a83dfbeaf99dd08757354e776076d39c142592637df14e1b56068",
+    "page_digest": "sha256:a4fd8d0d16f87e3774bda13fbca7b032a67fe5cdf5254fa3b5d8e595f79b5649"
   },
   "parent_guidance_policy": "author-guidance-v1"
 }
