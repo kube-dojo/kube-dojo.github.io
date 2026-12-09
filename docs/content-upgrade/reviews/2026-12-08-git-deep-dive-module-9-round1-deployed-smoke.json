@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md",
+  "page_digest": "sha256:e08ef965b91888ba145d67f9c721d0cf5e24af4fb015526185b40e71a9f10c5f",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-9-hooks-rerere/",
+      "status": 200,
+      "retrieved_at": "2026-12-08T23:13:15.081651+00:00",
+      "html_sha256": "a884c4cfb36d3dd0db081d0e030d0589c30611f1b2ddf96f9450e2da8b1eafc4",
+      "checks": {
+        "Automation and Customization": true,
+        "Where Git runs a hook": true,
+        "A pre-commit hook that reads the index": true,
+        "Rerere records one resolution and can replay it": true,
+        "/prerequisites/git-deep-dive/module-10-gitops-bridge/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "e2784241a3257b2d5d6315298dd1786b1338ee7d",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48182346183"
+      }
+    }
+  }
+}
