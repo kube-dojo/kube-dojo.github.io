@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
   "module_key": "prerequisites/modern-devops/module-1.6-devsecops",
-  "page_sha256": "b06ef46af3464df484dab69b1d7880edb4acf0fa0b9c72095d6e32772dd9dc66",
-  "page_commit": "2cc21a6be1b2751706a9f4a13cd8d5219002d226",
-  "page_blob": "f091c26da3b345dab3c6896dccdfe40036904f50",
+  "page_sha256": "d83e04751006f200f82dbdd3c202fa9326edae3185722ef49bfe97ccc9267230",
+  "page_commit": "e2e0f50dbfb17b2efd75d70dadc2b7fa176f7c2c",
+  "page_blob": "58576b7f72433f9f37899d4f79a367f2e3ac04c7",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -607,7 +607,7 @@
     },
     {
       "claim_id": "MD16-G008",
-      "claim_text": "**Lesson advice.** When you want a create to fail visibly, send a Pod, not a Deployment. After a Deployment apply, check whether any Pod exists, and read the ReplicaSet its controller created and the namespace events. A missing Pod is not, by itself, proof that enforce was the only check.",
+      "claim_text": "**Lesson advice.** When you want a create to fail visibly, send a Pod, not a Deployment. After a Deployment apply, check whether any Pod exists, and read the namespace's ReplicaSets and events. A missing Pod is not, by itself, proof that enforce was the only check.",
       "line_start": 188,
       "line_end": 188,
       "kind": "external",
@@ -768,7 +768,7 @@
     },
     {
       "claim_id": "MD16-C051",
-      "claim_text": "By default, a pod is non-isolated for egress and for ingress: all outbound connections are allowed, and all inbound connections are allowed. A pod is isolated for a direction if any NetworkPolicy both selects the pod and has that direction in its `policyTypes`. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. When a pod is isolated for egress, the only allowed connections from the pod are those allowed by the egress list of some NetworkPolicy that applies to the pod for egress, apart from the node: the guide notes that traffic to and from the node where a Pod is running is always allowed. In both directions, reply traffic for allowed connections is also allowed. The guide also notes that a pod cannot block access to itself. Network policies do not conflict; they are additive: the connections allowed in a direction are the union of what the applicable policies allow.",
+      "claim_text": "By default, a pod is non-isolated for egress and for ingress: all outbound connections are allowed, and all inbound connections are allowed. A pod is isolated for a direction if any NetworkPolicy both selects the pod and has that direction in its `policyTypes`. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. When a pod is isolated for egress, the only allowed connections from the pod are those allowed by the egress list of some NetworkPolicy that applies to the pod for egress, apart from the node: the guide notes that traffic to and from the node where a Pod is running is always allowed. In both directions, reply traffic for allowed connections is also allowed. The guide also notes that a pod cannot block access to itself. Network policies do not conflict; they are additive: the connections their rules allow in a direction are the union of what the applicable policies allow. For a connection from one pod to another, both the egress policy on the source pod and the ingress policy on the destination pod need to allow it.",
       "line_start": 264,
       "line_end": 264,
       "kind": "external",
@@ -789,7 +789,7 @@
     },
     {
       "claim_id": "MD16-C053",
-      "claim_text": "flowchart TD\n  Sel[\"A NetworkPolicy selects the pod\"] --> Types{\"What does policyTypes list?\"}\n  Types -->|Ingress| In[\"Isolated for ingress: connections in only from the pod's node or allowed ingress rules, plus their replies; a pod cannot block access to itself\"]\n  Types -->|Egress| Out[\"Isolated for egress: connections out only to the pod's node or allowed egress rules, plus their replies; a pod cannot block access to itself\"]\n  Types -->|Nothing| Default[\"Ingress is set by default; Egress only if the policy has egress rules\"]\n  In --> Impl[\"No effect unless the network plugin implements NetworkPolicy\"]\n  Out --> Impl\n  Default --> Impl",
+      "claim_text": "flowchart TD\n  Sel[\"A NetworkPolicy selects the pod\"] --> Types{\"What does policyTypes list?\"}\n  Types -->|Lists Ingress| In[\"Isolated for ingress: connections in only from the pod's node or allowed ingress rules, plus their replies; a pod cannot block access to itself\"]\n  Types -->|Lists Egress| Out[\"Isolated for egress: connections out only to the pod's node or allowed egress rules, plus their replies; a pod cannot block access to itself\"]\n  Types -->|Lists neither| Default[\"Ingress is set by default; Egress only if the policy has egress rules\"]\n  In --> Impl[\"No effect unless the network plugin implements NetworkPolicy\"]\n  Out --> Impl\n  Default --> Impl",
       "line_start": 269,
       "line_end": 276,
       "kind": "external",
@@ -799,7 +799,7 @@
     },
     {
       "claim_id": "MD16-C054",
-      "claim_text": "The documented default-deny ingress example selects all pods but does not allow any ingress traffic to those pods through a policy rule; connections from each pod's own node stay allowed, and a pod cannot block access to itself. It does not affect isolation for egress from any pod:\n\n```yaml\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-ingress\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress",
+      "claim_text": "The documented default-deny ingress example selects all pods in its namespace but does not allow any ingress traffic to those pods through a policy rule; connections from each pod's own node stay allowed, and a pod cannot block access to itself. It does not affect isolation for egress from any pod:\n\n```yaml\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-ingress\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress",
       "line_start": 279,
       "line_end": 289,
       "kind": "external",
@@ -1381,9 +1381,9 @@
     },
     {
       "claim_id": "MD16-C088",
-      "claim_text": "dso_local_docker() {\n  local endpoint\n  [[ ! ${DOCKER_HOST+x} ]] || { echo 'Unset DOCKER_HOST before this lab.' >&2; return 1; }\n  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || return 1\n  [[ $endpoint == unix://* ]] || { echo 'Select a local Unix-socket Docker context.' >&2; return 1; }\n}\n\ndso_kubectl() {\n  [[ -n ${DSO_NODE:-} && -s $DSO_CONFIG ]] || { echo 'Complete Setup first.' >&2; return 1; }\n  command kubectl --kubeconfig \"$DSO_CONFIG\" --context \"kind-$DSO_CLUSTER\" \"$@\"\n}\n\ndso_node_id() {\n  local rows row\n  rows=$(docker ps -a --no-trunc --filter \"name=$DSO_CLUSTER-control-plane\" --format '{{.ID}} {{.Names}}') || return 1\n  row=$(grep -Ex \"[0-9a-f]{64} $DSO_CLUSTER-control-plane\" <<<\"$rows\") || return 1\n  [[ $row != *$'\\n'* ]] || return 1\n  printf '%s\\n' \"${row%% *}\"\n}\n\ndso_setup() {\n  local clusters client kind_release temp_root\n  [[ -z ${DSO_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }\n  dso_local_docker || return 1\n  DSO_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $DSO_DOCKER_ID ]] || return 1\n  kind_release=$(kind version) || return 1\n  grep -E '^(kind v)?0\\.33\\.0([[:space:]]|$)' <<<\"$kind_release\" || return 1\n  client=$(command kubectl version --client) || return 1\n  grep -Fx 'Client Version: v1.37.3' <<<\"$client\" || return 1\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  DSO_DIR=$(mktemp -d \"${temp_root%/}/dojo-dso.XXXXXXXX\") || return 1\n  DSO_CLUSTER=dojo-dso-$(printf '%s' \"${DSO_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  DSO_CONFIG=$DSO_DIR/kubeconfig\n  printf 'Lab cluster: %s\\nLab workspace: %s\\n' \"$DSO_CLUSTER\" \"$DSO_DIR\"\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Cluster name in use. Stop here.' >&2\n    return 1\n  fi\n  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$DSO_CLUSTER\" \\\n    --kubeconfig \"$DSO_CONFIG\" --wait 180s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1\n  DSO_NODE=$(dso_node_id) || return 1\n  dso_kubectl create namespace dso-baseline || return 1\n  dso_kubectl create namespace dso-restricted || return 1\n  printf 'Setup complete: %s\\n' \"$DSO_CLUSTER\"\n}\n\ndso_setup",
+      "claim_text": "dso_local_docker() {\n  local endpoint\n  [[ ! ${DOCKER_HOST+x} ]] || { echo 'Unset DOCKER_HOST before this lab.' >&2; return 1; }\n  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || return 1\n  [[ $endpoint == unix://* ]] || { echo 'Select a local Unix-socket Docker context.' >&2; return 1; }\n}\n\ndso_kubectl() {\n  [[ -n ${DSO_NODE:-} && -s $DSO_CONFIG ]] || { echo 'Complete Setup first.' >&2; return 1; }\n  command kubectl --kubeconfig \"$DSO_CONFIG\" --context \"kind-$DSO_CLUSTER\" \"$@\"\n}\n\ndso_node_id() {\n  local rows row\n  rows=$(docker ps -a --no-trunc --filter \"name=$DSO_CLUSTER-control-plane\" --format '{{.ID}} {{.Names}}') || return 1\n  row=$(grep -Ex \"[0-9a-f]{64} $DSO_CLUSTER-control-plane\" <<<\"$rows\") || return 1\n  [[ $row != *$'\\n'* ]] || return 1\n  printf '%s\\n' \"${row%% *}\"\n}\n\ndso_setup() {\n  local clusters client found kind_release temp_root\n  [[ -z ${DSO_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }\n  dso_local_docker || return 1\n  DSO_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $DSO_DOCKER_ID ]] || return 1\n  kind_release=$(kind version) || return 1\n  grep -E '^(kind v)?0\\.33\\.0([[:space:]]|$)' <<<\"$kind_release\" || return 1\n  client=$(command kubectl version --client) || return 1\n  grep -Fx 'Client Version: v1.37.3' <<<\"$client\" || return 1\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  DSO_DIR=$(mktemp -d \"${temp_root%/}/dojo-dso.XXXXXXXX\") || return 1\n  DSO_CLUSTER=dojo-dso-$(printf '%s' \"${DSO_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  DSO_CONFIG=$DSO_DIR/kubeconfig\n  printf 'Lab cluster: %s\\nLab workspace: %s\\n' \"$DSO_CLUSTER\" \"$DSO_DIR\"\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  found=0\n  grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\" || found=$?\n  if (( found != 1 )); then\n    echo 'Cluster name in use, or the cluster list could not be searched. Stop here.' >&2\n    return 1\n  fi\n  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name \"$DSO_CLUSTER\" \\\n    --kubeconfig \"$DSO_CONFIG\" --wait 180s \\\n    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1\n  DSO_NODE=$(dso_node_id) || return 1\n  dso_kubectl create namespace dso-baseline || return 1\n  dso_kubectl create namespace dso-restricted || return 1\n  printf 'Setup complete: %s\\n' \"$DSO_CLUSTER\"\n}\n\ndso_setup",
       "line_start": 455,
-      "line_end": 503,
+      "line_end": 505,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1408,8 +1408,8 @@
     {
       "claim_id": "MD16-G019",
       "claim_text": "**Lesson advice.** If setup refuses a Docker endpoint, unset `DOCKER_HOST` and `DOCKER_CONTEXT`, because either environment variable overrides the active context, then select a local Unix-socket context with `docker context use` and run Setup again. If a later step fails, keep the setup terminal and the printed lab identifiers for cleanup.",
-      "line_start": 508,
-      "line_end": 508,
+      "line_start": 510,
+      "line_end": 510,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/engine/manage-resources/contexts/",
@@ -1427,23 +1427,24 @@
     },
     {
       "claim_id": "MD16-C089",
-      "claim_text": "In namespace `dso-baseline`, set `pod-security.kubernetes.io/enforce=baseline`. Apply a Pod named `dso-insecure` whose container uses the nginx digest from the worked manifest, `command: [\"sleep\", \"3600\"]`, and `privileged: true`. Predict whether that Pod object is stored.",
-      "line_start": 512,
-      "line_end": 512,
+      "claim_text": "Write a Pod named `dso-insecure` in namespace `dso-baseline` whose container uses the nginx digest from the worked manifest, `command: [\"sleep\", \"3600\"]`, and `privileged: true`. Submit it once as a server-side dry run, then set `pod-security.kubernetes.io/enforce=baseline` on the namespace and apply it. Predict whether that Pod object is stored.",
+      "line_start": 514,
+      "line_end": 514,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
         "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
         "https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8-alpine",
-        "https://kubernetes.io/docs/concepts/containers/images/"
+        "https://kubernetes.io/docs/concepts/containers/images/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/"
       ]
     },
     {
       "claim_id": "MD16-C090",
       "claim_text": "Read the enforce row and the baseline rule for a privileged container before you decide.",
-      "line_start": 516,
-      "line_end": 516,
+      "line_start": 518,
+      "line_end": 518,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1453,8 +1454,8 @@
     {
       "claim_id": "MD16-C091",
       "claim_text": "The verification reads the Pod name in `dso-baseline`.",
-      "line_start": 522,
-      "line_end": 522,
+      "line_start": 524,
+      "line_end": 524,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
@@ -1462,9 +1463,9 @@
     },
     {
       "claim_id": "MD16-C092",
-      "claim_text": "dso_task1() {\n  local namespace pod_name\n  cat > \"${DSO_DIR:?Complete Setup first}/insecure-pod.yaml\" <<'EOF' || return 1\napiVersion: v1\nkind: Pod\nmetadata:\n  name: dso-insecure\n  namespace: dso-baseline\nspec:\n  containers:\n  - name: web\n    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n    command: [\"sleep\", \"3600\"]\n    securityContext:\n      privileged: true\nEOF\n  dso_kubectl label namespace dso-baseline pod-security.kubernetes.io/enforce=baseline || return 1\n  namespace=$(dso_kubectl get namespace dso-baseline -o yaml) || return 1\n  grep -F 'pod-security.kubernetes.io/enforce: baseline' <<<\"$namespace\" || return 1\n  if dso_kubectl apply -f \"$DSO_DIR/insecure-pod.yaml\"; then\n    echo 'baseline namespace stored the privileged pod' >&2\n    return 1\n  fi\n  pod_name=$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name) || return 1\n  if [[ -n $pod_name ]]; then\n    echo 'baseline namespace stored the privileged pod' >&2\n    return 1\n  fi\n  echo 'no privileged pod stored'\n}\ndso_task1",
-      "line_start": 529,
-      "line_end": 559,
+      "claim_text": "dso_task1() {\n  local namespace pod_name\n  cat > \"${DSO_DIR:?Complete Setup first}/insecure-pod.yaml\" <<'EOF' || return 1\napiVersion: v1\nkind: Pod\nmetadata:\n  name: dso-insecure\n  namespace: dso-baseline\nspec:\n  containers:\n  - name: web\n    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n    command: [\"sleep\", \"3600\"]\n    securityContext:\n      privileged: true\nEOF\n  dso_kubectl apply --dry-run=server -f \"$DSO_DIR/insecure-pod.yaml\" || return 1\n  dso_kubectl label namespace dso-baseline pod-security.kubernetes.io/enforce=baseline || return 1\n  namespace=$(dso_kubectl get namespace dso-baseline -o yaml) || return 1\n  grep -F 'pod-security.kubernetes.io/enforce: baseline' <<<\"$namespace\" || return 1\n  if dso_kubectl apply -f \"$DSO_DIR/insecure-pod.yaml\"; then\n    echo 'baseline namespace stored the privileged pod' >&2\n    return 1\n  fi\n  pod_name=$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name) || return 1\n  if [[ -n $pod_name ]]; then\n    echo 'baseline namespace stored the privileged pod' >&2\n    return 1\n  fi\n  echo 'no privileged pod stored'\n}\ndso_task1",
+      "line_start": 531,
+      "line_end": 562,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1480,9 +1481,9 @@
     },
     {
       "claim_id": "MD16-C093",
-      "claim_text": "You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns 1 at the first check that fails, in this order: the manifest must be written, the label command must succeed, the namespace read must succeed and its output must contain the enforce label line, the apply must fail, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`.",
-      "line_start": 562,
-      "line_end": 562,
+      "claim_text": "You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns 1 at the first check that fails, in this order: the manifest must be written, a server-side dry run of the apply must succeed before the label is set, the label command must succeed, the namespace read must succeed and its output must contain the enforce label line, the apply must fail, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`. A server-side dry run submits the request without persisting the Pod, so the enforce label is the one change the task makes between the accepted dry run and the failed apply. Read the error that apply prints.",
+      "line_start": 565,
+      "line_end": 565,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1496,8 +1497,8 @@
     {
       "claim_id": "MD16-G020",
       "claim_text": "**Lesson advice.** Do not describe a Pod object that was not stored; there is none to read.",
-      "line_start": 564,
-      "line_end": 564,
+      "line_start": 567,
+      "line_end": 567,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
@@ -1510,8 +1511,8 @@
     {
       "claim_id": "MD16-C094",
       "claim_text": "Apply a Deployment named `dso-insecure` in `dso-baseline` with one replica, label `app=dso-insecure`, and the same privileged container as Task 1. Predict which object is stored, and which object you would read for a rejection.",
-      "line_start": 570,
-      "line_end": 570,
+      "line_start": 573,
+      "line_end": 573,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
@@ -1522,8 +1523,8 @@
     {
       "claim_id": "MD16-C095",
       "claim_text": "The paragraph under the mode table says which objects enforce applies to, and which objects audit and warn apply to.",
-      "line_start": 574,
-      "line_end": 574,
+      "line_start": 577,
+      "line_end": 577,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
@@ -1532,8 +1533,8 @@
     {
       "claim_id": "MD16-C096",
       "claim_text": "On each try the verification first checks that no Pod with the insecure label exists, then looks for a ReplicaSet whose name is the Deployment name, a dash and a hash, and whose `pod-template-hash` label is that hash. When one appears, it reads the namespace events and the ReplicaSets.",
-      "line_start": 580,
-      "line_end": 580,
+      "line_start": 583,
+      "line_end": 583,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
@@ -1543,9 +1544,9 @@
     },
     {
       "claim_id": "MD16-C097",
-      "claim_text": "dso_task2() {\n  local deploy_name i match pods rows\n  cat > \"${DSO_DIR:?Complete Setup first}/insecure-deploy.yaml\" <<'EOF' || return 1\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: dso-insecure\n  namespace: dso-baseline\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: dso-insecure\n  template:\n    metadata:\n      labels:\n        app: dso-insecure\n    spec:\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n        command: [\"sleep\", \"3600\"]\n        securityContext:\n          privileged: true\nEOF\n  dso_kubectl apply -f \"$DSO_DIR/insecure-deploy.yaml\" || return 1\n  deploy_name=$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name) || return 1\n  echo \"stored ${deploy_name}\" || return 1\n  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do\n    pods=$(dso_kubectl get pods -n dso-baseline -l app=dso-insecure -o name) || return 1\n    if [[ -n $pods ]]; then\n      echo 'baseline namespace stored a pod for the insecure deployment' >&2\n      return 1\n    fi\n    rows=$(dso_kubectl get rs -n dso-baseline -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.pod-template-hash}{\"\\n\"}{end}') || return 1\n    match=0\n    grep -E '^dso-insecure-([[:alnum:]]+) \\1$' <<<\"$rows\" || match=$?\n    if (( match > 1 )); then\n      echo 'grep could not search the ReplicaSet list' >&2\n      return 1\n    fi\n    if (( match == 0 )); then\n      dso_kubectl get events -n dso-baseline || return 1\n      dso_kubectl get rs -n dso-baseline || return 1\n      echo 'no pod stored; a ReplicaSet in the Deployment name-and-hash format exists' || return 1\n      return 0\n    fi\n    if (( i < 12 )); then\n      sleep 5 || return 1\n    fi\n  done\n  echo 'no ReplicaSet appeared for the insecure deployment' >&2\n  return 1\n}\ndso_task2",
-      "line_start": 587,
-      "line_end": 641,
+      "claim_text": "dso_task2() {\n  local deploy_name i match pods rows\n  cat > \"${DSO_DIR:?Complete Setup first}/insecure-deploy.yaml\" <<'EOF' || return 1\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: dso-insecure\n  namespace: dso-baseline\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: dso-insecure\n  template:\n    metadata:\n      labels:\n        app: dso-insecure\n    spec:\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n        command: [\"sleep\", \"3600\"]\n        securityContext:\n          privileged: true\nEOF\n  dso_kubectl apply -f \"$DSO_DIR/insecure-deploy.yaml\" || return 1\n  deploy_name=$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name) || return 1\n  echo \"stored ${deploy_name}\" || return 1\n  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do\n    pods=$(dso_kubectl get pods -n dso-baseline -l app=dso-insecure -o name) || return 1\n    if [[ -n $pods ]]; then\n      echo 'baseline namespace stored a pod labelled app=dso-insecure' >&2\n      return 1\n    fi\n    rows=$(dso_kubectl get rs -n dso-baseline -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.pod-template-hash}{\"\\n\"}{end}') || return 1\n    match=0\n    grep -E '^dso-insecure-([[:alnum:]]+) \\1$' <<<\"$rows\" || match=$?\n    if (( match > 1 )); then\n      echo 'grep could not search the ReplicaSet list' >&2\n      return 1\n    fi\n    if (( match == 0 )); then\n      dso_kubectl get events -n dso-baseline || return 1\n      dso_kubectl get rs -n dso-baseline || return 1\n      echo 'no pod stored; a ReplicaSet in the Deployment name-and-hash format exists' || return 1\n      return 0\n    fi\n    if (( i < 12 )); then\n      sleep 5 || return 1\n    fi\n  done\n  echo 'no ReplicaSet row matched the Deployment name-and-hash format' >&2\n  return 1\n}\ndso_task2",
+      "line_start": 590,
+      "line_end": 644,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1564,8 +1565,8 @@
     {
       "claim_id": "MD16-C098",
       "claim_text": "The Deployment object is stored. The function returns 1 if the manifest write, the apply, the Deployment read or the `stored` line fails. On each of up to twelve tries, five seconds apart with no wait after the last, it requires the Pod lookup to succeed and find no Pod with the insecure label, and the ReplicaSet read to succeed. It then runs `grep` on that ReplicaSet list for a name in the `[DEPLOYMENT-NAME]-[HASH]` format the Deployment page documents whose `pod-template-hash` label equals that HASH. A match ends the loop, no match starts the next try, and a `grep` error (status 2) returns 1. Earlier ReplicaSets from a retried template also match. The check reads names and labels only, so it shows that a ReplicaSet in that format exists, not which object created it. On a match, the function reads the namespace events and the ReplicaSets, returning 1 if either read fails, then prints the success line. Twelve tries without a match return 1. Read the lines `kubectl get events` prints, and read the ReplicaSet.",
-      "line_start": 644,
-      "line_end": 644,
+      "line_start": 647,
+      "line_end": 647,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1579,8 +1580,8 @@
     {
       "claim_id": "MD16-G021",
       "claim_text": "**Lesson advice.** A missing Pod is not, by itself, proof that enforce was the only check. Read the events and the ReplicaSet before you name a cause.",
-      "line_start": 646,
-      "line_end": 646,
+      "line_start": 649,
+      "line_end": 649,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
@@ -1597,8 +1598,8 @@
     {
       "claim_id": "MD16-C099",
       "claim_text": "In namespace `dso-restricted`, set `pod-security.kubernetes.io/enforce=restricted`. Apply a Deployment named `dso-secure` with one replica and label `app=dso-web`. On the pod set `runAsNonRoot: true`, `runAsUser: 1000`, and `seccompProfile.type: RuntimeDefault`. On the container set `allowPrivilegeEscalation: false`, drop `ALL`, use the same nginx digest, and set `command` to `sleep` and `3600`. Predict whether a Pod is stored after `kubectl rollout status` reports the rollout done.",
-      "line_start": 652,
-      "line_end": 652,
+      "line_start": 655,
+      "line_end": 655,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1613,8 +1614,8 @@
     {
       "claim_id": "MD16-C100",
       "claim_text": "The restricted list above names those controls. The worked manifest shows which fields sit on the pod and which sit on the container.",
-      "line_start": 656,
-      "line_end": 656,
+      "line_start": 659,
+      "line_end": 659,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
@@ -1624,8 +1625,8 @@
     {
       "claim_id": "MD16-C101",
       "claim_text": "The `command` you define in the manifest overrides the default command that the container image provides. Here that command is `sleep` with `3600`.",
-      "line_start": 662,
-      "line_end": 662,
+      "line_start": 665,
+      "line_end": 665,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/"
@@ -1634,8 +1635,8 @@
     {
       "claim_id": "MD16-C102",
       "claim_text": "dso_task3() {\n  local namespace web_pod\n  cat > \"${DSO_DIR:?Complete Setup first}/secure-deploy.yaml\" <<'EOF' || return 1\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: dso-secure\n  namespace: dso-restricted\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: dso-web\n  template:\n    metadata:\n      labels:\n        app: dso-web\n    spec:\n      securityContext:\n        runAsNonRoot: true\n        runAsUser: 1000\n        seccompProfile:\n          type: RuntimeDefault\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n        command: [\"sleep\", \"3600\"]\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop: [\"ALL\"]\nEOF\n  dso_kubectl label namespace dso-restricted pod-security.kubernetes.io/enforce=restricted || return 1\n  namespace=$(dso_kubectl get namespace dso-restricted -o yaml) || return 1\n  grep -F 'pod-security.kubernetes.io/enforce: restricted' <<<\"$namespace\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/secure-deploy.yaml\" || return 1\n  dso_kubectl rollout status deployment/dso-secure -n dso-restricted --timeout=180s || return 1\n  web_pod=$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name) || return 1\n  if [[ -z $web_pod ]]; then\n    echo 'restricted namespace stored no web pod' >&2\n    return 1\n  fi\n  echo \"stored ${web_pod}\"\n}\ndso_task3",
-      "line_start": 669,
-      "line_end": 713,
+      "line_start": 672,
+      "line_end": 716,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1655,8 +1656,8 @@
     {
       "claim_id": "MD16-C103",
       "claim_text": "You set the restricted enforce label, then read it back. Pod-level `runAsNonRoot`, `runAsUser` 1000, and `seccompProfile.type` `RuntimeDefault` are restricted controls cited above. The container sets `allowPrivilegeEscalation` to false and drops `ALL`. The image reference includes a digest. `rollout status` watches the rollout until it finishes, and fails when the 180-second timeout ends the watch first. The function returns 1 at the first check that fails, in this order: the manifest write, the label command, the namespace read, the `grep` for the enforce label line in that read's output, the apply, the rollout watch, and the Pod lookup, which must also find a Pod with the web label. Only then does it print the stored Pod name.",
-      "line_start": 716,
-      "line_end": 716,
+      "line_start": 719,
+      "line_end": 719,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
@@ -1672,8 +1673,8 @@
     {
       "claim_id": "MD16-G022",
       "claim_text": "**Lesson advice.** If the rollout times out, check whether a Pod was stored before you change the digest. If no Pod exists, read the ReplicaSet and the events. If a Pod exists, read that Pod: a stored Pod can still be Pending while it waits to be scheduled or for its image to download.",
-      "line_start": 718,
-      "line_end": 718,
+      "line_start": 721,
+      "line_end": 721,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
@@ -1694,8 +1695,8 @@
     {
       "claim_id": "MD16-C104",
       "claim_text": "In namespace `dso-restricted`, store a NetworkPolicy named `default-deny-ingress` with an empty pod selector and `policyTypes` listing `Ingress` only. Store a ServiceAccount named `dso-reader`, a Role named `dso-pod-reader` whose rules grant `get` and `list` on pods, and a RoleBinding of that Role to that ServiceAccount. Predict what replacing `Ingress` with `Egress` in `policyTypes` would change for the pods in this namespace, and what binding `cluster-admin` would grant instead of the narrow Role. This task does not send traffic and does not call `kubectl auth can-i`.",
-      "line_start": 724,
-      "line_end": 724,
+      "line_start": 727,
+      "line_end": 727,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
@@ -1706,8 +1707,8 @@
     {
       "claim_id": "MD16-C105",
       "claim_text": "Reread the `policyTypes` paragraph: a listed value isolates only the direction it names, and the default applies only when no `policyTypes` are specified.",
-      "line_start": 728,
-      "line_end": 728,
+      "line_start": 731,
+      "line_end": 731,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
@@ -1716,8 +1717,8 @@
     {
       "claim_id": "MD16-C106",
       "claim_text": "The checks read three stored values: the NetworkPolicy's `policyTypes`, the Role's verbs and resources, and the RoleBinding's subject.",
-      "line_start": 734,
-      "line_end": 734,
+      "line_start": 737,
+      "line_end": 737,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
@@ -1728,8 +1729,8 @@
     {
       "claim_id": "MD16-C107",
       "claim_text": "dso_task4() {\n  local types rule subject\n  cat > \"${DSO_DIR:?Complete Setup first}/netpol.yaml\" <<'EOF' || return 1\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-ingress\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\nEOF\n  cat > \"$DSO_DIR/sa.yaml\" <<'EOF' || return 1\napiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: dso-reader\n  namespace: dso-restricted\nEOF\n  cat > \"$DSO_DIR/role.yaml\" <<'EOF' || return 1\napiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: dso-pod-reader\n  namespace: dso-restricted\nrules:\n- apiGroups: [\"\"]\n  resources: [\"pods\"]\n  verbs: [\"get\", \"list\"]\nEOF\n  cat > \"$DSO_DIR/binding.yaml\" <<'EOF' || return 1\napiVersion: rbac.authorization.k8s.io/v1\nkind: RoleBinding\nmetadata:\n  name: dso-pod-reader\n  namespace: dso-restricted\nroleRef:\n  apiGroup: rbac.authorization.k8s.io\n  kind: Role\n  name: dso-pod-reader\nsubjects:\n- kind: ServiceAccount\n  name: dso-reader\n  namespace: dso-restricted\nEOF\n  dso_kubectl apply -n dso-restricted -f \"$DSO_DIR/netpol.yaml\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/sa.yaml\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/role.yaml\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/binding.yaml\" || return 1\n  types=$(dso_kubectl get networkpolicy default-deny-ingress -n dso-restricted -o jsonpath='{.spec.policyTypes[*]}') || return 1\n  if [[ $types != Ingress ]]; then\n    echo \"stored policyTypes: ${types}\" >&2\n    return 1\n  fi\n  rule=$(dso_kubectl get role dso-pod-reader -n dso-restricted -o jsonpath='{.rules[0].verbs[*]}/{.rules[0].resources[*]}') || return 1\n  if [[ $rule != 'get list/pods' ]]; then\n    echo \"stored role rule: ${rule}\" >&2\n    return 1\n  fi\n  subject=$(dso_kubectl get rolebinding dso-pod-reader -n dso-restricted -o jsonpath='{.subjects[0].kind}/{.subjects[0].name}') || return 1\n  if [[ $subject != ServiceAccount/dso-reader ]]; then\n    echo \"stored binding subject: ${subject}\" >&2\n    return 1\n  fi\n  echo \"policyTypes ${types}; rule ${rule}; subject ${subject}\"\n}\ndso_task4",
-      "line_start": 741,
-      "line_end": 807,
+      "line_start": 744,
+      "line_end": 810,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1745,8 +1746,8 @@
     {
       "claim_id": "MD16-C108",
       "claim_text": "The function returns at the first failed command, so the summary line prints only when every manifest write, apply and read-back succeeded and matched. The NetworkPolicy file matches the default-deny ingress example: an empty pod selector and a `policyTypes` list containing `Ingress`. The checks use [JSONPath](https://kubernetes.io/docs/reference/kubectl/jsonpath/) templates, where the `*` wildcard gets all objects in a list, to read back the stored `policyTypes`, the Role's verbs and resources, and the RoleBinding's subject. None of these checks send traffic or evaluate an impersonated identity.",
-      "line_start": 810,
-      "line_end": 810,
+      "line_start": 813,
+      "line_end": 813,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
@@ -1758,9 +1759,9 @@
     },
     {
       "claim_id": "MD16-C109",
-      "claim_text": "**What would break:** With `Egress` in place of `Ingress`, the file would have the same pod selector and `policyTypes` as the documented default-deny egress example: in a cluster whose network plugin implements NetworkPolicy, the selected pods would not be allowed egress traffic through a policy rule, apart from traffic to their own node and replies on allowed connections (a pod cannot block access to itself), the policy would not change the ingress isolation behavior of any pod, and the page cautions that a default deny-all egress policy also blocks DNS traffic. Deleting the `policyTypes` field instead would not lift ingress isolation, because `Ingress` is set by default when no `policyTypes` are specified, and this policy has no egress rules. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself.",
-      "line_start": 812,
-      "line_end": 812,
+      "claim_text": "**What would break:** With `Egress` in place of `Ingress`, the file would have the same pod selector and `policyTypes` as the documented default-deny egress example. In a cluster whose network plugin implements NetworkPolicy, the selected pods would not be allowed egress traffic through a policy rule, apart from traffic to their own node and replies on allowed connections (a pod cannot block access to itself). That policy would not change the ingress isolation behavior of any pod, so the swap would also remove the ingress isolation this policy gave, unless another NetworkPolicy that selects those pods has `Ingress` in its `policyTypes`. The page cautions that a default deny-all egress policy also blocks DNS traffic. Deleting the `policyTypes` field instead would not lift ingress isolation, because `Ingress` is set by default when no `policyTypes` are specified, and this policy has no egress rules. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself.",
+      "line_start": 815,
+      "line_end": 815,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
@@ -1770,8 +1771,8 @@
     {
       "claim_id": "MD16-C110",
       "claim_text": "This transfer case practises the Compare outcome on the restricted Deployment from Task 3: match one failure to the snapshot row whose pinned documentation describes that kind of check.",
-      "line_start": 818,
-      "line_end": 818,
+      "line_start": 821,
+      "line_end": 821,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://994c12806ecb5d3ea543c9c15463715bd998f991"
@@ -1780,8 +1781,8 @@
     {
       "claim_id": "MD16-C111",
       "claim_text": "A restricted Deployment is running. An hour later the process starts a shell you did not put in the container command. The image digest has not changed. Which snapshot row names events such as syscalls, which row names runtime security across development and deployment, and which rows describe checks that act before or when the Pod is admitted?",
-      "line_start": 820,
-      "line_end": 820,
+      "line_start": 823,
+      "line_end": 823,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md",
@@ -1796,9 +1797,9 @@
     },
     {
       "claim_id": "MD16-G023",
-      "claim_text": "**Lesson advice.** Events such as syscalls: Falco, which detects and alerts on abnormal behavior in real-time. Runtime security across development and deployment: Kubescape, which also names hardening and posture management. Before or at admission: Trivy, which names container images among its targets; KubeLinter, which analyzes Kubernetes YAML files; Gatekeeper, which its introduction calls a validating and mutating webhook; and Kyverno, which uses admission controls. A shell started an hour after admission is runtime behavior, so the first two rows are where to look. Open the pinned README before you treat a row as a command you can run.",
-      "line_start": 824,
-      "line_end": 824,
+      "claim_text": "**Lesson advice.** Events such as syscalls: Falco, which detects and alerts on abnormal behavior in real-time. Runtime security across development and deployment: Kubescape, which also names hardening and posture management. Before or at admission: Trivy, which names container images among its targets; KubeLinter, which analyzes Kubernetes YAML files; Gatekeeper, which its introduction calls a validating and mutating webhook; Kyverno, which uses admission controls; and Kubescape again, because its README also lists admission control with Validating Admission Policies. A shell started an hour after admission is runtime behavior, so the first two rows are where to look. Open the pinned README before you treat a row as a command you can run.",
+      "line_start": 827,
+      "line_end": 827,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md",
@@ -1818,14 +1819,15 @@
         "P5": "KubeLinter analyzes Kubernetes YAML files, Helm charts, and Kustomize manifests",
         "P7": "Validate, mutate, generate, and clean up resources using Kubernetes admission controls and background scans.",
         "P8": "Gatekeeper is a validating and mutating webhook that enforces CRD-based policies.",
-        "P9": "Kubescape works from left to right across the entire development and deployment lifecycle."
+        "P9": "Kubescape works from left to right across the entire development and deployment lifecycle.",
+        "P10": "Kubescape's features include Admission Control: enforce security policies with Validating Admission Policies (VAP)."
       }
     },
     {
       "claim_id": "MD16-G024",
       "claim_text": "**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon, or the lab node's container ID no longer matches the ID recorded at setup, stop and recover the original context before retrying.",
-      "line_start": 830,
-      "line_end": 830,
+      "line_start": 833,
+      "line_end": 833,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/system/info/",
@@ -1845,9 +1847,9 @@
     },
     {
       "claim_id": "MD16-C112",
-      "claim_text": "dso_cleanup() {\n  local clusters node expected temp_root file\n  if [[ ! ${DSO_DIR##*/} =~ ^dojo-dso\\.[[:alnum:]]{8}$ || -z ${DSO_DOCKER_ID:-} ]]; then\n    echo 'No lab workspace recorded.' >&2\n    return 1\n  fi\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  if [[ $DSO_DIR != \"${temp_root%/}\"/dojo-dso.???????? ]]; then\n    echo 'Lab workspace does not match the temporary directory used for Setup.' >&2\n    return 1\n  fi\n  expected=dojo-dso-$(printf '%s' \"${DSO_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  if [[ $DSO_CLUSTER != \"$expected\" || $DSO_CONFIG != \"$DSO_DIR/kubeconfig\" ]]; then\n    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2\n    return 1\n  fi\n  dso_local_docker || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$DSO_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\"; then\n    node=$(dso_node_id) || return 1\n    [[ -n ${DSO_NODE:-} && $node == \"$DSO_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    if [[ -f $DSO_DIR/netpol.yaml ]]; then\n      dso_kubectl delete --ignore-not-found -n dso-restricted -f \"$DSO_DIR/netpol.yaml\" || return 1\n    fi\n    for file in insecure-pod.yaml insecure-deploy.yaml secure-deploy.yaml sa.yaml role.yaml binding.yaml; do\n      if [[ -f $DSO_DIR/$file ]]; then\n        dso_kubectl delete --ignore-not-found -f \"$DSO_DIR/$file\" || return 1\n      fi\n    done\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$DSO_CLUSTER\" --kubeconfig \"$DSO_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  if grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\"; then\n    echo 'Lab cluster is still present.' >&2\n    return 1\n  fi\n  for file in \"$DSO_CONFIG\" \"$DSO_DIR\"/insecure-pod.yaml \"$DSO_DIR\"/insecure-deploy.yaml \"$DSO_DIR\"/secure-deploy.yaml \"$DSO_DIR\"/netpol.yaml \"$DSO_DIR\"/sa.yaml \"$DSO_DIR\"/role.yaml \"$DSO_DIR\"/binding.yaml; do\n    if [[ -f $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$DSO_DIR\" || return 1\n  printf 'Lab cluster and workspace removed: %s\\n' \"$DSO_CLUSTER\"\n  unset DSO_CLUSTER DSO_DIR DSO_CONFIG DSO_NODE DSO_DOCKER_ID\n}\n\ndso_cleanup",
-      "line_start": 835,
-      "line_end": 885,
+      "claim_text": "dso_cleanup() {\n  local clusters found node expected temp_root file\n  if [[ ! ${DSO_DIR##*/} =~ ^dojo-dso\\.[[:alnum:]]{8}$ || -z ${DSO_DOCKER_ID:-} ]]; then\n    echo 'No lab workspace recorded.' >&2\n    return 1\n  fi\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  if [[ $DSO_DIR != \"${temp_root%/}\"/dojo-dso.???????? ]]; then\n    echo 'Lab workspace does not match the temporary directory used for Setup.' >&2\n    return 1\n  fi\n  expected=dojo-dso-$(printf '%s' \"${DSO_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  if [[ $DSO_CLUSTER != \"$expected\" || $DSO_CONFIG != \"$DSO_DIR/kubeconfig\" ]]; then\n    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2\n    return 1\n  fi\n  dso_local_docker || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$DSO_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  found=0\n  grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\" || found=$?\n  if (( found > 1 )); then\n    echo 'The cluster list could not be searched.' >&2\n    return 1\n  fi\n  if (( found == 0 )); then\n    node=$(dso_node_id) || return 1\n    [[ -n ${DSO_NODE:-} && $node == \"$DSO_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    if [[ -f $DSO_DIR/netpol.yaml ]]; then\n      dso_kubectl delete --ignore-not-found -n dso-restricted -f \"$DSO_DIR/netpol.yaml\" || return 1\n    fi\n    for file in insecure-pod.yaml insecure-deploy.yaml secure-deploy.yaml sa.yaml role.yaml binding.yaml; do\n      if [[ -f $DSO_DIR/$file ]]; then\n        dso_kubectl delete --ignore-not-found -f \"$DSO_DIR/$file\" || return 1\n      fi\n    done\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$DSO_CLUSTER\" --kubeconfig \"$DSO_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  found=0\n  grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\" || found=$?\n  if (( found != 1 )); then\n    echo 'Lab cluster is still present, or the cluster list could not be searched.' >&2\n    return 1\n  fi\n  for file in \"$DSO_CONFIG\" \"$DSO_DIR\"/insecure-pod.yaml \"$DSO_DIR\"/insecure-deploy.yaml \"$DSO_DIR\"/secure-deploy.yaml \"$DSO_DIR\"/netpol.yaml \"$DSO_DIR\"/sa.yaml \"$DSO_DIR\"/role.yaml \"$DSO_DIR\"/binding.yaml; do\n    if [[ -f $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$DSO_DIR\" || return 1\n  printf 'Lab cluster and workspace removed: %s\\n' \"$DSO_CLUSTER\"\n  unset DSO_CLUSTER DSO_DIR DSO_CONFIG DSO_NODE DSO_DOCKER_ID\n}\n\ndso_cleanup",
+      "line_start": 838,
+      "line_end": 896,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1867,9 +1869,9 @@
     },
     {
       "claim_id": "MD16-C113",
-      "claim_text": "- [ ] In `dso-baseline`, confirm the privileged Pod apply does not leave a Pod object named `dso-insecure`.\n- [ ] Confirm the insecure Deployment object is stored, a ReplicaSet named in the `[DEPLOYMENT-NAME]-[HASH]` format with a matching `pod-template-hash` label appears, and no Pod with label `app=dso-insecure` is stored.\n- [ ] Confirm the baseline namespace label is `pod-security.kubernetes.io/enforce=baseline` and the restricted namespace label is `pod-security.kubernetes.io/enforce=restricted`.\n- [ ] Confirm `rollout status` for `dso-secure` finishes and a Pod labelled `app=dso-web` has a name.\n- [ ] Confirm the stored NetworkPolicy lists only `Ingress` in `policyTypes`, the Role grants `get` and `list` on pods, and the RoleBinding's subject is the `dso-reader` ServiceAccount. Do not treat that read as evidence that packets changed.\n- [ ] Confirm the lab cluster is gone and the private workspace has been removed.",
-      "line_start": 892,
-      "line_end": 897,
+      "claim_text": "- [ ] In `dso-baseline`, confirm the server-side dry run of the privileged Pod succeeds before the label is set, and the apply after the label does not leave a Pod object named `dso-insecure`.\n- [ ] Confirm the insecure Deployment object is stored, a ReplicaSet named in the `[DEPLOYMENT-NAME]-[HASH]` format with a matching `pod-template-hash` label appears, and no Pod with label `app=dso-insecure` is stored.\n- [ ] Confirm the baseline namespace label is `pod-security.kubernetes.io/enforce=baseline` and the restricted namespace label is `pod-security.kubernetes.io/enforce=restricted`.\n- [ ] Confirm `rollout status` for `dso-secure` finishes and a Pod labelled `app=dso-web` has a name.\n- [ ] Confirm the stored NetworkPolicy lists only `Ingress` in `policyTypes`, the Role grants `get` and `list` on pods, and the RoleBinding's subject is the `dso-reader` ServiceAccount. Do not treat that read as evidence that packets changed.\n- [ ] Confirm the lab cluster is gone and the private workspace has been removed.",
+      "line_start": 903,
+      "line_end": 908,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1880,14 +1882,15 @@
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
         "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
-        "git-object://994c12806ecb5d3ea543c9c15463715bd998f991"
+        "git-object://994c12806ecb5d3ea543c9c15463715bd998f991",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/"
       ]
     },
     {
       "claim_id": "MD16-C114",
       "claim_text": "- [DevSecOps (CNCF glossary)](https://glossary.cncf.io/devsecops/index.md)",
-      "line_start": 901,
-      "line_end": 901,
+      "line_start": 912,
+      "line_end": 912,
       "kind": "external",
       "candidate_source_refs": [
         "https://glossary.cncf.io/devsecops/index.md"
@@ -1896,8 +1899,8 @@
     {
       "claim_id": "MD16-C115",
       "claim_text": "- [Shift Left (CNCF glossary)](https://glossary.cncf.io/shift-left/index.md)",
-      "line_start": 902,
-      "line_end": 902,
+      "line_start": 913,
+      "line_end": 913,
       "kind": "external",
       "candidate_source_refs": [
         "https://glossary.cncf.io/shift-left/index.md"
@@ -1906,8 +1909,8 @@
     {
       "claim_id": "MD16-C116",
       "claim_text": "- [Cloud Native Security and Kubernetes](https://kubernetes.io/docs/concepts/security/cloud-native-security/)",
-      "line_start": 903,
-      "line_end": 903,
+      "line_start": 914,
+      "line_end": 914,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/cloud-native-security/"
@@ -1916,8 +1919,8 @@
     {
       "claim_id": "MD16-C117",
       "claim_text": "- [Container images](https://kubernetes.io/docs/concepts/containers/images/)",
-      "line_start": 904,
-      "line_end": 904,
+      "line_start": 915,
+      "line_end": 915,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/containers/images/"
@@ -1926,8 +1929,8 @@
     {
       "claim_id": "MD16-C118",
       "claim_text": "- [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)",
-      "line_start": 905,
-      "line_end": 905,
+      "line_start": 916,
+      "line_end": 916,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
@@ -1936,8 +1939,8 @@
     {
       "claim_id": "MD16-C119",
       "claim_text": "- [Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)",
-      "line_start": 906,
-      "line_end": 906,
+      "line_start": 917,
+      "line_end": 917,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
@@ -1946,8 +1949,8 @@
     {
       "claim_id": "MD16-C120",
       "claim_text": "- [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)",
-      "line_start": 907,
-      "line_end": 907,
+      "line_start": 918,
+      "line_end": 918,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
@@ -1956,8 +1959,8 @@
     {
       "claim_id": "MD16-C121",
       "claim_text": "- [Security context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)",
-      "line_start": 908,
-      "line_end": 908,
+      "line_start": 919,
+      "line_end": 919,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
@@ -1966,8 +1969,8 @@
     {
       "claim_id": "MD16-C122",
       "claim_text": "- [Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)",
-      "line_start": 909,
-      "line_end": 909,
+      "line_start": 920,
+      "line_end": 920,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
@@ -1976,8 +1979,8 @@
     {
       "claim_id": "MD16-C123",
       "claim_text": "- [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)",
-      "line_start": 910,
-      "line_end": 910,
+      "line_start": 921,
+      "line_end": 921,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
@@ -1986,8 +1989,8 @@
     {
       "claim_id": "MD16-C124",
       "claim_text": "- [Network policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)",
-      "line_start": 911,
-      "line_end": 911,
+      "line_start": 922,
+      "line_end": 922,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
@@ -1996,8 +1999,8 @@
     {
       "claim_id": "MD16-C125",
       "claim_text": "- [JSONPath support](https://kubernetes.io/docs/reference/kubectl/jsonpath/)",
-      "line_start": 912,
-      "line_end": 912,
+      "line_start": 923,
+      "line_end": 923,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/"
@@ -2006,8 +2009,8 @@
     {
       "claim_id": "MD16-C126",
       "claim_text": "- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)",
-      "line_start": 913,
-      "line_end": 913,
+      "line_start": 924,
+      "line_end": 924,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -2016,8 +2019,8 @@
     {
       "claim_id": "MD16-C127",
       "claim_text": "- [Define a command and arguments](https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/)",
-      "line_start": 914,
-      "line_end": 914,
+      "line_start": 925,
+      "line_end": 925,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/"
@@ -2026,8 +2029,8 @@
     {
       "claim_id": "MD16-C128",
       "claim_text": "- [SLSA v1.1 levels at tag v1.2](https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md)",
-      "line_start": 915,
-      "line_end": 915,
+      "line_start": 926,
+      "line_end": 926,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md"
@@ -2036,8 +2039,8 @@
     {
       "claim_id": "MD16-C129",
       "claim_text": "- [in-toto Attestation Framework v1.2.0](https://raw.githubusercontent.com/in-toto/attestation/v1.2.0/README.md)",
-      "line_start": 916,
-      "line_end": 916,
+      "line_start": 927,
+      "line_end": 927,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/in-toto/attestation/v1.2.0/README.md"
@@ -2046,8 +2049,8 @@
     {
       "claim_id": "MD16-C130",
       "claim_text": "- [Trivy v0.77.0 README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md)",
-      "line_start": 917,
-      "line_end": 917,
+      "line_start": 928,
+      "line_end": 928,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md"
@@ -2056,8 +2059,8 @@
     {
       "claim_id": "MD16-C131",
       "claim_text": "- [OPA Gatekeeper v3.23.1 README](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md)",
-      "line_start": 918,
-      "line_end": 918,
+      "line_start": 929,
+      "line_end": 929,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md"
@@ -2066,8 +2069,8 @@
     {
       "claim_id": "MD16-C143",
       "claim_text": "- [OPA Gatekeeper v3.23.1 introduction](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/website/docs/intro.md)",
-      "line_start": 919,
-      "line_end": 919,
+      "line_start": 930,
+      "line_end": 930,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/website/docs/intro.md"
@@ -2076,8 +2079,8 @@
     {
       "claim_id": "MD16-C132",
       "claim_text": "- [Kyverno v1.20.0 README](https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md)",
-      "line_start": 920,
-      "line_end": 920,
+      "line_start": 931,
+      "line_end": 931,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md"
@@ -2086,8 +2089,8 @@
     {
       "claim_id": "MD16-C133",
       "claim_text": "- [Falco 0.45.2 README](https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md)",
-      "line_start": 921,
-      "line_end": 921,
+      "line_start": 932,
+      "line_end": 932,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md"
@@ -2096,8 +2099,8 @@
     {
       "claim_id": "MD16-C134",
       "claim_text": "- [KubeLinter v0.8.3 README](https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md)",
-      "line_start": 922,
-      "line_end": 922,
+      "line_start": 933,
+      "line_end": 933,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md"
@@ -2106,8 +2109,8 @@
     {
       "claim_id": "MD16-C135",
       "claim_text": "- [Kubescape v4.0.21 README](https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md)",
-      "line_start": 923,
-      "line_end": 923,
+      "line_start": 934,
+      "line_end": 934,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md"
@@ -2116,8 +2119,8 @@
     {
       "claim_id": "MD16-C136",
       "claim_text": "- [Sealed Secrets v0.41.2 README](https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md)",
-      "line_start": 924,
-      "line_end": 924,
+      "line_start": 935,
+      "line_end": 935,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md"
@@ -2126,8 +2129,8 @@
     {
       "claim_id": "MD16-C137",
       "claim_text": "- [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)",
-      "line_start": 925,
-      "line_end": 925,
+      "line_start": 936,
+      "line_end": 936,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
@@ -2136,8 +2139,8 @@
     {
       "claim_id": "MD16-C138",
       "claim_text": "- [Kubernetes v1.37.3 release](https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3)",
-      "line_start": 926,
-      "line_end": 926,
+      "line_start": 937,
+      "line_end": 937,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3"
@@ -2146,8 +2149,8 @@
     {
       "claim_id": "MD16-C139",
       "claim_text": "- [Install kubectl on Linux](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)",
-      "line_start": 927,
-      "line_end": 927,
+      "line_start": 938,
+      "line_end": 938,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/"
@@ -2156,8 +2159,8 @@
     {
       "claim_id": "MD16-C140",
       "claim_text": "[Module 0.1: Cluster Setup](/k8s/cka/part0-environment/module-0.1-cluster-setup/)",
-      "line_start": 931,
-      "line_end": 931,
+      "line_start": 942,
+      "line_end": 942,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://b73214a4091b0564ba9c7b354b8d97cf57cb07ac",
