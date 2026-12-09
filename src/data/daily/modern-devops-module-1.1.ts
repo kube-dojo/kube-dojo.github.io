@@ -185,7 +185,7 @@ const units: readonly DailyUnit[] = [
         'live object              timeout: 30\n' +
         'incident record          30 approved for this environment, to stay',
       takeaway:
-        'The incident record shows that 30 is intended for this environment, and the next apply can overwrite the live value with what the file declares, so 30 belongs in the declaration before that apply.',
+        'The incident record shows that 30 is intended for this environment while the committed file still declares 10, so 30 goes into the declaration before the next apply can overwrite the live value.',
     },
     checks: [
       {
@@ -351,7 +351,7 @@ const units: readonly DailyUnit[] = [
         'spec.replicas         2\n' +
         'status.readyReplicas  1',
       takeaway:
-        'The accepted apply and the spec both show the two replicas you asked for, while the status reports that one of them is ready so far.',
+        'The apply result shows that the API accepted the Deployment and the spec shows the two replicas you asked for, while the status reports that one of them is ready so far.',
     },
     checks: [
       {
