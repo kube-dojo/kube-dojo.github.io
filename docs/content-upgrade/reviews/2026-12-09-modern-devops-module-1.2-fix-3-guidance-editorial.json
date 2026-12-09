@@ -1,0 +1,29 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:b467668495cf974eeaddc69d9a2b7d707a2b435ced94f3d77ac155931d854c99",
+  "reviewer": {
+    "identity": "gemini-4-neon-high",
+    "family": "google",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.2-fix-3-editorial.md"
+  },
+  "approved_claim_ids": [
+    "MD12-G001",
+    "MD12-G002",
+    "MD12-G003",
+    "MD12-G004",
+    "MD12-G005",
+    "MD12-G006",
+    "MD12-G007",
+    "MD12-G008",
+    "MD12-G009",
+    "MD12-G010",
+    "MD12-G011",
+    "MD12-G012",
+    "MD12-G013",
+    "MD12-G014",
+    "MD12-G015",
+    "MD12-G016",
+    "MD12-G017",
+    "MD12-G018"
+  ]
+}
