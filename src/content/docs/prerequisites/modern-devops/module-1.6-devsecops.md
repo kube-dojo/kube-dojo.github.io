@@ -18,105 +18,217 @@ revision_pending: false
 - **Evaluate** privileged containers, hostPath volumes, Secrets stored unencrypted, cluster-admin bindings, and pods that start non-isolated for ingress and egress.
 - **Implement** Pod Security Admission labels, a NetworkPolicy, and a namespace Role with a RoleBinding, using the Kubernetes v1.37 documentation cited below.
 - **Compare** Trivy, OPA Gatekeeper, Kyverno, Falco, KubeLinter, Kubescape, and Sealed Secrets by the job each cited release describes.
-- **Debug** a privileged Pod and a privileged Deployment under baseline enforcement, then run a Deployment that sets the restricted controls this lesson cites.
+- **Debug** a privileged Pod and a privileged Deployment under baseline enforcement, then run a Deployment that sets the restricted controls cited below.
 
 ## Why This Module Matters
 
 **Hypothetical scenario:** A pipeline publishes an image by tag, a namespace admits a privileged container, and a pipeline identity has list access to Secrets. The tag can move, the privileged container disables most security mechanisms, and Secret objects are stored unencrypted by default. Which of those three do you stop by pinning an image, which by rejecting a Pod, and which by narrowing list access?
 
-**Lesson advice.** Pin the image when the running bits must stay fixed. Reject the Pod when the namespace label says violations are rejected. Narrow list access to Secrets, because that access fetches their contents. Use a runtime detector for behavior that those earlier checks do not describe.
+<details><summary>Where each of the three checks acts</summary>
 
-The Pod Security Standards page names [Kyverno](https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md), [OPA Gatekeeper](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md), and Kubewarden as other alternatives for enforcing policies that are being developed in the Kubernetes ecosystem. It lists them alphabetically and says the Kubernetes project authors are not responsible for those projects. This lesson cites Kyverno and OPA Gatekeeper again in the snapshot because the learning outcomes name them. It does not cite a Kubewarden release.
+**Lesson advice.** Pin the image by digest when the running bits must stay fixed. Reject the Pod when the namespace enforce label says violations are rejected. Narrow list access to Secrets, because that access fetches their contents. Use a runtime detector for behavior that those earlier checks do not describe.
+
+</details>
+
+[Kyverno](https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md), [OPA Gatekeeper](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md), and Kubewarden are separate projects that can enforce policy. The Pod Security Standards list them alphabetically. The Kubernetes project authors aren't responsible for these projects.
+
+```mermaid
+flowchart LR
+  Image["Image: a tag can move and a digest is fixed"] --> Admit["Admission: enforce rejects a violating Pod"]
+  Admit --> Secret["Secrets: list access fetches contents"]
+  Secret --> Runtime["Runtime: Falco observes events such as syscalls"]
+```
+
+```mermaid
+flowchart LR
+  Manifest["Manifest"] --> Apply["Apply"]
+  Apply --> Stored{"Was a Pod stored?"}
+  Stored -->|No| Reject["Enforce rejected the Pod"]
+  Reject --> Manifest
+  Stored -->|Yes| Running["A process is running"]
+  Running --> Watch["Falco can observe syscalls"]
+```
+
+**Lesson advice.** Place the check where it can still change the outcome. A digest fixes the bits that a pull uses. Enforce rejects a Pod and leaves the Deployment object in place. List access is an API check, not a pull check. Falco observes a process that is already running.
+
+```mermaid
+flowchart TD
+  Start["What are you checking?"]
+  Start --> Image["A tag and no digest"]
+  Start --> Pod["A privileged container or a HostPath volume"]
+  Start --> Secret["Base64 in a Secret, or list access"]
+  Start --> Net["A pod open to every connection"]
+  Start --> Run["A new process after the Pod is running"]
+  Image --> Pin["Pin a digest"]
+  Pod --> Level["Baseline forbids both. Enforce rejects the Pod."]
+  Secret --> Enc["Base64 is not encryption. List access fetches contents."]
+  Net --> Pol["Isolate a direction only when a controller implements NetworkPolicy"]
+  Run --> Falco["Falco observes events such as syscalls"]
+```
 
 ## Image identity
 
-The [images](https://kubernetes.io/docs/concepts/containers/images/) page says tags identify different versions of the same series of images. Digests are a unique identifier for a specific version of an image. Digests are hashes of the image's content, and are immutable. Tags can be moved to point to different images, but digests are fixed. If you do not specify a tag, Kubernetes assumes you mean the tag `latest`. An image name with both a tag and a digest is pulled by the digest only. The same page says you should avoid `:latest` when deploying containers in production because it is harder to track which version is running and more difficult to roll back, and that you can specify a meaningful tag, a digest, or both.
+[Image names](https://kubernetes.io/docs/concepts/containers/images/) use a tag or a digest. Tags identify different versions of the same series of images. Digests are a unique identifier for a specific version of an image. Digests are hashes of the image's content, and are immutable. Tags can be moved to point to different images, but digests are fixed. If you do not specify a tag, Kubernetes assumes you mean the tag `latest`. An image name with both a tag and a digest is pulled by the digest only: only the digest is used for pulling. Avoid the `:latest` tag when deploying containers in production, because it is harder to track which version of the image is running and more difficult to roll back. Specify a meaningful tag, a digest, or both.
 
-**Pause and predict:** A Deployment stores `nginx:1.30.8-alpine` and no digest. The registry later moves that tag. What does the images page say can happen to the bits Kubernetes pulls?
+When you omit `imagePullPolicy` and the tag is `:latest`, or you omit the tag, Kubernetes sets `imagePullPolicy` to `Always`. `Always` means that every time the kubelet launches a container, the kubelet requests the container runtime to pull the image. When you omit `imagePullPolicy` and the tag is not `:latest`, Kubernetes sets `imagePullPolicy` to `IfNotPresent`. That policy causes the kubelet to skip pulling an image if it already exists. The same `IfNotPresent` default applies when the reference includes a digest. Kubernetes sets `imagePullPolicy` when the object is first created, and does not update that field if the image's tag or digest later changes.
 
-<details><summary>What the images page says about a moved tag</summary>
+**Pause and predict:** A Deployment stores `nginx:1.30.8-alpine` and no digest. The registry later moves that tag. A second object stores that same tag and a digest. Which reference can pull different bits, and which pull stays on one digest?
 
-Tags can be moved to point to different images. Digests are fixed. When an object stores both a tag and a digest, only the digest is used for pulling. `nginx:1.30.8-alpine` is not `:latest`. If you omit `imagePullPolicy` and the tag is not `:latest`, the page sets `imagePullPolicy` to `IfNotPresent`, and the kubelet skips pulling an image that is already present locally.
+<details><summary>Moved tag versus a digest</summary>
+
+Tags can be moved to point to different images. Digests are fixed. Only the digest is used for pulling when the name stores both. `nginx:1.30.8-alpine` is not `:latest`, so an omitted `imagePullPolicy` is `IfNotPresent`, and the kubelet skips pulling an image that is already present locally. `Always`, the `:latest` default, pulls when the kubelet launches a container. Kubernetes sets `imagePullPolicy` when the object is first created and does not update it if the tag later changes.
+
+**Lesson advice.** Pin a digest when the running bits must stay fixed. Do not describe a moved tag as a restart: a pull runs when the kubelet launches a container.
 
 </details>
 
 ## Pod Security Standards
 
-The [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/) page defines three policies. They are cumulative and range from highly-permissive to highly-restrictive.
+The [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/) define three policies. They are cumulative and range from highly-permissive to highly-restrictive.
 
-| Profile | What that page says |
+| Profile | Policy |
 | --- | --- |
 | Privileged | Unrestricted policy, providing the widest possible level of permissions. This policy allows for known privilege escalations. |
 | Baseline | Minimally restrictive policy which prevents known privilege escalations. Allows the default (minimally specified) Pod configuration. |
 | Restricted | Heavily restricted policy, following current Pod hardening best practices. |
 
-Baseline, as that page states it for the fields this lesson uses:
+Baseline, for privileged and HostPath:
 
-- Privileged Pods disable most security mechanisms and must be disallowed. The `privileged` field on containers, init containers, and ephemeral containers must be undefined or false.
-- HostPath volumes must be forbidden. `spec.volumes[*].hostPath` must be undefined.
+- Privileged Pods disable most security mechanisms and must be disallowed. The `privileged` field on containers, init containers, and ephemeral containers must be undefined or false. Under the Privileged policy, a Pod can bypass typical container isolation mechanisms. Baseline is the level that disallows that field.
+- HostPath volumes must be forbidden. `spec.volumes[*].hostPath` must be undefined. A set `hostPath` field is a baseline violation on its own, even when `privileged` is false.
 
-Restricted includes the baseline controls and, on Linux, the following controls from that page. The page says these Linux-only notes apply in v1.25+ for privilege escalation, seccomp, and capabilities:
+Restricted includes the baseline controls and, on Linux from v1.25 onward, these controls for privilege escalation, seccomp, and capabilities:
 
-- `allowPrivilegeEscalation` must be false.
-- Containers must run as non-root. Container-level `runAsNonRoot` may be unset when the pod-level value is true.
-- `runAsUser` must not be 0. Any non-zero value, or leaving it unset, is an allowed value.
-- The seccomp profile must be set to `RuntimeDefault` or `Localhost`. An unset profile is prohibited. Container-level fields may be unset when the pod-level type is set to an allowed value.
-- Containers must drop `ALL` capabilities. They may add back only `NET_BIND_SERVICE`, or leave `add` unset.
+- `allowPrivilegeEscalation` must be false. That field controls whether a process can gain more privileges than its parent process. When the field is unset on a container, it defaults to true. `false` cannot be combined with a privileged container or with `CAP_SYS_ADMIN`.
+- Containers must be required to run as non-root users. Container-level `runAsNonRoot` may be undefined when the pod-level value is true.
+- Containers must not set `runAsUser` to 0. Any non-zero value, or leaving it undefined, is an allowed value. The security-context example uses 1000 for that example file. Restricted allows any non-zero value, not only 1000.
+- Seccomp filters a process's system calls. The seccomp profile must be explicitly set to `RuntimeDefault` or `Localhost`. Both the `Unconfined` profile and the absence of a profile are prohibited. Container-level fields may be undefined when the pod-level type is set to an allowed value.
+- Linux capabilities give a process some privileges, but not all the privileges of the root user. Containers must drop `ALL` capabilities, and may add back only `NET_BIND_SERVICE`, or leave `add` undefined.
 - Every volume must be one of `configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `persistentVolumeClaim`, `projected`, or `secret`.
 
-The restricted list on that page does not name `readOnlyRootFilesystem` or container resource requests. The [security context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) page defines `readOnlyRootFilesystem` separately: it mounts the container's root filesystem as read-only. That page also says `allowPrivilegeEscalation` defaults to true when it is unset on a container, and that false cannot be combined with a privileged container or with `CAP_SYS_ADMIN`. Its example sets `runAsUser` to 1000 for that example file. The Pod Security Standards page, not that example, is what says a restricted `runAsUser` may be any non-zero value.
+`readOnlyRootFilesystem` mounts the container's root filesystem as read-only. It is a [security context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) setting. The restricted policy's required controls are the ones named above.
+
+Pod-level fields and container-level fields are different objects. This manifest places `runAsNonRoot`, `runAsUser`, and `seccompProfile` on the pod, and `allowPrivilegeEscalation` plus `capabilities` on the container:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: restricted-fields
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: web
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    command: ["sleep", "3600"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+```
+
+**Pause and predict:** A baseline namespace receives a Pod whose only extra field is `spec.volumes[*].hostPath`. `privileged` is false. Does baseline allow that volume?
+
+<details><summary>HostPath under baseline</summary>
+
+HostPath volumes must be forbidden. `spec.volumes[*].hostPath` must be undefined. A false `privileged` field does not make that volume allowed.
+
+</details>
 
 ## Pod Security Admission
 
-[Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/) is stable since Kubernetes v1.25. The page used here is part of the documentation for Kubernetes v1.37. Pod security restrictions are applied at the namespace level when pods are created. The built-in admission controller enforces the three Pod Security Standards levels.
+[Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/) is stable since Kubernetes v1.25. These rules are the Kubernetes v1.37 documentation. Pod security restrictions are applied at the namespace level when pods are created. The built-in admission controller enforces the three Pod Security Standards levels.
 
-A namespace selects a level with `pod-security.kubernetes.io/<MODE>: <LEVEL>`. `MODE` is `enforce`, `audit`, or `warn`. `LEVEL` is `privileged`, `baseline`, or `restricted`. An optional label `pod-security.kubernetes.io/<MODE>-version: <VERSION>` pins the policy to the version that shipped with a Kubernetes minor, or to `latest`. The page's example minor is v1.37.
+A namespace selects a level with `pod-security.kubernetes.io/<MODE>: <LEVEL>`. `MODE` is `enforce`, `audit`, or `warn`. `LEVEL` is `privileged`, `baseline`, or `restricted`. An optional label `pod-security.kubernetes.io/<MODE>-version: <VERSION>` pins the policy to the version that shipped with a Kubernetes minor, or to `latest`. The documented example minor is v1.37.
 
-| Mode | What the admission page says |
+| Mode | Effect |
 | --- | --- |
 | enforce | Policy violations will cause the pod to be rejected. |
 | audit | Policy violations add an audit annotation to the event recorded in the audit log, and are otherwise allowed. |
 | warn | Policy violations trigger a user-facing warning, and are otherwise allowed. |
 
-Pods are often created by a workload object such as a Deployment. The admission page says audit and warn are applied to those workload resources. Enforce mode is not applied to workload resources, only to the resulting pod objects.
+Pods are often created by a workload object such as a Deployment. The workload object defines a Pod template, and a controller creates Pods from that template. Audit and warn are applied to those workload resources. Enforce mode is not applied to workload resources, only to the resulting pod objects.
 
-The same page points readers who are upgrading from a version of Kubernetes that included PodSecurityPolicies to the migration guide. It does not, on that page, state a removal version for PodSecurityPolicy.
+Readers who are upgrading from a version of Kubernetes that included PodSecurityPolicies are pointed to the migration guide.
 
-**Pause and predict:** You set `pod-security.kubernetes.io/enforce=baseline` on a namespace and apply a Deployment whose Pod template sets `privileged: true`. What does the admission page say is stored?
+**Pause and predict:** You set `pod-security.kubernetes.io/enforce=baseline` on a namespace and apply a Deployment whose Pod template sets `privileged: true`. Which object can be stored, and which object is rejected?
 
-<details><summary>What enforce does to a Deployment and to a Pod</summary>
+<details><summary>Enforce on a Deployment and on a Pod</summary>
 
-Enforce mode is not applied to the Deployment. It is applied to the resulting Pod objects. Policy violations cause the Pod to be rejected. Audit and warn, if you also set those labels, are the modes the page applies to the workload object.
+Enforce mode is not applied to the Deployment. It is applied to the resulting Pod objects. Policy violations cause the Pod to be rejected. Audit and warn, when those labels are also set, are applied to the workload object.
 
 </details>
 
-**Lesson advice.** When you want a create to fail, send a Pod, or read the Pods a controller tried to create. Do not treat a successful Deployment apply as evidence that the Pod template passed enforce.
+**Lesson advice.** When you want a create to fail, send a Pod. Enforce rejects that Pod, so no Pod object is stored. A Deployment can still be stored. Check that no Pod name exists, and read the ReplicaSet the controller created. Do not describe a missing Pod as a digest problem.
 
 ## Secrets and RBAC
 
-The [Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/) page says Secret values are encoded as base64 strings and are stored unencrypted by default, but can be configured to be encrypted at rest. Secret objects are stored unencrypted in etcd, and the page says to configure encryption of Secret data in etcd. Granting list access to Secrets implicitly lets the subject fetch the contents of the Secrets. A user who can create a Pod that uses a Secret can also see the value of that Secret.
+[Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/) state that Secret values are encoded as base64 strings and are stored unencrypted by default, but can be configured to be encrypted at rest. Secret objects are stored unencrypted in etcd. Configure encryption of Secret data in etcd when that data must be encrypted. Granting list access to Secrets implicitly lets the subject fetch the contents of the Secrets. A user who can create a Pod that uses a Secret can also see the value of that Secret.
 
-The same page says to restrict Secret access to specific containers. It says you can use third-party Secrets store providers to keep your confidential data outside your cluster, and it describes the Kubernetes Secrets Store CSI Driver as a DaemonSet that lets the kubelet retrieve Secrets from external stores and mount them into specific Pods. This lesson does not configure that driver. The snapshot below quotes Sealed Secrets, which describes storing an encrypted object in git.
+Restrict Secret access to specific containers. Third-party Secrets store providers can keep confidential data outside the cluster. The Kubernetes Secrets Store CSI Driver is a DaemonSet that lets the kubelet retrieve Secrets from external stores and mount them into specific Pods. This exercise does not install that driver. [Sealed Secrets](https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md) encrypts a Secret into a SealedSecret, which is safe to store even in a public repository.
 
-The [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) page says a Role or a ClusterRole contains rules that represent a set of permissions. A Role is namespaced. A ClusterRole is not. A RoleBinding grants the referenced permissions within one namespace. A ClusterRoleBinding applies cluster-wide. The user-facing role `cluster-admin` allows super-user access to perform any action on any resource. In a ClusterRoleBinding it gives full control over every resource in the cluster and in all namespaces. In a RoleBinding it gives full control over every resource in that namespace, including the namespace itself.
+```mermaid
+flowchart TD
+  S["Secret values"]
+  S --> B64["Encoded as base64 and stored unencrypted by default"]
+  S --> Etcd["Secret objects are stored unencrypted in etcd"]
+  S --> Rest["Configure encryption of Secret data in etcd"]
+  S --> List["List access fetches the contents"]
+  S --> Seal["Sealed Secrets: an encrypted object stored in git"]
+  S --> Csi["Secrets Store CSI Driver: the kubelet mounts an external Secret"]
+```
+
+A [Role or a ClusterRole](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) contains rules that represent a set of permissions. A Role is namespaced. A ClusterRole is not. A RoleBinding grants the referenced permissions within one namespace. A ClusterRoleBinding applies cluster-wide. Subjects can be users, groups, or ServiceAccounts. The user-facing role `cluster-admin` allows super-user access to perform any action on any resource. When used in a ClusterRoleBinding, it gives full control over every resource in the cluster and in all namespaces. When used in a RoleBinding, it gives full control over every resource in the role binding's namespace, including the namespace itself.
+
+A Role names verbs and resources. A RoleBinding's `subjects` list points at who receives those rules, and `roleRef` points at the Role. This binding grants `get` and `list` on pods to one ServiceAccount:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader
+  namespace: example
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pod-reader
+  namespace: example
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pod-reader
+subjects:
+- kind: ServiceAccount
+  name: reader
+  namespace: example
+```
 
 **Lesson advice.** Do not bind `cluster-admin` to a pipeline identity. Write a Role whose rules name the verbs and resources that identity needs.
 
 ## NetworkPolicy
 
-The [NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/) page says your cluster must use a network plugin that supports NetworkPolicy enforcement. Network policies are implemented by the network plugin. Creating a NetworkPolicy resource without a controller that implements it will have no effect.
+A cluster must use a [network plugin that supports NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/). Network policies are implemented by the network plugin. Creating a NetworkPolicy resource without a controller that implements it will have no effect.
 
 By default, a pod is non-isolated for egress and for ingress. All outbound connections are allowed, and all inbound connections are allowed. A pod becomes isolated for a direction when any policy selects it and lists that direction in `policyTypes`. The allow rules that apply then combine additively. Policies do not conflict. If no policies exist in a namespace, all ingress and egress traffic is allowed to and from pods in that namespace.
 
-The page's default-deny ingress example selects all pods, lists only `Ingress` in `policyTypes`, and does not allow any ingress. The page says that policy does not affect isolation for egress from any pod. The model is deny-by-default inside an isolated direction, with allow rules added on top. The page says the API does not express a separate explicit-deny object.
+The default-deny ingress example selects all pods, lists only `Ingress` in `policyTypes`, and does not allow any ingress. That policy does not affect isolation for egress from any pod. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. The effects of those ingress lists combine additively. Network policies do not conflict; they are additive.
 
-When the set of policies that applies to an existing connection changes, the page says it is implementation defined whether the change takes effect for that existing connection. It recommends not modifying policies, pods, or namespaces in ways that might affect existing connections.
+When the set of NetworkPolicies that applies to an existing connection changes, it is implementation defined whether the change will take effect for that existing connection. It is recommended not to modify policies, pods, or namespaces in ways that might affect existing connections.
 
-**Pause and predict:** You create a NetworkPolicy, and the cluster's network plugin does not implement NetworkPolicy. What does the page say happens?
+**Pause and predict:** You create a NetworkPolicy, and the cluster's network plugin does not implement NetworkPolicy. What changes for existing packets?
 
-<details><summary>What a missing implementation does</summary>
+<details><summary>A policy with no implementation</summary>
 
-Creating the resource without a controller that implements it has no effect. The page also says that posting a policy has no effect unless the chosen networking solution supports NetworkPolicy.
+Creating the resource without a controller that implements it has no effect. Posting a policy has no effect unless the chosen networking solution supports NetworkPolicy.
 
 </details>
 
@@ -124,24 +236,48 @@ Creating the resource without a controller that implements it has no effect. The
 
 ## Supply-chain levels and attestations
 
-The [SLSA v1.1 levels](https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md) page, at tag v1.2, says SLSA is organized into a series of levels that provide increasing supply chain security guarantees. Levels are split into tracks. On the build track, provenance describes what entity built the artifact, what process they used, and what the inputs were.
+[SLSA v1.1 levels](https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md), at tag v1.2, organize SLSA into a series of levels that provide increasing supply chain security guarantees. Levels are split into tracks. On the build track, provenance describes what entity built the artifact, what process they used, and what the inputs were.
 
-| Build level | Requirements named on that page | Focus named on that page |
+| Build level | Requirements | Focus |
 | --- | --- | --- |
 | L0 | No requirements. L0 represents the lack of SLSA. | Not applicable |
 | L1 | Provenance showing how the package was built. The L1 summary says this can prevent mistakes but is trivial to bypass or forge. | Mistakes, documentation |
 | L2 | Signed provenance, generated by a hosted build platform. The L2 summary says forging it requires an explicit attack. | Tampering after the build |
 | L3 | Hardened build platform. The L3 summary says forging it requires exploiting a vulnerability that is beyond the capabilities of most adversaries. | Tampering during the build |
 
-The [in-toto Attestation Framework](https://raw.githubusercontent.com/in-toto/attestation/v1.2.0/README.md) README at v1.2.0 says it specifies how to generate verifiable claims about any aspect of how a piece of software is produced, so a consumer can validate origins and establish trust in the supply chain using in-toto attestations. That README is a specification description. It is not a statement that a particular image in this lesson carries an attestation.
+The [in-toto Attestation Framework](https://raw.githubusercontent.com/in-toto/attestation/v1.2.0/README.md) at v1.2.0 specifies how to generate verifiable claims about any aspect of how a piece of software is produced, so a consumer can validate origins and establish trust in the supply chain using in-toto attestations.
 
 **Lesson advice.** Ask which build level a team can meet today, and say what that level does not stop. L1 provenance can be forged. L2 is aimed at tampering after the build. L3 is aimed at tampering during the build and still describes most adversaries, not every adversary.
 
 ## Security-tool snapshot — as of 2026-12-09
 
-Security-tool release tags used as examples are in this table. The exercise later pins its own kind and kubectl releases. These rows are peers. Each sentence is from that tag's README, or from the Pod Security Standards sentence already cited for Kyverno and OPA Gatekeeper.
+Security-tool release tags used as examples are in this table, as of 2026-12-09. The rows are peers. The exercise later pins its own kind and kubectl releases.
 
-| Project | Tag | What that tag's README says |
+**Lesson advice.** Order these checks by when each one can still change the outcome. Scan the image and the YAML first. Then apply a policy object. Enforce can still reject the Pod. Falco observes syscalls after a process is running.
+
+```mermaid
+flowchart LR
+  Img["Trivy: image, packages, vulnerabilities, secrets"] --> Yaml["KubeLinter: Kubernetes YAML"]
+  Yaml --> Posture["Kubescape: hardening and posture"]
+  Posture --> Policy["Gatekeeper or Kyverno: a policy object"]
+  Policy --> Admit["Enforce: reject a violating Pod"]
+  Admit --> Live["Falco: syscalls from a running process"]
+```
+
+```mermaid
+flowchart TD
+  subgraph Detect ["While the process runs"]
+    F["Falco observes events such as syscalls"]
+    F --> Alert["Detects and alerts on abnormal behavior"]
+  end
+  subgraph Prevent ["Before a violating Pod is stored"]
+    E["Enforce rejects the Pod"]
+    K["Kyverno can validate, mutate, generate, and clean up"]
+    G["Gatekeeper instantiates constraints"]
+  end
+```
+
+| Project | Tag | Job at that tag |
 | --- | --- | --- |
 | [Trivy](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md) | v0.77.0 | A comprehensive and versatile security scanner. Targets include container image, filesystem, git repository (remote), virtual machine image, and Kubernetes. Scanners include OS packages and software dependencies in use (SBOM), known vulnerabilities (CVEs), IaC issues and misconfigurations, sensitive information and secrets, and software licenses. |
 | [OPA Gatekeeper](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md) | v3.23.1 | Native Kubernetes CRDs for instantiating a policy library (constraints), for extending that library (constraint templates), and for mutation. Also audit functionality and external data support. |
@@ -151,69 +287,72 @@ Security-tool release tags used as examples are in this table. The exercise late
 | [Kubescape](https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md) | v4.0.21 | An open-source Kubernetes security platform for hardening, posture management, and runtime security across development and deployment. The README calls it a CNCF incubating project. |
 | [Sealed Secrets](https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md) | v0.41.2 | Encrypt a Secret into a SealedSecret, which is safe to store even in a public repository. The controller in the target cluster can decrypt it. Nobody else, not even the original author, can obtain the original Secret from the SealedSecret. |
 
-**Lesson advice.** Match the failure to the row that describes that kind of check. Use Trivy when the question is about packages, known vulnerabilities, misconfigurations, or secrets in a target it lists. Use KubeLinter when the question is about static Kubernetes YAML. Use Gatekeeper or Kyverno when the question is about a policy object the cluster will apply, and keep RBAC for access. Use Falco when the question is about runtime behavior. Use Sealed Secrets when the question is how to store an encrypted Secret object in git. Re-read the pinned README before you rely on a command flag. This lesson does not teach those commands.
+**Lesson advice.** Match the failure to the row that describes that kind of check. Use Trivy when the question is about packages, known vulnerabilities, misconfigurations, or secrets in a target it lists. Use KubeLinter when the question is about static Kubernetes YAML. Use Kubescape when the question is hardening, posture management, or runtime security across development and deployment. Use Gatekeeper or Kyverno when the question is about a policy object the cluster will apply, and keep RBAC for access. Use Falco when the question is about runtime behavior, including syscalls. Use Sealed Secrets when the question is how to store an encrypted Secret object in git. Open the pinned README before you rely on a command flag.
 
 ## Common Mistakes
 
 | Mistake | Lesson advice |
 | --- | --- |
-| Treating base64 as encryption | The good-practices page says base64 encoding is not an encryption method and provides no additional confidentiality over plain text. Configure encryption at rest when Secret data in etcd must be encrypted. |
-| Reading a successful Deployment apply as a passed enforce check | Enforce is not applied to the Deployment. Read the Pod objects. |
+| Treating base64 as encryption | Base64 encoding is not an encryption method and provides no additional confidentiality over plain text. Configure encryption of Secret data in etcd when that data must be encrypted. |
+| Reading a successful Deployment apply as a passed enforce check | Enforce is not applied to the Deployment. A rejected Pod is not stored. Check that no Pod name exists, and read the ReplicaSet. |
+| Adding a HostPath volume under baseline | HostPath volumes must be forbidden. `spec.volumes[*].hostPath` must be undefined. |
 | Expecting every NetworkPolicy to change packets | Without an implementing controller, creating the object has no effect. An existing connection's fate is implementation defined. |
 | Binding `cluster-admin` because the pipeline failed once | That role is super-user access. Name the verbs and resources in a Role instead. |
-| Calling `:latest` a pinned release | The images page says an omitted tag means `latest`, and that tags can move. |
+| Calling `:latest` a pinned release | An omitted tag means `latest`, and tags can move. |
 
 ## Quiz
 
-**Q1.** A manifest sets `image: api:latest` and no digest. A teammate says the node will keep yesterday's bits because the Pod is already running. What does the images page let you say?
+**Q1.** A manifest sets `image: api:latest` and no digest. The Pod is already running. A teammate says the node will keep yesterday's bits the next time the kubelet launches that container. What does `Always` do on that launch, and what changes if the reference also stores a digest?
 
 <details><summary>Answer</summary>
 
-The manifest's tag is `:latest`. If you omit `imagePullPolicy`, the images page sets it to `Always`. `Always` means that every time the kubelet launches a container, it asks the runtime to pull the image. The page sets `imagePullPolicy` when the object is first created and does not update that field if the tag later changes. It does not say that an already-running container is restarted when a registry moves a tag.
+The manifest's tag is `:latest`. If you omit `imagePullPolicy`, Kubernetes sets it to `Always`. `Always` means that every time the kubelet launches a container, the kubelet requests the container runtime to pull the image. Kubernetes sets `imagePullPolicy` when the object is first created and does not update that field if the tag or digest later changes. When the name stores both a tag and a digest, only the digest is used for pulling.
 
-**Lesson advice.** Pin a digest when the running bits must stay fixed. Do not describe a moved tag as a restart.
+**Lesson advice.** Pin a digest when the running bits must stay fixed. Do not describe a moved tag as a restart: a pull runs when the kubelet launches a container.
 
 </details>
 
-**Q2.** A namespace has `pod-security.kubernetes.io/enforce=restricted`. Someone applies a Deployment whose container leaves `allowPrivilegeEscalation` unset. Why is that template outside the restricted controls this lesson cites, even if the Deployment object is stored?
+**Q2.** A namespace has `pod-security.kubernetes.io/enforce=restricted`. Someone applies a Deployment whose container leaves `allowPrivilegeEscalation` unset, and the Deployment object is stored. What happens to the Pod the controller creates, and which default decides the unset field?
 
 <details><summary>Answer</summary>
 
-The Pod Security Standards page says restricted `allowPrivilegeEscalation` must be false. The security context page says an unset container value defaults to true. Enforce does not apply to the Deployment object. It applies to the Pods the controller creates, and those Pods are rejected when they violate the level.
+Restricted `allowPrivilegeEscalation` must be false. An unset container value defaults to true, so the Pod template violates the level. Enforce does not apply to the Deployment object. It applies to the Pods the controller creates, and those Pods are rejected.
 
 </details>
 
-**Q3.** A Secret manifest stores a long base64 string. A reviewer says that encoding means the value is encrypted at rest. What does the good-practices page say?
+**Q3.** A Secret manifest stores a long base64 string. A reviewer says that encoding means the value is encrypted at rest. What is true about that encoding, and what do you configure when Secret data in etcd must be encrypted?
 
 <details><summary>Answer</summary>
 
-Secret values are encoded as base64 strings and are stored unencrypted by default. Base64 encoding is not an encryption method and provides no additional confidentiality over plain text. Encryption at rest is a separate configuration the page tells you to set for Secret data in etcd.
+Secret values are encoded as base64 strings and are stored unencrypted by default. Base64 encoding is not an encryption method and provides no additional confidentiality over plain text. Configure encryption of Secret data in etcd. That configuration is separate from the base64 encoding.
 
 </details>
 
-**Q4.** A CI job is bound to `cluster-admin` with a RoleBinding in one namespace. Someone says the blast radius is the whole cluster because the role name contains "cluster". What does the RBAC page say?
+**Q4.** A CI job is bound to `cluster-admin` with a RoleBinding in one namespace. Someone says the blast radius is the whole cluster because the role name contains "cluster". What does that RoleBinding control, and what would a ClusterRoleBinding change?
 
 <details><summary>Answer</summary>
 
-In a RoleBinding, `cluster-admin` gives full control over every resource in that namespace, including the namespace itself. In a ClusterRoleBinding, the same role gives full control over every resource in the cluster and in all namespaces. The binding's scope is the difference the page states. Either binding is still super-user access inside its scope.
+When used in a RoleBinding, `cluster-admin` gives full control over every resource in the role binding's namespace, including the namespace itself. When used in a ClusterRoleBinding, it gives full control over every resource in the cluster and in all namespaces. The binding's scope is the difference. Either binding is still super-user access inside its scope.
 
 **Lesson advice.** Prefer a Role whose rules list the job's verbs and resources.
 
 </details>
 
-**Q5.** After you apply the documentation's default-deny ingress policy, an existing connection into a selected pod is still open. A teammate says the page guarantees that connection will close without a restart. What does the page say?
+**Q5.** You apply the default-deny ingress policy. An existing connection into a selected pod is still open. A teammate says that connection will close without a restart. What is defined about that existing connection?
 
 <details><summary>Answer</summary>
 
-It is implementation defined whether a policy change takes effect for an existing connection. The page recommends not changing policies, pods, or namespaces in ways that might affect existing connections. It does not say that pods restart, and it does not say that every existing connection fails.
+It is implementation defined whether a policy change takes effect for an existing connection. It is recommended not to modify policies, pods, or namespaces in ways that might affect existing connections.
+
+**Lesson advice.** An open connection is not evidence that the policy object is missing, and it is not evidence that every connection has failed.
 
 </details>
 
 ## Hands-On Exercise
 
-**Hypothetical scenario:** Your team is about to run a small web container on a private cluster. One manifest sets a privileged container. A second manifest is a Deployment with the same setting. A third manifest sets the restricted controls cited above and replaces the image command with `sleep`, because the command-and-arguments page says a command in the configuration overrides the image's default command. Predict which API objects will be stored before you open each solution.
+**Hypothetical scenario:** Your team is about to run a small web container on a private cluster. One manifest sets a privileged container. A second manifest is a Deployment with the same setting. A third manifest sets the restricted controls above and replaces the image command with `sleep`. A [command in the configuration](https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/) overrides the image's default command. Predict which API objects will be stored before you open each solution.
 
-The manifests in this exercise are lesson adaptations, except the NetworkPolicy file, which copies the documentation's default-deny ingress example and is applied in the lab namespace. They are not a claim that an upstream sample bundle ships these files together.
+The NetworkPolicy manifest copies the default-deny ingress example and is applied in the lab namespace. The Pod, Deployment, Role, and RoleBinding manifests are the exercise files.
 
 **Lab tool snapshot — as of 2026-12-09.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and [kubectl v1.37.3](https://github.com/kubernetes/kubernetes/blob/v1.37.3/CHANGELOG/CHANGELOG-1.37.md). For kubectl, use the [download and checksum procedure](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest used below. The web image is pinned by digest. Allow registry access for images your machine has yet to pull.
 
@@ -260,9 +399,7 @@ dso_setup() {
   DSO_NODE=$(docker inspect --type container --format '{{.Id}}' "$DSO_CLUSTER-control-plane") || return 1
   [[ $DSO_NODE =~ ^[0-9a-f]{64}$ ]] || return 1
   dso_kubectl create namespace dso-baseline
-  dso_kubectl label namespace dso-baseline pod-security.kubernetes.io/enforce=baseline
   dso_kubectl create namespace dso-restricted
-  dso_kubectl label namespace dso-restricted pod-security.kubernetes.io/enforce=restricted
 }
 
 dso_setup
@@ -274,11 +411,19 @@ dso_setup
 
 ### Task 1. Ask baseline enforcement about a privileged Pod
 
-Predict the result of applying a Pod with `privileged: true` in `dso-baseline` before you open the solution.
+Predict the result of applying a Pod with `privileged: true` in `dso-baseline` before you open the solution. You set the baseline enforce label in this task.
 
-**Hint.** Read the enforce row. A Pod is not a Deployment.
+<details><summary>Hint</summary>
 
-**Next hint.** The check looks for a stored Pod name and expects none.
+Read the enforce row. A Pod is not a Deployment.
+
+</details>
+
+<details><summary>Next hint</summary>
+
+The check looks for a stored Pod name and expects none.
+
+</details>
 
 <details><summary>Solution and verification</summary>
 
@@ -297,25 +442,39 @@ spec:
     securityContext:
       privileged: true
 EOF
+dso_kubectl label namespace dso-baseline pod-security.kubernetes.io/enforce=baseline
 dso_kubectl get namespace dso-baseline -o yaml | grep -F 'pod-security.kubernetes.io/enforce: baseline'
 if dso_kubectl apply -f "$DSO_DIR/insecure-pod.yaml"; then
   echo 'baseline namespace stored the privileged pod' >&2
   false
 fi
-test -z "$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name)"
+pod_name=$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name)
+if [[ -n $pod_name ]]; then
+  echo 'baseline namespace stored the privileged pod' >&2
+  false
+fi
+echo 'no privileged pod stored'
 ```
 
-The namespace label is the baseline enforce label from setup. The Pod sets `privileged: true`, which the baseline profile disallows. The apply check passes when that apply does not succeed. The last check passes when no Pod object of that name is stored.
+You set the baseline enforce label, then read it back. The Pod sets `privileged: true`, which baseline disallows. The apply check passes when that apply does not succeed. The name check passes when no Pod object of that name is stored. Enforce rejected the Pod, so there is no Pod to describe.
 
 </details>
 
 ### Task 2. Compare a Deployment that uses the same container
 
-Predict whether `dso-baseline` stores the Deployment object, and whether it stores a Pod for that Deployment.
+Predict whether `dso-baseline` stores the Deployment object, and whether it stores a Pod for that Deployment. This is a different object from Task 1: a Deployment can be stored while its Pod is rejected.
 
-**Hint.** Enforce applies to the Pod objects a controller creates.
+<details><summary>Hint</summary>
 
-**Next hint.** Wait until a ReplicaSet exists, and keep checking that no Pod name is stored.
+Enforce applies to the Pod objects a controller creates. It does not apply to the Deployment.
+
+</details>
+
+<details><summary>Next hint</summary>
+
+Wait until a ReplicaSet exists, read the namespace events, and keep checking that no Pod name is stored.
+
+</details>
 
 <details><summary>Solution and verification</summary>
 
@@ -344,7 +503,13 @@ spec:
           privileged: true
 EOF
 dso_kubectl apply -f "$DSO_DIR/insecure-deploy.yaml"
-test -n "$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name)"
+deploy_name=$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name)
+if [[ -z $deploy_name ]]; then
+  echo 'baseline namespace did not store the deployment' >&2
+  false
+fi
+echo "stored ${deploy_name}"
+dso_kubectl get events -n dso-baseline
 dso_insecure_absent() {
   local i pods
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
@@ -364,17 +529,27 @@ dso_insecure_absent() {
 dso_insecure_absent
 ```
 
-The Deployment object is stored. The function returns successfully when a ReplicaSet is present and no Pod with the insecure label is stored. Twelve tries, five seconds apart, give the controller time to create the ReplicaSet.
+The Deployment object is stored. Read the lines `kubectl get events` prints, and read the ReplicaSet. No Pod object exists when enforce rejects the Pod. The function returns successfully when a ReplicaSet is present and no Pod with the insecure label is stored. Twelve tries, five seconds apart, give the controller time to create the ReplicaSet.
+
+**Lesson advice.** Do not describe a Pod when enforce rejected it. No Pod object was stored.
 
 </details>
 
 ### Task 3. Run a restricted Deployment
 
-Predict which restricted fields the manifest must set so a Pod in `dso-restricted` can be created. Then check that the Deployment controller reports the rollout done.
+Predict which restricted fields the manifest must set so a Pod in `dso-restricted` can be created. You set the restricted enforce label in this task. Then check that the Deployment controller reports the rollout done.
 
-**Hint.** Set `allowPrivilegeEscalation` to false, drop `ALL`, run as a non-zero user, and set seccomp.
+<details><summary>Hint</summary>
 
-**Next hint.** The container `command` overrides the image command. This manifest runs `sleep`, not the image's default server.
+Set `allowPrivilegeEscalation` to false, drop `ALL`, run as a non-zero user, and set seccomp. The manifest above places those fields on the pod and on the container.
+
+</details>
+
+<details><summary>Next hint</summary>
+
+The container `command` overrides the image command. This manifest runs `sleep`, not the image's default server.
+
+</details>
 
 <details><summary>Solution and verification</summary>
 
@@ -409,14 +584,21 @@ spec:
           capabilities:
             drop: ["ALL"]
 EOF
+dso_kubectl label namespace dso-restricted pod-security.kubernetes.io/enforce=restricted
+dso_kubectl get namespace dso-restricted -o yaml | grep -F 'pod-security.kubernetes.io/enforce: restricted'
 dso_kubectl apply -f "$DSO_DIR/secure-deploy.yaml"
 dso_kubectl rollout status deployment/dso-secure -n dso-restricted --timeout=180s
-test -n "$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name)"
+web_pod=$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name)
+if [[ -z $web_pod ]]; then
+  echo 'restricted namespace stored no web pod' >&2
+  false
+fi
+echo "stored ${web_pod}"
 ```
 
-Pod-level `runAsNonRoot`, `runAsUser` 1000, and `seccompProfile.type` `RuntimeDefault` are restricted controls cited above. The container sets `allowPrivilegeEscalation` to false and drops `ALL`. The image reference includes a digest. `rollout status` is how this exercise waits. The last check passes when a Pod with the web label has a name.
+You set the restricted enforce label, then read it back. Pod-level `runAsNonRoot`, `runAsUser` 1000, and `seccompProfile.type` `RuntimeDefault` are restricted controls cited above. The container sets `allowPrivilegeEscalation` to false and drops `ALL`. The image reference includes a digest. `rollout status` watches the rollout until it finishes. The name check passes when a Pod with the web label has a name.
 
-**Lesson advice.** If the rollout times out, read the Pod before you change the digest in the manifest. Enforce rejects a Pod that violates the level. An image reference that includes a digest is pulled by that digest.
+**Lesson advice.** If the rollout times out, check whether a Pod was stored. If no Pod exists, enforce rejected it: read the ReplicaSet before you change the digest. If a Pod exists, read that Pod. An image reference that includes a digest is pulled by that digest.
 
 </details>
 
@@ -424,9 +606,17 @@ Pod-level `runAsNonRoot`, `runAsUser` 1000, and `seccompProfile.type` `RuntimeDe
 
 Predict which connections the default-deny ingress example selects, and which permissions the Role names. This task does not send traffic and does not call `kubectl auth can-i`.
 
-**Hint.** The example lists `Ingress` only. The Role names `get` and `list` on pods.
+<details><summary>Hint</summary>
 
-**Next hint.** Read the objects back from the restricted namespace.
+The example lists `Ingress` only. The Role names `get` and `list` on pods.
+
+</details>
+
+<details><summary>Next hint</summary>
+
+Read the objects back from the restricted namespace. Removing `Ingress` from `policyTypes` would stop isolating ingress. The stored object should still list it.
+
+</details>
 
 <details><summary>Solution and verification</summary>
 
@@ -483,13 +673,29 @@ dso_kubectl get role dso-pod-reader -n dso-restricted -o yaml | grep -F 'pods'
 dso_kubectl get rolebinding dso-pod-reader -n dso-restricted -o yaml | grep -F 'kind: Role'
 ```
 
-The NetworkPolicy file matches the documentation example: an empty pod selector and a policyTypes list containing Ingress. The Role rules name get and list on pods. The RoleBinding file points its role reference at the Role named dso-pod-reader. The live read is checked for that name and for a Role kind. None of these checks send traffic or evaluate an impersonated identity.
+The NetworkPolicy file matches the default-deny ingress example: an empty pod selector and a policyTypes list containing Ingress. That policy does not isolate egress. The Role rules name get and list on pods. The RoleBinding file points its role reference at the Role named dso-pod-reader. The live read is checked for that name and for a Role kind. None of these checks send traffic or evaluate an impersonated identity.
+
+**What would break:** If `policyTypes` omitted `Ingress`, that policy would not isolate the selected pods for ingress. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself. The files you applied do neither.
+
+</details>
+
+### Transfer: match one running-process failure to the snapshot
+
+Match one failure to the snapshot row whose README describes that kind of check.
+
+A restricted Deployment is running. An hour later the process starts a shell you did not put in the container command. The image digest has not changed. Which snapshot row names events such as syscalls, which row names runtime security across development and deployment, and which rows describe checks that run before the Pod is admitted?
+
+<details><summary>Check your reasoning</summary>
+
+**Lesson advice.** Falco detects abnormal behavior in real time and observes events such as syscalls. Kubescape describes hardening, posture management, and runtime security across development and deployment. Trivy and KubeLinter describe earlier checks: known vulnerabilities, secrets, misconfigurations, and static YAML. Gatekeeper and Kyverno describe policy objects. Use Falco when the failure is a syscall from a process that is already running. Use Kubescape when the failure is posture across that lifecycle. Open the pinned README before you treat a row as a command you can run.
 
 </details>
 
 ### Cleanup
 
-**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon or node, stop and recover the original context before retrying.
+**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon, or `docker inspect` on the lab node does not match the node recorded at setup, stop and recover the original context before retrying.
+
+<details><summary>Cleanup commands</summary>
 
 ```bash
 dso_cleanup() {
@@ -517,7 +723,10 @@ dso_cleanup() {
   if grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters"; then
     node=$(docker inspect --type container --format '{{.Id}}' "$DSO_CLUSTER-control-plane") || return 1
     [[ -n ${DSO_NODE:-} && $node == "$DSO_NODE" ]] || { echo 'Lab node changed.' >&2; return 1; }
-    for file in insecure-pod.yaml insecure-deploy.yaml secure-deploy.yaml netpol.yaml sa.yaml role.yaml binding.yaml; do
+    if [[ -f $DSO_DIR/netpol.yaml ]]; then
+      dso_kubectl delete --ignore-not-found -n dso-restricted -f "$DSO_DIR/netpol.yaml" || return 1
+    fi
+    for file in insecure-pod.yaml insecure-deploy.yaml secure-deploy.yaml sa.yaml role.yaml binding.yaml; do
       if [[ -f $DSO_DIR/$file ]]; then
         dso_kubectl delete --ignore-not-found -f "$DSO_DIR/$file" || return 1
       fi
@@ -542,24 +751,15 @@ dso_cleanup() {
 dso_cleanup
 ```
 
-### Transfer
-
-The Compare outcome asks you to match one failure to the snapshot row whose README describes that kind of check.
-
-A restricted Deployment is running. An hour later the process starts a shell you did not put in the container command. The image digest has not changed. Which snapshot row describes a tool that observes runtime events such as syscalls, and which rows describe checks that could have run before the Pod was admitted? Say what each of those earlier checks would not have seen in this scenario.
-
-<details><summary>Check your reasoning</summary>
-
-**Lesson advice.** Falco's README describes real-time detection of abnormal behavior and says Falco observes events such as syscalls. Trivy and KubeLinter describe earlier checks: known vulnerabilities, secrets, misconfigurations, and static YAML. Gatekeeper and Kyverno describe policy objects. None of those earlier rows say they observe a syscall from a process that was already admitted. Re-read the pinned README before you treat a row as a command you can run.
-
 </details>
 
 ### Success criteria
 
 - [ ] In `dso-baseline`, confirm the privileged Pod apply does not leave a Pod object named `dso-insecure`.
 - [ ] Confirm the insecure Deployment object is stored, a ReplicaSet appears, and no Pod with label `app=dso-insecure` is stored.
+- [ ] Confirm the baseline namespace label is `pod-security.kubernetes.io/enforce=baseline` and the restricted namespace label is `pod-security.kubernetes.io/enforce=restricted`.
 - [ ] Confirm `rollout status` for `dso-secure` finishes and a Pod labelled `app=dso-web` has a name.
-- [ ] Read back the NetworkPolicy named default-deny-ingress and the RoleBinding. Do not claim that traffic changed.
+- [ ] Read back the NetworkPolicy named default-deny-ingress and the RoleBinding. Do not treat that read as evidence that packets changed.
 - [ ] Confirm the lab cluster is gone and the private workspace has been removed.
 
 ## Sources

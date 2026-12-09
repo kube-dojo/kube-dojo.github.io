@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "e66d5daecd9c6cd540ef26b2f21e7bf40c8f07a922b4194427d7b99b045d3735",
+  "page_sha256": "8a385b8e6df5809e8027f74f177475a8013ed320cf07637e49bce7471e913b18",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 540,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 227,
+      "line": 366,
       "lang": "bash",
-      "sha256": "57934ae734fc6aba1ac23ca542e5af8d23d49c86088905a3736c60a749a2a635",
+      "sha256": "ab9c4bb045d278c65ca0c9c9bc3b5a13e972148b3422c305469920c3ce7700d7",
       "statements": 4,
       "run": "required",
       "verify": [
@@ -28,10 +28,10 @@
     {
       "n": 2,
       "heading": "Task 1. Ask baseline enforcement about a privileged Pod",
-      "line": 286,
+      "line": 431,
       "lang": "bash",
-      "sha256": "dc44c6f9768a3cd11f0a9b2e0600255efbd2d55d0371f1f1cf61fcef2f985456",
-      "statements": 4,
+      "sha256": "c019868d0f2fa4ad501d1995b1ea5abd567c61b74d988022ac09f6a7e7052a2e",
+      "statements": 7,
       "run": "required",
       "verify": [
         "test -z \"$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name)\""
@@ -40,10 +40,10 @@
     {
       "n": 3,
       "heading": "Task 2. Compare a Deployment that uses the same container",
-      "line": 323,
+      "line": 482,
       "lang": "bash",
-      "sha256": "af533c2b314de4c7cb7b6483cbc6a825f4149c8d05e12257c93e12e0083aa106",
-      "statements": 5,
+      "sha256": "3a59b1b6b266e9adf1145dc05435838f2cabfcfd512de64e74ff9521c933b624",
+      "statements": 8,
       "run": "required",
       "verify": [
         "test -n \"$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name)\"",
@@ -53,10 +53,10 @@
     {
       "n": 4,
       "heading": "Task 3. Run a restricted Deployment",
-      "line": 382,
+      "line": 557,
       "lang": "bash",
-      "sha256": "8273571bd238bc654d0066da9f776a71993c2e3795d5f761ada0f681d2b2584d",
-      "statements": 4,
+      "sha256": "976d1e3e2414d94350a176593adc455182af8e5d0fbad654eb72361f1c830526",
+      "statements": 8,
       "run": "required",
       "verify": [
         "test -n \"$(dso_kubectl get deployment dso-secure -n dso-restricted -o name)\"",
@@ -66,7 +66,7 @@
     {
       "n": 5,
       "heading": "Task 4. Store a NetworkPolicy and a narrow Role",
-      "line": 434,
+      "line": 624,
       "lang": "bash",
       "sha256": "cc45682d9259e7089b52bb08aea0cc2917f5693e1e8a6728876ab4e47228277c",
       "statements": 11,
@@ -80,9 +80,9 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 495,
+      "line": 701,
       "lang": "bash",
-      "sha256": "691dc49dea27d9f4681cc40acbb426c44b316056fb8f2568ad2b968c2700ca3d",
+      "sha256": "dc542afb0b99ffca003148f8f8053037f49810fb07b42b41b2707c755a2a08dc",
       "statements": 2,
       "run": "required",
       "verify": [

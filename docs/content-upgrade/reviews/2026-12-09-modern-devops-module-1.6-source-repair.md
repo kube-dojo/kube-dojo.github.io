@@ -4,13 +4,13 @@
 | --- | --- |
 | Baseline editorial | `docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.6-baseline-editorial.md` |
 | Baseline page SHA-256 | `3927a1a9346cf9b599f02ca81c48de6f94711f417951af196cb12008489095c1` (882 lines) |
-| Repaired page SHA-256 | `e66d5daecd9c6cd540ef26b2f21e7bf40c8f07a922b4194427d7b99b045d3735` (591 lines) |
+| Repaired page SHA-256 | `8a385b8e6df5809e8027f74f177475a8013ed320cf07637e49bce7471e913b18` (791 lines) |
 | Proof | `scripts/labs/proofs/md-1.6-devsecops.json` |
-| Proof SHA-256 | `f8f3c3c4032925bffe1d27bb2830e119140b4b1cc2d197bf464e0a3c4e137e0d` |
-| Bind check | `scripts.labs.lab_proof check` exited 0 at `2026-12-09T05:42:18Z` |
+| Proof SHA-256 | `6b7dcff11caa1053cbbdcecca0042dc9578242de400183a72aa0d4012ba61c36` |
+| Bind check | `scripts.labs.lab_proof check` exited 0 at `2026-12-09T06:18:50Z` |
 | Lab decision | Applicable. The baseline inventory had two required bash blocks. The repaired exercise has six required bash blocks. The hosted "Lab proofs on kind" run is the passing record; this file does not claim that run yet. |
 
-The repair keeps the five outcomes and shortens the page from 882 lines to 591. That is not a halving. Each material cut below says what the learner can still do.
+The repair keeps the five outcomes. The first repair was 591 lines. The class-fix page is 791 lines. That is not a halving of the 882-line baseline. Each material cut below says what the learner can still do.
 
 ## Lab decision
 
@@ -43,7 +43,7 @@ The repaired exercise uses a private kind cluster, a private kubeconfig, and the
 | "Audit evidence" as an API audit-log product | Debug now means read back which objects were stored. The lesson still defines the audit admission mode. It does not collect audit-log events. |
 | Scanner, signer, and kubeseal command blocks | Compare remains the snapshot. The exercise does not run those tools. |
 | Dockerfile examples | Debug is practiced on Pod and Deployment security fields, not on an image build. |
-| Mermaid diagrams, including the cost chart | The same relationships are in tables. No diagram claim remains. |
+| Cost chart, breach outcome, and unsourced tool nodes inside the six baseline diagrams | The six diagrams stay, corrected. See the class-fix section. No stated outcome is removed. |
 | Week-by-week rollout | Replaced by labelled lesson advice. The design outcome remains. |
 | "Pods restart" and "existing traffic fails" | Replaced by the implementation-defined existing-connection rule. |
 | "The API server refuses to persist a Deployment" | Replaced by the enforce-versus-workload rule, which Task 2 checks. |
@@ -65,9 +65,9 @@ The page frontmatter is `revision_pending: false`, title `Module 1.6: Security P
 - Compare: the seven named tools, from READMEs read on 2026-12-09.
 - Debug: privileged Pod rejection, privileged Deployment storage, and a restricted Deployment that the exercise waits on with `rollout status`.
 
-## Omission census
+## Omission census for the 591-line seed
 
-161 claims cover every material statement on the 591-line page. 144 are factual and 17 are `author_guidance`. The scratch packet from this seed exited 0 with no coverage waiver. No lab-proof file is a candidate. Lines outside the claims are frontmatter delimiters, blank lines, the blank blockquote markers between banner fields, headings, disclosure wrappers, table separator rows, and the header rows of the four tables. The dated snapshot heading is a claim. The census lists zero uncovered statements.
+Superseded by the class-fix census. This section records the 591-line seed. 161 claims covered every material statement on that page. 144 are factual and 17 are `author_guidance`. The scratch packet from this seed exited 0 with no coverage waiver. No lab-proof file is a candidate. Lines outside the claims are frontmatter delimiters, blank lines, the blank blockquote markers between banner fields, headings, disclosure wrappers, table separator rows, and the header rows of the four tables. The dated snapshot heading is a claim. The census lists zero uncovered statements.
 
 | Lines | Claim |
 | --- | --- |
@@ -253,3 +253,173 @@ The page frontmatter is `revision_pending: false`, title `Module 1.6: Security P
 | 12 | MD16-C117, MD16-G017, MD16-C118, MD16-C119, MD16-C120, MD16-C121, MD16-C122, MD16-C123, MD16-C124, MD16-C125, MD16-C126, MD16-C127 |
 | 13 | MD16-C128, MD16-C129, MD16-C130, MD16-C131, MD16-C132, MD16-C133, MD16-C134, MD16-C135, MD16-C136, MD16-C137, MD16-C138, MD16-C139 |
 | 14 | MD16-C140, MD16-C141, MD16-C142, MD16-C143, MD16-C144 |
+
+## Class-fix facts the page cites from this record
+
+Security-tool release tags used as examples are in the snapshot table, as of 2026-12-09. The rows are peers. The exercise later pins its own kind and kubectl releases.
+
+The NetworkPolicy manifest copies the default-deny ingress example and is applied in the lab namespace. The Pod, Deployment, Role, and RoleBinding manifests are the exercise files.
+
+Task 2 tries twelve times, five seconds apart, while it waits for a ReplicaSet and confirms that no Pod with the insecure label is stored.
+
+Task 4 reads stored objects back. It does not send traffic and it does not call `kubectl auth can-i`.
+
+The success criteria restate the exercise checks: the privileged Pod is absent, the insecure Deployment and a ReplicaSet are stored with no insecure Pod, both enforce labels are set, rollout status for the restricted Deployment finishes and a web Pod has a name, the NetworkPolicy and RoleBinding are read back without treating that read as evidence that packets changed, and cleanup removes the lab cluster and the private workspace.
+
+## Class-fix after editorial 2
+
+Editorial 2, `gemini-4-neon-high`, finished `2026-12-09T05:54:02.137845+00:00` on head `ef6810eb23498746dcf42c5affc7dbbfd432d2ff`. Verdict `NEEDS_CHANGES`. Module sum 22/40 (D1 3, D2 2, D3 3, D4 3, D5 3, D6 3, D7 2, D8 3). Lab sum 14/25 (L1 3, L2 3, L3 3, L4 2, L5 3). The reply is `docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.6-editorial-2.md`. That call does not approve the class-fix bytes.
+
+| Class | What changed |
+| --- | --- |
+| Audit voice | Learner prose states the engineering fact. Scope boundaries that remain are the exercise not installing the Secrets Store CSI Driver, and the task reads that do not send traffic. |
+| Repetition | Worked manifests show where restricted fields and a RoleBinding sit. Predict answers state the consequence, not only the definition. |
+| Outcomes before the quiz | Image pull policy is taught before Q1. Q2 asks which object is rejected. Q5 asks what is defined for an existing connection. |
+| A failure to diagnose | Task 2 reads namespace events and the ReplicaSet after a stored Deployment leaves no Pod. The NetworkPolicy section says what omitting Ingress changes, and what a cluster-admin RoleBinding would grant. |
+| Silent checks | Learner fences echo the failing case and the success case. They do not use a bare `test` or `exit`. |
+| Snapshot tables | One job column. The snapshot does not invent expansions for SBOM, CVE, IaC, CRD, or CNCF. Those README strings stay as the READMEs write them. |
+| Cuts | The class-fix adds the worked manifests, the pull-policy teaching, and the corrected diagrams. It does not remove an outcome. The 882-line baseline is 791 lines here. |
+| Diagrams | The baseline blob had six Mermaid fences. This page has six corrected fences. Removed nodes: dollar amounts and a breach outcome; Semgrep, SonarQube, Snyk, Grype, and OWASP ZAP; Vault, AWS, Azure, Google, SOPS, and External Secrets; Falco example rules that the Falco README does not state. Each remaining node follows a captured sentence. |
+
+`docker inspect` is cited for low-level information, `--type`, and a Go template. The lesson does not say that command prints a container ID. The exercise still passes `--format` a template the reference describes as a Go template.
+
+The pinned READMEs name SBOM, CVE, IaC, CRD, and CNCF without defining those abbreviations. The lesson does not invent the expansions.
+
+## Class-fix census
+
+Local coverage on the 791-line page exited 0 at `2026-12-09T06:17:55Z`: 129 claims, 109 factual, 20 `author_guidance`, zero uncovered statements, zero literal gaps, and zero link gaps. No lab-proof file is a candidate. The scratch packet for this census is recorded after the seed. Header rows immediately above a separator, headings, blank lines, disclosure wrappers, and fence delimiters are not statements.
+
+| Lines | Claim |
+| --- | --- |
+| 2-6 | MD16-C001 |
+| 9-9 | MD16-C002 |
+| 11-11 | MD16-C003 |
+| 13-13 | MD16-C004 |
+| 17-17 | MD16-C005 |
+| 18-18 | MD16-C006 |
+| 19-19 | MD16-C007 |
+| 20-20 | MD16-C008 |
+| 21-21 | MD16-C009 |
+| 25-25 | MD16-C010 |
+| 29-29 | MD16-G001 |
+| 33-33 | MD16-C011 |
+| 36-66 | MD16-G002 |
+| 71-73 | MD16-C012 |
+| 75-75 | MD16-C013 |
+| 79-79 | MD16-C014 |
+| 81-81 | MD16-G003 |
+| 87-87 | MD16-C015 |
+| 91-93 | MD16-C016 |
+| 95-98 | MD16-C017 |
+| 100-107 | MD16-C018 |
+| 109-109 | MD16-C019 |
+| 111-131 | MD16-C020 |
+| 134-134 | MD16-C021 |
+| 138-138 | MD16-C022 |
+| 144-146 | MD16-C023 |
+| 150-152 | MD16-C024 |
+| 154-156 | MD16-C025 |
+| 158-158 | MD16-C026 |
+| 162-162 | MD16-C027 |
+| 166-166 | MD16-G004 |
+| 170-172 | MD16-C028 |
+| 175-182 | MD16-C029 |
+| 185-212 | MD16-C030 |
+| 215-215 | MD16-G005 |
+| 219-225 | MD16-C031 |
+| 227-227 | MD16-C032 |
+| 231-231 | MD16-C033 |
+| 235-235 | MD16-G006 |
+| 239-239 | MD16-C034 |
+| 243-246 | MD16-C035 |
+| 248-248 | MD16-C036 |
+| 250-250 | MD16-G007 |
+| 254-254 | MD16-C037 |
+| 256-277 | MD16-G008 |
+| 282-282 | MD16-C038 |
+| 283-283 | MD16-C039 |
+| 284-284 | MD16-C040 |
+| 285-285 | MD16-C041 |
+| 286-286 | MD16-C042 |
+| 287-287 | MD16-C043 |
+| 288-288 | MD16-C044 |
+| 290-290 | MD16-G009 |
+| 296-296 | MD16-C045 |
+| 297-297 | MD16-G010 |
+| 298-298 | MD16-C046 |
+| 299-299 | MD16-G011 |
+| 300-300 | MD16-G012 |
+| 301-301 | MD16-C047 |
+| 305-305 | MD16-C048 |
+| 309-309 | MD16-C049 |
+| 311-311 | MD16-G013 |
+| 315-315 | MD16-C050 |
+| 319-319 | MD16-C051 |
+| 323-323 | MD16-C052 |
+| 327-327 | MD16-C053 |
+| 331-331 | MD16-C054 |
+| 335-335 | MD16-C055 |
+| 337-337 | MD16-G014 |
+| 341-341 | MD16-C056 |
+| 345-345 | MD16-C057 |
+| 347-347 | MD16-G015 |
+| 353-353 | MD16-C058 |
+| 355-355 | MD16-C059 |
+| 357-357 | MD16-C060 |
+| 359-359 | MD16-C061 |
+| 366-405 | MD16-C062 |
+| 410-410 | MD16-G016 |
+| 414-414 | MD16-C063 |
+| 418-418 | MD16-C064 |
+| 424-424 | MD16-C065 |
+| 431-456 | MD16-C066 |
+| 459-459 | MD16-C067 |
+| 465-465 | MD16-C068 |
+| 469-469 | MD16-C069 |
+| 475-475 | MD16-C070 |
+| 482-529 | MD16-C071 |
+| 532-532 | MD16-C072 |
+| 534-534 | MD16-G017 |
+| 540-540 | MD16-C073 |
+| 544-544 | MD16-C074 |
+| 550-550 | MD16-C075 |
+| 557-596 | MD16-C076 |
+| 599-599 | MD16-C077 |
+| 601-601 | MD16-G018 |
+| 607-607 | MD16-C078 |
+| 611-611 | MD16-C079 |
+| 617-617 | MD16-C080 |
+| 624-673 | MD16-C081 |
+| 676-676 | MD16-C082 |
+| 678-678 | MD16-C083 |
+| 684-684 | MD16-C084 |
+| 686-686 | MD16-C085 |
+| 690-690 | MD16-G019 |
+| 696-696 | MD16-G020 |
+| 701-751 | MD16-C086 |
+| 758-763 | MD16-C087 |
+| 767-767 | MD16-C088 |
+| 768-768 | MD16-C089 |
+| 769-769 | MD16-C090 |
+| 770-770 | MD16-C091 |
+| 771-771 | MD16-C092 |
+| 772-772 | MD16-C093 |
+| 773-773 | MD16-C094 |
+| 774-774 | MD16-C095 |
+| 775-775 | MD16-C096 |
+| 776-776 | MD16-C097 |
+| 777-777 | MD16-C098 |
+| 778-778 | MD16-C099 |
+| 779-779 | MD16-C100 |
+| 780-780 | MD16-C101 |
+| 781-781 | MD16-C102 |
+| 782-782 | MD16-C103 |
+| 783-783 | MD16-C104 |
+| 784-784 | MD16-C105 |
+| 785-785 | MD16-C106 |
+| 786-786 | MD16-C107 |
+| 787-787 | MD16-C108 |
+| 791-791 | MD16-C109 |
+
+Eleven round batches follow claim order, at most 12 claims each. Batch 1 also carries this whole-page omission census. 120 claims fill batches 1-10, and batch 11 holds the last 9.
+
