@@ -1,10 +1,10 @@
 {
   "schema": "kubedojo.source_editorial.v1",
-  "page_digest": "sha256:aafba90c41e1c36541334d9f202b4ac8cd72077365e436dd8d510b7d97b7b236",
+  "page_digest": "sha256:c2e0cc5ded06de6a2d51f2e948d3a6518944eaa3ccbec396064928d8dbfd9287",
   "reviewer": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
-    "evidence_ref": "dispatch turn-kd-41-md16fix2-ed6, sealed reply SHA-256 247afd96b9bcc0ea3428f1fa69f6c4c4fe9f476bfe7287522d317d1b097f14e3"
+    "evidence_ref": "dispatch turn-kd-41-md16fix2-ed7, sealed reply SHA-256 f7e7f6ef78d462e0d2171bbbaf457b1293ac98763387c51d4f1a808745cff815"
   },
   "approved_claim_ids": [
     "MD16-G001",
