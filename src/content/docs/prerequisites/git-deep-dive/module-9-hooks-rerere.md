@@ -23,7 +23,7 @@ By the end of this module, you will be able to:
 * **Implement** a `commit-msg` hook that checks the first line of the commit message against a named subset of Conventional Commits 1.0.0.
 * **Evaluate** `rerere.enabled`: record one conflict resolution, replay it on the same conflict, and see that Git still leaves the index for you to add.
 * **Compare** `$GIT_DIR/hooks`, `core.hooksPath`, `init.templateDir` and `git hook` configuration as ways to place the same hook programs.
-* **Diagnose** a hook that did not run, by its file name, executable bit, exit status, staged content and the repository Git has selected.
+* **Diagnose** a hook that did not run by its file name, the hooks directory and the executable bit. When a hook does run, use its exit status and the working directory Git selected, and, for this lesson's pre-commit, the stage 0 blob that hook reads.
 
 A paragraph that starts with Lesson advice recommends a choice. The exercise is a repository you can throw away.
 
@@ -230,11 +230,11 @@ Aliases are a different kind of customization. An alias such as `co = checkout` 
 
 When you do not pass `-b`, the initial branch name is the manual's default (currently `master`, but this will change to `main` when Git 3.0 is released). `init.defaultBranch` overrides that default. The exercise still passes `git init -b main`, so the branch name does not depend on the default.
 
-**Lesson advice.** Use `core.hooksPath` when repositories that already exist must share one hooks directory. Use `init.templateDir` when you want `git init` to copy hook files into the new `$GIT_DIR`. Use `git hook` configuration when the hookdir script should run after configured commands. Do not point either path at a directory you do not mean to trust: Git will run the executable files it finds there.
+**Lesson advice.** Use `core.hooksPath` when repositories that already exist must share one hooks directory. Use `init.templateDir` when you want `git init` to copy hook files into the new `$GIT_DIR`. Use `git hook` configuration when the hookdir script should run after configured commands. Do not point either path at a directory you do not mean to trust: Git runs the hook file whose name is the event it looks up, and only when that file is executable.
 
 ## Part 8: When a hook does not run
 
-**Lesson advice.** The five checks below are this lesson's order, not an order the `githooks` manual requires. Use them against the manuals above when a hook seems not to run.
+**Lesson advice.** The five checks below are this lesson's order, not an order the `githooks` manual requires. Use the name and the executable bit when a hook seems not to run. Use the exit status, the staged input and the repository directory when a hook does run.
 
 1. **Name.** Git runs the file whose name is the hook (`pre-commit`, `commit-msg`, and the others listed in `githooks`). Renaming the file means that hook is not present. The exercise renames `pre-commit` and the commit proceeds.
 2. **Executable bit.** "Hooks that don't have the executable bit set are ignored." The exercise clears the bit and the commit proceeds.
@@ -483,7 +483,7 @@ The hook prints `Pre-commit validation passed.` The commit subject is `feat: add
 
 ### Task 2. Reject a token and a large blob
 
-Goal: make commits abort for a small staged token, for a staged token in a file that is still under 1048576 bytes, and for a staged blob larger than 1048576 bytes.
+Goal: make commits abort for a small staged token and for a staged blob larger than 1048576 bytes. For a staged token in a file that stays under 1048576 bytes, check whether the token check reports a match.
 
 <details>
 <summary>Hint 1. What a non-zero pre-commit does</summary>
@@ -502,7 +502,7 @@ After each aborted commit, remove the staged path from the index and delete the 
 <details>
 <summary>Hint 3. If a token file under the cap is accepted</summary>
 
-Stage the small token file and expect the commit to abort, then remove it from the index and the worktree. Do the same for a file that stays under 1048576 bytes and starts with the token, and for a file larger than that cap. If the file under the cap is accepted, the token check did not report a match.
+Stage the small token file and expect the commit to abort, then remove it from the index and the worktree. For a file that stays under 1048576 bytes and starts with the token, check whether the commit aborts. Expect the commit to abort for a file larger than that cap. If the file under the cap is accepted, the token check did not report a match.
 
 </details>
 
@@ -876,14 +876,14 @@ else
 fi
 ```
 
-This exercise removes the temporary directory after the last check.
+This exercise removes the temporary directory and then checks that the directory is gone.
 
 **Reflect.** The same choice applies when the repositories are not this temporary directory. A team keeps three repositories that already exist and will create two more. They want the same hook programs in all five. They will not run `git init` again in the three that already exist. The hooks directory would be maintained by another group. Write which mechanism you would use for the three existing repositories, which mechanism can copy hook files into the two new ones, and what breaks if that shared directory is one you do not trust.
 
 <details>
 <summary>Self-check</summary>
 
-For a repository you will not reinitialize, `core.hooksPath` points Git at one hooks directory without copying files into `$GIT_DIR`. `init.templateDir` copies files whose names do not start with a dot when `git init` creates `$GIT_DIR`, and a later `git init` picks up newly added templates without overwriting files that are already there. This exercise does not run `git hook`. If the path is a directory you do not trust, Git runs the executable files it finds there.
+For a repository you will not reinitialize, `core.hooksPath` points Git at one hooks directory without copying files into `$GIT_DIR`. `init.templateDir` copies files whose names do not start with a dot when `git init` creates `$GIT_DIR`, and a later `git init` picks up newly added templates without overwriting files that are already there. This exercise does not run `git hook`. If the path is a directory you do not trust, Git runs the hook file whose name is the event it looks up, and only when that file is executable.
 
 </details>
 
