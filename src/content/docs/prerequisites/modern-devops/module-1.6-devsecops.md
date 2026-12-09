@@ -185,7 +185,7 @@ The Deployment can be stored, because enforce mode is not applied to workload re
 
 Two more facts explain what you see after an apply. A [Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) provides declarative updates for Pods and ReplicaSets; the documented example Deployment creates a ReplicaSet to bring up its Pods. And a stored Pod is not yet a running process: in the [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), Pods start in the `Pending` phase and move through `Running` if at least one of their primary containers starts OK. `Pending` includes time a Pod spends waiting to be scheduled as well as the time spent downloading container images over the network.
 
-**Lesson advice.** When you want a create to fail visibly, send a Pod, not a Deployment. After a Deployment apply, check whether any Pod exists, and read the ReplicaSet its controller created and the namespace events. A missing Pod is not, by itself, proof that enforce was the only check.
+**Lesson advice.** When you want a create to fail visibly, send a Pod, not a Deployment. After a Deployment apply, check whether any Pod exists, and read the namespace's ReplicaSets and events. A missing Pod is not, by itself, proof that enforce was the only check.
 
 ```mermaid
 flowchart LR
@@ -261,22 +261,22 @@ subjects:
 
 A cluster must use a [network plugin that supports NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/). Network policies are implemented by the network plugin. Creating a NetworkPolicy resource without a controller that implements it will have no effect.
 
-By default, a pod is non-isolated for egress and for ingress: all outbound connections are allowed, and all inbound connections are allowed. A pod is isolated for a direction if any NetworkPolicy both selects the pod and has that direction in its `policyTypes`. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. When a pod is isolated for egress, the only allowed connections from the pod are those allowed by the egress list of some NetworkPolicy that applies to the pod for egress, apart from the node: the guide notes that traffic to and from the node where a Pod is running is always allowed. In both directions, reply traffic for allowed connections is also allowed. The guide also notes that a pod cannot block access to itself. Network policies do not conflict; they are additive: the connections allowed in a direction are the union of what the applicable policies allow.
+By default, a pod is non-isolated for egress and for ingress: all outbound connections are allowed, and all inbound connections are allowed. A pod is isolated for a direction if any NetworkPolicy both selects the pod and has that direction in its `policyTypes`. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. When a pod is isolated for egress, the only allowed connections from the pod are those allowed by the egress list of some NetworkPolicy that applies to the pod for egress, apart from the node: the guide notes that traffic to and from the node where a Pod is running is always allowed. In both directions, reply traffic for allowed connections is also allowed. The guide also notes that a pod cannot block access to itself. Network policies do not conflict; they are additive: the connections their rules allow in a direction are the union of what the applicable policies allow. For a connection from one pod to another, both the egress policy on the source pod and the ingress policy on the destination pod need to allow it.
 
 Each NetworkPolicy includes a `policyTypes` list which may include either `Ingress`, `Egress`, or both. If no `policyTypes` are specified on a NetworkPolicy, then by default `Ingress` will always be set, and `Egress` will be set if the NetworkPolicy has any egress rules.
 
 ```mermaid
 flowchart TD
   Sel["A NetworkPolicy selects the pod"] --> Types{"What does policyTypes list?"}
-  Types -->|Ingress| In["Isolated for ingress: connections in only from the pod's node or allowed ingress rules, plus their replies; a pod cannot block access to itself"]
-  Types -->|Egress| Out["Isolated for egress: connections out only to the pod's node or allowed egress rules, plus their replies; a pod cannot block access to itself"]
-  Types -->|Nothing| Default["Ingress is set by default; Egress only if the policy has egress rules"]
+  Types -->|Lists Ingress| In["Isolated for ingress: connections in only from the pod's node or allowed ingress rules, plus their replies; a pod cannot block access to itself"]
+  Types -->|Lists Egress| Out["Isolated for egress: connections out only to the pod's node or allowed egress rules, plus their replies; a pod cannot block access to itself"]
+  Types -->|Lists neither| Default["Ingress is set by default; Egress only if the policy has egress rules"]
   In --> Impl["No effect unless the network plugin implements NetworkPolicy"]
   Out --> Impl
   Default --> Impl
 ```
 
-The documented default-deny ingress example selects all pods but does not allow any ingress traffic to those pods through a policy rule; connections from each pod's own node stay allowed, and a pod cannot block access to itself. It does not affect isolation for egress from any pod:
+The documented default-deny ingress example selects all pods in its namespace but does not allow any ingress traffic to those pods through a policy rule; connections from each pod's own node stay allowed, and a pod cannot block access to itself. It does not affect isolation for egress from any pod:
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -473,7 +473,7 @@ dso_node_id() {
 }
 
 dso_setup() {
-  local clusters client kind_release temp_root
+  local clusters client found kind_release temp_root
   [[ -z ${DSO_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }
   dso_local_docker || return 1
   DSO_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $DSO_DOCKER_ID ]] || return 1
@@ -487,8 +487,10 @@ dso_setup() {
   DSO_CONFIG=$DSO_DIR/kubeconfig
   printf 'Lab cluster: %s\nLab workspace: %s\n' "$DSO_CLUSTER" "$DSO_DIR"
   clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
-  if grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters"; then
-    echo 'Cluster name in use. Stop here.' >&2
+  found=0
+  grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters" || found=$?
+  if (( found != 1 )); then
+    echo 'Cluster name in use, or the cluster list could not be searched. Stop here.' >&2
     return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$DSO_CLUSTER" \
@@ -509,7 +511,7 @@ dso_setup
 
 ### Task 1. Ask baseline enforcement about a privileged Pod
 
-In namespace `dso-baseline`, set `pod-security.kubernetes.io/enforce=baseline`. Apply a Pod named `dso-insecure` whose container uses the nginx digest from the worked manifest, `command: ["sleep", "3600"]`, and `privileged: true`. Predict whether that Pod object is stored.
+Write a Pod named `dso-insecure` in namespace `dso-baseline` whose container uses the nginx digest from the worked manifest, `command: ["sleep", "3600"]`, and `privileged: true`. Submit it once as a server-side dry run, then set `pod-security.kubernetes.io/enforce=baseline` on the namespace and apply it. Predict whether that Pod object is stored.
 
 <details><summary>Hint</summary>
 
@@ -542,6 +544,7 @@ spec:
     securityContext:
       privileged: true
 EOF
+  dso_kubectl apply --dry-run=server -f "$DSO_DIR/insecure-pod.yaml" || return 1
   dso_kubectl label namespace dso-baseline pod-security.kubernetes.io/enforce=baseline || return 1
   namespace=$(dso_kubectl get namespace dso-baseline -o yaml) || return 1
   grep -F 'pod-security.kubernetes.io/enforce: baseline' <<<"$namespace" || return 1
@@ -559,7 +562,7 @@ EOF
 dso_task1
 ```
 
-You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns 1 at the first check that fails, in this order: the manifest must be written, the label command must succeed, the namespace read must succeed and its output must contain the enforce label line, the apply must fail, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`.
+You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns 1 at the first check that fails, in this order: the manifest must be written, a server-side dry run of the apply must succeed before the label is set, the label command must succeed, the namespace read must succeed and its output must contain the enforce label line, the apply must fail, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`. A server-side dry run submits the request without persisting the Pod, so the enforce label is the one change the task makes between the accepted dry run and the failed apply. Read the error that apply prints.
 
 **Lesson advice.** Do not describe a Pod object that was not stored; there is none to read.
 
@@ -615,7 +618,7 @@ EOF
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
     pods=$(dso_kubectl get pods -n dso-baseline -l app=dso-insecure -o name) || return 1
     if [[ -n $pods ]]; then
-      echo 'baseline namespace stored a pod for the insecure deployment' >&2
+      echo 'baseline namespace stored a pod labelled app=dso-insecure' >&2
       return 1
     fi
     rows=$(dso_kubectl get rs -n dso-baseline -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.pod-template-hash}{"\n"}{end}') || return 1
@@ -635,7 +638,7 @@ EOF
       sleep 5 || return 1
     fi
   done
-  echo 'no ReplicaSet appeared for the insecure deployment' >&2
+  echo 'no ReplicaSet row matched the Deployment name-and-hash format' >&2
   return 1
 }
 dso_task2
@@ -809,7 +812,7 @@ dso_task4
 
 The function returns at the first failed command, so the summary line prints only when every manifest write, apply and read-back succeeded and matched. The NetworkPolicy file matches the default-deny ingress example: an empty pod selector and a `policyTypes` list containing `Ingress`. The checks use [JSONPath](https://kubernetes.io/docs/reference/kubectl/jsonpath/) templates, where the `*` wildcard gets all objects in a list, to read back the stored `policyTypes`, the Role's verbs and resources, and the RoleBinding's subject. None of these checks send traffic or evaluate an impersonated identity.
 
-**What would break:** With `Egress` in place of `Ingress`, the file would have the same pod selector and `policyTypes` as the documented default-deny egress example: in a cluster whose network plugin implements NetworkPolicy, the selected pods would not be allowed egress traffic through a policy rule, apart from traffic to their own node and replies on allowed connections (a pod cannot block access to itself), the policy would not change the ingress isolation behavior of any pod, and the page cautions that a default deny-all egress policy also blocks DNS traffic. Deleting the `policyTypes` field instead would not lift ingress isolation, because `Ingress` is set by default when no `policyTypes` are specified, and this policy has no egress rules. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself.
+**What would break:** With `Egress` in place of `Ingress`, the file would have the same pod selector and `policyTypes` as the documented default-deny egress example. In a cluster whose network plugin implements NetworkPolicy, the selected pods would not be allowed egress traffic through a policy rule, apart from traffic to their own node and replies on allowed connections (a pod cannot block access to itself). That policy would not change the ingress isolation behavior of any pod, so the swap would also remove the ingress isolation this policy gave, unless another NetworkPolicy that selects those pods has `Ingress` in its `policyTypes`. The page cautions that a default deny-all egress policy also blocks DNS traffic. Deleting the `policyTypes` field instead would not lift ingress isolation, because `Ingress` is set by default when no `policyTypes` are specified, and this policy has no egress rules. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself.
 
 </details>
 
@@ -821,7 +824,7 @@ A restricted Deployment is running. An hour later the process starts a shell you
 
 <details><summary>Check your reasoning</summary>
 
-**Lesson advice.** Events such as syscalls: Falco, which detects and alerts on abnormal behavior in real-time. Runtime security across development and deployment: Kubescape, which also names hardening and posture management. Before or at admission: Trivy, which names container images among its targets; KubeLinter, which analyzes Kubernetes YAML files; Gatekeeper, which its introduction calls a validating and mutating webhook; and Kyverno, which uses admission controls. A shell started an hour after admission is runtime behavior, so the first two rows are where to look. Open the pinned README before you treat a row as a command you can run.
+**Lesson advice.** Events such as syscalls: Falco, which detects and alerts on abnormal behavior in real-time. Runtime security across development and deployment: Kubescape, which also names hardening and posture management. Before or at admission: Trivy, which names container images among its targets; KubeLinter, which analyzes Kubernetes YAML files; Gatekeeper, which its introduction calls a validating and mutating webhook; Kyverno, which uses admission controls; and Kubescape again, because its README also lists admission control with Validating Admission Policies. A shell started an hour after admission is runtime behavior, so the first two rows are where to look. Open the pinned README before you treat a row as a command you can run.
 
 </details>
 
@@ -833,7 +836,7 @@ A restricted Deployment is running. An hour later the process starts a shell you
 
 ```bash
 dso_cleanup() {
-  local clusters node expected temp_root file
+  local clusters found node expected temp_root file
   if [[ ! ${DSO_DIR##*/} =~ ^dojo-dso\.[[:alnum:]]{8}$ || -z ${DSO_DOCKER_ID:-} ]]; then
     echo 'No lab workspace recorded.' >&2
     return 1
@@ -854,7 +857,13 @@ dso_cleanup() {
     return 1
   fi
   clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
-  if grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters"; then
+  found=0
+  grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters" || found=$?
+  if (( found > 1 )); then
+    echo 'The cluster list could not be searched.' >&2
+    return 1
+  fi
+  if (( found == 0 )); then
     node=$(dso_node_id) || return 1
     [[ -n ${DSO_NODE:-} && $node == "$DSO_NODE" ]] || { echo 'Lab node changed.' >&2; return 1; }
     if [[ -f $DSO_DIR/netpol.yaml ]]; then
@@ -868,8 +877,10 @@ dso_cleanup() {
     KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$DSO_CLUSTER" --kubeconfig "$DSO_CONFIG" || return 1
   fi
   clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
-  if grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters"; then
-    echo 'Lab cluster is still present.' >&2
+  found=0
+  grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters" || found=$?
+  if (( found != 1 )); then
+    echo 'Lab cluster is still present, or the cluster list could not be searched.' >&2
     return 1
   fi
   for file in "$DSO_CONFIG" "$DSO_DIR"/insecure-pod.yaml "$DSO_DIR"/insecure-deploy.yaml "$DSO_DIR"/secure-deploy.yaml "$DSO_DIR"/netpol.yaml "$DSO_DIR"/sa.yaml "$DSO_DIR"/role.yaml "$DSO_DIR"/binding.yaml; do
@@ -889,7 +900,7 @@ dso_cleanup
 
 ### Success criteria
 
-- [ ] In `dso-baseline`, confirm the privileged Pod apply does not leave a Pod object named `dso-insecure`.
+- [ ] In `dso-baseline`, confirm the server-side dry run of the privileged Pod succeeds before the label is set, and the apply after the label does not leave a Pod object named `dso-insecure`.
 - [ ] Confirm the insecure Deployment object is stored, a ReplicaSet named in the `[DEPLOYMENT-NAME]-[HASH]` format with a matching `pod-template-hash` label appears, and no Pod with label `app=dso-insecure` is stored.
 - [ ] Confirm the baseline namespace label is `pod-security.kubernetes.io/enforce=baseline` and the restricted namespace label is `pod-security.kubernetes.io/enforce=restricted`.
 - [ ] Confirm `rollout status` for `dso-secure` finishes and a Pod labelled `app=dso-web` has a name.
