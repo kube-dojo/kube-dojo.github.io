@@ -1,0 +1,110 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md",
+  "page_sha256": "d55df0219ed9f0582d98c0be4eb77827276c1f512684932bb5b7bc54c4b5bae3",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 180,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 169,
+      "lang": "bash",
+      "sha256": "80cfcad063faed816e04aee4668c5515918376d1449377503939610e7da8bf1c",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "test -n \"$LAB_DIR\"",
+        "test -d \"$LAB_DIR\"",
+        "test \"$(pwd)\" = \"$LAB_DIR\"",
+        "test -f artifact.txt"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Store the original bytes under the checksum",
+      "line": 185,
+      "lang": "bash",
+      "sha256": "212e8f3ab1a665dadbb73530be4e9d294fc15f059b99b23a47462c1bb554b868",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "stored digest"
+      ],
+      "verify": [
+        "test -n \"$digest\"",
+        "test -f \"store/$digest/artifact.txt\"",
+        "test \"$(cut --delimiter=' ' --fields=1 checksum.txt)\" = \"$digest\"",
+        "test \"$(cut --delimiter=' ' --fields=1 <(sha256sum \"store/$digest/artifact.txt\"))\" = \"$digest\"",
+        "cmp -s artifact.txt \"store/$digest/artifact.txt\"",
+        "test \"$(<promoted/current)\" = \"$digest\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2. Refuse a changed file",
+      "line": 203,
+      "lang": "bash",
+      "sha256": "91713a0c786f6030d288b23857be4cd7b3ef6b061be5d17911b246df372df3d8",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "promotion refused"
+      ],
+      "verify": [
+        "test \"$changed\" != \"$digest\"",
+        "test ! -e promoted/artifact.txt",
+        "test -f \"store/$digest/artifact.txt\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3. Promote the stored bytes",
+      "line": 224,
+      "lang": "bash",
+      "sha256": "82bbdbd4823d95c578abae35514a882fa99a2e35d2fe2259881e08fa18262981",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "promoted stored bytes"
+      ],
+      "verify": [
+        "test \"$same\" = \"$digest\"",
+        "test -f promoted/artifact.txt",
+        "cmp -s \"store/$digest/artifact.txt\" promoted/artifact.txt",
+        "test \"$(<promoted/current)\" = \"$digest\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4. Put the pointer back",
+      "line": 241,
+      "lang": "bash",
+      "sha256": "68e72d31802fbdede567e5c028127a573a2f8c19912b6bb3d14b796c49f69fd9",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "pointer restored"
+      ],
+      "verify": [
+        "test \"$restored\" = \"$digest\"",
+        "test \"$(<promoted/current)\" = \"$digest\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Cleanup",
+      "line": 257,
+      "lang": "bash",
+      "sha256": "4b936717616e3ed7d5ed3513fa80ffa84eb89f32de777b76a7cee3d1b9daf61c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "workspace removed"
+      ],
+      "verify": [
+        "test ! -d \"$LAB_DIR\""
+      ]
+    }
+  ]
+}
