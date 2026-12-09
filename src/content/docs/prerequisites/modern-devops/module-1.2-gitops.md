@@ -231,7 +231,7 @@ The application-build row is the manifest change that need not start an entire C
 
 </details>
 
-<details><summary>3. A deployment job calls the cluster API, the same shape as this lesson's `kubectl apply`. The team changes that job so it commits the manifest and pushes, and it no longer calls the API. What access does the Argo CD row say that job can give up, and what does `kubectl apply` in this exercise still do?</summary>
+<details><summary>3. A deployment job calls the cluster API, the same shape as this lesson's <code>kubectl apply</code>. The team changes that job so it commits the manifest and pushes, and it no longer calls the API. What access does the Argo CD row say that job can give up, and what does <code>kubectl apply</code> in this exercise still do?</summary>
 
 The row says CI/CD pipelines no longer need direct access to the Argo CD API server to perform the deployment: the pipeline commits and the agent pulls. `kubectl apply` still calls the cluster API. That is the push row in Pull Delivery and Push Delivery. The row names the Argo CD API server. It does not list every credential a controller can hold.
 
