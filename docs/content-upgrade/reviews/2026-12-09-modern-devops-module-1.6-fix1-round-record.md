@@ -54,7 +54,7 @@ Four attempts were refused and rerun as new attempts; none entered the merge:
 | Batch 6 a | `turn-kd-40-md16fix1-f1b06a` | `41d1353a415849b0a4e10c85f0768899` | `reply_too_long` | 25,239 bytes. The batch holds the risk map `MD16-G011` (18 judged premises) and `MD16-G013` (10). |
 | Batch 6 b | `turn-kd-40-md16fix1-f1b06b` | `47853cbaa046413bbe53995f35fa2016` | `invalid_reply_binding` | The verifier replied `BLOCKED`: the prompt's 13,000-byte cap was below the 13,091-byte minimum it computed for this batch. |
 | Batch 11 a | `turn-kd-40-md16fix1-f1b11a` | `df0840e382414820b100f01707a9c6a3` | `dispatch_cancelled` | No output for about 40 minutes after its last tool call; the runner cancelled it. |
-| Batch 11 b | `turn-kd-40-md16fix1-f1b11b` | `476014ff7ae3410e9096e979e6d7532b` | runner validation | An `additional_sources` digest on `MD16-C113` was retyped with characters missing. The builder admits that citation; `receipt` would refuse it. |
+| Batch 11 b | `turn-kd-40-md16fix1-f1b11b` | `476014ff7ae3410e9096e979e6d7532b` | runner validation | An `additional_sources` digest on `MD16-C113` was retyped with characters missing. `merge-batches` admits that citation, but a supplied source must carry the candidate's exact snapshot digest, so the runner refused the attempt. |
 
 Batch 6 c ran under a 23,000-byte cap with shorter rationales and quotes, and replied in 23,003 bytes. Batch 11 c ran with a rule to copy every snapshot digest from a `jq` read of the packet. Each attempt used the prompt as it stood at launch.
 
