@@ -78,9 +78,9 @@ Every material cut below names its effect on the stated outcomes. No stated outc
 
 ## Lab inventory (exact check)
 
-Recorded 2026-12-09T07:49:38Z (`date -u` printed `Wed Dec  9 07:49:38 AM UTC 2026`). `scripts/labs/lab_proof.py inventory` on the page reports one block in "## Hands-On Exercise": Task 4's YAML answer, language `yaml`, `run: skip`.
+Recorded 2026-12-09T08:11:04Z (`date -u` printed `Wed Dec  9 08:11:04 AM UTC 2026`). `scripts/labs/lab_proof.py inventory` on the page reports one block in "## Hands-On Exercise": Task 4's YAML answer, language `yaml`, `run: skip`.
 
-- Page blob `8a86bc01fc30e4277eb4be6bf2d4d6ed5aa05b40`, 582 lines, SHA-256 `baf762281442a99c5738e09d99f7b5d6188fb44a52a649aaf6014b6d910fc544`.
+- Page blob `04bf248bc5be5620289368a00fc27a562995c4b8`, 582 lines, SHA-256 `72432d3a9e09e47542be86bf9e69d0965147cb0ef86ff834de9302c9686f79e9`.
 - Exercise range: lines 359–562 ("## Hands-On Exercise: Design one platform slice" up to "### Success Criteria" at line 563).
 - Fences in the exercise: one, lines 454–473, `yaml`, a catalog descriptor that answers Task 4. It is a reference artifact, not a command.
 - Shell or console fences anywhere on the page: zero (`grep -cE '^```(bash|sh|shell|console|zsh)'` prints 0).
@@ -129,7 +129,7 @@ The PR's "Incident dedup gate" check also failed on head `b663cd62`: the gate as
 
 ## Class census before review
 
-Recorded 2026-12-09T07:49:38Z. Commands run with `git grep` on the page at the bytes above.
+Recorded 2026-12-09T08:11:04Z. Commands run with `git grep` on the page at the bytes above.
 
 | Class | Command | Members | Disposition |
 | --- | --- | --- | --- |
@@ -140,6 +140,7 @@ Recorded 2026-12-09T07:49:38Z. Commands run with `git grep` on the page at the b
 | Invented quantities | `git grep -nE "[0-9]+ ?%|[0-9]{2,} (engineers|minutes|days|teams)"` | 1 | Line 11, the hub's planning range. |
 | Hint tiers | `git grep -c "Hint 1"` / `"Hint 2"` | 6 / 6 | One of each per task. |
 | Summaries that name an answer | every `<summary>` under the transfer heading and the two predictions | 0 after repair | See editorial 1 repair. |
+| Measure-to-conclusion sentences (review F1, F2, F6; ruling MD15P2-ED4) | `git grep -n -i -E 'latency|retention|NPS|survey score|lead time|template count|visit count'` | 8 lines (measurement table rows, Quiz 5, Task 6, the fourth transfer case) | Each says what the measure shows and what it cannot locate: retention not why teams leave; an overall survey score not what to fix; end-to-end latency not which step waits; lead time not which step slows delivery; the template count not whether teams kept the template. Step timing, observation and interviews locate the cause. |
 | Advice without a label | guidance record | 42 of 42 labelled | Every guidance span opens with **Lesson advice.** or sits under a labelled column header. |
 
 ## Guidance claims
@@ -148,7 +149,7 @@ Recorded 2026-12-09T07:49:38Z. Commands run with `git grep` on the page at the b
 
 ## Seed and packet
 
-Canonical seed `docs/citation-seeds/prerequisites-modern-devops-module-1.5-platform-engineering.json`, SHA-256 `10878bda2e51c51e2addb05714193cf3ffe5d348a5104291ea03209c942a11b0`: 140 claims, 14 sources (6 external captures, 8 committed files). The scratch packet from main's builder (`build_source_receipt packet`, builder unchanged from main `3f4d775791aa7fc8dcecfe1601b238158a279bd8`) exited 0 with no candidate-coverage gap and no waiver; packet SHA-256 `0607e9d92829bbede806c1e9f9213b6db60982a93a9c5f67eb29c7d7f2b6ca95`. No lab-proof file is a candidate.
+Canonical seed `docs/citation-seeds/prerequisites-modern-devops-module-1.5-platform-engineering.json`, SHA-256 `560d4ad3fb6d0b251cec231902c517b98fe22bf28af85056bb03ea41d793ad66`: 140 claims, 14 sources (6 external captures, 8 committed files). The scratch packet from main's builder (`build_source_receipt packet`, builder unchanged from main `3f4d775791aa7fc8dcecfe1601b238158a279bd8`) exited 0 with no candidate-coverage gap and no waiver; packet SHA-256 `4443347787dd81a4323aeff01aa7014ad7d8ee29b80188dea949cb7506aea477`. No lab-proof file is a candidate.
 
 
 ## Editorial 2 (bytes before the review fixes)
@@ -169,11 +170,22 @@ GPT 6.2 Sol (OpenAI, native Codex, high effort), task `turn-kd-39-md15prep2-rv1`
 | F4 platform name outside the dated table | Tool or platform names outside the table and the labelled example (census row above) | "on Kubernetes" removed from the golden-path sentence. | None. |
 | F5 dropped comparison dimensions not named | Outcome narrowings not spelled out. Members: all five outcomes | The narrowing table under "Section map from main's page" names what each outcome dropped and what the page now covers; the role-clarity row names the cut customer, operating-model and KPI rows. | None; record only. |
 
-The page change after editorial 2 needs the third (confirmation) editorial; it binds the repaired bytes below.
+Editorial 3 (task `turn-kd-39-md15prep2-ed3`, head `bfff30c0edac8207185e3626c4b416e43d427d6d`, 582-line page SHA-256 `baf762281442a99c5738e09d99f7b5d6188fb44a52a649aaf6014b6d910fc544`) approved the round-1 repair: module 35/40, lab 23/25, guidance 42 of 42, no material finding. Verbatim: [2026-12-09-modern-devops-module-1.5-prep2-editorial-3.md](2026-12-09-modern-devops-module-1.5-prep2-editorial-3.md).
+
+## Review of record, round 2, and its repair
+
+GPT 6.2 Sol, task `turn-kd-39-md15prep2-rv2`, exact head `bfff30c0edac8207185e3626c4b416e43d427d6d`: CHANGES_REQUESTED, recorded on PR #4585. F1 to F5 resolved. Two new P2 findings:
+
+| Finding | Class and members | Repair | Outcome effect |
+| --- | --- | --- | --- |
+| F6 the round-1 rewording let end-to-end latency and an overall survey score locate the step or part to fix | Measure-to-conclusion sentences (census row above): the three measurement-table rows, Quiz 5, Task 6, and the fourth transfer case | Each measure now flags a problem and says what it cannot locate; step timing, observation of a request, and interviews locate it. Lead ruling MD15P2-ED4 set the class rule. | Outcome 5 sharper; no outcome removed. |
+| F7 the record did not say where main's "ownership" readiness dimension went | Every dimension of main's five outcomes | The narrowing table now gives each dimension of each of main's outcomes a disposition; ownership moved from a readiness signal to catalog practice, and the three investment signals are named. | None; record only. |
+
+Lead ruling MD15P2-ED4 granted a fourth editorial (confirmation) on the repaired bytes, run in parallel with review round 3 on the same head.
 
 ### Omission census
 
-Generated from the seed at page SHA-256 `baf762281442a99c5738e09d99f7b5d6188fb44a52a649aaf6014b6d910fc544` (582 lines). Every non-blank line was read, including frontmatter, banner, tables, quiz answers, hints, the source list, and the next-module line. The table maps each claim span to its claim. Lines outside every span are listed after it; none states a claim.
+Generated from the seed at page SHA-256 `72432d3a9e09e47542be86bf9e69d0965147cb0ef86ff834de9302c9686f79e9` (582 lines). Every non-blank line was read, including frontmatter, banner, tables, quiz answers, hints, the source list, and the next-module line. The table maps each claim span to its claim. Lines outside every span are listed after it; none states a claim.
 
 | Claim | Lines | Kind | Opening words |
 | --- | --- | --- | --- |
