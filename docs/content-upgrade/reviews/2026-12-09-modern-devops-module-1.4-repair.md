@@ -1,6 +1,6 @@
 # Modern DevOps 1.4 preparation repair
 
-Recorded 2026-12-09T04:46:51Z. One scoped repair of `src/content/docs/prerequisites/modern-devops/module-1.4-observability.md` on the main-baseline bytes. No source round in this change. The canonical seed is the next commit in this PR and must match the page SHA below. A later page edit requires a reseed and a new proof binding in the same PR.
+Recorded 2026-12-09T04:46:51Z. Seed and census recorded 2026-12-09T05:02:09Z. One scoped repair of `src/content/docs/prerequisites/modern-devops/module-1.4-observability.md` on the main-baseline bytes. No source round in this change. The canonical seed is `docs/citation-seeds/prerequisites-modern-devops-module-1.4-observability.json`, file SHA-256 `24e5276602ba4dcd99ce0ffc5bddf27634a471fc48342c12a3f76520e9f6f708`, bound to page commit `001e562c7739c9c154933e79981ddf24225f58c6` and the page SHA below. The scratch packet built by the main builder exited 0 at 2026-12-09T05:01:26Z, packet SHA-256 `054681b916500e8b8dce14924b9a928984d4c0b39d5e5bcbdc8728b590a91214`, with zero literal gaps, zero uncaptured links, and no coverage waivers. The seed has 47 claims, 53 sources, and 10 `author_guidance` claims. No lab-proof file is a candidate. There is no `lab_run` claim. A later page edit requires a reseed and a new proof binding in the same PR.
 
 ## Digests
 
@@ -55,7 +55,7 @@ Planning time stays 70–100 minutes so the hub time cell does not drift. The ti
 - Kubernetes "v1.35+" urgency paragraph. Effect: the exam pin is not taught as a page fact. The lab pins kind's published node image and the kubectl client the workflow installs.
 - A paraphrase of what Module 1.5 teaches. Effect: the route remains.
 
-The page is shorter (733 lines to 497) because those cuts remove tours, cards, and an incident narrative. Each of the five outcomes still has a section and a quiz or exercise check.
+The page is shorter (733 lines to 498) because those cuts remove tours, cards, and an incident narrative. Each of the five outcomes still has a section and a quiz or exercise check.
 
 ## Classes this repair pre-empts
 
@@ -71,3 +71,28 @@ The page is shorter (733 lines to 497) because those cuts remove tours, cards, a
 - Version output and runtime identity: `kind version` is "kind v" plus the core version; `kubectl version --client` prints `Client Version:` and the git version; the node `Id` is the Engine API field, 64 hex characters from `hex.EncodeToString` of 32 bytes.
 - `kind delete cluster --kubeconfig`: the delete command's help text defines the flag. The proof runs that command.
 - Command output the manual does not state: the exercise does not require a particular nginx log line or a particular event. `kubectl get` prints a table of the named type. Event is a cluster report with limited retention. PromQL fences are quoted examples and labelled illustrative.
+
+## Author omission census
+
+| Surface | Author coverage |
+| --- | --- |
+| Frontmatter, banner, time, and prerequisites | MD14-C001 through MD14-C004. The complexity marker cites the committed rubric line. Prerequisite links are title and route only. |
+| Outcomes | MD14-C005. Each outcome names a check the later sections source. |
+| Why this module matters | MD14-C006, MD14-C007, and guidance MD14-G001. The isolation story is labelled `Hypothetical scenario:`. The advice premises are the overview's standalone server and the logging page's eviction sentence. |
+| Signals, metrics, collection, logs, and traces | MD14-C008 through MD14-C015 and guidance MD14-G002 through MD14-G004. OpenTelemetry and Prometheus sentences use the pinned overview, metric types, data model, functions, exposition, and logs model. |
+| Landscape snapshot | MD14-C016. Each pin is a captured release, documentation page, changelog, install page, or the 2018 graduation announcement. `kubectl logs` in that row has the logs command page as a candidate. |
+| Service objectives, alerting, patterns, mistakes, and the decision framework | MD14-C017 through MD14-C021 and guidance MD14-G005 through MD14-G007. SLI, SLO, error budget, RED, and USE are labelled as this lesson's names. The alerting fence is the v3.16.0 example. |
+| Quiz | MD14-C022 through MD14-C026. Each answer is a sourced fact from the section it checks. |
+| Hands-on exercise | MD14-C027 through MD14-C035 and guidance MD14-G008 through MD14-G010. Runnable fences are in the lab proof. The histogram fence is labelled illustrative. Success criteria cite the command pages. The proof file is not a candidate. |
+| Sources and next module | MD14-C036 and MD14-C037. Every external destination in the list has a capture. Next Module is the Module 1.5 title and route only. |
+
+The 47 claims are contiguous and cover lines 1 through 498. The author census lists zero uncovered statements. Ten claims are `author_guidance` (MD14-G001 through MD14-G010) with 20 premises. The first source round has 4 batches of at most 12 claims:
+
+| Batch | Claim IDs |
+| --- | --- |
+| 1 | MD14-C001, MD14-C002, MD14-C003, MD14-C004, MD14-C005, MD14-C006, MD14-C007, MD14-G001, MD14-C008, MD14-C009, MD14-G002, MD14-C010 |
+| 2 | MD14-C011, MD14-C012, MD14-G003, MD14-C013, MD14-C014, MD14-C015, MD14-G004, MD14-C016, MD14-G005, MD14-G006, MD14-C017, MD14-C018 |
+| 3 | MD14-G007, MD14-C019, MD14-C020, MD14-C021, MD14-C022, MD14-C023, MD14-C024, MD14-C025, MD14-C026, MD14-C027, MD14-C028, MD14-C029 |
+| 4 | MD14-C030, MD14-G008, MD14-C031, MD14-C032, MD14-G009, MD14-C033, MD14-G010, MD14-C034, MD14-C035, MD14-C036, MD14-C037 |
+
+Batch 1 also carries this whole-page omission census.
