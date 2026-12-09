@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
+  "page_digest": "sha256:2c4090baf36d1b07a95ef41d1c943122d64dae8b68d2b6b2b8c2ef44d9da6dbf",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.6-devsecops/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T10:39:37.798080+00:00",
+      "html_sha256": "ed0fcd9e76a50b3801c2e89ba90d7e6ca289d4902b35a208689a06a360196e2b",
+      "checks": {
+        "Module 1.6: Security Practices (DevSecOps)": true,
+        "A pipeline publishes an image by tag, a namespace admits a privileged container": true,
+        "Task 3. Run a restricted Deployment": true,
+        "href=\"/k8s/cka/part0-environment/module-0.1-cluster-setup/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "6d702eb4b9d99331cb719082ddcd5b71be5200a9",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48280435030"
+      }
+    }
+  }
+}
