@@ -298,9 +298,9 @@ flowchart TD
     L -->|Yes| M["Integrate their changes"]
     L -->|No| F["Rebase unshared commits or merge"]
     F --> G["Was the pushed branch rewritten?"]
-    G -->|Yes| H["Push with an explicit lease for the saved tip"]
+    G -->|Yes| N["Agree with collaborators before replacing the saved tip"]
     G -->|No| I["git push origin refs/heads/branch:refs/heads/branch"]
-    M --> H
+    M --> N --> H["Push with an explicit lease for the saved tip"]
 ```
 
 | Goal | Command | Main effect |
