@@ -55,7 +55,7 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 The [glossary's platform team](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md) is the people who build and manage the platform. Platform engineers focus on the tools and capabilities in the platform experience. The glossary also names a platform product manager role, which focuses on internal customer needs and the organization's broader goals, and later specialist roles such as technical writers and developer advocates.
 
-The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) assigns the platform team three jobs: research user requirements and plan a feature roadmap; market and advocate for the platform; and manage the interfaces for using and observing capabilities, including portals, APIs, documentation, templates, and CLI tools. The ways it lists for learning those requirements are user interviews, hackathons, issue trackers, surveys, and direct observation of usage. It warns that releasing features without feedback, or relying on top-down mandates for adoption, is almost certain to meet resistance. Its suggested counter is to include product managers from the start so the roadmap represents platform users.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) assigns the platform team three jobs: research user requirements and plan a feature roadmap; market and advocate for the platform; and manage the interfaces for using and observing capabilities, including portals, APIs, documentation, templates, and CLI tools. The ways it lists for learning those requirements are user interviews, hackathons, issue trackers, surveys, and direct observation of usage. It warns that releasing features without feedback, or relying on top-down mandates for adoption, is almost certain to meet resistance. Its suggested counter is to include product managers from the start to share roadmaps, gather feedback, and represent the needs of platform users.
 
 **Lesson advice.** When adoption is low, interview and observe users before you require migration. The white paper treats a mandate without feedback as a likely source of resistance, and it treats user requirements as the input to the roadmap.
 
@@ -85,7 +85,7 @@ Thinnest viable platform, in the [glossary](https://raw.githubusercontent.com/cn
 
 The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) tells platform teams to build the thinnest viable platform layer over implementations from managed providers, to use open source frameworks for docs, templates, and compositions, and to staff the team for its domain and its number of customers. The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) adds the investment constraint: each higher level comes with greater requirements for funding and people's time, so reaching the highest level should not be a goal in itself. It also says no level is inherently good or bad. A level is contextual. For interfaces, it says the provisional level, where requests are still custom and often manual, can be particularly effective for teams at early stage companies and for platform efforts that have not yet written down a shared expectation.
 
-**Lesson advice.** If teams are not yet repeating the same provisioning work, keep the platform as thin as a documented procedure and a managed service. Fund a thicker layer when the repeated work, not the prestige of a higher maturity label, is the cost you can name.
+**Lesson advice.** If teams are not yet repeating the same provisioning work, keep the platform as thin as a documented procedure and a managed service. Fund a thicker layer when you can name the repeated work and its cost. The maturity model says a higher level is not the goal by itself.
 
 ## Platform engineering, SRE, and DevOps
 
@@ -95,7 +95,7 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 [Site reliability engineering](https://glossary.cncf.io/site-reliability-engineering/index.md), in the same glossary, combines operations and software engineering. The engineering is applied to infrastructure and operations problems. Site reliability engineers build systems to run applications rather than building product features. The glossary contrasts the two disciplines in one sentence: DevOps focuses on getting code to production, and SRE ensures that the code running in production works properly. The capabilities it names for that work are performance monitoring, alerting, debugging, and troubleshooting. The help it describes is a system that measures and monitors infrastructure and application components, points to when, where, and how to fix a failure, and automates operational tasks.
 
-[Platform engineering](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), in the Platforms Working Group glossary, is the design, construction, operation, and evolution of a platform. The glossary distinguishes it from DevOps by the tangible product: DevOps practices can exist without a dedicated platform, and platform engineering scales those principles by delivering a platform for the organization. The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) describes the same relationship as an explicit form of the cooperation DevOps promised. Platform users, in the working-group glossary, include app developers, app operators, data scientists, and anyone who runs software on the platform or needs insight into that use.
+[Platform engineering](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), in the Platforms Working Group glossary, is the design, construction, operation, and evolution of a platform. The glossary distinguishes it from DevOps by the tangible product: DevOps practices can exist without a dedicated platform, and platform engineering scales those principles by delivering a platform for the organization. The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) describes the same relationship as an explicit form of the cooperation DevOps promised. Platform users, in the working-group glossary, include app developers, app operators, data scientists, COTS software operators, and information workers: whoever runs software on the platform, uses a platform capability, or needs insight into that use.
 
 | Question | DevOps | Site reliability engineering | Platform engineering |
 | --- | --- | --- | --- |
@@ -127,18 +127,18 @@ The table below follows the capability list in the [CNCF Platforms White Paper](
 
 | Capability the paper names | What the paper says that capability does | Example projects the paper lists |
 | --- | --- | --- |
-| Web portals for provisioning and observing | Publish documentation, service catalogs, and project templates. Publish telemetry about systems and capabilities. | Backstage, Skooner, Ortelius |
-| APIs for automatically provisioning capabilities | Structured formats for automatically creating, updating, deleting, and observing capabilities. | Kubernetes, Crossplane, Operator Framework, Helm, KubeVela |
+| Web portals for provisioning and observing capabilities | Publish documentation, service catalogs, and project templates. Publish telemetry about systems and capabilities. | Backstage, Skooner, Ortelius |
+| APIs for automatically provisioning capabilities | Structured formats for automatically creating, updating, deleting and observing capabilities. | Kubernetes, Crossplane, Operator Framework, Helm, KubeVela |
 | Golden path templates and docs | Templated compositions of well-integrated code and capabilities for rapid project development. | ArtifactHub |
 | Automation for building and testing products | Automate build and test of digital products and services. | Tekton, Jenkins, Buildpacks, ko, Carvel |
 | Automation for delivering and verifying services | Automate and observe delivery of services. | Argo, Flux, Keptn, Flagger, OpenFeature |
 | Development environments | Enable research and development of applications and systems. | Devfile, Nocalhost, Telepresence, DevSpace |
 | Application observability | Instrument applications, gather and analyze telemetry, and publish info to stakeholders. | OpenTelemetry, Jaeger, Prometheus, Thanos, Fluentd, Grafana, OpenCost |
-| Infrastructure services | Run application code, connect application components, and persist data for applications. | Kubernetes, Kubevirt, Knative, WasmEdge, KEDA; CNI, Istio, Cilium, Envoy, Linkerd, CoreDNS; Rook, Longhorn, Etcd |
+| Infrastructure services | Run application code, connect application components and persist data for applications. | Kubernetes, Kubevirt, Knative, WasmEdge, KEDA; CNI, Istio, Cilium, Envoy, Linkerd, CoreDNS; Rook, Longhorn, Etcd |
 | Data services | Persist structured data for applications. | TiKV, Vitess, SchemaHero |
 | Messaging and event services | Enable applications to communicate with each other asynchronously. | Strimzi, NATS, gRPC, Knative, Dapr |
 | Identity and secret services | Ensure workloads have locators and secrets to use resources and capabilities. Enable services to identify themselves to other services. | Keycloak, Dex, External Secrets, SPIFFE/SPIRE, Teller, cert-manager |
-| Security services | Observe runtime behavior and report or remediate anomalies. Verify that builds and artifacts do not contain vulnerabilities. Constrain activities on the platform and notify or remediate aberrations. | Falco, In-toto, KubeArmor, OPA, Kyverno, Cloud Custodian |
+| Security services | Observe runtime behavior and report or remediate anomalies. Verify that builds and artifacts do not contain vulnerabilities. Constrain activities on the platform per enterprise requirements, and notify or remediate aberrations. | Falco, In-toto, KubeArmor, OPA, Kyverno, Cloud Custodian |
 | Artifact storage | Store, publish, and secure built artifacts for use in production. Cache and analyze third-party artifacts. Store source code. | ArtifactHub, Harbor, Distribution, Porter |
 
 The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) also says the platform should choose and prioritize capabilities with its users. A capability can have several features. Its observability example is metrics, traces, logs, and observation of cost and energy use.
@@ -201,7 +201,7 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 <details><summary>4. Adoption of a new path is low, and a director wants a migration mandate this quarter. What should happen first?</summary>
 
-**Lesson advice.** Learn why users are not choosing the path. The white paper says a mandate without feedback is likely to meet resistance, and it lists interviews, surveys, issue trackers, and observation as the ways to learn requirements. The maturity model calls mandate-driven use extrinsic push, and it describes a later state in which users choose the platform because it reduces cognitive load. A compliance deadline can still force a date. The paper's point is that the date does not replace the missing feedback.
+**Lesson advice.** Learn why users are not choosing the path before you rely on a mandate. The white paper says features released without feedback, or adoption that relies on top-down mandates, are almost certain to meet resistance. It lists user interviews, hackathons, issue trackers, surveys, and direct observation of usage as ways to learn requirements. The maturity model calls mandate-driven use extrinsic push, and it describes a later state in which users choose the platform because it reduces cognitive load.
 
 </details>
 
@@ -243,7 +243,7 @@ List what a person must be able to find for one fictional service, without inven
 
 <details><summary>Portal contents the paper names</summary>
 
-**Lesson advice.** The web-portal row says to publish documentation, a service catalog, and project templates, plus telemetry about systems and capabilities. The observability row says to publish telemetry to stakeholders. The identity row says workloads need locators and secrets. Your list can name the owning team, the documentation location, the dependency, and the telemetry link as the user-facing form of those rows. Stop before you invent annotation keys.
+**Lesson advice.** The web-portal row says to publish documentation, a service catalog, and project templates, plus telemetry about systems and capabilities. The observability row says to publish telemetry to stakeholders. The identity row says workloads need locators and secrets to use resources and capabilities. Stay inside those words.
 
 </details>
 
@@ -253,7 +253,7 @@ FinTech-Fast can spend the next quarter on a developer portal written from scrat
 
 <details><summary>Use the thinnest layer the paper describes</summary>
 
-**Lesson advice.** Prefer the thin layer. The white paper says to build the thinnest viable platform over managed providers, and to use open source frameworks for docs, templates, and compositions. Its capability table names Backstage as one example project for web portals, beside Skooner and Ortelius, under the header "Example CNCF/CDF Projects." Verify the chosen project's current documentation before you commit a quarter to it. Build a capability yourselves only when no managed provider and no internal infrastructure team already provides it.
+**Lesson advice.** Prefer the thin layer. The white paper says to build the thinnest viable platform over managed providers, and to use open source frameworks for docs, templates, and compositions. Its capability table names Backstage as one example project for web portals, beside Skooner and Ortelius, under the header "Example CNCF/CDF Projects." Verify the chosen project's current documentation before you treat that example as the project to adopt. Build a capability yourselves only when no managed provider and no internal infrastructure team already provides it.
 
 </details>
 
@@ -263,7 +263,7 @@ Name one measure from each of the white paper's three measurement groups. Say wh
 
 <details><summary>One measure from each group</summary>
 
-**Lesson advice.** From user satisfaction, use a survey the paper names, such as Net Promoter Score, or another satisfaction survey. From organizational efficiency, use the wait from a database request to the locator and credentials. From product delivery, use one of the four DORA measures the paper lists, such as lead time for changes. If a measure does not change a roadmap decision, drop it. The paper also says the smallest useful feedback may be surveys and observation of behavior, so do not block the slice on a large measurement program.
+**Lesson advice.** From user satisfaction, use a survey the paper names, such as Net Promoter Score, or another satisfaction survey. From organizational efficiency, use the wait from a database request to the locator and credentials. From product delivery, use one of the four DORA measures the paper lists, such as lead time for changes. If a measure does not change a roadmap decision, drop it. The paper also says to use the smallest viable effort to gather feedback, and that simple surveys and analysis of user behavior may be most valuable at the start, so do not block the slice on a large measurement program.
 
 </details>
 
