@@ -109,10 +109,13 @@ The combined verdicts SHA-256 is `35549d1d1392dee64c482ee90b49a2c442ff5a3f42092b
 
 ## Finding classes
 
+Classes follow the final judgments. GDD9-068 has two distinct findings.
+
 | Class | Members | Smallest fix |
 | --- | --- | --- |
 | First-line check compared with an uncited specification | `GDD9-029` | Attach the existing Conventional Commits 1.0.0 capture alongside the committed code that reads and checks the first line. |
-| Manual citations do not establish what the exercise does | `GDD9-067`, `GDD9-068` | Split each exercise-specific clause from the manual summary or add the committed exercise block as a candidate. Use a hosted observation for any claim about an observed result. |
+| Manual citations do not establish what the exercise does | `GDD9-068` | Bind the final exercise sentence in GDD9-068 to the committed block that configures the lab and checks the config origin, or split it into its own claim. |
+| Git manual conditions omitted | `GDD9-067`, `GDD9-068` | For GDD9-067, state that `git reset --hard` resets the index and working tree to the target commit. It overwrites files and directories from that commit, may overwrite untracked files, and removes tracked files absent from the target. The two-command example needs a shell alias beginning with `!`. For GDD9-068, state that `GIT_CONFIG_NOSYSTEM` skips reading the system config file when its Boolean value is true. |
 | Hook lookup by filename lacks its source | `GDD9-139`, `GDD9-188` | Attach the captured git-hook event-name lookup rule to the affected rows. Cite the corresponding exercise block or hosted observation for the claims about successful commits. |
 | Configuration read evidence cannot establish the write destination | `GDD9-179` | Bind the claim that the exercise leaves the existing global file untouched to the pinned Git write path for GIT_CONFIG_GLOBAL. Keep directory cleanup tied to its separate check. |
 
