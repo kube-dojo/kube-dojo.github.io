@@ -295,12 +295,12 @@ flowchart TD
     C -->|Local commits too| E["Inspect branch..origin/branch"]
     E --> K["Save and inspect the tip of origin/branch"]
     K --> L["Does the saved tip have commits you lack?"]
-    L -->|Yes| M["Integrate their changes or agree with their author"]
+    L -->|Yes| M["Integrate their changes"]
     L -->|No| F["Rebase unshared commits or merge"]
-    M --> F
-    F --> G["Was the pushed branch rewritten?"]
-    G -->|Yes| H["Push with an explicit lease for the saved tip"]
-    G -->|No| I["git push origin refs/heads/branch:refs/heads/branch"]
+    M --> G["Is the saved tip an ancestor of your branch tip?"]
+    F --> G
+    G -->|Yes| I["git push origin refs/heads/branch:refs/heads/branch"]
+    G -->|No| N["Agree with collaborators before replacing the saved tip"] --> H["Push with an explicit lease for the saved tip"]
 ```
 
 | Goal | Command | Main effect |
@@ -643,7 +643,7 @@ git ls-remote --heads origin
 <details>
 <summary>Check your result</summary>
 
-You pushed `feat/web-tier` without `-u`, so it has no upstream, and `git branch -d` checks it against `HEAD`. The squash commit does not contain the branch tip, so `-d` refuses. `git diff --quiet` exits with status 0, so `main` has every file of the branch tip, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.
+`feat/web-tier` has no upstream, so `git branch -d` checks it against `HEAD`. The squash commit does not contain the branch tip, so `-d` refuses. `git diff --quiet` exits with status 0, so `main` has every file of the branch tip, and `git branch -D` deletes the branch. `git ls-remote --heads origin` lists only `main`.
 
 </details>
 
