@@ -1,8 +1,8 @@
 {
   "schema": "kubedojo.source_editorial.v1",
-  "page_digest": "sha256:e055b3947ce23494b273f55d96abdce40aae2c0193558dea0d0394010b885577",
+  "page_digest": "sha256:ef39403cc3546210d69fce9c75bdb16a99d4bd149bef6b6c98f321826ff2d909",
   "reviewer": {
-    "identity": "turn-kd-38-gdd7fix4-ed1",
+    "identity": "turn-kd-38-gdd7fix4-ed2",
     "family": "google",
     "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-git-deep-dive-module-7-fix-4-editorial.md#editorial"
   },
