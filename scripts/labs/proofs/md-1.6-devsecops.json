@@ -1,17 +1,17 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "2c4090baf36d1b07a95ef41d1c943122d64dae8b68d2b6b2b8c2ef44d9da6dbf",
+  "page_sha256": "d6380ff689d221eef38fbed5a9c2aa633e5996d38cf1aea20c2c23a38f52e876",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 441,
+      "line": 455,
       "lang": "bash",
-      "sha256": "ab9c4bb045d278c65ca0c9c9bc3b5a13e972148b3422c305469920c3ce7700d7",
-      "statements": 4,
+      "sha256": "b7f070f4a04e40f5ea8e161ea4665e926ab034deb04eaa2b5eb98ce5d6af7d65",
+      "statements": 5,
       "run": "required",
       "verify": [
         "test -s \"$DSO_CONFIG\"",
@@ -22,54 +22,65 @@
       ],
       "expect_output": [
         "Lab cluster:",
-        "Lab workspace:"
+        "Lab workspace:",
+        "Setup complete:"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1. Ask baseline enforcement about a privileged Pod",
-      "line": 506,
+      "line": 528,
       "lang": "bash",
-      "sha256": "c019868d0f2fa4ad501d1995b1ea5abd567c61b74d988022ac09f6a7e7052a2e",
-      "statements": 7,
+      "sha256": "9356e020cec7fb345209d4c7de5eb40d30494842ece6538463885b6df8ea7ba6",
+      "statements": 2,
       "run": "required",
       "verify": [
         "test -z \"$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name)\""
+      ],
+      "expect_output": [
+        "no privileged pod stored"
       ]
     },
     {
       "n": 3,
       "heading": "Task 2. Compare a Deployment that uses the same container",
-      "line": 559,
+      "line": 585,
       "lang": "bash",
-      "sha256": "c1a39db32feb5a56bc7e62a1de5dda8d789fa72b08da70be3e8a96d725855bdd",
-      "statements": 9,
+      "sha256": "1068a4d3275f3e57742831d0fc26e4f7e2f22f20210b6aa2b27ae6e2f40827a4",
+      "statements": 2,
       "run": "required",
       "verify": [
         "test -n \"$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name)\"",
-        "test -z \"$(dso_kubectl get pods -n dso-baseline -l app=dso-insecure --ignore-not-found -o name)\""
+        "test -z \"$(dso_kubectl get pods -n dso-baseline -l app=dso-insecure --ignore-not-found -o name)\"",
+        "dso_kubectl get rs -n dso-baseline -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.pod-template-hash}{\"\\n\"}{end}' | grep -Eq '^dso-insecure-([[:alnum:]]+) \\1$'"
+      ],
+      "expect_output": [
+        "no pod stored; the Deployment created its ReplicaSet"
       ]
     },
     {
       "n": 4,
       "heading": "Task 3. Run a restricted Deployment",
-      "line": 635,
+      "line": 661,
       "lang": "bash",
-      "sha256": "976d1e3e2414d94350a176593adc455182af8e5d0fbad654eb72361f1c830526",
-      "statements": 8,
+      "sha256": "c49e76566a2e2ae2972b3e39e0345f5e092f51c396c270ee9defdd79221a82da",
+      "statements": 2,
       "run": "required",
       "verify": [
         "test -n \"$(dso_kubectl get deployment dso-secure -n dso-restricted -o name)\"",
         "test -n \"$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name)\""
+      ],
+      "expect_output": [
+        "stored pod/dso-secure-"
       ]
     },
     {
       "n": 5,
       "heading": "Task 4. Store a NetworkPolicy and a narrow Role",
-      "line": 702,
+      "line": 732,
       "lang": "bash",
-      "sha256": "7d91dc3cb218c025085cfe91b30d58dd49a906aa67a02ebefce678e95fcf09ce",
-      "statements": 15,
+      "sha256": "e3e731d3181749f8eede084b0229d0360b8b4273da079de93c05d89f9d0319ca",
+      "statements": 2,
       "run": "required",
       "verify": [
         "test \"$(dso_kubectl get networkpolicy default-deny-ingress -n dso-restricted -o jsonpath='{.spec.policyTypes[*]}')\" = Ingress",
@@ -83,9 +94,9 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 792,
+      "line": 826,
       "lang": "bash",
-      "sha256": "dc542afb0b99ffca003148f8f8053037f49810fb07b42b41b2707c755a2a08dc",
+      "sha256": "a6f37c471773cdf90cf2671e668389fcef0613a993cb62606a8005275bd9b349",
       "statements": 2,
       "run": "required",
       "verify": [
