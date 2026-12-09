@@ -23,9 +23,9 @@ sidebar:
 
 ## Why This Module Matters
 
-**Hypothetical scenario.** A checkout service fails after a database migration. Its Deployment in the infrastructure repository has the new database variable, and the last deployment job succeeded, but the live Deployment does not have the variable. Days earlier, an engineer edited the live Deployment by hand during another incident and replaced part of its configuration. The team's pipeline applied manifests only when a new commit triggered it, so nothing compared the cluster with the repository in between.
+**Hypothetical scenario.** A checkout service fails after a database migration. The Deployment in the infrastructure repository sets the new database variable, and the deployment job that applied it succeeded. Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. The team's pipeline applies manifests only when a new commit triggers it, so nothing has compared the cluster with the repository since.
 
-The repository, the pipeline logs and the live object each gave a different answer to "what should production run?" OpenGitOps describes GitOps as a set of principles for operating and managing software systems: the desired state is declared, versioned with a complete history, pulled by software agents and continuously reconciled. This module connects the Git skills of the previous nine modules to that operating model.
+The repository and the live object now give different answers to "what should production run?" OpenGitOps describes GitOps as a set of principles for operating and managing software systems: the desired state is declared, versioned with a complete history, pulled by software agents and continuously reconciled. This module connects the Git skills of the previous nine modules to that operating model.
 
 ## From Push to Pull
 
@@ -33,7 +33,7 @@ In this lesson, a push pipeline means a CI job that holds cluster credentials, a
 
 ```bash
 # Illustration: the deploy step of a push pipeline. The job already holds a kubeconfig.
-kubectl apply -f deployment.yaml
+kubectl apply -f deployment.yaml -n production
 kubectl rollout status deployment/frontend -n production
 ```
 
@@ -69,7 +69,7 @@ Under the push pipeline, the Service stays deleted until a later run applies its
 
 </details>
 
-**Lesson advice.** Treat the controller as the only routine writer to the environments it manages, and keep human write access for documented emergencies. Its premises: Argo CD's documentation lists separation of access among its reasons for a separate configuration repository, and OpenGitOps says the state store should provide access control and auditing on changes to the desired state.
+**Lesson advice.** Treat the controller as the only routine writer to the environments it manages. Its premises: Argo CD's documentation lists separation of access among its reasons for a separate configuration repository, and OpenGitOps says the state store should provide access control and auditing on changes to the desired state.
 
 ## Architecting the Infrastructure Repository
 
@@ -96,7 +96,7 @@ infrastructure-repo/
                 └── kustomization.yaml
 ```
 
-The base Deployment sets one replica. The production overlay patches only the fields that differ: the replica count and the container's resource requests and limits. The patch names the container `web`: in a strategic merge patch, Kubernetes merges the entries of a Pod's `containers` list by their `name` field.
+The base Deployment sets one replica. The production overlay patches only the fields that differ: the replica count and the container's memory limit. The patch names the container `web`: in a strategic merge patch, Kubernetes merges the entries of a Pod's `containers` list by their `name` field.
 
 ```yaml
 # applications/frontend/base/deployment.yaml
@@ -134,11 +134,7 @@ spec:
       containers:
       - name: web
         resources:
-          requests:
-            cpu: "1"
-            memory: 2Gi
           limits:
-            cpu: "2"
             memory: 4Gi
 ```
 
@@ -157,11 +153,11 @@ patches:
 <details>
 <summary>Check your prediction</summary>
 
-Five replicas and the production requests and limits from the patch; the image and container port come from the base, because the patch does not set them. The exercise renders an overlay of the same shape with `kubectl kustomize`, so you can check this kind of prediction against real output.
+Five replicas and the memory limit from the patch; the image and container port come from the base, because the patch does not set them. The exercise renders an overlay of the same shape with `kubectl kustomize`, so you can check this kind of prediction against real output.
 
 </details>
 
-**Lesson advice.** Keep environments as overlay directories on one branch rather than as one long-lived branch per environment, so that a single review shows every environment's difference from the base. Its premises: an overlay refers to the shared base and states only its own patches, and Argo CD tracks any Git reference (a branch, a tag or a commit) as an application's revision.
+**Lesson advice.** Keep environments as overlay directories on one branch rather than as one long-lived branch per environment, so that each environment's difference from the base is a patch in its own overlay directory. Its premises: an overlay refers to the shared base and states only its own patches, Argo CD tracks any Git reference (a branch, a tag or a commit) as an application's revision, and each Argo CD Application names the `path` in its repository that it deploys.
 
 **Lesson advice.** Keep the manifests in a repository separate from application source code. Argo CD's best-practices page recommends this for five reasons: manifests can change without an application build, the configuration history is cleaner for audits, one deployed unit can combine services from several repositories, commit access can be separated, and a CI job that pushes manifest changes to its own repository can trigger an endless loop of builds and commits.
 
@@ -202,8 +198,8 @@ sequenceDiagram
     Dev->>Git: Merge a change to main
     Git-->>Stg: New commit on main
     Stg->>Stg: Apply main to staging
-    Note over Dev,Stg: The team tests the change in staging
-    Dev->>Git: git tag -a v1.5.0 and git push origin v1.5.0
+    Note over Dev,Stg: The team tests that commit in staging
+    Dev->>Git: git tag -a v1.5.0 on the tested commit, then git push origin v1.5.0
     Dev->>Git: Change the production Application to targetRevision v1.5.0
     Git-->>Prod: The parent application applies the changed Application
     Prod->>Prod: Apply v1.5.0 to production
@@ -215,12 +211,12 @@ sequenceDiagram
 
 Semantic Versioning 2.0.0 gives tag names a shared meaning: given `MAJOR.MINOR.PATCH`, increment the major version for incompatible API changes, the minor version for backward compatible functionality and the patch version for backward compatible bug fixes. **Lesson advice.** Name infrastructure release tags with the same rule, treating a change that needs coordinated migration as a major release, so reviewers read the risk from the tag name.
 
-**Pause and predict:** production runs `v1.5.0`. You need a security fix for the Ingress settings, but `main` also carries a database upgrade that staging has not validated. Do you tag current `main`, or branch from `v1.5.0`?
+**Pause and predict:** production runs `v1.5.0`. You need a security fix for the Ingress settings that does not depend on the upgrade, but `main` also carries a database upgrade that staging has not validated. Do you tag current `main`, or branch from `v1.5.0`?
 
 <details>
 <summary>Check your prediction</summary>
 
-**Lesson advice.** Branch from `v1.5.0`, apply only the fix, tag the result `v1.5.1` and point production at it. A tag on current `main` would also release the database upgrade. The exercise practises this with `git switch -c <branch> <tag>`.
+**Lesson advice.** Branch from `v1.5.0`, apply only the fix, tag the result `v1.5.1` and point production at it. A tag on current `main` would release the tree of `main`'s latest commit, which includes the database upgrade.
 
 </details>
 
@@ -228,7 +224,7 @@ Argo CD's documentation notes that rollback cannot be performed against an appli
 
 ## Security and Compliance in the GitOps Pipeline
 
-Once a controller applies whatever the tracked revision says, whoever can change that revision can change whatever the controller's Kubernetes permissions let it apply. On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and, in organization repositories, restrict who can push to the branch. By default, the rule does not apply to people with admin permissions or a custom role with the "bypass branch protections" permission; the setting "Do not allow bypassing the above settings" applies it to them too. A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval. GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags; a ruleset can also name users, such as repository administrators, who may bypass it. These are GitHub features; other forges have their own settings.
+Once a controller applies whatever the tracked revision says, whoever can change that revision can change whatever the controller's Kubernetes permissions let it apply. On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and, in organization repositories, restrict who can push to the branch. By default, the rule does not apply to people with admin permissions or a custom role with the "bypass branch protections" permission; the setting "Do not allow bypassing the above settings" applies it to them too. A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval. GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags; a ruleset can also name users, such as repository administrators, who may bypass it.
 
 ```text
 # Illustrative CODEOWNERS file
@@ -245,11 +241,11 @@ git config --local user.signingKey ~/.ssh/id_ed25519
 git config --local commit.gpgSign true
 ```
 
-`gpg.format ssh` selects SSH signing, and `user.signingKey` names the key: for SSH, the path to the private key, or to the public key when the key is loaded in `ssh-agent`. `commit.gpgSign true` signs every commit; it does not sign tags, which `git tag -s` (or `tag.gpgSign`) signs. To verify SSH signatures, Git reads the trusted keys from the file that `gpg.ssh.allowedSignersFile` names; without the signer's key in that file, verification fails. GitHub can mark commits and tags signed locally with GPG, SSH or S/MIME as verified. The exercise signs and verifies a release tag.
+`gpg.format ssh` selects SSH signing, and `user.signingKey` names the key: for SSH, the path to the private key, or to the public key when the key is loaded in `ssh-agent`. `commit.gpgSign true` signs every commit; it does not sign tags, which `git tag -s` (or `tag.gpgSign`) signs. To verify SSH signatures, Git reads the public keys you trust from the file that `gpg.ssh.allowedSignersFile` names; an entry can also trust an SSH certificate authority through the `cert-authority` option. When the file trusts neither the signer's key nor a certificate authority for it, `git verify-commit` and `git tag -v` fail. GitHub can mark commits and tags signed locally with GPG, SSH or S/MIME as verified. The exercise signs and verifies a release tag.
 
-**Lesson advice.** If you can add only one control today, start with required pull request review when direct pushes to production paths are still possible, and add signed commits when stolen credentials or spoofed authors are the bigger risk; a mature repository needs both. Its premises: required reviews stop a merge until the required approvals exist, and a signature lets readers check who made a commit, which the author line alone cannot show.
+**Lesson advice.** If you can add only one control today, start with required pull request review when direct pushes to production paths are still possible, and add required signed commits when spoofed authors are the bigger risk; a mature repository needs both. Its premises: required reviews stop a merge by the people the rule applies to until the required approvals exist, and a valid signature shows that a key you trust signed the commit, which the author line alone cannot show.
 
-The diagram below is an illustrative comparison of who can change production in each model.
+The diagram below illustrates who can change production in each model: on one side the push pipeline this lesson defines, on the other a repository protected with the controls above.
 
 ```mermaid
 graph TD
@@ -269,13 +265,12 @@ graph TD
 | Concern | Push pipeline | Pull-based controller |
 | :--- | :--- | :--- |
 | **Cluster credentials** | The CI job holds credentials that can change the cluster. | The CI job changes Git. The controller, running in a cluster, holds the credentials it applies with, and it still needs read access to the repository. |
-| **Audit trail** | Deployment history is spread across CI logs and the repository. | The desired state's history is the repository's commit history. |
 | **Drift** | A change made to the live cluster stays until a later run overwrites it. | With self-healing (Argo CD) or interval reconciliation (Flux), the controller reapplies the desired state. |
-| **Authorization** | CI permissions decide who can deploy. | Repository permissions and branch protection decide who can change the desired state; the controller's own Kubernetes permissions limit what it can apply. |
+| **Authorization** | The cluster credentials the CI job holds decide what it can change; on GitHub Actions, any user with write access to the repository has read access to all secrets configured in it. | Repository permissions and branch protection decide who can change the desired state; the controller's own Kubernetes permissions limit what it can apply. |
 
-Kubernetes Secret values are encoded as base64 strings and stored unencrypted by default, and the Kubernetes documentation warns that base64 encoding is not an encryption method: a Secret manifest checked in to a source repository is available to everyone who can read it. Flux's documentation says that storing Secrets in Git in plain text or base64 is unsafe, and its Kustomization can decrypt files encrypted with SOPS, an editor of encrypted YAML, JSON and other files. **Lesson advice.** Never commit plaintext Secret manifests; commit encrypted files or references to a secret store, and let a controller supply the values.
+Kubernetes Secret values are encoded as base64 strings and stored unencrypted by default, and the Kubernetes documentation warns that base64 encoding is not an encryption method: a Secret manifest checked in to a source repository is available to everyone who can read it. Flux's documentation says that storing Secrets in Git in plain text or base64 is unsafe, and its Kustomization can decrypt files encrypted with SOPS, an editor of encrypted YAML, JSON and other files. **Lesson advice.** Never commit plaintext Secret manifests; commit files encrypted with a tool such as SOPS, and let a controller that can decrypt them, such as Flux's Kustomization, supply the values.
 
-**Lesson advice.** Keep break-glass access for emergencies, and after an emergency change to the live cluster either commit the intended state to Git or let the controller restore the state Git declares.
+**Lesson advice.** After a change made directly to the live cluster, either commit the intended state to Git or let the controller restore the state Git declares.
 
 ## Diagnosing State Drift and Reconciliation Failures
 
@@ -302,7 +297,7 @@ Some fields are owned by another controller. The Kubernetes HorizontalPodAutosca
 | Staging | `main`, or a release candidate tag | Test what production will receive. |
 | Production | A release tag or a commit SHA | Explicit promotion, required review and a rehearsed rollback. |
 
-**Lesson advice.** Decide which differences the controller should correct and which it should ignore: correct unauthorized Services, changed images and weakened limits; ignore fields that another controller owns, such as HPA replicas.
+**Lesson advice.** Decide which differences the controller should correct and which it should ignore: with self-healing, correct changed images and weakened limits; ignore fields that another controller owns, such as HPA replicas.
 
 ## Landscape Snapshot
 
@@ -327,13 +322,13 @@ Some fields are owned by another controller. The Kubernetes HorizontalPodAutosca
 | :--- | :--- | :--- |
 | **Storing plaintext Secrets in Git** | Base64 is not encryption, so everyone who can read the manifest can read the value. | Commit encrypted values or secret-store references. |
 | **Deploying `latest`** | The Kubernetes images documentation says it is harder to track which version of the image runs and to roll back. | Promote a specific tag or digest through a reviewed commit. |
-| **One branch per environment** | Each environment's difference from the shared configuration lives in branch history instead of one overlay patch. | Use overlay directories on one branch. |
-| **Leaving manual changes in place** | The live object no longer matches Git, and without self-healing, Argo CD's automated sync does not correct it. | Commit the intended state to Git, or let the controller restore it. |
+| **One branch per environment** | Each environment's difference from the shared configuration can end up in its branch's history instead of in one overlay patch. | Use overlay directories on one branch. |
+| **Leaving manual changes in place** | The live object no longer matches Git, and without self-healing, a change to the live cluster does not by itself trigger Argo CD's automated sync. | Commit the intended state to Git, or let the controller restore it. |
 | **Forgetting pruning** | Argo CD's automated sync does not delete resources that were removed from Git unless pruning is enabled. | Decide on pruning per application and test it on a non-production environment. |
 | **Mixing application source and manifests** | A CI job that pushes manifest changes to the same repository can trigger an endless loop of builds and commits. | Keep manifests in their own repository. |
 | **Cluster-admin credentials in CI "just for bootstrap"** | The CI job still holds credentials that can change the cluster, as in a push pipeline. | Install the controller once, then remove the CI job's write access. |
-| **Pressing sync repeatedly** | Argo CD's automated sync does not retry a sync that failed against the same commit and parameters. | Find the failed step on the path of intent first. |
-| **Fighting the HPA** | Each apply of a manifest with `spec.replicas` scales the Deployment back to that value. | Remove `spec.replicas` from the manifest, or ignore it in both the diff and the sync. |
+| **Pressing sync repeatedly** | Argo CD's automatic sync does not reattempt a sync if the previous attempt against the same commit and parameters failed; a `retry` policy, when configured, retries the failed sync operation with backoff. | Find the failed step on the path of intent first. |
+| **Fighting the HPA** | Each apply of a manifest with `spec.replicas` scales the Deployment back to that value. | Remove `spec.replicas` from the manifest, following the HPA documentation's migration steps to avoid a one-time drop to the default of one replica; or, for a Deployment that already exists, ignore it in both the diff and the sync. |
 
 ## Quiz
 
@@ -347,7 +342,7 @@ A commit in the infrastructure repository that names the new image tag or digest
 <details>
 <summary>2. Your team needs more memory in staging only. The base Deployment holds the shared container definition. Where does the change go?</summary>
 
-**Lesson advice.** Put it in a patch in the staging overlay, listed in the staging `kustomization.yaml`. A change to the base would reach every overlay that uses it, and a copied Deployment in staging would hide the one-line difference among repeated lines.
+**Lesson advice.** Put it in a patch in the staging overlay, listed in the staging `kustomization.yaml`. A change to the base would reach every overlay that uses it and does not patch the same field, and a copied Deployment in staging would hide the one-line difference among repeated lines.
 
 </details>
 
@@ -361,7 +356,7 @@ A commit in the infrastructure repository that names the new image tag or digest
 <details>
 <summary>4. An Argo CD Application with automated sync is <code>OutOfSync</code>, and the live ConfigMap still has old values. What do you check before pressing sync?</summary>
 
-**Lesson advice.** Check the tracked revision and whether it contains the ConfigMap change; the overlay rendered at that revision; the Application's sync status, health and errors; and only then the live ConfigMap against the rendered object. Repeated syncs do not fix a rendering, permission or policy error.
+**Lesson advice.** Check the tracked revision and whether it contains the ConfigMap change; the overlay rendered at that revision; the Application's sync status, health and the error message of its last sync operation; and only then the live ConfigMap against the rendered object.
 
 </details>
 
@@ -375,7 +370,7 @@ The HPA owns the replica count. Kubernetes recommends removing `spec.replicas` f
 <details>
 <summary>6. On GitHub, compliance requires that no one can change production alone and that every deployed state maps to a reviewed commit. Which controls do you combine?</summary>
 
-**Lesson advice.** Combine a protected-branch rule that requires pull request reviews, status checks and signed commits and does not allow bypassing; code owners for the production overlay with code-owner review required; a tag ruleset with no bypass actors that protects release tags; and a production Application that tracks release tags that are never moved.
+**Lesson advice.** Combine a protected-branch rule that requires pull request reviews, dismisses stale pull request approvals when new commits are pushed, requires status checks and signed commits, and does not allow bypassing; code owners for the production overlay, the production Application's manifest and the `CODEOWNERS` file itself, with code-owner review required; a tag ruleset with no bypass actors that protects release tags; and a production Application that tracks release tags that are never moved. These controls limit who can change production, but none of them checks that a new tag points to a reviewed commit, and people with admin access to the repository can still edit or delete rulesets.
 
 </details>
 
@@ -674,7 +669,7 @@ test ! -e "$lab_root" && echo 'practice directory removed'
 
 ### Transfer challenge
 
-Without running anything, write the change to the production Argo CD Application from this lesson that would promote `v1.0.1`, and list the repository controls that should approve that change before it merges.
+Without running anything, suppose your exercise repository is published at `https://git.example.com/platform/catalog-infra.git`. Write a production Argo CD Application, modelled on the one in this lesson, that deploys that repository's `catalog-api/overlays/prod` path at `v1.0.1`, and list the repository controls that should approve the Application's change before it merges.
 
 ### Success Criteria
 
