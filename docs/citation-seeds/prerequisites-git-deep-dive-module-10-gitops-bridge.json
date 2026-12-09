@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
   "module_key": "prerequisites/git-deep-dive/module-10-gitops-bridge",
-  "page_sha256": "3ad6a5919329e7b87380acc1205bf6084500fbb5fb81bb413e7e5884630aa5e4",
-  "page_commit": "cbd50e804c6a62d176b5a5c5fc1fbd55babad3e0",
-  "page_blob": "ae57c8e681cbff8b40bcfdf89ef5a58bfe95a4a9",
+  "page_sha256": "fd8c09aef01ecac8d03408ddd89701f646b576575e52bcf5c02699d174583de3",
+  "page_commit": "3b58b4a5f16166a67bed4f1658af01b97a7948d0",
+  "page_blob": "dd25de3d86c4c4632406ceb064345e1fd3253a05",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -141,12 +141,12 @@
     },
     {
       "claim_id": "GDD10-012",
-      "claim_text": "**Hypothetical scenario.** A checkout service fails after a database migration. The Deployment in the infrastructure repository sets the new database variable, and the deployment job that applied it succeeded. Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. The team's pipeline applies manifests only when a new commit triggers it, so nothing has compared the cluster with the repository since.",
+      "claim_text": "**Hypothetical scenario.** A checkout service fails after a database migration. The Deployment in the infrastructure repository sets the new database variable, and the deployment job that applied it succeeded. Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. The team's pipeline applies manifests only when a new commit triggers it, and those runs are the team's only comparison of the cluster with the repository, so nothing has compared them since.",
       "line_start": 26,
       "line_end": 26,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://0b6165afb62860cab4250f8469adbf17cd2a02c4"
+        "git-object://472a8a5515a95dc610d153bba9b5ed56724e02a6"
       ]
     },
     {
@@ -156,7 +156,7 @@
       "line_end": 28,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://0b6165afb62860cab4250f8469adbf17cd2a02c4"
+        "git-object://472a8a5515a95dc610d153bba9b5ed56724e02a6"
       ]
     },
     {
@@ -529,7 +529,7 @@
     },
     {
       "claim_id": "GDD10-G02",
-      "claim_text": "**Lesson advice.** Keep environments as overlay directories on one branch rather than as one long-lived branch per environment, so that each environment's difference from the base is a patch in its own overlay directory. Its premises: an overlay refers to the shared base and states only its own patches, Argo CD tracks any Git reference (a branch, a tag or a commit) as an application's revision, and each Argo CD Application names the `path` in its repository that it deploys.",
+      "claim_text": "**Lesson advice.** Keep environments as overlay directories on one branch rather than as one long-lived branch per environment, so that each environment's difference from the base is a patch in its own overlay directory. Its premises: an overlay refers to the shared base and states only its own patches, Argo CD tracks any Git reference (a branch, a tag or a commit) as an application's revision, and an Argo CD Application that deploys from a Git repository names the `path` in that repository that it deploys.",
       "line_start": 160,
       "line_end": 160,
       "kind": "external",
@@ -542,7 +542,7 @@
       "premises": {
         "P1": "An overlay is a directory with a kustomization.yaml that refers to other kustomization directories as its bases, and a base can be used in multiple overlays.",
         "P2": "Argo CD's targetRevision can be a branch, tag, or commit SHA.",
-        "P3": "An Argo CD Application's source names a path within its repository, so two Applications can name different directories of the same repository and revision."
+        "P3": "An Argo CD Application whose source is a Git repository names a path within that repository, so two such Applications can select different directories of the same repository and revision."
       }
     },
     {
@@ -626,7 +626,7 @@
     },
     {
       "claim_id": "GDD10-053",
-      "claim_text": "sequenceDiagram\n    participant Dev as Developer\n    participant Git as Git repository\n    participant Stg as Staging controller\n    participant Prod as Production controller\n\n    Dev->>Git: Merge a change to main\n    Git-->>Stg: New commit on main\n    Stg->>Stg: Apply main to staging\n    Note over Dev,Stg: The team tests that commit in staging\n    Dev->>Git: git tag -a v1.5.0 on the tested commit, then git push origin v1.5.0\n    Dev->>Git: Change the production Application to targetRevision v1.5.0\n    Git-->>Prod: The parent application applies the changed Application\n    Prod->>Prod: Apply v1.5.0 to production",
+      "claim_text": "sequenceDiagram\n    participant Dev as Developer\n    participant Git as Git repository\n    participant Stg as Staging controller\n    participant Prod as Production controller\n\n    Dev->>Git: Merge a change to main\n    Git-->>Stg: New commit on main\n    Stg->>Stg: Apply main to staging\n    Note over Dev,Stg: The team tests commit TESTED_SHA of main in staging\n    Dev->>Git: git tag -a v1.5.0 TESTED_SHA, then git push origin v1.5.0\n    Dev->>Git: Change the production Application to targetRevision v1.5.0\n    Git-->>Prod: The parent application applies the changed Application\n    Prod->>Prod: Apply v1.5.0 to production",
       "line_start": 192,
       "line_end": 205,
       "kind": "external",
@@ -733,7 +733,7 @@
       "claim_class": "author_guidance",
       "premises": {
         "P1": "git switch -c creates a new branch starting at a given start point, such as a tag.",
-        "P2": "A tag names one commit, and a commit records the tree of the project at that commit, so a tag on main's latest commit selects that commit's tree.",
+        "P2": "A tag created on main's latest commit names that commit, and a commit records the tree of the project at that commit, so the tag selects that tree.",
         "P3": "An Argo CD Application that tracks a tag uses the manifests at that tag."
       }
     },
@@ -828,16 +828,6 @@
     {
       "claim_id": "GDD10-181",
       "claim_text": "GitHub's documentation adds that protecting a repository fully needs an owner for the `CODEOWNERS` file itself.",
-      "line_start": 227,
-      "line_end": 227,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
-      ]
-    },
-    {
-      "claim_id": "GDD10-182",
-      "claim_text": "The illustrative file below gives owners to the production overlay, to a directory of production Application manifests and to itself.",
       "line_start": 227,
       "line_end": 227,
       "kind": "external",
@@ -977,7 +967,7 @@
     },
     {
       "claim_id": "GDD10-G08",
-      "claim_text": "**Lesson advice.** If you can add only one control today, start with required pull request review when direct pushes to production paths are still possible, and add required signed commits when spoofed authors are the bigger risk; a mature repository needs both. Its premises: required reviews stop a merge by the people the rule applies to until the required approvals exist, and a valid signature shows that a key you trust signed the commit, which the author line alone cannot show.",
+      "claim_text": "**Lesson advice.** If you can add only one control today, start with required pull request review when direct pushes to production paths are still possible, and add required signed commits when you need to check which trusted key signed each commit; a mature repository needs both. Its premises: required reviews stop a merge by the people the rule applies to until the required approvals exist, and a valid signature shows that a key you trust signed the commit, while the author line stays a field that `git commit --author` can set to anyone.",
       "line_start": 248,
       "line_end": 248,
       "kind": "external",
@@ -1290,7 +1280,7 @@
         "https://github.com/fluxcd/kustomize-controller/releases/tag/v1.10.2",
         "https://www.cncf.io/projects/argo/",
         "https://www.cncf.io/projects/flux/",
-        "git-object://0b6165afb62860cab4250f8469adbf17cd2a02c4"
+        "git-object://472a8a5515a95dc610d153bba9b5ed56724e02a6"
       ]
     },
     {
@@ -1598,7 +1588,7 @@
     },
     {
       "claim_id": "GDD10-G27",
-      "claim_text": "**Lesson advice.** Check the tracked revision and whether it contains the ConfigMap change; the overlay rendered at that revision; the Application's sync status, health and the error message of its last sync operation; and only then the live ConfigMap against the rendered object.",
+      "claim_text": "**Lesson advice.** Check the tracked revision and whether it contains the ConfigMap change; the overlay rendered at that revision; the Application's sync status, health and the state of its last sync operation, with that operation's error message if it failed; and only then the live ConfigMap against the rendered object.",
       "line_start": 361,
       "line_end": 361,
       "kind": "external",
@@ -1611,7 +1601,7 @@
       "claim_class": "author_guidance",
       "premises": {
         "P1": "Argo CD records an application's sync status and health.",
-        "P2": "An Argo CD Application's status records the message of its last sync operation, which holds the error of a failed sync.",
+        "P2": "An Argo CD Application's status records its last sync operation, and when that sync failed, the operation's message holds the error.",
         "P3": "kubectl kustomize builds the resources from a kustomization directory."
       }
     },
@@ -2678,11 +2668,11 @@
       "text": "gpg.program::\n\tPathname of the program to use instead of \"`gpg`\" when\n\tmaking or verifying a PGP signature. The program must support the\n\tsame command-line interface as GPG, namely, to verify a detached\n\tsignature, \"`gpg --verify $signature - <$file`\" is run, and the\n\tprogram is expected to signal a good signature by exiting with\n\tcode 0.  To generate an ASCII-armored detached signature, the\n\tstandard input of \"`gpg -bsau $key`\" is fed with the contents to be\n\tsigned, and the program is expected to send the result to its\n\tstandard output.\n\ngpg.format::\n\tSpecifies which key format to use when signing with `--gpg-sign`.\n\tDefault is \"openpgp\". Other possible values are \"x509\", \"ssh\".\n+\nSee linkgit:gitformat-signature[5] for the signature format, which differs\nbased on the selected `gpg.format`.\n\ngpg.<format>.program::\n\tUse this to customize the program used for the signing format you\n\tchose. (see `gpg.program` and `gpg.format`) `gpg.program` can still\n\tbe used as a legacy synonym for `gpg.openpgp.program`. The default\n\tvalue for `gpg.x509.program` is \"gpgsm\" and `gpg.ssh.program` is \"ssh-keygen\".\n\ngpg.minTrustLevel::\n\tSpecifies a minimum trust level for signature verification.  If\n\tthis option is unset, then signature verification for merge\n\toperations requires a key with at least `marginal` trust.  Other\n\toperations that perform signature verification require a key\n\twith at least `undefined` trust.  Setting this option overrides\n\tthe required trust-level for all operations.  Supported values,\n\tin increasing order of significance:\n+\n* `undefined`\n* `never`\n* `marginal`\n* `fully`\n* `ultimate`\n\ngpg.ssh.defaultKeyCommand::\n\tThis command will be run when user.signingkey is not set and a ssh\n\tsignature is requested. On successful exit a valid ssh public key\n\tprefixed with `key::` is expected in the first line of its output.\n\tThis allows for a script doing a dynamic lookup of the correct public\n\tkey when it is impractical to statically configure `user.signingKey`.\n\tFor example when keys or SSH Certificates are rotated frequently or\n\tselection of the right key depends on external factors unknown to git.\n\ngpg.ssh.allowedSignersFile::\n\tA file containing ssh public keys which you are willing to trust.\n\tThe file consists of one or more lines of principals followed by an ssh\n\tpublic key.\n\te.g.: `user1@example.com,user2@example.com ssh-rsa AAAAX1...`\n\tSee ssh-keygen(1) \"ALLOWED SIGNERS\" for details.\n\tThe principal is only used to identify the key and is available when\n\tverifying a signature.\n+\nSSH has no concept of trust levels like gpg does. To be able to differentiate\nbetween valid signatures and trusted signatures the trust level of a signature\nverification is set to `fully` when the public key is present in the allowedSignersFile.\nOtherwise the trust level is `undefined` and git verify-commit/tag will fail.\n+\nThis file can be set to a location outside of the repository and every developer\nmaintains their own trust store. A central repository server could generate this\nfile automatically from ssh keys with push access to verify the code against.\nIn a corporate setting this file is probably generated at a global location\nfrom automation that already handles developer ssh keys.\n+\nA repository that only allows signed commits can store the file\nin the repository itself using a path relative to the top-level of the working tree.\nThis way only committers with an already valid key can add or change keys in the keyring.\n+\nSince OpensSSH 8.8 this file allows specifying a key lifetime using valid-after &\nvalid-before options. Git will mark signatures as valid if the signing key was\nvalid at the time of the signature's creation. This allows users to change a\nsigning key without invalidating all previously made signatures.\n+\nUsing a SSH CA key with the cert-authority option\n(see ssh-keygen(1) \"CERTIFICATES\") is also valid.\n\ngpg.ssh.revocationFile::\n\tEither a SSH KRL or a list of revoked public keys (without the principal prefix).\n\tSee ssh-keygen(1) for details.\n\tIf a public key is found in this file then it will always be treated\n\tas having trust level \"never\" and signatures will show as invalid.\n",
       "text_extraction": "full-v1"
     },
-    "git-object://0b6165afb62860cab4250f8469adbf17cd2a02c4": {
-      "retrieval_uri": "git-object://0b6165afb62860cab4250f8469adbf17cd2a02c4",
-      "snapshot_digest": "sha256:61dc542a3123e7fc776a3c4fb3f24b47528e3e36e5ff8760a14084cc52c7f14f",
+    "git-object://472a8a5515a95dc610d153bba9b5ed56724e02a6": {
+      "retrieval_uri": "git-object://472a8a5515a95dc610d153bba9b5ed56724e02a6",
+      "snapshot_digest": "sha256:d3e11478ccf9cf9aacbbda32b0571765559690cc9faf831b1cb9021337ef2d4c",
       "path": "docs/content-upgrade/reviews/2026-12-09-git-deep-dive-module-10-fix1-scenario-and-snapshot.md",
-      "text": "# Git Deep Dive 10 fix 1: opening scenario and snapshot date (#2278)\n\nThis record fixes two authored inputs of the English lesson `src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md` for the fix-1 repair written on 2026-12-09. It is not edited after the seed binds it.\n\n## Opening scenario\n\nThe paragraph labelled **Hypothetical scenario** under \"Why This Module Matters\" is an authored teaching example, not a report of a real incident. Its facts are stipulated by the lesson and are not claims about any tool:\n\n| Stipulated fact | Value in the scenario |\n| --- | --- |\n| Service | A checkout service that fails after a database migration. |\n| Repository state | The Deployment in the infrastructure repository sets the new database variable. |\n| Last pipeline run | The deployment job that applied that Deployment succeeded. |\n| Live change | Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. |\n| Pipeline trigger | The team's pipeline applies manifests only when a new commit triggers it, and no commit has triggered it since the hand edit. |\n| Result | The repository sets the variable and the live Deployment does not, so the two give different answers to \"what should production run?\". |\n\nThe general behaviour the lesson then teaches (push pipelines, pull-based controllers, drift and reconciliation) is cited to upstream sources in the seed, not to this record.\n\n## Landscape snapshot date\n\nThe Landscape Snapshot is headed \"as of 2026-12\". Each of its cells was checked against a capture retrieved on 2026-12-08 (UTC), the retrieval dates the seed records for these sources:\n\n| Snapshot row | Sources and retrieval time (UTC) |\n| --- | --- |\n| Release checked for this lesson | Argo CD release v3.6.4 page, 2026-12-08T21:15:45Z; Flux kustomize-controller release v1.10.2 page, 2026-12-08T21:15:46Z |\n| CNCF maturity | CNCF Argo project page, 2026-12-08T21:15:50Z; CNCF Flux project page, 2026-12-08T21:15:51Z |\n| Resource that tracks a Git path | Argo CD v3.6.4 core concepts, 2026-12-08T21:15:45Z; Argo CD v3.6.4 example Application spec, 2026-12-08T21:27:43Z; Flux kustomize-controller v1.10.2 Kustomization spec, 2026-12-08T21:15:46Z |\n| Default change detection | Argo CD v3.6.4 webhook configuration, 2026-12-08T21:15:44Z; Argo CD v3.6.4 automated sync policy, 2026-12-08T21:15:42Z; Flux source-controller v1.10.2 GitRepository spec, 2026-12-08T21:47:37Z; Flux kustomize-controller v1.10.2 Kustomization spec, 2026-12-08T21:15:46Z |\n\nAll of these retrieval times fall in December 2026, so \"as of 2026-12\" names the month in which the snapshot's facts were checked. The date says when the snapshot was checked, not when either project published a release.\n"
+      "text": "# Git Deep Dive 10 fix 1: opening scenario and snapshot date (#2278)\n\nThis record fixes two authored inputs of the English lesson `src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md` for the fix-1 repair written on 2026-12-09. It is not edited after the seed binds it.\n\n## Opening scenario\n\nThe paragraph labelled **Hypothetical scenario** under \"Why This Module Matters\" is an authored teaching example, not a report of a real incident. Its facts are stipulated by the lesson and are not claims about any tool:\n\n| Stipulated fact | Value in the scenario |\n| --- | --- |\n| Service | A checkout service that fails after a database migration. |\n| Repository state | The Deployment in the infrastructure repository sets the new database variable. |\n| Last pipeline run | The deployment job that applied that Deployment succeeded. |\n| Live change | Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. |\n| Pipeline trigger | The team's pipeline applies manifests only when a new commit triggers it, and no commit has triggered it since the hand edit. |\n| Comparison | Those pipeline runs are the team's only comparison of the cluster with the repository; the team has no scheduled or manual drift check. |\n| Result | The repository sets the variable and the live Deployment does not, so the two give different answers to \"what should production run?\". |\n\nThe general behaviour the lesson then teaches (push pipelines, pull-based controllers, drift and reconciliation) is cited to upstream sources in the seed, not to this record.\n\n## Landscape snapshot date\n\nThe Landscape Snapshot is headed \"as of 2026-12\". Each of its cells was checked against a capture retrieved on 2026-12-08 (UTC), the retrieval dates the seed records for these sources:\n\n| Snapshot row | Sources and retrieval time (UTC) |\n| --- | --- |\n| Release checked for this lesson | Argo CD release v3.6.4 page, 2026-12-08T21:15:45Z; Flux kustomize-controller release v1.10.2 page, 2026-12-08T21:15:46Z |\n| CNCF maturity | CNCF Argo project page, 2026-12-08T21:15:50Z; CNCF Flux project page, 2026-12-08T21:15:51Z |\n| Resource that tracks a Git path | Argo CD v3.6.4 core concepts, 2026-12-08T21:15:45Z; Argo CD v3.6.4 example Application spec, 2026-12-08T21:27:43Z; Flux kustomize-controller v1.10.2 Kustomization spec, 2026-12-08T21:15:46Z |\n| Default change detection | Argo CD v3.6.4 webhook configuration, 2026-12-08T21:15:44Z; Argo CD v3.6.4 automated sync policy, 2026-12-08T21:15:42Z; Flux source-controller v1.10.2 GitRepository spec, 2026-12-08T21:47:37Z; Flux kustomize-controller v1.10.2 Kustomization spec, 2026-12-08T21:15:46Z |\n\nAll of these retrieval times fall in December 2026, so \"as of 2026-12\" names the month in which the snapshot's facts were checked. The date says when the snapshot was checked, not when either project published a release.\n"
     },
     "https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md": {
       "retrieval_uri": "https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md",
