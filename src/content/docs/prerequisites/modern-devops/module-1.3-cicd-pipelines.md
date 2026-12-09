@@ -74,6 +74,16 @@ An OCI image consists of several different components, and a content descriptor 
 
 The same identity check works on a file before you touch a registry. Suppose the file is `notes.txt` and the line is `alpha`. [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) prints a checksum, a space, a character for the input mode, and the name. Field 1 of that line is the checksum. Store the original bytes under that checksum. Change the line and checksum the file again. [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) checksums the file it reads, so the new line is a different input and the first field changes. Equal checksums mean the bytes you stored. Unequal checksums mean the copy forward does not run. The exercise repeats those steps on `artifact.txt`.
 
+```mermaid
+flowchart LR
+  file[File] --> sum[sha256sum checksum]
+  sum --> gate{Same checksum?}
+  gate -- No --> halt[checksum mismatch]
+  gate -- Yes --> onward["cp copy files"]
+```
+
+The Yes edge runs cp copy files. The No edge is a checksum mismatch and does not run cp.
+
 A scanner and a signer answer different questions, and neither question is "are these the bytes I stored?" The dated snapshot below is where those product facts live, because a version change belongs in that table.
 
 ## Tool snapshot — as of 2026-12-09
@@ -96,6 +106,26 @@ Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins READ
 | --- | --- | --- |
 | Trivy | [README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md) at `v0.77.0` | Trivy is a security scanner. Targets: container image, filesystem, git repository (remote), virtual machine image, and Kubernetes. Findings it lists: OS packages and software dependencies in use (SBOM), known vulnerabilities (CVEs), IaC issues and misconfigurations, sensitive information and secrets, and software licenses. |
 | Cosign | [README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.6/README.md) at `v3.1.6` | Cosign signs OCI containers and other artifacts using Sigstore. One listed capability is Container Signing, Verification and Storage in an OCI registry. |
+
+GitLab stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. A GitHub Actions workflow contains one or more jobs which can run in sequential order or in parallel.
+
+```mermaid
+flowchart LR
+  subgraph buildStage [Build]
+    buildJob[Job]
+  end
+  subgraph testStage [Test]
+    testJobA[Job]
+    testJobB[Job]
+  end
+  subgraph deployStage [Deploy]
+    deployJob[Job]
+  end
+  buildJob --> testJobA
+  buildJob --> testJobB
+  testJobA --> deployJob
+  testJobB --> deployJob
+```
 
 **Lesson advice.** Choose the product by the shape of the run. Use GitHub Actions when the run is workflows of jobs on a virtual-machine runner or in a container. Use GitLab CI when the run is stages and jobs from a file at the project root. Use Tekton when each step should be a Task that runs as a Pod. Use Argo Workflows when each step should be a container in a custom resource.
 
