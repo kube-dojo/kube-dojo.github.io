@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
-  "page_sha256": "21d24ef49b20ac220e399ec62ce97d90758a32e0abbdbd2994453ebc201a1495",
+  "page_sha256": "a5680631e175512a5dd19b9df92f82eadba2891118109aed4aaca8fded8fb910",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -36,9 +36,6 @@
       "expect_output": [
         "containerd://2.3.4",
         "v1.37.0"
-      ],
-      "verify": [
-        "extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' | grep -qx True"
       ]
     },
     {

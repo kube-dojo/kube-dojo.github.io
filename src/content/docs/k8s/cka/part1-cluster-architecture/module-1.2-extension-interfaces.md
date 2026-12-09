@@ -695,7 +695,7 @@ extlab get node "${EXTLAB_NODE:?run the Setup block first}" \
   -o jsonpath='{.status.nodeInfo.containerRuntimeVersion}{"\n"}'
 ```
 
-Expected: one node, `<cluster name>-control-plane`, `Ready`, `VERSION` `v1.37.0`, and a `CONTAINER-RUNTIME` value of `containerd://2.3.4`; the jsonpath prints the same `containerd://2.3.4`. The kind v0.33.0 base image builds containerd v2.3.4, so if your value differs, check that you used the pinned digest.
+Expected: one node named `<cluster name>-control-plane`, `VERSION` `v1.37.0`, and a `CONTAINER-RUNTIME` value of `containerd://2.3.4`; the jsonpath prints the same `containerd://2.3.4`. The kind v0.33.0 base image builds containerd v2.3.4, so if your value differs, check that you used the pinned digest. The node can still be `NotReady` for a few seconds after creation, until its CNI configuration is loaded; that does not hide `nodeInfo.containerRuntimeVersion`, and Part 3 and Task 6 explain the NotReady state.
 
 <details>
 <summary>Solution notes for Task 1</summary>
