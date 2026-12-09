@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
+  "page_digest": "sha256:51cc1aa5e697e2f1e9c14cf6243b12193fddea89ef88915339cabcbe6ec34af1",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-7-remotes-prs/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T08:11:45.959503+00:00",
+      "html_sha256": "5a90d1cd7980ce9d49df81873e3cf62282ff7ef5240d95f5ba02b74e62f348d6",
+      "checks": {
+        "Is the saved tip an ancestor of your branch tip?": true,
+        "has no upstream, so": true,
+        "matched the project": true,
+        "module-8-scale/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "f23e906248378e2e9f14dade74b7b4e547c4af7e",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48254349405"
+      }
+    }
+  }
+}

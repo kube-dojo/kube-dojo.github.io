@@ -1,0 +1,27 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:51cc1aa5e697e2f1e9c14cf6243b12193fddea89ef88915339cabcbe6ec34af1",
+  "reviewer": {
+    "identity": "turn-kd-38-gdd7fix4-ed3",
+    "family": "google",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-git-deep-dive-module-7-fix-4-editorial.md#editorial"
+  },
+  "approved_claim_ids": [
+    "GDD7-G01",
+    "GDD7-G02",
+    "GDD7-G03",
+    "GDD7-G04",
+    "GDD7-G05",
+    "GDD7-G06",
+    "GDD7-G07",
+    "GDD7-G08",
+    "GDD7-G09",
+    "GDD7-G10",
+    "GDD7-G11",
+    "GDD7-G12",
+    "GDD7-G13",
+    "GDD7-G14",
+    "GDD7-G15",
+    "GDD7-G16"
+  ]
+}

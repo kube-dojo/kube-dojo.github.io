@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
+  "page_digest": "sha256:fffdf43fb25c65959eb03993edd67312227ec4f3d0758fb6d6f3b1e324a31f36",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-7-remotes-prs/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T05:49:24.073319+00:00",
+      "html_sha256": "043a4b9a1df0d6fcf33b4234f1045f2cc2b661eb714368794d71de5c823c7d3f",
+      "checks": {
+        "git push --delete origin": true,
+        "matched the project": true,
+        "Main effect": true,
+        "module-8-scale/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "cff4ca5c31a2a8116b77c851236d63264759da00",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48236757040"
+      }
+    }
+  }
+}

@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "97d4a9e535c9e79dff69cf482199e340268abc7c94599447e5351a2ea3b6c308",
+  "page_sha256": "51cc1aa5e697e2f1e9c14cf6243b12193fddea89ef88915339cabcbe6ec34af1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 389,
+      "line": 386,
       "lang": "bash",
       "sha256": "07102bf69ebcc9da1c08f0e2cfabe4410dc01e0f5dfe08dba090d5cb595bb3df",
       "statements": 23,
@@ -19,39 +19,39 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(cd \"$(git rev-parse --absolute-git-dir)\" && pwd -P)\" = \"$lab_root/work/.git\"",
+        "chk_gitdir=$(git rev-parse --absolute-git-dir) && chk_real=$(cd \"$chk_gitdir\" && pwd -P) && test \"$chk_real\" = \"$lab_root/work/.git\"",
         "test -z \"${GIT_DIR+set}${GIT_WORK_TREE+set}${GIT_INDEX_FILE+set}\"",
-        "test \"$(git rev-parse --is-bare-repository)\" = false",
-        "test \"$(git -C \"$lab_root/upstream.git\" rev-parse --is-bare-repository)\" = true",
-        "test \"$(git -C \"$lab_root/fork.git\" rev-parse --is-bare-repository)\" = true",
-        "test \"$(git config --get remote.origin.url)\" = \"$lab_root/fork.git\"",
-        "test \"$(git config --get remote.upstream.url)\" = \"$lab_root/upstream.git\"",
-        "test \"$(git config --local --get user.email)\" = learner@example.invalid",
-        "test \"$(git rev-parse main)\" = \"$(git rev-parse upstream/main)\"",
-        "test \"$(git rev-parse main)\" = \"$(git rev-parse origin/main)\"",
-        "test \"$(git rev-list --count main)\" = 1",
-        "test -z \"$(git status --porcelain --untracked-files=all)\""
+        "chk_bare=$(git rev-parse --is-bare-repository) && test \"$chk_bare\" = false",
+        "chk_bare=$(git -C \"$lab_root/upstream.git\" rev-parse --is-bare-repository) && test \"$chk_bare\" = true",
+        "chk_bare=$(git -C \"$lab_root/fork.git\" rev-parse --is-bare-repository) && test \"$chk_bare\" = true",
+        "chk_url=$(git config --get remote.origin.url) && test \"$chk_url\" = \"$lab_root/fork.git\"",
+        "chk_url=$(git config --get remote.upstream.url) && test \"$chk_url\" = \"$lab_root/upstream.git\"",
+        "chk_email=$(git config --local --get user.email) && test \"$chk_email\" = learner@example.invalid",
+        "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && test \"$chk_local\" = \"$chk_record\"",
+        "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_origin=$(git rev-parse --verify 'refs/remotes/origin/main^{commit}') && test \"$chk_local\" = \"$chk_origin\"",
+        "chk_count=$(git rev-list --count main) && test \"$chk_count\" = 1",
+        "chk_status=$(git status --porcelain --untracked-files=all) && test -z \"$chk_status\""
       ]
     },
     {
       "n": 2,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 426,
+      "line": 423,
       "lang": "bash",
       "sha256": "fe1952f171aca5e2ebe1081f6eec65ab6c9b6352678d6c8de81d2f8656c8a8e7",
       "statements": 6,
       "run": "required",
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git rev-parse upstream/main)\" = \"$(git rev-parse main)\"",
-        "test \"$(git ls-remote upstream refs/heads/main | cut -f1)\" = \"$(git -C \"$lab_root/maintainer\" rev-parse main)\"",
-        "test \"$(git rev-parse upstream/main)\" != \"$(git -C \"$lab_root/maintainer\" rev-parse main)\""
+        "chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_record\" = \"$chk_local\"",
+        "chk_remote=$(git ls-remote --exit-code upstream refs/heads/main) && chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$(printf '%s\\n' \"$chk_remote\" | cut -f1)\" = \"$chk_maint\"",
+        "chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_record\" != \"$chk_maint\""
       ]
     },
     {
       "n": 3,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 454,
+      "line": 451,
       "lang": "bash",
       "sha256": "3240b389b8be1a74eb3570d287c7c4ba086c85bf2bee0a21db14a8d31e34fa17",
       "statements": 5,
@@ -62,18 +62,19 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git rev-parse main)\" = \"$(git rev-parse upstream/main)\"",
-        "test \"$(git rev-parse main)\" = \"$(git -C \"$lab_root/maintainer\" rev-parse main)\"",
-        "test \"$(git -C \"$lab_root/fork.git\" rev-parse main)\" = \"$(git rev-parse main)\"",
-        "test \"$(git rev-list --count main)\" = 2",
-        "test \"$(git rev-list --merges --count main)\" = 0",
-        "test -z \"$(git log --oneline upstream/main..main)\""
+        "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && test \"$chk_local\" = \"$chk_record\"",
+        "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_local\" = \"$chk_maint\"",
+        "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/main^{commit}') && chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_fork\" = \"$chk_local\"",
+        "chk_count=$(git rev-list --count main) && test \"$chk_count\" = 2",
+        "chk_count=$(git rev-list --merges --count main) && test \"$chk_count\" = 0",
+        "chk_log=$(git log --oneline upstream/main..main) && test -z \"$chk_log\"",
+        "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/main^{commit}') && chk_project=$(git -C \"$lab_root/upstream.git\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_fork\" = \"$chk_project\""
       ]
     },
     {
       "n": 4,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 475,
+      "line": 472,
       "lang": "bash",
       "sha256": "e111ff767d0accdd86ca2356c1fe1d4fa829a06f9bad6390bdb767d656bd157c",
       "statements": 3,
@@ -90,7 +91,7 @@
     {
       "n": 5,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 493,
+      "line": 490,
       "lang": "bash",
       "sha256": "71cb42d9540d5facd2b5bac1e45a62b5f284320e00cff5f97b62f50dea915004",
       "statements": 13,
@@ -102,19 +103,19 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git branch --show-current)\" = feat/web-tier",
-        "test \"$(git log --format=%s main..HEAD)\" = \"$(printf '%s\\n' 'feat(web): run the deployment in web-tier' 'feat(web): add web-tier namespace')\"",
-        "test \"$(git log --format=%G? main..HEAD | tr -d '\\n')\" = GG",
-        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD~1)\" = namespace.yaml",
-        "test \"$(git diff-tree --no-commit-id --name-only -r HEAD)\" = deployment.yaml",
-        "test \"$(git -C \"$lab_root/fork.git\" rev-parse refs/heads/feat/web-tier)\" = \"$(git rev-parse HEAD)\"",
-        "test -z \"$(git status --porcelain --untracked-files=all)\""
+        "chk_branch=$(git branch --show-current) && test \"$chk_branch\" = feat/web-tier",
+        "chk_subjects=$(git log --format=%s main..HEAD) && test \"$chk_subjects\" = \"$(printf '%s\\n' 'feat(web): run the deployment in web-tier' 'feat(web): add web-tier namespace')\"",
+        "chk_sigs=$(git log --format=%G? main..HEAD) && test \"$(printf '%s' \"$chk_sigs\" | tr -d '\\n')\" = GG",
+        "chk_files=$(git diff-tree --no-commit-id --name-only -r HEAD~1) && test \"$chk_files\" = namespace.yaml",
+        "chk_files=$(git diff-tree --no-commit-id --name-only -r HEAD) && test \"$chk_files\" = deployment.yaml",
+        "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/feat/web-tier^{commit}') && chk_head=$(git rev-parse --verify 'HEAD^{commit}') && test \"$chk_fork\" = \"$chk_head\"",
+        "chk_status=$(git status --porcelain --untracked-files=all) && test -z \"$chk_status\""
       ]
     },
     {
       "n": 6,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 522,
+      "line": 519,
       "lang": "bash",
       "sha256": "4dcc6ee7670277ab92169c4070464eee04f81dcd38437c9c0ef11742292785aa",
       "statements": 15,
@@ -125,16 +126,16 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git -C \"$lab_root/fork.git\" log -1 --format=%s refs/heads/feat/web-tier)\" = \"docs: add rollout notes\"",
-        "test \"$(git -C \"$lab_root/fork.git\" rev-parse refs/heads/feat/web-tier~1)\" = \"$expected\"",
-        "test \"$(git show HEAD:deployment.yaml | sed -n 2p)\" = \"replicas: 3\"",
-        "test \"$(git log -1 --format=%G?)\" = G"
+        "chk_subject=$(git -C \"$lab_root/fork.git\" log -1 --format=%s refs/heads/feat/web-tier) && test \"$chk_subject\" = \"docs: add rollout notes\"",
+        "chk_parent=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/feat/web-tier~1^{commit}') && test -n \"$expected\" && test \"$chk_parent\" = \"$expected\"",
+        "chk_deploy=$(git show HEAD:deployment.yaml) && test \"$(printf '%s\\n' \"$chk_deploy\" | sed -n 2p)\" = \"replicas: 3\"",
+        "chk_sig=$(git log -1 --format=%G?) && test \"$chk_sig\" = G"
       ]
     },
     {
       "n": 7,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 563,
+      "line": 560,
       "lang": "bash",
       "sha256": "0d9d2c2dbe9682777cdc1b40c04ff262fa3cb53deb1cd1d06d514a19aef26169",
       "statements": 6,
@@ -146,19 +147,21 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git -C \"$lab_root/fork.git\" rev-parse refs/heads/feat/web-tier)\" = \"$(git rev-parse HEAD)\"",
-        "test \"$(git log --format=%G? main..HEAD | tr -d '\\n')\" = NGG",
-        "test \"$(git log --format=%an main..HEAD | sed -n 1p)\" = \"Team Mate\"",
+        "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/feat/web-tier^{commit}') && chk_head=$(git rev-parse --verify 'HEAD^{commit}') && test \"$chk_fork\" = \"$chk_head\"",
+        "chk_sigs=$(git log --format=%G? main..HEAD) && test \"$(printf '%s' \"$chk_sigs\" | tr -d '\\n')\" = NGG",
+        "chk_authors=$(git log --format=%an main..HEAD) && test \"$(printf '%s\\n' \"$chk_authors\" | sed -n 1p)\" = \"Team Mate\"",
         "test -f NOTES.md",
-        "test \"$(git show HEAD:NOTES.md)\" = \"$(git show \"$expected\":NOTES.md)\"",
-        "! git merge-base --is-ancestor \"$expected\" HEAD",
-        "test \"$(git show HEAD:deployment.yaml)\" = \"$(printf '%s\\n' 'name: web' 'replicas: 3' 'namespace: web-tier')\""
+        "chk_head=$(git show HEAD:NOTES.md) && chk_saved=$(git show \"$expected\":NOTES.md) && test \"$chk_head\" = \"$chk_saved\"",
+        "{ git merge-base --is-ancestor \"$expected\" HEAD; test \"$?\" -eq 1; }",
+        "chk_deploy=$(git show HEAD:deployment.yaml) && test \"$chk_deploy\" = \"$(printf '%s\\n' 'name: web' 'replicas: 3' 'namespace: web-tier')\"",
+        "git show-ref --verify -q refs/heads/feat/web-tier && chk_upstream=$(git for-each-ref --format='%(upstream)' refs/heads/feat/web-tier) && test -z \"$chk_upstream\"",
+        "chk_parent_notes=$(git ls-tree --name-only 'HEAD~1' -- NOTES.md) && test -z \"$chk_parent_notes\""
       ]
     },
     {
       "n": 8,
       "heading": "Task 4. Squash-merge as the maintainer",
-      "line": 595,
+      "line": 592,
       "lang": "bash",
       "sha256": "3799d5d59798d1817ecc54b771b813fc3c60ddaaed16c234d29165ac460f5373",
       "statements": 6,
@@ -170,20 +173,21 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git -C \"$lab_root/maintainer\" rev-list --parents -n 1 main | wc -w)\" = 2",
-        "test \"$(git -C \"$lab_root/upstream.git\" rev-parse main)\" = \"$(git -C \"$lab_root/maintainer\" rev-parse main)\"",
-        "test \"$(git -C \"$lab_root/maintainer\" log -1 --format=%B main | sed -n 3p)\" = \"Refs: #1\"",
-        "test \"$(git -C \"$lab_root/maintainer\" rev-parse \"main^{tree}\")\" = \"$(git -C \"$lab_root/fork.git\" rev-parse \"refs/heads/feat/web-tier^{tree}\")\"",
-        "test -z \"$(git -C \"$lab_root/maintainer\" status --porcelain --untracked-files=all)\""
+        "chk_parents=$(git -C \"$lab_root/maintainer\" rev-list --parents -n 1 main) && test \"$(printf '%s\\n' \"$chk_parents\" | wc -w)\" = 2",
+        "chk_project=$(git -C \"$lab_root/upstream.git\" rev-parse --verify 'refs/heads/main^{commit}') && chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_project\" = \"$chk_maint\"",
+        "chk_message=$(git -C \"$lab_root/maintainer\" log -1 --format=%B main) && test \"$(printf '%s\\n' \"$chk_message\" | sed -n 3p)\" = \"Refs: #1\"",
+        "chk_maint=$(git -C \"$lab_root/maintainer\" rev-parse --verify 'refs/heads/main^{tree}') && chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/feat/web-tier^{tree}') && test \"$chk_maint\" = \"$chk_fork\"",
+        "chk_status=$(git -C \"$lab_root/maintainer\" status --porcelain --untracked-files=all) && test -z \"$chk_status\"",
+        "tip=$(git -C \"$lab_root/fork.git\" rev-parse --verify refs/heads/feat/web-tier) && { git -C \"$lab_root/maintainer\" merge-base --is-ancestor \"$tip\" main; test \"$?\" -eq 1; }"
       ]
     },
     {
       "n": 9,
       "heading": "Task 5. Sync and clean up the branch",
-      "line": 627,
+      "line": 624,
       "lang": "bash",
-      "sha256": "d3b26bb8bc37e57734daccd759efcf372dd6ad6803f1433cdd0f5b8554d56323",
-      "statements": 10,
+      "sha256": "90a7bf9f545e309ce82b4650dfe10b1999c1e38edf83315a3be4f1e097b3a16a",
+      "statements": 8,
       "run": "required",
       "expect_output": [
         "not fully merged",
@@ -192,18 +196,19 @@
       ],
       "verify": [
         "test \"$(pwd -P)\" = \"$lab_root/work\"",
-        "test \"$(git branch --show-current)\" = main",
-        "test \"$(git rev-parse main)\" = \"$(git rev-parse upstream/main)\"",
-        "test \"$(git -C \"$lab_root/fork.git\" rev-parse main)\" = \"$(git rev-parse main)\"",
-        "! git rev-parse --verify -q refs/heads/feat/web-tier",
-        "test \"$(git ls-remote --heads origin | cut -f2)\" = refs/heads/main",
-        "test \"$(git rev-list --count main)\" = 3"
+        "chk_branch=$(git branch --show-current) && test \"$chk_branch\" = main",
+        "chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && chk_record=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}') && test \"$chk_local\" = \"$chk_record\"",
+        "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/main^{commit}') && chk_local=$(git rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_fork\" = \"$chk_local\"",
+        "{ git show-ref --exists refs/heads/feat/web-tier; test \"$?\" -eq 2; }",
+        "chk_heads=$(git ls-remote --heads origin) && test \"$(printf '%s\\n' \"$chk_heads\" | cut -f2)\" = refs/heads/main",
+        "chk_count=$(git rev-list --count main) && test \"$chk_count\" = 3",
+        "chk_fork=$(git -C \"$lab_root/fork.git\" rev-parse --verify 'refs/heads/main^{commit}') && chk_project=$(git -C \"$lab_root/upstream.git\" rev-parse --verify 'refs/heads/main^{commit}') && test \"$chk_fork\" = \"$chk_project\""
       ]
     },
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 676,
+      "line": 674,
       "lang": "bash",
       "sha256": "7a5796b9b42a165fa575f4ba9ab88905c9f9d2e7c65f2bc4078e7528fe701ba8",
       "statements": 1,
