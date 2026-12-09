@@ -1,10 +1,10 @@
 {
   "schema": "kubedojo.source_editorial.v1",
-  "page_digest": "sha256:fd8c09aef01ecac8d03408ddd89701f646b576575e52bcf5c02699d174583de3",
+  "page_digest": "sha256:a7132f6e7d493710249082c55931196e92f46ba6924f115f9cb6cb7c69aee929",
   "reviewer": {
-    "identity": "turn-kd-38-gdd10fix1-ed3",
+    "identity": "turn-kd-38-gdd10fix1-ed4",
     "family": "google",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-git-deep-dive-module-10-fix1-final-editorial.md#call-ed3"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-git-deep-dive-module-10-fix1-final-editorial.md#call-ed4"
   },
   "approved_claim_ids": [
     "GDD10-G01",

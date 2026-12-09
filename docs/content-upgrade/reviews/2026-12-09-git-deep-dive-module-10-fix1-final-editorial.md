@@ -1,6 +1,6 @@
 # Git Deep Dive 10 fix-1 editorial (#2278)
 
-Independent whole-page editorials on the fix-1 repaired bytes, with the guidance record by claim ID. Not a review of record and not a source verdict. Calls ed1 and ed2 were pinned to unpublished side branches holding the PR's commits; ed3 was pinned to the PR branch at its final page bytes and is the call the guidance record binds.
+Independent whole-page editorials on the fix-1 repaired bytes, with the guidance record by claim ID. Not a review of record and not a source verdict. Calls ed1 and ed2 were pinned to unpublished side branches holding the PR's commits. Call ed3 was pinned to the PR branch at the round-1-repaired page bytes (commit `fe0e6e3e`, page SHA-256 `fd8c09ae...`), which review round 2 then changed. Call ed4, approved by the lead and run after review round 3 approved, was pinned to the PR branch at the approved head `c9ce6543`, whose page bytes landed in #4553; the guidance record binds ed4.
 
 ## Call ed1
 
@@ -365,5 +365,121 @@ No `MATERIAL` findings. Three carried `NIT` observations (non-blocking):
 - Result: `scripts/labs/proofs/gdd-10-gitops-bridge.json: bound to src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md (fd8c09aef01ecac8d03408ddd89701f646b576575e52bcf5c02699d174583de3)`
 - Block count: `7` blocks (Setup: 14 statements / 8 verify; Task 1: 4 / 2; Task 2: 9 / 5; Task 3: 5 / 3; Task 4: 6 / 4; Task 5: 13 / 10; Cleanup: 3 / 2). Block 6 has `10` verification statements confirmed.
 - `kubectl` check (`command -v kubectl`): `kubectl: unavailable` — the exercise was not executed.
+
+---
+
+## Call ed4
+
+| Field | Value |
+| --- | --- |
+| Reviewer | `gemini-4-neon-high` (Google family, native AGY, high effort, read-only) |
+| Task | `turn-kd-38-gdd10fix1-ed4`, run nonce `0f846e0f86fe42358c5f7fef9906238a` |
+| Pinned head | `c9ce6543b96258400c8cb33c234471a0c8798cab` |
+| Lesson | SHA-256 `a7132f6e7d493710249082c55931196e92f46ba6924f115f9cb6cb7c69aee929`, 721 lines |
+| Input | the 29 `author_guidance` claims of the seed at that head |
+| Finished | 2026-12-09T02:11:56Z |
+| Sealed reply SHA-256 | `4c1d24944431b45323c705f36beb352e46cd09a4380a8c6c74118506c9b7d6b7` |
+| Verdict | `APPROVE`; D1-D8 5, 5, 5, 5, 4, 4, 4, 5 (37/40); L1-L5 4, 4, 4, 4, 5 (21/25); guidance 29 APPROVE; 0 MATERIAL, 2 NIT |
+
+The reply below is verbatim; the reviewer already wrote `[redacted]` for local paths, so nothing else was redacted.
+
+---
+
+VERDICT: APPROVE
+
+## 1. Rubric Scores
+
+Reviewed target: `src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md` at `HEAD` `c9ce6543b96258400c8cb33c234471a0c8798cab` (721 lines, SHA-256 `a7132f6e7d493710249082c55931196e92f46ba6924f115f9cb6cb7c69aee929`). Citation gate: **PASS** (`## Sources` lists 31 official sources; both scenarios are explicitly marked hypothetical; canonical `` `[MEDIUM]` `` banner present).
+
+### Module Rubric (D1–D8; floor: every D >= 4, sum >= 33/40)
+
+| Dimension | Score | Reason |
+| --- | --- | --- |
+| D1 Learning Outcomes | 5/5 | Four measurable Bloom's 3–5 outcomes (Design, Implement, Diagnose, Evaluate; L19–L22), each taught, practised and assessed. |
+| D2 Scaffolding & Structure | 5/5 | Smooth progression from push-vs-pull through Kustomize, tag promotion, controls/signing and drift diagnosis to practice, with clear prerequisites and bridges. |
+| D3 Active Learning | 5/5 | Three in-body Pause-and-predict checkpoints with closed disclosures (L63, L151, L214), six analytical quiz items, goal-first lab tasks with predictions and a transfer challenge. |
+| D4 Real-World Connection | 5/5 | Concrete, source-backed tradeoffs across Argo CD v3.6.4, Flux v1.10.2, GitHub branch protection/rulesets (including residual gaps), SOPS and HPA ownership. |
+| D5 Assessment Alignment | 4/5 | Every outcome is tested at Bloom's 4–5 across the quiz and lab; kept at 4 because Quiz 4 (L361) checks last-sync-operation errors not explicitly named in L285 and the transfer challenge lacks a self-check key. |
+| D6 Cognitive Load Management | 4/5 | Clean chunking, two integrated Mermaid diagrams and worked examples before practice; kept at 4 because L227 packs branch protection, stale approvals, `CODEOWNERS` and tag rulesets into one dense paragraph. |
+| D7 Engagement & Motivation | 4/5 | Authoritative, clear and well-signposted prose without fluff; a few source-narrowed sentences (e.g., L26, L227) read slightly formal. |
+| D8 Practitioner Depth (`[MEDIUM]`) | 5/5 | Exceeds the `[MEDIUM]` band with dedicated patterns, nine concrete anti-patterns, push-vs-pull and controller comparisons, Decision Framework and nuanced caveats (HPA drop-to-1 migration, `RespectIgnoreDifferences=true` on existing Deployments, admin/tag-ancestry gaps). |
+| **Sum** | **37/40** | **PASS** (all D >= 4, sum >= 33/40). |
+
+### Lab Rubric (L1–L5; floor: every L >= 4, sum >= 21/25)
+
+| Dimension | Score | Reason |
+| --- | --- | --- |
+| L1 Scenario-Based Design | 4/5 | Realistic local `catalog-api` repository workflow stated as goals rather than raw copy-paste commands; kept at 4 as it builds from scratch without a live cluster. |
+| L2 Progressive Difficulty | 4/5 | Clear five-task progression from base to overlays, annotated release tag, worktree diff against `main`, signed hotfix branch and transfer challenge. |
+| L3 Understanding Over Memorization | 4/5 | Tasks require planning and output prediction before running (Tasks 1, 2, 4) and verify structural/ancestry invariants (`ENV_NAME` isolation, `main` excluded from `v1.0.1`, valid SSH signature). |
+| L4 Hint & Feedback Quality | 4/5 | Distinct Hint, Solution and Check-your-result disclosures explain flags and edge cases (such as `grep -c ... \|\| true`); kept at 4 as hints are single-tier and the transfer challenge has no feedback disclosure. |
+| L5 Transfer Potential | 5/5 | Ends with an open-ended transfer challenge (L674) to author a production Argo CD `Application` for a published repo URL/path at `v1.0.1` and name the required repository controls. |
+| **Sum** | **21/25** | **PASS** (all L >= 4, sum >= 21/25). |
+
+## 2. Assessment of the Fix-1 Changes
+
+### Changes since ed3 (`fe0e6e3ec35664d9547b4b428dffe405d2806e8f`..`HEAD`)
+None of the four review-round-2 edits introduced a defect:
+- **Opening scenario stipulation (L26):** Adding "no commit has triggered it since the hand edit" closes the causal gap explaining why nothing compared the cluster with the repository since the hand edit.
+- **Worked production patch and prediction answer (L131, L138, L156):** Narrowing to `replicas: 3` and `memory: 512Mi` with "Three replicas and the memory limit from the patch" stays completely consistent with L99 and L151, leaves no stale references to five replicas, `4Gi`, CPU or requests, and aligns cleanly with the exercise's production scale.
+- **Automated-sync-and-self-healing qualifier (L270, L275, L302, L328):** Qualifying Argo CD drift correction with "automated sync and self-healing" (and "enable automated sync with self-healing" in L328) improves technical accuracy because `selfHeal: true` operates under `syncPolicy.automated`; all four locations match L68 and L290.
+
+### Whole fix-1 diff (`284cb9d13d3bdb8b9e99b25e58c589d5e2717fba`..`HEAD`)
+No cut or narrowing broke a stated learning outcome, quiz question or exercise task:
+- **Removed Audit trail row (L267–L271):** Versioned history remains taught via OpenGitOps principle 2 (L45), state-store auditing (L72) and Argo CD's separate-repository audit benefit (L162); no outcome, quiz or exercise depended on the removed row.
+- **Cut emergency and break-glass clauses (L72, L275):** Core guidance—treating the controller as routine writer and reconciling any direct live change via Git or controller restore—remains intact; no outcome, quiz or exercise tests break-glass policy.
+- **Narrower production patch (L99, L125–L139, L156):** Still demonstrates multi-field strategic merge patching (`replicas` plus container `resources.limits.memory` merged by `name: web`), preserving LO1 and preparing learners for Tasks 1–2 and 5.
+- **Rewritten transfer challenge (L674):** Naming an explicit published URL (`https://git.example.com/platform/catalog-infra.git`) and path (`catalog-api/overlays/prod`) strengthens transfer by asking learners to author a complete production `Application` rather than vaguely modifying the earlier `frontend` example.
+- **Quiz 6 question and answer with gaps (L373–L375):** Every control and residual gap named in the answer (stale-approval dismissal, `CODEOWNERS` coverage for production overlays, production `Application` manifests and `/.github/CODEOWNERS`, tag ruleset operations, lack of tag-to-reviewed-commit verification, and admin ruleset edits/deletions) is now taught in L227–L235 and L166/L210.
+
+## 3. Guidance Record (29 Claims)
+
+Input file (`[redacted]`): `page_sha256` equals `a7132f6e7d493710249082c55931196e92f46ba6924f115f9cb6cb7c69aee929` (verified match). All 29 claims verified verbatim on their stated lines (0 mismatches).
+
+| Claim ID | Lines | Verdict | Reason |
+| --- | --- | --- | --- |
+| GDD10-G01 | 72 | APPROVE | Labelled `**Lesson advice.**`; sound routine-writer rule with both premises stated inline. |
+| GDD10-G02 | 160 | APPROVE | Labelled `**Lesson advice.**`; sound overlay-on-one-branch pattern with all three premises stated inline. |
+| GDD10-G03 | 162 | APPROVE | Labelled `**Lesson advice.**`; sound repo separation practice with Argo CD's five reasons stated inline. |
+| GDD10-G04 | 210 | APPROVE | Labelled `**Lesson advice.**`; sound immutable release-tag practice with both premises stated inline. |
+| GDD10-G05 | 212 | APPROVE | Labelled `**Lesson advice.**`; sound SemVer tagging convention following the SemVer 2.0.0 premise on L212. |
+| GDD10-G06 | 219 | APPROVE | Labelled `**Lesson advice.**`; sound hotfix branching advice grounded in L166, L214 and L219. |
+| GDD10-G07 | 223 | APPROVE | Labelled `**Lesson advice.**`; sound Git-driven rollback and rehearsal advice grounded in L166 and L223. |
+| GDD10-G08 | 248 | APPROVE | Labelled `**Lesson advice.**`; sound prioritization of PR reviews and signed commits with premises stated inline. |
+| GDD10-G09 | 273 | APPROVE | Labelled `**Lesson advice.**`; sound SOPS-encrypted Secret guidance following both premises on L273. |
+| GDD10-G10 | 275 | APPROVE | Labelled `**Lesson advice.**`; sound post-manual-edit reconciliation advice with accurate Argo CD qualifier (L68, L270). |
+| GDD10-G11 | 281–286 | APPROVE | Labelled `**Lesson advice.**`; sound four-step diagnostic order grounded in L76, L166 and L288. |
+| GDD10-G12 | 298 | APPROVE | In `"Lesson advice"` column (L296); sound dev branch-tracking guidance grounded in L51, L61 and L166. |
+| GDD10-G13 | 299 | APPROVE | In `"Lesson advice"` column; sound staging tracking advice grounded in L166 and L189–L206. |
+| GDD10-G14 | 300 | APPROVE | In `"Lesson advice"` column; sound production tag/SHA pinning and governance advice grounded in L166, L223 and L227. |
+| GDD10-G15 | 302 | APPROVE | Labelled `**Lesson advice.**`; sound drift-correction vs HPA-ignore policy with accurate Argo CD qualifier (L68, L290, L292). |
+| GDD10-G16 | 325 | APPROVE | In `"Lesson advice"` column (L323); sound encrypted-Secret advice matching L273 with premise in adjacent cell. |
+| GDD10-G17 | 326 | APPROVE | In `"Lesson advice"` column; sound image tag/digest pinning advice with Kubernetes premise in adjacent cell. |
+| GDD10-G18 | 327 | APPROVE | In `"Lesson advice"` column; sound overlay-directory advice grounded in L76, L160 and adjacent cell. |
+| GDD10-G19 | 328 | APPROVE | In `"Lesson advice"` column; sound drift-remediation advice with accurate automated-sync + self-healing qualifier and premise in adjacent cell. |
+| GDD10-G20 | 329 | APPROVE | In `"Lesson advice"` column; sound per-application pruning advice with premise in adjacent cell and L290. |
+| GDD10-G21 | 330 | APPROVE | In `"Lesson advice"` column; sound manifest-repo separation advice with premise in adjacent cell and L162. |
+| GDD10-G22 | 331 | APPROVE | In `"Lesson advice"` column; sound least-privilege bootstrap advice grounded in L51, L269–L271 and adjacent cell. |
+| GDD10-G23 | 332 | APPROVE | In `"Lesson advice"` column; sound diagnose-before-retrying advice grounded in adjacent cell and L281–L286. |
+| GDD10-G24 | 333 | APPROVE | In `"Lesson advice"` column; sound, careful HPA advice (noting migration drop-to-1 and existing-Deployment scope) grounded in L292 and adjacent cell. |
+| GDD10-G25 | 347 | APPROVE | Labelled `**Lesson advice.**`; sound staging-overlay patch answer with premises stated inline and in L76. |
+| GDD10-G26 | 354 | APPROVE | Labelled `**Lesson advice.**`; sound rollback-via-`targetRevision` answer with all three premises stated inline. |
+| GDD10-G27 | 361 | APPROVE | Labelled `**Lesson advice.**`; sound path-of-intent diagnostic checklist grounded in L76, L281–L288 and L332. |
+| GDD10-G28 | 375 | APPROVE | Labelled `**Lesson advice.**`; sound layered-controls synthesis and honest gap statement grounded in L166, L210 and L227–L248. |
+| GDD10-G29 | 660 | APPROVE | Labelled `**Lesson advice.**`; sound production promotion step closing Task 5, grounded in L166, L189 and L227. |
+
+## 4. New Numbered Findings
+
+No **MATERIAL** findings. Two minor **NIT** observations remain from the unchanged diagnosis and mistakes sections:
+
+1. **NIT (L285 vs L361):** Step 3 of the path of intent (L285) mentions only `sync status and health` on the Argo CD Application, whereas Quiz 4's answer (L361) also expects checking "the state of its last sync operation, with that operation's error message if it failed." **Smallest fix:** In a future editorial pass, add ", and the state and error message of its last sync operation" to L285 (or L288).
+2. **NIT (L332):** In Common Mistakes, the title `**Pressing sync repeatedly**` implies manual retries, while the "What goes wrong" cell describes automatic sync not reattempting a failed sync (and notes `retry` policy backoff). **Smallest fix:** In a future pass, either retitle to `**Expecting sync retries to fix errors**` or note in the cell that neither manual re-syncs nor automatic sync fix an underlying failure without diagnosing it first.
+
+## 5. Proof Check
+
+- Command (cwd `[redacted]`): `python3 -I scripts/labs/lab_proof.py check scripts/labs/proofs/gdd-10-gitops-bridge.json`
+- Exit status: `0`
+- Block count: `7` blocks (`54` statements total: Setup 14, Task 1: 4, Task 2: 9, Task 3: 5, Task 4: 6, Task 5: 13, Cleanup 3), bound to `src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md` (`a7132f6e7d493710249082c55931196e92f46ba6924f115f9cb6cb7c69aee929`).
+- `kubectl` check (`command -v kubectl`): `kubectl` is unavailable in this environment, so the exercise was not executed.
 
 ---
