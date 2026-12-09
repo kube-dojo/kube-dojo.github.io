@@ -1,6 +1,6 @@
 # Modern DevOps 1.4 preparation repair
 
-Recorded 2026-12-09T04:46:51Z. Updated 2026-12-09T06:16:34Z after the confirmation-editorial repair. No source round in this change. The canonical seed is `docs/citation-seeds/prerequisites-modern-devops-module-1.4-observability.json`, file SHA-256 `755fe84639e482ded7036e3d091c54dfa661dfc5f3b8c1b92a339a5b57ae26a7`, bound to page commit `b99c078c2e21658cae5dfeefeb658035279de36e` and page SHA-256 `825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09`. The scratch packet built by the main builder exited 0 at 2026-12-09T06:15:55Z, packet SHA-256 `dd5a4f64eaffd6686abf7e4749983764bfbf03a7cc7abcd823a55a3e46c88e6e`, with zero literal gaps, zero uncaptured links, and no coverage waivers. The seed has 52 claims, 58 sources, and 11 `author_guidance` claims (23 premises). No lab-proof file is a candidate. There is no `lab_run` claim. A later page edit requires a reseed and a new proof binding in the same PR. Superseded seeds, which do not bind this page: the 589-line seed `1c81f1940f192174e5c673e23dfe765f5518729b3a7b6de0dbafdd2cac5254dd` (page `4ea615e0a721b480cd05dd45c8e2045c64d9fbf26d3c299480ea7e1b1890c35d`, packet `a362d20696609320312855ec7106d2a1e25856239df50bee137bd31b7d4b56a3` at 2026-12-09T05:38:12Z) and the 498-line seed `24e5276602ba4dcd99ce0ffc5bddf27634a471fc48342c12a3f76520e9f6f708` (packet `054681b916500e8b8dce14924b9a928984d4c0b39d5e5bcbdc8728b590a91214` at 2026-12-09T05:01:26Z).
+Recorded 2026-12-09T04:46:51Z. Updated 2026-12-09T06:30:54Z after the confirmation editorial passed. No source round in this change. The canonical seed is `docs/citation-seeds/prerequisites-modern-devops-module-1.4-observability.json`, file SHA-256 `755fe84639e482ded7036e3d091c54dfa661dfc5f3b8c1b92a339a5b57ae26a7`, bound to page commit `b99c078c2e21658cae5dfeefeb658035279de36e` and page SHA-256 `825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09`. The scratch packet built by the main builder exited 0 at 2026-12-09T06:15:55Z, packet SHA-256 `dd5a4f64eaffd6686abf7e4749983764bfbf03a7cc7abcd823a55a3e46c88e6e`, with zero literal gaps, zero uncaptured links, and no coverage waivers. The seed has 52 claims, 58 sources, and 11 `author_guidance` claims (23 premises). No lab-proof file is a candidate. There is no `lab_run` claim. A later page edit requires a reseed and a new proof binding in the same PR. Superseded seeds, which do not bind this page: the 589-line seed `1c81f1940f192174e5c673e23dfe765f5518729b3a7b6de0dbafdd2cac5254dd` (page `4ea615e0a721b480cd05dd45c8e2045c64d9fbf26d3c299480ea7e1b1890c35d`, packet `a362d20696609320312855ec7106d2a1e25856239df50bee137bd31b7d4b56a3` at 2026-12-09T05:38:12Z) and the 498-line seed `24e5276602ba4dcd99ce0ffc5bddf27634a471fc48342c12a3f76520e9f6f708` (packet `054681b916500e8b8dce14924b9a928984d4c0b39d5e5bcbdc8728b590a91214` at 2026-12-09T05:01:26Z).
 
 ## Digests
 
@@ -285,3 +285,17 @@ The first source round on these bytes has 5 batches of at most 12 claims. Batch 
 | 3 | MD14-C020, MD14-G005, MD14-C021, MD14-G006, MD14-C022, MD14-C023, MD14-G007, MD14-C024, MD14-C025, MD14-C026, MD14-C027, MD14-C028 |
 | 4 | MD14-C029, MD14-C030, MD14-C031, MD14-C032, MD14-C033, MD14-C034, MD14-G008, MD14-C036, MD14-C037, MD14-G009, MD14-C043, MD14-C038 |
 | 5 | MD14-G010, MD14-C039, MD14-C041, MD14-C042 |
+
+## Confirmation editorial (2026-12-09T06:30:54Z)
+
+Record `docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.4-editorial-ed4.md`. Guidance record `docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.4-guidance-editorial.json`. Reviewer `gemini-4-neon-high`, native AGY, high effort, read-only. Task `turn-kd-39-md14prep-ed4`, nonce `184430147a3c48989a5833f748f8a9e8`, pinned head `a94f2b44ef894eb8bbbd3b572fa7a04dbee33d79`. Admitted `2026-12-09T06:23:32.864693+00:00`, finished `2026-12-09T06:27:41.030679+00:00`, duration 238.482 s. Prompt SHA-256 `8ed15301babb6f289ce0d458fc081ff7086342b802c83fc87a7ef3fca108bd6d`. Sealed reply SHA-256 `4b964b897020b0261fabf652a462452ab39eee226ef81e94e7baeb6a5e56fa7c`. Verdict PASS. D 33/40 (D1 5, D2 4, D3 4, D4 4, D5 4, D6 4, D7 4, D8 4). L 21/25 (L1 4, L2 4, L3 4, L4 4, L5 5). All eleven guidance claims are APPROVE on page digest `825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09`. Material findings: none.
+
+Carried nits stay, because a page edit would move the bytes this PASS binds:
+
+| Nit | Lines | Disposition |
+| --- | --- | --- |
+| Quiz 6 names the durations before the question clause | 415 | Carried. The answer still states the `keep_firing_for` window. |
+| Quiz 1 summary says "a log record" before the disclosure | 339 | Carried. The question still asks which record can be queried. |
+| "that page's" in the logs section | 192 | Carried. The CRI sentence remains a scope boundary. The guidance sentence at line 210 was approved. |
+| Sources list omits the trace data-model filename | 784–820 | Carried. The seed already cites that page for `ParentSpanId`. |
+| Stretch overlaps quiz 2 on dropping `le` | 690–715 | Carried. The stretch adds the counter-reset check beside the valid expression. |

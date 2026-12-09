@@ -1,0 +1,22 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09",
+  "reviewer": {
+    "identity": "gemini-4-neon-high",
+    "family": "google",
+    "evidence_ref": "dispatch turn-kd-39-md14prep-ed4, sealed reply SHA-256 4b964b897020b0261fabf652a462452ab39eee226ef81e94e7baeb6a5e56fa7c"
+  },
+  "approved_claim_ids": [
+    "MD14-G011",
+    "MD14-G001",
+    "MD14-G002",
+    "MD14-G003",
+    "MD14-G004",
+    "MD14-G005",
+    "MD14-G006",
+    "MD14-G007",
+    "MD14-G008",
+    "MD14-G009",
+    "MD14-G010"
+  ]
+}
