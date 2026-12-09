@@ -18,7 +18,7 @@ sidebar:
 - **Evaluate** a counter, a gauge, and a histogram query without swapping their math: take `rate()` before you aggregate, and keep `le` when you aggregate a classic histogram.
 - **Diagnose** a request that crosses process boundaries by reading which span is the parent and which log record shares its `TraceId`.
 - **Implement** one structured log record that uses the OpenTelemetry field names `SeverityText`, `Body`, and `TraceId`.
-- **Design** an SLI, an SLO, and an error budget for a user-visible result, using this lesson's definitions, rather than substituting a CPU or memory gauge.
+- **Design** an SLI, an SLO, and an error budget for a user-visible result.
 
 ## Why This Module Matters
 
@@ -41,7 +41,7 @@ flowchart TD
 
 The drawing asks the same question as the scenario above.
 
-Each Prometheus server is standalone and does not depend on network storage or other remote services. You can rely on it when other parts of your infrastructure are broken. Prometheus is not a good choice when you need complete per-request accuracy, such as billing, because the collected data will likely not be detailed and complete enough.
+Each Prometheus server is standalone and does not depend on network storage or other remote services. It can still serve data it has already collected when an unrelated component fails. The Prometheus overview cautions that the collected data is unlikely to have the detail and completeness needed for per-request billing.
 
 **Hypothetical scenario:** The only copy of a team's graphs is stored in the database that just stopped answering. The graphs will not open. A Prometheus server that does not use that database can still answer questions about samples it has already scraped.
 
@@ -105,7 +105,7 @@ Body: checkout timed out
 TraceId: 00112233445566778899aabbccddeeff
 ```
 
-The empty `ParentSpanId` is the root span. The second span's `ParentSpanId` is that root's `SpanId`, so the root caused the child. The logs model calls `TraceId` the request trace id. The shared trace id connects the log line to both spans.
+The empty `ParentSpanId` identifies the root span. The second span's `ParentSpanId` matches the root's `SpanId`, so the second span is its child. The logs model calls `TraceId` the request trace ID. The shared trace ID connects the log line to both spans.
 
 The Semantic Conventions define the keys and values that describe commonly observed concepts, protocols, and operations. Those conventions live in their own repository. The key list is in that repository, not in this module.
 
@@ -115,15 +115,15 @@ A collector can collect traces, metrics, and eventually logs, do aggregation and
 
 A check you chose in advance is often one of the three metric types below: a counter, a gauge, or a histogram.
 
-A counter is a cumulative metric that can only increase or be reset to zero on restart. Do not use a counter for a value that can decrease, such as the number of currently running processes. Use a gauge for that. A gauge is a single numerical value that can arbitrarily go up and down.
+A counter is a cumulative metric that can only increase or reset to zero on restart. A gauge is a single numerical value that can go up or down, such as the number of currently running processes.
 
-A classic histogram counts observations in configurable buckets and also exposes a sum. For a base name `<basename>` the series are `<basename>_bucket{le="<upper inclusive bound>"}`, `<basename>_sum`, and `<basename>_count`. The count series is identical to the bucket whose `le` is `"+Inf"`. A native histogram is exposed and ingested as composite samples. Each sample represents the count and sum of observations together with a dynamic set of buckets. The server flattens types other than native histograms into untyped float series. Use `histogram_quantile()` for a quantile from a classic or native histogram.
+A classic histogram counts observations in configurable buckets and also exposes a sum. For a base name `<basename>` the series are `<basename>_bucket{le="<upper inclusive bound>"}`, `<basename>_sum`, and `<basename>_count`. The count series is identical to the bucket whose `le` is `"+Inf"`. A native histogram is exposed and ingested as composite samples. Each sample represents the count and sum of observations together with a dynamic set of buckets. The server flattens types other than native histograms into untyped float series. `histogram_quantile()` calculates a quantile from a classic or native histogram.
 
 Every time series is uniquely identified by its metric name and optional labels. The change of any label's value, including adding or removing a label, creates a new time series.
 
-**Lesson advice.** Do not put an unbounded identifier, such as a distinct user id, into a label. Each distinct value creates another series. Keep high-cardinality identifiers in a log or a span, where the logs model already has a `TraceId` field, rather than in a metric label.
+**Lesson advice.** Keep an unbounded identifier, such as a distinct user ID, out of metric labels. Each distinct label value creates another series with memory, CPU, disk, and network costs. A log body can carry a checkout ID, and the log model provides a `TraceId` field for a request trace ID.
 
-`rate(v range-vector)` calculates the per-second average rate of increase. It adjusts for breaks in monotonicity, such as counter resets when a target restarts, and it extrapolates to the ends of the range so a missed scrape does not have to line up with the range. `rate` should only be used with counters. When you combine `rate()` with an aggregation such as `sum()`, take `rate()` first and then aggregate. Otherwise `rate()` cannot detect counter resets when a target restarts. Any decrease between two consecutive float samples is interpreted as a counter reset.
+`rate(v range-vector)` calculates the per-second average rate of increase for counters. It adjusts for breaks in monotonicity, such as counter resets when a target restarts, and it extrapolates to the ends of the range so a missed scrape does not have to line up with the range. Any decrease between two consecutive float samples is interpreted as a counter reset. The classic histogram example applies `rate()` to individual counters before summing the results, so each counter's resets are still visible to `rate()`.
 
 **Illustrative query.** The functions page at Prometheus v3.16.0 gives this expression. It is not a query against the lab cluster.
 
@@ -131,7 +131,7 @@ Every time series is uniquely identified by its metric name and optional labels.
 rate(http_requests_total{job="api-server"}[5m])
 ```
 
-`histogram_quantile(φ scalar, b instant-vector)` calculates the φ-quantile. For a classic histogram each sample needs an `le` label. Aggregate with `sum()` around `rate()`, and include `le` in the `by` clause. Float samples without `le` are ignored.
+`histogram_quantile(φ scalar, b instant-vector)` calculates the φ-quantile. It ignores float samples without `le`. The classic histogram example uses `sum()` around `rate()` and keeps `le` in the `by` clause.
 
 **Illustrative query.** Classic histogram, 90th percentile over 10 minutes, aggregated by `job`. Quoted from the same functions page.
 
@@ -139,7 +139,7 @@ rate(http_requests_total{job="api-server"}[5m])
 histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m])))
 ```
 
-**Worked contrast.** Three illustrative expressions. They are not queries against the lab cluster. The first is the functions-page example: `rate()` is inside `sum by`, and `le` stays in the `by` clause. The second puts `rate()` around the sum. That is the order the functions page rejects: otherwise `rate()` cannot detect counter resets when a target restarts. The third drops `le`. Float samples without an `le` label are ignored, so they do not enter `histogram_quantile()`.
+**Worked contrast.** The first expression is the functions-page example, with `rate()` inside `sum by` and `le` in the `by` clause. In the second, `[10m]` makes the selector a range vector, but `sum by` requires an instant vector. That expression fails type checking. In the third, `sum by (job)` drops `le`. `histogram_quantile()` ignores those float samples.
 
 ```text
 histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m])))
@@ -199,7 +199,9 @@ The OpenTelemetry logs data model names `SeverityText` (also called log level), 
 
 <details><summary>Which command reads which log</summary>
 
-`kubectl logs` reads the current container log. `kubectl logs --previous` asks for a previous instantiation. A pod that has never restarted has no previous instantiation for that flag to read. Read the current log and the namespace events instead of expecting a previous log to exist.
+`kubectl logs` reads the current container log. `kubectl logs --previous` asks for a previous instantiation of the container, if one exists.
+
+**Lesson advice.** For a container that has never restarted, read the current log and check the namespace events. An Event can add context about what happened in the cluster.
 
 </details>
 
@@ -207,17 +209,17 @@ The OpenTelemetry logs data model names `SeverityText` (also called log level), 
 
 A log record can carry the same `TraceId` as a span. The logs model calls that field the request trace id. `TraceId` groups the spans of one trace across processes. Matching the two identifiers is how this lesson connects a log line to a trace. It does not put `TraceId` into a metric label. A new label value creates a new series.
 
-**Lesson advice.** When a collector can scrub personal information, remove the sensitive fields before the record is stored. The overview names that scrub as something a collector can do. Do not treat "send every request body to every store" as a requirement of structured logging.
+**Lesson advice.** Use the collector's ability to scrub personal information before exporting a record for storage.
 
 ## Landscape Snapshot — as of 2026-12
 
-Verify these pins against the upstream pages before you rely on a newer release. The rows are peers in this lesson. None of them is a ranking or a market share.
+The table ties the versions used in the lesson and lab to their upstream documentation.
 
 | Cited item | Pin this lesson uses | What the cited page supports |
 | --- | --- | --- |
 | Prometheus query functions and alerting rules | [v3.16.0](https://github.com/prometheus/prometheus/releases/tag/v3.16.0) | The `rate()` and `histogram_quantile()` expressions, and the alerting-rule example |
 | Prometheus overview, metric types, data model, and exposition formats | The four Prometheus documentation pages linked in Sources | Pull over HTTP, scrape, label identity, text exposition |
-| OpenTelemetry specification | [v1.63.0](https://github.com/open-telemetry/opentelemetry-specification/releases/tag/v1.63.0) | Signals, spans, SpanContext, log-record fields, collector |
+| OpenTelemetry specification | [v1.63.0](https://github.com/open-telemetry/opentelemetry-specification/releases/tag/v1.63.0) | [Overview](https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md) for signals, spans, SpanContext and the collector. [Logs data model](https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md) for log-record fields. |
 | Kubernetes logs and the resource metrics pipeline | The kubernetes.io pages in Sources, read in 2026-12 | stdout and stderr, `kubectl logs`, Metrics API, `kubectl top` |
 | Lab client tools | [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kubectl v1.37.3](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md) | Used by the hands-on exercise. kubectl install steps are on the [Linux install page](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/) |
 | CNCF maturity | [Announcement of 9 August 2018](https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/) | Prometheus was the second project to graduate, following Kubernetes |
@@ -229,17 +231,19 @@ Grafana or other API consumers can visualize collected data, and Alertmanager is
 
 The measurements above are the signals. The three names below are how this lesson talks about a target for a user-visible result.
 
-**Lesson advice.** This lesson uses three terms for a user-visible target. An SLI is the measurement, such as the rate of failed requests compared with the rate of all requests. An SLO is the target you set for that SLI. An error budget is the shortfall that target still allows. A CPU or memory gauge from the Metrics API is a resource measurement. It can move while the request rates do not, so it is a poor substitute when the question is whether users succeeded.
+A service-level indicator (SLI) is a measurement of service behavior. A service-level objective (SLO) sets a target for that measurement over a defined window. For an SLI expressed as the percentage of successful requests, the error budget is the share of requests that can fail while the service still meets the SLO.
 
-**Hypothetical scenario:** One checkout window has two counters, failed checkouts and all checkouts. Take `rate()` of each counter before you compare them. That comparison is the SLI: the rate of failed checkouts compared with the rate of all checkouts. The SLO is the target you set for that comparison. While the failed-checkout rate stays within the target, the shortfall the target still allows remains. When the failed-checkout rate is worse than the target, that shortfall is what you have already spent. A CPU gauge from the Metrics API in the same window can be high while the comparison still meets the target. This lesson does not assign a number to the target.
+**Lesson advice.** Choose a success indicator that reflects the result users care about. The Metrics API's CPU and memory measurements can help you investigate the workload behind that result.
 
-**Lesson advice.** This lesson uses two checklists. RED is the request checklist: rate, errors, and duration. USE is the resource checklist: utilization, saturation, and errors. A request counter, an error counter, and a duration histogram can feed RED, using `rate()` and `histogram_quantile()`. The Metrics API's CPU and memory can feed the utilization part of USE. Saturation, such as work waiting for a worker, needs its own gauge if you expose one. RED and USE are names this lesson uses for those checklists.
+**Hypothetical scenario.** A shop measures the percentage of checkouts that succeed over a week. Its SLO is 99% success. With 10,000 checkouts in the window, the 1% error budget allows 100 failures. If 40 fail, the service has used 40 of those 100 failures. A CPU gauge can be high in the same window while checkout success still meets the target.
+
+**Lesson advice.** Use RED (rate, errors, duration) to investigate request behavior. Use USE (utilization, saturation, errors) to investigate resources. A request counter, an error counter, and a duration histogram can supply the RED signals. For USE, the Metrics API supplies CPU and memory usage. A queue length measures work waiting for a worker.
 
 ```mermaid
 flowchart TD
   SLI["SLI: the measurement"]
   SLO["SLO: the target you set for that SLI"]
-  EB["Error budget: the shortfall that target still allows"]
+  EB["Error budget: failures the target allows"]
   SLI --> SLO --> EB
   RED["RED: rate, errors, and duration"]
   USE["USE: utilization, saturation, and errors"]
@@ -285,31 +289,31 @@ The optional `for` clause makes Prometheus wait before counting the alert as fir
 
 | Pattern | Why it holds |
 | --- | --- |
-| Count events that accumulate with a counter. Measure a level that can fall with a gauge. Measure a distribution with a histogram. | A counter can only increase or reset to zero. A gauge can go up and down. A classic histogram counts observations in buckets and also exposes a sum. |
-| Take `rate()` before you aggregate a counter. | Otherwise `rate()` cannot detect counter resets when a target restarts. |
-| Keep `le` in `sum by` when you aggregate a classic histogram for `histogram_quantile()`. | `histogram_quantile()` ignores float samples that lack `le`. |
-| Propagate SpanContext to the child span. | SpanContext MUST be propagated to child spans and across process boundaries. |
-| Put `TraceId` on the log record when you have a span id. | If `SpanId` is present, `TraceId` SHOULD also be present. |
+| **Lesson advice.** Use a counter for accumulating events, a gauge for a level that can fall, and a histogram for a distribution. | A counter can only increase or reset to zero. A gauge can go up and down. A classic histogram counts observations in buckets and exposes a sum. |
+| **Lesson advice.** Take `rate()` before you aggregate counters. | The function can detect each series' resets before the sum combines them. |
+| **Lesson advice.** Keep `le` in `sum by` when you aggregate a classic histogram for `histogram_quantile()`. | `histogram_quantile()` ignores float samples that lack `le`. |
+| **Lesson advice.** Propagate SpanContext to the child span. | The trace specification requires propagating SpanContext to child spans and across process boundaries. |
+| **Lesson advice.** Include `TraceId` on the log record when you include `SpanId`. | The logs data model says `TraceId` should also be present when `SpanId` is present. |
 
-| Mistake | Why it misleads |
+| How to avoid the mistake | Why it matters |
 | --- | --- |
-| Using a counter for a value that decreases | A counter can only increase or be reset to zero on restart. Any decrease between two consecutive float samples is interpreted as a counter reset. Use a gauge for a value that can go down, such as the number of currently running processes. |
-| Aggregating a counter before `rate()` | Otherwise `rate()` cannot detect counter resets when a target restarts. |
-| Dropping `le` while aggregating a classic histogram | `histogram_quantile()` ignores float samples that lack `le`. |
-| Storing the only copy of a graph on the component you are diagnosing | A standalone Prometheus server is there so you can rely on it when other parts are broken. |
-| Treating a CPU gauge as the user-visible SLI | The gauge can move while request rates do not. |
+| **Lesson advice.** Use a gauge for a value that decreases. | At two consecutive float samples, `rate()` treats a decrease as a counter reset. |
+| **Lesson advice.** Avoid aggregating counters before `rate()`. | Aggregation can hide a reset in one counter behind an increase in another. |
+| **Lesson advice.** Avoid dropping `le` from aggregated classic buckets. | The float samples would lack the bucket boundary `histogram_quantile()` requires. |
+| **Lesson advice.** Keep a copy of the measurements outside the component you are diagnosing. | A standalone Prometheus server does not depend on remote storage or services. |
+| **Lesson advice.** Use a request-success indicator to judge whether requests succeeded. | The Metrics API's CPU gauge measures resource usage. |
 
 ## Decision Framework
 
 | Question | Record that can answer it |
 | --- | --- |
-| Was this question charted in advance? | A time series, or an alert expression, answers a check you chose. A log record with `SeverityText`, `Body`, and `TraceId` answers a question that series does not name. |
-| How fast is this counter increasing? | `rate()` on that counter |
-| How long did the slow requests take? | `histogram_quantile()` on a duration histogram |
-| Which span is the parent of this operation? | The child span's parent span id |
-| What did the process write? | `kubectl logs` for the current container, or `--previous` for a previous instantiation |
-| How much CPU and memory is a pod or node using now? | The Metrics API, which `kubectl top` reads |
-| Did this pod get evicted, taking its logs with it? | The containers and their logs are gone, so `kubectl logs` cannot read them. An Event is a separate report, and events have a limited retention time. |
+| Was this question charted in advance? | **Lesson advice.** Start with the matching series or alert expression. For a particular checkout, look for a log record whose `Body` or `TraceId` identifies it. |
+| How fast is this counter increasing? | **Lesson advice.** Use `rate()` on that counter. |
+| How long did the slow requests take? | **Lesson advice.** Use `histogram_quantile()` on a request-duration histogram. |
+| Which span is the parent of this operation? | **Lesson advice.** Read the child span's parent span ID. |
+| What did the process write? | **Lesson advice.** Use `kubectl logs` for the current container or `--previous` for a previous instantiation. |
+| How much CPU and memory is a pod or node using now? | **Lesson advice.** Read the Metrics API with `kubectl top`. |
+| Did this pod get evicted, taking its logs with it? | **Lesson advice.** Look for an Event. Eviction removes the containers and their node-local logs. Events are separate reports with limited retention. |
 
 ```mermaid
 flowchart TD
@@ -327,7 +331,7 @@ flowchart TD
   Q --> D --> D1["The child span parent span id"]
   Q --> E --> E1["Current container log, or a previous instantiation"]
   Q --> F --> F1["The Metrics API"]
-  Q --> G --> G1["Logs are gone. An Event is a separate report"]
+  Q --> G --> G1["Event, if still available"]
 ```
 
 The drawing asks the same questions as the table.
@@ -342,7 +346,7 @@ The rate series is a check stored as time series data. It does not name the paym
 
 </details>
 
-**Question 2.** These two expressions are illustrative. They are not queries against the lab cluster. What fails in each one when a target restarts or when a classic histogram is aggregated?
+**Question 2.** In the first illustrative expression, what argument type reaches `sum by`? In the second, what label does the aggregation drop, and what happens to the quantile?
 
 ```text
 histogram_quantile(0.9, rate(sum by (job, le) (http_request_duration_seconds_bucket[10m])))
@@ -354,11 +358,11 @@ histogram_quantile(0.9, sum by (job) (rate(http_request_duration_seconds_bucket[
 
 <details><summary>Diagnose the two expressions</summary>
 
-The first puts `rate()` around the sum. `rate()` then cannot detect counter resets when a target restarts. The second drops `le` from `sum by`. `histogram_quantile()` ignores float samples that lack `le`, so those samples never enter the quantile. The functions-page example keeps `rate()` inside `sum by (job, le)`.
+The first fails type checking. The `[10m]` selector returns a range vector, and `sum by` accepts an instant vector. `rate()` accepts the range vector and returns an instant vector. The functions-page example uses `rate()` inside `sum by (job, le)`, so the function sees each counter's resets before aggregation. The second expression drops `le`, so `histogram_quantile()` ignores those float samples.
 
 </details>
 
-**Question 3.** These records are illustrative exercise data, not a capture. Which span caused the other, and which log line is in that trace?
+**Question 3.** A payment request crosses process boundaries in this illustrative example. Which span is the parent, and which log record shares its `TraceId`?
 
 ```text
 TraceId: ffeeddccbbaa99887766554433221100
@@ -386,7 +390,7 @@ TraceId: 00112233445566778899aabbccddeeff
 
 <details><summary>Match the parent and the log line</summary>
 
-An empty `ParentSpanId` is a root span. The second span records that root's `SpanId` as its `ParentSpanId`, so the root caused the child. `TraceId` groups the spans of one trace. The payment log carries that same trace id. The disk-full log carries a different trace id, so it is not this trace. `TraceId` is not a metric label.
+An empty `ParentSpanId` marks the first span as the root. The second span's `ParentSpanId` matches that root's `SpanId`, identifying the parent. `TraceId` groups the spans of one trace. The payment log shares their trace ID. The disk-full log belongs to another trace.
 
 </details>
 
@@ -404,11 +408,11 @@ SpanId: 0011223344556677
 
 </details>
 
-**Question 5.** A search handler's CPU gauge is high. The rate of failed searches, compared with the rate of all searches, still meets the target you set. Someone proposes paging on the CPU gauge. Which measurement tells you whether users got search results, what you would set as the target, and what shortfall that target still allows? Why is the gauge the wrong page?
+**Question 5.** A search handler's CPU gauge is high. The share of searches that succeed still meets your weekly target. Which measurement is the SLI? Choose an SLO for that week and explain what its error budget would allow. What does the CPU gauge tell you about the handler?
 
 <details><summary>Choose what to page on</summary>
 
-The measurement is the SLI: the rate of failed searches compared with the rate of all searches. The target you set for that SLI is the SLO. The shortfall that target still allows is the error budget. The CPU gauge is a resource measurement from the Metrics API. It can move while the search rates still meet the target, so paging on it wakes someone while users are still succeeding. This lesson does not assign a number to the target.
+The SLI is the percentage of searches that succeed. An example SLO is 99.9% success over the week, which allows 0.1% of searches to fail. The CPU gauge measures resource usage. In this example the gauge is high and the service still meets its objective.
 
 </details>
 
@@ -428,9 +432,9 @@ The goal is to practice a question the chart does not answer, using Kubernetes o
 
 ### Setup
 
-**Lab tool snapshot — as of 2026-12.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and [kubectl v1.37.3](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest used below. The web server image is pinned by digest. For kubectl, use the download and checksum procedure on that install page.
+**Lab tool snapshot — as of 2026-12.** The lab uses Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and [kubectl v1.37.3](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest used below. The web server image is pinned by digest. The kubectl install page includes the download and checksum procedure.
 
-Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, kubeconfig, and namespace. `obs_kubectl` calls `kubectl` with that file, context, and namespace. Setup records the Docker daemon and node identities to check before cleanup.
+Setup uses one Bash terminal through cleanup. It creates a private kind cluster, kubeconfig, and namespace. `obs_kubectl` calls `kubectl` with that file, context, and namespace. Setup saves the Docker server ID and the kind node's container ID so cleanup can compare the saved values with the current ones.
 
 Predict, before you open a hint, what must be true of the Docker endpoint so the commands talk to the local engine.
 
@@ -442,7 +446,7 @@ A set `DOCKER_HOST` overrides the active context. The context inspect example us
 
 <details><summary>Approach</summary>
 
-Refuse a set `DOCKER_HOST`. Require a `unix://` endpoint. Check the kind and kubectl client pins, create a private cluster with the pinned node image, and record the daemon and node identifiers.
+The setup guard rejects a set `DOCKER_HOST` and requires a `unix://` endpoint. The script checks the kind and kubectl client versions, creates the cluster with the pinned node image, and saves the values that the cleanup guard compares.
 
 </details>
 
@@ -506,7 +510,7 @@ The logs model names a severity text (also called log level), the body of the lo
 
 <details><summary>Approach</summary>
 
-ConfigMap `data` contains the configuration data. Each key is a string of alphanumeric characters, `-`, `_`, or `.`. Use the three field names as the keys. Read each key back with jsonpath. The value should match the file. The trace id in the solution is 16 bytes written as hexadecimal exercise data. It is not a captured production trace.
+ConfigMap `data` contains the configuration data. Each key uses alphanumeric characters, `-`, `_`, or `.`. This exercise uses the three log field names as keys and checks their values with JSONPath. The trace ID is 16 bytes written as hexadecimal exercise data.
 
 </details>
 
@@ -537,13 +541,15 @@ The checks pass when the three keys match the file. That is the structured recor
 
 <details><summary>What the label rule implies</summary>
 
-Each distinct label value creates another series. A checkout identifier is one value you would not add. The record you just stored can hold that identifier in `Body` instead.
+Each distinct label value creates another series.
+
+**Lesson advice.** Put the checkout identifier in `Body`. A different checkout ID in a metric label would add another series.
 
 </details>
 
 ### Task 2. Read the pod phase, the current log, and events
 
-Apply a Deployment named `web` with one replica and the pinned nginx image. Predict the phase word for a pod that has been bound to a node and whose containers have been created, before you open a hint. Then read the current log and the namespace events. Do not follow the log. Following would wait until you interrupt it.
+Apply a Deployment named `web` with one replica and the pinned nginx image. Before opening a hint, predict the phase once the pod has a node, its containers are created, and nginx is running. Then read the current log and the namespace events.
 
 <details><summary>Concept</summary>
 
@@ -553,7 +559,7 @@ Apply a Deployment named `web` with one replica and the pinned nginx image. Pred
 
 <details><summary>Approach</summary>
 
-Apply the deployment and wait until the rollout is done. Then read the phase, the current log, and the events. Running means the pod has been bound to a node, and all of the containers have been created. At least one container is still running, or is in the process of starting or restarting. `kubectl logs` without `--previous` reads the current log.
+The block waits for rollout status before checking the phase and reading the log and events. `Running` means the pod has a node, all containers have been created, and at least one is running, starting, or restarting. `kubectl logs` without `--previous` reads the current log.
 
 </details>
 
@@ -588,7 +594,7 @@ obs_kubectl get events
 
 </details>
 
-The phase check passes when the value is `Running`. The log command returns the current container log, which may be empty if the process has not written yet. `kubectl get` prints a table of the resource type you name. Event is a report of an event somewhere in the cluster, and events have a limited retention time. A healthy server may not have written a line yet. Do not wait for one particular line or one particular event.
+The phase check passes when the value is `Running`. The current log can be empty, and events are best-effort reports with limited retention. This block does not match a particular log line or event.
 
 **What breaks if** you expected that server log to be the checkout record?
 
@@ -598,11 +604,11 @@ Containers write to stdout and stderr with no agreed format. The record you stor
 
 </details>
 
-**Lesson advice.** If the phase check fails, read the events output and the rollout message before you change the image reference.
+**Lesson advice.** If the phase check fails, use `rollout status` to see the rollout's progress. Read the Event reason and message for clues before changing the image reference.
 
 ### Task 3. Diagnose a readiness probe that does not succeed
 
-Keep the healthy `web` Deployment. Add a second Deployment, `web-probe`, with the same pinned image. Its readiness probe sends an HTTP GET to `/missing` on port 80. Before you open a hint, predict the Ready condition once the container is running, and name the two outputs that show why. Do not run `rollout status` on `web-probe`. That command waits until the rollout is done, and this probe does not succeed.
+Keep the healthy `web` Deployment. Add a second Deployment, `web-probe`, with the same pinned image. Its readiness probe sends an HTTP GET to `/missing` on port 80. Before you open a hint, predict the Ready condition once the container is running, and name the two outputs that show why. This block polls the pod phase, Ready condition, log, and events directly because the exercise is designed around a probe failure.
 
 <details><summary>Concept</summary>
 
@@ -612,7 +618,9 @@ A readiness probe periodically checks whether the container is ready to accept t
 
 <details><summary>Approach</summary>
 
-Apply the manifest and wait until the phase is Running and Ready is False. Read the current log and the events, then delete `web-probe`. The pinned image is built from `nginx:1.30.8-alpine-slim`, which exposes port 80 and links the access log to stdout. A failed readiness probe removes the container from service endpoints. It does not restart the container. CrashLoopBackOff is the backoff while a container fails and restarts. Pending means the pod has been accepted, but one or more container images have not been created. That includes time before scheduling and time spent downloading images. Read the events before you judge the probe.
+The block looks for phase `Running` and condition `Ready=False`. The pinned image is built from `nginx:1.30.8-alpine-slim`, which exposes port 80 and links the access log to stdout. A readiness probe failure marks the pod unready while the container keeps running. `CrashLoopBackOff` indicates backoff between repeated container restarts. A `Pending` pod has been accepted, but some containers are still being set up. This can include the time spent scheduling the pod or pulling images.
+
+**Lesson advice.** Check the `Unhealthy` Event reason and read its message before attributing `Ready=False` to the probe. Compare that message with the HTTP 404 in the access log.
 
 </details>
 
@@ -677,13 +685,13 @@ obs_kubectl delete --ignore-not-found -f "$OBS_DIR/broken.yaml"
 
 </details>
 
-Ready is False while the container is running because the probe does not succeed. The log and the events are the two outputs that show the failed check. The delete removes `web-probe` without waiting for the rollout to finish. Every check above returns an error and leaves your shell open when the diagnosis does not complete.
+The loop reports success when it finds phase `Running`, `Ready=False`, `404` in the log output, and `Unhealthy` in the events output. If its deadline expires, the function prints the latest evidence to stderr and returns 1. The block then checks the Ready condition again and runs the delete command for `web-probe`.
 
 **What breaks if** the probe path is one the server answers inside the success range?
 
 <details><summary>What a successful probe changes</summary>
 
-If the readiness probe succeeds, the Pod is marked ready and can receive traffic from Services. This exercise uses `/missing` so the probe stays failed. Delete `web-probe` either way. Do not leave the failing probe in the namespace.
+A successful readiness probe removes this obstacle to readiness. The pod can receive Service traffic once all its containers are ready and any readiness gates pass. The block deletes `web-probe` at the end.
 
 </details>
 
@@ -693,13 +701,13 @@ The lab cluster has no Prometheus server. This stretch is optional. Before you o
 
 <details><summary>Concept</summary>
 
-`histogram_quantile()` ignores float samples that lack `le`. Any decrease between two consecutive float samples is interpreted as a counter reset. Take `rate()` before you aggregate so that reset stays visible.
+`histogram_quantile()` ignores float samples that lack `le`. `rate()` interprets a decrease between consecutive float samples as a counter reset.
 
 </details>
 
 <details><summary>Approach</summary>
 
-Match the functions-page example: `rate()` stays inside `sum by (job, le)`. The other expression drops `le`.
+The functions-page example has `rate()` inside `sum by (job, le)`. The other expression drops `le`.
 
 </details>
 
@@ -716,7 +724,7 @@ The first expression is the functions-page example for a classic histogram aggre
 
 ### Cleanup
 
-**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon or node, stop and return to the original context before you retry.
+**Lesson advice.** Run cleanup in the setup terminal. If either ID differs from the saved value, stop. Check that the selected Docker context points to the setup endpoint before you retry. If the node ID still differs, leave that container alone.
 
 ```bash
 obs_cleanup() {
@@ -779,7 +787,7 @@ obs_cleanup
 
 **Open-ended challenge.** A different service's readiness path returns a status outside 200–399, and the only series you charted is request rate. Which condition do you read, which two outputs tell you the probe is failing, and which new label would you still refuse to add? There is no further command in this exercise.
 
-**Success criteria.** Setup printed the lab cluster and workspace lines. The three ConfigMap checks matched the file. Rollout status completed for `web` and the phase check read `Running`. You ran `kubectl logs` and `kubectl get events` for that pod. For `web-probe`, Ready was False while the container was running, you read its log and the events, and you deleted it without `rollout status`. You can say which record answers a question the rate chart does not name, and what a new label value does to series identity. Cleanup printed that the lab cluster and workspace were removed.
+**Success criteria.** Setup prints the cluster and workspace names. The three ConfigMap checks match the file. The `web` rollout completes and the phase check reads `Running`. The `web-probe` loop finds `Running`, `Ready=False`, a `404` log entry, and an `Unhealthy` event. Its delete command removes that deployment. Cleanup prints its removal message after the cluster is absent and the workspace directory has been removed. You can explain which record can identify a checkout the rate chart does not name, and what a new label value does to series identity.
 
 ## Sources
 
@@ -788,9 +796,15 @@ obs_cleanup
 - [Prometheus data model](https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md)
 - [Prometheus exposition formats](https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/instrumenting/exposition_formats.md)
 - [Prometheus v3.16.0 query functions](https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md)
+- [PromQL v3.16.0 expression types](https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/basics.md)
+- [PromQL v3.16.0 aggregation operators](https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/operators.md)
+- [Prometheus instrumentation and label cardinality](https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/practices/instrumentation.md)
 - [Prometheus v3.16.0 alerting rules](https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md)
 - [OpenTelemetry specification v1.63.0 overview](https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md)
 - [OpenTelemetry logs data model v1.63.0](https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md)
+- [OpenTelemetry trace data model v1.63.0](https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md)
+- [Service-level indicators, objectives, and error budgets](https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create)
+- [Grafana RED and USE methods](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/)
 - [Kubernetes logging](https://kubernetes.io/docs/concepts/cluster-administration/logging/)
 - [Kubernetes resource metrics pipeline](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/)
 - [Kubernetes pod API](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/)
@@ -816,6 +830,8 @@ obs_cleanup
 - [Docker contexts](https://docs.docker.com/engine/manage-resources/contexts/)
 - [Docker system info](https://docs.docker.com/reference/cli/docker/system/info/)
 - [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/)
+- [`rm` manual](https://man7.org/linux/man-pages/man1/rm.1.html)
+- [`rmdir` manual](https://man7.org/linux/man-pages/man1/rmdir.1.html)
 - [CNCF Prometheus graduation announcement](https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/)
 
 ## Next Module

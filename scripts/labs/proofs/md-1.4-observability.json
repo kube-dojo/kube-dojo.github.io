@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.4-observability.md",
-  "page_sha256": "825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09",
+  "page_sha256": "35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 452,
+      "line": 456,
       "lang": "bash",
       "sha256": "96c8e6408127089137c446622e09d3d165eba7db7997d1235843705f4ec01838",
       "statements": 4,
@@ -27,7 +27,7 @@
     {
       "n": 2,
       "heading": "Task 1. Write one structured record",
-      "line": 516,
+      "line": 520,
       "lang": "bash",
       "sha256": "c8974304472e02cf628d65a79353ed3b6b982f5dc8b0aa35578e5f3a5da031bd",
       "statements": 5,
@@ -41,7 +41,7 @@
     {
       "n": 3,
       "heading": "Task 2. Read the pod phase, the current log, and events",
-      "line": 563,
+      "line": 569,
       "lang": "bash",
       "sha256": "fe12ffe01f1d5b8cdb87036d99093c1e0b1c18c574f54730b608667075b6bd1f",
       "statements": 6,
@@ -53,7 +53,7 @@
     {
       "n": 4,
       "heading": "Task 3. Diagnose a readiness probe that does not succeed",
-      "line": 622,
+      "line": 630,
       "lang": "bash",
       "sha256": "82c6681c0eb07ce3ca781a53c0e4b97c5742f1eab23d95ad34dd469fb41e0fb1",
       "statements": 6,
@@ -68,7 +68,7 @@
     {
       "n": 5,
       "heading": "Stretch. Which classic-histogram sample is ignored",
-      "line": 709,
+      "line": 717,
       "lang": "text",
       "sha256": "3edcc0cdce85bd0136cc8e6adf66f63358c375189e165f7a2dc89a0574c4afad",
       "run": "skip",
@@ -77,7 +77,7 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 722,
+      "line": 730,
       "lang": "bash",
       "sha256": "43aebb8eedc08502c5aefcf7aec30ba9fe7d1a1de8652039a3a3c51e0316c571",
       "statements": 2,
