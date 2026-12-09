@@ -567,6 +567,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-main.cc',
     '/Debian/apt/45bebdfb891535d15e66e860aab1ee7c7b2ecaab/apt-private/private-show.cc',
     '/aquasecurity/trivy/main/docs/guide/target/container_image.md',
+    '/argoproj/argo-cd/v3.6.4/docs/core_concepts.md',
     '/argoproj/argo-cd/v3.6.4/docs/operator-manual/notifications/catalog.md',
     '/argoproj/argo-cd/v3.6.4/docs/user-guide/auto_sync.md',
     '/argoproj/argo-cd/v3.6.4/docs/user-guide/tracking_strategies.md',

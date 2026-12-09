@@ -57,6 +57,10 @@ const ARGO_CD_AUTO_SYNC = {
   title: 'Argo CD 3.6.4 documentation: automated sync policy',
   url: `${ARGO_CD_SOURCE}/docs/user-guide/auto_sync.md`,
 };
+const ARGO_CD_CORE_CONCEPTS = {
+  title: 'Argo CD 3.6.4 documentation: core concepts',
+  url: `${ARGO_CD_SOURCE}/docs/core_concepts.md`,
+};
 const ARGO_CD_NOTIFICATION_CATALOG = {
   title: 'Argo CD 3.6.4 documentation: notification catalog',
   url: `${ARGO_CD_SOURCE}/docs/operator-manual/notifications/catalog.md`,
@@ -108,7 +112,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-10-r1-patch-the-one-environment-q1',
         prompt:
-          'Your repository keeps the frontend Deployment in a Kustomize base, with dev, staging and production overlays that each refer to that base. Staging alone needs a higher memory limit for its container, and none of the overlays sets its own memory limit. Where does the change go?',
+          'Your repository keeps the frontend Deployment in a Kustomize base that sets the container’s memory limit, with dev, staging and production overlays that each refer to that base. Staging alone needs a higher memory limit, and none of the overlays sets its own memory limit. Where does the change go?',
         options: [
           {
             id: 'a',
@@ -137,28 +141,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-patch-the-one-environment-q2',
         variantOf: 'gdd-10-r1-patch-the-one-environment-q1',
         prompt:
-          'Your repository keeps the frontend Deployment in a Kustomize base that sets one replica, with dev, staging and production overlays that each refer to that base. Production alone needs three replicas, and none of the overlays sets its own replica count. Where does the change go?',
+          'Your repository keeps the frontend Deployment in a Kustomize base that sets one replica and the container’s memory limit, with dev, staging and production overlays that each refer to that base. The production overlay has a patch that sets the replica count to three. Production now also needs a higher memory limit, and none of the overlays sets its own memory limit. Where does the change go?',
         options: [
           {
             id: 'a',
-            label: 'In a full copy of the Deployment in the production overlay, set to three',
+            label: 'In a full Deployment copy that replaces the production overlay’s patch',
             correct: false,
             explanation:
-              'A copied Deployment would hide your one-line replica difference among its repeated lines, while a patch in the overlay states only that difference.',
+              'A copied Deployment would hide your production differences among its repeated lines, while the overlay’s patch states only those differences.',
           },
           {
             id: 'b',
-            label: 'In the base Deployment, with its replica count raised to three',
+            label: 'In the base Deployment, so no overlay needs its own patch',
             correct: false,
             explanation:
-              'A change to your base reaches every overlay that uses it and does not patch the same field, so dev and staging would run three replicas too.',
+              'A change to your base reaches every overlay that uses it and does not patch the same field, so dev and staging would get the higher limit too.',
           },
           {
             id: 'c',
-            label: 'In a patch in the production overlay, listed in its kustomization.yaml',
+            label: 'In the patch the production overlay already lists',
             correct: true,
             explanation:
-              'Overlays let your environments share one base and state only how each differs, so production’s patch sets three replicas while dev and staging keep the base’s one.',
+              'Overlays let your environments share one base and state only how each differs, so one production patch can set both the replica count and the memory limit while dev and staging keep the base’s values.',
           },
         ],
       },
@@ -192,7 +196,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-10-r1-fix-from-the-deployed-tag-q1',
         prompt:
-          'Production’s Argo CD application tracks the release tag v1.5.0, which your team pushed to the shared repository. main now carries a fix to the frontend Service that production needs and a database upgrade that staging has not validated; the fix does not depend on the upgrade. How do you release the fix to production?',
+          'Production’s Argo CD application tracks the release tag v1.5.0, which your team pushed to the shared repository, where others have already seen it. main now carries a fix to the frontend Service and a database upgrade that staging has not validated; the fix does not depend on the upgrade. Production needs the fix but not the upgrade. How do you release the fix to production?',
         options: [
           {
             id: 'a',
@@ -213,7 +217,7 @@ const units: readonly DailyUnit[] = [
             label: 'Add the fix on a branch from v1.5.0 and move the v1.5.0 tag onto it',
             correct: false,
             explanation:
-              'Your team already pushed v1.5.0, so others have seen it, and a fix to a pushed tag gets a new tag name rather than moving the tag.',
+              'Others have already seen the v1.5.0 your team pushed, and a fix to a pushed tag gets a new tag name rather than moving the tag.',
           },
         ],
       },
@@ -221,25 +225,25 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-fix-from-the-deployed-tag-q2',
         variantOf: 'gdd-10-r1-fix-from-the-deployed-tag-q1',
         prompt:
-          'Production’s Argo CD application tracks the release tag v2.3.0, which your team pushed to the shared repository. main now carries a fix to production’s memory limit patch and a change to the base Deployment that staging has not validated; the fix does not depend on that change. How do you release the fix to production?',
+          'Production’s Argo CD application tracks the release tag v2.3.0, which your team pushed to the shared repository, where others have already seen it. Since then, main has gained a change to the base Deployment that staging has not validated. You now need to write a fix to production’s memory limit patch, and production needs the fix but not that change. Where do you make the fix, and what does production track?',
         options: [
           {
             id: 'a',
-            label: 'Add the fix on a branch from v2.3.0 and move the v2.3.0 tag to it',
-            correct: false,
-            explanation:
-              'Your team already pushed v2.3.0, so others have seen it, and a fix to a pushed tag gets a new tag name rather than moving the tag.',
-          },
-          {
-            id: 'b',
-            label: 'Tag main’s latest commit as v2.3.1 and have production track that tag',
+            label: 'On main, then tag main’s latest commit v2.3.1 for production',
             correct: false,
             explanation:
               'A tag on main’s latest commit releases that commit’s whole tree, so your production would also get the base change that staging has not validated.',
           },
           {
+            id: 'b',
+            label: 'On a branch from v2.3.0, then move the v2.3.0 tag onto the fix commit',
+            correct: false,
+            explanation:
+              'Others have already seen the v2.3.0 your team pushed, and a fix to a pushed tag gets a new tag name rather than moving the tag.',
+          },
+          {
             id: 'c',
-            label: 'Branch from v2.3.0, add the fix, tag that commit v2.3.1 and track it',
+            label: 'On a branch from v2.3.0, then tag the fix v2.3.1 for production',
             correct: true,
             explanation:
               'Your branch starts from the tree production already runs, so v2.3.1 holds that tree plus the fix, and production’s desired state changes when its tracked tag changes.',
@@ -276,7 +280,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-10-r1-trust-the-verified-signature-q1',
         prompt:
-          'After an incident, you are reviewing a commit that changed the production overlay. Its author line names your teammate Dana. Your team signs commits with SSH keys, and your allowed signers file lists the public keys you trust, Dana’s among them. Which of these shows that a key you trust signed the commit?',
+          'After an incident, you are reviewing a commit that changed the production overlay. Its author line names your teammate Dana, and it carries an SSH signature. SSH signatures are verified against your allowed signers file, which lists the public keys you trust, Dana’s among them. Which of these shows that a key you trust signed the commit?',
         options: [
           {
             id: 'a',
@@ -305,28 +309,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-trust-the-verified-signature-q2',
         variantOf: 'gdd-10-r1-trust-the-verified-signature-q1',
         prompt:
-          'Before you tag a commit for release, you want to know whether a key from your release team signed it. Its author line names Ravi from the release team. Your team signs commits with SSH keys, and your allowed signers file lists the release team’s public keys. Which of these shows that a key you trust signed the commit?',
+          'Before you tag a commit for release, you want to know whether a key from your release team signed it. Its author line names Sam, who is not on the release team, and it carries an SSH signature. SSH signatures are verified against your allowed signers file, which lists the release team’s public keys and no others. Which of these tells you whether a release-team key signed the commit?',
         options: [
           {
             id: 'a',
-            label: 'A passing git verify-commit check on the commit',
+            label: 'The result of git verify-commit on the commit',
             correct: true,
             explanation:
-              'git verify-commit checks the signature against the public keys your allowed signers file trusts, so a valid signature shows that a key you trust signed the commit.',
+              'git verify-commit checks the signature against the public keys your allowed signers file trusts, here the release team’s keys, so its result tells you whether one of those keys signed.',
           },
           {
             id: 'b',
-            label: 'Ravi’s name and email address on the commit’s author line',
+            label: 'The author line, which names someone outside the release team',
             correct: false,
             explanation:
-              'The author line is not proof of identity, because git commit --author can set it to anyone, so the name there does not show you which key signed.',
+              'The author line is not proof of identity, because git commit --author can set it to anyone, so a name outside your release team does not show you which key signed.',
           },
           {
             id: 'c',
             label: 'The SSH signature that the commit carries with it',
             correct: false,
             explanation:
-              'git verify-commit fails when your allowed signers file does not trust the key that made a signature, so a signature by itself does not show that the key is one you trust.',
+              'git verify-commit fails when your allowed signers file does not trust the key that made a signature, so a signature by itself does not show whether a release-team key made it.',
           },
         ],
       },
@@ -344,44 +348,44 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You merged a change, the Argo CD application uses automated sync, and the live object still shows the old state. The controller applies the desired state from the revision it tracks, so you first confirm which revision it tracks and that the revision contains your change. You then render the overlay at that revision, so a broken path or patch shows up before you read live objects, and read the controller’s own resource, where the Argo CD application records sync status and health. You compare the live object with the rendered object only after those three steps. Pressing sync repeatedly is a common mistake: when a sync against a commit has failed, automated sync does not try that commit again, and the path of intent finds the failed step first.',
+      'You merged a change, the Argo CD application uses automated sync, and the live object still shows the old state. The controller applies the desired state from the revision it tracks, so on the path of intent you first confirm which revision it tracks and that the revision contains your change. You then render the overlay at that revision, so a broken path or patch shows up before you read live objects, and read the controller’s own resource, where the Argo CD application records sync status, health and the state of its last sync operation. You compare the live object with the rendered object only after those three steps.',
     workedExample: {
-      title: 'The path of intent, in order',
+      title: 'The first check on the path of intent',
       language: 'text',
       code:
-        '1. tracked revision      which revision, and does it contain the change?\n' +
-        '2. rendered overlay     kubectl kustomize at that revision\n' +
-        '3. controller resource  the application’s sync status and health\n' +
-        '4. live object          compared with the rendered object',
+        'registry                 frontend:v3.0.0 pushed\n' +
+        'tracked revision         the latest commit on main\n' +
+        'image in that revision   frontend:v2.9.0\n' +
+        'first check result       the tracked revision does not name frontend:v3.0.0',
       takeaway:
-        'The path starts at the tracked revision and reaches the live object last, so a revision that lacks your change shows up before you read a live object.',
+        'The first check already explains the old image in production: the controller applies the desired state from the tracked revision, and pushing an image to the registry did not change that revision.',
     },
     checks: [
       {
         id: 'gdd-10-r1-start-at-the-tracked-revision-q1',
         prompt:
-          'Your team merged a ConfigMap change. The Argo CD application for that environment uses automated sync and shows OutOfSync, and the live ConfigMap still has its old values. What do you check first?',
+          'Your team merged new values for a ConfigMap. The Argo CD application for that environment uses automated sync and shows OutOfSync, and the live ConfigMap still has its old values. Following the path of intent, what do you check first?',
         options: [
           {
             id: 'a',
-            label: 'How the live ConfigMap differs from the rendered ConfigMap',
+            label: 'How the live ConfigMap differs from the ConfigMap the overlay renders',
             correct: false,
             explanation:
               'The path of intent compares the live object with the rendered object only after the revision, the render and the controller’s own resource, so a broken path or patch shows up before you read live objects.',
           },
           {
             id: 'b',
-            label: 'Whether pressing sync again brings the new values into the live ConfigMap',
+            label: 'The state of the application’s last sync operation',
             correct: false,
             explanation:
-              'Pressing sync repeatedly is a common mistake: when a sync against your commit has failed, automated sync does not try that commit again, and the path of intent finds the failed step first, starting with the revision your controller tracks.',
+              'The path of intent reads the controller’s own resource, with the state of its last sync operation, as its third step, after you confirm the tracked revision and render the overlay at it.',
           },
           {
             id: 'c',
-            label: 'Which revision is being tracked, and whether it holds the change',
+            label: 'Which revision is tracked, and whether it holds the ConfigMap edit',
             correct: true,
             explanation:
-              'The controller applies the desired state from the revision it tracks, so the path of intent starts by confirming that this revision contains your ConfigMap change.',
+              'The controller applies the desired state from the revision it tracks, so the path of intent first confirms that this revision holds your ConfigMap edit.',
           },
         ],
       },
@@ -389,28 +393,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-start-at-the-tracked-revision-q2',
         variantOf: 'gdd-10-r1-start-at-the-tracked-revision-q1',
         prompt:
-          'A developer pushed the image frontend:v3.0.0 to the registry, but production’s Deployment still runs the old image. Production’s Argo CD application uses automated sync. What do you check first?',
+          'A developer pushed the image frontend:v3.0.0 to the registry, but production’s Deployment still runs the old image. Production’s Argo CD application uses automated sync. Following the path of intent, what do you check first?',
         options: [
           {
             id: 'a',
-            label: 'Which revision is being tracked, and whether it names the new image',
+            label: 'Which revision is tracked, and whether it names the new image',
             correct: true,
             explanation:
               'The controller applies the desired state from the revision it tracks, and a new image in a registry does not change that revision, so the path of intent starts with whether your tracked revision names it.',
           },
           {
             id: 'b',
-            label: 'How the live Deployment differs from the rendered Deployment',
+            label: 'How the live Deployment’s image differs from the rendered image',
             correct: false,
             explanation:
               'The path of intent compares the live object with the rendered object only after the revision, the render and the controller’s own resource, so a broken path or patch shows up before you read live objects.',
           },
           {
             id: 'c',
-            label: 'Whether pressing sync again brings the new image to the live Deployment',
+            label: 'The state of the application’s last sync operation',
             correct: false,
             explanation:
-              'Pressing sync repeatedly is a common mistake: when a sync against your commit has failed, automated sync does not try that commit again, and the path of intent finds the failed step first, starting with the revision your controller tracks.',
+              'The path of intent reads the controller’s own resource, with the state of its last sync operation, as its third step, after you confirm the tracked revision and render the overlay at it.',
           },
         ],
       },
@@ -423,6 +427,7 @@ const units: readonly DailyUnit[] = [
       K8S_IMAGES,
       K8S_KUBECTL_KUSTOMIZE,
       K8S_KUSTOMIZATION,
+      ARGO_CD_CORE_CONCEPTS,
       ARGO_CD_NOTIFICATION_CATALOG,
       ARGO_CD_AUTO_SYNC,
       ARGO_CD_TRACKING,
