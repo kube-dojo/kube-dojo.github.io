@@ -39,6 +39,7 @@ export { KUBERNETES_BASICS_MODULE_1_4_PACK } from './kubernetes-basics-module-1.
 export { KUBERNETES_BASICS_MODULE_1_5_PACK } from './kubernetes-basics-module-1.5';
 export { KUBERNETES_BASICS_MODULE_1_6_PACK } from './kubernetes-basics-module-1.6';
 export { KUBERNETES_BASICS_MODULE_1_7_PACK } from './kubernetes-basics-module-1.7';
+export { KUBERNETES_BASICS_MODULE_1_8_PACK } from './kubernetes-basics-module-1.8';
 export { PHILOSOPHY_WHY_KUBERNETES_WON_PACK } from './philosophy-design-module-1.1';
 export { PHILOSOPHY_DECLARATIVE_VS_IMPERATIVE_PACK } from './philosophy-design-module-1.2';
 export { PHILOSOPHY_STUDY_SCOPE_PACK } from './philosophy-design-module-1.3';
