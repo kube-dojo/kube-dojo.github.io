@@ -52,6 +52,7 @@ export { GIT_DEEP_DIVE_WORKTREES_STASHING_PACK } from './git-deep-dive-worktrees
 export { GIT_DEEP_DIVE_TROUBLESHOOTING_PACK } from './git-deep-dive-troubleshooting';
 export { GIT_DEEP_DIVE_REMOTES_PRS_PACK } from './git-deep-dive-remotes-prs';
 export { GIT_DEEP_DIVE_SCALE_PACK } from './git-deep-dive-scale';
+export { GIT_DEEP_DIVE_HOOKS_RERERE_PACK } from './git-deep-dive-hooks-rerere';
 export { GIT_DEEP_DIVE_GITOPS_BRIDGE_PACK } from './git-deep-dive-gitops-bridge';
 export { MODERN_DEVOPS_MODULE_1_1_PACK } from './modern-devops-module-1.1';
 export { CKA_MODULE_2_1_PACK } from './cka-module-2.1';
