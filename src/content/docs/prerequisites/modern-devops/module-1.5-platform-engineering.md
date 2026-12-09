@@ -8,9 +8,9 @@ revision_pending: false
 
 > **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 80–110 minutes (long-form read + hands-on exercise)
+> **Time to Complete**: 80–110 minutes (long-form read + design exercise)
 >
-> **Prerequisites**: Modules 1.1-1.4 (IaC, GitOps, CI/CD, Observability)
+> **Prerequisites**: [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/), [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/), [Module 1.3: CI/CD Pipelines](/prerequisites/modern-devops/module-1.3-cicd-pipelines/), and [Module 1.4: Observability Fundamentals](/prerequisites/modern-devops/module-1.4-observability/).
 
 ---
 
@@ -18,501 +18,321 @@ revision_pending: false
 
 By the end of this module, you will be able to:
 
-- **Design** an Internal Developer Platform architecture that reduces cognitive load while preserving developer autonomy.
-- **Compare** Platform Engineering, Site Reliability Engineering, and DevOps by their customers, artifacts, and operating models.
-- **Evaluate** whether an organization is ready for a platform initiative using deployment flow, ownership, and support metrics.
-- **Formulate** Golden Paths that encode safe defaults without turning the platform into a cage.
-- **Measure** platform adoption and developer satisfaction with product-style feedback loops and engineering metrics.
+- **Design** an internal platform boundary that reduces cognitive load and still lets a product team provide a capability the platform does not offer.
+- **Compare** platform engineering, site reliability engineering, and DevOps by the question each discipline answers.
+- **Evaluate** whether further platform investment is warranted, using the cost of a higher maturity level and the product signals in the CNCF model.
+- **Formulate** a golden path as documentation and a template for one common scenario.
+- **Measure** a platform with user satisfaction, the wait from request to fulfillment, and the four delivery metrics named by the CNCF Platforms White Paper.
 
 ## Why This Module Matters
 
-Hypothetical scenario: at a mid-sized payments company, a critical dependency vulnerability lands on a Tuesday afternoon and the security team asks every service team to patch before the end of the week. The code change is a boring version bump, but the rollout becomes a five-day coordination failure across 120 engineers and 15 microservice teams. Developers have to edit Dockerfiles, adjust Jenkins stages, update Helm values, wait for database migration help, find the right PagerDuty schedule, and debug Terraform state locks before a single customer-facing fix can reach production.
+**Hypothetical scenario:** A payments company has several product teams and no shared path for routine delivery work. A one-line dependency bump becomes a week of coordination: each team edits its own delivery files, waits on a database change, and hunts for the dashboard and the on-call rotation. The company says every team owns its services. In practice, feature developers spend their attention on infrastructure steps they rarely repeat often enough to learn well.
 
-The company believed it had adopted DevOps because every product team owned its services in production. In practice, "you build it, you run it" had turned into "you build it, you become a part-time infrastructure specialist." The organization had no old operations wall, but it had created a maze of cloud consoles, YAML fragments, dashboards, and tribal knowledge that slowed urgent work. A one-line patch took days because the delivery system demanded expertise that most feature teams did not have time to build or maintain.
+The [CNCF Platforms White Paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) describes that shift. Flexible services for infrastructure and for developer work have moved supporting responsibility onto product teams. Those teams then spend more time and cognitive energy on infrastructure, and less time on value their organization recognizes. The paper's reasons to invest in a platform start with reducing that cognitive load, and continue with reliability and resiliency from experts dedicated to configure and manage the shared capabilities, reuse of platform tools and knowledge across teams, governance of those capabilities, and productive use of public clouds and other managed offerings while keeping control of the user experience.
 
-Platform Engineering exists for this exact failure mode. It treats internal infrastructure and delivery workflows as a product for developers, not as a loose pile of scripts, tickets, and wiki pages. A good platform does not remove ownership from product teams; it gives them a reliable interface for the common work of creating services, deploying changes, provisioning dependencies, and observing production behavior. This module teaches how to design that interface, when to invest in it, and how to avoid building an expensive internal product before the organization actually needs one.
+A platform, in the [Platforms Working Group glossary](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), is a collection of capabilities, documentation, and tools that support developing, deploying, operating, or managing the delivery of products and services. It may include web portals, APIs, CLIs, protocol definitions, documentation, standards, or golden-path templates. The same glossary says a platform may be called an internal developer platform, a delivery platform, or a PaaS when it is adopted from outside the organization. The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) says these platforms target an enterprise's internal users, and that it often calls them internal platforms.
 
-## The Breaking Point of "You Build It, You Run It"
+## What an internal platform is
 
-The original DevOps promise was healthy: developers and operations engineers would stop throwing work over a wall, automation would replace handoffs, and teams would own the full feedback loop from commit to production. That promise works well when the operational surface is small enough for a product team to reason about. It becomes fragile when the deployment path includes containers, Kubernetes, identity boundaries, cloud networking, policy engines, service meshes, vulnerability scanners, GitOps controllers, and several observability systems that all change independently.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) defines a platform for cloud-native computing as an integrated collection of capabilities, defined and presented according to the needs of the platform's users. It is a cross-cutting layer that keeps the experience of acquiring and integrating typical capabilities consistent. The experiences it names include web portals, project templates, and self-service APIs.
 
-Modern cloud-native work asks product developers to hold too many unrelated models in their heads at the same time. A developer building a checkout feature may need to reason about HTTP semantics, database transactions, business rules, Kubernetes resource requests, image build layers, AWS IAM policy conditions, TLS termination, Prometheus labels, and Argo CD sync behavior in the same afternoon. Some engineers enjoy that breadth, but an organization cannot assume that every product developer should become a deep specialist in every infrastructure layer.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) separates two jobs. The platform provides the capabilities users need. The platform team does not have to implement every capability itself. Managed service providers or dedicated internal teams can maintain the backing implementations. The platform is the thinnest reasonable layer that keeps those implementations consistent and still meets the organization's requirements. The paper's own small example is a wiki page that links to the procedures for provisioning capabilities from providers.
 
-The hidden cost is cognitive load, which is the mental effort required to keep enough context active to make a correct decision. When cognitive load rises, developers slow down, copy examples without understanding them, and avoid changing infrastructure even when it is unsafe. The organization sees symptoms that look like laziness or poor discipline, but the root cause is often an interface problem. The delivery system exposes too many knobs for routine work and provides too little guidance about which knobs matter.
+Product teams meet that layer because cloud-style systems split supporting capabilities from application logic. The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) lists the kind of resource that split creates: databases and object stores, message queues and brokers, observability collectors and dashboards, user directories and authentication systems, and task runners and reconcilers. An internal platform provides those resources in ways that make them easy to integrate.
 
-**Pause and predict:** if a new team needs a service, a database, alerts, documentation, and a deployment pipeline, which step in that chain is most likely to require another human in your organization?
+**Pause and predict.** A product developer needs a database. Using only the white paper's self-service and cognitive-load attributes, name one thing that developer should not have to operate, and one thing the developer should still be able to do. Write both before you open the feedback.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>What the white paper assigns to the user</summary>
 
-The answer usually reveals where your platform gap lives. A mature platform does not make every step invisible, but it turns the standard path into a guided workflow with clear ownership, guardrails, and fast feedback.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) says users must not be responsible for operating the services the platform offers. Its example is that users should not have to manage the database server. The same attribute says the platform should still allow users to configure and observe certain services as needed.
 
 </details>
 
-The next paragraphs name three ways organizations push that work onto teams without a supported path, which is a different list from the step you just chose.
+## Platform as a product
 
-Three anti-patterns show up repeatedly when organizations push "run it" responsibilities onto teams without providing a platform. The first is rebuilt ticket operations, where developers stop touching infrastructure and file requests with a central cloud team. The second is copy-paste infrastructure, where teams bypass the queue by cloning Terraform or Kubernetes YAML from a neighboring service. The third is the local expert bottleneck, where one engineer becomes the unofficial release engineer for the whole team and burns time debugging pipelines instead of delivering product work.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s first platform attribute is "platform as a product." The platform exists to serve its users' requirements, and it should be designed and evolved from those requirements, as other software products are. It should provide capabilities for the most common use cases across product teams, and put those ahead of a capability that only one team uses.
 
-The platform response is not to centralize every decision again. The better contract is: product teams own the behavior of their services, while the platform team owns the paved interfaces that make routine operational work safe and repeatable. Developers should still understand the basic shape of Kubernetes 1.35+ workloads, resource limits, health checks, and observability signals, but they should not need to handcraft every manifest, policy, and pipeline every time they create a standard service.
+The [glossary's platform team](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md) is the people who build and manage the platform. Platform engineers focus on the tools and capabilities in the platform experience. The glossary also names a platform product manager role, which focuses on internal customer needs and the organization's broader goals, and later specialist roles such as technical writers and developer advocates.
 
-This course uses `kubectl` directly in later modules so copied commands remain runnable in scripts and non-interactive shells. Platform Engineering does not eliminate the need to learn Kubernetes 1.35+ concepts, but it changes which details are part of everyday work. The platform should make common operations boring while leaving a documented escape hatch for teams that truly need lower-level control.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) assigns the platform team three jobs: research user requirements and plan a feature roadmap; market and advocate for the platform; and manage the interfaces for using and observing capabilities, including portals, APIs, documentation, templates, and CLI tools. The ways it lists for learning those requirements are user interviews, hackathons, issue trackers, surveys, and direct observation of usage. It warns that releasing features without feedback, or relying on top-down mandates for adoption, is almost certain to meet resistance. Its suggested counter is to include product managers from the start so the roadmap represents platform users.
 
-## What Platform Engineering Is
+**Lesson advice.** When adoption is low, interview and observe users before you require migration. The white paper treats a mandate without feedback as a likely source of resistance, and it treats user requirements as the input to the roadmap.
 
-Platform Engineering is the discipline of designing, building, and operating internal self-service capabilities for software delivery. The phrase sounds infrastructure-heavy, but the center of gravity is product thinking. A platform team studies developer workflows, discovers repeated friction, defines opinionated defaults, automates the high-volume paths, measures adoption, and iterates based on feedback. The customer is the internal developer, and the product is the set of interfaces that let that developer move from idea to reliable production change with less unnecessary effort.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) also says a platform team does not necessarily run compute, network, storage, or other services. It should rely on externally provided services as much as possible, and build and maintain its own capability only when that capability is not available from a managed provider or an internal infrastructure team. The team is most responsible for the interfaces and the user experience: the GUI, the CLI, and the API.
 
-This distinction matters because many teams rename their DevOps or cloud operations group "platform" without changing how work flows. If the team still receives tickets, manually provisions resources, and publishes long wiki pages that developers must interpret, it is not yet operating as a platform product team. A real platform converts repeatable requests into APIs, templates, workflows, and documented service contracts. Developers should be able to express intent, receive useful validation, and get a working result without waiting for a queue.
+## Golden paths and self-service
 
-Treating the platform as a product also changes the platform team's accountability. Product managers for external software do not measure success by how elegant the backend architecture feels to the builders; they measure whether customers use the product and achieve their goals. Platform teams need the same humility. Voluntary adoption, onboarding time, lead time for changes, self-service completion rate, failed provisioning rate, and developer sentiment all matter because they expose whether the platform reduces real friction or merely moves the friction behind a different interface.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) describes a golden path as a bundle that often includes an initial project template and documentation. Its example is a reusable supply-chain workflow for building, scanning, testing, deploying, and observing a web application on Kubernetes. Documentation and onboarding are a platform attribute because users need docs and examples in order to consume the services.
 
-An effective platform is opinionated, but it must not be authoritarian. The goal is not to ban every non-standard architecture or force every team into identical code. The goal is to offer a path that is so well supported, observable, secure, and fast that most teams choose it voluntarily for ordinary work. When a team has an unusual need, it can step away from the paved road, but it also accepts more operational responsibility for the choices that the platform does not support.
+The [Platform Engineering Maturity Model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) uses "paved roads" and "golden paths" for documentation and templates that define how to provision and manage typical capabilities with compliant, tested patterns. At that interface level, the model says some users can follow the path alone, and that the path often still requires deep domain expertise, so maintainer support remains necessary. A later interface level is self-service: solutions that give users autonomy and require little support from maintainers, with consistent interfaces so the experience carries from one capability to another.
 
-The useful analogy is city infrastructure. City planners do not decide where every resident goes, but they make common journeys safer with roads, signage, traffic lights, bus routes, and maintenance crews. Residents can still choose a remote trail or private road, but they should not expect the same guarantees there. Platform Engineering creates that civic layer for software teams: reliable routes for the common journeys, clear boundaries for unsupported routes, and feedback loops that tell planners where the next road should be built.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s self-service attribute says users must be able to request and receive capabilities autonomously and automatically, on demand, with minimal manual intervention. Its example is a user who requests a database and receives its locator and credentials from a command-line tool or a form on a web portal.
 
-The "Platform as a Product" mindset also prevents a common emotional trap. Infrastructure engineers often build the platform they wish developers wanted, full of elegant abstractions and deep configurability. Product developers usually want fewer decisions, faster feedback, and confidence that the default is compliant. The platform team succeeds when it translates infrastructure sophistication into a simple intent-driven experience, not when it exposes every provider feature through a prettier form.
+**Lesson advice.** For a first supported path, choose a capability the white paper calls frequently required and undifferentiated, such as pipelines, databases, or observability. Make the template and the documentation excellent for that one path before you promise the same support for every workload.
 
-**Pause and predict:** before running this thought experiment, write down what a new service requires in your current environment. Include repository setup, CI, deployment, secrets, dashboards, alerts, ownership metadata, and production readiness review. If that list crosses several tools and several teams, what is actually missing?
+The same paper treats the platform as optional and composable. Product teams should be able to use only part of the offering. When the platform does not provide a needed capability, the product team should be able to provide and operate that capability itself. The paper's example is a graph database: if the platform does not offer one, the product team can provision and operate it.
 
-<details>
-<summary>Check your prediction</summary>
+**Lesson advice.** Publish the escape hatch in the same place as the golden path. State which capabilities the platform offers, and state that a team which brings its own capability also operates that capability. Do not describe the exception as supported in the same way as the path.
 
-If your list crosses several tools and several teams, the problem is not that developers need more documentation. The problem is that the organization lacks a coherent product boundary around software delivery.
+## Cognitive load and the thinnest viable platform
 
-</details>
+The [glossary](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md) defines cognitive load as the mental costs a user pays before they benefit from a platform capability. It names three types. Germane load is job-specific problem solving. Intrinsic load is onboarding of new information or processes to finish the task. Extraneous load is distractions from the focused task. The glossary says organizations are healthiest when the platform lets users focus on germane load, simplifies intrinsic load, and minimizes extraneous load.
 
-The next section defines what a supported path promises once the pieces of a new service are treated as one product, not as a stack of separate manuals.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) calls reduced cognitive load an essential goal. The platform should encapsulate implementation details and hide complexity that comes from its architecture. Its example is delegation to a cloud provider that users do not have to see. Hiding that complexity is not the same as leaving users unable to configure and observe the service. The paper says users must not be responsible for operating the offered services, and the database server is the example of work they should not take on.
 
-## Golden Paths and the Shape of a Good Abstraction
+Thinnest viable platform, in the [glossary](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), is a concept initially defined in the book Team Topologies by Matthew Skelton and Manuel Pais. The glossary's summary is a balance between a small yet effective platform, so teams building on it can accelerate and simplify delivery. It says the platform should focus on requirements that are unique to the business and routinely integrate third-party capability providers.
 
-A Golden Path is a supported, automated, well-tested way to build and operate a common class of software inside an organization. It is sometimes called a paved road or supported highway, but the phrase matters less than the contract. A Golden Path says, "If your service fits this shape, the platform will give you scaffolding, security checks, deployment automation, observability, and operational support with minimal custom work." The path is a deal between product teams and the platform team.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) tells platform teams to build the thinnest viable platform layer over implementations from managed providers, to use open source frameworks for docs, templates, and compositions, and to staff the team for its domain and its number of customers. The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) adds the investment constraint: each higher level comes with greater requirements for funding and people's time, so reaching the highest level should not be a goal in itself. It also says no level is inherently good or bad. A level is contextual. For interfaces, it says the provisional level, where requests are still custom and often manual, can be particularly effective for teams at early stage companies and for platform efforts that have not yet written down a shared expectation.
 
-The strongest Golden Paths begin with a narrow workload, not a grand universal framework. A payments company might begin with a transactional HTTP API using Node.js or Java, a managed PostgreSQL database, Redis for caching, GitHub Actions for CI, Argo CD for deployment, and standard OpenTelemetry instrumentation. That scope is not glamorous, but it probably covers a large share of new services. The platform can make that one path excellent before it tries to support batch jobs, streaming pipelines, mobile backends, and machine learning serving.
+**Lesson advice.** If teams are not yet repeating the same provisioning work, keep the platform as thin as a documented procedure and a managed service. Fund a thicker layer when the repeated work, not the prestige of a higher maturity label, is the cost you can name.
 
-Good Golden Paths encode decisions that teams repeatedly get wrong under pressure. They choose base images, container users, vulnerability scanning gates, CPU and memory defaults, readiness probes, logging formats, dashboard labels, alert severities, repository layout, CODEOWNERS, and production readiness checks. Developers still write business logic and own service behavior, but the platform removes the recurring infrastructure trivia that creates drift. The tradeoff is that the platform team must maintain those defaults as cloud, Kubernetes, and security expectations evolve.
+## Platform engineering, SRE, and DevOps
 
-The abstraction level is the hardest design decision. If the platform exposes raw Kubernetes manifests, it may not reduce cognitive load enough. If it hides every operational detail, developers may be unable to debug production behavior or make informed tradeoffs. The right abstraction reveals intent and consequences. A developer should be able to request a database tier, see the cost and availability implications, understand who will be paged, and inspect the generated lower-level resources when deeper debugging becomes necessary.
+**Lesson advice.** Treat these three names as answers to different questions in the CNCF glossary. Do not treat them as three titles for one team.
 
-Consider the difference between "fill out this form to get a Postgres database" and "the platform grants a durable Postgres dependency to this service in staging with backups, encryption, ownership metadata, and a clear promotion path to production." The second version is a richer product contract. It connects infrastructure to service ownership, lifecycle, cost, compliance, and deployment flow. Platform Engineering is at its best when those concerns are handled together instead of scattered across separate tickets.
+[DevOps](https://glossary.cncf.io/devops/index.md), in the Cloud Native Glossary, is a methodology in which teams own the entire process from application development to production operations. The glossary says it requires a complete shift in culture and processes, and that it goes beyond a set of technologies, and that groups working on small components decrease handoffs. Its "how it helps" section says one team owning the application lifecycle minimizes handoffs, and that the team is also responsible for how the code performs in production.
 
-**Pause and predict:** which approach would you choose here and why: a platform that hides Kubernetes completely, or a platform that generates Kubernetes resources but lets developers inspect them?
+[Site reliability engineering](https://glossary.cncf.io/site-reliability-engineering/index.md), in the same glossary, combines operations and software engineering. The engineering is applied to infrastructure and operations problems. Site reliability engineers build systems to run applications rather than building product features. The glossary contrasts the two disciplines in one sentence: DevOps focuses on getting code to production, and SRE ensures that the code running in production works properly. The capabilities it names for that work are performance monitoring, alerting, debugging, and troubleshooting. The help it describes is a system that measures and monitors infrastructure and application components, points to when, where, and how to fix a failure, and automates operational tasks.
 
-<details>
-<summary>Check your prediction</summary>
+[Platform engineering](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), in the Platforms Working Group glossary, is the design, construction, operation, and evolution of a platform. The glossary distinguishes it from DevOps by the tangible product: DevOps practices can exist without a dedicated platform, and platform engineering scales those principles by delivering a platform for the organization. The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) describes the same relationship as an explicit form of the cooperation DevOps promised. Platform users, in the working-group glossary, include app developers, app operators, data scientists, and anyone who runs software on the platform or needs insight into that use.
 
-Most organizations should choose the second model for medium-complexity services. Hiding everything feels friendly on day one, but it becomes dangerous during incidents. Inspection preserves learning and debugging while still keeping routine work simple.
+| Question | DevOps | Site reliability engineering | Platform engineering |
+| --- | --- | --- | --- |
+| What the glossary says the discipline focuses on | Owning the path from application development through production operations, and reducing handoffs | Building systems so the code running in production works, using monitoring, alerting, debugging, and troubleshooting | Designing, building, operating, and evolving the platform product |
+| Who the cited definition treats as the people served | The team that owns the application lifecycle | Site reliability engineers, who build systems to run applications rather than product features | Platform users, including app developers, app operators, and other people who run software on the platform |
+| What the cited definition treats as the result | A shift in culture and processes, with one team owning the application lifecycle and how the code performs in production | Automated operational tasks and a system that points to when, where, and how to fix a failure | A tangible platform product for the organization |
 
-</details>
+**Lesson advice.** When an incident is open, use the row that matches the question in front of you. Unreliable production behavior is the SRE question in the glossary. A team that cannot find the supported way to request a capability is the platform question. A delivery process that still throws work over a handoff is the DevOps question. Do not assign all three questions to one roster entry unless the people involved have actually accepted each of those definitions.
 
-The next paragraphs describe what happens when a service does not fit the supported shape, including who owns the parts the platform will not run.
+## When not to thicken the platform
 
-Golden Paths must have an escape hatch, but the escape hatch should be explicit. If a team wants an unusual graph database, a niche runtime, or a custom networking model, the platform should not pretend to support it casually. The team can proceed, yet it must own custom Terraform, custom pipelines, runbooks, alert tuning, and incident response for the unsupported parts. That boundary protects the platform team from becoming a help desk for every experiment while preserving the technical freedom needed for real innovation.
+The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) says a maturity assessment's useful output is the list of improvements to work on next, not the level number. Martin Fowler's sentence, as quoted in the model, is that the true outcome is that list, and the current level is only a step toward it. Each higher level demands more funding and more of people's time. The model says the highest level should not be a goal in itself.
 
-The platform also needs a deprecation policy. Golden Paths that never change become outdated, insecure, and expensive. If Kubernetes 1.35+ changes default behavior, if a scanner starts flagging a common base image, or if a cloud provider replaces an older database class, the platform team must update templates and help teams migrate. A Golden Path is a living product surface, not a one-time scaffold that can be abandoned after repository creation.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s challenges section says the first capabilities to enable are the frequently required, undifferentiated ones, and that a platform team may start with a limited number of engaged app teams. It also says leaders sometimes treat the platform as an infrastructure expense disconnected from their primary value streams, and that the team needs to show its effect on product and value stream teams.
 
-## Internal Developer Platform Architecture
+The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md)'s adoption aspect describes an early state in which product teams each maintain their own set of scripts or tools to deploy their applications, discover tools haphazardly through rumors and chance conversations, and have no organization-wide strategy for choosing backing services. A later adoption state is intrinsic pull: users choose the platform because it reduces cognitive load, not because a mandate or an incentive requires it. Between those, the model describes extrinsic push, including mandates that require the platform for production releases.
 
-An Internal Developer Platform, or IDP, is the system that delivers the platform experience. The industry sometimes uses IDP to mean "Internal Developer Portal," which is only the front door. In this module, IDP means the broader platform system: portal, catalog, templates, orchestrator, CI/CD integrations, infrastructure automation, policy checks, and runtime connections. The portal matters, but the deeper value comes from the workflows behind it.
+**Lesson advice.** Delay a dedicated platform group when you cannot name a repeated capability that several teams already rebuild. A wiki page that links to procedures for provisioning capabilities from providers is the white paper's small example of a platform. Add people and a product roadmap when the same request keeps arriving and the current path still depends on finding the person who remembers the steps.
 
-A useful IDP architecture has four layers. The first layer is the developer portal, where teams discover services, launch templates, review scorecards, find documentation, and trigger self-service actions. The second layer is the service catalog, which records ownership, lifecycle, dependencies, compliance context, and operational links. The third layer is scaffolding and templates, which create repositories and delivery pipelines with the organization's defaults already embedded. The fourth layer is orchestration, which translates developer intent into infrastructure changes, GitOps commits, cloud resources, and Kubernetes objects.
+**Hypothetical scenario:** An early-stage company has one shared pipeline, a wiki of cloud procedures, and a chat channel where everyone knows who owns the two services. A director proposes a quarter spent on a custom developer portal because a conference described one.
 
-Those layers should reinforce each other. A software template should not merely create a repository; it should also register the service in the catalog, attach the owning team, create the initial documentation skeleton, configure deployment workflows, and connect observability defaults. A database provisioning action should not merely run Terraform; it should update catalog metadata, attach the resource to the consuming service, record the environment, and expose runbook links. Integration is what turns a collection of tools into a platform.
+**Lesson advice.** The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md)'s provisional interface level is the row that fits a team which has not yet written down shared expectations. The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s thinnest layer is the row that fits a team whose providers already exist.
 
-```mermaid
-flowchart TD
-    DP["DEVELOPER PORTAL (GUI)<br>(Service Catalog, Scaffolding, Documentation, Metrics, Ownership)"]
-    PO["PLATFORM ORCHESTRATOR / API<br>(Translates developer intent into infrastructure configurations)"]
-    CI["CI/CD PIPELINE<br>(GitHub Actions, GitLab CI)"]
-    IaC["INFRASTRUCTURE AS CODE<br>(Terraform, Crossplane)"]
-    RE["RUNTIME ENVIRONMENT<br>(Kubernetes, AWS, GCP)"]
+## Capability snapshot — as of 2026-12
 
-    DP -- "API / Git Commits" --> PO
-    PO --> CI
-    PO --> IaC
-    PO --> RE
-```
+The table below follows the capability list in the [CNCF Platforms White Paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md). The paper's third-column header is "Example CNCF/CDF Projects."
 
-The diagram shows why a portal alone is not enough. A beautiful UI that opens a Jira ticket for a human operator has not changed the operating model; it has only dressed the old queue in better colors. The orchestrator is the engine that makes self-service real. It accepts an approved request, performs validation, applies policy, produces infrastructure changes, and records the result. Without that engine, the platform cannot reduce lead time or remove manual bottlenecks.
+**Lesson advice.** Verify a project's current documentation before you treat an example cell as a choice. The header lists example projects under a capability.
 
-Backstage is the most recognizable open source portal and catalog framework. Spotify created it internally to manage a large service ecosystem, open sourced it in March 2020, and later donated it to the Cloud Native Computing Foundation. Its power comes from extensibility: catalog metadata, software templates, TechDocs, and plugin integrations can bring GitHub, CI, dashboards, on-call schedules, and security findings into one developer-facing surface. Its cost is that teams effectively operate a React and TypeScript application, not a turnkey appliance.
+| Capability the paper names | What the paper says that capability does | Example projects the paper lists |
+| --- | --- | --- |
+| Web portals for provisioning and observing | Publish documentation, service catalogs, and project templates. Publish telemetry about systems and capabilities. | Backstage, Skooner, Ortelius |
+| APIs for automatically provisioning capabilities | Structured formats for automatically creating, updating, deleting, and observing capabilities. | Kubernetes, Crossplane, Operator Framework, Helm, KubeVela |
+| Golden path templates and docs | Templated compositions of well-integrated code and capabilities for rapid project development. | ArtifactHub |
+| Automation for building and testing products | Automate build and test of digital products and services. | Tekton, Jenkins, Buildpacks, ko, Carvel |
+| Automation for delivering and verifying services | Automate and observe delivery of services. | Argo, Flux, Keptn, Flagger, OpenFeature |
+| Development environments | Enable research and development of applications and systems. | Devfile, Nocalhost, Telepresence, DevSpace |
+| Application observability | Instrument applications, gather and analyze telemetry, and publish info to stakeholders. | OpenTelemetry, Jaeger, Prometheus, Thanos, Fluentd, Grafana, OpenCost |
+| Infrastructure services | Run application code, connect application components, and persist data for applications. | Kubernetes, Kubevirt, Knative, WasmEdge, KEDA; CNI, Istio, Cilium, Envoy, Linkerd, CoreDNS; Rook, Longhorn, Etcd |
+| Data services | Persist structured data for applications. | TiKV, Vitess, SchemaHero |
+| Messaging and event services | Enable applications to communicate with each other asynchronously. | Strimzi, NATS, gRPC, Knative, Dapr |
+| Identity and secret services | Ensure workloads have locators and secrets to use resources and capabilities. Enable services to identify themselves to other services. | Keycloak, Dex, External Secrets, SPIFFE/SPIRE, Teller, cert-manager |
+| Security services | Observe runtime behavior and report or remediate anomalies. Verify that builds and artifacts do not contain vulnerabilities. Constrain activities on the platform and notify or remediate aberrations. | Falco, In-toto, KubeArmor, OPA, Kyverno, Cloud Custodian |
+| Artifact storage | Store, publish, and secure built artifacts for use in production. Cache and analyze third-party artifacts. Store source code. | ArtifactHub, Harbor, Distribution, Porter |
 
-```yaml
-# Example: Backstage catalog-info.yaml
-apiVersion: backstage.io/v1alpha1
-kind: Component
-metadata:
-  name: payment-routing-service
-  description: Handles all credit card processing, PCI tokenization, and external gateway routing
-  tags:
-    - java
-    - spring-boot
-    - pci-compliant
-    - tier-1
-  links:
-    - url: https://admin.paymentgateway.com
-      title: Gateway Admin Console
-      icon: dashboard
-  annotations:
-    github.com/project-slug: acme-corp/payment-routing-service
-    pagerduty.com/integration-key: "xyz123abc_critical_alerts"
-    custom-org/prometheus-alert-rule: "payment-service-high-latency-alerts"
-    snyk.io/org-id: "security-org-123-finance"
-    backstage.io/techdocs-ref: dir:.
-spec:
-  type: service
-  lifecycle: production
-  owner: group:checkout-core-team
-  system: payment-system
-  dependsOn:
-    - component:user-auth-service
-    - resource:payment-postgres-db
-```
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) also says the platform should choose and prioritize capabilities with its users. A capability can have several features. Its observability example is metrics, traces, logs, and observation of cost and energy use.
 
-This file is small, but it changes incident response. During a payment outage, an incident commander can identify the owning team, related services, dashboard entry points, documentation location, lifecycle, and dependency map without waking several people to ask where the truth lives. Because the metadata sits beside the application code, the team can update it through the same review process it uses for code. The catalog becomes less stale than a central spreadsheet because maintenance is attached to normal engineering work.
+## Patterns and anti-patterns
 
-Port represents a different tradeoff: a SaaS developer portal with catalog, scorecards, and self-service actions. It reduces the operational burden of running the portal itself and can be attractive when the platform team is strong in infrastructure automation but light on frontend capacity. The tradeoff is product dependency and customization limits. A SaaS portal can help a team move faster, but the organization still needs a clear platform model, service ownership rules, and automation behind the actions.
-
-Humanitec focuses on orchestration rather than portal experience. Its model lets developers declare workload needs in an abstract specification, while the platform resolves those needs differently per environment. That separation is valuable because development, staging, and production often need different infrastructure implementations even when the developer intent is identical. The service asks for Postgres and Redis; the platform decides whether that means containers, shared clusters, or managed production services.
-
-```yaml
-# Example: Humanitec Score Specification (score.yaml)
-apiVersion: score.dev/v1b1
-metadata:
-  name: user-profile-api
-containers:
-  user-profile:
-    image: myregistry.com/user-profile:latest
-    variables:
-      DB_CONNECTION_STRING: ${resources.db.connection_string}
-resources:
-  db:
-    type: postgres
-  cache:
-    type: redis
-```
-
-The same declaration can be cheap in development and resilient in production. Locally, the orchestrator might map the database to a lightweight container and the cache to an ephemeral Redis instance. In staging, it might use a shared managed cluster with limited capacity. In production, it can provision an isolated Multi-AZ database, configure backups, generate secrets, and attach the service through Kubernetes. The developer expresses the dependency once, while the platform handles environment-specific implementation details.
-
-Kratix takes a Kubernetes-native path by letting platform teams define "Promises" that developers request as custom resources. A Promise can represent a database, message broker, cache, environment, or higher-level capability. This approach fits organizations that already trust GitOps and Kubernetes control loops because the platform interface itself becomes declarative. Developers request a capability, and the platform pipeline produces the resources needed to honor it.
-
-```yaml
-# Illustrative example — the exact API group, version, and fields vary by Promise.
-# Example: Developer requesting a Kratix Promise
-apiVersion: postgres.marketplace.kratix.io/v1alpha1
-kind: PostgreSQL
-metadata:
-  name: user-database
-  namespace: checkout-team-namespace
-spec:
-  size: small
-  backup:
-    enabled: true
-    retention_days: 30
-  high_availability: false
-  version: "16.2"
-  encryption: "kms-managed"
-```
-
-The key is not that Kratix uses custom resources; Kubernetes has many custom resources. The key is that the custom resource represents a product-level promise with support expectations, policy, and lifecycle. A checkout developer should not need to understand the storage class, backup tool, cloud IAM role, or Terraform module used behind that request. The platform team owns the implementation path and exposes a small, stable API that matches the way internal customers think about their work.
-
-Backstage, Port, Humanitec, and Kratix are not direct substitutes in every organization. One team may need a catalog first because nobody knows service ownership. Another may need orchestration because infrastructure requests are stuck in tickets. A third may start with templates because new service creation is inconsistent and insecure. Tool selection should follow the sharpest workflow pain, not the loudest conference talk.
-
-## Role Clarity: Platform Engineering, SRE, and DevOps
-
-Platform Engineering overlaps with DevOps and SRE in tools, but the disciplines answer different questions. DevOps asks how teams can build, test, and release software through automated collaboration instead of handoffs. SRE asks how production services remain reliable enough for users while engineering teams continue to change them. Platform Engineering asks how internal developers can use the organization's delivery and infrastructure capabilities without absorbing every detail of those capabilities.
-
-Confusion is expensive because it creates impossible team charters. If leadership asks SREs to own reliability, incident response, developer portal UX, self-service templates, Terraform modules, documentation, and every urgent developer support request, reliability work will lose focus. If a platform team is measured only on uptime, it will naturally prefer strict controls over developer flow. The organization needs boundaries that let these groups collaborate without making one team responsible for every aspect of software delivery.
-
-| Characteristic | Traditional DevOps / Cloud Ops | Site Reliability Engineering (SRE) | Platform Engineering |
-| :--- | :--- | :--- | :--- |
-| **Primary Core Goal** | Bridge the historical gap between writing code and deploying code. Architect and automate the software delivery pipeline. | Ensure large-scale systems are reliable, available, and performant. Protect users from outages. | Maximize product developer productivity. Reduce cognitive load. Treat infrastructure as a curated product. |
-| **Primary Customer** | The delivery pipeline, the codebase, and the business. | The end user and the production service experience. | The internal software developer and the product team workflow. |
-| **Core Artifacts & Deliverables** | CI/CD configuration, Terraform modules, configuration management, deployment scripts. | SLOs, SLIs, error budgets, incident runbooks, chaos experiments, observability practices. | Developer portals, service catalogs, Golden Paths, software templates, self-service APIs. |
-| **Engagement & Operating Model** | Embedded, project-based, or centralized automation support. Can degrade into ticket operations. | Embedded or consultative reliability practice with authority to slow risky change when error budgets are exhausted. | Product-based platform delivery with user research, adoption metrics, and iterative self-service workflows. |
-| **Key Performance Indicators** | Deployment frequency, lead time for changes, build reliability, infrastructure cost efficiency. | Availability, latency, MTTR, incident frequency, error budget burn. | Voluntary adoption, time-to-first-commit, self-service success rate, developer satisfaction. |
-
-The table is not a rigid staffing chart. In a small organization, one person may wear all three hats in the same week. The distinction becomes important as the organization grows because different incentives shape different products. SREs should deeply influence platform defaults around alerts, rollbacks, SLOs, and production readiness. DevOps automation experience should inform delivery pipelines. Platform Engineering should integrate those practices into a developer-facing product that is easy to adopt and hard to misuse.
-
-A practical way to test role clarity is to inspect an incident. If the database cluster is unhealthy and customers are seeing errors, the SRE function should drive reliability response. If developers cannot figure out which team owns the service or where the dashboards live, the platform catalog is failing. If releases are blocked because every deployment requires manual pipeline edits, the DevOps automation layer is weak. Mature organizations can name the failure domain instead of throwing every problem at one "infrastructure" team.
-
-The automotive analogy is still useful when applied carefully. DevOps is the assembly line and drivetrain that make delivery mechanically possible. SRE is the braking, telemetry, and safety system that keeps the journey survivable. Platform Engineering is the steering wheel, dashboard, and navigation system that let the driver operate the machine without understanding every internal component. A good car needs all three, but nobody wants the airbag team to design the dashboard alone.
-
-## When Not to Build a Platform
-
-Platform Engineering is powerful, but it is also expensive. It pulls senior engineers away from customer-facing features and asks them to build an internal product that requires design, documentation, support, upgrades, security maintenance, and roadmap decisions. The cost is justified when repeated delivery friction is slowing many teams. It is wasteful when the organization is small enough that a simpler toolchain and clear documentation can solve the problem.
-
-Premature platforming often starts with a sincere desire to avoid future pain. A Series-A startup reads about Backstage, Golden Paths, and internal platforms at large technology companies, then assigns several senior engineers to build a portal before the product has stabilized. The team produces a technically impressive system, but the company needed customer discovery, product features, and faster iteration more than internal abstraction. The platform solved a coordination problem that had not yet appeared.
-
-The "platform of one" anti-pattern is easy to recognize. If a company has a dozen engineers, one backend service, a small frontend, and a shared chat channel where everyone knows who owns what, a custom IDP is usually a poor investment. A managed PaaS, a simple CI workflow, a clear repository template, and a small set of Terraform modules may be enough. The organization should pay for boring external platforms until the pain of coordination becomes larger than the cost of building an internal one.
-
-Headcount is not the only signal, but it is a useful starting point. Platform return on investment usually becomes plausible once the organization crosses roughly 40-50 software engineers, multiple teams are creating services independently, and tribal knowledge no longer travels through conversation. Below that threshold, there are exceptions, but the burden of proof should be high. A regulated company with complex compliance needs may need stronger internal tooling earlier, while a simple SaaS product may thrive on managed services for much longer.
-
-Deployment flow is another signal. If lead time is growing because teams wait days for database provisioning, DNS changes, IAM policies, or production approvals, self-service automation can recover real engineering capacity. If lead time is already short and failures are rare, a platform team may be optimizing the wrong constraint. Platform Engineering should be a response to measured friction, not a prestige project.
-
-Onboarding time exposes hidden complexity. When a new engineer needs several weeks to make a production change, the organization is likely carrying too much undocumented workflow knowledge. Some of that can be fixed with better docs, pairing, and simplification. If the same confusion repeats across many teams, templates and a portal can turn onboarding from archaeology into a guided path. The platform investment becomes stronger when the same questions appear in every new hire's first month.
-
-The shadow operations tax is the clearest warning sign. If product engineers spend a quarter of their week fighting Helm values, Terraform state, CI edge cases, and dashboard wiring, the organization is paying for platform work without naming it. Worse, the work is distributed unevenly across the engineers who happen to know the tools. A platform team can centralize the product responsibility for that shared workflow while still allowing product teams to own their services.
-
-Incident response chaos is also a platform readiness signal. During a serious outage, the first questions should be about symptoms, blast radius, rollback options, and customer impact. If the first half hour is spent asking who owns the service, where the repository lives, whether a dashboard exists, and which deployment changed last, the service catalog and operational metadata are missing. That is a platform problem even if the runtime infrastructure itself is stable.
-
-## Patterns & Anti-Patterns
-
-The first durable pattern is to start with one narrow, high-volume Golden Path and make it excellent. Choose a workload that many teams actually create, such as a transactional API with a standard database and standard deployment target. The platform team can then invest in strong defaults, documentation, observability, and support for that path. Scaling comes from repeating success, not from announcing support for every architecture before any path is delightful.
-
-The second pattern is to make ownership metadata part of the delivery workflow. A service catalog is only valuable when it stays current, and it stays current when updates are attached to normal code review. Templates should ask for owning team, lifecycle, system, dependencies, dashboards, and on-call routing at creation time. Later changes should be reviewed like code because stale ownership data becomes operational debt.
-
-The third pattern is to keep the platform inspectable. Developers should not need to handwrite every Kubernetes or Terraform object for routine work, but they should be able to see what the platform generated and understand the operational consequences. Inspection helps teams debug incidents, build judgment, and trust the platform. A black-box platform may look simpler, but it can create learned helplessness when anything behaves unexpectedly.
-
-The fourth pattern is to use product feedback loops instead of mandates. Platform teams should conduct interviews, observe developers using workflows, inspect failure logs, measure self-service completion, and publish roadmap decisions. Adoption should be earned by reducing friction. Executive sponsorship matters, but forced migration can hide poor fit and turn the platform into a compliance exercise rather than a tool people want.
-
-The biggest anti-pattern is building a portal over a manual queue. If a "Provision Database" button merely opens a ticket for a database administrator, the organization has improved discoverability but not self-service. That may still be a transitional step, but it should not be sold as a mature platform. The platform team must automate the request path or explicitly label the workflow as assisted service.
-
-Another anti-pattern is trying to boil the ocean. Platform teams often want to support every language, every deployment target, every database, every compliance tier, and every cloud provider immediately. That ambition spreads the team thin and produces mediocre support everywhere. It is better to be excellent for the common path, clear about unsupported paths, and deliberate about when a new path earns platform support.
-
-A subtler anti-pattern is treating the platform as finished after launch. Cloud services change, Kubernetes releases evolve, vulnerabilities appear, teams create new workloads, and developer expectations rise. An IDP that is not maintained becomes another legacy system. Platform Engineering is a product lifecycle with backlog triage, incident response, migration planning, documentation work, and user research, not a one-time modernization project.
-
-## Decision Framework
-
-Use a platform investment decision when the organization is deciding whether to buy, build, or delay. Start with the pain, not with the tool. If the pain is discoverability and ownership, a portal and catalog may be the first move. If the pain is slow infrastructure provisioning, orchestration and self-service APIs matter more. If the pain is inconsistent new services, templates and Golden Paths may deliver the highest return. If the pain is production reliability, SRE practices may be the missing layer rather than a portal.
-
-Evaluate scale next. A small team with simple services should bias toward managed PaaS and minimal custom automation. A growing organization with dozens of engineers should standardize CI, infrastructure modules, service templates, and ownership metadata before creating a large internal platform group. A larger engineering organization with many teams, repeated service creation, compliance requirements, and high operational variance can justify a dedicated platform team, especially when friction metrics show that product engineers are losing meaningful delivery time.
-
-Then inspect the existing automation boundary. If developers express intent in Git and automation reliably creates the result, the platform may need a better front door rather than a new orchestrator. If developers still wait for humans to run commands or approve standard requests, the core problem is workflow automation. A portal should sit on top of a working engine, not hide the absence of one.
-
-Finally, decide where to buy. Many organizations should buy the commodity interface and build the differentiating automation. A SaaS portal can handle catalog UI and scorecards, while the platform team builds the company-specific infrastructure workflows behind self-service actions. Backstage may be a better fit when extensibility and internal control matter. Building a completely custom portal from scratch should be rare because the unique value usually lives in policies, templates, and orchestration, not in another internal web app.
-
-**Pause and predict:** the decision can be summarized as a set of operational questions. Do developers lose time on the same infrastructure tasks every week? Do incidents suffer because ownership and dependencies are unclear? Can standard requests complete without human intervention? Are teams voluntarily copying unsupported YAML because the official path is slower? Would a narrower Golden Path cover a large share of new work? If the answers are mostly yes, what should the organization do next, and what should it do if they are mostly no?
-
-<details>
-<summary>Check your prediction</summary>
-
-If the answers are mostly yes, platform investment is likely justified. If the answers are mostly no, improve documentation and managed-service usage first.
-
-</details>
-
-The notes below are historical context for the field, not a verdict on whether those questions already justify a platform team.
+| Pattern or anti-pattern | Lesson advice |
+| --- | --- |
+| Start with one repeated capability | Choose pipelines, databases, or observability, which the white paper calls frequently required and undifferentiated. Ship the template and the docs for that path before you add another. |
+| Attach the interface to user research | Use the paper's list: interviews, hackathons, issue trackers, surveys, and observation of usage. Put a product manager on the roadmap when the team can staff one. |
+| Keep the path optional | State the graph-database rule in the paper's terms: a product team may provision and operate a capability the platform does not offer. |
+| Prefer a thin layer over managed providers | Build the interface. Leave the backing service with a managed provider or an internal infrastructure team when that service already exists. |
+| A portal button that only opens a ticket | The white paper's self-service example returns a database locator and credentials from a tool or a form, with minimal manual intervention. A button that files a request for a person to finish later is still the maturity model's provisional, manual request. Label it as a manual request until the automation returns the result. |
+| Mandating migration before anyone has succeeded with the path | The white paper says mandates without feedback meet resistance. The maturity model separates that extrinsic push from intrinsic pull, where users choose the platform because it reduces cognitive load. |
+| Treating the top maturity level as the goal | The model says each higher level costs more funding and time, and that the useful output is the list of next improvements. |
+| Copying a neighbor's scripts | The model's provisional adoption state is one in which product teams each maintain their own set of scripts or tools to deploy their applications. A golden path is the documented, tested pattern that replaces that private copy for the common case. |
+
+## Decision framework
+
+**Lesson advice.** Use the questions in this order when someone asks whether to buy, build, or wait.
+
+1. Name the repeated work. The white paper's starting set is pipelines, databases, and observability. If the pain is production behavior rather than the request path, the Cloud Native Glossary's SRE entry is the discipline that addresses monitoring, alerting, and debugging.
+2. Name the interface you would add. A golden path, in the paper, is a template and documentation. Self-service, in the paper, returns the capability with minimal manual intervention. A portal, in the capability table, publishes documentation, a service catalog, and project templates.
+3. Name the maturity step and its cost. The model says a higher level needs more funding and more time, and that the highest level is not the goal. If a wiki page that links to procedures for provisioning capabilities from providers already covers the request, that is the paper's small example of a platform.
+4. Name who implements the capability. The paper says the platform team should build a capability only when no managed provider and no internal infrastructure team already provides it.
 
 ## Did You Know?
 
-- Backstage was open sourced by Spotify in March 2020 and later entered the CNCF, which helped turn an internal portal pattern into a broad ecosystem.
-- Team Topologies, published in 2019, popularized the idea of platform teams serving stream-aligned teams with internal products that reduce cognitive load.
-- Gartner predicted in 2023 that by 2026, 80% of large software engineering organizations would establish platform teams to support software delivery.
-- The DORA research program has consistently connected faster, safer delivery with practices that reduce handoffs, improve feedback, and automate repeatable work.
+- The [Platforms Working Group glossary](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md) says the thinnest viable platform was initially defined in the book Team Topologies by Matthew Skelton and Manuel Pais. The glossary uses that idea as a balance between a small platform and an effective one, with third-party providers for capabilities that are not unique to the business.
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
-| :--- | :--- | :--- |
-| **Mandating the Platform** | Leaders want visible return on investment and force migration before the platform has earned trust. | Measure voluntary adoption, interview resisting teams, and improve the path until teams choose it because it saves time. |
-| **Building a Beautiful UI over a Slow Jira Queue** | The portal is easier to fund and demo than the automation needed behind it. | Treat self-service completion as the product goal. A standard request should finish through automation, not disappear into a hidden manual queue. |
-| **Premature Platforming** | Teams copy patterns from large companies before they have comparable coordination pain. | Use PaaS, managed services, simple templates, and documentation until measured friction justifies a dedicated platform team. |
-| **Trying to Support Every Path** | Platform teams fear blocking innovation and promise equal support for every language, database, and runtime. | Define a narrow Golden Path, publish escape-hatch rules, and add new supported paths only when demand and support capacity justify them. |
-| **Ignoring Developer Feedback** | Infrastructure engineers design from architectural preference instead of observing product teams under delivery pressure. | Run user interviews, shadow deployments, inspect failed self-service workflows, and make roadmap decisions from evidence. |
-| **Confusing SRE with Platform Engineering** | The same tools appear in both disciplines, so leaders assign every infrastructure problem to one team. | Separate reliability accountability from developer experience accountability while ensuring both teams contribute to platform defaults. |
-| **Treating the IDP as Done** | Launch energy fades and the portal becomes another internal system with stale plugins and broken links. | Fund platform maintenance as product work, including upgrades, migrations, documentation, support, and adoption analysis. |
+| Mistake | Lesson advice |
+| --- | --- |
+| Renaming the operations group "platform" while requests still wait on a person | Compare the request with the white paper's self-service example. If a person still fulfills it, say so. |
+| Hiding every operational detail, including configuration and observation | The paper says to hide implementation complexity and still allow users to configure and observe certain services. |
+| Promising equal support for every database, language, and runtime | Start with one frequently required capability. Publish the escape hatch for the rest. |
+| Substituting a portal visit count for the paper's measures | Report a measure the white paper names: active users or retention, a satisfaction survey such as Net Promoter Score, the wait from request to fulfillment, or one of the four delivery metrics it attributes to DORA. |
+| Staffing one group to own reliability, the portal, and every delivery handoff | Use the three glossary questions in the comparison table. Split the work by the question, or record that one group has accepted more than one of those definitions. |
 
 ## Quiz
 
-<details><summary>1. Your team wants to launch a graph-database-backed recommendation service that does not fit the current Golden Path. What should the platform contract say?</summary>
+<details><summary>1. Production is failing for users, and developers also say the template for a new service is confusing. Which glossary discipline answers which complaint?</summary>
 
-The team should be allowed to proceed, but it should understand the operational tax of leaving the supported path. The platform team can provide general guidance, but it should not promise full support for custom infrastructure that has not been productized. The team must own its bespoke provisioning, monitoring, runbooks, and incident response until the pattern becomes common enough to justify platform support. This preserves innovation without turning the platform team into a support desk for every exception.
+**Lesson advice.** Use the site reliability engineering entry for the production failure: that glossary page says SRE is about code in production working, through monitoring, alerting, debugging, and troubleshooting. Use the platform engineering entry for the confusing template: that discipline designs and evolves the platform, whose interfaces include templates and documentation. The two complaints can be open at the same time. They are not the same question.
+
 </details>
 
-<details><summary>2. An engineering director at a 12-person startup proposes spending the next quarter deploying Backstage and Crossplane. How would you evaluate that plan?</summary>
+<details><summary>2. What does the white paper count as a golden path?</summary>
 
-This is likely premature platforming unless the startup has unusually heavy compliance or infrastructure complexity. At that scale, the company can usually get more value from a PaaS, a simple repository template, managed cloud services, and clear documentation. The opportunity cost of dedicating senior engineers to an internal platform is high because those engineers are not building customer-facing product. The better move is to track friction and revisit platform investment when coordination costs become measurable.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) describes a golden path as a bundle that often includes an initial project template and documentation. Its example workflow builds, scans, tests, deploys, and observes a web application on Kubernetes. The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) uses the same idea for documentation and templates that define a compliant, tested pattern, and it says that pattern may still need maintainer support.
+
 </details>
 
-<details><summary>3. A CTO asks for the strongest evidence that the platform is working after six months. Which metrics would you bring and why?</summary>
+<details><summary>3. A developer opens three tickets: a database, a DNS record, and an identity. What would the white paper's self-service attribute change?</summary>
 
-Bring voluntary adoption rate, time-to-first-commit, self-service success rate, and developer satisfaction rather than only counting portal visits. Voluntary adoption shows whether teams prefer the platform when they have a choice. Time-to-first-commit and self-service success show whether the platform reduces workflow friction. Satisfaction data adds qualitative context so the team can tell whether the numbers reflect genuine value or forced compliance.
+**Lesson advice.** Make each standard request something the user can place and receive with minimal manual intervention. The paper's concrete example is a database: the user requests it and receives a locator and credentials from a command-line tool or a portal form. Apply that shape to the other two requests only where the platform already offers those capabilities. Where it does not, the optional-and-composable attribute says the product team may have to provision and operate the missing piece.
+
 </details>
 
-<details><summary>4. A developer currently opens three tickets for a PostgreSQL database, DNS record, and IAM role. How should a mature platform change this workflow?</summary>
+<details><summary>4. Adoption of a new path is low, and a director wants a migration mandate this quarter. What should happen first?</summary>
 
-The platform should turn those standard requests into a self-service workflow backed by automation and policy checks. The developer expresses intent through a portal, API, template, or declarative resource, and the orchestrator creates the required infrastructure without manual handoff. Security and compliance are enforced in the workflow instead of by late human review. The outcome is faster delivery with fewer one-off configuration mistakes.
+**Lesson advice.** Learn why users are not choosing the path. The white paper says a mandate without feedback is likely to meet resistance, and it lists interviews, surveys, issue trackers, and observation as the ways to learn requirements. The maturity model calls mandate-driven use extrinsic push, and it describes a later state in which users choose the platform because it reduces cognitive load. A compliance deadline can still force a date. The paper's point is that the date does not replace the missing feedback.
+
 </details>
 
-<details><summary>5. During an incident, nobody knows who owns a payment service or where its dashboards live. Which platform capability addresses this, and what makes it reliable?</summary>
+<details><summary>5. After six months, which measures does the white paper actually name?</summary>
 
-A service catalog addresses the ownership and discoverability problem. It becomes reliable when metadata is stored close to the service, reviewed through normal code workflows, and connected to templates that create new services. The catalog should include owner, lifecycle, dependencies, documentation, alert routes, and operational links. If catalog updates require a separate manual process, the data will drift and lose trust.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) groups measures into user satisfaction and productivity, organizational efficiency, and product and feature delivery. In the first group it names active users and retention, Net Promoter Score or other satisfaction surveys, and developer-productivity metrics such as those in the SPACE framework. In the second it names the wait from request to fulfillment, the wait to build and deploy a new service to production, and the time for a new user to submit a first code change. In the third it names four measures from DORA, which it attributes to Google's DevOps Research and Assessment institute: deployment frequency, lead time for changes, time to restore service after a failure, and change failure rate.
+
 </details>
 
-<details><summary>6. Production is unstable, but developers also complain that deployment templates are confusing. How do SRE and Platform Engineering responsibilities divide here?</summary>
+<details><summary>6. During an outage, nobody can say who owns a service or where its dashboard is. Which platform capability does the white paper put that information in?</summary>
 
-SRE should lead the reliability response because its primary customer is the end user affected by production instability. Platform Engineering should improve the confusing templates because its primary customer is the internal developer using those workflows. The teams should collaborate so platform defaults include reliability practices such as probes, alerts, rollbacks, and SLO context. Clear responsibility prevents one infrastructure group from being pulled between conflicting priorities without a product model.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s web-portal capability publishes documentation, service catalogs, and project templates, and it publishes telemetry about systems and capabilities. Its observability capability gathers telemetry and publishes it to stakeholders. Point at those two capabilities. Stay inside the words the table uses for them.
+
 </details>
 
-<details><summary>7. A platform team has created a Golden Path, but adoption is low and leaders want to mandate migration. What should the team do first?</summary>
+<details><summary>7. A team wants a data store the golden path does not include. What contract should the platform state?</summary>
 
-The team should investigate why developers are not choosing the platform before forcing migration. Low adoption may indicate missing capabilities, confusing documentation, poor performance, weak support, or a path that does not match real workloads. User interviews, shadowing, failed-workflow analysis, and comparison against the current workflow will reveal the friction. Mandates can be appropriate for hard compliance deadlines, but they are a poor substitute for product fit.
+**Lesson advice.** Use the white paper's optional-and-composable attribute. The product team may provision and operate the extra data store. The platform team should not describe that store as one of the capabilities it operates. If the same request becomes common, the paper's product attribute says to prioritize capabilities that many product teams need, which is the point at which the extra store could join the platform.
+
 </details>
 
-## Hands-On Exercise: Designing the Internal Developer Platform
+## Hands-On Exercise: Design one platform slice
 
-In this exercise, you are the platform product lead for FinTech-Fast, a growing financial technology company with 80 developers across eight product teams. The company is drowning in custom Helm charts, database tickets have a four-day service-level target, Terraform state locks are common because infrastructure is managed from one large state file, and production deployments still require manual approval from a central operations group. Your task is to design a first platform slice that removes the highest-friction work without pretending to solve every future problem.
+**Hypothetical scenario:** You are the platform product lead at FinTech-Fast, a fictional company. Product teams repeatedly create similar services. Database requests wait on a central group. Infrastructure changes share one large state file, so locks are common. Production delivery still waits on a manual approval from a central operations group. Design the first slice only. Do not invent a tool the sources below do not describe.
 
-### Task 1: Establish the Golden Path for Microservices
+### Task 1: One golden path
 
-Design a Golden Path for a standard transactional API. FinTech-Fast primarily writes Node.js APIs and Python data processors, uses AWS, and deploys to Kubernetes. Define what the platform provides out of the box, including repository structure, CI, deployment target, database default, observability, ownership metadata, and support boundaries.
+Name one common service shape FinTech-Fast should support first. State what the platform gives that shape on day one: the template, the documentation, the request path for its data store, and the boundary of support.
 
-<details><summary>Solution</summary>
+<details><summary>One path that matches the white paper</summary>
 
-Start with a Node.js transactional API because it covers a common service shape and lets the platform team deliver one excellent path. The platform should provide repository scaffolding with NestJS, strict TypeScript configuration, linting, tests, CODEOWNERS, a rootless multi-stage Dockerfile, a GitHub Actions pipeline, image scanning, deployment through Argo CD to Amazon EKS, and a managed PostgreSQL dependency through a self-service workflow. It should also register the service in the catalog, create default dashboards, attach the owning team to PagerDuty routing, and publish an escape-hatch policy for unsupported databases or runtimes. The platform's promise is that a standard service can reach a production-ready baseline quickly without hand-written Terraform or Kubernetes YAML.
+**Lesson advice.** Pick the service shape the teams actually repeat. The white paper's starting examples are pipelines, databases, and observability, and its golden-path example is a template plus documentation for a web application, including build, scan, test, deploy, and observe. Offer a managed data store through the self-service shape: the user requests it and receives a locator and credentials. Write down the capabilities you will not operate. The paper's graph-database paragraph is the pattern for that sentence.
+
 </details>
 
-### Task 2: Service Catalog Metadata Definition
+### Task 2: What the portal has to publish
 
-Select one fictional microservice for FinTech-Fast and write a robust catalog definition. Include its name, description, owner group, lifecycle stage, system, dependencies, APIs, and annotations for external integrations.
+List what a person must be able to find for one fictional service, without inventing a catalog file format. Tie each item to a capability the white paper names.
 
-<details><summary>Solution</summary>
+<details><summary>Portal contents the paper names</summary>
 
-```yaml
-apiVersion: backstage.io/v1alpha1
-kind: Component
-metadata:
-  name: user-auth-service
-  description: Manages user authentication, JWT issuance, MFA verification, and secure session state.
-  tags:
-    - nodejs
-    - nestjs
-    - security-critical
-    - tier-1
-    - pci-compliant
-  annotations:
-    # Source Code Integration
-    github.com/project-slug: fintech-fast/user-auth-service
-    
-    # Observability Integration
-    datadoghq.com/dashboard-url: "https://app.datadoghq.com/dashboard/auth-service-prod"
-    custom-org/prometheus-alert-rule: "auth-team-critical-alerts"
-    
-    # Incident Management
-    pagerduty.com/integration-key: "auth-team-critical-alerts"
-    pagerduty.com/service-id: "P123456"
-    
-    # Security Integration
-    snyk.io/org-id: "fintech-fast-security"
-    snyk.io/project-id: "abc-123-def-456"
-    
-    # Documentation
-    backstage.io/techdocs-ref: dir:.
-spec:
-  type: service
-  lifecycle: production
-  owner: group:identity-and-access-team
-  system: core-banking-system
-  dependsOn:
-    - resource:auth-postgres-db
-    - resource:auth-redis-cache
-  providesApis:
-    - api:jwt-validation-api
-```
+**Lesson advice.** The web-portal row says to publish documentation, a service catalog, and project templates, plus telemetry about systems and capabilities. The observability row says to publish telemetry to stakeholders. The identity row says workloads need locators and secrets. Your list can name the owning team, the documentation location, the dependency, and the telemetry link as the user-facing form of those rows. Stop before you invent annotation keys.
 
-This catalog entry turns service knowledge into reviewed metadata instead of hallway memory. During an incident, the owning team, system, dependencies, dashboard, alert rule, and documentation pointer are immediately discoverable. The catalog file should live with the service so updates travel through normal pull requests. That placement makes the catalog more likely to stay current than a separate spreadsheet or manually maintained wiki page.
 </details>
 
-### Task 3: The Buy vs. Build Decision Matrix
+### Task 3: Thin layer or a portal built from nothing
 
-Your VP of Engineering asks whether FinTech-Fast should dedicate three senior engineers to build a custom developer portal from scratch using React, or adopt Backstage. Compare the options across time to market and total cost of ownership, then make a recommendation.
+FinTech-Fast can spend the next quarter on a developer portal written from scratch, or it can keep a thin interface over services it already buys and use an existing framework for docs and templates. Recommend one, and say what the team should still verify.
 
-<details><summary>Solution</summary>
+<details><summary>Use the thinnest layer the paper describes</summary>
 
-| Approach | Time to Market (TTM) | Total Cost of Ownership (TCO) and Maintenance Burden |
-| :--- | :--- | :--- |
-| **Adopt Backstage (Open Source)** | **Fast/Medium:** The core framework already exists. Time goes into integrating plugins, writing templates, creating `catalog-info.yaml` files, and customizing the experience. | **Medium/High:** The team must operate a React and TypeScript application, manage plugin compatibility, and keep pace with ecosystem updates. |
-| **Build Custom Portal (In-House)** | **Extremely Slow:** The team must design UX, authentication, metadata schemas, third-party integrations, scorecards, and a plugin model from scratch. | **Extremely High:** The platform team owns every UI bug, API integration, authorization edge case, and accessibility issue indefinitely. |
+**Lesson advice.** Prefer the thin layer. The white paper says to build the thinnest viable platform over managed providers, and to use open source frameworks for docs, templates, and compositions. Its capability table names Backstage as one example project for web portals, beside Skooner and Ortelius, under the header "Example CNCF/CDF Projects." Verify the chosen project's current documentation before you commit a quarter to it. Build a capability yourselves only when no managed provider and no internal infrastructure team already provides it.
 
-The recommendation is to adopt Backstage or evaluate a SaaS portal such as Port rather than building a custom portal from scratch. FinTech-Fast's differentiating work is not the portal shell; it is the financial services compliance, infrastructure automation, Golden Path defaults, and self-service orchestration behind the interface. Buying or adopting the portal layer lets the platform team spend scarce senior engineering time on those domain-specific workflows.
 </details>
 
-### Task 4: Define the Abstraction Level
+### Task 4: Three measures for the first slice
 
-Describe how provisioning a PostgreSQL database works in a ticket-driven model, then describe the mature platform model. Pay attention to what the developer sees, what the platform validates, and where security policy is enforced.
+Name one measure from each of the white paper's three measurement groups. Say what decision each measure would change.
 
-<details><summary>Solution</summary>
+<details><summary>One measure from each group</summary>
 
-In the ticket-driven model, the developer discovers they need a database, searches for an old Terraform example, guesses at subnet and security group settings, opens a pull request, pings an operations channel, waits for review, fixes rejected configuration, and eventually copies connection details into the application path. In the platform model, the developer requests a database for a named service and environment through a portal, API, or declarative resource. The orchestrator validates size, environment, owner, encryption, backups, and access policy before provisioning through approved modules. Secrets are injected through the standard runtime path, catalog metadata is updated, and the developer receives a clear completion state instead of a ticket thread.
+**Lesson advice.** From user satisfaction, use a survey the paper names, such as Net Promoter Score, or another satisfaction survey. From organizational efficiency, use the wait from a database request to the locator and credentials. From product delivery, use one of the four DORA measures the paper lists, such as lead time for changes. If a measure does not change a roadmap decision, drop it. The paper also says the smallest useful feedback may be surveys and observation of behavior, so do not block the slice on a large measurement program.
+
 </details>
 
-### Task 5: Platform Metrics and Measurement
+### Task 5: A feedback loop that is not only a survey
 
-Define at least three key performance indicators that prove whether the first platform slice is working. Include one adoption metric, one workflow metric, and one sentiment metric.
+Name two ways, from the white paper's list, that the platform team will learn whether the slice helps. Say how a request gets onto the roadmap.
 
-<details><summary>Solution</summary>
+<details><summary>Ways the paper lists</summary>
 
-Use voluntary adoption rate for newly created services as the adoption metric because it shows whether teams choose the Golden Path when they are not coerced. Use time-to-first-production-change or self-service provisioning completion time as the workflow metric because the platform should reduce waiting and setup friction. Use developer satisfaction or eNPS as the sentiment metric, but pair it with interviews so the platform team understands why scores move. A useful dashboard combines these metrics with failed template runs, ticket volume reduction, and production readiness score trends.
+**Lesson advice.** Pick two from user interviews, hackathons, issue trackers, surveys, and direct observation of usage. Let a product manager, if you have one, represent those users in the roadmap. The paper says features shipped without that feedback meet resistance. A survey alone is one item on the list, not the whole list.
+
 </details>
 
-### Task 6: Design the Feedback Loop
+### Transfer: four platform decisions
 
-Create a feedback strategy that does not depend only on long surveys. Include direct observation, lightweight in-product feedback, and a mechanism for roadmap prioritization.
+These cases practise the outcomes Evaluate whether further platform investment is warranted and Formulate a golden path. For each case, write the failure and the next action before you open the feedback.
 
-<details><summary>Solution</summary>
-
-The platform team should shadow product developers during real service creation and deployment work because observation reveals friction that surveys miss. It should add a lightweight "report friction" action in the portal that captures context and opens a discussion without requiring a formal ticket. It should also create a small rotating advisory group with developers from backend, frontend, data, and security-heavy teams to review roadmap tradeoffs. This combination gives the platform team evidence from behavior, fast feedback from users, and a structured way to prioritize improvements.
-</details>
-
-**Card A: The human step does not matter because every step becomes invisible.** A new team needs a service, a database, alerts, documentation, and a pipeline. Leadership treats the chain as solved once a portal exists, and they never ask which of those steps still waits on another person before the first deploy.
+**The wiki is already a platform.** FinTech-Fast's only shared delivery aids are a wiki of procedures and one managed database service. A director wants the organization at the maturity model's highest level because that label sounds finished.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Why the highest level is not the assignment</summary>
 
-Failure layer: treating invisibility as the product. Next action: name the step that still needs a human, then turn that standard path into a guided workflow with ownership, guardrails, and fast feedback. Do not hide every step.
-
-</details>
-
-**Card B: A long checklist means a longer wiki.** The new-service list crosses repository setup, CI, secrets, dashboards, alerts, ownership, and a production review, and several teams own the pieces. The proposed fix is another documentation page that explains each tool in the order a developer is supposed to visit them.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: more manuals instead of a product boundary. Next action: treat the crossed tools as one delivery product. Documentation does not create that boundary.
+**Lesson advice.** The failure is treating the top level as the goal. The model says each higher level costs more funding and more time, and that the useful output is the list of next improvements. The white paper's wiki-page example is already a platform. The next action is to name one repeated request the wiki does not answer. Fund another layer for that request only.
 
 </details>
 
-**Card C: Hide Kubernetes so incidents stay simple.** Developers should never see a generated Deployment, Service, or probe. The portal is the only interface, including when a rollout is stuck and the on-call needs to see what the platform actually emitted for a medium-complexity service.
+**Templates nobody else can run.** A central group published infrastructure templates. Every use still needs the person who wrote them. The group calls the templates a self-service golden path.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Which interface level this actually is</summary>
 
-Failure layer: hiding the generated workload. Next action: generate the resources and let developers inspect them. Hiding everything is friendly on day one and dangerous during an incident.
+**Lesson advice.** The failure is calling maintainer-dependent templates self-service. The maturity model says paved roads and golden paths at that level often still need deep expertise and maintainer support. Self-service, in the same model, gives users autonomy and needs little maintainer support. The next action is to say which of those two levels the template has reached, and to keep maintainer help visible until a user can finish the common request alone.
 
 </details>
 
-**Card D: Mostly-yes answers still mean write docs first.** Developers lose the same hours every week, incidents lack an owner, and teams copy unsupported YAML because the official path is slower. The recommendation is to skip a Golden Path and publish a better wiki, because a platform is only for companies that already have no friction.
+**Done, with nothing to configure or observe.** A request returns the word "ready" and no locator, no credential path, and no dashboard. The platform team says hiding the infrastructure is the product.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>What the paper still leaves with the user</summary>
 
-Failure layer: treating friction as a documentation gap. Next action: if those answers are mostly yes, platform investment is the justified next move. Improve docs and managed-service usage when the answers are mostly no.
+**Lesson advice.** The failure is hiding configuration and observation along with the implementation. The white paper says to encapsulate implementation details, and it also says users should be able to configure and observe certain services. The database example returns a locator and credentials. The next action is to return those, plus a way to see the service, and to keep the backing implementation off the user's list of things to operate.
+
+</details>
+
+**Every team keeps a private script.** Two product teams provision the same kind of database with two copied scripts. Neither script is the one the central wiki describes. There is no shared template.
+
+<details>
+<summary>What replaces the private copy</summary>
+
+**Lesson advice.** The failure is the maturity model's provisional adoption state: product teams each maintain their own set of scripts or tools to deploy their applications. The next action is one golden path for that database, in the white paper's sense of a template and documentation, offered as self-service when a user can receive the locator and credentials without finding the script's author. Leave unusual data stores on the escape hatch.
 
 </details>
 
 ### Success Criteria
 
-- [ ] Design an IDP architecture that includes portal, catalog, templates, orchestration, CI/CD, infrastructure automation, and runtime integration.
-- [ ] Compare Platform Engineering, SRE, and DevOps responsibilities when assigning ownership for reliability and developer workflow issues.
-- [ ] Evaluate readiness for platform investment using FinTech-Fast's ticket delays, Terraform state locks, manual approvals, and team scale.
-- [ ] Formulate a Golden Path for transactional APIs with clear support boundaries and an escape hatch.
-- [ ] Measure adoption, workflow speed, and developer satisfaction with metrics that can guide product decisions.
+- [ ] Design a platform boundary that includes the interfaces the white paper names and leaves room for a capability the platform does not operate.
+- [ ] Compare platform engineering, site reliability engineering, and DevOps by the glossary question each one answers.
+- [ ] Evaluate FinTech-Fast's next investment using repeated requests, manual fulfillment, and the maturity model's cost of a higher level.
+- [ ] Formulate one golden path as a template and documentation, with an explicit escape hatch.
+- [ ] Measure the slice with one measure from each of the white paper's three groups.
 
 ## Sources
 
-- [Gartner: 80% of large software engineering organizations will establish platform engineering teams by 2026 (2023)](https://www.gartner.com/en/newsroom/press-releases/2023-09-06-gartner-says-80-percent-of-large-software-engineering-organizations-will-establish-platform-engineering-teams-by-2026)
-- [CNCF Platforms White Paper](https://tag-app-delivery.cncf.io/whitepapers/platforms/)
-- [CNCF Platform Engineering Maturity Model](https://tag-app-delivery.cncf.io/whitepapers/platform-eng-maturity-model/)
-- [Backstage Documentation](https://backstage.io/docs/overview/what-is-backstage/)
-- [Backstage Software Catalog](https://backstage.io/docs/features/software-catalog/)
-- [Backstage Software Templates](https://backstage.io/docs/features/software-templates/)
-- [Score Specification](https://docs.score.dev/docs/score-specification/score-spec-reference/)
-- [Humanitec Platform Orchestrator Documentation](https://docs.humanitec.com/platform-orchestrator/)
-- [Kratix Documentation](https://docs.kratix.io/)
-- [Kubernetes Documentation](https://kubernetes.io/docs/home/)
-- [DORA Research Program](https://dora.dev/research/)
-- [Team Topologies Key Concepts](https://teamtopologies.com/key-concepts)
+- [CNCF Platforms White Paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md), tag-app-delivery `cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d`
+- [CNCF Platform Engineering Maturity Model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md), same commit
+- [CNCF Platforms Working Group glossary](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md), same commit
+- [Cloud Native Glossary: Site Reliability Engineering](https://glossary.cncf.io/site-reliability-engineering/index.md)
+- [Cloud Native Glossary: DevOps](https://glossary.cncf.io/devops/index.md)
 
 ## Next Module
 
-You have learned how Platform Engineering turns scattered infrastructure work into a product interface for developers, how Golden Paths reduce cognitive load without banning autonomy, and how to decide whether an organization is ready for the investment. The next module moves into security as a continuous delivery concern rather than a late review gate.
-
-[Proceed to Module 1.6: DevSecOps](/prerequisites/modern-devops/module-1.6-devsecops/) - Learn how to build security checks directly into CI/CD, platform workflows, and production delivery practices.
+[Module 1.6: Security Practices (DevSecOps)](/prerequisites/modern-devops/module-1.6-devsecops/)
