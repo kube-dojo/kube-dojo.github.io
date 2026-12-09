@@ -16,7 +16,7 @@ The lesson returned HTTP 200 at `2026-12-09T01:51:57.167290+00:00` from the acti
 
 ## Validated batches
 
-Every accepted reply came from `gpt-6.2-sol` (OpenAI) through Codex at high effort, read-only, pinned to the unpublished packet commit: the same verifier identity as round 1 and fix round 1. At most two batches ran at once. The runner validated packet bindings, claim coverage, the attested model, the `lab_observation` scope of every `lab_run` judgment and every cited source before counting a reply: candidate URI, snapshot digest equal to the packet, literal quote and locator, for judgments and premises alike. All eight first attempts were accepted.
+Every accepted reply came from `gpt-6.2-sol` (OpenAI) through Codex at high effort, read-only, pinned to the unpublished packet commit: the same verifier identity as round 1 and fix round 1. At most two batches ran at once. Before counting a reply, this task's own validation script (not a builder step) checked the packet bindings, claim coverage and attested model, that every `lab_run` judgment carries its claim's `lab_observation` value, and for every cited source, in judgments and premises alike, that the URI is a candidate of the claim, the snapshot digest equals the packet, the quote is literal and a locator is present. `merge-batches` and `receipt` then applied the builder's own checks; `merge-batches` validates `lab_run` evidence only for supported judgments. All eight first attempts passed the script.
 
 | Batch | Task | Run nonce | Supported | Unsupported | Contradicted | Omissions |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
