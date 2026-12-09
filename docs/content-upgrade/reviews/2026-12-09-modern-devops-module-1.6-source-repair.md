@@ -285,6 +285,24 @@ Editorial 2, `gemini-4-neon-high`, finished `2026-12-09T05:54:02.137845+00:00` o
 
 The pinned READMEs name SBOM, CVE, IaC, CRD, and CNCF without defining those abbreviations. The lesson does not invent the expansions.
 
+## Editorial 3 facts the page cites from this record
+
+Each row is one peer example, not a ranking.
+
+The design outcome names supply-chain build levels beside image identity, admission policy, secret handling, and runtime detection. That adds the levels the page already taught. It does not remove an outcome.
+
+The PodSecurityPolicy migration sentence was removed. It named a guide and did not teach one of the five outcomes.
+
+A missing Pod is not, by itself, proof that enforce was the only check. The page says that as lesson advice. The captured admission page says policy violations cause the pod to be rejected, and that enforce is not applied to workload resources. It does not say every absent Pod has that one cause.
+
+This exercise does not install the Secrets Store CSI Driver.
+
+Twelve tries, five seconds apart, give the controller time to create the ReplicaSet.
+
+Setup records the Docker daemon and node identities. Cleanup checks those identities.
+
+Main has six Mermaid diagrams. The branch head reviewed by editorial 3 has six. This page has six. The fences were moved next to the mechanism they teach. No diagram was removed.
+
 ## Class-fix census
 
 Local coverage on the 791-line page exited 0 at `2026-12-09T06:17:55Z`: 129 claims, 109 factual, 20 `author_guidance`, zero uncovered statements, zero literal gaps, and zero link gaps. No lab-proof file is a candidate. The scratch packet for this census is recorded after the seed. Header rows immediately above a separator, headings, blank lines, disclosure wrappers, and fence delimiters are not statements.
@@ -423,3 +441,31 @@ Local coverage on the 791-line page exited 0 at `2026-12-09T06:17:55Z`: 129 clai
 
 Eleven round batches follow claim order, at most 12 claims each. Batch 1 also carries this whole-page omission census. 120 claims fill batches 1-10, and batch 11 holds the last 9.
 
+## Editorial 3 repair census
+
+Local coverage on the 817-line page exited 0 at `2026-12-09T06:57:11Z`: 138 claims, 112 factual, 26 `author_guidance`, zero uncovered statements, zero literal gaps, zero link gaps, and zero premise misses against the captured sources. No lab-proof file is a candidate. The 791-line census above is the previous seed.
+
+`scripts.labs.lab_proof check` exited 0 at `2026-12-09T06:58:06Z`. Page SHA-256 `34fa5dbdad4c90996f136d7da9c52a1abd15d02f950e274640c339725b531c58`. Proof timeout stays 540. Task 2 is 9 statements. The other five fences kept their byte hashes and moved with the page.
+
+Main has six Mermaid diagrams. The editorial-3 head has six. This page has six. They sit beside the mechanism they teach.
+
+Causal connectors that remained are the images-page sentence about `:latest`, the mistake name that quotes a bad reason, and the quiz stem that states a misconception for the learner to test. The other observation-to-decision connectors were split into the sourced sentences.
+
+Task prompts name the objects. The Task 4 hint no longer states what omitting `Ingress` would change. The other hints name the row or the object to read.
+
+Section bridges are title and route only: Module 1.3 beside the image name, and Module 1.2 beside the Pod Security levels.
+
+Round batches, at most 12 claims, in page order: 12. Batch 1 carries the whole-page omission census, which lists zero uncovered statements.
+
+- Batch 1: MD16-C001, MD16-C002, MD16-C003, MD16-C004, MD16-C005, MD16-C006, MD16-C007, MD16-C008, MD16-C009, MD16-C010, MD16-G001, MD16-G002
+- Batch 2: MD16-G003, MD16-C011, MD16-C012, MD16-C013, MD16-G004, MD16-C014, MD16-C015, MD16-G005, MD16-C016, MD16-C017, MD16-C018, MD16-C019
+- Batch 3: MD16-C020, MD16-C021, MD16-C022, MD16-C023, MD16-C024, MD16-C025, MD16-C026, MD16-C027, MD16-G006, MD16-G007, MD16-G008, MD16-C028
+- Batch 4: MD16-C029, MD16-C030, MD16-G009, MD16-C031, MD16-C032, MD16-C033, MD16-G010, MD16-G011, MD16-G012, MD16-C034, MD16-C035, MD16-C036
+- Batch 5: MD16-G013, MD16-C037, MD16-C038, MD16-C039, MD16-C040, MD16-C041, MD16-C042, MD16-C043, MD16-C044, MD16-G014, MD16-G015, MD16-C045
+- Batch 6: MD16-G016, MD16-C046, MD16-G017, MD16-G018, MD16-C047, MD16-C048, MD16-C049, MD16-G019, MD16-C050, MD16-C051, MD16-C052, MD16-C053
+- Batch 7: MD16-C054, MD16-C055, MD16-G020, MD16-C056, MD16-C057, MD16-G021, MD16-C058, MD16-C059, MD16-C060, MD16-C061, MD16-C062, MD16-C063
+- Batch 8: MD16-C064, MD16-C065, MD16-G022, MD16-C066, MD16-C067, MD16-C068, MD16-C069, MD16-C070, MD16-C071, MD16-C072, MD16-C073, MD16-C074
+- Batch 9: MD16-C075, MD16-G023, MD16-C076, MD16-C077, MD16-C078, MD16-C079, MD16-C080, MD16-G024, MD16-C081, MD16-C082, MD16-C083, MD16-C084
+- Batch 10: MD16-C085, MD16-C086, MD16-C087, MD16-C088, MD16-G025, MD16-G026, MD16-C089, MD16-C090, MD16-C091, MD16-C092, MD16-C093, MD16-C094
+- Batch 11: MD16-C095, MD16-C096, MD16-C097, MD16-C098, MD16-C099, MD16-C100, MD16-C101, MD16-C102, MD16-C103, MD16-C104, MD16-C105, MD16-C106
+- Batch 12: MD16-C107, MD16-C108, MD16-C109, MD16-C110, MD16-C111, MD16-C112

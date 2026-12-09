@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "8a385b8e6df5809e8027f74f177475a8013ed320cf07637e49bce7471e913b18",
+  "page_sha256": "34fa5dbdad4c90996f136d7da9c52a1abd15d02f950e274640c339725b531c58",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 540,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 366,
+      "line": 391,
       "lang": "bash",
       "sha256": "ab9c4bb045d278c65ca0c9c9bc3b5a13e972148b3422c305469920c3ce7700d7",
       "statements": 4,
@@ -28,7 +28,7 @@
     {
       "n": 2,
       "heading": "Task 1. Ask baseline enforcement about a privileged Pod",
-      "line": 431,
+      "line": 456,
       "lang": "bash",
       "sha256": "c019868d0f2fa4ad501d1995b1ea5abd567c61b74d988022ac09f6a7e7052a2e",
       "statements": 7,
@@ -40,10 +40,10 @@
     {
       "n": 3,
       "heading": "Task 2. Compare a Deployment that uses the same container",
-      "line": 482,
+      "line": 507,
       "lang": "bash",
-      "sha256": "3a59b1b6b266e9adf1145dc05435838f2cabfcfd512de64e74ff9521c933b624",
-      "statements": 8,
+      "sha256": "c1a39db32feb5a56bc7e62a1de5dda8d789fa72b08da70be3e8a96d725855bdd",
+      "statements": 9,
       "run": "required",
       "verify": [
         "test -n \"$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name)\"",
@@ -53,7 +53,7 @@
     {
       "n": 4,
       "heading": "Task 3. Run a restricted Deployment",
-      "line": 557,
+      "line": 583,
       "lang": "bash",
       "sha256": "976d1e3e2414d94350a176593adc455182af8e5d0fbad654eb72361f1c830526",
       "statements": 8,
@@ -66,7 +66,7 @@
     {
       "n": 5,
       "heading": "Task 4. Store a NetworkPolicy and a narrow Role",
-      "line": 624,
+      "line": 650,
       "lang": "bash",
       "sha256": "cc45682d9259e7089b52bb08aea0cc2917f5693e1e8a6728876ab4e47228277c",
       "statements": 11,
@@ -80,7 +80,7 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 701,
+      "line": 727,
       "lang": "bash",
       "sha256": "dc542afb0b99ffca003148f8f8053037f49810fb07b42b41b2707c755a2a08dc",
       "statements": 2,
