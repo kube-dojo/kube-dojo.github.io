@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
   "module_key": "prerequisites/modern-devops/module-1.6-devsecops",
-  "page_sha256": "f56dc26de9d1a9107601408c481015967f036b4b4b235c045cdd707f1d265b55",
-  "page_commit": "0008726eb39616e0e2608ca0de19a69ea0568c6a",
-  "page_blob": "89468d4ef23649c1e150fd5fbe9fa6a30fc53e34",
+  "page_sha256": "aafba90c41e1c36541334d9f202b4ac8cd72077365e436dd8d510b7d97b7b236",
+  "page_commit": "0f89a38276f1f73904a5e2a19d7aa3f0dbead7b9",
+  "page_blob": "97b3d282e48f245980e6a2a7992c76f4a2e88942",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -1361,7 +1361,7 @@
     },
     {
       "claim_id": "MD16-C087",
-      "claim_text": "Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply or delete, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. If Setup stops after `kind create cluster` starts and before it records the node, `DSO_NODE` stays empty, and while that cluster exists, Cleanup stops without deleting it. Then run `DSO_NODE=$(dso_node_id)` in the same terminal and run Cleanup again. If the name is in use or the cluster list cannot be searched, Setup removes its new, empty workspace directory and, once that succeeds, clears `DSO_DIR`, `DSO_CLUSTER` and `DSO_CONFIG`, so Setup can run again. When a new Setup run reports `Use Cleanup before repeating Setup.`, run Cleanup first. Each task below is one function that writes its manifests and then runs its checks. In a task function, a check is a command followed by `|| return 1`, or an `if` test that returns 1 when the check fails. Output that a task's check tests is first read into a variable, and the command that produced it must itself succeed, except Task 1's apply, which must fail; no task check depends on the status of a pipeline. A failed check returns before the task's success line prints. Task 1 requires its apply to fail with a Pod Security rejection, and Task 2 repeats its Pod and ReplicaSet lookups up to twelve times; the explanation under each solution says what its checks require.",
+      "claim_text": "Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. If Setup stops after `kind create cluster` starts and before it records the node, `DSO_NODE` stays empty, and while that cluster exists, Cleanup stops without deleting it. Then run `DSO_NODE=$(dso_node_id)` in the same terminal and run Cleanup again. If the name is in use or the cluster list cannot be searched, Setup removes its new, empty workspace directory and, once that succeeds, clears `DSO_DIR`, `DSO_CLUSTER` and `DSO_CONFIG`, so Setup can run again. When a new Setup run reports `Use Cleanup before repeating Setup.`, run Cleanup first. Each task below is one function that writes its manifests and then runs its checks. In a task function, a check is a command followed by `|| return 1`, or an `if` test that returns 1 when the check fails. Output that a task's check tests is first read into a variable, and the command that produced it must itself succeed, except Task 1's apply, which must fail; no task check depends on the status of a pipeline. A failed check returns before the task's success line prints. Task 1 requires its apply to fail with a Pod Security rejection, and Task 2 repeats its Pod and ReplicaSet lookups up to twelve times; the explanation under each solution says what its checks require.",
       "line_start": 448,
       "line_end": 448,
       "kind": "external",
@@ -1853,9 +1853,9 @@
     },
     {
       "claim_id": "MD16-C112",
-      "claim_text": "dso_cleanup() {\n  local clusters found node expected temp_root file\n  if [[ ! ${DSO_DIR##*/} =~ ^dojo-dso\\.[[:alnum:]]{8}$ || -z ${DSO_DOCKER_ID:-} ]]; then\n    echo 'No lab workspace recorded.' >&2\n    return 1\n  fi\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  if [[ $DSO_DIR != \"${temp_root%/}\"/dojo-dso.???????? ]]; then\n    echo 'Lab workspace does not match the temporary directory used for Setup.' >&2\n    return 1\n  fi\n  expected=dojo-dso-$(printf '%s' \"${DSO_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  if [[ $DSO_CLUSTER != \"$expected\" || $DSO_CONFIG != \"$DSO_DIR/kubeconfig\" ]]; then\n    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2\n    return 1\n  fi\n  dso_local_docker || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$DSO_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  found=0\n  grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\" || found=$?\n  if (( found > 1 )); then\n    echo 'The cluster list could not be searched.' >&2\n    return 1\n  fi\n  if (( found == 0 )); then\n    node=$(dso_node_id) || return 1\n    [[ -n ${DSO_NODE:-} && $node == \"$DSO_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    if [[ -f $DSO_DIR/netpol.yaml ]]; then\n      dso_kubectl delete --ignore-not-found -n dso-restricted -f \"$DSO_DIR/netpol.yaml\" || return 1\n    fi\n    for file in insecure-pod.yaml insecure-deploy.yaml secure-deploy.yaml sa.yaml role.yaml binding.yaml; do\n      if [[ -f $DSO_DIR/$file ]]; then\n        dso_kubectl delete --ignore-not-found -f \"$DSO_DIR/$file\" || return 1\n      fi\n    done\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$DSO_CLUSTER\" --kubeconfig \"$DSO_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  found=0\n  grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\" || found=$?\n  if (( found != 1 )); then\n    echo 'Lab cluster is still present, or the cluster list could not be searched.' >&2\n    return 1\n  fi\n  for file in \"$DSO_CONFIG\" \"$DSO_DIR\"/insecure-pod.yaml \"$DSO_DIR\"/insecure-deploy.yaml \"$DSO_DIR\"/secure-deploy.yaml \"$DSO_DIR\"/netpol.yaml \"$DSO_DIR\"/sa.yaml \"$DSO_DIR\"/role.yaml \"$DSO_DIR\"/binding.yaml; do\n    if [[ -f $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$DSO_DIR\" || return 1\n  printf 'Lab cluster and workspace removed: %s\\n' \"$DSO_CLUSTER\"\n  unset DSO_CLUSTER DSO_DIR DSO_CONFIG DSO_NODE DSO_DOCKER_ID\n}\n\ndso_cleanup",
+      "claim_text": "dso_cleanup() {\n  local clusters found node expected temp_root file\n  if [[ ! ${DSO_DIR##*/} =~ ^dojo-dso\\.[[:alnum:]]{8}$ || -z ${DSO_DOCKER_ID:-} ]]; then\n    echo 'No lab workspace recorded.' >&2\n    return 1\n  fi\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  if [[ $DSO_DIR != \"${temp_root%/}\"/dojo-dso.???????? ]]; then\n    echo 'Lab workspace does not match the temporary directory used for Setup.' >&2\n    return 1\n  fi\n  expected=dojo-dso-$(printf '%s' \"${DSO_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  if [[ $DSO_CLUSTER != \"$expected\" || $DSO_CONFIG != \"$DSO_DIR/kubeconfig\" ]]; then\n    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2\n    return 1\n  fi\n  dso_local_docker || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$DSO_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  found=0\n  grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\" || found=$?\n  if (( found > 1 )); then\n    echo 'The cluster list could not be searched.' >&2\n    return 1\n  fi\n  if (( found == 0 )); then\n    node=$(dso_node_id) || return 1\n    [[ -n ${DSO_NODE:-} && $node == \"$DSO_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$DSO_CLUSTER\" --kubeconfig \"$DSO_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  found=0\n  grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\" || found=$?\n  if (( found != 1 )); then\n    echo 'Lab cluster is still present, or the cluster list could not be searched.' >&2\n    return 1\n  fi\n  for file in \"$DSO_CONFIG\" \"$DSO_DIR\"/insecure-pod.yaml \"$DSO_DIR\"/insecure-deploy.yaml \"$DSO_DIR\"/secure-deploy.yaml \"$DSO_DIR\"/netpol.yaml \"$DSO_DIR\"/sa.yaml \"$DSO_DIR\"/role.yaml \"$DSO_DIR\"/binding.yaml; do\n    if [[ -f $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$DSO_DIR\" || return 1\n  printf 'Lab cluster and workspace removed: %s\\n' \"$DSO_CLUSTER\"\n  unset DSO_CLUSTER DSO_DIR DSO_CONFIG DSO_NODE DSO_DOCKER_ID\n}\n\ndso_cleanup",
       "line_start": 844,
-      "line_end": 902,
+      "line_end": 894,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1876,8 +1876,8 @@
     {
       "claim_id": "MD16-C113",
       "claim_text": "- [ ] In `dso-baseline`, confirm the server-side dry run of the privileged Pod succeeds before the label is set, and the apply after the label fails with a `violates PodSecurity` error and does not leave a Pod object named `dso-insecure`.\n- [ ] Confirm the insecure Deployment object is stored, a ReplicaSet named in the `[DEPLOYMENT-NAME]-[HASH]` format with a matching `pod-template-hash` label appears, and no Pod with label `app=dso-insecure` is stored.\n- [ ] Confirm the baseline namespace label is `pod-security.kubernetes.io/enforce=baseline` and the restricted namespace label is `pod-security.kubernetes.io/enforce=restricted`.\n- [ ] Confirm `rollout status` for `dso-secure` finishes and a Pod labelled `app=dso-web` has a name.\n- [ ] Confirm the stored NetworkPolicy lists only `Ingress` in `policyTypes`, the Role grants `get` and `list` on pods, and the RoleBinding's subject is the `dso-reader` ServiceAccount. Do not treat that read as evidence that packets changed.\n- [ ] Confirm the lab cluster is gone and the private workspace has been removed.",
-      "line_start": 909,
-      "line_end": 914,
+      "line_start": 901,
+      "line_end": 906,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1896,8 +1896,8 @@
     {
       "claim_id": "MD16-C114",
       "claim_text": "- [DevSecOps (CNCF glossary)](https://glossary.cncf.io/devsecops/index.md)",
-      "line_start": 918,
-      "line_end": 918,
+      "line_start": 910,
+      "line_end": 910,
       "kind": "external",
       "candidate_source_refs": [
         "https://glossary.cncf.io/devsecops/index.md"
@@ -1906,8 +1906,8 @@
     {
       "claim_id": "MD16-C115",
       "claim_text": "- [Shift Left (CNCF glossary)](https://glossary.cncf.io/shift-left/index.md)",
-      "line_start": 919,
-      "line_end": 919,
+      "line_start": 911,
+      "line_end": 911,
       "kind": "external",
       "candidate_source_refs": [
         "https://glossary.cncf.io/shift-left/index.md"
@@ -1916,8 +1916,8 @@
     {
       "claim_id": "MD16-C116",
       "claim_text": "- [Cloud Native Security and Kubernetes](https://kubernetes.io/docs/concepts/security/cloud-native-security/)",
-      "line_start": 920,
-      "line_end": 920,
+      "line_start": 912,
+      "line_end": 912,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/cloud-native-security/"
@@ -1926,8 +1926,8 @@
     {
       "claim_id": "MD16-C117",
       "claim_text": "- [Container images](https://kubernetes.io/docs/concepts/containers/images/)",
-      "line_start": 921,
-      "line_end": 921,
+      "line_start": 913,
+      "line_end": 913,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/containers/images/"
@@ -1936,8 +1936,8 @@
     {
       "claim_id": "MD16-C118",
       "claim_text": "- [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)",
-      "line_start": 922,
-      "line_end": 922,
+      "line_start": 914,
+      "line_end": 914,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
@@ -1946,8 +1946,8 @@
     {
       "claim_id": "MD16-C119",
       "claim_text": "- [Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)",
-      "line_start": 923,
-      "line_end": 923,
+      "line_start": 915,
+      "line_end": 915,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
@@ -1956,8 +1956,8 @@
     {
       "claim_id": "MD16-C120",
       "claim_text": "- [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)",
-      "line_start": 924,
-      "line_end": 924,
+      "line_start": 916,
+      "line_end": 916,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
@@ -1966,8 +1966,8 @@
     {
       "claim_id": "MD16-C121",
       "claim_text": "- [Security context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)",
-      "line_start": 925,
-      "line_end": 925,
+      "line_start": 917,
+      "line_end": 917,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
@@ -1976,8 +1976,8 @@
     {
       "claim_id": "MD16-C122",
       "claim_text": "- [Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)",
-      "line_start": 926,
-      "line_end": 926,
+      "line_start": 918,
+      "line_end": 918,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
@@ -1986,8 +1986,8 @@
     {
       "claim_id": "MD16-C123",
       "claim_text": "- [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)",
-      "line_start": 927,
-      "line_end": 927,
+      "line_start": 919,
+      "line_end": 919,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
@@ -1996,8 +1996,8 @@
     {
       "claim_id": "MD16-C124",
       "claim_text": "- [Network policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)",
-      "line_start": 928,
-      "line_end": 928,
+      "line_start": 920,
+      "line_end": 920,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
@@ -2006,8 +2006,8 @@
     {
       "claim_id": "MD16-C125",
       "claim_text": "- [JSONPath support](https://kubernetes.io/docs/reference/kubectl/jsonpath/)",
-      "line_start": 929,
-      "line_end": 929,
+      "line_start": 921,
+      "line_end": 921,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/"
@@ -2016,8 +2016,8 @@
     {
       "claim_id": "MD16-C126",
       "claim_text": "- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)",
-      "line_start": 930,
-      "line_end": 930,
+      "line_start": 922,
+      "line_end": 922,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -2026,8 +2026,8 @@
     {
       "claim_id": "MD16-C127",
       "claim_text": "- [Define a command and arguments](https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/)",
-      "line_start": 931,
-      "line_end": 931,
+      "line_start": 923,
+      "line_end": 923,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/"
@@ -2036,8 +2036,8 @@
     {
       "claim_id": "MD16-C128",
       "claim_text": "- [SLSA v1.1 levels at tag v1.2](https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md)",
-      "line_start": 932,
-      "line_end": 932,
+      "line_start": 924,
+      "line_end": 924,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md"
@@ -2046,8 +2046,8 @@
     {
       "claim_id": "MD16-C129",
       "claim_text": "- [in-toto Attestation Framework v1.2.0](https://raw.githubusercontent.com/in-toto/attestation/v1.2.0/README.md)",
-      "line_start": 933,
-      "line_end": 933,
+      "line_start": 925,
+      "line_end": 925,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/in-toto/attestation/v1.2.0/README.md"
@@ -2056,8 +2056,8 @@
     {
       "claim_id": "MD16-C130",
       "claim_text": "- [Trivy v0.77.0 README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md)",
-      "line_start": 934,
-      "line_end": 934,
+      "line_start": 926,
+      "line_end": 926,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md"
@@ -2066,8 +2066,8 @@
     {
       "claim_id": "MD16-C131",
       "claim_text": "- [OPA Gatekeeper v3.23.1 README](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md)",
-      "line_start": 935,
-      "line_end": 935,
+      "line_start": 927,
+      "line_end": 927,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md"
@@ -2076,8 +2076,8 @@
     {
       "claim_id": "MD16-C143",
       "claim_text": "- [OPA Gatekeeper v3.23.1 introduction](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/website/docs/intro.md)",
-      "line_start": 936,
-      "line_end": 936,
+      "line_start": 928,
+      "line_end": 928,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/website/docs/intro.md"
@@ -2086,8 +2086,8 @@
     {
       "claim_id": "MD16-C132",
       "claim_text": "- [Kyverno v1.20.0 README](https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md)",
-      "line_start": 937,
-      "line_end": 937,
+      "line_start": 929,
+      "line_end": 929,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md"
@@ -2096,8 +2096,8 @@
     {
       "claim_id": "MD16-C133",
       "claim_text": "- [Falco 0.45.2 README](https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md)",
-      "line_start": 938,
-      "line_end": 938,
+      "line_start": 930,
+      "line_end": 930,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md"
@@ -2106,8 +2106,8 @@
     {
       "claim_id": "MD16-C134",
       "claim_text": "- [KubeLinter v0.8.3 README](https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md)",
-      "line_start": 939,
-      "line_end": 939,
+      "line_start": 931,
+      "line_end": 931,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md"
@@ -2116,8 +2116,8 @@
     {
       "claim_id": "MD16-C135",
       "claim_text": "- [Kubescape v4.0.21 README](https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md)",
-      "line_start": 940,
-      "line_end": 940,
+      "line_start": 932,
+      "line_end": 932,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md"
@@ -2126,8 +2126,8 @@
     {
       "claim_id": "MD16-C136",
       "claim_text": "- [Sealed Secrets v0.41.2 README](https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md)",
-      "line_start": 941,
-      "line_end": 941,
+      "line_start": 933,
+      "line_end": 933,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md"
@@ -2136,8 +2136,8 @@
     {
       "claim_id": "MD16-C137",
       "claim_text": "- [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)",
-      "line_start": 942,
-      "line_end": 942,
+      "line_start": 934,
+      "line_end": 934,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
@@ -2146,8 +2146,8 @@
     {
       "claim_id": "MD16-C138",
       "claim_text": "- [Kubernetes v1.37.3 release](https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3)",
-      "line_start": 943,
-      "line_end": 943,
+      "line_start": 935,
+      "line_end": 935,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3"
@@ -2156,8 +2156,8 @@
     {
       "claim_id": "MD16-C139",
       "claim_text": "- [Install kubectl on Linux](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)",
-      "line_start": 944,
-      "line_end": 944,
+      "line_start": 936,
+      "line_end": 936,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/"
@@ -2166,8 +2166,8 @@
     {
       "claim_id": "MD16-C140",
       "claim_text": "[Module 0.1: Cluster Setup](/k8s/cka/part0-environment/module-0.1-cluster-setup/)",
-      "line_start": 948,
-      "line_end": 948,
+      "line_start": 940,
+      "line_end": 940,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://b73214a4091b0564ba9c7b354b8d97cf57cb07ac",
