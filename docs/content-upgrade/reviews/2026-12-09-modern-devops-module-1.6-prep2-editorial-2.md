@@ -8,7 +8,7 @@
 - Prompt SHA-256: `7cff19e3657f226e9ec6bb9405f5824f2caf63ce267bb54bf74bb1fce443c9f2`
 - Raw result SHA-256: `902b792f3aa78b591d75c3d40e1d474aef6342f0657f6cdbdfd43d092123d625` (the bytes below the next heading, unchanged)
 - Page at that head: 887 lines, SHA-256 `292cc5566017ac183669a7fbafaa872552f4f51c65e1bdf32b8773e54a81c4a7`
-- Verdict: PASS. Citation Gate PASS (provisional). Module 34/40 (D1 5, D2 4, D3 4, D4 4, D5 5, D6 4, D7 4, D8 4). Lab 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4). Clauses 1–5 PASS. Guidance 25 of 25: 24 APPROVE, 1 NIT (G012), no MATERIAL. No material finding; three nits. Review round 1 later changed two page links; editorial 3 binds the bytes after that repair.
+- Verdict: PASS. Citation Gate PASS (provisional). Module 34/40 (D1 5, D2 4, D3 4, D4 4, D5 5, D6 4, D7 4, D8 4). Lab 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4). Clauses 1–5 PASS. Guidance 25 of 25: 24 APPROVE, 1 NIT (G012), no MATERIAL. No material finding; three nits. Review round 1 later changed two page links; [editorial 3](2026-12-09-modern-devops-module-1.6-prep2-editorial-3.md) (PASS) scored the bytes after that repair.
 
 ## Verbatim reply
 
