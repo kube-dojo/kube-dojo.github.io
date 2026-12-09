@@ -84,6 +84,10 @@ Fifteen batches of at most 12 re-verified claims, in seed order. Batch 1 holds c
 | 14 | 12 | GDD9-180, 181, 182, 184, 185, 186, 187, 188, 189, 190, 191, 192 | 12 |
 | 15 | 4 | GDD9-193, 212, 213, 214 | 2 |
 
+## Editorial
+
+One Gemini 4 Neon High call (Google, native AGY, task `turn-kd-38-gdd9fix1-ed1`) judged the repaired page and approved it: D1–D8 36/40 and L1–L5 22/25, every dimension at least 4, all 26 guidance claims approved, no MATERIAL finding and four NITs, all declined so the page bytes stay final. [Final editorial](2026-12-09-git-deep-dive-module-9-fix-1-final-editorial.md) · [Guidance record](2026-12-09-git-deep-dive-module-9-fix-1-guidance-editorial.json)
+
 ## Lab proof
 
 The page changed, so the proof's `page_sha256` is `ce3ba35cac33735a2ed5c00e7b9716981faab911eaf45a348097f52204861bd3`. The nine bash bodies are unchanged, so their statement counts and body digests are unchanged. Fence lines are 361, 472, 513, 578, 618, 667, 720, 801 and 869. `lab_proof check` binds that proof to this page. The hosted "Lab proofs on kind" run is the check on this pull request's head.
