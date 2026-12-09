@@ -1,0 +1,105 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md",
+  "page_sha256": "46770d951fb220a30f8a161bb0d813919dec17e4524aff257d6f7034510f1b53",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 720,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 283,
+      "lang": "bash",
+      "sha256": "7550bad688cee11605db53fffb3b406a9643e23bdbccdc1de4f565b30c69518d",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "test -s \"$GITOPS_CONFIG\"",
+        "test \"$(gitops_kubectl config current-context)\" = \"kind-$GITOPS_CLUSTER\"",
+        "test \"$(gitops_kubectl get namespace gitops-lab -o jsonpath='{.metadata.name}')\" = gitops-lab",
+        "gitops_kubectl version | grep -Fx \"Server Version: v1.37.0\"",
+        "test -d \"$GITOPS_REPO/.git\"",
+        "test \"$(gitops_git config --local --get user.email)\" = learner@example.invalid"
+      ],
+      "expect_output": [
+        "Lab cluster:",
+        "Lab workspace:",
+        "Repository:"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1. Commit the desired count and apply it",
+      "line": 366,
+      "lang": "bash",
+      "sha256": "13e61ac511aa68e0ebb7eaf67e1a6a756731db74ad3116a2a6fafdb82b705a73",
+      "statements": 10,
+      "run": "required",
+      "verify": [
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.replicas}')\" = 2",
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.status.readyReplicas}')\" = 2",
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.metadata.uid}')\" = \"$gitops_uid\"",
+        "grep -Fx '  replicas: 2' \"$GITOPS_REPO/deployment.yaml\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2. Change the live object, preview, and apply the file",
+      "line": 421,
+      "lang": "bash",
+      "sha256": "1cb6769d01ff5735afaef5da30f1c22501d86d50c6a785729ff96775a030d40d",
+      "statements": 10,
+      "run": "required",
+      "verify": [
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.metadata.uid}')\" = \"$gitops_uid\"",
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.replicas}')\" = 2",
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.status.readyReplicas}')\" = 2",
+        "grep -Fx '  replicas: 2' \"$GITOPS_REPO/deployment.yaml\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3. Commit a new count, apply it, and revert that commit",
+      "line": 460,
+      "lang": "bash",
+      "sha256": "7d8c43444ee09afa4820460cb86004421435dc2a824be6a92204448912c80d68",
+      "statements": 17,
+      "run": "required",
+      "verify": [
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.metadata.uid}')\" = \"$gitops_uid\"",
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.replicas}')\" = 2",
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.status.readyReplicas}')\" = 2",
+        "grep -Fx '  replicas: 2' \"$GITOPS_REPO/deployment.yaml\"",
+        "test \"$(gitops_git rev-parse --verify HEAD^)\" != \"$(gitops_git rev-parse --verify HEAD)\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Stretch. Commit an image digest, leave it unapplied, and revert that commit",
+      "line": 506,
+      "lang": "bash",
+      "sha256": "fb15e342799e832ad2cef4d673eccafd74e5b8e6dc60c68c007b968b5b918633",
+      "statements": 10,
+      "run": "required",
+      "verify": [
+        "grep -F 'sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3' \"$GITOPS_REPO/deployment.yaml\"",
+        "test \"$(gitops_kubectl get deployment gitops-demo -o jsonpath='{.spec.template.spec.containers[0].image}')\" = 'nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3'"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Cleanup",
+      "line": 531,
+      "lang": "bash",
+      "sha256": "1233605cf9afbf3a412c2476dbb49b98ea901c33c745472fb7f89357737daa65",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "test -z \"${GITOPS_DIR:-}${GITOPS_CONFIG:-}${GITOPS_CLUSTER:-}${GITOPS_NODE:-}${GITOPS_REPO:-}${GITOPS_DOCKER_ID:-}\""
+      ],
+      "expect_output": [
+        "Lab cluster and workspace removed:"
+      ]
+    }
+  ]
+}
