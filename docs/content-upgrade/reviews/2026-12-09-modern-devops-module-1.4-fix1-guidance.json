@@ -1,0 +1,42 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+  "reviewer": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.4-fix1-editorial.md, dispatch turn-kd-39-md14fix1-ed1-local, sealed reply SHA-256 612c5c25d580bb9f671bac2e3481d84f5d600043fdb6f11fce5a637c2959a3ad"
+  },
+  "approved_claim_ids": [
+    "MD14-G011",
+    "MD14-G001",
+    "MD14-G002",
+    "MD14-G003",
+    "MD14-G012",
+    "MD14-G004",
+    "MD14-G005",
+    "MD14-G006",
+    "MD14-G007",
+    "MD14-G013",
+    "MD14-G014",
+    "MD14-G015",
+    "MD14-G016",
+    "MD14-G017",
+    "MD14-G018",
+    "MD14-G019",
+    "MD14-G020",
+    "MD14-G021",
+    "MD14-G022",
+    "MD14-G023",
+    "MD14-G024",
+    "MD14-G025",
+    "MD14-G026",
+    "MD14-G027",
+    "MD14-G028",
+    "MD14-G029",
+    "MD14-G008",
+    "MD14-G030",
+    "MD14-G009",
+    "MD14-G031",
+    "MD14-G010"
+  ]
+}
