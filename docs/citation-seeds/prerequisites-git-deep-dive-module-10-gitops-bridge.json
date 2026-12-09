@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
   "module_key": "prerequisites/git-deep-dive/module-10-gitops-bridge",
-  "page_sha256": "fd8c09aef01ecac8d03408ddd89701f646b576575e52bcf5c02699d174583de3",
-  "page_commit": "3b58b4a5f16166a67bed4f1658af01b97a7948d0",
-  "page_blob": "dd25de3d86c4c4632406ceb064345e1fd3253a05",
+  "page_sha256": "a7132f6e7d493710249082c55931196e92f46ba6924f115f9cb6cb7c69aee929",
+  "page_commit": "2825b750fc7469b8ad8e1a8eb99e5e59907beccf",
+  "page_blob": "62049b236a399fcb2dc3cb196685531c61220043",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -141,7 +141,7 @@
     },
     {
       "claim_id": "GDD10-012",
-      "claim_text": "**Hypothetical scenario.** A checkout service fails after a database migration. The Deployment in the infrastructure repository sets the new database variable, and the deployment job that applied it succeeded. Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. The team's pipeline applies manifests only when a new commit triggers it, and those runs are the team's only comparison of the cluster with the repository, so nothing has compared them since.",
+      "claim_text": "**Hypothetical scenario.** A checkout service fails after a database migration. The Deployment in the infrastructure repository sets the new database variable, and the deployment job that applied it succeeded. Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. The team's pipeline applies manifests only when a new commit triggers it, no commit has triggered it since the hand edit, and those runs are the team's only comparison of the cluster with the repository, so nothing has compared them since.",
       "line_start": 26,
       "line_end": 26,
       "kind": "internal",
@@ -474,7 +474,7 @@
     },
     {
       "claim_id": "GDD10-042",
-      "claim_text": "# applications/frontend/overlays/prod/patch-production.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: frontend\nspec:\n  replicas: 5\n  template:\n    spec:\n      containers:\n      - name: web\n        resources:\n          limits:\n            memory: 4Gi",
+      "claim_text": "# applications/frontend/overlays/prod/patch-production.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: frontend\nspec:\n  replicas: 3\n  template:\n    spec:\n      containers:\n      - name: web\n        resources:\n          limits:\n            memory: 512Mi",
       "line_start": 125,
       "line_end": 138,
       "kind": "external",
@@ -507,7 +507,7 @@
     },
     {
       "claim_id": "GDD10-045",
-      "claim_text": "Five replicas and the memory limit from the patch; the image and container port come from the base, because the patch does not set them.",
+      "claim_text": "Three replicas and the memory limit from the patch; the image and container port come from the base, because the patch does not set them.",
       "line_start": 156,
       "line_end": 156,
       "kind": "external",
@@ -1024,7 +1024,7 @@
     },
     {
       "claim_id": "GDD10-080",
-      "claim_text": "| **Drift** | A change made to the live cluster stays until a later run overwrites it. | With self-healing (Argo CD) or interval reconciliation (Flux), the controller reapplies the desired state. |",
+      "claim_text": "| **Drift** | A change made to the live cluster stays until a later run overwrites it. | With automated sync and self-healing (Argo CD) or interval reconciliation (Flux), the controller reapplies the desired state. |",
       "line_start": 270,
       "line_end": 270,
       "kind": "external",
@@ -1087,7 +1087,7 @@
     },
     {
       "claim_id": "GDD10-G10",
-      "claim_text": "**Lesson advice.** After a change made directly to the live cluster, either commit the intended state to Git or let the controller restore the state Git declares.",
+      "claim_text": "**Lesson advice.** After a change made directly to the live cluster, either commit the intended state to Git or let the controller restore the state Git declares (in Argo CD, with automated sync and self-healing enabled).",
       "line_start": 275,
       "line_end": 275,
       "kind": "external",
@@ -1096,7 +1096,7 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "With selfHeal enabled, Argo CD syncs when the live cluster's state deviates from the state defined in Git."
+        "P1": "With automated sync and selfHeal enabled, Argo CD syncs when the live cluster's state deviates from the state defined in Git."
       }
     },
     {
@@ -1253,7 +1253,7 @@
     },
     {
       "claim_id": "GDD10-G15",
-      "claim_text": "**Lesson advice.** Decide which differences the controller should correct and which it should ignore: with self-healing, correct changed images and weakened limits; ignore fields that another controller owns, such as HPA replicas.",
+      "claim_text": "**Lesson advice.** Decide which differences the controller should correct and which it should ignore: with automated sync and self-healing enabled, correct changed images and weakened limits; ignore fields that another controller owns, such as HPA replicas.",
       "line_start": 302,
       "line_end": 302,
       "kind": "external",
@@ -1266,7 +1266,7 @@
       "premises": {
         "P1": "Argo CD can ignore differences at specific JSON paths, such as /spec/replicas of Deployments.",
         "P2": "The HPA documentation recommends removing spec.replicas from the manifest when an HPA is enabled.",
-        "P3": "With selfHeal enabled, Argo CD triggers a sync when the live cluster's state deviates from the state defined in Git."
+        "P3": "With automated sync and selfHeal enabled, Argo CD triggers a sync when the live cluster's state deviates from the state defined in Git."
       }
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "claim_id": "GDD10-G19",
-      "claim_text": "| **Leaving manual changes in place** | The live object no longer matches Git, and without self-healing, a change to the live cluster does not by itself trigger Argo CD's automated sync. | Commit the intended state to Git, or let the controller restore it. |",
+      "claim_text": "| **Leaving manual changes in place** | The live object no longer matches Git, and without self-healing, a change to the live cluster does not by itself trigger Argo CD's automated sync. | Commit the intended state to Git, or enable automated sync with self-healing so the controller restores it. |",
       "line_start": 328,
       "line_end": 328,
       "kind": "external",
