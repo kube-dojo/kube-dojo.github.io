@@ -1,5 +1,7 @@
 # Modern DevOps 1.3 source-round preparation (#2278)
 
+> The sections before "Ed2 repair" describe the 311-line candidate (SHA-256 `d55df0219ed9f0582d98c0be4eb77827276c1f512684932bb5b7bc54c4b5bae3`) that the second editorial refused. "Ed2 repair" is the authoritative description of the seeded page.
+
 Recorded 2026-12-09T03:35:53Z. Grok 4.7 (xAI, native Grok CLI, high effort) prepared this repair as dispatch task `turn-kd-38-md13prep`. Commits carry `X-Agent: grok/turn-kd-38-md13prep`. The round verifier will sit outside xAI. The baseline editorial reviewer is Gemini 4 Neon High (Google). [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)
 
 ## Baseline
@@ -121,7 +123,7 @@ Eight sentences are labelled `**Lesson advice.**` Each is an `author_guidance` c
 | MD13-G007 | 148 | **Lesson advice.** Use the rehearsal to see identity, a refusing gate, a store, and a promotion of the same bytes. Do not call the file an image, and do not call the checksum a Cosign signature. | P1: The Debian bookworm sha256sum page describes printing a SHA256 checksum of a file.; P2: The Cosign v3.1.6 README describes container signing, verification, and storage in an OCI registry. It does not describe this lesson's checksum file as a signature. |
 | MD13-G008 | 273 | **Lesson advice.** Copy from `store` under the original checksum. The check is the promoted file's checksum against that stored checksum. Leaving the changed `artifact.txt` in place is not a promotion. | P1: sha256sum prints a checksum of the file it reads.; P2: A changed file does not have the same checksum as the file that was stored, so the stored checksum identifies the original bytes. |
 
-## Omission census
+## Omission census (superseded, 311-line candidate)
 
 Sixty factual claims and eight guidance claims cover every material statement. Lines outside those claims are frontmatter delimiters, blank lines, the blank blockquote markers between banner fields, headings, disclosure wrappers (`<details>` and `</details>`), the table separator, and the Bash fence markers. The census lists zero uncovered statements. No lab-proof file is a candidate.
 
@@ -196,7 +198,7 @@ Sixty factual claims and eight guidance claims cover every material statement. L
 | MD13-C059 | 286-307 | external | - [CNCF glossary: continuous integration](https://glossary.cncf.io/continuous-integration/ |
 | MD13-C060 | 311-311 | internal | Next: [Module 1.4: Observability Fundamentals](/prerequisites/modern-devops/module-1.4-obs |
 
-## Class census
+## Class census (superseded, 311-line candidate)
 
 | Class | Members on the baseline page | Disposition |
 | --- | --- | --- |
@@ -210,7 +212,7 @@ Sixty factual claims and eight guidance claims cover every material statement. L
 | Command output whose format no source states | Promised Trivy tables and imagined digests | The exercise prints stable markers. The checksum line format is the sha256sum manual |
 | Exercise setup that could follow an inherited Git directory | Not applicable | This exercise never runs Git |
 
-## Round batches
+## Round batches (superseded, 311-line candidate)
 
 Six batches, at most twelve claims. Batch 1 also carries this whole-page census.
 
@@ -226,3 +228,314 @@ Six batches, at most twelve claims. Batch 1 also carries this whole-page census.
 ## What this preparation does not do
 
 This record does not open a source round and does not record verifier verdicts. A runner does the round after the repair lands. The hosted lab run ID is filled from the PR's "Lab proofs on kind" job.
+
+## Ed2 repair
+
+Recorded 2026-12-09T04:06:49Z. The second editorial is [the verbatim reply](2026-12-09-modern-devops-module-1.3-editorial-2.md). Reviewer `gemini-4-neon-high`. Task `turn-kd-38-md13prep-ed2`, nonce `b00d51a9db7948bab91a289efea56fcc`, pinned head `95d83d017b7dc7f72e00ff917f49fb27a55d6ae9`. Verdict NEEDS_CHANGES. Module 21/40 (D1 3, D2 2, D3 3, D4 3, D5 3, D6 3, D7 2, D8 2). Lab 9/25 (L1 2, L2 1, L3 2, L4 2, L5 2). Citation Gate passed. This section is the one repair of those findings. It does not claim the floors are met. The repeat editorial is the next call.
+
+The seeded page has 545 lines and SHA-256 `0deda091298a3371770e4e3053936198c37a0e91278806b5eeac3e6d628b64e6`. The baseline page remains 717 lines, SHA-256 `189518539c532b8202b35f7a0684def42edf447f34860e1fbfea1b0be0ca26ce`. The 311-line cut is the refused candidate. This pass puts sourced teaching back. It does not remove a stated outcome.
+
+### Dispositions
+
+| Finding | Disposition |
+| --- | --- |
+| M1. The 311-line page was under-explained for MEDIUM: no diagram, no worked flow, no patterns, no decision guide, and outcomes worded as read or match. | Restored a text diagram of the glossary handoff, a worked checksum example that prints no checksum value, three sourced patterns, a decision table, Did You Know, and Common Mistakes. Outcomes now use apply, distinguish, compare, and decide. SBOM and CVE stay the Trivy README's parentheticals. The canary sentence keeps the Deployment page's words "described in managing resources" and names the tutorial. This lesson does not quote the tutorial and does not add a traffic percentage. |
+| M2. Audit notes and unsound advice, versioned Trivy and Cosign facts outside the snapshot, and no verify-before-relying note. | Audit notes are gone. G004 is cut. The old G001 and G005 are replaced by one advice sentence that matches each project to its own page. G003 no longer states a sign-after-store order. Versioned Trivy and Cosign sentences sit in the snapshot only. The snapshot says to verify against the linked vendor docs before relying on specifics. |
+| M3. Transfer answer was visible, had no outcome opening, and repeated Task 3. Body prompts repeated the quiz. | Transfer opens on the moved-tag outcome, asks a distinct question, and hides the answer in a closed disclosure. The two pauses and the five quizzes are different questions. |
+| M4. Quiz 2 required `promotion refused` before the lab, and outcomes 2, 3, and 4 were thinly assessed. | Quiz 2 asks which copy is safe to promote and how the Trivy row differs from the Cosign row. It does not require the lab marker. Quizzes 1 through 5 cover the glossary contrast, the scanner and signer rows, RollingUpdate plus canary plus principle 3, all five tools, and the images-page tag and digest sentences. |
+| M5. The lab was flat copy-paste, Task 4 only flipped a pointer, and the hints were the commands. | Each task has a concept hint, an approach hint, and a command hint. The commands are only in the third hint. Task 4 overwrites the promoted bytes, shows the checksum differs, restores the stored bytes, and checks equality. A stretch asks what cleanup prints for a path outside `/tmp/*`. The transfer says the checksum is not an OCI digest and not a Cosign signature. |
+| N1. Time 100–130 looked long for the short page. | Kept, labelled a planning estimate, because the English hub row uses that range. This repair does not edit the hub. |
+| N2. Missing separator and checkboxes. | A `---` sits between the banner and the outcomes heading. Success criteria are `- [ ]` items. |
+| N3. Generic Answer summaries. | Each disclosure summary names the question. |
+| N4. GNU long options without a platform note. | The limits paragraph says the blocks use GNU coreutils long options from the Debian bookworm pages and Bash as the man7 page documents it. |
+| N5. `verify_module` wanted Did You Know and Common Mistakes. | Both sections are restored from sourced sentences. The reachability misses remain unknown, not broken URLs. |
+
+### Outcome effect of this pass
+
+Five outcomes remain. None is removed. Outcome 2 still does not run Trivy or Cosign and does not start a cluster. Outcome 3 matches each tool to its own page and does not rank the tools. Outcome 4 quotes the Deployment canary sentence and does not add a traffic percentage. Outcome 5 still shows the refusing gate.
+
+| Cut from the 311-line candidate | Effect on the stated outcomes |
+| --- | --- |
+| G004, the "do not add a SLSA level number" advice. | No outcome asked for that prohibition. The SLSA row still quotes the v1.2 index. |
+| The temporal "store the identity before you describe a signature" sentence in G003. | Outcome 2 still stores the original bytes and reads the Cosign sentence. It does not teach a signing order. |
+| "Product sentences live only in the snapshot" as learner advice. | Versioned product sentences are in the snapshot. The digest rule above the snapshot does not depend on a product name. |
+| "Do not add a strength or a market position" as learner advice. | Outcome 3 is distinguish-by-the-pinned-page, not a ranking. The decision table points at sentences. It does not score products. |
+| "Do not call the file an image" inside the advice. | The exercise introduction still says the checksum is not an OCI image digest and not a signature. |
+| The layout sentence that leaving the changed file in place is not a promotion, inside the advice. | Task 2 still refuses the changed file. Task 3 still copies the stored bytes. |
+
+### Seeded outcomes
+
+| Outcome | Where it is taught and checked |
+| --- | --- |
+| Apply the glossary stopping points. | The three glossary paragraphs, the diagram, the first pause, quiz 1, and the first success criterion. |
+| Apply checksum identity, and explain how the Trivy row differs from the Cosign row. Do not run either program and do not start a cluster. | The worked example, Tasks 1 through 4, quiz 2, and the exercise introduction. |
+| Distinguish the five tools by the run structure on each pinned page. | The snapshot rows and quiz 4. |
+| Compare Recreate, RollingUpdate, the canary sentence and its limits, and contrast that with OpenGitOps principle 3. | The Deployment paragraphs, the decision rows, the mistakes, and quiz 3. |
+| Decide tag versus digest, and show the refusing gate. | The images paragraph, Task 2, quiz 5, and the transfer. |
+
+### Guidance on the seeded page
+
+Six labelled advice sentences. G004 is not reseeded. No premise cites this lesson. No lab-proof file is a candidate.
+
+| ID | Line | What follows from the premises |
+| --- | --- | --- |
+| MD13-G002 | 73 | Tags can move and digests are fixed, and an omitted tag means latest, which the images page says to avoid in production. The advice is to name a digest or a tag you mean. |
+| MD13-G001 | 98 | The pinned GitHub Actions introduction describes workflows, jobs, and runners. The GitLab, Jenkins, Tekton, and Argo pages each describe that project's own model. The advice stops at matching each project to its own page. |
+| MD13-G003 | 102 | Cosign lists Container Signing, Verification and Storage in an OCI registry. Trivy lists targets and scanners. The OCI descriptor requires digest and says to verify retrieved content against it. No sign-after-store order. |
+| MD13-G006 | 129 | Principle 3 names agents that pull. The principles document does not define push. The Deployment page describes Pod replacement and does not define principle 3. |
+| MD13-G007 | 218 | sha256sum prints a SHA256 checksum. Cosign describes signing, verification, and storage, and does not describe this lesson's checksum as a signature. The advice says not to call this checksum a Cosign signature. |
+| MD13-G008 | 503 | sha256sum prints a checksum of the file it reads. A changed file is a different read, so the stored checksum still names the original bytes. The advice says to use the stored file when the promoted copy must match that checksum. |
+
+Premise statements, for the repeat editorial:
+
+- MD13-G002 P1: The Kubernetes images page says tags can be moved to point to different images, and that digests are fixed.
+- MD13-G002 P2: The same page says an omitted tag means latest, and that you should avoid the latest tag in production.
+- MD13-G001 P1: The pinned GitHub Actions introduction describes workflows that contain jobs, and jobs that run on a virtual machine runner or in a container.
+- MD13-G001 P2: The GitLab CI page, the Jenkins README, the Tekton pipelines document, and the Argo Workflows README each describe that project's own model.
+- MD13-G003 P1: The OCI descriptor says the digest property is required and that retrieved content should be verified against this digest.
+- MD13-G003 P2: The Cosign v3.1.6 README lists Container Signing, Verification and Storage in an OCI registry.
+- MD13-G003 P3: The Trivy v0.77.0 README lists scanner targets and scanners.
+- MD13-G006 P1: OpenGitOps principle 3 says software agents automatically pull the desired state declarations from the source.
+- MD13-G006 P2: The OpenGitOps v1.0.0 principles document does not define the word push.
+- MD13-G006 P3: The Kubernetes Deployment page describes how a Deployment replaces Pods and does not define principle 3.
+- MD13-G007 P1: The Debian sha256sum page describes printing a SHA256 checksum of a file.
+- MD13-G007 P2: The Cosign v3.1.6 README describes signing, verification, and storage in an OCI registry and does not describe this lesson's checksum as a signature.
+- MD13-G008 P1: sha256sum prints a checksum of the file it reads.
+- MD13-G008 P2: A changed file is a different read, so the stored checksum still names the original bytes.
+
+### Lab decision
+
+The exercise asks the learner to run commands. The proof file applies.
+
+| Field | Value |
+| --- | --- |
+| Page lines | 545 |
+| Page SHA-256 | `0deda091298a3371770e4e3053936198c37a0e91278806b5eeac3e6d628b64e6` |
+| Proof SHA-256 | `8c151058e8b87d3c77c76182e7074b7efb62600456a8dd00b2816d10cf24df11` |
+| Schema | `kubedojo-lab-proof/1` |
+| Section | `## Hands-On Exercise` |
+| Timeout | 180 seconds |
+| Blocks | 6 required, 34 statements |
+| Setup | line 262, 5 statements, block SHA-256 `80cfcad063faed816e04aee4668c5515918376d1449377503939610e7da8bf1c` |
+| Task 1. Store the original bytes under the checksum | line 299, 7 statements, block SHA-256 `212e8f3ab1a665dadbb73530be4e9d294fc15f059b99b23a47462c1bb554b868` |
+| Task 2. Refuse a changed file | line 347, 4 statements, block SHA-256 `91713a0c786f6030d288b23857be4cd7b3ef6b061be5d17911b246df372df3d8` |
+| Task 3. Promote the stored bytes | line 389, 6 statements, block SHA-256 `82bbdbd4823d95c578abae35514a882fa99a2e35d2fe2259881e08fa18262981` |
+| Task 4. Restore the promoted bytes | line 427, 10 statements, block SHA-256 `b82f4f8c9d3a337dd5be9725c6a7de09536910273f850c59e4809a28ba54ef18` |
+| Cleanup | line 480, 2 statements, block SHA-256 `4b936717616e3ed7d5ed3513fa80ffa84eb89f32de777b76a7cee3d1b9daf61c` |
+| `lab_proof.py check` | exit 0, command started 2026-12-09T04:03:09Z |
+| `lab_proof.py run` | PASS at 2026-12-09T04:03:52Z, 34 of 34 statements, lab shell exit 0, bash GNU bash 5.3.9(1)-release |
+| Hosted "Lab proofs on kind" | Not run yet. The PR run on these bytes is the hosted evidence. |
+
+The exercise does not run Git, so it does not clear `GIT_DIR`. It does not start kind, Docker, or a registry. The proof expects the markers stored digest, promotion refused, promoted stored bytes, bytes restored, and workspace removed. Cleanup removes the workspace only when the path matches `/tmp/*`.
+
+### Class census for this pass
+
+| Class | Members | Disposition |
+| --- | --- | --- |
+| Missing MEDIUM spine (diagram, worked example, patterns, decision guide, mistakes) | The 311-line page had cut Patterns, Decision Framework, Did You Know, and Common Mistakes | Restored from the glossary, the images page, the OCI descriptor, the Deployment page, the principles document, and sha256sum(1) |
+| Unsound or leaked advice | Old G001, G004, G005, and the parts of G003, G007, and G008 that did not follow | G004 cut. The others rewritten so each sentence follows a premise. Six advice sentences remain |
+| Versioned tool facts outside the dated snapshot | Trivy v0.77.0 and Cosign v3.1.6 paragraphs on the 311-line page | Those sentences are snapshot rows. The snapshot carries as of 2026-12-09 and a verify-before-relying sentence |
+| Transfer and quiz defects | Visible transfer answer, duplicated prompts, quiz 2 forward reference | Transfer answer closed. Quizzes rewritten. Quiz 2 does not require the lab marker |
+| Lab hints that were the command, and a pointer-only Task 4 | Six fences shown as the task body on the 311-line page | Commands live in the third hint. Task 4 restores bytes and checks the checksum |
+| Module-quality shape | Missing separator, plain success bullets, generic summaries, no GNU note | Fixed on the seeded page |
+| Universal wording where the manual names an exception | Recreate "all existing Pods" | The page quotes that sentence and then quotes the upgrade-only guarantee, the manual-delete exception, and the StatefulSet sentence |
+| Next-module paraphrase | Final section | Title and route only |
+
+### Omission census (authoritative)
+
+170 claims cover every statement on the 545-line page. 6 are `author_guidance`. Lines that are not statements are blanks, `---`, `>`, headings, `<details>`, `</details>`, the table separator, and fence markers. The census lists zero uncovered statements. No lab-proof file is a candidate.
+
+| Claim | Lines | Kind | Opening |
+| --- | --- | --- | --- |
+| MD13-C001 | 2-6 | internal | title: "Module 1.3: CI/CD Pipelines" slug: prerequisites/modern-devops/module-1.3-cicd-pipelines revision_pending: false sidebar: order: 4 |
+| MD13-C002 | 9-9 | internal | > **Complexity**: `[MEDIUM]` |
+| MD13-C003 | 11-11 | internal | > **Time to Complete**: 100–130 minutes (planning estimate for reading, setup, practice and cleanup). |
+| MD13-C004 | 13-13 | internal | > **Prerequisites**: [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) and [Module 1.2: GitOps](/prerequisites/modern-devops/... |
+| MD13-C005 | 19-19 | external | - Apply the CNCF glossary stopping points: say which of continuous integration, continuous delivery, and continuous deployment has finished for a change, and which automatic pat... |
+| MD13-C006 | 20-20 | mixed | - Apply checksum identity to one file: refuse a changed copy, store the original bytes, and promote those same bytes. Explain how the pinned Trivy target list differs from the p... |
+| MD13-C007 | 21-21 | external | - Distinguish GitHub Actions, GitLab CI, Jenkins, Tekton, and Argo Workflows by the run structure each pinned page states. |
+| MD13-C008 | 22-22 | mixed | - Compare Recreate, RollingUpdate, and the Deployment canary sentence, including the exceptions those sentences name, and contrast that Pod replacement with OpenGitOps principle 3. |
+| MD13-C009 | 23-23 | mixed | - Decide whether a tag or a digest is the identity to promote, using the Kubernetes images page, and show a gate that refuses promotion when the checksum changes. |
+| MD13-C010 | 27-27 | internal | **Hypothetical scenario:** A pipeline checks one file. A later job runs a file that was rebuilt under the same name. The gate has to compare an identity, not the reused name. |
+| MD13-C011 | 29-29 | mixed | [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) is the Infrastructure as Code lesson. [Module 1.2: GitOps](/prerequisites/m... |
+| MD13-C012 | 31-31 | internal | The exercise is a local Bash rehearsal on GNU coreutils long options from the Debian bookworm pages linked in the exercise, and on Bash as the man7 page documents it. It does no... |
+| MD13-C013 | 35-35 | external | A tested artifact is the handoff. Continuous delivery and continuous deployment describe what happens after that handoff, and they stop in different places. |
+| MD13-C014 | 37-37 | external | The [continuous integration](https://glossary.cncf.io/continuous-integration/index.md) glossary page defines CI as the practice of integrating code changes as regularly as possi... |
+| MD13-C015 | 39-39 | external | The [continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md) glossary page describes a set of practices in which code changes are automatically deployed into... |
+| MD13-C016 | 41-41 | external | The [continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md) glossary page says continuous deployment goes a step further than continuous delivery by dep... |
+| MD13-C017 | 44-51 | mixed | commit / v CI checks ---- tested artifact ---- name the bytes / / / +-- changed bytes: refuse / +-- a CD system can consume the tested artifact |
+| MD13-C018 | 54-54 | internal | The diagram is the glossary handoff plus the checksum gate in the exercise. It is not a vendor pipeline and it does not run a scanner or a signer. |
+| MD13-C019 | 56-56 | external | **Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which glossary description has finished, and which automatic path ... |
+| MD13-C020 | 59-59 | external | <summary>Where the hand copy sits</summary> |
+| MD13-C021 | 61-61 | external | The continuous-integration page says the CI process ends with a tested artifact ready for a CD system. The hand copy is not the continuous-delivery page's automatic deployment i... |
+| MD13-C022 | 67-67 | mixed | The glossary hands a tested artifact to a CD system. A rebuilt file can reuse the artifact's name. The images page and the OCI descriptor are how this lesson names bytes so a la... |
+| MD13-C023 | 69-69 | external | The [Kubernetes images page](https://kubernetes.io/docs/concepts/containers/images/) says tags let you identify different versions of the same series of images. It says digests ... |
+| MD13-C024 | 71-71 | external | The [OCI image descriptor](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md) for spec v1.1.1 is titled OCI Content Descriptors. It says an OCI im... |
+| MD13-G002 | 73-73 | author_guidance | **Lesson advice.** When a manifest names an image, follow the images page: do not rely on a tag that can move, and do not leave the tag off. Name a digest, or a tag you mean, an... |
+| MD13-C025 | 77-77 | mixed | Suppose the file is `notes.txt` and the line is `alpha`. `sha256sum` prints a checksum, a space, a character for the input mode, and the name. Field 1 of that line is the checks... |
+| MD13-C026 | 79-79 | internal | Scanning a target and signing an artifact are product sentences. They live in the snapshot below so a version change edits the table. The digest rule in this section does not de... |
+| MD13-C027 | 83-83 | internal | **Snapshot as of 2026-12-09.** This changes fast; verify against the linked vendor docs before relying on specifics. |
+| MD13-C028 | 85-85 | internal | Each cell is a sentence from that project's own page, captured for this lesson. The rows are peers. Each cell is that project's own model. |
+| MD13-C029 | 87-87 | internal | / Project / Pinned page / What a run is, on that page / |
+| MD13-C030 | 89-89 | external | / GitHub Actions / [understand-github-actions.md](https://raw.githubusercontent.com/github/docs/1786ead80137c817211938e68b02e3cf23b848dd/content/actions/get-started/understand-g... |
+| MD13-C031 | 90-90 | external | / GitLab CI / [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/), captured 2026-12-09 / CI/CD is a continuous method of software development, where you continuously bu... |
+| MD13-C032 | 91-91 | external | / Jenkins / [README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md) at tag `jenkins-2.594` / Jenkins is commonly used for: Building projects; Runni... |
+| MD13-C033 | 92-92 | external | / Tekton Pipelines / [pipelines.md](https://raw.githubusercontent.com/tektoncd/pipeline/v1.19.0/docs/pipelines.md) at `v1.19.0` / A `Pipeline` is a collection of `Tasks` that yo... |
+| MD13-C034 | 93-93 | external | / Argo Workflows / [README](https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.7/README.md) at `v4.1.7` / Argo Workflows is an open source container-native workflow ... |
+| MD13-C035 | 94-94 | external | / Trivy / [README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md) at `v0.77.0` / Trivy is a security scanner. Targets on that page: container image, fil... |
+| MD13-C036 | 95-95 | external | / Cosign / [README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.6/README.md) at `v3.1.6` / The README opens with signing OCI containers and other artifacts using Sigs... |
+| MD13-C037 | 96-96 | external | / SLSA / [v1.2 index](https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.2/index.md) / SLSA is a specification for describing and incrementally improving su... |
+| MD13-G001 | 98-98 | author_guidance | **Lesson advice.** Match each project to the page that describes that project. A workflow of jobs and runners is the GitHub Actions introduction. The GitLab page, the Jenkins RE... |
+| MD13-C038 | 100-100 | external | The Trivy row lists targets and scanners. The parenthetical SBOM is that README's name for software dependencies in use, and the parenthetical CVEs is its name for known vulnera... |
+| MD13-G003 | 102-102 | author_guidance | **Lesson advice.** Read the Cosign row as Container Signing, Verification and Storage in an OCI registry. Read the Trivy row as a scanner's targets and scanners. The OCI descrip... |
+| MD13-C039 | 106-106 | mixed | A pipeline can produce an artifact. A Deployment is one Kubernetes object that replaces Pods. That replacement is a different decision from which CI product built the artifact, ... |
+| MD13-C040 | 108-108 | external | The [Deployment page](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) says `.spec.strategy` specifies the strategy used to replace old Pods by new ones. I... |
+| MD13-C041 | 110-110 | external | For Recreate, that page says all existing Pods are killed before new ones are created when `.spec.strategy.type` is `Recreate`. The same page says this will only guarantee Pod t... |
+| MD13-C042 | 112-112 | external | For RollingUpdate, that page says the Deployment updates Pods in a rolling update fashion, gradually scaling down the old ReplicaSets and scaling up the new one, when `.spec.str... |
+| MD13-C043 | 114-114 | external | **Pause and predict:** What does the Deployment page refuse when both `maxUnavailable` and `maxSurge` are 0? |
+| MD13-C044 | 117-117 | external | <summary>Both surge values at zero</summary> |
+| MD13-C045 | 119-119 | external | The page says the value cannot be 0 if the other is 0. A RollingUpdate with both fields at 0 is the case that sentence refuses. |
+| MD13-C046 | 123-123 | mixed | On canary, that page says that if you want to roll out releases to a subset of users or servers using the Deployment, you can create multiple Deployments, one for each release, ... |
+| MD13-C047 | 125-125 | external | On rollback, that page says that by default all of the Deployment's rollout history is kept so that you can roll back, and that you can change that by modifying the revision his... |
+| MD13-C048 | 127-127 | mixed | The [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md) say the desired state of a managed system must be declarative, v... |
+| MD13-G006 | 129-129 | author_guidance | **Lesson advice.** A job that applies a change by calling the cluster API from outside the cluster is not principle 3. Principle 3 names agents that pull. The principles documen... |
+| MD13-C049 | 133-133 | internal | Three patterns reuse the sentences above. They are applications of those pages, not a ranking of products. |
+| MD13-C050 | 135-135 | external | **Handoff at a tested artifact.** The continuous-integration page ends CI with a tested artifact ready for a CD system, and calls CI a prerequisite for continuous delivery. The ... |
+| MD13-C051 | 137-137 | mixed | **Promote the bytes you named.** The images page says tags can move and digests are fixed. The OCI descriptor requires `digest` and says retrieved content should be verified aga... |
+| MD13-C052 | 139-139 | external | **Replace Pods and pull desired state as two sentences.** Recreate and RollingUpdate are `.spec.strategy.type` values on the Deployment page. Principle 3 is agents that pull des... |
+| MD13-C053 | 143-143 | internal | The same sources, collected as decisions. A row is a sentence you can point to. It is not a score. |
+| MD13-C054 | 145-145 | internal | / Decision / The cited sentence / |
+| MD13-C055 | 147-147 | external | / Recreate on an upgrade / All existing Pods are killed before new ones are created. The Deployment page says this guarantee is for upgrades. / |
+| MD13-C056 | 148-148 | external | / Manual delete of one Pod / The ReplicaSet creates the replacement immediately, even if the old Pod is still Terminating. An at-most guarantee is the page's reason to consider ... |
+| MD13-C057 | 149-149 | external | / RollingUpdate / The default. The Deployment gradually scales the old ReplicaSet down and the new one up. `maxUnavailable` and `maxSurge` cannot both be 0. Each defaults to 25%... |
+| MD13-C058 | 150-150 | mixed | / Canary with more than one Deployment / Multiple Deployments, one for each release, for a subset of users or servers. This lesson does not add a traffic percentage. / |
+| MD13-C059 | 151-151 | external | / Blue-green / The continuous-delivery glossary names blue-green releases. That glossary sentence does not define their traffic rules. / |
+| MD13-C060 | 152-152 | external | / OpenGitOps principle 3 / Software agents automatically pull the desired state declarations from the source. / |
+| MD13-C061 | 153-153 | external | / `revisionHistoryLimit` set to 0 / The Deployment's history is cleaned up and that Deployment will not be able to roll back. Scaling does not create a revision. A rollback rest... |
+| MD13-C062 | 154-154 | external | / Omitted image tag / Kubernetes assumes the tag `latest`. The images page says to avoid `:latest` in production and to specify a meaningful tag or a digest. / |
+| MD13-C063 | 155-155 | external | / A tag that a later push moves / Tags can be moved to point to different images. Digests are fixed. / |
+| MD13-C064 | 159-159 | external | The [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) page on Debian bookworm says text mode is the default, and that on GNU systems there is no... |
+| MD13-C065 | 163-163 | internal | Each mistake is a sentence from a page already quoted, applied to a decision that fails. |
+| MD13-C066 | 165-165 | mixed | **Rebuilding under the same name and promoting the new file.** `sha256sum` prints a checksum of the file it reads. After the line changes, the exercise's gate sees unequal check... |
+| MD13-C067 | 167-167 | external | **Leaving the image tag off.** The images page says Kubernetes assumes `latest`, and that `:latest` makes the running version harder to track and harder to roll back. The page's... |
+| MD13-C068 | 169-169 | external | **Expecting Recreate's termination-before-creation guarantee to cover a hand delete.** The Deployment page limits that guarantee to upgrades. A manual delete is controlled by th... |
+| MD13-C069 | 171-171 | external | **Setting `revisionHistoryLimit` to 0 and then expecting a rollback.** The Deployment page says that setting cleans up the history, and that Deployment will not be able to roll ... |
+| MD13-C070 | 173-173 | external | **Calling an outside apply principle 3.** Principle 3 names software agents that pull desired state from the source. The principles document does not define push. A Deployment s... |
+| MD13-C071 | 175-175 | external | **Reading the Cosign row as a test of application logic.** The row lists Container Signing, Verification and Storage in an OCI registry. The Trivy row lists targets and scanners... |
+| MD13-C072 | 180-180 | external | <summary>1. Every green commit is deployed straight to production, with no separate acceptance environment. Which glossary page calls that a step further, and which practice is ... |
+| MD13-C073 | 182-182 | external | The continuous-deployment page says it goes a step further than continuous delivery by deploying finished software directly to production. The continuous-integration page calls ... |
+| MD13-C074 | 187-187 | external | <summary>2. A rebuild keeps the file name and changes the bytes. Which copy is safe to promote, and how does the Trivy row differ from the Cosign row?</summary> |
+| MD13-C075 | 189-189 | external | Promote the stored original, the bytes whose checksum you recorded. The rebuilt file is a different checksum, so the exercise's gate does not copy it. The Trivy row lists scanne... |
+| MD13-C076 | 194-194 | external | <summary>3. Old Pods should stay available while new ones start, and a second Deployment should serve a subset of users. Which sentences apply, and why is that not principle 3?<... |
+| MD13-C077 | 196-196 | external | RollingUpdate is the default and gradually scales the old ReplicaSet down and the new one up. The canary sentence on the Deployment page is multiple Deployments, one for each re... |
+| MD13-C078 | 201-201 | external | <summary>4. Match each behavior to GitHub Actions, GitLab CI, Jenkins, Tekton, or Argo Workflows.</summary> |
+| MD13-C079 | 203-203 | mixed | Workflows of jobs, each job on a runner or in a container: GitHub Actions. A `.gitlab-ci.yml` file at the project root, with stages and jobs, typical stages build, test, and dep... |
+| MD13-C080 | 208-208 | external | <summary>5. One manifest omits the image tag, one uses a tag that a later push moves, and one pins a digest. What does the images page say about each?</summary> |
+| MD13-C081 | 210-210 | external | If you do not specify a tag, Kubernetes assumes the tag latest. Tags can be moved to point to different images. Digests are fixed. The same page says to avoid the latest tag in ... |
+| MD13-C082 | 216-216 | mixed | This exercise uses Bash, `mktemp`, `mkdir`, `sha256sum`, `cut`, `cp`, and `rm`. The file is a stand-in for an artifact. The checksum is the SHA256 checksum the sha256sum page pr... |
+| MD13-G007 | 218-218 | author_guidance | **Lesson advice.** The sha256sum page prints a checksum of the file it reads. The Cosign row describes signing, verification, and storage in a registry. Do not call this checksu... |
+| MD13-C083 | 220-220 | internal | The blocks use GNU long options from the Debian bookworm pages below. Run every block in the same shell. A new shell does not keep `LAB_DIR` or `digest`. |
+| MD13-C164 | 222-222 | internal | Command pages for every block below: |
+| MD13-C084 | 224-230 | external | - [Bash man page](https://man7.org/linux/man-pages/man1/bash.1.html) for `cd`, `printf`, `test`, `case`, and command substitution. - [mktemp(1)](https://manpages.debian.org/book... |
+| MD13-C085 | 232-232 | internal | Each task states what to achieve. The concept hint names the idea. The approach hint names the steps without every flag. The command hint is the block to run. Open that third hi... |
+| MD13-C086 | 236-236 | mixed | Create a private directory under `/tmp`, enter it, and write one artifact line. |
+| MD13-C087 | 238-238 | mixed | **If you see** an error from `mktemp`, the shell could not create a directory under `/tmp`. If a later block says `digest` is unset, run this setup again in the shell you will u... |
+| MD13-C088 | 240-240 | mixed | **Before you run it.** The block sets the template directory to `/tmp` and creates `store` and `promoted` inside the new directory. It writes one line into `artifact.txt`. |
+| MD13-C089 | 242-242 | mixed | **What you should see and why.** The script prints the workspace path. That path is the directory `mktemp` created. Later blocks use it. |
+| MD13-C090 | 245-245 | internal | <summary>Concept hint for setup</summary> |
+| MD13-C091 | 247-247 | mixed | A private directory keeps the rehearsal off any repository you already have open. `mktemp` creates it. The artifact is one line of text so the later checksum has a file to read. |
+| MD13-C092 | 252-252 | internal | <summary>Approach hint for setup</summary> |
+| MD13-C093 | 254-254 | mixed | Ask `mktemp` for a directory under `/tmp`, change into it, create `store` and `promoted`, and write `login-service v1` into `artifact.txt`. Print the directory path. |
+| MD13-C094 | 259-259 | internal | <summary>Command hint for setup</summary> |
+| MD13-C095 | 262-266 | external | LAB_DIR=$(mktemp --directory --tmpdir=/tmp) cd "$LAB_DIR" mkdir --parents store promoted printf 'login-service v1\n' > artifact.txt printf '%s\n' "$LAB_DIR" |
+| MD13-C096 | 273-273 | mixed | Record the checksum and store the original file under that checksum. Write the checksum into `promoted/current`. |
+| MD13-C097 | 275-275 | external | **If you see** an empty checksum, `sha256sum` did not write `checksum.txt` or `cut` did not select a field. |
+| MD13-C098 | 277-277 | external | **Before you run it.** `sha256sum` writes the default line. `cut` with a space delimiter and field 1 selects the checksum, which is the first field on that line. |
+| MD13-C099 | 279-279 | mixed | **What you should see and why.** The script prints `stored digest` and then the checksum. The file under `store` is still the original bytes. The word digest here is the exercis... |
+| MD13-C100 | 282-282 | internal | <summary>Concept hint for storing bytes</summary> |
+| MD13-C101 | 284-284 | external | The checksum names the bytes `sha256sum` just read. The store keeps those bytes where a later step can copy them even after the working file changes. |
+| MD13-C102 | 289-289 | internal | <summary>Approach hint for storing bytes</summary> |
+| MD13-C103 | 291-291 | external | Checksum `artifact.txt`, take field 1, make `store` under that name, copy the original file there, and write the same checksum to `promoted/current`. |
+| MD13-C104 | 296-296 | internal | <summary>Command hint for storing bytes</summary> |
+| MD13-C105 | 299-305 | external | sha256sum artifact.txt > checksum.txt digest=$(cut --delimiter=' ' --fields=1 checksum.txt) mkdir --parents "store/$digest" cp artifact.txt "store/$digest/artifact.txt" printf '... |
+| MD13-C106 | 312-312 | internal | Change the working file. The promoted directory must not receive that changed file. |
+| MD13-C107 | 314-314 | external | **Predict.** You are about to change one line. Will the new checksum equal `digest`, and which message should the gate print? |
+| MD13-C108 | 317-317 | internal | <summary>Checksum prediction</summary> |
+| MD13-C109 | 319-319 | mixed | `sha256sum` reads the file you name. The line changed, so the new field 1 is not `digest`. The unequal branch prints `promotion refused` and does not copy. |
+| MD13-C110 | 323-323 | mixed | **If you see** the word `promoted` instead of `promotion refused`, the checksum did not change. Rewrite the file before you checksum it again. If `digest` is empty, run Setup an... |
+| MD13-C111 | 325-325 | external | **Before you run it.** The block rewrites `artifact.txt` and checksums it again. The `if` compares the two checksums. They differ, so the branch that copies the changed file doe... |
+| MD13-C112 | 327-327 | mixed | **What you should see and why.** The script prints `promotion refused`. `promoted/artifact.txt` is still absent. The stored original is untouched. Refusing the copy is the gate:... |
+| MD13-C113 | 330-330 | internal | <summary>Concept hint for the gate</summary> |
+| MD13-C114 | 332-332 | external | A promotion copies bytes whose checksum matches the one you stored. A changed file is a different read for `sha256sum`. |
+| MD13-C115 | 337-337 | internal | <summary>Approach hint for the gate</summary> |
+| MD13-C116 | 339-339 | external | Rewrite `artifact.txt` to `login-service v2`, checksum it to a second file, take field 1, and compare it with `digest`. Print `promotion refused` in the unequal branch. Do not c... |
+| MD13-C117 | 344-344 | internal | <summary>Command hint for the gate</summary> |
+| MD13-C118 | 347-356 | external | printf 'login-service v2\n' > artifact.txt sha256sum artifact.txt > changed.txt changed=$(cut --delimiter=' ' --fields=1 changed.txt) if test "$digest" = "$changed" then cp arti... |
+| MD13-C119 | 363-363 | external | Copy the stored original into the promoted directory and check that the copy's checksum is `digest`. |
+| MD13-C120 | 365-365 | external | **If you see** `test` fail, the promoted copy's checksum is not the stored checksum. Copy from `store/$digest/artifact.txt`, not from the changed `artifact.txt`. |
+| MD13-C121 | 367-367 | internal | **Before you run it.** The stored file is the original line. The working `artifact.txt` is the changed line from Task 2. The promotion copies the stored file. |
+| MD13-C122 | 369-369 | mixed | **What you should see and why.** The script prints `promoted stored bytes`. The promoted file matches the stored file. The check is the checksum, not the file name. |
+| MD13-C123 | 372-372 | internal | <summary>Concept hint for promotion</summary> |
+| MD13-C124 | 374-374 | external | The second directory should receive the bytes you stored, which are the bytes `digest` names. |
+| MD13-C125 | 379-379 | internal | <summary>Approach hint for promotion</summary> |
+| MD13-C126 | 381-381 | external | Copy `store/$digest/artifact.txt` to `promoted/artifact.txt`, checksum that copy, test it against `digest`, and write `digest` to `promoted/current` again. |
+| MD13-C127 | 386-386 | internal | <summary>Command hint for promotion</summary> |
+| MD13-C128 | 389-394 | external | cp "store/$digest/artifact.txt" promoted/artifact.txt sha256sum promoted/artifact.txt > promoted.txt same=$(cut --delimiter=' ' --fields=1 promoted.txt) test "$same" = "$digest"... |
+| MD13-C129 | 401-401 | external | Overwrite the promoted file with the changed line, show that its checksum is not `digest`, then copy the stored bytes back and check them. |
+| MD13-C130 | 403-403 | external | **If you see** `test` fail on the restored checksum, the copy did not come from `store/$digest/artifact.txt`. |
+| MD13-C131 | 405-405 | internal | **Before you run it.** Task 3 left the original bytes in `promoted/artifact.txt`. This task breaks that file on purpose, detects the mismatch, and restores both the bytes and th... |
+| MD13-C132 | 407-407 | mixed | **What you should see and why.** The script prints `bytes restored`. The promoted file matches the stored file again. Writing the pointer without copying the stored bytes would ... |
+| MD13-C133 | 410-410 | internal | <summary>Concept hint for restore</summary> |
+| MD13-C134 | 412-412 | external | A pointer file that holds a checksum does not contain the artifact bytes. Restoring the identity means copying the stored bytes back and checking the checksum. |
+| MD13-C135 | 417-417 | internal | <summary>Approach hint for restore</summary> |
+| MD13-C136 | 419-419 | external | Write `login-service v2` over `promoted/artifact.txt`, checksum it, and test that the result differs from `digest`. Copy the stored file back, checksum it, test equality, and wr... |
+| MD13-C137 | 424-424 | internal | <summary>Command hint for restore</summary> |
+| MD13-C138 | 427-436 | external | printf 'login-service v2\n' > promoted/artifact.txt sha256sum promoted/artifact.txt > broken.txt broken=$(cut --delimiter=' ' --fields=1 broken.txt) test "$broken" != "$digest" ... |
+| MD13-C139 | 443-443 | external | This stretch uses the cleanup rule before you run it. Suppose `LAB_DIR` were `/var/tmp/lab` instead of a directory under `/tmp`. What would the cleanup block print, and would `r... |
+| MD13-C140 | 446-446 | internal | <summary>Why cleanup refuses some paths</summary> |
+| MD13-C141 | 448-448 | external | The `case` branch that runs `rm` is `/tmp/*`. A path outside that pattern prints `refusing cleanup` and does not run `rm`. The workspace you created is under `/tmp`, so the real... |
+| MD13-C142 | 454-454 | external | Leave the workspace and remove it when the path is under `/tmp`. |
+| MD13-C143 | 456-456 | external | **If you see** `refusing cleanup`, the workspace path did not match `/tmp/*`. The block does not remove it. Check `LAB_DIR` in this same shell. |
+| MD13-C144 | 458-458 | external | **Before you run it.** The block changes to `/` first, so `rm` is not asked to delete the directory you are standing in. |
+| MD13-C145 | 460-460 | mixed | **What you should see and why.** The script prints `workspace removed`. The directory `mktemp` created is gone. |
+| MD13-C146 | 463-463 | internal | <summary>Concept hint for cleanup</summary> |
+| MD13-C147 | 465-465 | mixed | The rehearsal directory was private and temporary. Removing it is safe when you still know it is the directory under `/tmp` that `mktemp` created. |
+| MD13-C148 | 470-470 | internal | <summary>Approach hint for cleanup</summary> |
+| MD13-C149 | 472-472 | external | Change to `/`. If `LAB_DIR` matches `/tmp/*`, remove it with `rm` and print `workspace removed`. Otherwise print `refusing cleanup`. |
+| MD13-C150 | 477-477 | internal | <summary>Command hint for cleanup</summary> |
+| MD13-C151 | 480-489 | external | cd / case "$LAB_DIR" in /tmp/*) rm --recursive --force "$LAB_DIR" printf '%s\n' "workspace removed" ;; *) printf '%s\n' "refusing cleanup" ;; esac |
+| MD13-C152 | 496-496 | mixed | This practises the outcome on a moved tag versus a digest. The exercise stored bytes under a checksum. A second environment that verifies an image digest cannot see this directory. |
+| MD13-C153 | 498-498 | mixed | Which name on the images page stays fixed when a later environment has to verify the bytes, and which file in this exercise is the stand-in for those bytes? What is that checksu... |
+| MD13-C154 | 501-501 | internal | <summary>Digest, stand-in, and what the checksum is not</summary> |
+| MD13-G008 | 503-503 | author_guidance | **Lesson advice.** `sha256sum` prints a checksum of the file it reads. The stored checksum still names the original bytes after the working file changes. Use the stored file whe... |
+| MD13-C155 | 505-505 | mixed | The images page says digests are fixed and tags can be moved. The name that stays fixed is the digest. `store/$digest/artifact.txt` is the stand-in for the bytes that checksum n... |
+| MD13-C156 | 511-511 | external | - [ ] You can point to the glossary sentence that ends CI at a tested artifact, the sentence that deploys automatically into an acceptance environment, and the sentence that dep... |
+| MD13-C157 | 512-512 | external | - [ ] You can say what the images page says a movable tag can do, what a digest does not do, and what Kubernetes assumes when the tag is omitted. |
+| MD13-C158 | 513-513 | external | - [ ] You can name the Trivy target list and scanner list this lesson quotes, and the Cosign capability it quotes, without claiming this exercise ran either tool. |
+| MD13-C159 | 514-514 | external | - [ ] You can match GitHub Actions to jobs on runners, GitLab CI to stages in `.gitlab-ci.yml`, Jenkins to its use list, Tekton to a Task that executes as a Pod, and Argo Workfl... |
+| MD13-C160 | 515-515 | external | - [ ] You can say what Recreate guarantees for an upgrade, what a manual Pod delete does instead, what RollingUpdate changes gradually, and why none of those sentences is OpenGi... |
+| MD13-C161 | 516-516 | internal | - [ ] The exercise printed `stored digest`, then `promotion refused`, then `promoted stored bytes`, then `bytes restored`, then `workspace removed`. |
+| MD13-C162 | 520-541 | external | - [CNCF glossary: continuous integration](https://glossary.cncf.io/continuous-integration/index.md) - [CNCF glossary: continuous delivery](https://glossary.cncf.io/continuous-de... |
+| MD13-C163 | 545-545 | internal | Next: [Module 1.4: Observability Fundamentals](/prerequisites/modern-devops/module-1.4-observability/). |
+
+### Round batches
+
+15 batches, at most 12 claims. Batch 1 also carries this whole-page census. Recompute from the committed seed if the seed order differs.
+
+| Batch | Claims | Note |
+| --- | --- | --- |
+| 1 | MD13-C001, MD13-C002, MD13-C003, MD13-C004, MD13-C005, MD13-C006, MD13-C007, MD13-C008, MD13-C009, MD13-C010, MD13-C011, MD13-C012 | Whole-page omission census. |
+| 2 | MD13-C013, MD13-C014, MD13-C015, MD13-C016, MD13-C017, MD13-C018, MD13-C019, MD13-C020, MD13-C021, MD13-C022, MD13-C023, MD13-C024 | |
+| 3 | MD13-G002, MD13-C025, MD13-C026, MD13-C027, MD13-C028, MD13-C029, MD13-C030, MD13-C031, MD13-C032, MD13-C033, MD13-C034, MD13-C035 | |
+| 4 | MD13-C036, MD13-C037, MD13-G001, MD13-C038, MD13-G003, MD13-C039, MD13-C040, MD13-C041, MD13-C042, MD13-C043, MD13-C044, MD13-C045 | |
+| 5 | MD13-C046, MD13-C047, MD13-C048, MD13-G006, MD13-C049, MD13-C050, MD13-C051, MD13-C052, MD13-C053, MD13-C054, MD13-C055, MD13-C056 | |
+| 6 | MD13-C057, MD13-C058, MD13-C059, MD13-C060, MD13-C061, MD13-C062, MD13-C063, MD13-C064, MD13-C065, MD13-C066, MD13-C067, MD13-C068 | |
+| 7 | MD13-C069, MD13-C070, MD13-C071, MD13-C072, MD13-C073, MD13-C074, MD13-C075, MD13-C076, MD13-C077, MD13-C078, MD13-C079, MD13-C080 | |
+| 8 | MD13-C081, MD13-C082, MD13-G007, MD13-C083, MD13-C164, MD13-C084, MD13-C085, MD13-C086, MD13-C087, MD13-C088, MD13-C089, MD13-C090 | |
+| 9 | MD13-C091, MD13-C092, MD13-C093, MD13-C094, MD13-C095, MD13-C096, MD13-C097, MD13-C098, MD13-C099, MD13-C100, MD13-C101, MD13-C102 | |
+| 10 | MD13-C103, MD13-C104, MD13-C105, MD13-C106, MD13-C107, MD13-C108, MD13-C109, MD13-C110, MD13-C111, MD13-C112, MD13-C113, MD13-C114 | |
+| 11 | MD13-C115, MD13-C116, MD13-C117, MD13-C118, MD13-C119, MD13-C120, MD13-C121, MD13-C122, MD13-C123, MD13-C124, MD13-C125, MD13-C126 | |
+| 12 | MD13-C127, MD13-C128, MD13-C129, MD13-C130, MD13-C131, MD13-C132, MD13-C133, MD13-C134, MD13-C135, MD13-C136, MD13-C137, MD13-C138 | |
+| 13 | MD13-C139, MD13-C140, MD13-C141, MD13-C142, MD13-C143, MD13-C144, MD13-C145, MD13-C146, MD13-C147, MD13-C148, MD13-C149, MD13-C150 | |
+| 14 | MD13-C151, MD13-C152, MD13-C153, MD13-C154, MD13-G008, MD13-C155, MD13-C156, MD13-C157, MD13-C158, MD13-C159, MD13-C160, MD13-C161 | |
+| 15 | MD13-C162, MD13-C163 | |
