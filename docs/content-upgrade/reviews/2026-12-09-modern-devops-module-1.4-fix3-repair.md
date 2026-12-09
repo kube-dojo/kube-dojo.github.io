@@ -1,0 +1,25 @@
+# Modern DevOps 1.4 source evidence repair, round 3
+
+Fix round 2 found two unsupported claims. `MD14-C044` needed evidence for the JSONPath filter and for the Event reason printed by `kubectl get`. `MD14-C045` needed evidence for the ConfigMap checks and the exercise outputs. This repair changes the claim inventory and keeps the lesson and lab proof byte-identical. [Fix round 2 record](2026-12-09-modern-devops-module-1.4-fix-round2-round-record.md)
+
+`MD14-C044` was supported in fix round 1 and became unsupported in fix round 2 when the candidate changes reopened it as `source_changed`. That transition occurred with the same lesson bytes and a different claim digest. The builder counts an adjudication flip only when the claim digest is unchanged. This records the history identified in `F1-c044-regression-unlabelled`. [Fix round 1 record](2026-12-09-modern-devops-module-1.4-fix-round1-round-record.md)
+
+## Whole-page census
+
+| Class | Page locations and claims | Evidence and disposition |
+| --- | --- | --- |
+| Namespace Event lookup | Lines 204, 429. `MD14-G012`, `MD14-C033`. | `G012` retains the Event API's namespace-list operation. `C033` describes the exercise scenario, with Events available to inspect. Both concern Event availability. |
+| ConfigMap values | Lines 501–544, 790. `MD14-C036`, `MD14-C047`. | `C036` retains the ConfigMap `data` reference, `kubectl get`, and JSONPath. `C047` uses the same captures and the committed commands for the three expected matches. Hosted verification statements `b2v1`–`b2v3` each exited 0 on their exact equality checks. |
+| Pod phase, current log, and Event listing | Lines 550–608, 790. `MD14-C037`, `MD14-G009`, `MD14-C048`. | `C037` gains JSONPath for the phase check and the Kubernetes v1.37.0 printer for the Event table. `G009` gains the printer for the reason and message columns. `C048` binds rollout status and JSONPath to the committed `web` commands. The hosted rollout completed in `b3s3`, the `Running` check passed in `b3v1`, and `b3s6` returned the Event table. |
+| Readiness loop and its expected output | Lines 609–697, 788 and 790. `MD14-C043`, `MD14-G031`, `MD14-C044`, `MD14-C045`, `MD14-C049`. | `C043`, `G031`, `C044`, and the challenge retained in `C045` gain the JSONPath and Event printer candidates. The `kubectl get` reference documents default server printing, the printer places the Event reason in the default row, and the kubelet defines `Unhealthy`. `C049` binds the reported result to `b4s4`. The successful loop required `Running`, and its stdout recorded `Ready=False`, the 404 access log, and the warning row. |
+| Other success criteria | Lines 433–498, 727–782 and 790. `MD14-C034`, `MD14-C039`, `MD14-C046`, `MD14-C050`, `MD14-C051`. | `C034` and `C039` retain the setup and cleanup procedures. `C046` binds the setup output to `b1s4`. `C050` binds the deletion and cleanup outputs to `b4s6` and `b6s2`. `C051` ties the transfer question to the logs and Prometheus data models and the committed exercise. |
+
+The new source is the [Kubernetes v1.37.0 Event and pod printer](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/printers/internalversion/printers.go). Existing captures were reused at their retained digests, including [kubectl JSONPath support](https://kubernetes.io/docs/reference/kubectl/jsonpath/) and the [ConfigMap API](https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/).
+
+## Verification inputs
+
+The page blob is `45c7771d6f6f72874706c2e27bda435b8e1aece9` and its SHA-256 is `35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e`. The lab proof SHA-256 is `302bc6fb175ad4ddfff38ac3ae0b126c33ba367739554c6fa95af8dbbc33c37a`. The existing editorial approval binds those lesson bytes, with 34/40 for teaching, 21/25 for practice, and 31/31 advice claims approved. [Editorial](2026-12-09-modern-devops-module-1.4-fix1-editorial.md) · [Guidance approval](2026-12-09-modern-devops-module-1.4-fix1-guidance.json)
+
+The parent seed SHA-256 is `b2eae6341200fa77135759bf23ba9204003ee7eb0ccfeb4500c5d586affd6038` and the prior verdict set SHA-256 is `c9099ed299c0ad88b4b197784b3e60c8dbe2c411d8564dae746dff7f476f8228`. The repair seed SHA-256 is `f15fb932fd78d343a47bd235805e5bc5e21be5f863c164d3f752f940a06214c0`. The builder accepted packet `ffac1f6dbe65dde27afb2905ffe6604c20b78f2dfbacdb7b0a03d0366e67c385` with zero literal or link gaps and zero waivers. It carried 67 of 79 claims. One verifier batch owns all 12 reopened claims and the whole-page census. [Prior verdict set](2026-12-09-modern-devops-module-1.4-fix-round2-source-verdicts.json)
+
+The seed binds the successful main-push kind run `48383832874`, job `148588766789`, artifact `16325404599`, and checkout `a32acc966ccb249e8f3d30d9857560b058dade66`. The page and proof digests match that checkout. Observation `b4s4` has SHA-256 `e6106a3f36d394fa712c437c57962e35cd6b7a7593d1b1306afc3570cd85de75`. [Hosted lab](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48383832874/job/148588766789)
