@@ -1,12 +1,12 @@
 # Modern DevOps 1.4 preparation repair
 
-Recorded 2026-12-09T04:46:51Z. The seeded-bytes editorial was recorded at 2026-12-09T05:19:06Z and the page was repaired again. The reseed below is the seed that binds the repaired bytes. No source round in this change. The canonical seed is `docs/citation-seeds/prerequisites-modern-devops-module-1.4-observability.json`, file SHA-256 `1c81f1940f192174e5c673e23dfe765f5518729b3a7b6de0dbafdd2cac5254dd`, bound to page commit `9d54c345724985ad202bcc34b5ef4ac44f4f534f` and page SHA-256 `4ea615e0a721b480cd05dd45c8e2045c64d9fbf26d3c299480ea7e1b1890c35d`. The scratch packet built by the main builder exited 0 at 2026-12-09T05:38:12Z, packet SHA-256 `a362d20696609320312855ec7106d2a1e25856239df50bee137bd31b7d4b56a3`, with zero literal gaps, zero uncaptured links, and no coverage waivers. The seed has 53 claims, 53 sources, and 11 `author_guidance` claims. No lab-proof file is a candidate. There is no `lab_run` claim. A later page edit requires a reseed and a new proof binding in the same PR. The earlier seed of the 498-line bytes (`24e5276602ba4dcd99ce0ffc5bddf27634a471fc48342c12a3f76520e9f6f708`, packet `054681b916500e8b8dce14924b9a928984d4c0b39d5e5bcbdc8728b590a91214` at 2026-12-09T05:01:26Z) is history. It does not bind the current page.
+Recorded 2026-12-09T04:46:51Z. Updated 2026-12-09T06:16:34Z after the confirmation-editorial repair. No source round in this change. The canonical seed is `docs/citation-seeds/prerequisites-modern-devops-module-1.4-observability.json`, file SHA-256 `755fe84639e482ded7036e3d091c54dfa661dfc5f3b8c1b92a339a5b57ae26a7`, bound to page commit `b99c078c2e21658cae5dfeefeb658035279de36e` and page SHA-256 `825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09`. The scratch packet built by the main builder exited 0 at 2026-12-09T06:15:55Z, packet SHA-256 `dd5a4f64eaffd6686abf7e4749983764bfbf03a7cc7abcd823a55a3e46c88e6e`, with zero literal gaps, zero uncaptured links, and no coverage waivers. The seed has 52 claims, 58 sources, and 11 `author_guidance` claims (23 premises). No lab-proof file is a candidate. There is no `lab_run` claim. A later page edit requires a reseed and a new proof binding in the same PR. Superseded seeds, which do not bind this page: the 589-line seed `1c81f1940f192174e5c673e23dfe765f5518729b3a7b6de0dbafdd2cac5254dd` (page `4ea615e0a721b480cd05dd45c8e2045c64d9fbf26d3c299480ea7e1b1890c35d`, packet `a362d20696609320312855ec7106d2a1e25856239df50bee137bd31b7d4b56a3` at 2026-12-09T05:38:12Z) and the 498-line seed `24e5276602ba4dcd99ce0ffc5bddf27634a471fc48342c12a3f76520e9f6f708` (packet `054681b916500e8b8dce14924b9a928984d4c0b39d5e5bcbdc8728b590a91214` at 2026-12-09T05:01:26Z).
 
 ## Digests
 
-Page SHA-256 before `1f6ff2a47c0bc31096c0cd76ee229ce9c04c72f13c95d2431537a049650a874c` (733 lines on origin/main at the dispatch probe). The first repair was `2e9e3c57cb42073fee6668c4250a8a2126950efa4bcf4c900774e48ca31bc4f6` (498 lines). Page SHA-256 after the editorial repair `4ea615e0a721b480cd05dd45c8e2045c64d9fbf26d3c299480ea7e1b1890c35d` (589 lines).
+Page SHA-256 before `1f6ff2a47c0bc31096c0cd76ee229ce9c04c72f13c95d2431537a049650a874c` (733 lines on origin/main at the dispatch probe). The first repair was `2e9e3c57cb42073fee6668c4250a8a2126950efa4bcf4c900774e48ca31bc4f6` (498 lines). The editorial repair was `4ea615e0a721b480cd05dd45c8e2045c64d9fbf26d3c299480ea7e1b1890c35d` (589 lines). Page SHA-256 now `825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09` (823 lines, commit `b99c078c2e21658cae5dfeefeb658035279de36e`).
 
-Lab proof `scripts/labs/proofs/md-1.4-observability.json` SHA-256 `158c3bbbddcf2a16f1c5c1270abbfaea4bdaae8c26f78d5998c36e60db6070b7`. `scripts/labs/lab_proof.py check` exited 0 against this page SHA before the page commit (2026-12-09T05:26:29Z). An earlier check of the same fence bodies exited 0 at 2026-12-09T04:53:37Z. Those checks do not start a cluster. The hosted "Lab proofs on kind" run is the execution proof. Fence bodies are unchanged from the 498-line proof; the proof's line numbers and page SHA moved with the prose.
+Lab proof `scripts/labs/proofs/md-1.4-observability.json` SHA-256 `ee858064b3128fc6f4dfd5e99edab700cd6b7935679f533fcb56a7bcb03c3417`. `scripts/labs/lab_proof.py check` exited 0 at 2026-12-09T06:14:27Z against page SHA-256 `825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09`. That check does not start a cluster. The hosted "Lab proofs on kind" run is the execution proof. The superseded proof SHA-256 `158c3bbbddcf2a16f1c5c1270abbfaea4bdaae8c26f78d5998c36e60db6070b7` bound the 589-line page. Setup, Task 1, and Task 2 fence bodies are unchanged. Task 3 is a new required Bash block. Cleanup's fence body changed because it also deletes the probe manifest.
 
 The kubectl version link is the raw changelog at tag v1.37.4, whose file contains the v1.37.3 client-binaries section. The GitHub HTML page at tag v1.37.3 is navigation, not the changelog body.
 
@@ -14,7 +14,7 @@ Baseline editorial: `docs/content-upgrade/reviews/2026-12-09-modern-devops-modul
 
 ## Lab decision
 
-Applicable. The Hands-On section asks the learner to run Bash. The proof has four required Bash blocks (setup, ConfigMap record, Deployment phase/log/events, cleanup) and one skipped `text` block. The skipped block quotes the Prometheus v3.16.0 functions-page classic-histogram example. The kind cluster has no Prometheus server, so the fence is not executed. The proof file is not a citation candidate.
+Applicable. The Hands-On section asks the learner to run Bash. The proof has five required Bash blocks (setup, ConfigMap record, healthy Deployment phase/log/events, readiness-probe diagnosis, cleanup) and one skipped `text` block. The skipped block quotes the Prometheus v3.16.0 functions-page classic-histogram example beside the form that drops `le`. The kind cluster has no Prometheus server, so that fence is not executed. Timeout is 900 seconds. The proof file is not a citation candidate. The readiness block waits until the container is running, Ready is False, the current log contains `404`, and the events contain `Unhealthy`, then deletes `web-probe`. It does not run `rollout status` on that Deployment. A failed check returns from the function and leaves the shell open.
 
 Setup copies the accepted Module 1.1 isolation pattern with an `obs_` prefix: refuse a set `DOCKER_HOST`, require a `unix://` Docker context, pin kind v0.33.0 and kubectl client `v1.37.3`, create `dojo-obs-<suffix>` with the kind v0.33.0 node image, and record the Docker info ID and the node container `Id`. Cleanup deletes the exercise objects, deletes the cluster with `--name` and `--kubeconfig`, and unsets the lab variables. The exercise does not install metrics-server and does not follow logs.
 
@@ -184,3 +184,104 @@ The first source round on these bytes has 5 batches of at most 12 claims. Batch 
 | 3 | MD14-C020, MD14-G005, MD14-C021, MD14-G006, MD14-C022, MD14-C023, MD14-G007, MD14-C024, MD14-C025, MD14-C026, MD14-C027, MD14-C028 |
 | 4 | MD14-C029, MD14-C030, MD14-C031, MD14-C032, MD14-C033, MD14-C034, MD14-C035, MD14-G008, MD14-C036, MD14-C037, MD14-G009, MD14-C038 |
 | 5 | MD14-G010, MD14-C039, MD14-C040, MD14-C041, MD14-C042 |
+
+The 589-line census and the batch table above do not bind page SHA-256 `825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09`. The binding census is the next section.
+
+## Confirmation-editorial repair (2026-12-09T06:16:34Z)
+
+The repeat editorial is `docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.4-editorial-ed3.md`. Verdict NEEDS_CHANGES. D 27/40, L 16/25. Its guidance approvals bind digest `4ea615e0a721b480cd05dd45c8e2045c64d9fbf26d3c299480ea7e1b1890c35d` only. The lead ruling MD14P-ED4 (2026-12-09T05:47:17Z) refused a floor waiver and authorized one repair push, then one confirmation editorial. This section is that repair. It does not trim the page.
+
+### Class 8, protected diagrams
+
+origin/main has 6 Mermaid fences (lines 40, 82, 255, 310, 426, 485 of the 733-line page). The 589-line repair had 1. This page has 6 (lines 33, 56, 75, 172, 238, 314). A diagram whose nodes were not in a capture was corrected, not copied.
+
+| Main drawing | This page | Why |
+| --- | --- | --- |
+| Monitoring versus observability, with the WHAT/WHY slogan | Lines 33–42. Asks whether the series named the question. | No capture states that slogan. The drawing uses the overview's time series and the logs model's `SeverityText`, `Body`, and `TraceId`. |
+| Three pillars, including "CPU at 90%" and a 300 ms trace | Lines 56–71. Metrics, tracing, baggage, and the log signal, sharing context propagation. | The v1.63.0 overview names those signals. It does not use "pillars" or those numbers. |
+| Request sequence with invented millisecond splits | Lines 75–84. Parent and child spans. The prose says it is not a captured trace. | No capture states those timings. The parent/child edge is the trace model. |
+| A typical stack through Fluentd, Elasticsearch, Loki, Jaeger, Tempo, and Grafana | Lines 172–184. Pull over HTTP versus push through a gateway or a logging agent. | No capture states that stack as the architecture. The drawing is not a ranking. Grafana and Alertmanager stay roles in the overview sentence. |
+| Four golden signals and a catch-most-problems slogan | Lines 238–248. This lesson's SLI, SLO, error budget, RED, and USE names. | Those names are lesson advice. The brand and the slogan are not in a capture. |
+| Decision flow ending at dashboards and kube-state-metrics | Lines 314–333. The same questions as the decision table. | The table's records are the time series, `rate()`, the histogram quantile, the parent span id, the container log, the Metrics API, and an Event. kube-state-metrics is not that record. |
+
+### Outcome effect of this repair
+
+The five outcomes in the outcome map stay. None was removed. The page grew from 589 lines to 823.
+
+| Change | Effect |
+| --- | --- |
+| "The page says" sentences are restated as the engineering fact. Real boundaries stay: head and tail sampling, no number on the target, `0.5` and `10m` are not a universal target, and the lab does not run Prometheus. | No outcome removed. The same facts remain, without pointing at the page as a source. |
+| The checkout hypothetical is a walkthrough: two counters, `rate()` of each before the comparison, the comparison as the SLI, the target as the SLO, the remaining shortfall as the error budget. No number is assigned. | Outcome 5 is practiced on one window. |
+| Mistake row 1 states that any decrease between two consecutive float samples is a counter reset, and that a value which can fall belongs on a gauge. | Outcome 2 names the reset the functions page states. |
+| Quiz items are new scenarios. No question names its answer. | The five outcomes stay assessed. |
+| Task 3 adds Deployment `web-probe`. Its readiness probe requests `/missing` on port 80. The learner reads Ready, the current log, and the events, then deletes it. The healthy `web` path stays. The old recall prompt is the skipped stretch, and the functions-page expression stays. | The exercise still practices a question the rate chart does not name. The probe is an added diagnosis, not a replacement of an outcome. |
+| The five corrected diagrams restate sourced sentences. | Each section that had a drawing on main has one again. |
+
+### Author omission census of the 823-line bytes
+
+Read at page SHA-256 `825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09` (823 lines, commit `b99c078c2e21658cae5dfeefeb658035279de36e`). Every line, including text inside fences, is inside one claim span. The 52 claims are contiguous from line 1 through line 823. Zero uncovered statements. No lab-proof file is a candidate. There is no `lab_run` claim.
+
+| Surface | Lines | Author coverage |
+| --- | --- | --- |
+| Frontmatter | 1–7 | MD14-C001, internal. |
+| Complexity banner | 8–9 | MD14-C002, internal. |
+| Planning time | 10–11 | MD14-C003, internal. |
+| Prerequisites | 12–13 | MD14-C004, internal. Title and route only. |
+| Outcomes | 14–21 | MD14-C005, mixed. |
+| Why: measurements | 22–28 | MD14-C006, mixed. |
+| Why: lesson advice | 29–30 | MD14-G011. Three premises. |
+| Checkout hypothetical and its drawing | 31–43 | MD14-C007, mixed. Labelled `Hypothetical scenario:`. |
+| Standalone server | 44–45 | MD14-C008, external. |
+| Graphs hypothetical | 46–47 | MD14-C009, mixed. |
+| Eviction advice | 48–49 | MD14-G001. |
+| Signals and the signal drawing | 50–72 | MD14-C010, mixed. OpenTelemetry overview. |
+| Trace model and the span drawing | 73–87 | MD14-C011, mixed. Overview and the trace specification. |
+| Illustrative span and log records | 88–109 | MD14-C012, mixed. Labelled illustrative exercise data. |
+| Conventions and collector | 110–113 | MD14-C013, external. Head and tail sampling stay out of scope. |
+| Metric types | 114–123 | MD14-C014, external. |
+| Cardinality advice | 124–125 | MD14-G002. |
+| `rate()`, histogram, and the worked contrast | 126–163 | MD14-C015, mixed. The two broken expressions are labelled illustrative. |
+| Collection directions and the pull/push drawing | 164–185 | MD14-C016, external. |
+| Direction advice | 186–187 | MD14-G003. |
+| Logs | 188–205 | MD14-C017, external. |
+| Trace id on a log record | 206–209 | MD14-C018, external. |
+| Scrub advice | 210–211 | MD14-G004. |
+| Landscape snapshot | 212–227 | MD14-C019, external. Dated 2026-12. Peers, not a ranking. |
+| Lesson-name frame | 228–231 | MD14-C020, internal. |
+| SLI, SLO, and error-budget advice | 232–233 | MD14-G005. |
+| Checkout walkthrough | 234–235 | MD14-C021, mixed. No numeric target. |
+| RED, USE, and their drawing | 236–249 | MD14-G006. |
+| Checklist pause | 250–257 | MD14-C022, external. |
+| Alerting example | 258–279 | MD14-C023, external. |
+| Alert advice | 280–281 | MD14-G007. |
+| CPU hypothetical | 282–283 | MD14-C024, mixed. |
+| Patterns and mistakes | 284–301 | MD14-C025, external. |
+| Decision table and drawing | 302–334 | MD14-C026, external. |
+| Quiz 1 | 335–344 | MD14-C027, mixed. |
+| Quiz 2 | 345–361 | MD14-C028, mixed. Illustrative expressions. |
+| Quiz 3 | 362–393 | MD14-C029, mixed. |
+| Quiz 4 | 394–406 | MD14-C030, external. |
+| Quiz 5 | 407–414 | MD14-C031, mixed. |
+| Quiz 6 | 415–422 | MD14-C032, external. |
+| Exercise introduction | 423–428 | MD14-C033, mixed. The lab does not run Prometheus. |
+| Setup | 429–494 | MD14-C034, external. Lab proof block 1. |
+| Docker recovery advice | 495–496 | MD14-G008. |
+| Task 1 | 497–543 | MD14-C036, external. Lab proof block 2. |
+| Task 2 | 544–600 | MD14-C037, external. Lab proof block 3. |
+| Rollout advice | 601–602 | MD14-G009. |
+| Task 3 readiness diagnosis | 603–689 | MD14-C043, external. Pod API, lifecycle, probes task, both nginx Dockerfiles, and the kubectl pages. Lab proof block 4. The proof file is not a candidate. |
+| Stretch | 690–718 | MD14-C038, external. Lab proof block 5, skipped. |
+| Cleanup advice | 719–720 | MD14-G010. |
+| Cleanup, generalization, reflection, challenge, success criteria | 721–783 | MD14-C039, external. Lab proof block 6. |
+| Sources list | 784–820 | MD14-C041, external. Every listed destination has a capture. |
+| Next module | 821–823 | MD14-C042, internal. Module 1.5 title and route only. |
+
+The first source round on these bytes has 5 batches of at most 12 claims. Batch 1 also carries this census.
+
+| Batch | Claim IDs |
+| --- | --- |
+| 1 | MD14-C001, MD14-C002, MD14-C003, MD14-C004, MD14-C005, MD14-C006, MD14-G011, MD14-C007, MD14-C008, MD14-C009, MD14-G001, MD14-C010 |
+| 2 | MD14-C011, MD14-C012, MD14-C013, MD14-C014, MD14-G002, MD14-C015, MD14-C016, MD14-G003, MD14-C017, MD14-C018, MD14-G004, MD14-C019 |
+| 3 | MD14-C020, MD14-G005, MD14-C021, MD14-G006, MD14-C022, MD14-C023, MD14-G007, MD14-C024, MD14-C025, MD14-C026, MD14-C027, MD14-C028 |
+| 4 | MD14-C029, MD14-C030, MD14-C031, MD14-C032, MD14-C033, MD14-C034, MD14-G008, MD14-C036, MD14-C037, MD14-G009, MD14-C043, MD14-C038 |
+| 5 | MD14-G010, MD14-C039, MD14-C041, MD14-C042 |
