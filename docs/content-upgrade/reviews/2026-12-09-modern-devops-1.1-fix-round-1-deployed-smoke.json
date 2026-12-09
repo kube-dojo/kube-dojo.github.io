@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.1-infrastructure-as-code.md",
+  "page_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.1-infrastructure-as-code/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T00:42:08.991124+00:00",
+      "html_sha256": "6881148ec1c87142141f9cf9c74e98ee54d545747aec1f2db8d950a2313391b1",
+      "checks": {
+        "Module 1.1: Infrastructure as Code": true,
+        "A deployment record can identify the target environment and the revision requested for it.": true,
+        "A Deployment rollout check watches for completion": true,
+        "Confirm the lab cluster is gone and the private workspace has been removed.": true,
+        "module-1.2-gitops/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "1cc710d9471e428cba2b6d62df5b6f625fa5839d",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48196723378"
+      }
+    }
+  }
+}
