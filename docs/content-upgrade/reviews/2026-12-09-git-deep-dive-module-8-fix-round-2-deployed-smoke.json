@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
+  "page_digest": "sha256:fbd31d91aad462d634f13ff291fa6e882613a96af79689d61810b411524460cb",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-8-scale/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T01:54:45.362536+00:00",
+      "html_sha256": "a8f8b770d61e0d98640496439a5c24c03e6123da05ea4b96487e8e9e20eeeaab",
+      "checks": {
+        "Efficiency at Scale": true,
+        "If the clone lacks that older version": true,
+        "updates only local refs": true,
+        "Check with <code dir=\"auto\">git submodule status</code>": true,
+        "Task 5. Include the policy as a subtree": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "1e0f361410764581968ba6c56a3d23c0637e87ec",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48207558708"
+      }
+    }
+  }
+}
