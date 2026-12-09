@@ -45,4 +45,4 @@ The lab proof binds the new page bytes; no Bash block, statement count or verifi
 
 ## Editorial
 
-Pending: one Gemini 4 Neon High call on AGY at the pushed head.
+One Gemini 4 Neon High call on AGY (task `turn-kd-39-gdd7fix5-ed1`, pinned `900b7b332061118a6e570ccabe4b87ecc3633b76`, the same page, seed and proof bytes as the pull request head) judged the final bytes `a8688649…`: `PASS`, D 36/40 and L 22/25 (every score at least 4), all 16 guidance claims approved, the four labelled-line factual claims approved contingently, no finding. [Editorial](2026-12-09-git-deep-dive-module-7-fix-5-editorial.md) · [Guidance record](2026-12-09-git-deep-dive-module-7-fix-5-guidance-editorial.json)
