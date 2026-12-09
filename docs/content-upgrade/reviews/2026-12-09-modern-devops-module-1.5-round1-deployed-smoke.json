@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.5-platform-engineering.md",
+  "page_digest": "sha256:72432d3a9e09e47542be86bf9e69d0965147cb0ef86ff834de9302c9686f79e9",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.5-platform-engineering/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T09:11:20.385980+00:00",
+      "html_sha256": "0d45ba3bd2e1be752b6e1959ae0297b3aa5720f6fb05b817ea3ffba64df6d019",
+      "checks": {
+        "Module 1.5: Platform Engineering Concepts": true,
+        "A payments company has eight product teams.": true,
+        "Task 4: A catalog entry": true,
+        "href=\"/prerequisites/modern-devops/module-1.6-devsecops/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "aabafeba9ab27698901bc299a922405b3140ad32",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48263753259"
+      }
+    }
+  }
+}
