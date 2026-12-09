@@ -12,7 +12,7 @@ Claude Opus 5.5 (Anthropic) wrote the page edits, the lab-proof changes and the 
 | --- | --- | --- |
 | Lesson SHA-256 | `97d4a9e535c9e79dff69cf482199e340268abc7c94599447e5351a2ea3b6c308` (700 lines, blob `277a90fb6045eb6243648e848edea80bc566b8f0`) | `fffdf43fb25c65959eb03993edd67312227ec4f3d0758fb6d6f3b1e324a31f36` (698 lines, blob `8322adaadba101df79bf3b57f0c7eea1a1e592f3`) |
 | Seed SHA-256 | `c1c9b23f020b1f8d01e50606e39bb4add85b35f06020dad21f55d63db8e95ae9` (169 claims) | `f76fabe5bebdfa10d39d4fe7cee2e14fb96b3158279d7ae9f6474d7e4e30bec7` (159 claims, 16 advice, 70 sources) |
-| Lab proof SHA-256 | `a80093d80bd1db394bcce48cb19403ab524efd5a4be4322e2c8f871867459b1f` | `4a98f4938e56947004759fe977162f5922bccbac9ff3ac020896c9f0b4dc3150` |
+| Lab proof SHA-256 | `a80093d80bd1db394bcce48cb19403ab524efd5a4be4322e2c8f871867459b1f` | `44b967957f0321840005920de04fd3b7648357709d5d0eb409c125cdc4d0690b` (after review round 1; `4a98f4938e56947004759fe977162f5922bccbac9ff3ac020896c9f0b4dc3150` before) |
 
 The seed was built by main's `build_source_receipt seed` with `--parent-seed` set to the fix-round-2 seed (`c1c9b23f…`). Two new captures were added at Git tag v2.56.1: `Documentation/gitcli.adoc` (snapshot `sha256:19829855b2982e1b59e75d08fce4ac4a096510a6fcd1735a1bef163d8bc6031d`) and `builtin/push.c` (snapshot `sha256:a6c0dc07673363a9c5753f054711ed5879b29b00517208fe3e0ef616a5263779`). Every other source reuses its retained capture.
 
@@ -48,9 +48,19 @@ Class census (`git grep` over page and seed): `git push origin --delete` (lines 
 
 Every changed Git statement ran before the push. The whole lab ran with `scripts/labs/lab_proof.py run` against the new page and proof (Git 2.53): PASS, 10 of 10 blocks, 86 of 86 statements, every verification including the four new ones. The Task 5 compound printed `Deleted branch feat/web-tier` and ` - [deleted]         feat/web-tier`, and `ls-remote --heads origin` listed only `refs/heads/main`. Negative controls in a scratch repository: the no-upstream check fails after `git push -u`; the squash-ancestry check fails after a real merge and when the fork branch is missing; the fork-equals-project check fails when the project moved ahead; and with differing files the `if git diff --quiet` guard keeps the branch locally and on the fork.
 
+## Review round 1 fix
+
+The review of record (GPT-6.2 Sol, OpenAI, task `turn-kd-38-gdd7fix3-rv1`) returned CHANGES_REQUESTED at `95446e5a0fbd1843db26e3ba3b4c0349c54e234b` with one P2 finding, fixed in the next commit.
+
+| Finding | Fix |
+| --- | --- |
+| F1 New lab verifications can pass when a Git read fails (block 3 verification 8, block 7 verification 9, block 9 verification 8) | Bash's `test` discards the exit status of a command substitution, so a failed `git rev-parse` (which can echo an unresolved name) or `git for-each-ref` (empty output) could still make the check pass. Class census over every verification in the proof found twelve more with the same flaw (an equality between two reads of the same name, `!=`, `test -z` of a Git read, or `!` before a Git command): block 1 v13, block 2 v4, block 3 v3, v4 and v7, block 5 v8, block 7 v6 and v7, block 8 v3 and v6, block 9 v4 and v5. All fifteen now assign each Git read with `&&` before the final `test` (resolving refs with `rev-parse --verify 'refs/heads/main^{commit}'`), or require exit status 1 from `merge-base --is-ancestor` and `rev-parse --verify -q`. Positions and meanings are unchanged. Verifications that compare two differently named reads, or a read with a fixed expected value, already fail when the read fails. |
+
+Checks: the local lab passes again (10 of 10 blocks, 86 of 86 statements, every verification 0). Failure injection ran each of the fifteen verifications with a `git` that exits 128, either printing its last argument or printing nothing: every new form exits non-zero; the old forms of all fifteen passed in at least one of those cases or, for block 7 v9, when `show-ref` succeeds and `for-each-ref` fails.
+
 ## Editorial
 
-One Gemini 4 Neon High call on AGY (`turn-kd-38-gdd7fix3-ed1`, pinned `51a69e3b480af1cc63ef4d5680a8c8c29d92553c` on an unpushed side branch) judged the final page bytes `fffdf43f…` and lab proof `4a98f493…`: `PASS`, D 36/40 and L 22/25 (every score at least 4), all 16 guidance claims approved, the four labelled-line factual claims approved contingently, no finding. It also ran the lab (10 of 10 blocks). Its pinned seed predates the seed-only class-3 census commit, which adds candidates to GDD7-110, GDD7-120 and GDD7-128 and changes no page line or guidance claim. [Editorial](2026-12-09-git-deep-dive-module-7-fix-3-editorial.md) · [Guidance record](2026-12-09-git-deep-dive-module-7-fix-3-guidance-editorial.json)
+One Gemini 4 Neon High call on AGY (`turn-kd-38-gdd7fix3-ed1`, pinned `51a69e3b480af1cc63ef4d5680a8c8c29d92553c` on an unpushed side branch) judged the final page bytes `fffdf43f…` and lab proof `4a98f493…`: `PASS`, D 36/40 and L 22/25 (every score at least 4), all 16 guidance claims approved, the four labelled-line factual claims approved contingently, no finding. It also ran the lab (10 of 10 blocks). Review round 1 then changed only verification commands in the lab proof (below); no page byte, Bash block or guidance claim changed, so the editorial still binds the page. Its pinned seed predates the seed-only class-3 census commit, which adds candidates to GDD7-110, GDD7-120 and GDD7-128 and changes no page line or guidance claim. [Editorial](2026-12-09-git-deep-dive-module-7-fix-3-editorial.md) · [Guidance record](2026-12-09-git-deep-dive-module-7-fix-3-guidance-editorial.json)
 
 ## Lab
 
