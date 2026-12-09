@@ -25,7 +25,7 @@ By the end of this module, you will be able to:
 * **Compare** `$GIT_DIR/hooks`, `core.hooksPath`, `init.templateDir` and `git hook` configuration as ways to place the same hook programs.
 * **Diagnose** a hook that did not run, by its file name, executable bit, exit status, staged content and the repository Git has selected.
 
-The facts below are the Git 2.56.1 manuals. A paragraph that recommends a choice starts with Lesson advice. The exercise is where you watch the same choice in a repository you can throw away.
+A paragraph that starts with Lesson advice recommends a choice. The exercise is a repository you can throw away.
 
 ## Why This Module Matters
 
@@ -64,6 +64,8 @@ graph LR
     D --> E["post-commit"]
 ```
 
+The `git commit` hook order in that drawing is `pre-commit`, then `prepare-commit-msg`, then `commit-msg`, then the commit object, then `post-commit`.
+
 That drawing is only the `git commit` path. `pre-commit` runs before Git obtains the proposed message, and a non-zero status aborts the commit. `prepare-commit-msg` runs after Git prepares the default message and before the editor. It is not suppressed by `--no-verify`. A non-zero status aborts the commit. The manual says this hook edits the message file and "should not be used as a replacement for the pre-commit hook." `commit-msg` receives the path of the message file. A non-zero status aborts the commit, and `git commit --no-verify` bypasses this hook. `post-commit` runs after the commit exists. The manual says it is "meant primarily for notification, and cannot affect the outcome of `git commit`."
 
 `git commit --no-verify` bypasses `pre-commit` and `commit-msg`. It does not bypass `prepare-commit-msg`. `git push --no-verify` is separate: the `git-push` manual says that with `--no-verify` the pre-push hook "is bypassed completely."
@@ -76,7 +78,7 @@ That drawing is only the `git commit` path. `pre-commit` runs before Git obtains
 
 The exercise lists staged paths with `git diff --cached --name-only --diff-filter=ACM -z`. In the diff manual, `A` is added, `C` is copied and `M` is modified. With `--name-only`, `-z` uses NUL as the output field terminator instead of quoting unusual path characters. The hook does not list deleted paths, because `D` is not in that filter.
 
-For each path, `git show ":$file"` reads the blob in the index. The revisions manual says a colon followed by a path "names a blob object in the index at the given path," and a missing stage number names the stage 0 entry. The hook searches that blob for the exercise token `LAB_FORBIDDEN_TOKEN` with `grep -F`, reading the whole blob, and rejects a blob larger than 1048576 bytes. Both limits are the exercise's. They are not Git settings.
+For each path, `git show ":$file"` reads the blob in the index. The revisions manual says a colon followed by a path "names a blob object in the index at the given path," and a missing stage number names the stage 0 entry. The hook searches that blob for the exercise token `LAB_FORBIDDEN_TOKEN` with `grep -F`, and rejects a blob larger than 1048576 bytes. Both limits are the exercise's. They are not Git settings.
 
 ```text
 #!/bin/bash
@@ -188,13 +190,13 @@ On a later conflict with the same shape, a clean three-way merge of the earlier 
 
 `forget` applies to current conflicts. It is not a command the manual describes for a clean worktree with no conflict in progress.
 
-The English lines Git 2.56.1 prints from `rerere.c` are `Recorded preimage for '%s'` (no period), `Recorded resolution for '%s'.`, `Resolved '%s' using previous resolution.`, `Updated preimage for '%s'` (no period) and `Forgot resolution for '%s'`. The exercise checks those lines.
+This lesson checks these English lines from `rerere.c`: `Recorded preimage for '%s'` (no period), `Recorded resolution for '%s'.`, `Resolved '%s' using previous resolution.`, `Updated preimage for '%s'` (no period) and `Forgot resolution for '%s'`.
 
 **Lesson advice.** After a replay, read the worktree file and run `git diff`, then `git add` the path you accept. Do not treat a different punctuation as the same message. `rerere.autoUpdate` is the setting that updates the index on a clean reuse. Leaving it at the default means a replayed file is not staged yet.
 
 ## Part 7: The same programs in more than one repository
 
-Four mechanisms in the Git 2.56.1 manuals place hook programs. They do not do the same job.
+The `git-hook` manual documents configured hooks beside `$GIT_DIR/hooks`, `core.hooksPath` and `init.templateDir`. Those mechanisms do not do the same job.
 
 `$GIT_DIR/hooks` is the default directory. A file there whose name matches a hook, and whose executable bit is set, is the hook Git runs when `core.hooksPath` is unset.
 
@@ -213,7 +215,7 @@ The template copy runs when `git init` creates `$GIT_DIR`. Rerunning `git init` 
 
 `git hook` can run programs named in configuration. `hook.<name>.command` is the program and `hook.<name>.event` is the hook event. The `git-hook` manual says configured hooks run "in the order they are discovered during the config parse," and "the default `<hook-name>` from the hookdir is run last." An event name Git does not recognize is ignored, so a wrapper can store its own events. This lesson does not describe a separately installed hook manager. Those are other programs, with their own releases, and this page does not state what they do.
 
-**Illustrative.** This is the manual's shape for a configured hook, with a path inside a repository instead of a home directory. This exercise does not run these two lines: on the Git that runs the exercise, `git hook run` did not execute a configured `hook.<name>.command`. Question 6 asks for the order the `git-hook` manual states: configured commands in the order they are discovered during the config parse, and the hookdir script last.
+**Illustrative.** This is the manual's shape for a configured hook, with a path inside a repository instead of a home directory. This exercise does not run these two lines. Question 6 asks for the order the `git-hook` manual states: configured commands in the order they are discovered during the config parse, and the hookdir script last.
 
 ```text
 git config set hook.check-message.command ./hooks/commit-msg
@@ -333,7 +335,7 @@ Answer: `git -c core.hooksPath=/dev/null` skips hooks for one command. The manua
 
 **Hypothetical scenario.** You have a new temporary directory and no network. A repository you are about to create must refuse a staged token and a staged blob over 1048576 bytes, accept one clean file, and still let you see what `--no-verify`, a renamed hook and a missing executable bit each change. A second repository, with those hooks absent, must record one rerere resolution and replay it. Along the way you compare the hooks directory in `$GIT_DIR` with `core.hooksPath`.
 
-You need Bash and Git. Work in one fresh Bash session. Each task states the goal first. Closed hints come before a closed solution. Write the commands for the goal before you open a hint or the solution. Stop if a command fails. Setup and the cleanup task stay open, because every later check depends on that session. The setup clears Git's local environment variables, one name per line, drops aliases, and points Git at configuration files inside the temporary directory. Those changes last until you close the session. `GIT_CONFIG_GLOBAL` is a file in that directory, so `git config --global` in this exercise does not write `$HOME/.gitconfig`.
+You need Bash and Git. Work in one fresh Bash session. Each task states the goal first. Closed hints come before a closed solution. Write the commands for the goal before you open a hint or the solution. Stop if a command fails. Setup and the cleanup task stay open, because every later check depends on that session. The setup clears Git's local environment variables by unsetting each name that `git rev-parse --local-env-vars` lists (the manual lists names, not values), drops aliases, and points Git at configuration files inside the temporary directory. Those changes last until you close the session. When `GIT_CONFIG_GLOBAL` is set, Git does not read `$HOME/.gitconfig` or `$XDG_CONFIG_HOME/git/config`. `git config --global` writes `~/.gitconfig`, or `$XDG_CONFIG_HOME/git/config` when that file exists and `~/.gitconfig` does not. This exercise sets `GIT_CONFIG_GLOBAL` and then checks `git config --global --show-origin`.
 
 ### Setup
 
@@ -342,18 +344,18 @@ Goal: isolate this session from your real Git configuration, copy two executable
 <details>
 <summary>Hint 1. Why the temporary configuration file exists</summary>
 
-`git config --global` writes the global file. This exercise points `GIT_CONFIG_GLOBAL` at a file inside the temporary directory so that write does not touch the home directory.
+`git config --global` writes the global file: `~/.gitconfig`, or `$XDG_CONFIG_HOME/git/config` when that file exists and `~/.gitconfig` does not. When `GIT_CONFIG_GLOBAL` is set, Git does not read `$HOME/.gitconfig` or `$XDG_CONFIG_HOME/git/config`. This exercise sets `GIT_CONFIG_GLOBAL` to a file inside the temporary directory.
 
 </details>
 
 <details>
 <summary>Hint 2. What a copied hook must have</summary>
 
-`git init` copies template files whose names do not start with a dot into the new `$GIT_DIR`. A hook without the executable bit is ignored, so the template copies must be executable before `git init`.
+`git init` copies template files whose names do not start with a dot into the new `$GIT_DIR`. A hook without the executable bit is ignored. The setup runs `chmod +x` on the template hooks before `git init`.
 
 </details>
 
-The block below is the complete check for this goal.
+The block below is the check for this goal.
 
 ```bash
 git_local_env=$(git rev-parse --local-env-vars) || exit
@@ -452,7 +454,7 @@ Goal: stage one small text file, commit it with a first line the exercise patter
 <details>
 <summary>Hint 2. Why this first line is accepted</summary>
 
-The exercise pattern accepts a type from its named list, then a colon, a space and a description. `feat: add the clean manifest` is that shape. The alias `st` is not a Git command, so the alias manual does not ignore it for hiding an existing command.
+The exercise pattern accepts a type from its named list, then a colon, a space and a description. `feat: add the clean manifest` is that shape. This exercise records the manual's example `st = status`. The alias manual ignores aliases that hide existing Git commands, except deprecated commands.
 
 </details>
 
@@ -463,7 +465,6 @@ The exercise pattern accepts a type from its named list, then a colon, a space a
 
 </details>
 
-Write the commands before you open the solution.
 <details>
 <summary>Solution for Task 1</summary>
 
@@ -478,7 +479,7 @@ printf '%s\n' 'check: alias recorded'
 
 </details>
 
-The hook prints `Pre-commit validation passed.` The commit subject is `feat: add the clean manifest`. `git config --global --get alias.st` prints `status`. The alias manual says that with `st = status`, `git st` is equivalent to `git status`. This exercise records the alias and does not run it.
+The hook prints `Pre-commit validation passed.` The commit subject is `feat: add the clean manifest`. `git config --global --get alias.st` prints `status`. The alias manual's example includes `st = status`. Equivalence is stated for `git last`, not for that example. This exercise records the alias and does not run it.
 
 ### Task 2. Reject a token and a large blob
 
@@ -501,11 +502,10 @@ After each aborted commit, remove the staged path from the index and delete the 
 <details>
 <summary>Hint 3. If a token file under the cap is accepted</summary>
 
-Stage the small token file and expect the commit to abort, then remove it from the index and the worktree. Do the same for a file that stays under 1048576 bytes and starts with the token, and for a file larger than that cap. If the file under the cap is accepted, the search did not read the whole blob.
+Stage the small token file and expect the commit to abort, then remove it from the index and the worktree. Do the same for a file that stays under 1048576 bytes and starts with the token, and for a file larger than that cap. If the file under the cap is accepted, the token check did not report a match.
 
 </details>
 
-Write the commands before you open the solution.
 <details>
 <summary>Solution for Task 2</summary>
 
@@ -544,7 +544,7 @@ rm -f huge.bin
 
 </details>
 
-The token commit prints `FATAL: Forbidden token identified in secret.sh` and `COMMIT ABORTED: Quality gates failed.` The wide file prints `FATAL: Forbidden token identified in wide.sh`. That file stays under 1048576 bytes, so the size check is not what rejects it. The large-file commit names `huge.bin` and the byte count `2097152`.
+The hook's token line is `FATAL: Forbidden token identified in $file`, and a failing check prints `COMMIT ABORTED: Quality gates failed.` The wide file stays under 1048576 bytes, so the size check does not name it. The large-file line names the path and the byte count. The exercise file for that check is 2097152 bytes.
 
 ### Task 3. Bypass both hooks
 
@@ -571,7 +571,6 @@ Pass `--no-verify` on `git commit`, then return to the previous commit with `git
 
 </details>
 
-Write the commands before you open the solution.
 <details>
 <summary>Solution for Task 3</summary>
 
@@ -612,7 +611,6 @@ Move `pre-commit` aside, commit, return with `git reset --hard HEAD~1`, move the
 
 </details>
 
-Write the commands before you open the solution.
 <details>
 <summary>Solution for Task 4</summary>
 
@@ -635,7 +633,7 @@ chmod +x .git/hooks/pre-commit
 
 </details>
 
-Both commits succeed. The first has no `pre-commit` file under that name. The second has the file, and the executable bit is unset, so Git ignores it. `chmod +x` restores the bit for the next task. `commit-msg` still runs in this task, and both messages match the exercise pattern, which is why the commits are not rejected for their first line.
+Both commits succeed. The first has no `pre-commit` file under that name. The second has the file, and the executable bit is unset, so Git ignores it. `chmod +x` adds the execute bit, except where the process umask blocks it, before the next task. `commit-msg` still runs in this task, and both messages match the exercise pattern, which is why the commits are not rejected for their first line.
 
 ### Task 5. Reject one first line and accept another
 
@@ -649,7 +647,7 @@ This hook reads the message file and keeps only the first line. A non-zero statu
 </details>
 
 <details>
-<summary>Hint 2. A commit with no new blob</summary>
+<summary>Hint 2. A commit with the same tree</summary>
 
 An empty commit still runs `pre-commit` and then `commit-msg`. The first line is the only part of the message this hook judges.
 
@@ -662,7 +660,6 @@ Use `git commit --allow-empty -m` with `WIP: fixing stuff`, then the same form w
 
 </details>
 
-Write the commands before you open the solution.
 <details>
 <summary>Solution for Task 5</summary>
 
@@ -714,9 +711,8 @@ Append the token without `git add`, then commit with `--allow-empty`. A later co
 
 </details>
 
-This exercise does not run `git hook`: on the Git that runs the exercise, `git hook run` did not execute a configured `hook.<name>.command`.
+This exercise does not run `git hook`.
 
-Write the commands before you open the solution.
 <details>
 <summary>Solution for Task 6</summary>
 
@@ -792,13 +788,12 @@ The replay can show the recorded line in the worktree while `git diff --diff-fil
 </details>
 
 <details>
-<summary>Hint 3. If continue will not finish</summary>
+<summary>Hint 3. Inspect unmerged paths</summary>
 
-After the rebase stops, read the worktree file and `git diff --name-only --diff-filter=U`. Then run `git rerere forget`, `git add`, and `git rebase --continue`. If continue refuses to finish, the path is still unmerged.
+After the rebase stops, read the worktree file and `git diff --name-only --diff-filter=U`. Then run `git rerere forget`, `git add`, and `git rebase --continue`. If the rebase has not finished, inspect unmerged paths.
 
 </details>
 
-Write the commands before you open the solution.
 <details>
 <summary>Solution for Task 7</summary>
 
@@ -852,12 +847,12 @@ The conflicted merge prints `Recorded preimage for 'app-config.yaml'` with no pe
 
 ### Task 8. Remove the temporary directory
 
-Goal: leave the shell outside the temporary directory and remove that directory.
+Goal: the cleanup block leaves the shell in `/` and then removes the temporary directory the setup created.
 
 <details>
-<summary>Hint 1. Why the shell must move first</summary>
+<summary>Hint 1. The cleanup block</summary>
 
-The setup created the directory with `mktemp`. Remove it only after you are no longer inside it.
+The setup created the directory with `mktemp`. The cleanup block changes to `/` and then removes that directory.
 
 </details>
 
@@ -868,7 +863,7 @@ The directory no longer exists afterwards. This exercise does not write `$HOME/.
 
 </details>
 
-The block below is the complete check for this goal.
+The block below is the check for this goal.
 
 ```bash
 cd / || exit
@@ -894,13 +889,13 @@ For a repository you will not reinitialize, `core.hooksPath` points Git at one h
 
 **Success Criteria:**
 
-- [ ] `check: global config is the lab file` and `check: hooks executable` both printed.
-- [ ] The token commit, the wide token file under 1048576 bytes, and the 2097152-byte commit aborted, and `git commit --no-verify` created a commit.
+- [ ] The setup prints `check: global config is the lab file` when the origin is the lab file, and `check: hooks executable` when both hook files are executable.
+- [ ] Check that the token commit and the 2097152-byte commit abort, and that `git commit --no-verify` creates a commit. The wide file stays under 1048576 bytes, so the size check does not apply to it.
 - [ ] The renamed hook and the non-executable hook did not reject the token.
 - [ ] `WIP: fixing stuff` was rejected and `docs: record an empty note` was committed.
 - [ ] An unstaged token did not abort a commit, `core.hooksPath=/dev/null` committed a staged token, the second hooks directory printed `central pre-commit ran`, and `post-commit` exiting 1 still left a commit.
 - [ ] `check: selected repository` printed, and `check: lab directory removed` printed after the last task.
-- [ ] After the rebase stopped, `app-config.yaml` contained `version: "2.0-beta"` and `git diff --diff-filter=U` still listed that path.
+- [ ] After the rebase stops, check that `app-config.yaml` contains `version: "2.0-beta"` and that `git diff --diff-filter=U` still lists that path.
 - [ ] `git rerere forget` printed both the updated-preimage line and the forgot-resolution line, and the rebase then completed.
 
 ## Sources
