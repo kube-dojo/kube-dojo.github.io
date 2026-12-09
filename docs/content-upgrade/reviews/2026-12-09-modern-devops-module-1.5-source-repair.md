@@ -231,3 +231,11 @@ The guidance record for the confirmation editorial is [2026-12-09-modern-devops-
 | Snapshot axis, acronyms, unused tools | One capability table; PaaS, COTS, and SRE expanded; SPACE, CDF, GUI, CLI, and API left as the cited sentences write them | The figure's product names are map labels. The snapshot is the white paper's example list. |
 | Cuts against stated outcomes | Four YAML blocks in the table above | Each cut's outcome effect is none. |
 | Protected visual | Main Mermaid 1, this page 1 | Restored. Nodes unchanged because no capture contradicts one. |
+
+## Confirmation editorial
+
+Gemini 4 Neon High (Google, native AGY, high effort) reviewed the 413-line page on pinned head `b460656c9142bebfbde8b31f92ac9960b18231ac`. Read-only task `turn-kd-39-md15prep-ed4`, nonce `d165b419209b4dc498c855f88392fe22`, started 2026-12-09T06:12:48Z, finished 2026-12-09T06:19:18Z, duration 380.157 seconds, return code 0. The reply's own `date -u` is Wed Dec 9 06:13:10 AM UTC 2026. Prompt SHA-256 `9f4b2cd8887e79697e5e73b740acf8b6b7c9a18cf81413a1d72487161009ba7b`. Raw result SHA-256 `d11c9083e86c054dad0ab46802801fba21b3de10f8511f6c5b74ca7d9283fc24`. The verbatim reply, with host paths replaced by `[redacted]`, is [2026-12-09-modern-devops-module-1.5-ed4-editorial.md](2026-12-09-modern-devops-module-1.5-ed4-editorial.md). The page digest matched `d2c8a35eab43dfb291a7134c18a7731ffecdfe58bde4384192645c5ab34d34d0`.
+
+Verdict `NEEDS_CHANGES`. Citation Gate FAIL. Module sum 28/40 (D1=5, D2=3, D3=3, D4=3, D5=4, D6=3, D7=3, D8=4). Lab sum 19/25 (L1=4, L2=4, L3=4, L4=3, L5=4). Clauses 2, 3, and 4 passed. Clauses 1 and 5 failed. Guidance overclaim: `MD15-G001` only.
+
+Lead ruling MD15P-ED4 said that a miss on this confirmation editorial stops repair. This section records the scores. It does not change the page.
