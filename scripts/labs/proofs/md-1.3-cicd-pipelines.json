@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md",
-  "page_sha256": "0deda091298a3371770e4e3053936198c37a0e91278806b5eeac3e6d628b64e6",
+  "page_sha256": "15221a8b2df3f9297fc86970f426b70fffffc77575fda512e6ac62e4ef89623e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 180,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 262,
+      "line": 266,
       "lang": "bash",
       "sha256": "80cfcad063faed816e04aee4668c5515918376d1449377503939610e7da8bf1c",
       "statements": 5,
@@ -23,10 +23,10 @@
     {
       "n": 2,
       "heading": "Task 1. Store the original bytes under the checksum",
-      "line": 299,
+      "line": 312,
       "lang": "bash",
-      "sha256": "212e8f3ab1a665dadbb73530be4e9d294fc15f059b99b23a47462c1bb554b868",
-      "statements": 7,
+      "sha256": "ae6f55f2f3862ed699289f0846ce7cc70d70aa2e4344a17afbd7ca1bab09c373",
+      "statements": 6,
       "run": "required",
       "expect_output": [
         "stored digest"
@@ -37,13 +37,14 @@
         "test \"$(cut --delimiter=' ' --fields=1 checksum.txt)\" = \"$digest\"",
         "test \"$(cut --delimiter=' ' --fields=1 <(sha256sum \"store/$digest/artifact.txt\"))\" = \"$digest\"",
         "cmp -s artifact.txt \"store/$digest/artifact.txt\"",
-        "test \"$(<promoted/current)\" = \"$digest\""
+        "test ! -e promoted/current",
+        "test ! -e promoted/artifact.txt"
       ]
     },
     {
       "n": 3,
       "heading": "Task 2. Refuse a changed file",
-      "line": 347,
+      "line": 359,
       "lang": "bash",
       "sha256": "91713a0c786f6030d288b23857be4cd7b3ef6b061be5d17911b246df372df3d8",
       "statements": 4,
@@ -60,10 +61,10 @@
     {
       "n": 4,
       "heading": "Task 3. Promote the stored bytes",
-      "line": 389,
+      "line": 412,
       "lang": "bash",
-      "sha256": "82bbdbd4823d95c578abae35514a882fa99a2e35d2fe2259881e08fa18262981",
-      "statements": 6,
+      "sha256": "90e579fa3c7282f482d30a153dc1d73a6c08e1555e39a7844a9a8bbb83fd5513",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "promoted stored bytes"
@@ -77,11 +78,11 @@
     },
     {
       "n": 5,
-      "heading": "Task 4. Restore the promoted bytes",
-      "line": 427,
+      "heading": "Task 4. Restore the promoted bytes and the pointer",
+      "line": 455,
       "lang": "bash",
-      "sha256": "b82f4f8c9d3a337dd5be9725c6a7de09536910273f850c59e4809a28ba54ef18",
-      "statements": 10,
+      "sha256": "da1bccb1fcd98250c7af070c15eeba9776f00c20be5822549199fd7a20f056ea",
+      "statements": 9,
       "run": "required",
       "expect_output": [
         "bytes restored"
@@ -96,7 +97,7 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 480,
+      "line": 518,
       "lang": "bash",
       "sha256": "4b936717616e3ed7d5ed3513fa80ffa84eb89f32de777b76a7cee3d1b9daf61c",
       "statements": 2,

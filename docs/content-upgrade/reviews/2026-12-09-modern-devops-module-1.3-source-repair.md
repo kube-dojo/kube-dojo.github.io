@@ -1,8 +1,438 @@
 # Modern DevOps 1.3 source-round preparation (#2278)
 
-> The sections before "Ed2 repair" describe the 311-line candidate (SHA-256 `d55df0219ed9f0582d98c0be4eb77827276c1f512684932bb5b7bc54c4b5bae3`) that the second editorial refused. "Ed2 repair" is the authoritative description of the seeded page.
+> Sections before "Ed3 repair" describe earlier candidates and are not the current page. "Ed3 repair" is the authoritative description of the page this preparation seeds.
 
 Recorded 2026-12-09T03:35:53Z. Grok 4.7 (xAI, native Grok CLI, high effort) prepared this repair as dispatch task `turn-kd-38-md13prep`. Commits carry `X-Agent: grok/turn-kd-38-md13prep`. The round verifier will sit outside xAI. The baseline editorial reviewer is Gemini 4 Neon High (Google). [Standing scoped diff allowance](https://github.com/kube-dojo/kube-dojo.github.io/issues/2278#issuecomment-7441146627)
+
+## Ed3 repair
+
+Recorded 2026-12-09T04:47:34Z. This section is the authoritative description of the page this preparation seeds. Sections before this heading, and the sections after "Baseline" below, describe earlier candidates. Do not quote those sections as the current page.
+
+The third editorial, on the 545-line page (SHA-256 `0deda091298a3371770e4e3053936198c37a0e91278806b5eeac3e6d628b64e6`), returned NEEDS_CHANGES. Module 23/40 and lab 15/25. Driver ruling MD13P-ED4 granted one structural repair of that page, a lab re-run, a reseed, and then one further Neon editorial. This section is that repair. It does not start the source round.
+
+### Page bytes
+
+The repaired page is 582 lines, SHA-256 `15221a8b2df3f9297fc86970f426b70fffffc77575fda512e6ac62e4ef89623e`. Earlier candidates, kept below as history: the main baseline was 717 lines, SHA-256 `189518539c532b8202b35f7a0684def42edf447f34860e1fbfea1b0be0ca26ce`; the second editorial's page was 311 lines, SHA-256 `d55df0219ed9f0582d98c0be4eb77827276c1f512684932bb5b7bc54c4b5bae3`; the third editorial's page was the 545-line digest above. This repair grew the third candidate from 545 lines to 582. It did not trim the page to chase the score.
+
+### Outcome effect
+
+The stated outcomes are the five bullets on lines 19–23. None was removed.
+
+| Change | Effect on the stated outcomes |
+| --- | --- |
+| The SLSA row and its sources entry were removed. | No outcome names SLSA. Trivy and Cosign stay in their own snapshot table. |
+| Sentences that talked about the page's own wording were removed. | No outcome removed. The tradeoffs stay in Patterns, the decision table, and Common Mistakes. |
+| Outcome 3's Jenkins clause now follows the README's use list. | The use list is taught in the body at line 85, before the snapshot table and before Quiz 4. GitHub Actions, GitLab CI, Tekton, and Argo Workflows stay distinguished by how each pinned page arranges a run. |
+| The both-zero RollingUpdate case is explained from the Deployment page. | Outcome 4 keeps the comparison and adds why that page refuses `maxUnavailable` 0 together with `maxSurge` 0. |
+| Exercise checks sit inside `if`, and the failing branch stops. | Outcomes 2 and 5 still practise refuse, store, promote, and restore. A mismatch does not print the success line. |
+| The snapshot is two tables, one axis each, and CRD, IaC, SBOM, and CVE are expanded at first use on line 83. | Outcomes 2 and 3 stay. No ranking was added. |
+
+### Class census before this commit
+
+| Class | Members found | Disposition |
+| --- | --- | --- |
+| Outcome taught only in an answer | Jenkins behaviour | Taught at line 85, then in the table at line 91, then assessed at Quiz 4 (line 200). |
+| Learner prose about its own sentences | Grep for `this lesson`, `this paragraph`, and `product sentence` | No matches. |
+| Mixed snapshot axis, undefined acronym, unused SLSA | Two tables, headers at lines 87 and 95. Grep for `SLSA` | No SLSA match. Line 83 defines CRD, IaC, SBOM, and CVE. |
+| Duplicated assessment or a leaked answer | Quiz summaries, Pause 2, Transfer | The summary states the question. The answer is the next paragraph. The Transfer summary `How you check the running image` does not contain Digest. Pause 2's summary does not name maxSurge. Both-zero, the manual delete, and `revisionHistoryLimit` 0 are assessed in Quizzes 3 and 6. |
+| Bare `test` before a success line | Grep for a line that is only `test` | No matches. Task 2 prints `promotion refused` in the unequal branch and does not copy. Tasks 3 and 4 print `checksum mismatch` and run `exit 1` in the failing branch. |
+| Guidance wording for G001, G003, G007, and G008 | Lines 100, 104, 224, and 392 | G001 does not say to match a project to the page that describes that project. G003 does not say to read a row. G007 does not say "this lesson's checksum". G008 stays with the sha256sum sentence and the cp sentence. |
+
+Grep for `always` and `only` found no matches. `never` appears once, on line 129, in "A Deployment that never reaches a complete state", which is the Deployment page's exception: cleanup starts after a complete state, and a Deployment that never completes can retain more ReplicaSets than the limit. "All existing Pods" and "by default all of the Deployment's rollout history" are quotations of that same page. The manual-delete exception is stated with the Recreate quotation, so the upgrade gap is not stated as universal.
+
+### Lab decision
+
+Applicable. The hands-on section asks the learner to run the Bash blocks. The proof file is `scripts/labs/proofs/md-1.3-cicd-pipelines.json`. It is not a citation candidate. This preparation has no `lab_run` claim.
+
+`python -m scripts.labs.lab_proof run` returned PASS at 2026-12-09T04:45:07Z. Page SHA-256 `15221a8b2df3f9297fc86970f426b70fffffc77575fda512e6ac62e4ef89623e`. Proof SHA-256 `e76790b80a61078827a72894f32595a24e763a739f170cc70b12bfa387e8070b`. Schema `kubedojo-lab-proof/1`, section `## Hands-On Exercise`, timeout 180 seconds. Six blocks, 30 of 30 statements, lab shell exit 0. GNU bash 5.3.9(1)-release.
+
+| Block | Page line | Statements | Fence SHA-256 |
+| --- | --- | --- | --- |
+| Setup | 266 | 5 | `80cfcad063faed816e04aee4668c5515918376d1449377503939610e7da8bf1c` |
+| Task 1 | 312 | 6 | `ae6f55f2f3862ed699289f0846ce7cc70d70aa2e4344a17afbd7ca1bab09c373` |
+| Task 2 | 359 | 4 | `91713a0c786f6030d288b23857be4cd7b3ef6b061be5d17911b246df372df3d8` |
+| Task 3 | 412 | 4 | `90e579fa3c7282f482d30a153dc1d73a6c08e1555e39a7844a9a8bbb83fd5513` |
+| Task 4 | 455 | 9 | `da1bccb1fcd98250c7af070c15eeba9776f00c20be5822549199fd7a20f056ea` |
+| Cleanup | 518 | 2 | `4b936717616e3ed7d5ed3513fa80ffa84eb89f32de777b76a7cee3d1b9daf61c` |
+
+The hosted "Lab proofs on kind" run is the pull-request check on the pushed head. This local pass does not stand in for that check.
+
+### Guidance
+
+Six `author_guidance` claims. Premises are the factual sentences the advice uses. None of them cites this lesson page or the lab proof.
+
+| Claim | Line | Premises |
+| --- | --- | --- |
+| MD13-G002 | 71 | P1 tags can be moved and digests are fixed. P2 an omitted tag selects `latest`, and that tag should be avoided in production. Source: the Kubernetes images page. |
+| MD13-G001 | 100 | P1 GitHub Actions workflows contain jobs that run on a runner or in a container. P2 GitLab CI uses a file at the project root and pipelines of stages and jobs. P3 the Jenkins README lists building, tests, static analysis, and deployment. P4 Tekton runs each Task as a Pod. P5 Argo Workflows is a Kubernetes custom resource and each step is a container. |
+| MD13-G003 | 104 | P1 the OCI descriptor requires `digest` and says retrieved content should be verified against it. P2 the Trivy README lists scanner targets and findings. P3 the Cosign README lists signing, verification, and storage in a registry. |
+| MD13-G006 | 133 | P1 OpenGitOps principle 3 says agents pull desired state. P2 the v1.0.0 principles document does not define push. P3 the Deployment page describes Pod replacement and does not define principle 3. |
+| MD13-G007 | 224 | P1 `sha256sum` prints or checks a SHA256 checksum. P2 the Cosign README describes signing, not a sha256sum checksum. |
+| MD13-G008 | 392 | P1 `sha256sum` prints or checks a SHA256 checksum of each file. P2 `cp` copies a source to a destination. |
+
+### Claims this record supports
+
+These claims cite this file and no upstream capture. The quote for each one is the page line itself, which this list repeats, or the sentence in this section that states the same fact.
+
+The frontmatter this seed binds is:
+
+```
+title: "Module 1.3: CI/CD Pipelines"
+slug: prerequisites/modern-devops/module-1.3-cicd-pipelines
+revision_pending: false
+sidebar:
+  order: 4
+```
+
+The banner complexity line, copied from the page, is:
+
+```
+> **Complexity**: `[MEDIUM]`
+```
+
+
+Line 27 is a hypothetical scenario: a pipeline checks one file, a later job runs a file rebuilt under the same name, and the gate has to compare an identity rather than the reused name. It is not a reported incident. It states no adoption number and no incident figure.
+
+The time line's parenthetical, "planning estimate for reading, setup, practice and cleanup", is this page's label for the hub's `100–130 min` range. The hub row is the range. This sentence is the label.
+
+The snapshot date 2026-12-09 is the authoring date of this repair. The durable-vendor rule requires a visible date and a verify-before-relying note. Line 81 is that note.
+
+Table headers at lines 87, 95, and 145 name the column axis. They add no vendor fact.
+
+`Command pages for every block below:` introduces the linked command pages. It states no flag of its own.
+
+Each summary line below is a label. The answer is the following paragraph, and that paragraph has its own claim. The transfer summary does not contain the word Digest.
+
+- Line 57: `<summary>Where the hand copy sits</summary>`
+- Line 249: `<summary>Concept hint for setup</summary>`
+- Line 256: `<summary>Approach hint for setup</summary>`
+- Line 263: `<summary>Command hint for setup</summary>`
+- Line 295: `<summary>Concept hint for storing bytes</summary>`
+- Line 302: `<summary>Approach hint for storing bytes</summary>`
+- Line 309: `<summary>Command hint for storing bytes</summary>`
+- Line 342: `<summary>Concept hint for the gate</summary>`
+- Line 349: `<summary>Approach hint for the gate</summary>`
+- Line 356: `<summary>Command hint for the gate</summary>`
+- Line 395: `<summary>Concept hint for promotion</summary>`
+- Line 402: `<summary>Approach hint for promotion</summary>`
+- Line 409: `<summary>Command hint for promotion</summary>`
+- Line 438: `<summary>Concept hint for restore</summary>`
+- Line 445: `<summary>Approach hint for restore</summary>`
+- Line 452: `<summary>Command hint for restore</summary>`
+- Line 486: `<summary>What the second name has to earn</summary>`
+- Line 501: `<summary>Concept hint for cleanup</summary>`
+- Line 508: `<summary>Approach hint for cleanup</summary>`
+- Line 515: `<summary>Command hint for cleanup</summary>`
+- Line 541: `<summary>How you check the running image</summary>`
+
+The Page metadata table later in this file still matches this page: title, slug, `revision_pending: false`, sidebar order 4, complexity MEDIUM, the 100–130 minute planning estimate, and the two prerequisites.
+
+### Omission census
+
+Uncovered statements: 0. Statement lines: 270. Each has one claim. Headings, blank lines, a lone `---`, a lone `>`, `<details>`, `</details>`, a table separator row, and a fence marker are not statements. Summary lines, the diagram body, and Bash fence lines are statements. Claim text is the full page line at that number. No lab-proof file is a candidate. The SLSA capture is not a candidate.
+
+| Line | Claim | Kind | Candidates |
+| --- | --- | --- | --- |
+| 2 | MD13-C001 | internal | this record |
+| 3 | MD13-C002 | internal | this record |
+| 4 | MD13-C003 | internal | this record |
+| 5 | MD13-C004 | internal | this record |
+| 6 | MD13-C005 | internal | this record |
+| 9 | MD13-C006 | internal | this record |
+| 11 | MD13-C007 | internal | hub, this record |
+| 13 | MD13-C008 | internal | module 1.1, module 1.2 |
+| 19 | MD13-C009 | external | capture 00, capture 01, capture 02 |
+| 20 | MD13-C010 | external | capture 31, capture 07, capture 06 |
+| 21 | MD13-C011 | external | capture 00, capture 37, capture 23, capture 08, capture 09, capture 10 |
+| 22 | MD13-C012 | external | capture 12, capture 04 |
+| 23 | MD13-C013 | external | capture 13, capture 31 |
+| 27 | MD13-C014 | internal | this record |
+| 29 | MD13-C015 | mixed | module 1.1, module 1.2, capture 00, capture 04 |
+| 33 | MD13-C016 | external | capture 00, capture 01, capture 02 |
+| 35 | MD13-C017 | external | capture 00, capture 01 |
+| 37 | MD13-C018 | external | capture 01, capture 00, capture 02, capture 12 |
+| 39 | MD13-C019 | external | capture 02, capture 00, capture 01 |
+| 42 | MD13-C020 | external | capture 00, capture 01 |
+| 43 | MD13-C021 | external | capture 00, capture 01 |
+| 44 | MD13-C022 | external | capture 00, capture 01 |
+| 45 | MD13-C023 | external | capture 00, capture 01 |
+| 46 | MD13-C024 | external | capture 00, capture 01 |
+| 47 | MD13-C025 | external | capture 00, capture 01 |
+| 48 | MD13-C026 | external | capture 00, capture 01 |
+| 49 | MD13-C027 | external | capture 00, capture 01 |
+| 52 | MD13-C028 | external | capture 00, capture 31 |
+| 54 | MD13-C029 | external | capture 00 |
+| 57 | MD13-C030 | internal | this record |
+| 59 | MD13-C031 | external | capture 00, capture 01, capture 02 |
+| 65 | MD13-C032 | external | capture 00, capture 01 |
+| 67 | MD13-C033 | external | capture 13 |
+| 69 | MD13-C034 | external | capture 05 |
+| 71 | MD13-G002 | external | capture 13 |
+| 75 | MD13-C035 | external | capture 31 |
+| 77 | MD13-C036 | mixed | capture 07, capture 06, durable-vendor rule |
+| 81 | MD13-C037 | internal | durable-vendor rule, this record |
+| 83 | MD13-C038 | mixed | capture 00, capture 10, capture 07, capture 06, module 1.1 |
+| 85 | MD13-C039 | external | capture 08 |
+| 87 | MD13-C040 | internal | this record |
+| 89 | MD13-C041 | external | capture 37 |
+| 90 | MD13-C042 | external | capture 23, capture 00, capture 01 |
+| 91 | MD13-C043 | external | capture 08 |
+| 92 | MD13-C044 | external | capture 09, capture 00 |
+| 93 | MD13-C045 | external | capture 10 |
+| 95 | MD13-C046 | internal | this record |
+| 97 | MD13-C047 | external | capture 07 |
+| 98 | MD13-C048 | external | capture 06, capture 05 |
+| 100 | MD13-G001 | external | capture 37, capture 23, capture 08, capture 09, capture 10 |
+| 102 | MD13-C049 | external | capture 07, capture 06, capture 05 |
+| 104 | MD13-G003 | external | capture 05, capture 07, capture 06 |
+| 108 | MD13-C050 | external | capture 12, capture 04 |
+| 110 | MD13-C051 | external | capture 12 |
+| 112 | MD13-C052 | external | capture 12 |
+| 114 | MD13-C053 | external | capture 12 |
+| 116 | MD13-C054 | external | capture 12 |
+| 118 | MD13-C055 | external | capture 12 |
+| 121 | MD13-C056 | external | capture 12 |
+| 123 | MD13-C057 | external | capture 12 |
+| 127 | MD13-C058 | external | capture 00, capture 01, capture 12 |
+| 129 | MD13-C059 | external | capture 12 |
+| 131 | MD13-C060 | mixed | capture 04, module 1.2, capture 12 |
+| 133 | MD13-G006 | external | capture 04, capture 12 |
+| 137 | MD13-C061 | external | capture 00, capture 01, capture 02 |
+| 139 | MD13-C062 | external | capture 13, capture 31, capture 34 |
+| 141 | MD13-C063 | external | capture 12, capture 04 |
+| 145 | MD13-C064 | internal | this record |
+| 147 | MD13-C065 | external | capture 12 |
+| 148 | MD13-C066 | external | capture 12 |
+| 149 | MD13-C067 | external | capture 12 |
+| 150 | MD13-C068 | external | capture 12 |
+| 151 | MD13-C069 | external | capture 12 |
+| 152 | MD13-C070 | external | capture 00, capture 01 |
+| 153 | MD13-C071 | external | capture 12, capture 04 |
+| 154 | MD13-C072 | external | capture 12 |
+| 155 | MD13-C073 | external | capture 13 |
+| 156 | MD13-C074 | external | capture 13 |
+| 160 | MD13-C075 | external | capture 31 |
+| 164 | MD13-C076 | external | capture 31 |
+| 166 | MD13-C077 | external | capture 13 |
+| 168 | MD13-C078 | external | capture 12 |
+| 170 | MD13-C079 | external | capture 12 |
+| 172 | MD13-C080 | external | capture 12, capture 04 |
+| 174 | MD13-C081 | external | capture 00, capture 07, capture 06, capture 31 |
+| 179 | MD13-C082 | external | capture 00, capture 01, capture 02 |
+| 181 | MD13-C083 | external | capture 00, capture 01, capture 02 |
+| 186 | MD13-C084 | external | capture 07, capture 06 |
+| 188 | MD13-C085 | mixed | capture 07, capture 06, capture 31, module 1.1 |
+| 193 | MD13-C086 | external | capture 12, capture 04 |
+| 195 | MD13-C087 | external | capture 12, capture 04 |
+| 200 | MD13-C088 | external | capture 00, capture 37, capture 23, capture 08, capture 09, capture 10 |
+| 202 | MD13-C089 | external | capture 00, capture 37, capture 23, capture 08, capture 09, capture 10 |
+| 207 | MD13-C090 | external | capture 13 |
+| 209 | MD13-C091 | external | capture 13 |
+| 214 | MD13-C092 | external | capture 12 |
+| 216 | MD13-C093 | external | capture 12 |
+| 222 | MD13-C094 | external | capture 31, capture 06, capture 05 |
+| 224 | MD13-G007 | external | capture 31, capture 06 |
+| 226 | MD13-C095 | external | capture 30 |
+| 228 | MD13-C096 | internal | this record |
+| 230 | MD13-C097 | external | capture 30, capture 01 |
+| 231 | MD13-C098 | external | capture 32 |
+| 232 | MD13-C099 | external | capture 33 |
+| 233 | MD13-C100 | external | capture 31 |
+| 234 | MD13-C101 | external | capture 36 |
+| 235 | MD13-C102 | external | capture 34 |
+| 236 | MD13-C103 | external | capture 35 |
+| 238 | MD13-C104 | external | capture 31, capture 30 |
+| 242 | MD13-C105 | external | capture 32 |
+| 244 | MD13-C106 | external | capture 32, capture 30 |
+| 246 | MD13-C107 | external | capture 32, capture 33 |
+| 249 | MD13-C108 | internal | this record |
+| 251 | MD13-C109 | external | capture 31, capture 32 |
+| 256 | MD13-C110 | internal | this record |
+| 258 | MD13-C111 | external | capture 32, capture 33 |
+| 263 | MD13-C112 | internal | this record |
+| 266 | MD13-C113 | external | capture 32, capture 30 |
+| 267 | MD13-C114 | external | capture 30 |
+| 268 | MD13-C115 | external | capture 33 |
+| 269 | MD13-C116 | external | capture 30 |
+| 270 | MD13-C117 | external | capture 30 |
+| 275 | MD13-C118 | external | capture 32, capture 33 |
+| 279 | MD13-C119 | external | capture 31 |
+| 281 | MD13-C120 | external | capture 31, capture 36 |
+| 283 | MD13-C121 | external | capture 31, capture 33 |
+| 285 | MD13-C122 | external | capture 31, capture 34 |
+| 288 | MD13-C123 | external | capture 31 |
+| 290 | MD13-C124 | external | capture 31 |
+| 295 | MD13-C125 | internal | this record |
+| 297 | MD13-C126 | external | capture 31 |
+| 302 | MD13-C127 | internal | this record |
+| 304 | MD13-C128 | external | capture 31, capture 33, capture 34 |
+| 309 | MD13-C129 | internal | this record |
+| 312 | MD13-C130 | external | capture 31 |
+| 313 | MD13-C131 | external | capture 36, capture 30 |
+| 314 | MD13-C132 | external | capture 33, capture 30 |
+| 315 | MD13-C133 | external | capture 34, capture 30 |
+| 316 | MD13-C134 | external | capture 30 |
+| 317 | MD13-C135 | external | capture 30 |
+| 322 | MD13-C136 | external | capture 31, capture 05, capture 33, capture 30 |
+| 326 | MD13-C137 | external | capture 31 |
+| 328 | MD13-C138 | external | capture 31 |
+| 331 | MD13-C139 | external | capture 31 |
+| 333 | MD13-C140 | external | capture 31 |
+| 337 | MD13-C141 | external | capture 31, capture 33, capture 30 |
+| 339 | MD13-C142 | external | capture 31 |
+| 342 | MD13-C143 | internal | this record |
+| 344 | MD13-C144 | external | capture 31, capture 34 |
+| 349 | MD13-C145 | internal | this record |
+| 351 | MD13-C146 | external | capture 31, capture 33 |
+| 356 | MD13-C147 | internal | this record |
+| 359 | MD13-C148 | external | capture 30 |
+| 360 | MD13-C149 | external | capture 31 |
+| 361 | MD13-C150 | external | capture 36, capture 30 |
+| 362 | MD13-C151 | external | capture 30 |
+| 363 | MD13-C152 | external | capture 30 |
+| 364 | MD13-C153 | external | capture 34 |
+| 365 | MD13-C154 | external | capture 30 |
+| 366 | MD13-C155 | external | capture 30 |
+| 367 | MD13-C156 | external | capture 30 |
+| 368 | MD13-C157 | external | capture 30 |
+| 373 | MD13-C158 | external | capture 31, capture 30 |
+| 377 | MD13-C159 | external | capture 31 |
+| 379 | MD13-C160 | external | capture 31, capture 33, capture 34 |
+| 382 | MD13-C161 | external | capture 31 |
+| 384 | MD13-C162 | external | capture 31 |
+| 388 | MD13-C163 | external | capture 31, capture 30 |
+| 390 | MD13-C164 | external | capture 31 |
+| 392 | MD13-G008 | external | capture 31, capture 34 |
+| 395 | MD13-C165 | internal | this record |
+| 397 | MD13-C166 | external | capture 31 |
+| 402 | MD13-C167 | internal | this record |
+| 404 | MD13-C168 | external | capture 31, capture 30 |
+| 409 | MD13-C169 | internal | this record |
+| 412 | MD13-C170 | external | capture 34, capture 30 |
+| 413 | MD13-C171 | external | capture 31 |
+| 414 | MD13-C172 | external | capture 36, capture 30 |
+| 415 | MD13-C173 | external | capture 30 |
+| 416 | MD13-C174 | external | capture 30 |
+| 417 | MD13-C175 | external | capture 30 |
+| 418 | MD13-C176 | external | capture 30 |
+| 419 | MD13-C177 | external | capture 30 |
+| 420 | MD13-C178 | external | capture 30 |
+| 421 | MD13-C179 | external | capture 30 |
+| 422 | MD13-C180 | external | capture 30 |
+| 427 | MD13-C181 | external | capture 31, capture 30 |
+| 431 | MD13-C182 | external | capture 31, capture 34 |
+| 433 | MD13-C183 | external | capture 31, capture 30 |
+| 435 | MD13-C184 | external | capture 31 |
+| 438 | MD13-C185 | internal | this record |
+| 440 | MD13-C186 | external | capture 31 |
+| 445 | MD13-C187 | internal | this record |
+| 447 | MD13-C188 | external | capture 31, capture 34, capture 30 |
+| 452 | MD13-C189 | internal | this record |
+| 455 | MD13-C190 | external | capture 30 |
+| 456 | MD13-C191 | external | capture 30 |
+| 457 | MD13-C192 | external | capture 31 |
+| 458 | MD13-C193 | external | capture 36, capture 30 |
+| 459 | MD13-C194 | external | capture 30 |
+| 460 | MD13-C195 | external | capture 30 |
+| 461 | MD13-C196 | external | capture 30 |
+| 462 | MD13-C197 | external | capture 30 |
+| 463 | MD13-C198 | external | capture 30 |
+| 464 | MD13-C199 | external | capture 34, capture 30 |
+| 465 | MD13-C200 | external | capture 31 |
+| 466 | MD13-C201 | external | capture 36, capture 30 |
+| 467 | MD13-C202 | external | capture 30 |
+| 468 | MD13-C203 | external | capture 30 |
+| 469 | MD13-C204 | external | capture 30 |
+| 470 | MD13-C205 | external | capture 30 |
+| 471 | MD13-C206 | external | capture 30 |
+| 472 | MD13-C207 | external | capture 30 |
+| 473 | MD13-C208 | external | capture 30 |
+| 474 | MD13-C209 | external | capture 30 |
+| 479 | MD13-C210 | external | capture 31, capture 30 |
+| 483 | MD13-C211 | external | capture 31, capture 34 |
+| 486 | MD13-C212 | internal | this record |
+| 488 | MD13-C213 | external | capture 31 |
+| 494 | MD13-C214 | external | capture 32 |
+| 496 | MD13-C215 | external | capture 32, capture 35, capture 30 |
+| 498 | MD13-C216 | external | capture 32, capture 35 |
+| 501 | MD13-C217 | internal | this record |
+| 503 | MD13-C218 | external | capture 32 |
+| 508 | MD13-C219 | internal | this record |
+| 510 | MD13-C220 | external | capture 32, capture 35, capture 30 |
+| 515 | MD13-C221 | internal | this record |
+| 518 | MD13-C222 | external | capture 30 |
+| 519 | MD13-C223 | external | capture 30 |
+| 520 | MD13-C224 | external | capture 30 |
+| 521 | MD13-C225 | external | capture 35, capture 30 |
+| 522 | MD13-C226 | external | capture 30 |
+| 523 | MD13-C227 | external | capture 30 |
+| 524 | MD13-C228 | external | capture 30 |
+| 525 | MD13-C229 | external | capture 30 |
+| 526 | MD13-C230 | external | capture 30 |
+| 527 | MD13-C231 | external | capture 30 |
+| 532 | MD13-C232 | external | capture 32, capture 35, capture 30 |
+| 536 | MD13-C233 | external | capture 13, capture 31 |
+| 538 | MD13-C234 | external | capture 13 |
+| 541 | MD13-C235 | internal | this record |
+| 543 | MD13-C236 | external | capture 13, capture 06, capture 31 |
+| 549 | MD13-C237 | external | capture 00, capture 01, capture 02 |
+| 550 | MD13-C238 | external | capture 13 |
+| 551 | MD13-C239 | external | capture 07, capture 06, capture 31 |
+| 552 | MD13-C240 | external | capture 00, capture 37, capture 23, capture 08, capture 09, capture 10 |
+| 553 | MD13-C241 | external | capture 12, capture 04 |
+| 554 | MD13-C242 | external | capture 31, capture 34, capture 35 |
+| 558 | MD13-C243 | external | capture 00 |
+| 559 | MD13-C244 | external | capture 01, capture 00 |
+| 560 | MD13-C245 | external | capture 02, capture 00 |
+| 561 | MD13-C246 | external | capture 13 |
+| 562 | MD13-C247 | external | capture 05 |
+| 563 | MD13-C248 | external | capture 07 |
+| 564 | MD13-C249 | external | capture 06 |
+| 565 | MD13-C250 | external | capture 37 |
+| 566 | MD13-C251 | external | capture 23, capture 00, capture 01 |
+| 567 | MD13-C252 | external | capture 08 |
+| 568 | MD13-C253 | external | capture 09 |
+| 569 | MD13-C254 | external | capture 10 |
+| 570 | MD13-C255 | external | capture 12 |
+| 571 | MD13-C256 | external | capture 04 |
+| 572 | MD13-C257 | external | capture 30 |
+| 573 | MD13-C258 | external | capture 32 |
+| 574 | MD13-C259 | external | capture 33 |
+| 575 | MD13-C260 | external | capture 31 |
+| 576 | MD13-C261 | external | capture 36 |
+| 577 | MD13-C262 | external | capture 34 |
+| 578 | MD13-C263 | external | capture 35 |
+| 582 | MD13-C264 | internal | module 1.4 |
+
+### Round batches
+
+23 batches. At most 12 claims each. Batch 1 also carries this omission census. The runner does the round after this pull request lands. This preparation does not launch it.
+
+| Batch | Claims | Count | Lines |
+| --- | --- | --- | --- |
+| 1 | MD13-C001–MD13-C012 | 12 | 2–22 |
+| 2 | MD13-C013–MD13-C024 | 12 | 23–46 |
+| 3 | MD13-C025–MD13-C035 | 12 | 47–75; guidance MD13-G002 |
+| 4 | MD13-C036–MD13-C047 | 12 | 77–97 |
+| 5 | MD13-C048–MD13-C057 | 12 | 98–123; guidance MD13-G001, MD13-G003 |
+| 6 | MD13-C058–MD13-C068 | 12 | 127–150; guidance MD13-G006 |
+| 7 | MD13-C069–MD13-C080 | 12 | 151–172 |
+| 8 | MD13-C081–MD13-C092 | 12 | 174–214 |
+| 9 | MD13-C093–MD13-C103 | 12 | 216–236; guidance MD13-G007 |
+| 10 | MD13-C104–MD13-C115 | 12 | 238–268 |
+| 11 | MD13-C116–MD13-C127 | 12 | 269–302 |
+| 12 | MD13-C128–MD13-C139 | 12 | 304–331 |
+| 13 | MD13-C140–MD13-C151 | 12 | 333–362 |
+| 14 | MD13-C152–MD13-C163 | 12 | 363–388 |
+| 15 | MD13-C164–MD13-C174 | 12 | 390–416; guidance MD13-G008 |
+| 16 | MD13-C175–MD13-C186 | 12 | 417–440 |
+| 17 | MD13-C187–MD13-C198 | 12 | 445–463 |
+| 18 | MD13-C199–MD13-C210 | 12 | 464–479 |
+| 19 | MD13-C211–MD13-C222 | 12 | 483–518 |
+| 20 | MD13-C223–MD13-C234 | 12 | 519–538 |
+| 21 | MD13-C235–MD13-C246 | 12 | 541–561 |
+| 22 | MD13-C247–MD13-C258 | 12 | 562–573 |
+| 23 | MD13-C259–MD13-C264 | 6 | 574–582 |
 
 ## Baseline
 
