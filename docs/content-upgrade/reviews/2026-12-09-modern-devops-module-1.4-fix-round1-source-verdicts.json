@@ -1,0 +1,3621 @@
+{
+  "schema": "kubedojo.source_verdicts.v1",
+  "page_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+  "seed_digest": "sha256:42444059768c58af8e228620a4889cbcccbb318cd4822e659bd43a86b8164c33",
+  "packet_digest": "sha256:a2fd9e08be33fd97f4a077bee2df95a5099f9dd56aad45521eda2df3792812f9",
+  "verifier": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic"
+  },
+  "coverage_complete": false,
+  "omissions": [
+    "Line 623 (MD14-G031): advice says check the `Unhealthy` Event reason, and the lab greps 'Unhealthy' (lines 668, 688, 790), but declared P1 names reason 'ContainerUnhealthy'. No premise states the literal Event reason string is `Unhealthy`, nor that nginx answers GET /missing with HTTP 404 recorded in its access log.",
+    "Line 316 (MD14-G029): advice 'Look for an Event' to detect eviction implies Kubernetes records an Event when a pod is evicted; declared P1/P2 cover log loss and Event retention but no premise states eviction produces an Event."
+  ],
+  "run": {
+    "identity": "turn-kd-39-md14fix1",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-39-md14fix1-f1-b01b",
+        "run_nonce": "35fb6fcbf1eb4080a68a15f9705e4c43",
+        "timing": {
+          "started_at": "2026-12-09T19:25:41.912083+00:00",
+          "finished_at": "2026-12-09T19:30:35.156408+00:00",
+          "duration_s": 283.467
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "MD14-C001",
+          "MD14-C002",
+          "MD14-C003",
+          "MD14-C004",
+          "MD14-C005",
+          "MD14-C006",
+          "MD14-G011",
+          "MD14-C007",
+          "MD14-C008",
+          "MD14-C009",
+          "MD14-G001",
+          "MD14-C010"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-39-md14fix1-f1-b02b",
+        "run_nonce": "3007a32ec27a45cdb89835996425529e",
+        "timing": {
+          "started_at": "2026-12-09T19:27:46.307377+00:00",
+          "finished_at": "2026-12-09T19:33:40.216273+00:00",
+          "duration_s": 343.945
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "MD14-C011",
+          "MD14-C012",
+          "MD14-C013",
+          "MD14-C014",
+          "MD14-G002",
+          "MD14-C015",
+          "MD14-C017",
+          "MD14-G012",
+          "MD14-C018",
+          "MD14-G004",
+          "MD14-C019",
+          "MD14-C020"
+        ]
+      },
+      {
+        "batch": 3,
+        "task": "turn-kd-39-md14fix1-f1-b03a",
+        "run_nonce": "51bde1aa961d4623b61f75e3981bbab5",
+        "timing": {
+          "started_at": "2026-12-09T19:32:52.345961+00:00",
+          "finished_at": "2026-12-09T19:37:21.441643+00:00",
+          "duration_s": 258.453
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "MD14-G005",
+          "MD14-C021",
+          "MD14-G006",
+          "MD14-C022",
+          "MD14-G007",
+          "MD14-C024",
+          "MD14-G013",
+          "MD14-G014",
+          "MD14-G015",
+          "MD14-G016",
+          "MD14-G017",
+          "MD14-G018"
+        ]
+      },
+      {
+        "batch": 4,
+        "task": "turn-kd-39-md14fix1-f1-b04a",
+        "run_nonce": "86de683facae4582aacf812e69eaa094",
+        "timing": {
+          "started_at": "2026-12-09T19:35:58.225616+00:00",
+          "finished_at": "2026-12-09T19:39:10.934080+00:00",
+          "duration_s": 181.247
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "MD14-G019",
+          "MD14-G020",
+          "MD14-G021",
+          "MD14-G022",
+          "MD14-G023",
+          "MD14-G024",
+          "MD14-G025",
+          "MD14-G026",
+          "MD14-G027",
+          "MD14-G028",
+          "MD14-G029",
+          "MD14-C026"
+        ]
+      },
+      {
+        "batch": 5,
+        "task": "turn-kd-39-md14fix1-f1-b05a",
+        "run_nonce": "f7c01b69f233468bb12da3b2d8555f93",
+        "timing": {
+          "started_at": "2026-12-09T19:40:02.017346+00:00",
+          "finished_at": "2026-12-09T19:46:17.038020+00:00",
+          "duration_s": 363.997
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "MD14-C027",
+          "MD14-C028",
+          "MD14-C029",
+          "MD14-C030",
+          "MD14-C031",
+          "MD14-C032",
+          "MD14-C033",
+          "MD14-C034",
+          "MD14-G008",
+          "MD14-C036",
+          "MD14-G030",
+          "MD14-C037"
+        ]
+      },
+      {
+        "batch": 6,
+        "task": "turn-kd-39-md14fix1-f1-b06a",
+        "run_nonce": "b35f242738a64d70a19d51f35f44e87e",
+        "timing": {
+          "started_at": "2026-12-09T19:41:26.219950+00:00",
+          "finished_at": "2026-12-09T19:48:05.532627+00:00",
+          "duration_s": 389.309
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "MD14-G009",
+          "MD14-C043",
+          "MD14-G031",
+          "MD14-C044",
+          "MD14-C038",
+          "MD14-G010",
+          "MD14-C039",
+          "MD14-C045",
+          "MD14-C041",
+          "MD14-C042"
+        ]
+      }
+    ]
+  },
+  "claims": [
+    {
+      "claim_id": "MD14-C001",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Internal frontmatter; the reviewed page bytes contain exactly this title, slug, sidebar order and revision flag. No external semantics are asserted.",
+      "source": {
+        "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+        "quote": "title: \"Module 1.4: Observability Fundamentals\"",
+        "locator": "page line 3"
+      }
+    },
+    {
+      "claim_id": "MD14-C002",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "The rubric's locked convention lists [MEDIUM] as one of five tiers in the backticked banner form used on line 9. Whether MEDIUM is the right tier is editorial, not sourced fact.",
+      "source": {
+        "retrieval_uri": "git-object://b46a29ae8a439d997b844857a933c0271df5fb43",
+        "snapshot_digest": "sha256:4659adf319468a728c7883fda3aababb8bed331bf523bd88cd91460df09da04e",
+        "quote": "> **Complexity**: `[MEDIUM]`",
+        "locator": "Complexity Marker Convention, line 27"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://b46a29ae8a439d997b844857a933c0271df5fb43",
+          "snapshot_digest": "sha256:4659adf319468a728c7883fda3aababb8bed331bf523bd88cd91460df09da04e",
+          "quote": "- **Controlled vocabulary — five tiers only:** `[QUICK]`, `[MEDIUM]`, `[COMPLEX]`,",
+          "locator": "line 30"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C003",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Internal metadata explicitly labelled a planning estimate, not a measured completion time; the page establishes its own stated estimate and asserts nothing external.",
+      "source": {
+        "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+        "quote": "70–100 minutes (planning estimate for reading, the exercise, and cleanup)",
+        "locator": "page line 11"
+      }
+    },
+    {
+      "claim_id": "MD14-C004",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Both link targets exist in the repo: the Kubernetes Basics index (route /prerequisites/kubernetes-basics/ from its index.md path) and Module 1.1 whose slug matches the link. Choosing them as prerequisites is the author's design.",
+      "source": {
+        "retrieval_uri": "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "snapshot_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+        "quote": "title: \"Kubernetes Basics\"",
+        "locator": "kubernetes-basics/index.md line 2"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+          "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+          "quote": "slug: prerequisites/modern-devops/module-1.1-infrastructure-as-code",
+          "locator": "module-1.1 frontmatter line 4"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C005",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Objectives; their embedded facts are sourced: rate() before aggregation, le kept in the by clause for classic histograms, counter/gauge/histogram types, and the OTel log fields SeverityText, Body, TraceId. SLI/SLO design is an objective with no external factual assertion here.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+        "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+        "quote": "always take a `rate()` first, then aggregate. Otherwise `rate()` cannot detect",
+        "locator": "rate(), line 842"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "`histogram_quantile()` to deal with classic histograms, it has to be",
+          "locator": "histogram_quantile(), line 367"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+          "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+          "quote": "## Histogram",
+          "locator": "metric_types line 56"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| SeverityText | The severity text (also known as log level). |",
+          "locator": "log record fields table, line 170"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| Body | The body of the log record. |",
+          "locator": "line 172"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| TraceId | Request trace ID. |",
+          "locator": "line 167"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C006",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Prometheus storage sentence matches the overview; 'numerical measurements' matches its layperson definition; alerting-rule sentence matches the v3.16.0 page; the three OTel field glosses match the logs data model table. The route framing is internal.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+        "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+        "quote": "Prometheus collects and stores its metrics as time series data, i.e. metrics information is stored with the timestamp at which it was recorded, alongside optional key-value pairs called labels.",
+        "locator": "Prometheus overview line 18"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+          "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+          "quote": "Metrics are numerical measurements in layperson terms.",
+          "locator": "line 38"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+          "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+          "quote": "Alerting rules allow you to define alert conditions based on Prometheus",
+          "locator": "alerting_rules line 6"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+          "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+          "quote": "to an external service.",
+          "locator": "line 8"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| SeverityText | The severity text (also known as log level). |",
+          "locator": "line 170"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| Body | The body of the log record. |",
+          "locator": "line 172"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| TraceId | Request trace ID. |",
+          "locator": "line 167"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G011",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labelled advice on line 29. Each declared premise and the implied identity and queryability premises are supported by captured Prometheus and OTel text; the advice itself is the lesson's framing.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 29
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Prometheus collects and stores its metrics as time series data, with the timestamp at which it was recorded and optional labels.",
+          "verdict": "SUPPORTED",
+          "rationale": "The overview states this nearly verbatim.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+            "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+            "quote": "stored with the timestamp at which it was recorded, alongside optional key-value pairs called labels.",
+            "locator": "overview line 18"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Alerting rules define alert conditions based on Prometheus expression language expressions and send notifications about firing alerts to an external service.",
+          "verdict": "SUPPORTED",
+          "rationale": "The v3.16.0 alerting rules page states both halves across lines 6–8.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+            "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+            "quote": "Alerting rules allow you to define alert conditions based on Prometheus",
+            "locator": "line 6"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+              "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+              "quote": "expression language expressions and to send notifications about firing alerts",
+              "locator": "line 7"
+            }
+          ]
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "The logs data model names SeverityText, Body, and TraceId.",
+          "verdict": "SUPPORTED",
+          "rationale": "All three appear as named fields in the log record table.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+            "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+            "quote": "| SeverityText | The severity text (also known as log level). |",
+            "locator": "line 170"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+              "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+              "quote": "| Body | The body of the log record. |",
+              "locator": "line 172"
+            },
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+              "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+              "quote": "| TraceId | Request trace ID. |",
+              "locator": "line 167"
+            }
+          ]
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "A time series is identified by its metric name and label key/value pairs, so a value not carried in those labels is not named by the series.",
+          "verdict": "SUPPORTED",
+          "rationale": "The overview says series are identified by metric name and key/value pairs; the 'not named' consequence follows directly.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+            "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+            "quote": "with time series data identified by metric name and key/value pairs",
+            "locator": "overview line 27"
+          }
+        },
+        {
+          "premise_id": "I2",
+          "premise_text": "Log records can be filtered or queried by their field values.",
+          "verdict": "SUPPORTED",
+          "rationale": "The data model describes filtering log records by a field (severity), establishing records are queryable by field.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+            "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+            "quote": "For example a dropdown list of severities that allows filtering log records by",
+            "locator": "line 378"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C007",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Labelled hypothetical, not observed output. Its premises hold: series identity is metric name plus labels, so an unlabelled checkout is not named; the OTel log model has SeverityText, Body and TraceId. The diagram restates the scenario.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md",
+        "snapshot_digest": "sha256:03d8b2c8441c12daadad073fbc5ed527d3e36030d39fa62dfa17368ff701d6d2",
+        "quote": "Every time series is uniquely identified by its metric name and optional key-value pairs called labels.",
+        "locator": "data_model line 14"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| TraceId | Request trace ID. |",
+          "locator": "line 167"
+        },
+        {
+          "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+          "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+          "quote": "**Hypothetical scenario:** The only chart is the request-rate series.",
+          "locator": "page line 31"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C008",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Overview states standalone operation without network storage, usability when other infrastructure is broken / under failure, and that data is likely not detailed and complete enough for per-request billing.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+        "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+        "quote": "server is standalone, not depending on network storage or other remote services.",
+        "locator": "overview line 79"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+          "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+          "quote": "You can rely on it when other parts of your infrastructure are broken, and",
+          "locator": "line 80"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+          "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+          "quote": "accuracy, such as for per-request billing, Prometheus is not a good choice, as",
+          "locator": "line 87"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+          "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+          "quote": "the collected data will likely not be detailed and complete enough. In such a",
+          "locator": "line 88"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C009",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Labelled hypothetical. Its factual basis is sourced: Prometheus stores scraped samples locally and stays usable when other infrastructure parts are broken.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+        "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+        "quote": "intermediary push gateway for short-lived jobs. It stores all scraped samples",
+        "locator": "overview line 65"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+          "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+          "quote": "You can rely on it when other parts of your infrastructure are broken, and",
+          "locator": "line 80"
+        },
+        {
+          "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+          "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+          "quote": "**Hypothetical scenario:** The only copy of a team's graphs",
+          "locator": "page line 46"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G001",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labelled advice on line 48. Both declared premises and the implied premise that needed records should live independently of the failing component are supported by the Prometheus overview and Kubernetes logging page.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 48
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Each Prometheus server is standalone and does not depend on network storage or other remote services.",
+          "verdict": "SUPPORTED",
+          "rationale": "Stated in the overview's reliability paragraph.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+            "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+            "quote": "server is standalone, not depending on network storage or other remote services.",
+            "locator": "overview line 79"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "If a pod is evicted from the node, all corresponding containers are also evicted, along with their logs.",
+          "verdict": "SUPPORTED",
+          "rationale": "Verbatim on the Kubernetes logging page.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+            "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+            "quote": "If a pod is evicted from the node, all corresponding containers are also evicted, along with their logs.",
+            "locator": "Pod and container logs, line 104"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Records needed during a failure should have storage and lifecycle independent of the component that may fail.",
+          "verdict": "SUPPORTED",
+          "rationale": "Kubernetes logging says logs should have storage and lifecycle independent of nodes, pods or containers; Prometheus overview says it can be relied on when other parts are broken.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+            "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+            "quote": "In a cluster, logs should have a separate storage and lifecycle independent of nodes,",
+            "locator": "line 16"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+              "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+              "quote": "You can rely on it when other parts of your infrastructure are broken, and",
+              "locator": "overview line 80"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C010",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Overview organizes clients into signals, names tracing, metrics and baggage, has a Log Signal section, says signals share context propagation and function independently, and defines Baggage as name/value propagation for indexing events across services. Trace parent/child and cross-process claims match. Scope notes are internal.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+        "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+        "quote": "For example, tracing, metrics, and baggage are three separate signals.",
+        "locator": "overview line 51"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "At the highest architectural level, OpenTelemetry clients are organized into",
+          "locator": "line 50"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "Signals share a common subsystem – **context propagation** – but they function independently from each other.",
+          "locator": "line 52"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "## Log Signal",
+          "locator": "line 308"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "name/value pairs, called `Baggage`. `Baggage` is intended for",
+          "locator": "line 318"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "indexing observability events in one service with attributes provided by a prior service in",
+          "locator": "line 319"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "**Spans**, where the edges between **Spans** are defined as parent/child",
+          "locator": "line 135"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "distributed trace contains events that cross process, network and security",
+          "locator": "line 125"
+        },
+        {
+          "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+          "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+          "quote": "The exercises below do not propagate baggage.",
+          "locator": "page line 54"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C011",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "OTel overview supports boundary crossing, span DAG with parent/child edges, SpanContext propagation, 16-byte TraceId, 8-byte SpanId becoming the child's parent ID, and the sampling bit (L195, L200). The diagram is labelled a drawing.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+        "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+        "quote": "a **Trace** can be thought of as a directed acyclic graph (DAG) of",
+        "locator": "L134"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "distributed trace contains events that cross process, network and security",
+          "locator": "L125"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "MUST be propagated to child Spans and across process boundaries",
+          "locator": "L186"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "practically sufficient probability by being made as 16 randomly generated",
+          "locator": "L191"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "When passed to a child Span this identifier becomes the parent span ID",
+          "locator": "L196"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "Bit to represent whether trace is sampled or not",
+          "locator": "L200"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C012",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Labelled illustrative data, not output. Trace model: empty ParentSpanId for root, child records parent SpanId, TraceId shared by all spans; logs model calls TraceId the request trace ID.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md",
+        "snapshot_digest": "sha256:3c9c460adea1e8616472fa9b7907421ccb79c04b5acc00783a24ba1a4dcb592a",
+        "quote": "The `SpanId` of the parent span, or empty for a root span.",
+        "locator": "L187"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md",
+          "snapshot_digest": "sha256:3c9c460adea1e8616472fa9b7907421ccb79c04b5acc00783a24ba1a4dcb592a",
+          "quote": "Records its parent's `SpanId` as `ParentSpanId`.",
+          "locator": "L441"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md",
+          "snapshot_digest": "sha256:3c9c460adea1e8616472fa9b7907421ccb79c04b5acc00783a24ba1a4dcb592a",
+          "quote": "The trace ID is shared by every span in the trace.",
+          "locator": "L144"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| TraceId | Request trace ID. |",
+          "locator": "L167"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C013",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Overview supports Semantic Conventions and their separate repository, and the collector's collect, aggregate, smart-sample, export, transform and scrub roles. Its only sampling terms are the sampling bit (L200) and smart sampling.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+        "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+        "quote": "define the keys and values which describe commonly observed concepts, protocols, and operations",
+        "locator": "L73"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "Semantic Conventions are now located in their own repository",
+          "locator": "L75"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "Prometheus, etc.), do aggregation and smart sampling, and export traces and",
+          "locator": "L373"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "scrub personal information).",
+          "locator": "L376"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C014",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Metric types page supports counter, gauge (L40), classic histogram series, native composite samples, flattening and histogram_quantile scope (L115); data model page supports label identity and new series.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+        "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+        "quote": "value can only increase or be reset to zero on restart",
+        "locator": "L22"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+          "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+          "quote": "use a counter for the number of currently running processes; instead use a gauge.",
+          "locator": "L27"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+          "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+          "quote": "response sizes) by counting them in configurable buckets. It also provides a sum",
+          "locator": "L59"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+          "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+          "quote": "`<basename>_count` (identical to `<basename>_bucket{le=\"+Inf\"}` above)",
+          "locator": "L86"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+          "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+          "quote": "A native histogram is exposed and ingested as composite samples, where each",
+          "locator": "L74"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+          "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+          "quote": "use of the type information and flattens all types except native histograms",
+          "locator": "L10"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md",
+          "snapshot_digest": "sha256:03d8b2c8441c12daadad073fbc5ed527d3e36030d39fa62dfa17368ff701d6d2",
+          "quote": "The change of any label's value, including adding or removing labels, will create a new time series.",
+          "locator": "L26"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G002",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 124
+      },
+      "verdict": "SUPPORTED",
+      "rationale": "All declared premises and the implied cardinality premise are supported.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Changing a label's value creates a new time series.",
+          "verdict": "SUPPORTED",
+          "rationale": "Prometheus data model states this directly.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md",
+            "snapshot_digest": "sha256:03d8b2c8441c12daadad073fbc5ed527d3e36030d39fa62dfa17368ff701d6d2",
+            "quote": "The change of any label's value, including adding or removing labels, will create a new time series.",
+            "locator": "L26"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "An additional Prometheus series incurs memory, CPU, disk, and network costs.",
+          "verdict": "SUPPORTED",
+          "rationale": "Instrumentation practices state this, naming RAM for memory.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/practices/instrumentation.md",
+            "snapshot_digest": "sha256:8f7f26690b5b1d590729183acbbae519786a958986bd76c2ba236ca9d4a35dfb",
+            "quote": "Each labelset is an additional time series that has RAM, CPU, disk, and network",
+            "locator": "L177"
+          }
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "An OpenTelemetry log record has a Body field for its payload and an optional TraceId field for the request trace ID.",
+          "verdict": "SUPPORTED",
+          "rationale": "Logs model: Body holds the record body; TraceId is the optional request trace ID (L212-215).",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+            "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+            "quote": "Description: A value containing the body of the log record. Can be for example",
+            "locator": "L396"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Prometheus guidance discourages labels whose cardinality can grow without bound.",
+          "verdict": "SUPPORTED",
+          "rationale": "Instrumentation page advises investigating alternatives for metrics with cardinality over 100 or the potential to grow that large.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/practices/instrumentation.md",
+            "snapshot_digest": "sha256:8f7f26690b5b1d590729183acbbae519786a958986bd76c2ba236ca9d4a35dfb",
+            "quote": "If you have a metric that has a cardinality over 100 or the potential to grow",
+            "locator": "L186"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C015",
+      "verifier_class": "factual",
+      "verdict": "UNSUPPORTED",
+      "rationale": "rate(), resets, examples, ignored le-less floats and by dropping labels are supported. Gap: no capture says sum by over a [10m] range vector fails type checking; operators only says aggregation applies to an instant vector.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/operators.md",
+        "snapshot_digest": "sha256:ae8923bd0c5f62b73e585d4b3888be624751fd8c8cd79ae491b01289db81df9d",
+        "quote": "used to aggregate the elements of a single instant vector, resulting in a new",
+        "locator": "L387"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "calculation extrapolates to the ends of the time range, allowing for missed",
+          "locator": "L820"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "(Float samples without such a label are silently ignored.)",
+          "locator": "L336"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/operators.md",
+          "snapshot_digest": "sha256:ae8923bd0c5f62b73e585d4b3888be624751fd8c8cd79ae491b01289db81df9d",
+          "quote": "`by` does the opposite and drops",
+          "locator": "L420"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C016",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Prometheus overview L31-32 pull over HTTP and push via gateway; L64-65 scrapes directly or via gateway. Exposition L6-7 text format by default since 2.0, transmission HTTP (L26). K8s logging L212 logging agent exposes or pushes logs. Metrics pipeline L8-21 and L73-75: CPU/memory Metrics API, HPA/VPA, minimum metrics, kubectl top, metrics-server pulls from kubelets and is reference implementation.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+        "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+        "quote": "time series collection happens via a pull model over HTTP",
+        "locator": "line 31"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/instrumenting/exposition_formats.md",
+          "snapshot_digest": "sha256:bb5c517500bf79fece5dc59cf69bf17a72a450f21af9b4ef5a2a9a31401fa1ff",
+          "quote": "As of Prometheus version 2.0, all processes that expose metrics to Prometheus must use",
+          "locator": "line 6"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+          "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+          "quote": "The logging agent is a dedicated tool that exposes logs or pushes logs to a backend.",
+          "locator": "line 212"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+          "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+          "quote": "metrics pulled from each kubelet",
+          "locator": "line 74"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G003",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Both declared premises are verbatim in the Prometheus overview, and scraping as the pull path is at L64. The lab statement matches page L427 (no Prometheus, no metrics-server). Implied I1, that Kubernetes already keeps readable container logs, is supported by the logging page.",
+      "advice_label": {
+        "text": "Lesson advice.",
+        "line": 186
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Time series collection happens via a pull model over HTTP.",
+          "verdict": "SUPPORTED",
+          "rationale": "Prometheus overview L31 states this.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+            "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+            "quote": "time series collection happens via a pull model over HTTP",
+            "locator": "line 31"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Pushing time series is supported via an intermediary gateway.",
+          "verdict": "SUPPORTED",
+          "rationale": "Prometheus overview L32 states push support via an intermediary gateway.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+            "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+            "quote": "is supported via an intermediary gateway",
+            "locator": "line 32"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Kubernetes already keeps container logs on the node that kubectl logs can read without an installed metrics pipeline.",
+          "verdict": "SUPPORTED",
+          "rationale": "Logging page L105-106 and L126-128: kubelet serves kubectl logs by reading the node's log file; no metrics pipeline is involved.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+            "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+            "quote": "reads directly from the log file. The kubelet returns the content of the log file.",
+            "locator": "line 128"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C017",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Logging page supports stream, CRI, retention, eviction, kubectl logs, --previous and rotation facts (L103-104, L57, L109, L131). Logs model names the fields; its TRACE 'typically disabled' note concerns SeverityNumber defaults, not production states.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+        "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+        "quote": "Containers write to stdout and stderr, but with no agreed format.",
+        "locator": "L219"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+          "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+          "quote": "with the kubelet is standardized as the CRI logging format.",
+          "locator": "L102"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+          "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+          "quote": "You can use kubectl logs --previous to retrieve logs from a previous instantiation of a container.",
+          "locator": "L55"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+          "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+          "quote": "containerLogMaxSize (default 10Mi) and containerLogMaxFiles (default 5),",
+          "locator": "L115"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| SeverityText | The severity text (also known as log level). |",
+          "locator": "L170"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "If SpanId is present TraceId SHOULD be also present.",
+          "locator": "L222"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G012",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 204
+      },
+      "verdict": "SUPPORTED",
+      "rationale": "All premises supported by kubectl and Event references.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The previous flag prints logs for the previous instance of the container in a pod if one exists.",
+          "verdict": "SUPPORTED",
+          "rationale": "kubectl logs reference states this for -p/--previous.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+            "snapshot_digest": "sha256:970e0bebba0827d900ba46527498077dfdf23d8f70a40fa2d5cb42224680007e",
+            "quote": "If true, print the logs for the previous instance of the container in a pod if it exists.",
+            "locator": "L102"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Events are informative supplemental reports of occurrences in the cluster.",
+          "verdict": "SUPPORTED",
+          "rationale": "Event v1 reference states this.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+            "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+            "quote": "Events should be treated as informative, best-effort, supplemental data.",
+            "locator": "L8"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Events are namespaced and can be listed for a namespace.",
+          "verdict": "SUPPORTED",
+          "rationale": "Event v1 reference documents a namespaced list operation.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+            "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+            "quote": "GET /api/v1/namespaces/{namespace}/events",
+            "locator": "L197"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C018",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Both models define TraceId as the W3C request trace ID; consumers group spans from different processes by TraceId; a changed label value creates a new series.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+        "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+        "quote": "Description: Request trace ID as defined in",
+        "locator": "L212"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md",
+          "snapshot_digest": "sha256:3c9c460adea1e8616472fa9b7907421ccb79c04b5acc00783a24ba1a4dcb592a",
+          "quote": "Request trace ID as defined",
+          "locator": "L141"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md",
+          "snapshot_digest": "sha256:3c9c460adea1e8616472fa9b7907421ccb79c04b5acc00783a24ba1a4dcb592a",
+          "quote": "and can arrive to a consumer in any order. A consumer groups them by",
+          "locator": "L333"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md",
+          "snapshot_digest": "sha256:03d8b2c8441c12daadad073fbc5ed527d3e36030d39fa62dfa17368ff701d6d2",
+          "quote": "The change of any label's value, including adding or removing labels, will create a new time series.",
+          "locator": "L26"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G004",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 212
+      },
+      "verdict": "UNSUPPORTED",
+      "rationale": "Scrubbing and export are supported, but implied premise I1 (log-record handling) is not, which blocks the guidance.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "An OpenTelemetry collector can transform telemetry to scrub personal information and export telemetry to a backend.",
+          "verdict": "SUPPORTED",
+          "rationale": "Overview says the collector will allow transforming collected telemetry, e.g. scrubbing personal information, and exports traces and metrics to backends.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+            "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+            "quote": "scrub personal information).",
+            "locator": "L376"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+              "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+              "quote": "metrics to one or more monitoring/tracing backends.",
+              "locator": "L374"
+            }
+          ]
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "The collector can process and export log records, the record type this section discusses.",
+          "verdict": "UNSUPPORTED",
+          "rationale": "The only candidate says logs are collected 'eventually' and names export for traces and metrics only; no capture establishes current log-record export.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+            "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+            "quote": "metrics and eventually other telemetry data (e.g. logs) from processes",
+            "locator": "L371"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C019",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Release pages, changelog, CNCF announcement and Prometheus overview support every pin, maturity and hosting row and the Grafana/Alertmanager roles (overview L68, L51).",
+      "source": {
+        "retrieval_uri": "https://github.com/prometheus/prometheus/releases/tag/v3.16.0",
+        "snapshot_digest": "sha256:1795001bf2d94d1c233423ad8cb2a7a26ef67b5e62da29565d290e03bd419dea",
+        "quote": "3.16.0 / 2026-11-04",
+        "locator": "L46"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://github.com/open-telemetry/opentelemetry-specification/releases/tag/v1.63.0",
+          "snapshot_digest": "sha256:1dbbaadc1f92661d6e1b4d22660c6bd8b13adc4e1342c093db846f70a8030f2b",
+          "quote": "Release 1.63.0",
+          "locator": "L45"
+        },
+        {
+          "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+          "snapshot_digest": "sha256:946c57fff5e8f1919b6b0aaa115436f20a1ee2af7219ca77de6cfcd5208edeba",
+          "quote": "v0.33.0",
+          "locator": "L44"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md",
+          "snapshot_digest": "sha256:069ccef73b525ae810d841b29cf442e499798bbc4ebbbdfc03c2cacd542090b9",
+          "quote": "# v1.37.3",
+          "locator": "L190"
+        },
+        {
+          "retrieval_uri": "https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/",
+          "snapshot_digest": "sha256:d139148240236045bd3d68fcdc0fa00dd47d6241128e5f71a8f21cb8a1c468d4",
+          "quote": "that Prometheus is its second project to graduate, following Kubernetes",
+          "locator": "L3"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+          "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+          "quote": "as the second hosted project, after [Kubernetes](http://kubernetes.io/).",
+          "locator": "L16"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+          "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+          "quote": "an [alertmanager](https://github.com/prometheus/alertmanager) to handle alerts",
+          "locator": "L51"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C020",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Azure page: SLI is a measured value, the SLO target is evaluated over a time window, and error budget is the unreliability absorbable before missing it.",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+        "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+        "quote": "An SLI is a measured value.",
+        "locator": "L340"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+          "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+          "quote": "select the time window that Azure Monitor uses to evaluate compliance",
+          "locator": "L342"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+          "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+          "quote": "Error budget is the amount of unreliability that the service can still absorb before it misses the baseline target.",
+          "locator": "L360"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G005",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled advice on line 236. Azure and Kubernetes captures establish every factual premise; choosing a user-relevant success indicator is the author's recommendation.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 236
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A service-level indicator measures service behavior and can use a success or availability measurement.",
+          "verdict": "SUPPORTED",
+          "rationale": "Azure's availability SLI type measures whether requests satisfy a success condition, a measurement of service behavior.",
+          "source": {
+            "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+            "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+            "quote": "whether requests or time windows satisfy a success condition",
+            "locator": "line 277"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "The Kubernetes Metrics API supplies CPU and memory resource measurements for nodes and pods.",
+          "verdict": "SUPPORTED",
+          "rationale": "The Kubernetes page states the Metrics API gives access to CPU and memory usage for the cluster's nodes and pods.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+            "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+            "quote": "This API allows you to access CPU and memory usage",
+            "locator": "line 89"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Metrics API CPU and memory values describe resource usage of nodes and pods rather than request success.",
+          "verdict": "SUPPORTED",
+          "rationale": "The capture describes the API's data as resource usage for node and pod, which is why the advice treats it as investigation input rather than the success indicator.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+            "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+            "quote": "This API makes information available about resource usage for node and pod,",
+            "locator": "line 9"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C021",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled hypothetical. Azure: error budget = 100% minus target, so 99% gives 1%; 1% of 10,000 is 100, and 40 failures use 40. Metrics API CPU is resource usage, separate from checkout success, so the two can diverge.",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+        "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+        "quote": "Error budget = 100% - baseline target",
+        "locator": "line 364"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+          "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+          "quote": "This API allows you to access CPU and memory usage",
+          "locator": "line 89"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G006",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled advice on line 240. Grafana defines RED and USE, queue length as saturation, and their scopes; Prometheus backs counters and histograms for RED; Kubernetes backs Metrics API CPU and memory; Azure backs the drawing's SLI, SLO and budget chain.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 240
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "RED describes request rate, errors, and duration.",
+          "verdict": "SUPPORTED",
+          "rationale": "Grafana lists RED as Rate (requests per second), Errors (failing requests) and Duration (time these requests take).",
+          "source": {
+            "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+            "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+            "quote": "Rate - Requests per second",
+            "locator": "line 32"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+              "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+              "quote": "Errors - Number of requests that are failing",
+              "locator": "line 33"
+            },
+            {
+              "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+              "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+              "quote": "Duration - Amount of time these requests take",
+              "locator": "line 34"
+            }
+          ]
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "USE describes resource utilization, saturation, and errors. Queue length is an example of a saturation measurement.",
+          "verdict": "SUPPORTED",
+          "rationale": "Grafana's USE list gives Utilization, Saturation (work a resource has to do, often queue length) and Errors.",
+          "source": {
+            "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+            "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+            "quote": "Saturation - Amount of work a resource has to do, often queue length or node load",
+            "locator": "line 27"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+              "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+              "quote": "Utilization - Percent time the resource is busy",
+              "locator": "line 26"
+            },
+            {
+              "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+              "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+              "quote": "Errors - Count of error events",
+              "locator": "line 28"
+            }
+          ]
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Prometheus counters count accumulating values and classic histograms count observations in buckets.",
+          "verdict": "SUPPORTED",
+          "rationale": "Prometheus metric types calls a counter a cumulative metric and says a histogram counts observations in configurable buckets.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+            "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+            "quote": "A _counter_ is a cumulative metric",
+            "locator": "line 20"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+              "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+              "quote": "by counting them in configurable buckets",
+              "locator": "line 59"
+            }
+          ]
+        },
+        {
+          "premise_id": "P4",
+          "premise_text": "The Kubernetes Metrics API supplies CPU and memory usage.",
+          "verdict": "SUPPORTED",
+          "rationale": "The Kubernetes page says the Metrics API gives access to CPU and memory usage for nodes and pods.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+            "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+            "quote": "This API allows you to access CPU and memory usage",
+            "locator": "line 89"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Request and error counts fit counters and request durations fit histograms.",
+          "verdict": "SUPPORTED",
+          "rationale": "Prometheus gives requests served and errors as counter examples and request durations as a histogram example, backing the RED signal sources the advice names.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+            "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+            "quote": "use a counter to represent the number of requests served, tasks completed, or",
+            "locator": "line 23"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+              "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+              "quote": "A _histogram_ records observations (usually things like request durations or",
+              "locator": "line 58"
+            }
+          ]
+        },
+        {
+          "premise_id": "I2",
+          "premise_text": "RED applies to services and their requests, while USE applies to resources.",
+          "verdict": "SUPPORTED",
+          "rationale": "Grafana says RED is most applicable to services and USE is best for hardware resources such as CPU, memory and network devices.",
+          "source": {
+            "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+            "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+            "quote": "This method is most applicable to services",
+            "locator": "line 35"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+              "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+              "quote": "This method is best for hardware resources in infrastructure",
+              "locator": "line 29"
+            }
+          ]
+        },
+        {
+          "premise_id": "I3",
+          "premise_text": "An SLO is the target set for an SLI, and the error budget is the unreliability that target allows.",
+          "verdict": "SUPPORTED",
+          "rationale": "Azure says the target for the measured SLI value is the service level objective; its error-budget formula (line 364) gives the failures that target allows, matching the drawing.",
+          "source": {
+            "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+            "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+            "quote": "In reliability engineering terms, this target is your service level objective.",
+            "locator": "line 340"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C022",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Grafana says RED reflects user happiness and USE machine health, with utilization such as CPU usage. So error rate is the user-facing failure signal and a high CPU gauge alone does not show users failing.",
+      "source": {
+        "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+        "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+        "quote": "The USE method tells you how happy your machines are, the RED method tells you how happy your users are.",
+        "locator": "line 20"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+          "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+          "quote": "Utilization - Percent time the resource is busy, such as node CPU usage",
+          "locator": "line 26"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C023",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Matches the v3.16.0 alerting rules page: purpose, verbatim example (lines 19-33), for/pending, activation without for, keep_firing_for and flapping. Data model page reserves colons for recording rules.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+        "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+        "quote": "Alerting rules allow you to define alert conditions based on Prometheus",
+        "locator": "line 6"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+          "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+          "quote": "active, but not firing yet, are in the pending state.",
+          "locator": "line 39"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+          "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+          "quote": "without the `for` clause will become active on the first evaluation.",
+          "locator": "line 40"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+          "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+          "quote": "This can be used to prevent situations such as flapping alerts",
+          "locator": "line 44"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md",
+          "snapshot_digest": "sha256:03d8b2c8441c12daadad073fbc5ed527d3e36030d39fa62dfa17368ff701d6d2",
+          "quote": "Colons (':') are reserved for user-defined recording rules.",
+          "locator": "line 22"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G007",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled advice on line 284. Azure backs the SLI as a measured value with a target and SLI alerts; Prometheus backs pending behavior under for; Kubernetes backs CPU/memory as resource usage. Which signal pages is the author's judgment.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 284
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "An SLI measures service behavior and supports a target for that measurement.",
+          "verdict": "SUPPORTED",
+          "rationale": "Azure says an SLI is a measured value and a baseline target decides whether that value is acceptable.",
+          "source": {
+            "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+            "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+            "quote": "An SLI is a measured value. The baseline target defines whether that value is acceptable.",
+            "locator": "line 340"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "A Prometheus alerting rule with a for clause stays pending until the condition has held for the specified duration.",
+          "verdict": "SUPPORTED",
+          "rationale": "Prometheus v3.16.0 says for makes it wait before counting the alert as firing, and active but not-yet-firing elements are pending; without for it is active on the first evaluation.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+            "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+            "quote": "Elements that are active, but not firing yet, are in the pending state.",
+            "locator": "line 39"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+              "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+              "quote": "The optional `for` clause causes Prometheus to wait for a certain duration",
+              "locator": "line 35"
+            }
+          ]
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "The Metrics API supplies CPU and memory usage as resource measurements.",
+          "verdict": "SUPPORTED",
+          "rationale": "Kubernetes says the Metrics API exposes CPU and memory usage and feeds resource usage metrics to autoscalers.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+            "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+            "quote": "This API allows you to access CPU and memory usage",
+            "locator": "line 89"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Alerts can be driven by the SLI falling below its target.",
+          "verdict": "SUPPORTED",
+          "rationale": "Azure describes a baseline alert that notifies when the SLI falls below its target for the evaluation period, an established practice of alerting on the SLI.",
+          "source": {
+            "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+            "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+            "quote": "Use the baseline alert when you want to know that the SLI is out of compliance.",
+            "locator": "line 346"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C024",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled hypothetical, not observed output. Its external premise, that container CPU is a resource-usage measurement distinct from request errors, matches the Kubernetes capture. The paging outcome follows logically within the scenario; no source contradicts it.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+        "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+        "quote": "Its primary role is to feed resource usage metrics to K8s",
+        "locator": "line 90"
+      }
+    },
+    {
+      "claim_id": "MD14-G013",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled advice on line 292. Prometheus metric types establishes each stated property; matching each type to that behavior is the author's recommendation.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 292
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A counter accumulates events and can reset, a gauge can go down, and a histogram counts observations in buckets with a sum.",
+          "verdict": "SUPPORTED",
+          "rationale": "The page says a counter can only increase or reset to zero, a gauge can go up and down, and a histogram counts observations in buckets and provides a sum.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+            "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+            "quote": "value can only increase or be reset to zero on restart",
+            "locator": "line 22"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+              "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+              "quote": "arbitrarily go up and down.",
+              "locator": "line 41"
+            },
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+              "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+              "quote": "by counting them in configurable buckets. It also provides a sum",
+              "locator": "line 59"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G014",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled advice on line 293. Prometheus v3.16.0 directly instructs taking rate() first, then aggregating, because otherwise rate() cannot detect counter resets.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 293
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Prometheus documents taking rate before aggregation so that rate can detect individual counter resets.",
+          "verdict": "SUPPORTED",
+          "rationale": "The rate() section says to take rate() first, then aggregate, or rate() cannot detect counter resets on target restart.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+            "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+            "quote": "always take a `rate()` first, then aggregate. Otherwise `rate()` cannot detect",
+            "locator": "line 842"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G015",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled advice on line 294. Prometheus says float samples without le are silently ignored and le must be in the by clause when aggregating classic histograms.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 294
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Classic histogram examples keep le in aggregation because histogram_quantile ignores float samples without le.",
+          "verdict": "SUPPORTED",
+          "rationale": "histogram_quantile() silently ignores float samples lacking le; the docs say le is required and must be in the by clause, with sum by (job, le) examples.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+            "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+            "quote": "(Float samples without such a label are silently ignored.)",
+            "locator": "line 336"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+              "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+              "quote": "around the `rate()` function. Since the `le` label is required by",
+              "locator": "line 366"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G016",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled advice on line 295. The OpenTelemetry v1.63.0 overview states SpanContext MUST be propagated to child spans and across process boundaries.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 295
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The OpenTelemetry specification requires propagating SpanContext to child spans and across process boundaries.",
+          "verdict": "SUPPORTED",
+          "rationale": "The SpanContext section uses normative MUST for propagation to child spans and across process boundaries.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+            "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+            "quote": "MUST be propagated to child Spans and across process boundaries.",
+            "locator": "line 186"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G017",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled advice on line 296. The OpenTelemetry v1.63.0 logs data model says TraceId SHOULD be present when SpanId is present.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 296
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The OpenTelemetry logs model says TraceId should also be present if SpanId is present.",
+          "verdict": "SUPPORTED",
+          "rationale": "The SpanId field description states this SHOULD requirement verbatim.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+            "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+            "quote": "If SpanId is present TraceId SHOULD be also present.",
+            "locator": "line 222"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G018",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Labeled advice on line 300. Metric types backs gauge versus counter behavior; functions.md treats a decrease between consecutive float samples as a reset, and rate() adjusts for resets and is for counters only.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 300
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A gauge can go down while a counter can only increase or reset.",
+          "verdict": "SUPPORTED",
+          "rationale": "Prometheus metric types says a counter can only increase or be reset to zero, and a gauge can go up and down.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+            "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+            "quote": "value can only increase or be reset to zero on restart",
+            "locator": "line 22"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md",
+              "snapshot_digest": "sha256:16989357da267c36128e862a540317edf36306da347687bd6ff849873acde57d",
+              "quote": "arbitrarily go up and down.",
+              "locator": "line 41"
+            }
+          ]
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "A decrease between two consecutive float samples is interpreted as a counter reset.",
+          "verdict": "SUPPORTED",
+          "rationale": "The resets() section states this float-sample rule directly.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+            "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+            "quote": "decrease in the value between two consecutive float samples is interpreted as a",
+            "locator": "line 849"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "rate() adjusts for counter resets (breaks in monotonicity) and should only be used with counters.",
+          "verdict": "SUPPORTED",
+          "rationale": "The rate() section says breaks in monotonicity such as counter resets are adjusted for and rate should only be used with counters. With P2, this links the decrease-as-reset rule to rate() as the page states.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+            "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+            "quote": "time series in the range vector. Breaks in monotonicity (such as counter",
+            "locator": "line 818"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+              "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+              "quote": "`rate` should only be used with counters (for both floats and histograms). It",
+              "locator": "line 837"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G019",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "The sole material premise, that rate must precede aggregation so per-series counter resets stay detectable, is stated directly in the pinned functions reference; the 'hidden reset' reason restates that limit.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 301
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Prometheus documents applying rate before aggregation to preserve the ability to detect individual counter resets.",
+          "verdict": "SUPPORTED",
+          "rationale": "The rate() section instructs taking rate() first, then aggregating, because otherwise rate() cannot detect counter resets.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+            "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+            "quote": "always take a `rate()` first, then aggregate. Otherwise `rate()` cannot detect",
+            "locator": "line 842"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G020",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "The histogram_quantile() reference states that le carries each bucket's inclusive upper bound and that float samples without it are silently ignored, which is the advice's stated reason.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 302
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "For a classic histogram the le label encodes the bucket upper boundary, and float samples lacking it are ignored.",
+          "verdict": "SUPPORTED",
+          "rationale": "Line 335 defines le as the bucket's inclusive upper bound; line 336 says float samples lacking such a label are silently ignored.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+            "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+            "quote": "`le` where the label value denotes the inclusive upper bound of the bucket.",
+            "locator": "line 335"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+              "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+              "quote": "(Float samples without such a label are silently ignored.)",
+              "locator": "line 336"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G021",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Prometheus overview states each server is standalone and independent of network storage or remote services, and that it scrapes and stores the series itself, so it holds a separate copy of measurements.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 303
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A standalone Prometheus server does not depend on remote services or network storage.",
+          "verdict": "SUPPORTED",
+          "rationale": "The overview says each Prometheus server is standalone, not depending on network storage or other remote services.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+            "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+            "quote": "server is standalone, not depending on network storage or other remote services.",
+            "locator": "line 79"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "The Prometheus server itself scrapes and stores the time series, holding the measurements apart from the monitored component.",
+          "verdict": "SUPPORTED",
+          "rationale": "The overview's component list names the main Prometheus server as the part that scrapes and stores time series data.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+            "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+            "quote": "which scrapes and stores time series data",
+            "locator": "line 47"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G022",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Azure Monitor documents an availability SLI judged by whether requests meet a success condition, and Kubernetes documents the Metrics API as resource usage data for CPU and memory; together they ground the contrast.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 304
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "An SLI can measure service availability or success.",
+          "verdict": "SUPPORTED",
+          "rationale": "The Azure SLI article lists availability as an SLI type and defines it as whether requests or time windows satisfy a success condition.",
+          "source": {
+            "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+            "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+            "quote": "whether requests or time windows satisfy a success condition.",
+            "locator": "line 277"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "The Metrics API supplies CPU and memory usage as resource measurements.",
+          "verdict": "SUPPORTED",
+          "rationale": "The resource metrics pipeline page says the Metrics API exposes resource usage for nodes and pods, including CPU and memory metrics.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+            "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+            "quote": "This API allows you to access CPU and memory usage",
+            "locator": "line 89"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G023",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "Prometheus stores timestamped series and alerting rules use its expression language (PromQL); the OpenTelemetry logs data model defines Body and a request TraceId field. Both premises hold.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 310
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "Prometheus stores timestamped time series, and alerting rules evaluate PromQL expressions over them.",
+          "verdict": "SUPPORTED",
+          "rationale": "Overview line 18 says metrics are stored as time series with recording timestamps; alerting rules define conditions with Prometheus expression language expressions, which the overview names PromQL.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+            "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+            "quote": "metrics information is stored with the timestamp at which it was recorded",
+            "locator": "line 18"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+              "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+              "quote": "Alerting rules allow you to define alert conditions based on Prometheus",
+              "locator": "line 6"
+            },
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+              "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+              "quote": "PromQL, a [flexible query language]",
+              "locator": "line 28"
+            }
+          ]
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "OpenTelemetry log records can carry a payload in Body and the request trace identifier in TraceId.",
+          "verdict": "SUPPORTED",
+          "rationale": "The logs data model defines Body as a value containing the record's body and TraceId as the request trace ID for logs that are part of request processing.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+            "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+            "quote": "Description: A value containing the body of the log record.",
+            "locator": "line 396"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+              "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+              "quote": "| TraceId | Request trace ID. |",
+              "locator": "line 167"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G024",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "The rate() reference defines it as the per-second average rate of increase and limits it to counters, which grounds using rate() to answer how fast a counter increases.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 311
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "rate on a counter reports its per-second average increase.",
+          "verdict": "SUPPORTED",
+          "rationale": "Line 817 states rate() calculates the per-second average rate of increase; line 837 confines it to counters.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+            "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+            "quote": "calculates the per-second average rate of increase of the",
+            "locator": "line 817"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+              "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+              "quote": "`rate` should only be used with counters",
+              "locator": "line 837"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G025",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "histogram_quantile() is documented as computing a quantile from classic or native histograms, and its own example applies it to a request-duration histogram, matching the advice.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 312
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "histogram_quantile estimates a selected quantile from observations held in a classic or native histogram.",
+          "verdict": "SUPPORTED",
+          "rationale": "Lines 325-328 say it calculates the φ-quantile from a classic histogram or a native histogram; quantiles are estimates by interpolation within buckets (line 386).",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+            "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+            "quote": "calculates the φ-quantile (0 ≤",
+            "locator": "line 325"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+              "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+              "quote": "a native histogram.",
+              "locator": "line 328"
+            },
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+              "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+              "quote": "boundary, the `histogram_quantile()` function interpolates the quantile value",
+              "locator": "line 386"
+            }
+          ]
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "histogram_quantile() is applicable to a request-duration histogram.",
+          "verdict": "SUPPORTED",
+          "rationale": "The reference's own example computes the 90th percentile of http_request_duration_seconds buckets.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+            "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+            "quote": "histogram_quantile(0.9, rate(http_request_duration_seconds_bucket[10m]))",
+            "locator": "line 358"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G026",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "The trace data model defines ParentSpanId as the SpanId of the parent span, so reading a child span's parent span ID identifies its parent.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 313
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "ParentSpanId records the SpanId of the parent span.",
+          "verdict": "SUPPORTED",
+          "rationale": "The ParentSpanId field section states it holds the SpanId of the parent span, or is empty for a root span.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md",
+            "snapshot_digest": "sha256:3c9c460adea1e8616472fa9b7907421ccb79c04b5acc00783a24ba1a4dcb592a",
+            "quote": "The `SpanId` of the parent span, or empty for a root span.",
+            "locator": "line 187"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G027",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "The kubectl logs reference says the command prints container logs and that --previous prints logs for the previous container instance if it exists.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 314
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "kubectl logs prints container logs and --previous selects the previous container instance if one exists.",
+          "verdict": "SUPPORTED",
+          "rationale": "Line 8 describes printing logs for a container in a pod; line 102 documents --previous for the previous instance if it exists.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+            "snapshot_digest": "sha256:970e0bebba0827d900ba46527498077dfdf23d8f70a40fa2d5cb42224680007e",
+            "quote": "Print the logs for a container in a pod",
+            "locator": "line 8"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+              "snapshot_digest": "sha256:970e0bebba0827d900ba46527498077dfdf23d8f70a40fa2d5cb42224680007e",
+              "quote": "print the logs for the previous instance of the container in a pod if it exists.",
+              "locator": "line 102"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G028",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "rationale": "The resource metrics pipeline page says the Metrics API provides CPU and memory usage for nodes and pods and is served for the kubectl top command.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 315
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The Metrics API offers CPU and memory use for nodes and pods, and kubectl top reads it.",
+          "verdict": "SUPPORTED",
+          "rationale": "Line 89 covers CPU and memory usage access; line 90 scopes it to nodes and pods; lines 74-75 say the API serves kubectl top.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+            "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+            "quote": "This API allows you to access CPU and memory usage",
+            "locator": "line 89"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+              "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+              "quote": "for the nodes and pods in your cluster.",
+              "locator": "line 90"
+            },
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+              "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+              "quote": "the kubectl top command.",
+              "locator": "line 75"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G029",
+      "verifier_class": "author_guidance",
+      "verdict": "UNSUPPORTED",
+      "rationale": "P1 and P2 are supported, but the advice to answer an eviction question by looking for an Event presupposes that eviction is reported as an Event; no captured candidate establishes that, so the guidance is not supported as a whole.",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 316
+      },
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "When a pod is evicted from a node, its containers and their logs are evicted too.",
+          "verdict": "SUPPORTED",
+          "rationale": "The Kubernetes logging concept states that when a pod is evicted, its containers are evicted along with their logs.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+            "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+            "quote": "If a pod is evicted from the node, all corresponding containers are also evicted, along with their logs.",
+            "locator": "line 104"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "Events report occurrences in the cluster and have limited retention.",
+          "verdict": "SUPPORTED",
+          "rationale": "The Event v1 reference calls an Event a report of an event somewhere in the cluster and says Events have limited retention.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+            "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+            "quote": "Events have a limited retention time",
+            "locator": "line 13"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "A pod eviction is recorded as a Kubernetes Event that can be looked up.",
+          "verdict": "UNSUPPORTED",
+          "rationale": "Event v1 defines Events generically as cluster reports and best-effort data; neither it nor the logging page says eviction produces an Event (e.g. an Evicted reason). This link is absent from the captured evidence.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+            "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+            "quote": "Event is a report of an event somewhere in the cluster.",
+            "locator": "line 13"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C026",
+      "verifier_class": "factual",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Most mappings are supported: timestamped series and log fields, rate on counters, histogram quantiles, ParentSpanId, current/previous container logs, Metrics API CPU/memory. The leg mapping 'Did eviction take the logs?' to an Event lacks evidence: Event v1 is generic and no candidate says eviction is reported as an Event.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+        "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+        "quote": "Event is a report of an event somewhere in the cluster.",
+        "locator": "line 13"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+          "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+          "quote": "metrics information is stored with the timestamp at which it was recorded",
+          "locator": "line 18"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "| SeverityText | The severity text (also known as log level). |",
+          "locator": "line 170"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "`rate` should only be used with counters",
+          "locator": "line 837"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "calculates the φ-quantile (0 ≤",
+          "locator": "line 325"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md",
+          "snapshot_digest": "sha256:3c9c460adea1e8616472fa9b7907421ccb79c04b5acc00783a24ba1a4dcb592a",
+          "quote": "The `SpanId` of the parent span, or empty for a root span.",
+          "locator": "line 187"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+          "snapshot_digest": "sha256:970e0bebba0827d900ba46527498077dfdf23d8f70a40fa2d5cb42224680007e",
+          "quote": "print the logs for the previous instance of the container in a pod if it exists.",
+          "locator": "line 102"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+          "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+          "quote": "This API allows you to access CPU and memory usage",
+          "locator": "line 89"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+          "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+          "quote": "If a pod is evicted from the node, all corresponding containers are also evicted, along with their logs.",
+          "locator": "line 104"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C027",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Prometheus stores metrics as time series identified by name and labels, so an unlabelled rate series cannot name the payment. OTel log Body is a free-form event message alongside SeverityText and TraceId fields. 'Check' is the lesson's own framing, not an external claim.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+        "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+        "quote": "Prometheus collects and stores its metrics as time series data",
+        "locator": "line 18"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md",
+          "snapshot_digest": "sha256:03d8b2c8441c12daadad073fbc5ed527d3e36030d39fa62dfa17368ff701d6d2",
+          "quote": "Every time series is uniquely identified by its metric name and optional key-value pairs called labels.",
+          "locator": "line 14"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "a human-readable string message (including multi-line) describing the event in",
+          "locator": "line 397"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C028",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "A bracketed selector yields a range vector; aggregation operators act on a single instant vector, so the first form is mistyped. rate() takes a range vector and its output feeds instant-vector consumers in documented examples. Docs say rate before aggregating to catch resets, and bucket samples without le are ignored. Q3 lead is labelled illustrative.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/basics.md",
+        "snapshot_digest": "sha256:c4a40a6921ec6af4496cb1d0c4b663261ad4fdf4bc386efe38d9433d7a75e6cd",
+        "quote": "brackets (`[]`) at the end of a vector selector to specify for how many seconds",
+        "locator": "line 396"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/operators.md",
+          "snapshot_digest": "sha256:ae8923bd0c5f62b73e585d4b3888be624751fd8c8cd79ae491b01289db81df9d",
+          "quote": "used to aggregate the elements of a single instant vector",
+          "locator": "line 387"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m])))",
+          "locator": "line 371"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "always take a `rate()` first, then aggregate. Otherwise `rate()` cannot detect",
+          "locator": "line 842"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "(Float samples without such a label are silently ignored.)",
+          "locator": "line 336"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C029",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Trace model: ParentSpanId is empty for a root span and a child records its parent's SpanId as ParentSpanId; TraceId groups a trace's spans. Logs carry a TraceId for request processing, so matching IDs tie the payment log to the trace and the disk-full log elsewhere. Examples are illustrative.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md",
+        "snapshot_digest": "sha256:3c9c460adea1e8616472fa9b7907421ccb79c04b5acc00783a24ba1a4dcb592a",
+        "quote": "The `SpanId` of the parent span, or empty for a root span.",
+        "locator": "line 187"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/trace/data-model.md",
+          "snapshot_digest": "sha256:3c9c460adea1e8616472fa9b7907421ccb79c04b5acc00783a24ba1a4dcb592a",
+          "quote": "Records its parent's `SpanId` as `ParentSpanId`.",
+          "locator": "line 441"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md",
+          "snapshot_digest": "sha256:6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+          "quote": "TraceId is used to group all spans for a specific trace together across",
+          "locator": "line 192"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "for logs that are part of request processing and have an assigned trace ID",
+          "locator": "line 214"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C030",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "The OTel logs data model defines SeverityText as severity text (log level), Body as the record body, TraceId as request trace ID, and states that TraceId SHOULD be present when SpanId is; the sample record lacks TraceId.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+        "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+        "quote": "If SpanId is present TraceId SHOULD be also present.",
+        "locator": "line 222"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "The severity text (also known as log level).",
+          "locator": "line 170"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "The body of the log record.",
+          "locator": "line 172"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C031",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Azure's availability SLI measures whether requests satisfy a success condition against a baseline target over an evaluation period; its example gives a 0.1% error budget for a 99.9% target. Kubernetes describes CPU metrics as resource usage. The high-gauge scenario is hypothetical.",
+      "source": {
+        "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+        "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+        "quote": "whether requests or time windows satisfy a success condition",
+        "locator": "line 277"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+          "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+          "quote": "the error budget for a baseline target of 99.9% is 0.1%",
+          "locator": "line 364"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+          "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+          "quote": "This API makes information available about resource usage for node and pod,",
+          "locator": "line 9"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C032",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Alerting docs: active-but-not-firing elements are pending; for: 10m requires 10 minutes of activity before firing; keep_firing_for keeps firing after the condition was last met. The example expression uses a colon-named series compared with 0.5, and colons are reserved for recording rules.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+        "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+        "quote": "Elements that are active, but not firing yet, are in the pending state.",
+        "locator": "line 39"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+          "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+          "quote": "the alert continues to be active during each evaluation for 10 minutes before",
+          "locator": "line 38"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md",
+          "snapshot_digest": "sha256:92085dedf36ae2a9f16aa008931379815397862a9aee835f888ce087a741b7b5",
+          "quote": "this alert firing for the specified duration after the firing condition was last met.",
+          "locator": "line 43"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md",
+          "snapshot_digest": "sha256:03d8b2c8441c12daadad073fbc5ed527d3e36030d39fa62dfa17368ff701d6d2",
+          "quote": "Colons (':') are reserved for user-defined recording rules.",
+          "locator": "line 22"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C033",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Labelled hypothetical. A series is identified only by name and labels, so a rate series without a checkout label cannot name it. Inspecting every lab command block shows no Prometheus or metrics-server install; metrics-server is a separately deployed cluster addon.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md",
+        "snapshot_digest": "sha256:3a81c52cf33aaa4a2a92fe6c436a260dd29c1261700ea9e7d0fb68614c0be648",
+        "quote": "alongside optional key-value pairs called labels.",
+        "locator": "line 18"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/",
+          "snapshot_digest": "sha256:8d4ceb9fea4cb64905b722306036eb99f3584a7d64a9d66d12075dae6446e8eb",
+          "quote": "metrics-server: Cluster addon component that collects and aggregates resource",
+          "locator": "line 73"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C034",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "The kind v0.33.0 release lists the pinned node digest; v1.37.3 exists; the install page gives checksum validation. Sources confirm the DOCKER_HOST override, kind and kubectl version output, create flags, kind-<name> contexts, <name>-<role> node names and the container Id field. Unix-socket default: see G008. The script logic is the lesson's own.",
+      "source": {
+        "retrieval_uri": "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
+        "snapshot_digest": "sha256:946c57fff5e8f1919b6b0aaa115436f20a1ee2af7219ca77de6cfcd5208edeba",
+        "quote": "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+        "locator": "line 348"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md",
+          "snapshot_digest": "sha256:069ccef73b525ae810d841b29cf442e499798bbc4ebbbdfc03c2cacd542090b9",
+          "quote": "# v1.37.3",
+          "locator": "line 190"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
+          "snapshot_digest": "sha256:4a3a8b44925fb6b86d005b0be5300b03d9844dd5a3d14a1181dad44d8fb68e0d",
+          "quote": "sha256sum --check",
+          "locator": "line 54"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+          "snapshot_digest": "sha256:8aba6d63b10444a4433684344fafd9ef36692499a7540331e21443cc4ff6c687",
+          "quote": "unless overridden with environment variables such as DOCKER_HOST and DOCKER_CONTEXT,",
+          "locator": "line 225"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/version/version.go",
+          "snapshot_digest": "sha256:a7450deda9163122e0b09d187fffdde6d974615bad41744b1dc40caf85b18c81",
+          "quote": "Client Version: %s",
+          "locator": "line 145"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/version/version.go",
+          "snapshot_digest": "sha256:dd2eb739e55934b783f071f7c0f52274696eba12c45274f3d98ea264b545864d",
+          "quote": "\"kind v\" + Version()",
+          "locator": "line 57"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
+          "snapshot_digest": "sha256:7b57d00bc57ef3aa3a27fc9e0c571f6139c5ff1ab8ddd228825ad3b747ca5910",
+          "quote": "\"wait\",",
+          "locator": "line 84"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/site/content/docs/user/quick-start.md",
+          "snapshot_digest": "sha256:22da84517cd8ff2c78ece30a3d1900b73f0bca3285c085788f02fcf3b65c5f19",
+          "quote": "kubectl cluster-info --context kind-kind-2",
+          "locator": "line 220"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/common/namer.go",
+          "snapshot_digest": "sha256:2470931c569253aed46d5c396e0e9edc79b5d09bab8817bc3e2fbcce2f217122",
+          "quote": "clusterName, role, suffix",
+          "locator": "line 35"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/moby/moby/v28.0.4/api/types/container/container.go",
+          "snapshot_digest": "sha256:001c12b568f3c1b2ef49995d228b316a8cdc6c4c586f5ac664113f5a5b35a693",
+          "quote": "json:\"Id\"",
+          "locator": "line 124"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G008",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 499
+      },
+      "rationale": "Both declared premises and the implied context-selection premise are supported by Docker's contexts guide. Fresh-terminal and keep-terminal steps follow the lab's own shell-variable design, not an external fact.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A set DOCKER_HOST overrides the active Docker context.",
+          "verdict": "SUPPORTED",
+          "rationale": "Docker says the active context applies unless overridden by environment variables such as DOCKER_HOST.",
+          "source": {
+            "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+            "snapshot_digest": "sha256:8aba6d63b10444a4433684344fafd9ef36692499a7540331e21443cc4ff6c687",
+            "quote": "unless overridden with environment variables such as DOCKER_HOST and DOCKER_CONTEXT,",
+            "locator": "line 225"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "The documented default context uses a unix:// endpoint for the local socket.",
+          "verdict": "SUPPORTED",
+          "rationale": "The guide's default context talks to the local Unix socket, and its inspect output shows a unix:// Host.",
+          "source": {
+            "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+            "snapshot_digest": "sha256:8aba6d63b10444a4433684344fafd9ef36692499a7540331e21443cc4ff6c687",
+            "quote": "the local /var/run/docker.sock Unix socket",
+            "locator": "line 222"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+              "snapshot_digest": "sha256:8aba6d63b10444a4433684344fafd9ef36692499a7540331e21443cc4ff6c687",
+              "quote": "\"Host\": \"unix:///var/run/docker.sock\"",
+              "locator": "line 237"
+            }
+          ]
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "A user can select which Docker context is active.",
+          "verdict": "SUPPORTED",
+          "rationale": "The contexts guide documents docker context use to switch the active context.",
+          "source": {
+            "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+            "snapshot_digest": "sha256:8aba6d63b10444a4433684344fafd9ef36692499a7540331e21443cc4ff6c687",
+            "quote": "you can use the docker context use <context-name> command",
+            "locator": "line 204"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C036",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "OTel names severity text (log level), body and request trace ID. ConfigMap data holds configuration data with keys of alphanumerics, '-', '_' or '.'; kubectl supports JSONPath output; apply creates the resource. A label value change creates a new series. The 16-byte claim is arithmetic on the 32-hex exercise value.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+        "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+        "quote": "The severity text (also known as log level).",
+        "locator": "line 170"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+          "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+          "quote": "The body of the log record.",
+          "locator": "line 172"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/",
+          "snapshot_digest": "sha256:3c9dcb532b16480f2a3c8246f46294991b49cbf1637b56e8c2f01ed06f71065e",
+          "quote": "Each key must consist of alphanumeric characters, '-', '_' or '.'",
+          "locator": "line 29"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
+          "snapshot_digest": "sha256:0d23ba9a19775385ae2e7ddd19f2b03dd3177fcf708d489ecda6cdcf61b4bdc2",
+          "quote": "The kubectl tool supports JSONPath templates as an output format.",
+          "locator": "line 7"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md",
+          "snapshot_digest": "sha256:03d8b2c8441c12daadad073fbc5ed527d3e36030d39fa62dfa17368ff701d6d2",
+          "quote": "The change of any label's value, including adding or removing labels, will create a new time series.",
+          "locator": "line 26"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G030",
+      "verifier_class": "author_guidance",
+      "verdict": "SUPPORTED",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 546
+      },
+      "rationale": "Body accepts a free-form message, label value changes create new series with resource costs, and Prometheus advises against high-cardinality labels. All premises are supported.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "An OpenTelemetry log Body can carry a human-readable string.",
+          "verdict": "SUPPORTED",
+          "rationale": "The Body field description allows a human-readable string message describing the event.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md",
+            "snapshot_digest": "sha256:3ee2c391a5d3262130582df89a3dc5a5640d837d010734ea79458fe3ece31173",
+            "quote": "a human-readable string message (including multi-line) describing the event in",
+            "locator": "line 397"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "A distinct label value adds a time series and every additional series carries resource costs.",
+          "verdict": "SUPPORTED",
+          "rationale": "Prometheus says any label value change creates a new series, and each labelset is an extra series with RAM, CPU, disk and network costs.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md",
+            "snapshot_digest": "sha256:03d8b2c8441c12daadad073fbc5ed527d3e36030d39fa62dfa17368ff701d6d2",
+            "quote": "The change of any label's value, including adding or removing labels, will create a new time series.",
+            "locator": "line 26"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/practices/instrumentation.md",
+              "snapshot_digest": "sha256:8f7f26690b5b1d590729183acbbae519786a958986bd76c2ba236ca9d4a35dfb",
+              "quote": "Each labelset is an additional time series that has RAM, CPU, disk, and network",
+              "locator": "line 177"
+            }
+          ]
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "Per-checkout identifiers are a high-cardinality label that Prometheus guidance advises moving out of metrics.",
+          "verdict": "SUPPORTED",
+          "rationale": "Instrumentation guidance says metrics that can grow past cardinality 100 should move analysis to a general-purpose system.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/practices/instrumentation.md",
+            "snapshot_digest": "sha256:8f7f26690b5b1d590729183acbbae519786a958986bd76c2ba236ca9d4a35dfb",
+            "quote": "If you have a metric that has a cardinality over 100 or the potential to grow",
+            "locator": "line 186"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C037",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "rollout status watches the latest rollout until done; phase is a Pod status field and Running is defined as stated; --previous selects the prior instance, so default logs are current. Events are best-effort (limited retention is on the same line); containers log to stdout/stderr with no agreed format. The nginx tag digest matches.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
+        "snapshot_digest": "sha256:f33145e35b3e564ef839bbf7a1cebacd719244fc198c25bac0248fbe72d50d9d",
+        "quote": "will watch the status of the latest rollout until it's done",
+        "locator": "line 12"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
+          "snapshot_digest": "sha256:554a5897f9b49bd33835de4c78fa00960be4b597fc3b6ee8caaeb4a3b198b4fb",
+          "quote": "Running: The pod has been bound to a node, and all of the containers have been created.",
+          "locator": "line 195"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+          "snapshot_digest": "sha256:970e0bebba0827d900ba46527498077dfdf23d8f70a40fa2d5cb42224680007e",
+          "quote": "print the logs for the previous instance of the container in a pod if it exists.",
+          "locator": "line 102"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+          "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+          "quote": "Events should be treated as informative, best-effort, supplemental data.",
+          "locator": "line 8"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+          "snapshot_digest": "sha256:cba7c4bee710b299da41be2d330cbec74d314a227cc159341ccef4017500cb27",
+          "quote": "Containers write to stdout and stderr, but with no agreed format.",
+          "locator": "line 219"
+        },
+        {
+          "retrieval_uri": "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8-alpine",
+          "snapshot_digest": "sha256:3f17184f34fba9c7a4ad4acb88c0319822c1ad4370aca50e24b8c6ee3590bd80",
+          "quote": "\"digest\":\"sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\"",
+          "locator": "line 1"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G009",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 607
+      },
+      "verdict": "SUPPORTED",
+      "rationale": "All declared premises and implied premise I1 are supported by captured kubectl and Event API references.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "kubectl rollout status watches rollout progress until done.",
+          "verdict": "SUPPORTED",
+          "rationale": "The rollout status reference states it watches the latest rollout until done by default.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
+            "snapshot_digest": "sha256:f33145e35b3e564ef839bbf7a1cebacd719244fc198c25bac0248fbe72d50d9d",
+            "quote": "By default 'rollout status' will watch the status of the latest rollout until it's done.",
+            "locator": "line 12"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "A Kubernetes Event carries a reason and a human-readable message.",
+          "verdict": "SUPPORTED",
+          "rationale": "The Event v1 field table defines reason as a short machine-understandable cause and message as a human-readable description.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+            "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+            "quote": "A human-readable description of the status of this operation.",
+            "locator": "line 32"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+              "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+              "quote": "gives the reason for the transition",
+              "locator": "line 36"
+            }
+          ]
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "Events provide informative, best-effort supplemental data.",
+          "verdict": "SUPPORTED",
+          "rationale": "The Event v1 description states this directly, adding limited retention.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+            "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+            "quote": "Events should be treated as informative, best-effort, supplemental data.",
+            "locator": "line 8"
+          }
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "kubectl get can display Event resources so their reason and message can be read.",
+          "verdict": "SUPPORTED",
+          "rationale": "kubectl get displays resources, and Event is a v1 API resource; together they establish listing Events with kubectl get.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+            "snapshot_digest": "sha256:cf622e824c9fed49d9b7bbd45a0f1144b567d1fd60a4423567f565b644472039",
+            "quote": "Display one or many resources.",
+            "locator": "line 10"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/",
+              "snapshot_digest": "sha256:b1fa677a34bbbbd500fa39b1aff04e285fe1ef84773e87abefb160069679111a",
+              "quote": "Event is a report of an event somewhere in the cluster.",
+              "locator": "line 13"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C043",
+      "verifier_class": "factual",
+      "verdict": "UNSUPPORTED",
+      "rationale": "Probe success range, unready-without-traffic, condition values, readiness gates, rollout status, alpine-slim base with EXPOSE 80 and stdout access log, CrashLoopBackOff and Pending are all supported. Gap: no capture shows nginx answering GET /missing outside 200-399, so the heading premise that this probe does not succeed is unestablished.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+        "snapshot_digest": "sha256:7468508f04154941f40e1ee511e734d974093e8ca514d3d6f3c3bcd2d8adf1e7",
+        "quote": "Any code greater than or equal to 200 and less than 400 indicates success.",
+        "locator": "line 137"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+          "snapshot_digest": "sha256:7468508f04154941f40e1ee511e734d974093e8ca514d3d6f3c3bcd2d8adf1e7",
+          "quote": "fails, the pod will be marked unready and will not receive traffic from any",
+          "locator": "line 249"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda",
+          "quote": "All conditions specified in readinessGates are True.",
+          "locator": "line 575"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda",
+          "quote": "possible values \"True\", \"False\", or \"Unknown\"",
+          "locator": "line 527"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/nginx/docker-nginx/1.30.8/stable/alpine/Dockerfile",
+          "snapshot_digest": "sha256:3c9815e27946d86ebc038966f790ecd2465a0e10a0edec144dc92acf358c6631",
+          "quote": "FROM nginx:1.30.8-alpine-slim",
+          "locator": "line 6"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/nginx/docker-nginx/1.30.8/stable/alpine-slim/Dockerfile",
+          "snapshot_digest": "sha256:49f2e823a7b9961f8af8df72d8a294f11d245d0ab74e06006cffb6caec01276a",
+          "quote": "ln -sf /dev/stdout /var/log/nginx/access.log",
+          "locator": "line 107"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/nginx/docker-nginx/1.30.8/stable/alpine-slim/Dockerfile",
+          "snapshot_digest": "sha256:49f2e823a7b9961f8af8df72d8a294f11d245d0ab74e06006cffb6caec01276a",
+          "quote": "EXPOSE 80",
+          "locator": "line 119"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda",
+          "quote": "in effect for a given container that is in a crash loop, failing and restarting repeatedly.",
+          "locator": "line 155"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda",
+          "quote": "This includes time a Pod spends waiting to be scheduled",
+          "locator": "line 87"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G031",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 623
+      },
+      "verdict": "UNSUPPORTED",
+      "rationale": "Declared premises are supported, but implied premise I2 (an HTTP 404 for /missing) has no captured evidence and blocks acceptance.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "The kubelet emits a Warning event with reason ContainerUnhealthy and a probe-failure message when a probe fails.",
+          "verdict": "SUPPORTED",
+          "rationale": "prober.go v1.37.0 records a Warning event with reason ContainerUnhealthy and a \"%s probe failed: %s\" message on probe failure.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/prober/prober.go",
+            "snapshot_digest": "sha256:8169f0e37f614100667e125d3d1103dc8f1529921a006aaf2cfe5c8567acf7f0",
+            "quote": "v1.EventTypeWarning, events.ContainerUnhealthy, \"%s probe failed: %s\"",
+            "locator": "line 124"
+          }
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "HTTP readiness probes treat status codes outside 200 through 399 as failures.",
+          "verdict": "SUPPORTED",
+          "rationale": "The probes task page gives the 200-399 success range for HTTP probes, and states HTTP readiness configuration is identical to liveness.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+            "snapshot_digest": "sha256:7468508f04154941f40e1ee511e734d974093e8ca514d3d6f3c3bcd2d8adf1e7",
+            "quote": "Any code greater than or equal to 200 and less than 400 indicates success. Any",
+            "locator": "line 137"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+              "snapshot_digest": "sha256:7468508f04154941f40e1ee511e734d974093e8ca514d3d6f3c3bcd2d8adf1e7",
+              "quote": "other code indicates failure.",
+              "locator": "line 138"
+            },
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+              "snapshot_digest": "sha256:7468508f04154941f40e1ee511e734d974093e8ca514d3d6f3c3bcd2d8adf1e7",
+              "quote": "Configuration for HTTP and TCP readiness probes also remains identical to",
+              "locator": "line 407"
+            }
+          ]
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "The nginx image links the access log to stdout, and kubectl logs can read container logs.",
+          "verdict": "SUPPORTED",
+          "rationale": "The alpine-slim Dockerfile symlinks access.log to /dev/stdout, and kubectl logs prints container logs.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/nginx/docker-nginx/1.30.8/stable/alpine-slim/Dockerfile",
+            "snapshot_digest": "sha256:49f2e823a7b9961f8af8df72d8a294f11d245d0ab74e06006cffb6caec01276a",
+            "quote": "ln -sf /dev/stdout /var/log/nginx/access.log",
+            "locator": "line 107"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+              "snapshot_digest": "sha256:970e0bebba0827d900ba46527498077dfdf23d8f70a40fa2d5cb42224680007e",
+              "quote": "Print the logs for a container in a pod or specified resource.",
+              "locator": "line 10"
+            }
+          ]
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "The ContainerUnhealthy reason is displayed as Unhealthy in event output.",
+          "verdict": "SUPPORTED",
+          "rationale": "The probes page shows kubelet probe-failure events listed with reason Unhealthy (liveness example), matching the constant used by prober.go.",
+          "source": {
+            "retrieval_uri": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+            "snapshot_digest": "sha256:7468508f04154941f40e1ee511e734d974093e8ca514d3d6f3c3bcd2d8adf1e7",
+            "quote": "Warning Unhealthy",
+            "locator": "line 90"
+          }
+        },
+        {
+          "premise_id": "I2",
+          "premise_text": "nginx in the pinned image answers GET /missing with HTTP 404 and logs that status, so the probe-failure message corresponds to a 404.",
+          "verdict": "UNSUPPORTED",
+          "rationale": "No capture shows the nginx default configuration or its response to a missing path. prober.go shows the message embeds probe output, but no captured code shows HTTP probe output text or a 404.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/prober/prober.go",
+            "snapshot_digest": "sha256:8169f0e37f614100667e125d3d1103dc8f1529921a006aaf2cfe5c8567acf7f0",
+            "quote": "\"%s probe failed: %s\", probeType, output)",
+            "locator": "line 124"
+          }
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C044",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "The text describes the shown script logic, not observed output. Pinned digest matches the Hub tag; logs selector, delete --ignore-not-found and bash SECONDS are documented. The success-range answer follows from ready-on-success plus readiness gates.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+        "snapshot_digest": "sha256:7468508f04154941f40e1ee511e734d974093e8ca514d3d6f3c3bcd2d8adf1e7",
+        "quote": "marked as ready and will receive traffic from services.",
+        "locator": "line 248"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "snapshot_digest": "sha256:a39b31db652e8cec2352dd6eb9bdb1ce3026229f7306edfcadc6768d6c17dbda",
+          "quote": "All conditions specified in readinessGates are True.",
+          "locator": "line 575"
+        },
+        {
+          "retrieval_uri": "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8-alpine",
+          "snapshot_digest": "sha256:3f17184f34fba9c7a4ad4acb88c0319822c1ad4370aca50e24b8c6ee3590bd80",
+          "quote": "\"digest\":\"sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\"",
+          "locator": "line 1"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+          "snapshot_digest": "sha256:970e0bebba0827d900ba46527498077dfdf23d8f70a40fa2d5cb42224680007e",
+          "quote": "-l, --selector string",
+          "locator": "line 103"
+        },
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
+          "snapshot_digest": "sha256:5c2fb9bf2e5b7516c93910c288d86d8fed2feee1e341e3d091e17215e4d09ece",
+          "quote": "--ignore-not-found",
+          "locator": "line 75"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/bash.1.html",
+          "snapshot_digest": "sha256:e35fa2966c44a4e9ee519760160f1aba14c670451a463177968ed2c4710bf846",
+          "quote": "SECONDS",
+          "locator": "line 1299"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C038",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "functions.md v3.16.0 gives the sum by (job, le) example and silently ignores float samples without le. rate() adjusts for monotonicity breaks such as counter resets; the page defines a decrease between consecutive float samples as a counter reset.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+        "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+        "quote": "histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m])))",
+        "locator": "line 371"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "(Float samples without such a label are silently ignored.)",
+          "locator": "line 336"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "Breaks in monotonicity (such as counter",
+          "locator": "line 818"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md",
+          "snapshot_digest": "sha256:3665dd80f453e6006330ade97abfb60eed0cd32c13d003cf9e42db3280ddf8bd",
+          "quote": "decrease in the value between two consecutive float samples is interpreted as a",
+          "locator": "line 849"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-G010",
+      "verifier_class": "author_guidance",
+      "advice_label": {
+        "text": "**Lesson advice.**",
+        "line": 727
+      },
+      "verdict": "SUPPORTED",
+      "rationale": "Declared premises and implied premises I1 and I2 are supported by Docker docs and moby source captures.",
+      "premises": [
+        {
+          "premise_id": "P1",
+          "premise_text": "A Docker context contains the endpoint for the daemon it manages.",
+          "verdict": "SUPPORTED",
+          "rationale": "Docker contexts doc says a context holds all information to manage the daemon, including endpoint configuration.",
+          "source": {
+            "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+            "snapshot_digest": "sha256:8aba6d63b10444a4433684344fafd9ef36692499a7540331e21443cc4ff6c687",
+            "quote": "Each context contains all information required to manage resources on the daemon.",
+            "locator": "line 198"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+              "snapshot_digest": "sha256:8aba6d63b10444a4433684344fafd9ef36692499a7540331e21443cc4ff6c687",
+              "quote": "Endpoint configuration",
+              "locator": "line 213"
+            }
+          ]
+        },
+        {
+          "premise_id": "P2",
+          "premise_text": "docker info displays server information and can format its returned fields with a template.",
+          "verdict": "SUPPORTED",
+          "rationale": "docker system info displays system-wide information and executes a given format template instead of the default.",
+          "source": {
+            "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+            "snapshot_digest": "sha256:90b52c86795a4a2d95dad067f94c172a237f0e4c3f68290847974bf76d2e7894",
+            "quote": "This command displays system wide information regarding the Docker installation.",
+            "locator": "line 457"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+              "snapshot_digest": "sha256:90b52c86795a4a2d95dad067f94c172a237f0e4c3f68290847974bf76d2e7894",
+              "quote": "If a format is specified, the given template will be executed instead of the",
+              "locator": "line 461"
+            }
+          ]
+        },
+        {
+          "premise_id": "P3",
+          "premise_text": "docker inspect can request a container field using a Go template. The container API includes its Id.",
+          "verdict": "SUPPORTED",
+          "rationale": "docker inspect accepts a Go template via --format, and moby container types serialize ID as Id.",
+          "source": {
+            "retrieval_uri": "https://docs.docker.com/reference/cli/docker/inspect/",
+            "snapshot_digest": "sha256:9943be30848afd5be3d906d2b708d69e20cb80cd5c24a3acd05253e693997643",
+            "quote": "'TEMPLATE': Print output using the given Go template.",
+            "locator": "line 458"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://raw.githubusercontent.com/moby/moby/v28.0.4/api/types/container/container.go",
+              "snapshot_digest": "sha256:001c12b568f3c1b2ef49995d228b316a8cdc6c4c586f5ac664113f5a5b35a693",
+              "quote": "string `json:\"Id\"`",
+              "locator": "line 155"
+            }
+          ]
+        },
+        {
+          "premise_id": "I1",
+          "premise_text": "docker info's ID value identifies the daemon, so a differing ID means a different daemon.",
+          "verdict": "SUPPORTED",
+          "rationale": "moby v28.0.4 SystemInfo sets the info ID from the daemon id.",
+          "source": {
+            "retrieval_uri": "https://raw.githubusercontent.com/moby/moby/v28.0.4/daemon/info.go",
+            "snapshot_digest": "sha256:47b912bc65d9f1ef3f2136c6c294fc67f894a10b41d8795e0fe23ac0e9724821",
+            "quote": "daemon.id,",
+            "locator": "line 54"
+          }
+        },
+        {
+          "premise_id": "I2",
+          "premise_text": "Docker commands target the selected context unless overridden by DOCKER_HOST, DOCKER_CONTEXT or flags.",
+          "verdict": "SUPPORTED",
+          "rationale": "The contexts doc states commands run against the active context unless overridden by environment variables or flags.",
+          "source": {
+            "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+            "snapshot_digest": "sha256:8aba6d63b10444a4433684344fafd9ef36692499a7540331e21443cc4ff6c687",
+            "quote": "This means all docker commands run against this context,",
+            "locator": "line 224"
+          },
+          "additional_sources": [
+            {
+              "retrieval_uri": "https://docs.docker.com/engine/manage-resources/contexts/",
+              "snapshot_digest": "sha256:8aba6d63b10444a4433684344fafd9ef36692499a7540331e21443cc4ff6c687",
+              "quote": "unless overridden with environment variables such as DOCKER_HOST and DOCKER_CONTEXT,",
+              "locator": "line 225"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C039",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "Commands behave as used: kind names nodes <cluster>-<role> (control-plane); KIND_EXPERIMENTAL_PROVIDER=docker selects Docker; delete cluster accepts --kubeconfig; docker info/inspect take templates and --type; rmdir removes empty directories.",
+      "source": {
+        "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/internal/providers/common/namer.go",
+        "snapshot_digest": "sha256:2470931c569253aed46d5c396e0e9edc79b5d09bab8817bc3e2fbcce2f217122",
+        "quote": "return fmt.Sprintf(\"%s-%s%s\", clusterName, role, suffix)",
+        "locator": "line 35"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cluster/constants/constants.go",
+          "snapshot_digest": "sha256:940b04bde8b2b394562b37026412cede6cb79e02dc4fe1845ca4d081158ac68e",
+          "quote": "ControlPlaneNodeRoleValue string = \"control-plane\"",
+          "locator": "line 29"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/site/content/docs/user/quick-start.md",
+          "snapshot_digest": "sha256:22da84517cd8ff2c78ece30a3d1900b73f0bca3285c085788f02fcf3b65c5f19",
+          "quote": "KIND_EXPERIMENTAL_PROVIDER=docker",
+          "locator": "line 176"
+        },
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/delete/cluster/deletecluster.go",
+          "snapshot_digest": "sha256:f4fc4a61f80cda72eecde7afca32ebc30fd50fa9788788fd74734b9c894e91d2",
+          "quote": "\"kubeconfig\",",
+          "locator": "line 66"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/inspect/",
+          "snapshot_digest": "sha256:9943be30848afd5be3d906d2b708d69e20cb80cd5c24a3acd05253e693997643",
+          "quote": "--type config|container|image",
+          "locator": "line 468"
+        },
+        {
+          "retrieval_uri": "https://docs.docker.com/reference/cli/docker/system/info/",
+          "snapshot_digest": "sha256:90b52c86795a4a2d95dad067f94c172a237f0e4c3f68290847974bf76d2e7894",
+          "quote": "the given template will be executed",
+          "locator": "line 461"
+        },
+        {
+          "retrieval_uri": "https://man7.org/linux/man-pages/man1/rmdir.1.html",
+          "snapshot_digest": "sha256:783dcb8d2ecf13e1f33dccd3bb2c96eef79f82d3b749e5f7cc49e396ce7d1114",
+          "quote": "Remove the DIRECTORY(ies), if they are empty.",
+          "locator": "line 57"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C045",
+      "verifier_class": "factual",
+      "verdict": "UNSUPPORTED",
+      "rationale": "The 200-399 rule, Unhealthy events, kubectl logs --previous and the cleanup sequence are supported. Gap: the success criteria expect a 404 log entry for web-probe, but no capture shows nginx answering /missing with 404 or logging it; this is a material expected outcome without evidence.",
+      "source": {
+        "retrieval_uri": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+        "snapshot_digest": "sha256:7468508f04154941f40e1ee511e734d974093e8ca514d3d6f3c3bcd2d8adf1e7",
+        "quote": "Any code greater than or equal to 200 and less than 400 indicates success.",
+        "locator": "line 137"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+          "snapshot_digest": "sha256:970e0bebba0827d900ba46527498077dfdf23d8f70a40fa2d5cb42224680007e",
+          "quote": "print the logs for the previous instance of the container",
+          "locator": "line 102"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C041",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "All 42 links have readable captures matching their labels, e.g. the v1.37.3 changelog section, Grafana RED/USE, the Azure SLI page on error budgets and the CNCF graduation announcement.",
+      "source": {
+        "retrieval_uri": "https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/",
+        "snapshot_digest": "sha256:d139148240236045bd3d68fcdc0fa00dd47d6241128e5f71a8f21cb8a1c468d4",
+        "quote": "Prometheus is its second project to graduate",
+        "locator": "line 3"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md",
+          "snapshot_digest": "sha256:069ccef73b525ae810d841b29cf442e499798bbc4ebbbdfc03c2cacd542090b9",
+          "quote": "# v1.37.3",
+          "locator": "line 190"
+        },
+        {
+          "retrieval_uri": "https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/best-practices/",
+          "snapshot_digest": "sha256:45f45ff388d8b6a98216d5781225f8d1ee428e3b56f8a25a4da5eb27de1e2718",
+          "quote": "the RED method tells you how happy your users are",
+          "locator": "line 20"
+        },
+        {
+          "retrieval_uri": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/service-level-indicators-create",
+          "snapshot_digest": "sha256:d3c48f616c1a5e5e9edd2dbef42a9e73b07c683b6570fed4e5ae96298d499c85",
+          "quote": "error budget and burn rate",
+          "locator": "line 207"
+        }
+      ]
+    },
+    {
+      "claim_id": "MD14-C042",
+      "verifier_class": "factual",
+      "verdict": "SUPPORTED",
+      "rationale": "The pinned module 1.5 blob has the linked title and a slug matching the link path.",
+      "source": {
+        "retrieval_uri": "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+        "snapshot_digest": "sha256:69aefb58ba1d5551cbaef46be937674af45ab97e75b3f7c1054af2ffb828a413",
+        "quote": "title: \"Module 1.5: Platform Engineering Concepts\"",
+        "locator": "line 2"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+          "snapshot_digest": "sha256:69aefb58ba1d5551cbaef46be937674af45ab97e75b3f7c1054af2ffb828a413",
+          "quote": "slug: prerequisites/modern-devops/module-1.5-platform-engineering",
+          "locator": "line 3"
+        }
+      ]
+    }
+  ],
+  "guidance_policy": "author-guidance-v1",
+  "lineage": {
+    "parent_seed_digest": "sha256:755fe84639e482ded7036e3d091c54dfa661dfc5f3b8c1b92a339a5b57ae26a7",
+    "parent_page_digest": "sha256:825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09",
+    "prior_verdicts_digest": "sha256:fc012a01529d6cbe0f4fa203f1d88c616365202dcb7e9e10110510fa185b3ec2",
+    "census_scope": "page",
+    "changed_ranges": [
+      {
+        "line_start": 15,
+        "line_end": 163
+      },
+      {
+        "line_start": 188,
+        "line_end": 261
+      },
+      {
+        "line_start": 288,
+        "line_end": 426
+      },
+      {
+        "line_start": 433,
+        "line_end": 836
+      }
+    ],
+    "removed_claim_ids": [
+      "MD14-C025"
+    ],
+    "requested": [],
+    "reverified": [
+      {
+        "claim_id": "MD14-C001",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C002",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C003",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C004",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C005",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C006",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-G011",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "MD14-C007",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C008",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "MD14-C009",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-G001",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "MD14-C010",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C011",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C012",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C013",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "MD14-C014",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "MD14-G002",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C015",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C017",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "MD14-G012",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-C018",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "MD14-G004",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "MD14-C019",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C020",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-G005",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C021",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-G006",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C022",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-G007",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C024",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-G013",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G014",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G015",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G016",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G017",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G018",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G019",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G020",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G021",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G022",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G023",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G024",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G025",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G026",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G027",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G028",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-G029",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-C026",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "MD14-C027",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C028",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C029",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C030",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "MD14-C031",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C032",
+        "prior_verdict": "SUPPORTED",
+        "reason": "affected"
+      },
+      {
+        "claim_id": "MD14-C033",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C034",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-G008",
+        "prior_verdict": "SUPPORTED",
+        "reason": "guidance_label_changed"
+      },
+      {
+        "claim_id": "MD14-C036",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "MD14-G030",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-C037",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "MD14-G009",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C043",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "MD14-G031",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-C044",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-C038",
+        "reason": "touched"
+      },
+      {
+        "claim_id": "MD14-G010",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C039",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C045",
+        "reason": "added"
+      },
+      {
+        "claim_id": "MD14-C041",
+        "reason": "source_changed"
+      },
+      {
+        "claim_id": "MD14-C042",
+        "reason": "source_changed"
+      }
+    ],
+    "carried": [
+      {
+        "claim_id": "MD14-C016",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:fc012a01529d6cbe0f4fa203f1d88c616365202dcb7e9e10110510fa185b3ec2",
+        "prior_run": "turn-kd-39-md14r1",
+        "prior_claim_digest": "sha256:595b39bc6d29066d3bf04470658987e952d62ff5a2b742e09d51f327615584d5",
+        "claim_digest": "sha256:595b39bc6d29066d3bf04470658987e952d62ff5a2b742e09d51f327615584d5",
+        "prior_page_digest": "sha256:825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09",
+        "page_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+        "judged_by": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic",
+          "run": "turn-kd-39-md14r1",
+          "task": "turn-kd-39-md14r1-b02b",
+          "run_nonce": "4cbc272bfe574bfd8cc64b4ac6add60d"
+        }
+      },
+      {
+        "claim_id": "MD14-G003",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:fc012a01529d6cbe0f4fa203f1d88c616365202dcb7e9e10110510fa185b3ec2",
+        "prior_run": "turn-kd-39-md14r1",
+        "prior_claim_digest": "sha256:71441bb2be703fb2633767a7c148821d426c2f940a663597e14fb20f0a1abed2",
+        "claim_digest": "sha256:71441bb2be703fb2633767a7c148821d426c2f940a663597e14fb20f0a1abed2",
+        "prior_page_digest": "sha256:825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09",
+        "page_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+        "judged_by": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic",
+          "run": "turn-kd-39-md14r1",
+          "task": "turn-kd-39-md14r1-b02b",
+          "run_nonce": "4cbc272bfe574bfd8cc64b4ac6add60d"
+        }
+      },
+      {
+        "claim_id": "MD14-C023",
+        "verdict": "SUPPORTED",
+        "prior_verdicts_digest": "sha256:fc012a01529d6cbe0f4fa203f1d88c616365202dcb7e9e10110510fa185b3ec2",
+        "prior_run": "turn-kd-39-md14r1",
+        "prior_claim_digest": "sha256:0be28d7752a72e37b14cccd393576c897f4091b91163db13f0bdfdc97c26e41b",
+        "claim_digest": "sha256:0be28d7752a72e37b14cccd393576c897f4091b91163db13f0bdfdc97c26e41b",
+        "prior_page_digest": "sha256:825d7be16569d35e3a17002b070be20a1abd0baae82703b9555162f29aa7bb09",
+        "page_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+        "judged_by": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic",
+          "run": "turn-kd-39-md14r1",
+          "task": "turn-kd-39-md14r1-b03a",
+          "run_nonce": "3ced8c35bc214ca9a72af962e5ae0716"
+        }
+      }
+    ],
+    "guidance_policy_transition": {
+      "previous": "author-guidance-v1",
+      "current": "author-guidance-v1"
+    },
+    "adjudications": []
+  }
+}

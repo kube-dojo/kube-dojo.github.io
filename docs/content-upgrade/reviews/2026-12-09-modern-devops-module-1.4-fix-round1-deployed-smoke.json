@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.4-observability.md",
+  "page_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.4-observability/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T19:24:29.290458+00:00",
+      "html_sha256": "1ee0c98f6d871c99dc01d9456849d403b76e015304fa8038aa116d229f42bfbb",
+      "checks": {
+        "the error budget is the share of requests that can fail": true,
+        "PromQL v3.16.0 aggregation operators": true,
+        "Diagnose a readiness probe that does not succeed": true,
+        "href=\"/prerequisites/modern-devops/module-1.5-platform-engineering/\"": true,
+        "High request latency": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "a32acc966ccb249e8f3d30d9857560b058dade66",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48383832738"
+      }
+    }
+  }
+}
