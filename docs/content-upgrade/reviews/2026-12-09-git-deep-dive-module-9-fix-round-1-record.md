@@ -1,6 +1,6 @@
 # Git Deep Dive 9 source fix round 1
 
-After six Gemini 4 Neon High adjudications, the 225 final claim verdicts are 215 supported, 9 unsupported, 1 contradicted. Premise judgments were 59 supported, 0 unsupported, 1 contradicted. The whole-page census found 0 material omissions. The receipt builder refused with `claim_verdict`. The first refused item is GDD9-004. [Combined verdicts](2026-12-09-git-deep-dive-module-9-fix-round-1-source-verdicts.json)
+After 6 Gemini 4 Neon High adjudications, the 225 final claim verdicts are 215 supported, 9 unsupported, 1 contradicted. Premise judgments were 59 supported, 0 unsupported, 1 contradicted. The whole-page census found 0 material omissions. The receipt builder refused with `claim_verdict`. The first refused item is GDD9-004. [Combined verdicts](2026-12-09-git-deep-dive-module-9-fix-round-1-source-verdicts.json)
 
 ## Frozen inputs
 
@@ -14,11 +14,11 @@ The existing builder replayed all 22 retained external captures. The seed includ
 
 Gemini 4 Neon High approved the repaired bytes with scores of 36/40 for the lesson and 22/25 for practice. Every dimension met its floor and the guidance record approved all 26 advice claims. [Final editorial](2026-12-09-git-deep-dive-module-9-fix-1-final-editorial.md) · [Guidance editorial](2026-12-09-git-deep-dive-module-9-fix-1-guidance-editorial.json)
 
-The main-push lab job concluded `success` at `b778bb04aeae847de49b4609d47e904d929bcd2d`. Artifact `16241480121` binds the page digest above and proof SHA-256 `b22d1fae545e27dd61b9e68d89d8defe3d1bf39d5a58ef86f53ea1b8407437cb`. All 9 blocks passed, including 130 lab statements and 31 verification statements. [Lab job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48208665987/job/147978972622)
+The main-push lab job concluded `success` at `b778bb04aeae847de49b4609d47e904d929bcd2d`. Artifact `16241480121` binds the page digest above and proof SHA-256 `b22d1fae545e27dd61b9e68d89d8defe3d1bf39d5a58ef86f53ea1b8407437cb`. All 9 blocks passed, including 130 lab statements and 31 verification statements. The job summary counts the lab statements. The observation artifact's index counts both. [Lab job](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48208665987/job/147978972622) · [Lab observation artifact](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48208665987/artifacts/16241480121)
 
 The live page returned HTTP 200 at `2026-12-09T03:23:03.074088+00:00` with all 5 exact HTML checks passing. The deployment at `ce7b9d19cadc82883c20ad808d1afbe65c73dd24` contains the repaired page digest. HTML SHA-256 `b28368a56869bc4e73cbdf62b0237f91cf420f20c30f9f181816683807257e60`. [Pages run](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48218281581) · [Deployed smoke](2026-12-09-git-deep-dive-module-9-fix-round-1-deployed-smoke.json)
 
-## Validated batches
+## Validated batches before adjudication
 
 All accepted batches ran read-only on Claude Code at high effort. The dispatcher attested Claude Opus 5.5 (Anthropic), the round 1 verifier. Each accepted reply passed the packet binding, assigned claim IDs, candidate digests and literal single-line quotations, including citations on negative judgments.
 
@@ -46,29 +46,52 @@ None.
 
 ## Verdict flips
 
-- `GDD9-004` changed from SUPPORTED to UNSUPPORTED at the same claim digest. Gemini 4 Neon High adjudicated it UNSUPPORTED in `turn-kd-38-gdd9f1round-f004a`, nonce `2f4bb08769084045bb08088e9c92a104`.
+Each row covers one unchanged claim digest. The Neon adjudication determines the final verdict.
+
+| Claim | Prior verdict | Opus batch verdict | Neon adjudication | Neon task and run nonce |
+| --- | --- | --- | --- | --- |
+| `GDD9-004` | SUPPORTED | UNSUPPORTED | UNSUPPORTED | `turn-kd-38-gdd9f1round-f004a`, `2f4bb08769084045bb08088e9c92a104` |
+| `GDD9-009` | SUPPORTED | UNSUPPORTED | UNSUPPORTED | `turn-kd-38-gdd9f1round-f009a`, `a96dcda6b2a04f4498f7a6007bde65aa` |
+| `GDD9-131` | SUPPORTED | UNSUPPORTED | SUPPORTED | `turn-kd-38-gdd9f1round-f131a`, `9236f4b12a764e0cbd79270fca2c5ec5` |
+| `GDD9-132` | SUPPORTED | UNSUPPORTED | SUPPORTED | `turn-kd-38-gdd9f1round-f132a`, `a2ac8ce8c20d4999bc8040a73171b38c` |
+| `GDD9-142` | SUPPORTED | UNSUPPORTED | UNSUPPORTED | `turn-kd-38-gdd9f1round-f142a`, `3a67bbbfc62f46bca561c8c73a07c979` |
+| `GDD9-G09` | SUPPORTED | CONTRADICTED | CONTRADICTED | `turn-kd-38-gdd9f1round-fg09a`, `2d3f38230a0a4c17849f0fac8a31afa1` |
+
+### Opus batch rationales before adjudication
+
+**GDD9-004, UNSUPPORTED.**
 
 > The claim promises what the learner will be able to do. Its only candidate, the githooks manual, describes what hooks are and never addresses learner outcomes, so it cannot support this pedagogical promise.
 
-- `GDD9-009` changed from SUPPORTED to UNSUPPORTED at the same claim digest. Gemini 4 Neon High adjudicated it UNSUPPORTED in `turn-kd-38-gdd9f1round-f009a`, nonce `a96dcda6b2a04f4498f7a6007bde65aa`.
+**GDD9-009, UNSUPPORTED.**
 
 > githooks covers hook names, the executable bit, per-hook exit status and the repository/working directory, but says nothing about staged or index content. That dimension, and why it would explain a non-running hook, lacks support among this claim's candidates.
 
-- `GDD9-131` changed from SUPPORTED to UNSUPPORTED at the same claim digest. Gemini 4 Neon High adjudicated it SUPPORTED in `turn-kd-38-gdd9f1round-f131a`, nonce `9236f4b12a764e0cbd79270fca2c5ec5`.
+**GDD9-131, UNSUPPORTED.**
 
 > The executable-bit half is supported, but the sole candidate never states that Git selects a hook by its file name, so the claim that a wrongly named file lets the token commit is unsupported here. The naming rule appears only in git-hook.adoc, not a candidate for this claim.
 
-- `GDD9-132` changed from SUPPORTED to UNSUPPORTED at the same claim digest. Gemini 4 Neon High adjudicated it SUPPORTED in `turn-kd-38-gdd9f1round-f132a`, nonce `a2ac8ce8c20d4999bc8040a73171b38c`.
+**GDD9-132, UNSUPPORTED.**
 
 > The title asserts Git looks up a hook by name. githooks gives only the hooks directory glob and per-hook sections; it never states that the file name selects the hook. That rule is in git-hook.adoc, which is not a candidate here.
 
-- `GDD9-142` changed from SUPPORTED to UNSUPPORTED at the same claim digest. Gemini 4 Neon High adjudicated it UNSUPPORTED in `turn-kd-38-gdd9f1round-f142a`, nonce `3a67bbbfc62f46bca561c8c73a07c979`.
+**GDD9-142, UNSUPPORTED.**
 
 > githooks supports reading the message file and abort on non-zero status, and git-commit that --no-verify bypasses commit-msg. Neither candidate says this hook keeps only the first line; that is the exercise script's behaviour, and no page candidate was supplied for this claim.
 
-- `GDD9-G09` changed from SUPPORTED to CONTRADICTED at the same claim digest. Gemini 4 Neon High adjudicated it CONTRADICTED in `turn-kd-38-gdd9f1round-fg09a`, nonce `2d3f38230a0a4c17849f0fac8a31afa1`.
+**GDD9-G09, CONTRADICTED.**
 
 > Label at line 263. The advice is sound, but declared premise P1 says every hook is tied to one point in a command; reference-transaction contradicts that. P1 blocks acceptance until reworded.
+
+### Neon rationales for the claims restored to supported
+
+**GDD9-131, SUPPORTED.**
+
+> In page context, githooks establishes that git commit invokes the named pre-commit hook (aborting on non-zero exit) and ignores hooks lacking the executable bit, letting the staged token commit; restoring is an exercise instruction.
+
+**GDD9-132, SUPPORTED.**
+
+> In Task 4 context, the hint title refers to Git looking up hooks by name in the hooks directory. githooks(5) specifies $GIT_DIR/hooks/* and lists each invoked hook name, including pre-commit.
 
 
 ## Receipt check
