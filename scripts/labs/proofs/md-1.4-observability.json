@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.4-observability.md",
-  "page_sha256": "2e9e3c57cb42073fee6668c4250a8a2126950efa4bcf4c900774e48ca31bc4f6",
+  "page_sha256": "4ea615e0a721b480cd05dd45c8e2045c64d9fbf26d3c299480ea7e1b1890c35d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 274,
+      "line": 315,
       "lang": "bash",
       "sha256": "96c8e6408127089137c446622e09d3d165eba7db7997d1235843705f4ec01838",
       "statements": 4,
@@ -27,7 +27,7 @@
     {
       "n": 2,
       "heading": "Task 1. Write one structured record",
-      "line": 330,
+      "line": 379,
       "lang": "bash",
       "sha256": "c8974304472e02cf628d65a79353ed3b6b982f5dc8b0aa35578e5f3a5da031bd",
       "statements": 5,
@@ -41,7 +41,7 @@
     {
       "n": 3,
       "heading": "Task 2. Read the pod phase, the current log, and events",
-      "line": 361,
+      "line": 426,
       "lang": "bash",
       "sha256": "fe12ffe01f1d5b8cdb87036d99093c1e0b1c18c574f54730b608667075b6bd1f",
       "statements": 6,
@@ -53,7 +53,7 @@
     {
       "n": 4,
       "heading": "Task 3. Predict the classic-histogram expression",
-      "line": 404,
+      "line": 485,
       "lang": "text",
       "sha256": "227409757685979ed85afef176e6f652c0a60cfb981915c75ed177f956968275",
       "run": "skip",
@@ -62,7 +62,7 @@
     {
       "n": 5,
       "heading": "Cleanup",
-      "line": 416,
+      "line": 497,
       "lang": "bash",
       "sha256": "446629e304c9a3bd828fc683cb9037257af513a72f03da3cbcad041e5f025e2c",
       "statements": 2,
