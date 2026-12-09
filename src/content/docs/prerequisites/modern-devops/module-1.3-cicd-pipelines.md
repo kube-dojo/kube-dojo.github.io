@@ -18,7 +18,7 @@ sidebar:
 
 - Apply the three stopping points: say which of continuous integration, continuous delivery, and continuous deployment has finished for a change, and which automatic path has not started.
 - Apply checksum identity to one file: refuse a changed copy, store the original bytes, and promote those same bytes. Explain how Trivy's targets and findings differ from Cosign's signing and verification. Do not run either program, and do not start a cluster.
-- Distinguish GitHub Actions, GitLab CI, Tekton, and Argo Workflows by the shape of a run: jobs on a runner or in a container, stages and jobs from a file at the project root, a Task that runs as a Pod, and a container step in a custom resource. State the uses Jenkins lists: building, tests, static analysis, and deployment.
+- Distinguish GitHub Actions, GitLab CI, Tekton, and Argo Workflows by the shape of a run: a workflow of one or more jobs which can run in sequential order or in parallel, stages and jobs from a file at the project root, a Task that runs as a Pod, and a container step in a custom resource. State the uses Jenkins lists: building, tests, static analysis, and deployment.
 - Compare Recreate and RollingUpdate, including a canary split across Deployments, Recreate's manual-delete exception, and a revision history limit of 0, and contrast that Pod replacement with OpenGitOps principle 3.
 - Decide whether a tag or a digest is the identity to promote, and show a gate that refuses promotion when the checksum changes.
 
@@ -47,7 +47,7 @@ Continuous integration ends with a tested artifact ready for a CD system. In the
 **Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which stopping point has finished, and which automatic path has not started?
 
 <details>
-<summary>CI ends at a tested artifact, before continuous delivery or continuous deployment</summary>
+<summary>Which stopping point the hand copy reaches</summary>
 
 Continuous integration has finished because the merge produced a tested artifact. The hand copy is manual even if the destination server is in production. In this scenario neither automated deployment path has started.
 
@@ -119,7 +119,7 @@ flowchart LR
   testJobB --> deployJob
 ```
 
-**Lesson advice.** Use GitHub Actions when you need workflows that build and test every pull request to your repository, or deploy merged pull requests to production. Use GitLab CI when you add a `.gitlab-ci.yml` file at the root of the project and the pipeline is stages and jobs. Use Tekton when each Task in a Pipeline executes as a Pod on your Kubernetes cluster. Use Argo Workflows when each step is a container in a Kubernetes CRD. Do not choose by a virtual-machine runner or a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
+**Lesson advice.** Recognize GitHub Actions by a workflow that contains one or more jobs which can run in sequential order or in parallel. Recognize GitLab CI by a `.gitlab-ci.yml` file at the root of the project and a pipeline made up of stages and jobs. Recognize Tekton by each Task in a Pipeline that executes as a Pod on your Kubernetes cluster. Recognize Argo Workflows by a Kubernetes custom resource whose steps are containers. Where a job runs does not separate GitHub Actions from GitLab CI. A GitHub Actions job runs inside its own virtual machine runner, or inside a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
 
 ### Scanning and signing
 
@@ -229,9 +229,9 @@ RollingUpdate overlaps revisions by scaling the old ReplicaSet down and the new 
 </details>
 
 <details>
-<summary>4. Match each run shape, and place the remaining use list. First: workflows of jobs, each job on a virtual-machine runner or in a container. Second: stages and jobs from a file at the project root. Third: a Pipeline of Tasks, each Task running as a Pod. Fourth: a custom resource whose steps are containers. Fifth: building projects, running tests, static code analysis, and deployment.</summary>
+<summary>4. Match each run shape, and place the remaining use list. First: a workflow of one or more jobs which can run in sequential order or in parallel. Second: stages and jobs from a file at the project root. Third: a Pipeline of Tasks, each Task running as a Pod. Fourth: a custom resource whose steps are containers. Fifth: building projects, running tests, static code analysis, and deployment.</summary>
 
-First, GitHub Actions, because the run is workflows of jobs and each job runs on a virtual-machine runner or in a container. Second, GitLab CI, because the run is stages and jobs from a file at the project root. Third, Tekton, because each Task in a Pipeline runs as a Pod. Fourth, Argo Workflows, because each step is a container in a custom resource. Fifth, Jenkins: those are the uses it lists, which are building, tests, static analysis, and deployment.
+First, GitHub Actions, because a workflow contains one or more jobs which can run in sequential order or in parallel. Second, GitLab CI, because the run is stages and jobs from a file at the project root. Third, Tekton, because each Task in a Pipeline runs as a Pod. Fourth, Argo Workflows, because each step is a container in a custom resource. Fifth, Jenkins: those are the uses it lists, which are building, tests, static analysis, and deployment.
 
 </details>
 
@@ -587,7 +587,7 @@ Compare the running image's digest with the digest you promoted. A tag can be mo
 - [ ] You can identify a tested CI artifact, an automated delivery to acceptance, and an automated deployment to production.
 - [ ] You can say what a movable tag can do, that a digest stays fixed, and what Kubernetes assumes when the tag is omitted.
 - [ ] You can explain what Trivy reports for a scan target, what Cosign verifies about signed content, and which two local checksums the exercise compares.
-- [ ] You can match workflows of jobs on a runner or in a container to GitHub Actions, stages and jobs from a file at the project root to GitLab CI, a Task that runs as a Pod to Tekton, and a container step in a custom resource to Argo Workflows, and you can state the uses Jenkins lists.
+- [ ] You can match a workflow of one or more jobs which can run in sequential order or in parallel to GitHub Actions, stages and jobs from a file at the project root to GitLab CI, a Task that runs as a Pod to Tekton, and a container step in a custom resource to Argo Workflows, and you can state the uses Jenkins lists.
 - [ ] You can say what Recreate does on an upgrade, what a manual Pod delete does instead, why both RollingUpdate fields at 0 are refused, that a canary split is one Deployment per release for a subset of users or servers, and why none of those facts is OpenGitOps principle 3.
 - [ ] Check for the original file under `store/$digest` after Task 1 and a refusal after Task 2. Check the promoted copy and pointer after Task 4, then confirm that cleanup removed the workspace.
 
