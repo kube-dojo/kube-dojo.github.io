@@ -1,0 +1,253 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
+  "page_sha256": "299bb87da716df3957b72ba1a88bb9f4fedc9cf3235e114b038ebd1bcc1c184f",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 655,
+      "lang": "bash",
+      "sha256": "52978fcca6dc15b31ed604fe84164089b0c8239e606dcbde1e216e624f21dd70",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "EXTLAB_DIR=/tmp/cka-extlab.",
+        "EXTLAB_CLUSTER=cka-extlab-",
+        "namespace/ext-lab created",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $EXTLAB_CREATED == true && -f $EXTLAB_DIR/docker-id && $(<\"$EXTLAB_DIR/docker-id\") == \"$EXTLAB_DOCKER_ID\" ]]",
+        "[[ $EXTLAB_NODE == \"$EXTLAB_CLUSTER-control-plane\" ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$EXTLAB_CLUSTER\" <<<\"$clusters\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Identify the Container Runtime from the API",
+      "line": 693,
+      "lang": "bash",
+      "sha256": "2b1350f790518da7b74703babe6ad09ef89db8c395744fc26cdc085fd11e0436",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "containerd://2.3.4",
+        "v1.37.0"
+      ],
+      "verify": [
+        "extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' | grep -qx True"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Inspect CRI and the cgroup Driver Inside the Node",
+      "line": 712,
+      "lang": "bash",
+      "sha256": "9f193d80023d2e567335609c6620a658493a33001f353323fef9e5b6eb5ddb22",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "runtime-endpoint: unix:///run/containerd/containerd.sock",
+        "RuntimeName:",
+        "RuntimeVersion:",
+        "v2.3.4",
+        "RuntimeApiVersion:",
+        "\"type\": \"RuntimeReady\"",
+        "\"type\": \"NetworkReady\"",
+        "\"status\": true",
+        "cgroup2fs",
+        "cgroupDriver: systemd",
+        "Using cgroup driver setting received from the CRI runtime",
+        "cgroupDriver=\"systemd\""
+      ],
+      "verify": [
+        "docker exec \"$EXTLAB_NODE\" crictl version | grep RuntimeName | grep -q containerd",
+        "docker exec \"$EXTLAB_NODE\" crictl version | grep RuntimeApiVersion | grep -q v1"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Identify the CNI Plugin and Its Node Files",
+      "line": 745,
+      "lang": "bash",
+      "sha256": "b02f606b6abc729be14b942d18bffc2c8a2d0810cbf20601a8a83f7ad4cd8137",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "kindnet",
+        "kube-proxy",
+        "10-kindnet.conflist",
+        "host-local",
+        "loopback",
+        "portmap",
+        "ptp",
+        "\"cniVersion\": \"0.3.1\"",
+        "\"name\": \"kindnet\"",
+        "10.244.0.0/24"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4: Prove Pod-to-Pod Networking",
+      "line": 766,
+      "lang": "bash",
+      "sha256": "bd3731793642e397ce0c6cae52dbc95406e1e4fa35f6c905285a9d172fb98ea9",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "pod/test1 created",
+        "pod/test2 created",
+        "condition met",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "ip1=$(extlab get pod test1 -o jsonpath='{.status.podIP}') && ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}') && [[ $ip1 == 10.244.0.* && $ip2 == 10.244.0.* && $ip1 != \"$ip2\" ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 5: Follow the Storage Path",
+      "line": 787,
+      "lang": "bash",
+      "sha256": "a27644047a42accd773280092ee4962c25266408c5f260026442d83a7f045870",
+      "statements": 13,
+      "run": "required",
+      "expect_output": [
+        "No resources found",
+        "rancher.io/local-path",
+        "WaitForFirstConsumer",
+        "Delete",
+        "waiting for first consumer to be created before binding",
+        "Pending",
+        "Bound",
+        "extension-interfaces",
+        "csi driver: []"
+      ],
+      "verify": [
+        "sc=$(extlab get storageclass standard -o jsonpath='{.provisioner} {.reclaimPolicy} {.volumeBindingMode}') && [[ $sc == 'rancher.io/local-path Delete WaitForFirstConsumer' ]]",
+        "[[ -z $(extlab get csidrivers -o name) ]]",
+        "[[ $(extlab get pvc data -o jsonpath='{.status.phase}') == Bound ]]",
+        "[[ $(extlab get pv \"$PV\" -o jsonpath='{.metadata.annotations.pv\\.kubernetes\\.io/provisioned-by}') == rancher.io/local-path ]]",
+        "[[ -z $(extlab get pv \"$PV\" -o jsonpath='{.spec.csi.driver}') ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 6: Break and Restore the CNI Configuration",
+      "line": 856,
+      "lang": "bash",
+      "sha256": "9fcf366a2b6d758ea87e9a7cc450650368f129d72aecd859ce3cec80fba96fe2",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "docker exec \"$EXTLAB_NODE\" sh -c 'test ! -e /etc/cni/net.d/10-kindnet.conflist && test -f /root/cni-backup/10-kindnet.conflist'"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 6: Break and Restore the CNI Configuration",
+      "line": 874,
+      "lang": "bash",
+      "sha256": "e283b69359fb4e072ff8e851603aef4c1d9e4ed2667193b6331d5a52b6139642",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "condition met",
+        "cni plugin not initialized",
+        "NetworkReady=false",
+        "\"status\": false",
+        "node.kubernetes.io/not-ready:NoSchedule",
+        "FailedScheduling",
+        "NetworkNotReady",
+        "ContainerCreating",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "[[ -z $(extlab get pod plain -o jsonpath='{.spec.nodeName}') ]]",
+        "[[ $(extlab get pod tolerant -o jsonpath='{.spec.nodeName}') == \"$EXTLAB_NODE\" ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 6: Break and Restore the CNI Configuration",
+      "line": 918,
+      "lang": "bash",
+      "sha256": "6f7c482af9c1f9ae3153f0e2f1f3ec7e74ff6546cc2458f698350f3c90e63b57",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "10-kindnet.conflist",
+        "condition met",
+        "\"status\": true",
+        "Running"
+      ],
+      "verify": [
+        "extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' | grep -qx True",
+        "extlab get pod plain -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' | grep -qx True",
+        "extlab get pod tolerant -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' | grep -qx True",
+        "docker exec \"$EXTLAB_NODE\" test -f /etc/cni/net.d/10-kindnet.conflist"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Practice Drills",
+      "line": 967,
+      "lang": "bash",
+      "sha256": "d6edaaa1324203b1ab64ed0bf46cb5f1e9bf277d1a10134e97f89777da784612",
+      "run": "skip",
+      "reason": "The page says these practice drills are general forms for any cluster, outside the lab helper, and that node-level ones need SSH or root on that node. This block runs sudo crictl on the host. Task 2 already runs the same crictl checks inside this run's node."
+    },
+    {
+      "n": 11,
+      "heading": "Practice Drills",
+      "line": 974,
+      "lang": "bash",
+      "sha256": "e6a4d8f7e48a1e5ec5e21fe9dcccceb29626330e3b724e08597f94cac0c4215b",
+      "run": "skip",
+      "reason": "The page says node-level drills need SSH or root on that node and are general forms rather than commands against this run. This block runs sudo crictl inspect and logs on the host. Task 2 already lists the runtime's sandboxes and containers inside the node."
+    },
+    {
+      "n": 12,
+      "heading": "Practice Drills",
+      "line": 984,
+      "lang": "bash",
+      "sha256": "96621111c9b552040d6049009fba22412e2f907c97b50444e83910d4b1176bcb",
+      "run": "skip",
+      "reason": "The page says the command drills use general kubectl forms for any cluster, outside the lab helper. This block uses the default kubectl context. Task 3 already lists the kindnet and kube-proxy DaemonSets on this run's cluster."
+    },
+    {
+      "n": 13,
+      "heading": "Practice Drills",
+      "line": 990,
+      "lang": "bash",
+      "sha256": "e6b5909857b372349a83eca1b2428ab568305e69c4549a8ffdf98300797175a5",
+      "run": "skip",
+      "reason": "The page says these drills are general kubectl forms for any cluster, outside the lab helper. This block uses the default kubectl context for CSIDriver, CSINode, StorageClass and VolumeAttachment. Task 5 already reads those objects on this run's cluster."
+    },
+    {
+      "n": 14,
+      "heading": "Practice Drills",
+      "line": 998,
+      "lang": "bash",
+      "sha256": "ab35609a25ab8489ce48d4a0e8329dbd9aa9dca5599b3d3673389735f3826b8a",
+      "run": "skip",
+      "reason": "The page says node-level drills need SSH or root on that node. This block lists /etc/cni/net.d on the host and uses the default kubectl context. Task 3 reads the node's CNI directory and Task 5 reads the drivers and StorageClasses on this run's cluster."
+    },
+    {
+      "n": 15,
+      "heading": "Cleanup",
+      "line": 1058,
+      "lang": "bash",
+      "sha256": "2950e6f82b0ab59775e7c0ebf77fafdeb0ad4aedc8ec12806a698f9ffc09e637",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"cka-extlab-",
+        "Removed kind cluster "
+      ]
+    }
+  ]
+}

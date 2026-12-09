@@ -9,6 +9,7 @@ when a pull request or a push to `main` changes the workflow or
 - **The shared harness, for every lab proof.** `scripts/labs/lab_proof.py` runs
   a page's hands-on blocks from one proof file in `scripts/labs/proofs/`.
   The shared harness has proved these labs:
+  - CKA 1.2, Extension Interfaces (`proofs/cka-1.2-extension-interfaces.json`)
   - CKA 2.1, Pods (`proofs/cka-2.1-pods.json`)
   - CKA 2.2, Deployments (`proofs/cka-2.2-deployments.json`)
   - Cloud Native 101 1.1, What Are Containers? (`proofs/cn101-1.1-what-are-containers.json`)

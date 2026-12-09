@@ -643,7 +643,7 @@ The kubelet uses `systemd`. On current runtimes the kubelet asks the runtime thr
 
 This exercise inspects all three extension interfaces in a disposable kind cluster, from Kubernetes objects down to node-level evidence, then breaks the CNI configuration on purpose and restores it. Run it on a machine where you can create kind clusters; it never touches another cluster or your usual kubeconfig. Your goal is to build a repeatable diagnostic notebook: identify the runtime and its CRI API version, see which cgroup driver the kubelet adopted, identify the network plugin and its node files, prove Pod-to-Pod connectivity, explain the storage path, and watch a missing CNI configuration turn into a `NotReady` node.
 
-This exercise was NOT EXECUTED for this revision of the lesson. Each task states the expected result, derived from the Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+Each task states the expected result for the pinned Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources. Record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
