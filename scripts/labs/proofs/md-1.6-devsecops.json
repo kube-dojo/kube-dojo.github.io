@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "d6380ff689d221eef38fbed5a9c2aa633e5996d38cf1aea20c2c23a38f52e876",
+  "page_sha256": "b06ef46af3464df484dab69b1d7880edb4acf0fa0b9c72095d6e32772dd9dc66",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 455,
       "lang": "bash",
-      "sha256": "b7f070f4a04e40f5ea8e161ea4665e926ab034deb04eaa2b5eb98ce5d6af7d65",
+      "sha256": "36000df9c6810db6465fad6a33a64dc33de6548263f25b4e082ed3161c08fb00",
       "statements": 5,
       "run": "required",
       "verify": [
@@ -29,9 +29,9 @@
     {
       "n": 2,
       "heading": "Task 1. Ask baseline enforcement about a privileged Pod",
-      "line": 528,
+      "line": 529,
       "lang": "bash",
-      "sha256": "9356e020cec7fb345209d4c7de5eb40d30494842ece6538463885b6df8ea7ba6",
+      "sha256": "cce8863ef4caa20d708ca7598f6ffc173999d0ee140d7ab0944d357fce8c647a",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -44,9 +44,9 @@
     {
       "n": 3,
       "heading": "Task 2. Compare a Deployment that uses the same container",
-      "line": 585,
+      "line": 587,
       "lang": "bash",
-      "sha256": "1068a4d3275f3e57742831d0fc26e4f7e2f22f20210b6aa2b27ae6e2f40827a4",
+      "sha256": "d3d75c3161485e8e0c5561c85b263281885649fd31a36a6ba7bc56d03321bc1a",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -55,15 +55,15 @@
         "dso_kubectl get rs -n dso-baseline -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.pod-template-hash}{\"\\n\"}{end}' | grep -Eq '^dso-insecure-([[:alnum:]]+) \\1$'"
       ],
       "expect_output": [
-        "no pod stored; the Deployment created its ReplicaSet"
+        "no pod stored; a ReplicaSet in the Deployment name-and-hash format exists"
       ]
     },
     {
       "n": 4,
       "heading": "Task 3. Run a restricted Deployment",
-      "line": 661,
+      "line": 669,
       "lang": "bash",
-      "sha256": "c49e76566a2e2ae2972b3e39e0345f5e092f51c396c270ee9defdd79221a82da",
+      "sha256": "364b730d00b8a4a285576e42ee7fe7a524c5237bb7b9e97878384c4a4a25e57a",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -77,7 +77,7 @@
     {
       "n": 5,
       "heading": "Task 4. Store a NetworkPolicy and a narrow Role",
-      "line": 732,
+      "line": 741,
       "lang": "bash",
       "sha256": "e3e731d3181749f8eede084b0229d0360b8b4273da079de93c05d89f9d0319ca",
       "statements": 2,
@@ -94,7 +94,7 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 826,
+      "line": 835,
       "lang": "bash",
       "sha256": "a6f37c471773cdf90cf2671e668389fcef0613a993cb62606a8005275bd9b349",
       "statements": 2,
