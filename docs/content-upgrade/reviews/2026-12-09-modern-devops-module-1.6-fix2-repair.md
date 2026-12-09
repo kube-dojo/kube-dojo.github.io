@@ -42,11 +42,17 @@ GPT-6.2 Sol (OpenAI) scored head `c94070d6` ([editorial 1](2026-12-09-modern-dev
 
 The nits were not changed, except the ones the fixes above cover.
 
-[Editorial 3](2026-12-09-modern-devops-module-1.6-fix2-editorial-3.md) (task `turn-kd-41-md16fix2-ed3`, head `9ffbc592`, the confirmation call on the final bytes) returned PASS. It scored the module 33/40 (every D at least 4) and the lab 21/25 (every L at least 4), found E03 resolved and raised no material finding. Guidance was 18 APPROVE, 7 NIT and 0 MATERIAL. Under the lead's ruling a NIT is a non-blocking note on an approved advice claim. The [fix-2 guidance record](2026-12-09-modern-devops-module-1.6-fix2-guidance-editorial.json) binds page digest `sha256:3f60c110…` and all 25 guidance IDs, with editorial 3 as evidence. Its nits are listed in the editorial record and were not applied, so the approved bytes stay unchanged.
+[Editorial 3](2026-12-09-modern-devops-module-1.6-fix2-editorial-3.md) (task `turn-kd-41-md16fix2-ed3`, head `9ffbc592`, the confirmation call on the final bytes) returned PASS. It scored the module 33/40 (every D at least 4) and the lab 21/25 (every L at least 4), found E03 resolved and raised no material finding. Guidance was 18 APPROVE, 7 NIT and 0 MATERIAL. Under the lead's ruling a NIT is a non-blocking note on an approved advice claim. The guidance record first bound that page digest (`sha256:3f60c110…`) with editorial 3 as evidence. Its nits are listed in the editorial record and were not applied. Review round 1 then changed the page (below).
 
 ## Review round 1
 
 GPT-6.2 Sol (OpenAI, native Codex; the resolver's pick) reviewed head `079619b1` as the review of record (task `turn-kd-41-md16fix2-rv1`, recorded CHANGES_REQUESTED). F1 (P2): Task 1 could not be rerun after it stopped once its label was set; the fix is class 6 above. F2 (P3): this record said the PR body linked the final head's hosted lab run with its conclusion before that run had finished; the exercise section below now states the last completed run and leaves the final head's result to the PR body. The page change voided editorial 3's binding, so the lead granted one fourth, confirmation editorial on the final bytes.
+
+[Editorial 4](2026-12-09-modern-devops-module-1.6-fix2-editorial-4.md) (task `turn-kd-41-md16fix2-ed4`, head `3540480a`) confirmed the line-521 restart instruction. It met the floors: module 33/40 (every D at least 4) and lab 21/25 (every L at least 4). Guidance was 18 APPROVE, 7 NIT and 0 MATERIAL. It raised one material item: if the node lookup fails and the rollback `kind delete cluster` also fails, `DSO_DIR` stays set with no recorded node, so after Docker recovers Cleanup prints `Lab node changed.` and Setup still asks for Cleanup. No factual sentence is wrong. The stream lead (turn-kd-41, 2026-12-09T19:54Z) decided to record it as a residual, with no fifth editorial call:
+
+> Residual: Setup double-failure recovery (node lookup then rollback delete both fail); owner: the KubeDojo stream lead; fixed in the next page-changing pass on MD 1.6.
+
+The [fix-2 guidance record](2026-12-09-modern-devops-module-1.6-fix2-guidance-editorial.json) now binds the final page digest `sha256:df245214…` and all 25 guidance IDs, with editorial 4 as evidence. Main's `source_acceptance._editorial_approvals` accepts it for the final page and the seed's guidance IDs.
 
 ## New capture
 
