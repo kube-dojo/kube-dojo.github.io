@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.1-infrastructure-as-code.md",
-  "page_sha256": "3c729d5429ea612544fe1a3f5c10363ce3d17487a387c2fe14301995f657d45b",
+  "page_sha256": "d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 540,
   "blocks": [

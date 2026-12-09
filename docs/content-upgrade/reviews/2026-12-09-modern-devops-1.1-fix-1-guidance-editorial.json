@@ -1,0 +1,35 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+  "reviewer": {
+    "identity": "gemini-4-neon-high",
+    "family": "google",
+    "evidence_ref": "dispatch turn-kd-38-md11fix1-ed1, sealed reply SHA-256 921b12bc679b0b6d7f69344d3499af605a78c5a81f82c8bce9147e7bb6954fee"
+  },
+  "approved_claim_ids": [
+    "MD11-G001",
+    "MD11-G002",
+    "MD11-G003",
+    "MD11-G004",
+    "MD11-G005",
+    "MD11-G006",
+    "MD11-G007",
+    "MD11-G008",
+    "MD11-G009",
+    "MD11-G010",
+    "MD11-G011",
+    "MD11-G012",
+    "MD11-G013",
+    "MD11-G014",
+    "MD11-G015",
+    "MD11-G016",
+    "MD11-G017",
+    "MD11-G018",
+    "MD11-G019",
+    "MD11-G020",
+    "MD11-G021",
+    "MD11-G022",
+    "MD11-G023",
+    "MD11-G024"
+  ]
+}
