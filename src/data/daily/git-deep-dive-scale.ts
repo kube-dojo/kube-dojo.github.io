@@ -73,6 +73,10 @@ const GIT_LS_TREE = {
   title: 'Git 2.56.1 documentation: git-ls-tree',
   url: `${GIT_SOURCE}/Documentation/git-ls-tree.adoc`,
 };
+const GIT_MAINTENANCE = {
+  title: 'Git 2.56.1 documentation: git-maintenance',
+  url: `${GIT_SOURCE}/Documentation/git-maintenance.adoc`,
+};
 const GIT_MERGE_BASE = {
   title: 'Git 2.56.1 documentation: git-merge-base',
   url: `${GIT_SOURCE}/Documentation/git-merge-base.adoc`,
@@ -100,6 +104,10 @@ const GIT_SUBMODULE = {
 const GIT_SUBTREE = {
   title: 'Git 2.56.1 documentation: git-subtree',
   url: `${GIT_SOURCE}/contrib/subtree/git-subtree.adoc`,
+};
+const LFS_INSTALL = {
+  title: 'Git LFS 3.8.1 documentation: git-lfs-install',
+  url: `${LFS_SOURCE}/docs/man/git-lfs-install.adoc`,
 };
 const LFS_MIGRATE = {
   title: 'Git LFS 3.8.1 documentation: git-lfs-migrate',
@@ -147,21 +155,21 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'Every file under services/billing, plus the parent and top-level files',
+            label: 'Everything under services/billing, plus services/index.yaml and README.md',
             correct: true,
             explanation:
               'In cone mode, naming a directory includes all files under it at any depth, the files immediately inside each of its parent directories and the files at the top level, so your working tree has those three groups.',
           },
           {
             id: 'b',
-            label: 'Every file under services/billing, and no other file in your working tree',
+            label: 'Everything under services/billing, without services/index.yaml or README.md',
             correct: false,
             explanation:
-              'Cone mode also includes the files immediately inside each parent directory of the directory you name and the files at the top level, so those files are in your working tree too.',
+              'Cone mode also includes the files immediately inside each parent directory of the directory you name and the files at the top level, so services/index.yaml and README.md are in your working tree too.',
           },
           {
             id: 'c',
-            label: 'Every file under services/, including services/auth, plus README.md',
+            label: 'Everything under services/, including services/auth, plus README.md',
             correct: false,
             explanation:
               'For a parent directory, cone mode includes the files immediately inside it, not the files under its other subdirectories, so services/auth stays out of your working tree.',
@@ -176,21 +184,21 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'Every file under apps/shop/api, and no other file in your working tree',
+            label: 'Everything under apps/shop/api, plus apps/shop/owners.yaml and README.md, not apps/team.yaml',
             correct: false,
             explanation:
-              'Cone mode also includes the files immediately inside each parent directory of the directory you name and the files at the top level, so those files are in your working tree too.',
+              'Cone mode includes the files immediately inside each of the parent directories of the directory you name, so apps/team.yaml in apps/ is in your working tree as well as apps/shop/owners.yaml.',
           },
           {
             id: 'b',
-            label: 'Every file under apps/shop, including apps/shop/web, plus README.md',
+            label: 'Everything under apps/shop, including apps/shop/web, plus README.md',
             correct: false,
             explanation:
               'For a parent directory, cone mode includes the files immediately inside it, not the files under its other subdirectories, so apps/shop/web stays out of your working tree.',
           },
           {
             id: 'c',
-            label: 'Every file under apps/shop/api, plus the parent and top-level files',
+            label: 'Everything under apps/shop/api, plus apps/team.yaml, apps/shop/owners.yaml and README.md',
             correct: true,
             explanation:
               'In cone mode, naming a directory includes all files under it at any depth, the files immediately inside each of its parent directories and the files at the top level, so your working tree has those three groups.',
@@ -216,11 +224,12 @@ const units: readonly DailyUnit[] = [
       title: 'Two clone shapes for a release-notes job',
       language: 'text',
       code:
-        'job                             lists the commits since the last release tag\n' +
-        'git clone --depth=1             newest commit only: lacks the tagged commit\n' +
-        'git clone --filter=blob:none    every commit and tree; file contents on demand',
+        'previous release tag            v2.0, many commits behind the tip of main\n' +
+        'job                             lists the commits from v2.0 to the tip\n' +
+        'git clone --depth=1             the tip commit only: no v2.0, no commits in between\n' +
+        'git clone --filter=blob:none    every commit and tree and the v2.0 tag; file contents on demand',
       takeaway:
-        'The blobless clone keeps every commit the job lists and fetches file contents on demand when a step needs them, while the depth-one clone lacks the tagged commit.',
+        'The blobless clone keeps the v2.0 tag and every commit the job lists and fetches file contents on demand when a step needs them, while the depth-one clone has only the tip commit.',
     },
     checks: [
       {
@@ -255,14 +264,14 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-8-r1-keep-the-commits-a-job-reads-q2',
         variantOf: 'gdd-8-r1-keep-the-commits-a-job-reads-q1',
         prompt:
-          'A security scanner compares access rules across the last six months of history, reading old versions of the rule files. Your Git server supports clone filters, and the remote stays reachable while the scan runs. You want a clone that downloads less than a full clone and still lets the scanner read that history. Which do you choose?',
+          'A security scanner compares access rules across the last six months of history, reading old versions of the rule files. Your Git server supports clone filters, and the remote stays reachable while the scan runs. You want a clone that keeps the commits the scanner reads and downloads old file contents when the scanner asks for them rather than up front. Which do you choose?',
         options: [
           {
             id: 'a',
             label: 'A full clone with a sparse checkout of the rules directory',
             correct: false,
             explanation:
-              'Sparse checkout limits the working tree, not the download, so your full clone still downloads the complete contents and history of the repository.',
+              'Sparse checkout limits the working tree, not the download, so your full clone downloads the complete contents and history up front.',
           },
           {
             id: 'b',
@@ -294,14 +303,15 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Your repository has a chart archive that was committed as an ordinary file and updated several times, and your team now wants Git LFS for archives. Git stores every committed version of a file as a blob, a full clone transfers the blobs of every commit it fetches, and each committed version stays in history even after a later commit deletes the file. Git LFS writes only a small pointer file to the repository instead of the large blob, and git lfs track writes the pattern to .gitattributes. A tracking rule applies to files you add from then on: versions committed earlier stay in history as ordinary blobs. Converting them takes git lfs migrate import, which rewrites history.',
+      'Your repository has a chart archive that was committed as an ordinary file and updated several times, and your team now wants Git LFS for archives. Git stores every committed version of a file as a blob, a full clone transfers the blobs of every commit it fetches, and each committed version stays in history even after a later commit deletes the file. With Git LFS set up, git lfs install configures its clean and smudge filters and git lfs track writes the pattern to .gitattributes; staging a matching non-empty file then stores its content locally and gives Git a small pointer file to commit instead of the large blob. A tracking rule applies to files you add from then on: versions committed earlier stay in history as ordinary blobs. Converting them takes git lfs migrate import, which rewrites history.',
     workedExample: {
       title: 'A tracking rule added after the first archive',
       language: 'text',
       code:
         'six months ago   chart-0.1.0.tgz committed as an ordinary blob\n' +
-        'today            git lfs track "*.tgz" writes *.tgz filter=lfs diff=lfs merge=lfs -text\n' +
-        'next commit      chart-0.2.0.tgz committed as a pointer file\n' +
+        'today            git lfs install, then git lfs track "*.tgz", which writes\n' +
+        '                 *.tgz filter=lfs diff=lfs merge=lfs -text\n' +
+        'next commit      chart-0.2.0.tgz staged and committed as a pointer file\n' +
         'history          chart-0.1.0.tgz is still an ordinary blob',
       takeaway:
         'The tracking rule changes how the next archive version is stored, while the version committed before the rule stays in history as an ordinary blob.',
@@ -310,7 +320,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-8-r1-track-before-the-first-archive-q1',
         prompt:
-          'A chart archive was committed six months ago, before the repository used Git LFS, and updated several times since. Today your team runs git lfs track "*.tgz" and commits .gitattributes. Does a fresh full clone still download the earlier archive versions?',
+          'A chart archive was committed six months ago, before the repository used Git LFS, and updated several times since. Today your team runs git lfs install and git lfs track "*.tgz" and commits .gitattributes. Does a fresh full clone still download the earlier archive versions?',
         options: [
           {
             id: 'a',
@@ -328,10 +338,10 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'No, because git lfs track rewrites the commits that added the archive',
+            label: 'No, because a full clone transfers the archive as it is in the newest commit',
             correct: false,
             explanation:
-              'git lfs track writes a pattern to your .gitattributes file; converting earlier versions takes git lfs migrate import, a separate command that rewrites history.',
+              'A full clone transfers the blobs of every commit it fetches, not just the newest version, so the earlier archive blobs in your history come with it.',
           },
         ],
       },
@@ -339,7 +349,7 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-8-r1-track-before-the-first-archive-q2',
         variantOf: 'gdd-8-r1-track-before-the-first-archive-q1',
         prompt:
-          'A disk image was committed last year, before the repository used Git LFS, then updated twice and deleted by a commit last month. Today your team runs git lfs track "*.img" and commits .gitattributes. Does a fresh full clone still download the old image versions?',
+          'A disk image was committed last year, before the repository used Git LFS, then updated twice and deleted by a commit last month. Today your team runs git lfs install and git lfs track "*.img" and commits .gitattributes. Does a fresh full clone still download the old image versions?',
         options: [
           {
             id: 'a',
@@ -369,12 +379,12 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_LFS.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [GIT_CLONE, GIT_GLOSSARY, LFS_MIGRATE, LFS_SPEC, LFS_TRACK, LFS_TRACK_COMMAND],
+    sources: [GIT_CLONE, GIT_GLOSSARY, LFS_INSTALL, LFS_MIGRATE, LFS_SPEC, LFS_TRACK, LFS_TRACK_COMMAND],
   },
   {
     id: 'gdd-8-r1-choose-submodule-or-subtree',
     number: 4,
-    title: 'Include Files From Another Repository',
+    title: 'Include Another Repository’s Content',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
@@ -422,28 +432,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-8-r1-choose-submodule-or-subtree-q2',
         variantOf: 'gdd-8-r1-choose-submodule-or-subtree-q1',
         prompt:
-          'Your team needs files from a large vendor repository and wants to keep those files out of the parent repository’s history. Your build job needs the vendor files. Which do you choose?',
+          'Your build job runs an ordinary git clone with no extra steps and needs a set of shared policy files that another repository owns; the parent repository can carry them. Today those files come from a submodule, and the job finds that directory empty. Which setup gives the job the files?',
         options: [
           {
             id: 'a',
-            label: 'A submodule that the job’s ordinary git clone populates by itself',
+            label: 'Keep the submodule, since an ordinary clone populates it on later runs',
             correct: false,
             explanation:
-              'An ordinary clone of the parent does not populate a submodule, so your job gets the vendor files when it populates the submodule, for example with git submodule update --init.',
+              'An ordinary clone of the parent does not populate a submodule, so your job would keep finding the directory empty on every run.',
           },
           {
             id: 'b',
-            label: 'A subtree, which keeps the vendor files out of the parent’s own history',
+            label: 'Keep the submodule, recorded at the other repository’s newest commit',
             correct: false,
             explanation:
-              'A subtree copies the other repository’s files into a directory of your parent, so the vendor files become part of the parent’s tree and its history.',
+              'The parent records the exact commit a submodule uses, so recording a newer one changes which commit it names, while an ordinary clone of your parent still does not populate it.',
           },
           {
             id: 'c',
-            label: 'A submodule that the job populates with git submodule update --init',
+            label: 'Switch to a subtree, so an ordinary clone brings them along',
             correct: true,
             explanation:
-              'A submodule keeps the vendor files out of your parent’s history, and because an ordinary clone does not populate it, your build job populates it with git submodule update --init.',
+              'A subtree copies the other repository’s files into a directory of your parent, so the ordinary clone your job runs contains them.',
           },
         ],
       },
@@ -461,7 +471,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Your long-lived clone has slowed down, and you are choosing a maintenance command. git gc packs loose objects, and because gc.writeCommitGraph defaults to true, it also writes the commit-graph file. git gc --aggressive throws away existing deltas and recomputes them, and the manual says it is probably not worth it without tailored performance benchmarks. git commit-graph write --reachable writes a commit-graph from the commits reachable from all refs, without the rest of git gc.',
+      'Your long-lived clone has slowed down, and you are choosing a maintenance command. git gc packs loose objects, and because gc.writeCommitGraph defaults to true, it also writes the commit-graph file. git gc --aggressive throws away existing deltas and recomputes them, which takes much more time, and without tailored performance benchmarks it is probably not worth it. git commit-graph write --reachable writes a commit-graph from the commits reachable from all refs, without the rest of git gc.',
     workedExample: {
       title: 'One git gc on a clone with no commit-graph',
       language: 'text',
@@ -476,14 +486,14 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-8-r1-pack-and-write-the-graph-q1',
         prompt:
-          'A long-lived clone has tens of thousands of loose objects and no commit-graph file, and no one has run performance benchmarks on it. You want one command that packs the loose objects and writes a commit-graph. Which do you run?',
+          'A long-lived clone with default settings has tens of thousands of loose objects and no commit-graph file, and no one has run performance benchmarks on it. You want one command that packs the loose objects and writes a commit-graph without extra maintenance time. Which do you run?',
         options: [
           {
             id: 'a',
             label: 'Run git gc --aggressive once on the clone',
             correct: false,
             explanation:
-              '--aggressive throws away existing deltas and recomputes them, and the manual says it is probably not worth it without tailored performance benchmarks, which your clone has not had.',
+              '--aggressive throws away the existing deltas and recomputes them, which takes much more time, and without tailored performance benchmarks on your clone it is probably not worth it.',
           },
           {
             id: 'b',
@@ -494,7 +504,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'Run git gc once, with its default settings',
+            label: 'Run plain git gc once on the clone',
             correct: true,
             explanation:
               'git gc packs loose objects, and because gc.writeCommitGraph defaults to true it also writes the commit-graph, so your one command does both.',
@@ -505,11 +515,11 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-8-r1-pack-and-write-the-graph-q2',
         variantOf: 'gdd-8-r1-pack-and-write-the-graph-q1',
         prompt:
-          'Yesterday a teammate ran git commit-graph write --reachable in a long-lived clone, and the clone still has tens of thousands of loose objects; no one has run performance benchmarks on it. You want one command that packs those loose objects. Which do you run?',
+          'Yesterday a teammate ran git commit-graph write --reachable in a long-lived clone with default settings, and the clone still has tens of thousands of loose objects; no one has run performance benchmarks on it. You want one command that packs those loose objects and refreshes the commit-graph without extra maintenance time. Which do you run?',
         options: [
           {
             id: 'a',
-            label: 'Run git gc once, with its default settings',
+            label: 'Run plain git gc once on the clone',
             correct: true,
             explanation:
               'git gc packs loose objects, and because gc.writeCommitGraph defaults to true it also rewrites the commit-graph your teammate wrote, so your one command handles both.',
@@ -526,7 +536,7 @@ const units: readonly DailyUnit[] = [
             label: 'Run git gc --aggressive once on the clone',
             correct: false,
             explanation:
-              '--aggressive throws away existing deltas and recomputes them, and the manual says it is probably not worth it without tailored performance benchmarks, which your clone has not had.',
+              '--aggressive throws away the existing deltas and recomputes them, which takes much more time, and without tailored performance benchmarks on your clone it is probably not worth it.',
           },
         ],
       },
@@ -535,7 +545,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_MAINTENANCE.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [GIT_COMMIT_GRAPH, GIT_CONFIG_GC, GIT_GC],
+    sources: [GIT_COMMIT_GRAPH, GIT_CONFIG_GC, GIT_GC, GIT_MAINTENANCE],
   },
 ];
 
