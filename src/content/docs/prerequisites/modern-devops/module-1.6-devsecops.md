@@ -445,7 +445,7 @@ The NetworkPolicy manifest copies the default-deny ingress example and is applie
 
 **Lab tool snapshot — as of 2026-12-09.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and [kubectl v1.37.3](https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3). For kubectl, use the [download and checksum procedure](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest used below. The web image is pinned by digest. Allow registry access for images your machine has yet to pull.
 
-Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply or delete, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. Each task below is one function that writes its manifests and then runs its checks. In a task function, a check is a command followed by `|| return 1`, or an `if` test that returns 1 when the check fails. Output that a task's check tests is first read into a variable, and the command that produced it must itself succeed, so no task check depends on the status of a pipeline. A failed check returns before the task's success line prints. Task 1 requires its apply to fail, and Task 2 repeats its Pod and ReplicaSet lookups up to twelve times; the explanation under each solution says what its checks require.
+Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply or delete, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. Each task below is one function that writes its manifests and then runs its checks. In a task function, a check is a command followed by `|| return 1`, or an `if` test that returns 1 when the check fails. Output that a task's check tests is first read into a variable, and the command that produced it must itself succeed, so no task check depends on the status of a pipeline. A failed check returns before the task's success line prints. Task 1 requires its apply to fail with a Pod Security rejection, and Task 2 repeats its Pod and ReplicaSet lookups up to twelve times; the explanation under each solution says what its checks require.
 
 ### Setup
 
@@ -529,7 +529,7 @@ The verification reads the Pod name in `dso-baseline`.
 
 ```bash
 dso_task1() {
-  local namespace pod_name
+  local apply_output namespace pod_name
   cat > "${DSO_DIR:?Complete Setup first}/insecure-pod.yaml" <<'EOF' || return 1
 apiVersion: v1
 kind: Pod
@@ -548,8 +548,13 @@ EOF
   dso_kubectl label namespace dso-baseline pod-security.kubernetes.io/enforce=baseline || return 1
   namespace=$(dso_kubectl get namespace dso-baseline -o yaml) || return 1
   grep -F 'pod-security.kubernetes.io/enforce: baseline' <<<"$namespace" || return 1
-  if dso_kubectl apply -f "$DSO_DIR/insecure-pod.yaml"; then
+  if apply_output=$(dso_kubectl apply -f "$DSO_DIR/insecure-pod.yaml" 2>&1); then
     echo 'baseline namespace stored the privileged pod' >&2
+    return 1
+  fi
+  if ! grep -F 'violates PodSecurity' <<<"$apply_output"; then
+    printf '%s\n' "$apply_output" >&2
+    echo 'the apply failed without a Pod Security rejection' >&2
     return 1
   fi
   pod_name=$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name) || return 1
@@ -562,7 +567,7 @@ EOF
 dso_task1
 ```
 
-You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns 1 at the first check that fails, in this order: the manifest must be written, a server-side dry run of the apply must succeed before the label is set, the label command must succeed, the namespace read must succeed and its output must contain the enforce label line, the apply must fail, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`. A server-side dry run submits the request without persisting the Pod, so the enforce label is the one change the task makes between the accepted dry run and the failed apply. Read the error that apply prints.
+You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns 1 at the first check that fails, in this order: the manifest must be written, a server-side dry run of the apply must succeed before the label is set, the label command must succeed, the namespace read must succeed and its output must contain the enforce label line, the apply must fail and its output must contain `violates PodSecurity`, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`. A server-side dry run submits the request without persisting the Pod, so the enforce label is the one change the task makes between the accepted dry run and the failed apply. The [Pod Security admission source](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go) at Kubernetes v1.37.0 formats an enforce rejection as `violates PodSecurity` followed by the enforced policy and the details. `grep` prints the matching error line; an apply that fails without that text prints its output and returns 1.
 
 **Lesson advice.** Do not describe a Pod object that was not stored; there is none to read.
 
@@ -900,7 +905,7 @@ dso_cleanup
 
 ### Success criteria
 
-- [ ] In `dso-baseline`, confirm the server-side dry run of the privileged Pod succeeds before the label is set, and the apply after the label does not leave a Pod object named `dso-insecure`.
+- [ ] In `dso-baseline`, confirm the server-side dry run of the privileged Pod succeeds before the label is set, and the apply after the label fails with a `violates PodSecurity` error and does not leave a Pod object named `dso-insecure`.
 - [ ] Confirm the insecure Deployment object is stored, a ReplicaSet named in the `[DEPLOYMENT-NAME]-[HASH]` format with a matching `pod-template-hash` label appears, and no Pod with label `app=dso-insecure` is stored.
 - [ ] Confirm the baseline namespace label is `pod-security.kubernetes.io/enforce=baseline` and the restricted namespace label is `pod-security.kubernetes.io/enforce=restricted`.
 - [ ] Confirm `rollout status` for `dso-secure` finishes and a Pod labelled `app=dso-web` has a name.
