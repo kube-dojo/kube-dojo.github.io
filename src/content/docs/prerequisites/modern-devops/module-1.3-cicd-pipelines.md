@@ -18,7 +18,7 @@ sidebar:
 
 - Apply the three stopping points: say which of continuous integration, continuous delivery, and continuous deployment has finished for a change, and which automatic path has not started.
 - Apply checksum identity to one file: refuse a changed copy, store the original bytes, and promote those same bytes. Explain how Trivy's targets and findings differ from Cosign's signing and verification. Do not run either program, and do not start a cluster.
-- Distinguish GitHub Actions, GitLab CI, Tekton, and Argo Workflows by the shape of a run: jobs on a runner or in a container, stages and jobs from a file at the project root, a Task that runs as a Pod, and a container step in a custom resource. State the uses Jenkins lists: building, tests, static analysis, and deployment.
+- Distinguish GitHub Actions, GitLab CI, Tekton, and Argo Workflows by the shape of a run: jobs that have no dependencies by default and run in parallel, and a job with a dependency waits for that job to complete; stages that define the order of execution, from a file at the project root; a Task that runs as a Pod; and a container step in a custom resource. State the uses Jenkins lists: building, tests, static analysis, and deployment.
 - Compare Recreate and RollingUpdate, including a canary split across Deployments, Recreate's manual-delete exception, and a revision history limit of 0, and contrast that Pod replacement with OpenGitOps principle 3.
 - Decide whether a tag or a digest is the identity to promote, and show a gate that refuses promotion when the checksum changes.
 
@@ -47,7 +47,7 @@ Continuous integration ends with a tested artifact ready for a CD system. In the
 **Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which stopping point has finished, and which automatic path has not started?
 
 <details>
-<summary>Where the hand copy sits</summary>
+<summary>Which stopping point the hand copy reaches</summary>
 
 Continuous integration has finished because the merge produced a tested artifact. The hand copy is manual even if the destination server is in production. In this scenario neither automated deployment path has started.
 
@@ -91,15 +91,15 @@ Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins READ
 
 | Project | Source | Arrangement or listed uses |
 | --- | --- | --- |
-| GitHub Actions | [understand-github-actions.md](https://raw.githubusercontent.com/github/docs/1786ead80137c817211938e68b02e3cf23b848dd/content/actions/get-started/understand-github-actions.md) at commit `1786ead80137c817211938e68b02e3cf23b848dd` | You can create workflows that build and test every pull request to your repository, or deploy merged pull requests to production. Your workflow contains one or more jobs which can run in sequential order or in parallel. Each job will run inside its own virtual machine runner, or inside a container. |
-| GitLab CI | [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/), captured 2026-12-09 | CI/CD is a continuous method of software development, where you continuously build, test, deploy, and monitor iterative code changes. To use GitLab CI/CD, add a `.gitlab-ci.yml` file to the root of your project. Pipelines are made up of stages and jobs. Stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. GitLab creates a pipeline each time it is triggered, for example by a commit, a merge request, a schedule, or a manual run. A runner then executes the pipeline's jobs. |
+| GitHub Actions | [understand-github-actions.md](https://raw.githubusercontent.com/github/docs/1786ead80137c817211938e68b02e3cf23b848dd/content/actions/get-started/understand-github-actions.md) at commit `1786ead80137c817211938e68b02e3cf23b848dd` | You can configure a job's dependencies with other jobs; by default, jobs have no dependencies and run in parallel. When a job takes a dependency on another job, it waits for the dependent job to complete before running. |
+| GitLab CI | [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/), captured 2026-12-09 | To use GitLab CI/CD, add a `.gitlab-ci.yml` file to the root of your project. Pipelines are made up of stages and jobs. Stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. |
 | Jenkins | [README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md) at tag `jenkins-2.594` | Automate a development workflow. Common uses: building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment. |
-| Tekton Pipelines | [pipelines.md](https://raw.githubusercontent.com/tektoncd/pipeline/v1.19.0/docs/pipelines.md) at `v1.19.0` | A `Pipeline` is a collection of `Tasks` that you define and arrange in a specific order of execution as part of your continuous integration flow. Each `Task` in a `Pipeline` executes as a `Pod` on your Kubernetes cluster. Required fields are `apiVersion`, `kind`, `metadata`, and `spec`. That `spec` must include `tasks`. The example `apiVersion` is `tekton.dev/v1beta1`. |
-| Argo Workflows | [README](https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.7/README.md) at `v4.1.7` | Argo Workflows is an open source container-native workflow engine for orchestrating parallel jobs on Kubernetes. Argo Workflows is implemented as a Kubernetes CRD (Custom Resource Definition). Define workflows where each step is a container. |
+| Tekton Pipelines | [pipelines.md](https://raw.githubusercontent.com/tektoncd/pipeline/v1.19.0/docs/pipelines.md) at `v1.19.0` | Each `Task` in a `Pipeline` executes as a `Pod` on your Kubernetes cluster. Required fields are `apiVersion`, `kind`, `metadata`, and `spec`. That `spec` must include `tasks`. The example `apiVersion` is `tekton.dev/v1beta1`. |
+| Argo Workflows | [README](https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.7/README.md) at `v4.1.7` | Argo Workflows is implemented as a Kubernetes CRD (Custom Resource Definition). Define workflows where each step is a container. |
 
 ### Jobs and stages
 
-GitLab stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. A GitHub Actions workflow contains one or more jobs which can run in sequential order or in parallel.
+GitLab stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. GitHub Actions jobs have no dependencies by default and run in parallel. When a GitHub Actions job takes a dependency on another job, it waits for the dependent job to complete before running.
 
 ```mermaid
 flowchart LR
@@ -119,7 +119,7 @@ flowchart LR
   testJobB --> deployJob
 ```
 
-**Lesson advice.** Choose the product by the shape of the run. Use GitHub Actions when the run is workflows of jobs on a virtual-machine runner or in a container. Use GitLab CI when the run is stages and jobs from a file at the project root. Use Tekton when each step should be a Task that runs as a Pod. Use Argo Workflows when each step should be a container in a custom resource.
+**Lesson advice.** Recognize GitHub Actions by this rule: You can configure a job's dependencies with other jobs; by default, jobs have no dependencies and run in parallel. When a job takes a dependency on another job, it waits for the dependent job to complete before running. Recognize GitLab CI by a `.gitlab-ci.yml` file at the root of the project, a pipeline made up of stages and jobs, and stages that define the order of execution. Recognize Tekton by each Task in a Pipeline that executes as a Pod on your Kubernetes cluster. Recognize Argo Workflows by a Kubernetes custom resource whose steps are containers. Where a job runs does not separate GitHub Actions from GitLab CI. A GitHub Actions job runs inside its own virtual machine runner, or inside a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
 
 ### Scanning and signing
 
@@ -229,9 +229,9 @@ RollingUpdate overlaps revisions by scaling the old ReplicaSet down and the new 
 </details>
 
 <details>
-<summary>4. Match each run shape, and place the remaining use list. First: workflows of jobs, each job on a virtual-machine runner or in a container. Second: stages and jobs from a file at the project root. Third: a Pipeline of Tasks, each Task running as a Pod. Fourth: a custom resource whose steps are containers. Fifth: building projects, running tests, static code analysis, and deployment.</summary>
+<summary>4. Match each run shape, and place the remaining use list. First: jobs that have no dependencies by default and run in parallel, and a job with a dependency waits for that job to complete. Second: stages and jobs from a file at the project root. Third: a Pipeline of Tasks, each Task running as a Pod. Fourth: a custom resource whose steps are containers. Fifth: building projects, running tests, static code analysis, and deployment.</summary>
 
-First, GitHub Actions, because the run is workflows of jobs and each job runs on a virtual-machine runner or in a container. Second, GitLab CI, because the run is stages and jobs from a file at the project root. Third, Tekton, because each Task in a Pipeline runs as a Pod. Fourth, Argo Workflows, because each step is a container in a custom resource. Fifth, Jenkins: those are the uses it lists, which are building, tests, static analysis, and deployment.
+First, GitHub Actions, because jobs have no dependencies by default and run in parallel, and a job with a dependency waits for that job to complete. Second, GitLab CI, because the run is stages and jobs from a file at the project root, and stages define the order of execution. Third, Tekton, because each Task in a Pipeline runs as a Pod. Fourth, Argo Workflows, because each step is a container in a custom resource. Fifth, Jenkins: those are the uses it lists, which are building, tests, static analysis, and deployment.
 
 </details>
 
@@ -587,7 +587,7 @@ Compare the running image's digest with the digest you promoted. A tag can be mo
 - [ ] You can identify a tested CI artifact, an automated delivery to acceptance, and an automated deployment to production.
 - [ ] You can say what a movable tag can do, that a digest stays fixed, and what Kubernetes assumes when the tag is omitted.
 - [ ] You can explain what Trivy reports for a scan target, what Cosign verifies about signed content, and which two local checksums the exercise compares.
-- [ ] You can match workflows of jobs on a runner or in a container to GitHub Actions, stages and jobs from a file at the project root to GitLab CI, a Task that runs as a Pod to Tekton, and a container step in a custom resource to Argo Workflows, and you can state the uses Jenkins lists.
+- [ ] You can match jobs that have no dependencies by default and run in parallel, and a job with a dependency that waits for that job to complete, to GitHub Actions; stages that define the order of execution, from a file at the project root, to GitLab CI; a Task that runs as a Pod to Tekton; and a container step in a custom resource to Argo Workflows. You can state the uses Jenkins lists.
 - [ ] You can say what Recreate does on an upgrade, what a manual Pod delete does instead, why both RollingUpdate fields at 0 are refused, that a canary split is one Deployment per release for a subset of users or servers, and why none of those facts is OpenGitOps principle 3.
 - [ ] Check for the original file under `store/$digest` after Task 1 and a refusal after Task 2. Check the promoted copy and pointer after Task 4, then confirm that cleanup removed the workspace.
 
