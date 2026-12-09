@@ -124,7 +124,7 @@ The server must support filtering. A Git server allows it with `uploadpack.allow
 <details>
 <summary>Check your prediction</summary>
 
-It has every commit and tree, so Git can find the version of the path at `HEAD~5`, and it has the blobs of the checked-out files. If that older version's blob is not one of them, the clone has not downloaded it, so Git fetches it from the remote before showing the diff. A job that must run without network access after the clone would fail at that point.
+It has every commit and tree, so Git can find the version of the path at `HEAD~5`, and it has the blobs of the checked-out files. If the clone lacks that older version's blob, Git fetches it from the remote before showing the diff. A job that must run without network access after the clone would fail at that point.
 
 </details>
 
@@ -187,7 +187,7 @@ git add .gitattributes
 git commit -m "Track chart archives with Git LFS"
 ```
 
-For the pattern `*.tgz`, the line Git LFS writes is `*.tgz filter=lfs diff=lfs merge=lfs -text`. The gitattributes manual says attributes "of interest to all users" belong in committed `.gitattributes` files. In a clone where no attributes file sets `filter=lfs` for a path, `git add` stores that file as an ordinary blob. To get the real content, a clone needs a Git LFS client, typically the `git-lfs` command-line tool; a checkout without one leaves the pointer text in place of the file.
+For the pattern `*.tgz`, the line Git LFS writes is `*.tgz filter=lfs diff=lfs merge=lfs -text`. The gitattributes manual says attributes "of interest to all users" belong in committed `.gitattributes` files. In a clone where no attributes file sets `filter=lfs` for a path, `git add` stores that file as an ordinary blob. To get the real content, a clone needs a Git LFS client, typically the `git-lfs` command-line tool. A checkout without one can leave the pointer text in place of the file, or fail if the configuration marks the `lfs` filter as required.
 
 A tracking rule applies to files you add from then on. Versions committed earlier stay in history as ordinary blobs. `git lfs migrate import` converts them by rewriting history; the git-lfs manual calls the `import` and `export` modes "generally 'destructive' in the sense that they rewrite your Git history, changing commits and generating new commit SHAs." By default it works only on the checked-out branch and only on files added in commits that do not exist on any remote, so for history you have already pushed, name the branches with `--include-ref` or pass `--everything`. Pass the file pattern with `--include`, such as `--include="*.tgz"`, so that only matching files are converted. It changes only your local repository, so you must force-push every rewritten branch afterwards.
 
@@ -301,7 +301,7 @@ git maintenance start
 
 | Mistake | What goes wrong | Lesson advice |
 | :--- | :--- | :--- |
-| Adding `git lfs track` after archives are already pushed | Earlier versions stay in history as ordinary blobs. | Agree on a plan, run `git lfs migrate import --everything --include="*.tgz"`, check the result, force-push every rewritten branch and tell everyone that the history changed. |
+| Adding `git lfs track` after archives are already pushed | Earlier versions stay in history as ordinary blobs. | Agree on a plan and make sure every branch to convert exists as a local branch, because `git lfs migrate import --everything` updates only local refs. Run `git lfs migrate import --everything --include="*.tgz"`, check the result, force-push every rewritten branch and tell everyone that the history changed. |
 | Recording a new submodule commit in the parent and pushing only the parent | The parent's history refers to a submodule commit that no remote of the submodule has. | Set `push.recurseSubmodules` to `check` or `on-demand`. |
 | Using `--depth=1` for a job that reads history | History older than the depth is missing, so blame and merge-base results see only the fetched commits. | Use a blobless partial clone and measure its fetches. |
 | Writing non-cone patterns into the sparse-checkout file | Pattern matching scales with patterns times paths. | Use `git sparse-checkout set` and `add` with directories. |
@@ -319,7 +319,7 @@ Answer: A partial clone with `--filter=tree:0` or `--filter=blob:none` fits, bec
 
 <details><summary>Question 2: You cloned a repository, and the directory vendor/shared exists but is empty. git status reports nothing to commit. What happened, and how do you fix it?</summary>
 
-Answer: `vendor/shared` is a submodule, and an ordinary clone does not populate submodules. Run `git submodule update --init --recursive` from the parent's top level, or clone again with `--recurse-submodules`.
+Answer: Check with `git submodule status`. If it shows the commit ID for `vendor/shared` prefixed with `-`, `vendor/shared` is a submodule that is not initialized. An ordinary clone does not populate submodules: populate it with `git submodule update --init --recursive`, or clone again with `--recurse-submodules`.
 
 </details>
 
@@ -630,7 +630,7 @@ test ! -e "$lab_root" && echo 'practice directory removed'
 
 ### Transfer challenge
 
-Pick a repository you work in. Write down the slowest Git command you run there, which of the five weights from this module it stresses, and the one change from the Decision Framework you would test first.
+Pick a repository you work in. Write down the slowest Git command you run there, which weight it stresses and the one change you would test first.
 
 <details>
 <summary>Self-check</summary>
