@@ -143,3 +143,34 @@ Appended 2026-12-09T00:17:13Z. Editorial 2 scored the 503-line page, SHA-256 `c1
 | N3. Confirm whether the 120-second reconciliation timeout is on the cited auto-sync page. | The figure stays inside the snapshot table, which already cites that page. No new configuration document was added. | No outcome removed. |
 
 The page after this repair has 534 lines and SHA-256 `d9378d16280500217c35efff3242e579e1944c325efd616b2e1349d85fecb513`. The five bash fences are the same bytes as the 503-line page. The lab proof binds this digest. Claim IDs are unchanged: 80 claims, 18 of them `author_guidance`. The seven batches above still apply.
+
+## Third repair after editorial 3
+
+Appended 2026-12-09T00:45:14Z. Turn-kd-38 ruling MD12-ED4. Editorial 3 scored the 534-line page, SHA-256 `d9378d16280500217c35efff3242e579e1944c325efd616b2e1349d85fecb513`, at head `0a66f09a6bf60c1727af504160fd7802933192fc`. Verdict `NEEDS_CHANGES`. Module 26/40 (D3 and D4 were 4; D1, D2, D5, D6, D7 and D8 were 3). Lab 17/25 (L1 and L5 were 4; L2, L3 and L4 were 3). Citation Gate passed. All 18 guidance rows were sound and not material. The verbatim reply is [editorial 3](2026-12-09-modern-devops-module-1.2-editorial-3.md). The page after this repair has 631 lines and SHA-256 `cfc2ec80087f0ca12ee90007554a03d141b14f588918dff6ed7400e255013518`. The five outcome bullets are unchanged. The baseline checked for restores is `e2784241a3257b2d5d6315298dd1786b1338ee7d`.
+
+| Change | Disposition | Effect on the stated outcomes |
+| --- | --- | --- |
+| Mis-pointed "Argo CD row" for pipeline access, the five reasons, allow-empty, and the self-heal timeout. | Those four pointers now name the automated-sync notes or the comparison table, which is where the fact is written. The rollback sentence still names the Argo CD row, because that limit is in the row. | No outcome removed. Outcome 3 still evaluates the access a pull-based sync removes. |
+| Unlabelled imperative on the pipeline-access sentence. | The imperative is cut. The replacement is a pointer. Guidance G001 still carries the API-server limit. | No outcome removed. |
+| Outcome 5 was a tautology, and the five reasons were repeated in the snapshot. | The repository section is now a five-row comparison built from the v3.6.4 best-practices page. Where that page states a contrast, the cell states it. The page does not state a benefit of keeping manifests in the application repository, and this lesson does not add one. The snapshot table of the same five reasons is now one pointer plus the kustomize and autoscaler sentences. | Outcome 5 is the comparison. Outcome 1 is still the separate manifest repository and the reviewed production commit. |
+| Flux notes were four sentences beside a long Argo section. | The Flux paragraph now states the v1.10.2 example interval, the 60-second minimum, prune, the generation exception, and the prune annotation, and it shows that example as an illustration. It is not a ranking and not part of the exercise. | Outcome 4 still identifies automated sync, prune and self-heal in the snapshot, and now also the Flux prune fact. |
+| Mutating webhook was named and then left undefined. | The sentence is the diffing page's own reason, plus the admission-controllers statement that MutatingAdmissionWebhook calls matching webhooks and each one may modify the object. | No outcome removed. Drift diagnosis (outcome 2) gains the definition the diffing page already pointed at. |
+| Task 3 printed the revert-refusal answer on the visible prompt. Hints were two lines. The exercise only edited replicas. | The refusal answer is the third hint, inside the collapsed block. Each task has a concept hint, a mechanism hint, and an "if you see" hint. The stretch changes the image digest in the file, expects diff exit 1, checks that the live replica count stays 2, and restores the digest without apply. It does not assert diff exit 0 after the restore, because a matching apply can still exit 1 once the API adds defaults. | Outcomes 2 and 4 keep their practice. The stretch is another file-versus-live comparison. No stated outcome removed. |
+| Baseline diagrams, the monorepo-advantage paragraph, the security-preference opener, SOPS, AppProject, the fabricated git log, the home-directory lab, and Did You Know. | Not restored. The baseline mermaid prose and the monorepo advantage are not in the pinned captures. Restoring them would add unsourced tool or layout claims. The picture added here restates only the v1.0.0 pull and reconcile wording. The two-file tree is this lesson's scenario, not a tree from the best-practices page. | No stated outcome removed. Outcome 1 is practised by the two-file scenario. Outcome 5 is practised by the sourced comparison. |
+
+## Class census for this repair
+
+| Class | Members found | Disposition |
+| --- | --- | --- |
+| Mis-pointed snapshot row | Pipeline access, five reasons, allow-empty, quiz 4 self-heal timeout. Rollback stays on the Argo CD row. | All four retargeted in this push. A later grep of "Argo CD row" finds only the rollback sentence. |
+| Unlabelled imperative | The pipeline-access sentence's second clause. | Cut. No new advice label. |
+| Visible predict answer | Revert refuses on an uncommitted edit. | Moved into the collapsed third hint. |
+| Undefined term | Mutating webhook. | Defined from the diffing page and the admission-controllers page. |
+| Comparison that states no contrast | The single-repo tautology and the duplicated reason table. | Replaced by the five-row table. No single-repo benefit added. |
+| Uneven peer tools | Short Flux paragraph against the Argo notes. | Flux example facts and illustration added. No rank and no market share. |
+| Two-line hints | Tasks 1, 2 and 3. | Three tiers on each, plus the stretch. |
+| Replica-only exercise | Tasks 1, 2 and 3. | Stretch edits the digest only. Commands are sed, mv, grep, diff and a replica read already used in the lab. |
+
+Claim IDs C001–C062 and G001–G018 are unchanged. G008 adds a Flux prune premise. New claims are MD12-C063 (stretch prompt and hints), MD12-C064 (stretch fence) and MD12-C065 (stretch result). Batches 1–6 above still apply. Batch 7 adds those three claims and has 11 claims: MD12-C056, MD12-G017, MD12-C057, MD12-C058, MD12-G018, MD12-C059, MD12-C060, MD12-C061, MD12-C063, MD12-C064, MD12-C065. 83 claims, 18 of them `author_guidance`.
+
+The lab proof binds page SHA-256 `cfc2ec80087f0ca12ee90007554a03d141b14f588918dff6ed7400e255013518`. Setup, task 1, task 2, task 3 and cleanup keep their previous fence hashes. The stretch fence SHA-256 is `48555df304d1b0a034a9fc484f26d47fba7035ed78f2e5fa3c9292166fc7ce36`. Local kind was not rerun: the earlier probe found no docker, and this stretch adds no new program. The hosted lab check is the run.
