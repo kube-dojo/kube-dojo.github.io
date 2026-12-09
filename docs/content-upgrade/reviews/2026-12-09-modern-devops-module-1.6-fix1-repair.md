@@ -20,7 +20,7 @@ Each member is disposed of in the table below. "Census" lists the other page sta
 | Class | Members | Disposition | Census |
 | --- | --- | --- | --- |
 | 1 Pod Security level rule outside the admission candidate | `MD16-C040`, `MD16-C041`, `MD16-G001` (+I1), `MD16-G018` (+I1) | The Pod Security Standards capture is now a candidate of all four. `MD16-G001` names the level (`baseline`) and adds premise P5, "Privileged Pods disable most security mechanisms and must be disallowed". `MD16-G018` names `baseline` or `restricted` and adds premises P7 and P8 (restricted includes baseline). The exemption condition the I1 premises name is taught in a new paragraph (`MD16-C144`, line 176). The rejection statements say "non-exempt" or "unless an exemption applies", with exemption premises `MD16-G001.P6`, `MD16-G018.P11` and `MD16-G011.P14`. | The other privileged or Pod Security level statements (lines 18, 21, 64, 117, 120, 178, 357, 511, 515, 560, 883 and 885) cite the Standards, state only what the admission page states, or are task instructions. The Q2 answer (`MD16-C073`) and the tool diagram's enforce node also carry the exemption condition. |
-| 2 Image pull rule stated without its condition | `MD16-C021`, `MD16-G004` (+P2, +I1) | `MD16-C021` states the defaults: `IfNotPresent` for a reference with a digest and no tag; `Always` for `:latest`, or for no tag and no digest; the credential-verification exception with its kubelet setting. `MD16-G004` drops the restart sentence and premise P2; it keeps the pin advice and its tag-moves premise. | `MD16-C023` (line 78) dropped its unconditional "pulled only if not already present" clause. The Q1 answer ties every-launch pulls to `Always`. `MD16-C020` and the mistakes row keep the images page's own sentence that an omitted tag means `latest`. |
+| 2 Image pull rule stated without its condition | `MD16-C021`, `MD16-G004` (+P2, +I1) | `MD16-C021` states the defaults: `IfNotPresent` for a reference with a digest and no tag; `Always` for `:latest`, or for no tag and no digest; the credential-verification exception with its kubelet setting. `MD16-G004` drops the restart sentence and premise P2; it keeps the pin advice and its tag-moves premise. | `MD16-C023` (line 78) dropped its unconditional "pulled only if not already present" clause. The Q1 answer ties every-launch pulls to `Always`. After review round 2, `MD16-C020` (line 70) and the mistakes row `MD16-C069` (line 376) say Kubernetes assumes `latest` only when a reference has neither a tag nor a digest. The other tag, digest and `latest` statements (lines 72, 78, 380 and 384, the risk map's tag node and every manifest's digest-pinned image) state the case they name. |
 | 3 RBAC reach beyond the Role | `MD16-G009` (+I2, +I4) | The advice drops "can do only those things". It now says the Role limits what this binding grants, and that the account still has API discovery permissions. RBAC permissions are additive across other bindings, and a cluster that runs another authorizer beside RBAC, such as ABAC, can allow other requests. The Role leaves out `escalate` and `bind`, which, with permission to create or update roles or bindings, let a subject grant permissions it does not hold. Premises P5–P8 cite the RBAC page's ServiceAccount permissions, parallel authorizers and privilege-escalation sections. | The other `cluster-admin` statements (lines 228, 361, 375, 404–408 and 803) describe what a binding grants, not everything an identity can do. |
 | 4 NetworkPolicy isolation stated too absolutely | `MD16-C051`, `MD16-C053`, `MD16-C105` | The egress sentence and the diagram's egress branch add the node exception ("traffic to and from the node where a Pod is running is always allowed") and reply traffic for allowed connections. The Task 4 hint says a listed value isolates only its direction, and that the default applies only when no `policyTypes` are specified. | The default-deny ingress text (`MD16-C054`) keeps connections from each pod's node. The Task 4 answer (`MD16-C109`) keeps traffic to the pod's own node and replies on allowed connections. Q5 and the risk map's NetworkPolicy node state no exhaustive rule. |
 | 5 Risk tied to a control or phase the source places elsewhere | `MD16-C010`, `MD16-C018`, `MD16-G011` (+I4) | The scenario's third risk is now list access, which the question's third check stops. Unencrypted storage is a separate risk with its own control, encryption at rest. The lifecycle diagram's Runtime node names the three runtime areas, and a dashed branch from Runtime names the runtime phase's Networking and security section (NetworkPolicy or a service mesh). The risk map covers each risk named in the Evaluate outcome and the opening scenario. It adds rows for a base64 manifest, Secret data in etcd (encryption at rest), list access and a `cluster-admin` binding, with premises P9–P13, and now lays out left to right. | The table's Runtime row (`MD16-C017`) names the three areas, and the new sentence `MD16-C142` places networking within the runtime phase after them. The NetworkPolicy section heading is now "Networking and security: NetworkPolicy". `MD16-G003`, the outcomes and the tool-routing advice assign no other risk to another phase. |
@@ -41,13 +41,13 @@ GPT-6.2 Sol (OpenAI) reviewed head `b7a5d17d0` as the review of record (task `tu
 | --- | --- |
 | `md16-fail-closed-blocks` (P2) | Fixed: manifest writes moved inside each task function with `|| return 1`; Task 2 stops on a failed `sleep`. |
 | `md16-replicaset-identity` (P2) | Fixed: Task 2 matches name and `pod-template-hash` (any number of matching ReplicaSets passes); the hint, the success criterion and the proof `verify` follow. |
-| `md16-image-pull-defaults` (P2) | Fixed for line 72 (a digest and no tag). Lines 70 and 374 keep the images page's own sentence about an omitted tag. |
+| `md16-image-pull-defaults` (P2) | Fixed for line 72 (a digest and no tag) in round 1; round 2 kept it open for lines 70 and 376, now fixed ("neither a tag nor a digest"). |
 | `md16-networkpolicy-exceptions` (P2) | Fixed: node and reply exceptions in the diagram, the default-deny ingress text and the Task 4 answer. |
 | `md16-rbac-authorizer-order` (P2) | Fixed: additivity limited to RBAC grants; another authorizer "can also allow requests"; `escalate` and `bind` tied to role and binding create or update permission. |
 | `md16-pod-security-exemption` (P2) | Fixed: exemption paragraph `MD16-C144` and "non-exempt" on every rejection statement. |
 | `md16-networking-heading` (P2) | Fixed: networking is placed within the runtime phase, after its three areas, in the sentence and as a dashed branch from the Runtime node. |
 | `md16-sealed-secrets-scope` (P2) | Fixed: "from the SealedSecret". |
-| `md16-nginx-sleep-evidence` (P2) | Open evidence gap, stated here: no captured document states that the pinned `nginx:1.30.8-alpine` digest contains `sleep`. The image's documentation chain (the nginx alpine variant is based on Alpine Linux, which is built around BusyBox) names no executable. The hosted "Lab proofs on kind" runs of this proof are the evidence that the container runs `sleep 3600`: Task 3's `rollout status` finishes only when the container starts. No page sentence asserts the image's contents. |
+| `md16-nginx-sleep-evidence` (P2; round 2 holds it as a non-blocking documentation gap) | Open evidence gap, stated here: no captured document states that the pinned `nginx:1.30.8-alpine` digest contains `sleep`. The image's documentation chain (the nginx alpine variant is based on Alpine Linux, which is built around BusyBox) names no executable. The hosted "Lab proofs on kind" runs of this proof are the evidence that the container runs `sleep 3600`: Task 3's `rollout status` finishes only when the container starts. No page sentence asserts the image's contents. |
 | `md16-setup-success-marker` (P2) | Fixed: Setup prints `Setup complete` after its last check; the proof expects it. |
 | `md16-snapshot-readme-scope` (P3) | Fixed: lines 306, 308 and 809 speak of each row's pinned documentation. |
 | `md16-rollout-watch-limit` (P3) | Fixed: `MD16-C103` names the 180-second timeout. |
@@ -59,6 +59,11 @@ GPT-6.2 Sol (OpenAI) reviewed head `b7a5d17d0` as the review of record (task `tu
 | Editorial N4 | Fixed: line 306 says "documentation"; line 308 says a row describes only the tag it names. |
 | Editorial N5 | Kept: the per-task fail-closed sentences are the class 8 repair the round-1 verifier asked for (`MD16-C093`, `MD16-C098`). |
 | Editorial N6 | Fixed: `MD16-G023` premise P9 cites Kubescape's lifecycle span. |
+| Round 2 `md16-record-hosted-proof-status` (P3) | Fixed: the section "Exercise and lab proof" names the hosted run of each head. |
+
+Review round 2 (task `turn-kd-40-md16fix1-rv2`, head `2eb25ccf9`) confirmed the other round-1 findings and editorial M1 resolved. Editorial 2 (task `turn-kd-40-md16fix1-ed2`) passed head `2eb25ccf9`: module 34/40, lab 22/25, 25 of 25 guidance claims approved. The round-2 fix changed two page lines. Under the lead's decision, one confirmation editorial (editorial 3) then scores the final bytes, and its guidance record binds them.
+
+The same delta also carries one lead-granted OPSEC edit outside this page's files. Line 21 of the [round-1 record](2026-12-09-modern-devops-module-1.6-round1-round-record.md) dropped its numeric host load threshold; it now says launches went out under the host load limit. No record of this PR states a host load number.
 
 ## New captures
 
@@ -73,24 +78,24 @@ Every other upstream source is the retained preparation capture with an unchange
 
 ## Seed and packet
 
-The page has 922 lines, SHA-256 `597655b43769200339a25fc7575f4cfc31b51c02f1b34a2d4b6566afe719d0ab`. `seed --parent-seed` produced 170 claims and 65 sources. Four claims were added (`MD16-C142`, `MD16-C144`, `MD16-G026`, `MD16-C143`) and none removed; `MD16-G012` changed class from guidance to factual. Every claim is a whole-line quote. Outside headings, fences, blank lines, `<details>` markers and table header rows, no page line is left without a claim. Main's `packet` builder ran with `--prior-verdicts` set to the round-1 verdicts and `--reverify MD16-G024`, on a scratch packet. It exited 0 with no literal gap and no link gap, so the seed has no waiver.
+The page has 922 lines, SHA-256 `d6380ff689d221eef38fbed5a9c2aa633e5996d38cf1aea20c2c23a38f52e876`. `seed --parent-seed` produced 170 claims and 65 sources. Four claims were added (`MD16-C142`, `MD16-C144`, `MD16-G026`, `MD16-C143`) and none removed; `MD16-G012` changed class from guidance to factual. Every claim is a whole-line quote. Outside headings, fences, blank lines, `<details>` markers and table header rows, no page line is left without a claim. Main's `packet` builder ran with `--prior-verdicts` set to the round-1 verdicts and `--reverify MD16-G024`, on a scratch packet. It exited 0 with no literal gap and no link gap, so the seed has no waiver.
 
 | Lineage | Count |
 | --- | ---: |
-| Carried (prior SUPPORTED judgment, unchanged claim and context) | 19 |
-| `touched` | 34 |
-| `affected` | 83 |
+| Carried (prior SUPPORTED judgment, unchanged claim and context) | 16 |
+| `touched` | 36 |
+| `affected` | 84 |
 | `source_changed` | 16 |
 | `guidance_label_changed` | 13 |
 | `added` | 4 |
 | `claim_class_changed` | 1 |
-| Re-verified in total | 151 |
+| Re-verified in total | 154 |
 
-The census scope is `changed`, over lines 15–83, 162–365 and 378–919. The builder's batch plan has 13 batches of at most 12 claims, in seed order. Batch 1 holds `MD16-C001`, `MD16-C004`–`MD16-C010`, `MD16-G001` and `MD16-C011`–`MD16-C013` (carried claims are skipped), and the census of the changed ranges. The record PR of the fix round lists the batches as run.
+The census scope is `changed`, over lines 15–83 and 162–919. The builder's batch plan has 13 batches of at most 12 claims, in seed order. Batch 1 holds `MD16-C001`, `MD16-C004`–`MD16-C010`, `MD16-G001` and `MD16-C011`–`MD16-C013` (carried claims are skipped), and the census of the changed ranges. The record PR of the fix round lists the batches as run.
 
 ## Exercise and lab proof
 
-The proof `scripts/labs/proofs/md-1.6-devsecops.json` binds the new page digest. Its blocks now split into 5, 2, 2, 2, 2 and 2 statements. It adds `Setup complete:` and the Task 1–3 success lines as `expect_output`, and a Task 2 `verify` that a ReplicaSet with matching name and `pod-template-hash` exists. The hosted "Lab proofs on kind" run on the final head is recorded in the PR.
+The proof `scripts/labs/proofs/md-1.6-devsecops.json` binds the new page digest. Its blocks now split into 5, 2, 2, 2, 2 and 2 statements. It adds `Setup complete:` and the Task 1–3 success lines as `expect_output`, and a Task 2 `verify` that a ReplicaSet with matching name and `pod-template-hash` exists. Hosted "Lab proofs on kind" runs: on head `b7a5d17d0` (the first repair bytes, before the review fixes), [run 48309871821](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48309871821) passed. The run on the final head is pending when this record is written; the PR body links it with its conclusion.
 
 Each fail-closed block was also run in a fresh non-interactive Bash, in page order. Stub `kubectl`, `docker`, `kind` and `sleep` executables on `PATH` broke one response per run. Every negative stopped the block with a non-zero status and without its success line:
 
@@ -114,4 +119,4 @@ Two inputs must pass, and both did: kind's bare-version output, which the guard 
 
 ## English lines changed
 
-By `git diff -U0` against the parent page, these lines of the new page are added or changed: 19, 25, 29, 46–48, 54–55, 58, 72, 78, 80, 176–177, 182, 258, 260, 264, 271–272, 279, 306–308, 313, 318, 323, 327–328, 333, 343, 346, 350–353, 355, 357–361, 392, 434, 448, 467–474, 480, 496–499, 507, 528–530, 544–557, 560, 578, 585–587, 610–612, 614, 619–623, 626–628, 633, 636, 654, 661–663, 693–704, 707, 719, 732–734, 744, 751, 762, 777–798, 801, 803, 809, 815, 821, 849, 884 and 910.
+By `git diff -U0` against the parent page, these lines of the new page are added or changed: 19, 25, 29, 46–48, 54–55, 58, 70, 72, 78, 80, 176–177, 182, 258, 260, 264, 271–272, 279, 306–308, 313, 318, 323, 327–328, 333, 343, 346, 350–353, 355, 357–361, 376, 392, 434, 448, 467–474, 480, 496–499, 507, 528–530, 544–557, 560, 578, 585–587, 610–612, 614, 619–623, 626–628, 633, 636, 654, 661–663, 693–704, 707, 719, 732–734, 744, 751, 762, 777–798, 801, 803, 809, 815, 821, 849, 884 and 910.
