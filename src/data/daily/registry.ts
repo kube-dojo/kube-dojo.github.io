@@ -50,6 +50,7 @@ export { GIT_DEEP_DIVE_INTERACTIVE_REBASING_PACK } from './git-deep-dive-interac
 export { GIT_DEEP_DIVE_UNDO_RECOVERY_PACK } from './git-deep-dive-undo-recovery';
 export { GIT_DEEP_DIVE_WORKTREES_STASHING_PACK } from './git-deep-dive-worktrees-stashing';
 export { GIT_DEEP_DIVE_TROUBLESHOOTING_PACK } from './git-deep-dive-troubleshooting';
+export { MODERN_DEVOPS_MODULE_1_1_PACK } from './modern-devops-module-1.1';
 export { CKA_MODULE_2_1_PACK } from './cka-module-2.1';
 export { CKA_MODULE_2_2_PACK } from './cka-module-2.2';
 export { CKA_MODULE_2_6_PACK } from './cka-module-2.6';

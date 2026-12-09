@@ -477,6 +477,14 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
   ],
   'developer.hashicorp.com': [
     '/nomad/docs/drivers/java',
+    '/terraform/cli/commands/plan',
+    '/terraform/cli/workspaces',
+    '/terraform/language/modules/develop',
+    '/terraform/tutorials/aws-get-started/infrastructure-as-code',
+    '/terraform/tutorials/state/resource-drift',
+  ],
+  'docs.ansible.com': [
+    '/projects/ansible/latest/playbook_guide/playbooks_intro.html',
   ],
   'docs.docker.com': [
     '/build/building/multi-platform/',
