@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
-  "page_sha256": "fbd31d91aad462d634f13ff291fa6e882613a96af79689d61810b411524460cb",
+  "page_sha256": "a4fd8d0d16f87e3774bda13fbca7b032a67fe5cdf5254fa3b5d8e595f79b5649",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -139,10 +139,11 @@
       "heading": "Task 4. Populate a submodule",
       "line": 542,
       "lang": "bash",
-      "sha256": "2b51b289c1b894d9477a2d0c639e6041f93b105d2c6018f17335d36a22f5c29d",
+      "sha256": "3f65eb0557fa8c63864354fd24e6b184f38efa80dd85abcd7112a6e125008ce8",
       "statements": 4,
       "run": "required",
       "expect_output": [
+        "0\nSubmodule path 'vendor/shared': checked out",
         "policy.yaml"
       ],
       "verify": [
@@ -176,11 +177,11 @@
       "heading": "Task 6. Clean up the local database",
       "line": 607,
       "lang": "bash",
-      "sha256": "4804b76584126cb09a01f3124002e6d1821eff6332d26dc1e379f25180745c7f",
+      "sha256": "ac3be1b4ef79f2d7689e1124eb4da445a4e52228d4a1e118563d8a3f2105d8ec",
       "statements": 4,
       "run": "required",
       "expect_output": [
-        "count: 0",
+        "gc finished\ncount: 0",
         "packs: 1",
         "commit-graph present"
       ],
