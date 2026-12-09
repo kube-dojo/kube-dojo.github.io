@@ -185,7 +185,7 @@ The Deployment can be stored, because enforce mode is not applied to workload re
 
 Two more facts explain what you see after an apply. A [Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) provides declarative updates for Pods and ReplicaSets; the documented example Deployment creates a ReplicaSet to bring up its Pods. And a stored Pod is not yet a running process: in the [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), Pods start in the `Pending` phase and move through `Running` if at least one of their primary containers starts OK. `Pending` includes time a Pod spends waiting to be scheduled as well as the time spent downloading container images over the network.
 
-**Lesson advice.** When you want a create to fail visibly, send a Pod, not a Deployment. After a Deployment apply, check whether any Pod exists, and read the ReplicaSet its controller created and the namespace events. A missing Pod is not, by itself, proof that enforce was the only check.
+**Lesson advice.** When you want a create to fail visibly, send a Pod, not a Deployment. After a Deployment apply, check whether any Pod exists, and read the namespace's ReplicaSets and events. A missing Pod is not, by itself, proof that enforce was the only check.
 
 ```mermaid
 flowchart LR
@@ -255,28 +255,28 @@ subjects:
   namespace: example
 ```
 
-**Lesson advice.** Give a pipeline its own ServiceAccount, and do not bind `cluster-admin` to it. Write a Role whose rules name only the verbs and resources that identity needs. Leave out the `escalate` and `bind` verbs on roles: with permission to create or update roles or role bindings, they let a subject grant permissions it does not hold. The Role limits what this binding grants, not everything the account can do. The account still has the permissions given by API discovery roles. RBAC permissions are additive, so another RoleBinding or ClusterRoleBinding to the account adds its rules. A cluster that runs another authorizer beside RBAC, such as ABAC, can also allow requests the Role does not.
+**Lesson advice.** Give a pipeline its own ServiceAccount, and do not bind `cluster-admin` to it. Write a Role whose rules name only the verbs and resources that identity needs. Leave out the `escalate` and `bind` verbs on roles: with permission to create or update roles or role bindings, they let a subject grant permissions it does not hold. The Role limits what this binding grants, not everything the account can do. Under the default RBAC policies, the account also has the permissions given by API discovery roles. RBAC permissions are additive, so another RoleBinding or ClusterRoleBinding to the account adds its rules. A cluster that runs another authorizer beside RBAC, such as ABAC, can also allow requests the Role does not.
 
 ## Networking and security: NetworkPolicy
 
 A cluster must use a [network plugin that supports NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/). Network policies are implemented by the network plugin. Creating a NetworkPolicy resource without a controller that implements it will have no effect.
 
-By default, a pod is non-isolated for egress and for ingress: all outbound connections are allowed, and all inbound connections are allowed. A pod is isolated for a direction if any NetworkPolicy both selects the pod and has that direction in its `policyTypes`. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. When a pod is isolated for egress, the only allowed connections from the pod are those allowed by the egress list of some NetworkPolicy that applies to the pod for egress, apart from the node: the guide notes that traffic to and from the node where a Pod is running is always allowed. In both directions, reply traffic for allowed connections is also allowed. Network policies do not conflict; they are additive: the connections allowed in a direction are the union of what the applicable policies allow.
+By default, a pod is non-isolated for egress and for ingress: all outbound connections are allowed, and all inbound connections are allowed. A pod is isolated for a direction if any NetworkPolicy both selects the pod and has that direction in its `policyTypes`. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. When a pod is isolated for egress, the only allowed connections from the pod are those allowed by the egress list of some NetworkPolicy that applies to the pod for egress, apart from the node: the guide notes that traffic to and from the node where a Pod is running is always allowed. In both directions, reply traffic for allowed connections is also allowed. The guide also notes that a pod cannot block access to itself. Network policies do not conflict; they are additive: the connections their rules allow in a direction are the union of what the applicable policies allow. For a connection from one pod to another, both the egress policy on the source pod and the ingress policy on the destination pod need to allow it.
 
 Each NetworkPolicy includes a `policyTypes` list which may include either `Ingress`, `Egress`, or both. If no `policyTypes` are specified on a NetworkPolicy, then by default `Ingress` will always be set, and `Egress` will be set if the NetworkPolicy has any egress rules.
 
 ```mermaid
 flowchart TD
   Sel["A NetworkPolicy selects the pod"] --> Types{"What does policyTypes list?"}
-  Types -->|Ingress| In["Isolated for ingress: connections in only from the pod's node or allowed ingress rules, plus their replies"]
-  Types -->|Egress| Out["Isolated for egress: connections out only to the pod's node or allowed egress rules, plus their replies"]
-  Types -->|Nothing| Default["Ingress is set by default; Egress only if the policy has egress rules"]
+  Types -->|Lists Ingress| In["Isolated for ingress: connections in only from the pod's node or allowed ingress rules, plus their replies; a pod cannot block access to itself"]
+  Types -->|Lists Egress| Out["Isolated for egress: connections out only to the pod's node or allowed egress rules, plus their replies; a pod cannot block access to itself"]
+  Types -->|Lists neither| Default["Ingress is set by default; Egress only if the policy has egress rules"]
   In --> Impl["No effect unless the network plugin implements NetworkPolicy"]
   Out --> Impl
   Default --> Impl
 ```
 
-The documented default-deny ingress example selects all pods but does not allow any ingress traffic to those pods through a policy rule; connections from each pod's own node stay allowed. It does not affect isolation for egress from any pod:
+The documented default-deny ingress example selects all pods in its namespace but does not allow any ingress traffic to those pods through a policy rule; connections from each pod's own node stay allowed, and a pod cannot block access to itself. It does not affect isolation for egress from any pod:
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -445,7 +445,7 @@ The NetworkPolicy manifest copies the default-deny ingress example and is applie
 
 **Lab tool snapshot — as of 2026-12-09.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and [kubectl v1.37.3](https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3). For kubectl, use the [download and checksum procedure](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest used below. The web image is pinned by digest. Allow registry access for images your machine has yet to pull.
 
-Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply or delete, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. Each task below is one function that writes its manifests and then runs its checks. It returns at the first failed command, so its last line prints only when every step passed.
+Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. If Setup stops after `kind create cluster` starts and before it records the node, `DSO_NODE` stays empty, and while that cluster exists, Cleanup stops without deleting it. Then run `DSO_NODE=$(dso_node_id)` in the same terminal and run Cleanup again. If the name is in use or the cluster list cannot be searched, Setup removes its new, empty workspace directory and, once that succeeds, clears `DSO_DIR`, `DSO_CLUSTER` and `DSO_CONFIG`, so Setup can run again. When a new Setup run reports `Use Cleanup before repeating Setup.`, run Cleanup first. Each task below is one function that writes its manifests and then runs its checks. In a task function, a check is a command followed by `|| return 1`, or an `if` test that returns 1 when the check fails. Output that a task's check tests is first read into a variable, and the command that produced it must itself succeed, except Task 1's apply, which must fail; no task check depends on the status of a pipeline. A failed check returns before the task's success line prints. Task 1 requires its apply to fail with a Pod Security rejection, and Task 2 repeats its Pod and ReplicaSet lookups up to twelve times; the explanation under each solution says what its checks require.
 
 ### Setup
 
@@ -473,11 +473,12 @@ dso_node_id() {
 }
 
 dso_setup() {
-  local clusters client temp_root
+  local clusters client found kind_release temp_root
   [[ -z ${DSO_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }
   dso_local_docker || return 1
   DSO_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $DSO_DOCKER_ID ]] || return 1
-  kind version | grep -E '^(kind v)?0\.33\.0([[:space:]]|$)' || return 1
+  kind_release=$(kind version) || return 1
+  grep -E '^(kind v)?0\.33\.0([[:space:]]|$)' <<<"$kind_release" || return 1
   client=$(command kubectl version --client) || return 1
   grep -Fx 'Client Version: v1.37.3' <<<"$client" || return 1
   temp_root=$(CDPATH='' cd -P -- "${TMPDIR:-/tmp}" >/dev/null && pwd -P) || return 1
@@ -486,8 +487,11 @@ dso_setup() {
   DSO_CONFIG=$DSO_DIR/kubeconfig
   printf 'Lab cluster: %s\nLab workspace: %s\n' "$DSO_CLUSTER" "$DSO_DIR"
   clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
-  if grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters"; then
-    echo 'Cluster name in use. Stop here.' >&2
+  found=0
+  grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters" || found=$?
+  if (( found != 1 )); then
+    echo 'Cluster name in use, or the cluster list could not be searched.' >&2
+    rmdir -- "$DSO_DIR" && unset DSO_DIR DSO_CLUSTER DSO_CONFIG
     return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$DSO_CLUSTER" \
@@ -508,7 +512,7 @@ dso_setup
 
 ### Task 1. Ask baseline enforcement about a privileged Pod
 
-In namespace `dso-baseline`, set `pod-security.kubernetes.io/enforce=baseline`. Apply a Pod named `dso-insecure` whose container uses the nginx digest from the worked manifest, `command: ["sleep", "3600"]`, and `privileged: true`. Predict whether that Pod object is stored.
+Write a Pod named `dso-insecure` in namespace `dso-baseline` whose container uses the nginx digest from the worked manifest, `command: ["sleep", "3600"]`, and `privileged: true`. Submit it once as a server-side dry run, then set `pod-security.kubernetes.io/enforce=baseline` on the namespace and apply it. Start from a namespace without the enforce label: if an earlier run of Task 1 stopped after setting the label, run Cleanup and then Setup first. Predict whether that Pod object is stored.
 
 <details><summary>Hint</summary>
 
@@ -526,7 +530,7 @@ The verification reads the Pod name in `dso-baseline`.
 
 ```bash
 dso_task1() {
-  local pod_name
+  local apply_output namespace pod_name
   cat > "${DSO_DIR:?Complete Setup first}/insecure-pod.yaml" <<'EOF' || return 1
 apiVersion: v1
 kind: Pod
@@ -541,10 +545,17 @@ spec:
     securityContext:
       privileged: true
 EOF
+  dso_kubectl apply --dry-run=server -f "$DSO_DIR/insecure-pod.yaml" || return 1
   dso_kubectl label namespace dso-baseline pod-security.kubernetes.io/enforce=baseline || return 1
-  dso_kubectl get namespace dso-baseline -o yaml | grep -F 'pod-security.kubernetes.io/enforce: baseline' || return 1
-  if dso_kubectl apply -f "$DSO_DIR/insecure-pod.yaml"; then
+  namespace=$(dso_kubectl get namespace dso-baseline -o yaml) || return 1
+  grep -F 'pod-security.kubernetes.io/enforce: baseline' <<<"$namespace" || return 1
+  if apply_output=$(dso_kubectl apply -f "$DSO_DIR/insecure-pod.yaml" 2>&1); then
     echo 'baseline namespace stored the privileged pod' >&2
+    return 1
+  fi
+  if ! grep -F 'violates PodSecurity' <<<"$apply_output"; then
+    printf '%s\n' "$apply_output" >&2
+    echo 'the apply failed without a Pod Security rejection' >&2
     return 1
   fi
   pod_name=$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name) || return 1
@@ -557,7 +568,7 @@ EOF
 dso_task1
 ```
 
-You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns at the first failed check: the manifest must be written, the label must be set and read back, the apply must not succeed, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`.
+You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns 1 at the first check that fails, in this order: the manifest must be written, a server-side dry run of the apply must succeed before the label is set, the label command must succeed, the namespace read must succeed and its output must contain the enforce label line, the apply must fail and its output must contain `violates PodSecurity`, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`. A server-side dry run submits the request without persisting the Pod, so the enforce label is the one change the task makes between the accepted dry run and the failed apply. The [Pod Security admission source](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go) at Kubernetes v1.37.0 formats an enforce rejection as `violates PodSecurity` followed by the enforced policy and the details. `grep` prints the matching error line; an apply that fails without that text prints its output and returns 1.
 
 **Lesson advice.** Do not describe a Pod object that was not stored; there is none to read.
 
@@ -575,7 +586,7 @@ The paragraph under the mode table says which objects enforce applies to, and wh
 
 <details><summary>Next hint</summary>
 
-On each try the verification first checks that no Pod with the insecure label exists, then looks for a ReplicaSet the Deployment created: its name is the Deployment name plus a hash, and its `pod-template-hash` label is that hash. When one appears, it reads the namespace events and the ReplicaSets.
+On each try the verification first checks that no Pod with the insecure label exists, then looks for a ReplicaSet whose name is the Deployment name, a dash and a hash, and whose `pod-template-hash` label is that hash. When one appears, it reads the namespace events and the ReplicaSets.
 
 </details>
 
@@ -583,7 +594,7 @@ On each try the verification first checks that no Pod with the insecure label ex
 
 ```bash
 dso_task2() {
-  local deploy_name i pods rows
+  local deploy_name i match pods rows
   cat > "${DSO_DIR:?Complete Setup first}/insecure-deploy.yaml" <<'EOF' || return 1
 apiVersion: apps/v1
 kind: Deployment
@@ -609,31 +620,37 @@ spec:
 EOF
   dso_kubectl apply -f "$DSO_DIR/insecure-deploy.yaml" || return 1
   deploy_name=$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name) || return 1
-  echo "stored ${deploy_name}"
+  echo "stored ${deploy_name}" || return 1
   for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
     pods=$(dso_kubectl get pods -n dso-baseline -l app=dso-insecure -o name) || return 1
     if [[ -n $pods ]]; then
-      echo 'baseline namespace stored a pod for the insecure deployment' >&2
+      echo 'baseline namespace stored a pod labelled app=dso-insecure' >&2
       return 1
     fi
     rows=$(dso_kubectl get rs -n dso-baseline -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.pod-template-hash}{"\n"}{end}') || return 1
-    if grep -Eq '^dso-insecure-([[:alnum:]]+) \1$' <<<"$rows"; then
+    match=0
+    grep -E '^dso-insecure-([[:alnum:]]+) \1$' <<<"$rows" || match=$?
+    if (( match > 1 )); then
+      echo 'grep could not search the ReplicaSet list' >&2
+      return 1
+    fi
+    if (( match == 0 )); then
       dso_kubectl get events -n dso-baseline || return 1
       dso_kubectl get rs -n dso-baseline || return 1
-      echo 'no pod stored; the Deployment created its ReplicaSet'
+      echo 'no pod stored; a ReplicaSet in the Deployment name-and-hash format exists' || return 1
       return 0
     fi
     if (( i < 12 )); then
       sleep 5 || return 1
     fi
   done
-  echo 'no ReplicaSet appeared for the insecure deployment' >&2
+  echo 'no ReplicaSet row matched the Deployment name-and-hash format' >&2
   return 1
 }
 dso_task2
 ```
 
-The Deployment object is stored. The function returns at the first failed command. On each of up to twelve tries, five seconds apart with no wait after the last, it first requires the Pod lookup to succeed and find no Pod with the insecure label. It then looks for a ReplicaSet in the `[DEPLOYMENT-NAME]-[HASH]` name format the Deployment page documents, whose `pod-template-hash` label equals that HASH, the label the Deployment controller adds to every ReplicaSet a Deployment creates or adopts. Earlier ReplicaSets from a retried template also match. When one appears, the function prints the namespace events and the ReplicaSets, then the success line. Read the lines `kubectl get events` prints, and read the ReplicaSet.
+The Deployment object is stored. The function returns 1 if the manifest write, the apply, the Deployment read or the `stored` line fails. On each of up to twelve tries, five seconds apart with no wait after the last, it requires the Pod lookup to succeed and find no Pod with the insecure label, and the ReplicaSet read to succeed. It then runs `grep` on that ReplicaSet list for a name in the `[DEPLOYMENT-NAME]-[HASH]` format the Deployment page documents whose `pod-template-hash` label equals that HASH. A match ends the loop, no match starts the next try, and a `grep` error (status 2) returns 1. Earlier ReplicaSets from a retried template also match. The check reads names and labels only, so it shows that a ReplicaSet in that format exists, not which object created it. On a match, the function reads the namespace events and the ReplicaSets, returning 1 if either read fails, then prints the success line. Twelve tries without a match return 1. Read the lines `kubectl get events` prints, and read the ReplicaSet.
 
 **Lesson advice.** A missing Pod is not, by itself, proof that enforce was the only check. Read the events and the ReplicaSet before you name a cause.
 
@@ -659,7 +676,7 @@ The `command` you define in the manifest overrides the default command that the 
 
 ```bash
 dso_task3() {
-  local web_pod
+  local namespace web_pod
   cat > "${DSO_DIR:?Complete Setup first}/secure-deploy.yaml" <<'EOF' || return 1
 apiVersion: apps/v1
 kind: Deployment
@@ -691,7 +708,8 @@ spec:
             drop: ["ALL"]
 EOF
   dso_kubectl label namespace dso-restricted pod-security.kubernetes.io/enforce=restricted || return 1
-  dso_kubectl get namespace dso-restricted -o yaml | grep -F 'pod-security.kubernetes.io/enforce: restricted' || return 1
+  namespace=$(dso_kubectl get namespace dso-restricted -o yaml) || return 1
+  grep -F 'pod-security.kubernetes.io/enforce: restricted' <<<"$namespace" || return 1
   dso_kubectl apply -f "$DSO_DIR/secure-deploy.yaml" || return 1
   dso_kubectl rollout status deployment/dso-secure -n dso-restricted --timeout=180s || return 1
   web_pod=$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name) || return 1
@@ -704,7 +722,7 @@ EOF
 dso_task3
 ```
 
-You set the restricted enforce label, then read it back. Pod-level `runAsNonRoot`, `runAsUser` 1000, and `seccompProfile.type` `RuntimeDefault` are restricted controls cited above. The container sets `allowPrivilegeEscalation` to false and drops `ALL`. The image reference includes a digest. `rollout status` watches the rollout until it finishes, and fails when the 180-second timeout ends the watch first. The function returns at the first failed command, so it prints the stored Pod name only after the manifest write, label, apply, rollout and Pod lookup all succeeded and the lookup found a Pod with the web label.
+You set the restricted enforce label, then read it back. Pod-level `runAsNonRoot`, `runAsUser` 1000, and `seccompProfile.type` `RuntimeDefault` are restricted controls cited above. The container sets `allowPrivilegeEscalation` to false and drops `ALL`. The image reference includes a digest. `rollout status` watches the rollout until it finishes, and fails when the 180-second timeout ends the watch first. The function returns 1 at the first check that fails, in this order: the manifest write, the label command, the namespace read, the `grep` for the enforce label line in that read's output, the apply, the rollout watch, and the Pod lookup, which must also find a Pod with the web label. Only then does it print the stored Pod name.
 
 **Lesson advice.** If the rollout times out, check whether a Pod was stored before you change the digest. If no Pod exists, read the ReplicaSet and the events. If a Pod exists, read that Pod: a stored Pod can still be Pending while it waits to be scheduled or for its image to download.
 
@@ -800,7 +818,7 @@ dso_task4
 
 The function returns at the first failed command, so the summary line prints only when every manifest write, apply and read-back succeeded and matched. The NetworkPolicy file matches the default-deny ingress example: an empty pod selector and a `policyTypes` list containing `Ingress`. The checks use [JSONPath](https://kubernetes.io/docs/reference/kubectl/jsonpath/) templates, where the `*` wildcard gets all objects in a list, to read back the stored `policyTypes`, the Role's verbs and resources, and the RoleBinding's subject. None of these checks send traffic or evaluate an impersonated identity.
 
-**What would break:** With `Egress` in place of `Ingress`, the file would have the same pod selector and `policyTypes` as the documented default-deny egress example: in a cluster whose network plugin implements NetworkPolicy, the selected pods would not be allowed egress traffic through a policy rule, apart from traffic to their own node and replies on allowed connections, the policy would not change the ingress isolation behavior of any pod, and the page cautions that a default deny-all egress policy also blocks DNS traffic. Deleting the `policyTypes` field instead would not lift ingress isolation, because `Ingress` is set by default when no `policyTypes` are specified, and this policy has no egress rules. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself.
+**What would break:** With `Egress` in place of `Ingress`, the file would have the same pod selector and `policyTypes` as the documented default-deny egress example. In a cluster whose network plugin implements NetworkPolicy, the selected pods would not be allowed egress traffic through a policy rule, apart from traffic to their own node and replies on allowed connections (a pod cannot block access to itself). That policy would not change the ingress isolation behavior of any pod, so the swap would also remove the ingress isolation this policy gave, unless another NetworkPolicy that selects those pods has `Ingress` in its `policyTypes`. The page cautions that a default deny-all egress policy also blocks DNS traffic. Deleting the `policyTypes` field instead would not lift ingress isolation, because `Ingress` is set by default when no `policyTypes` are specified, and this policy has no egress rules. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself.
 
 </details>
 
@@ -812,7 +830,7 @@ A restricted Deployment is running. An hour later the process starts a shell you
 
 <details><summary>Check your reasoning</summary>
 
-**Lesson advice.** Events such as syscalls: Falco, which detects and alerts on abnormal behavior in real-time. Runtime security across development and deployment: Kubescape, which also names hardening and posture management. Before or at admission: Trivy, which names container images among its targets; KubeLinter, which analyzes Kubernetes YAML files; Gatekeeper, which its introduction calls a validating and mutating webhook; and Kyverno, which uses admission controls. A shell started an hour after admission is runtime behavior, so the first two rows are where to look. Open the pinned README before you treat a row as a command you can run.
+**Lesson advice.** Events such as syscalls: Falco, which detects and alerts on abnormal behavior in real-time. Runtime security across development and deployment: Kubescape, which also names hardening and posture management. Before or at admission: Trivy, which names container images among its targets; KubeLinter, which analyzes Kubernetes YAML files; Gatekeeper, which its introduction calls a validating and mutating webhook; Kyverno, which uses admission controls; and Kubescape again, because its README also lists admission control with Validating Admission Policies. A shell started an hour after admission is runtime behavior, so the first two rows are where to look. Open the pinned README before you treat a row as a command you can run.
 
 </details>
 
@@ -824,7 +842,7 @@ A restricted Deployment is running. An hour later the process starts a shell you
 
 ```bash
 dso_cleanup() {
-  local clusters node expected temp_root file
+  local clusters found node expected temp_root
   if [[ ! ${DSO_DIR##*/} =~ ^dojo-dso\.[[:alnum:]]{8}$ || -z ${DSO_DOCKER_ID:-} ]]; then
     echo 'No lab workspace recorded.' >&2
     return 1
@@ -845,30 +863,25 @@ dso_cleanup() {
     return 1
   fi
   clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
-  if grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters"; then
+  found=0
+  grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters" || found=$?
+  if (( found > 1 )); then
+    echo 'The cluster list could not be searched.' >&2
+    return 1
+  fi
+  if (( found == 0 )); then
     node=$(dso_node_id) || return 1
     [[ -n ${DSO_NODE:-} && $node == "$DSO_NODE" ]] || { echo 'Lab node changed.' >&2; return 1; }
-    if [[ -f $DSO_DIR/netpol.yaml ]]; then
-      dso_kubectl delete --ignore-not-found -n dso-restricted -f "$DSO_DIR/netpol.yaml" || return 1
-    fi
-    for file in insecure-pod.yaml insecure-deploy.yaml secure-deploy.yaml sa.yaml role.yaml binding.yaml; do
-      if [[ -f $DSO_DIR/$file ]]; then
-        dso_kubectl delete --ignore-not-found -f "$DSO_DIR/$file" || return 1
-      fi
-    done
     KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$DSO_CLUSTER" --kubeconfig "$DSO_CONFIG" || return 1
   fi
   clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
-  if grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters"; then
-    echo 'Lab cluster is still present.' >&2
+  found=0
+  grep -Fxq -- "$DSO_CLUSTER" <<<"$clusters" || found=$?
+  if (( found != 1 )); then
+    echo 'Lab cluster is still present, or the cluster list could not be searched.' >&2
     return 1
   fi
-  for file in "$DSO_CONFIG" "$DSO_DIR"/insecure-pod.yaml "$DSO_DIR"/insecure-deploy.yaml "$DSO_DIR"/secure-deploy.yaml "$DSO_DIR"/netpol.yaml "$DSO_DIR"/sa.yaml "$DSO_DIR"/role.yaml "$DSO_DIR"/binding.yaml; do
-    if [[ -f $file ]]; then
-      rm -- "$file" || return 1
-    fi
-  done
-  rmdir -- "$DSO_DIR" || return 1
+  rm -rf -- "$DSO_DIR" || return 1
   printf 'Lab cluster and workspace removed: %s\n' "$DSO_CLUSTER"
   unset DSO_CLUSTER DSO_DIR DSO_CONFIG DSO_NODE DSO_DOCKER_ID
 }
@@ -880,8 +893,8 @@ dso_cleanup
 
 ### Success criteria
 
-- [ ] In `dso-baseline`, confirm the privileged Pod apply does not leave a Pod object named `dso-insecure`.
-- [ ] Confirm the insecure Deployment object is stored, a ReplicaSet it created appears, and no Pod with label `app=dso-insecure` is stored.
+- [ ] In `dso-baseline`, confirm the server-side dry run of the privileged Pod succeeds before the label is set, and the apply after the label fails with a `violates PodSecurity` error and does not leave a Pod object named `dso-insecure`.
+- [ ] Confirm the insecure Deployment object is stored, a ReplicaSet named in the `[DEPLOYMENT-NAME]-[HASH]` format with a matching `pod-template-hash` label appears, and no Pod with label `app=dso-insecure` is stored.
 - [ ] Confirm the baseline namespace label is `pod-security.kubernetes.io/enforce=baseline` and the restricted namespace label is `pod-security.kubernetes.io/enforce=restricted`.
 - [ ] Confirm `rollout status` for `dso-secure` finishes and a Pod labelled `app=dso-web` has a name.
 - [ ] Confirm the stored NetworkPolicy lists only `Ingress` in `policyTypes`, the Role grants `get` and `list` on pods, and the RoleBinding's subject is the `dso-reader` ServiceAccount. Do not treat that read as evidence that packets changed.
