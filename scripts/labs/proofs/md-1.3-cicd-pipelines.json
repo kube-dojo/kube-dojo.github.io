@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md",
-  "page_sha256": "f6fcb854296b1034e4eea89895fe78fc12235c633f67284124b6a35557dc378f",
+  "page_sha256": "38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 180,
   "blocks": [
