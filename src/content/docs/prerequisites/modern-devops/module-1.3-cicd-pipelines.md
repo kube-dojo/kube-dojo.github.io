@@ -34,35 +34,28 @@ A tested artifact is the handoff. Continuous delivery and continuous deployment 
 
 Continuous integration is the practice of integrating code changes as regularly as possible, and it is a prerequisite for continuous delivery ([continuous integration](https://glossary.cncf.io/continuous-integration/index.md)). The process traditionally begins when code changes are committed to a source control system and ends with a tested artifact ready to be consumed by a CD system. CI software automatically checks that code changes merge cleanly whenever a developer commits a change. CI allows teams to turn every code commit into either a concrete failure or a viable release candidate. The cost of stopping there is that production has not moved. The gain is that a commit which fails the check is a concrete failure, not the artifact a later system deploys.
 
-Continuous delivery is a set of practices in which code changes are automatically deployed into an acceptance environment, or, for continuous deployment, into production ([continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md)). The practices include procedures to ensure that software is adequately tested before deployment and a way to rollback changes if deemed necessary. Continuous integration is the first step towards continuous delivery, because changes have to merge cleanly before being tested and deployed. Continuous-delivery strategies create a fully automatic path to production that tests and deploys the software, including canary releases and blue-green releases. Choosing delivery keeps an acceptance environment on the path. Choosing deployment removes that stop.
+Continuous delivery automates deployment to an acceptance environment. Its practices include testing before deployment and a way to roll back when needed. Continuous integration comes first so that changes merge cleanly before testing and deployment. [CNCF continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md)
 
-Continuous deployment goes a step further than continuous delivery by deploying finished software directly to production ([continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md)). The CI process tests if the changes to a given application are valid, and the CD process automatically deploys the code changes through an organization's environments from test to production. The tradeoff against delivery is the missing acceptance stop: a change that passed the tests goes to production on the automatic path.
+Continuous deployment automates the release of finished software into production. A change that passes the pipeline's checks proceeds through the organization's environments from test to production on the automated path. [CNCF continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md)
 
 ```text
-commit
-  |
-  v
-CI checks ---- tested artifact ---- name the bytes
-                     |                    |
-                     |                    +-- changed bytes: refuse
-                     |
-                     +-- a CD system can consume the tested artifact
+commit --> CI checks --> tested artifact --> a CD system can consume it
 ```
 
-Continuous integration ends at a tested artifact. A checksum gate then refuses changed bytes. A continuous-delivery system is what can consume the artifact that passed.
+Continuous integration ends with a tested artifact ready for a CD system. In the file exercise below, Task 2 adds a comparison before copying a candidate file.
 
 **Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which stopping point has finished, and which automatic path has not started?
 
 <details>
 <summary>Where the hand copy sits</summary>
 
-Continuous integration ends with a tested artifact ready for a CD system, so that stopping point has finished. The hand copy is not an automatic deployment into an acceptance environment, and it is not a direct deploy of finished software to production. The automatic path has not started.
+Continuous integration has finished because the merge produced a tested artifact. The hand copy is manual even if the destination server is in production. In this scenario neither automated deployment path has started.
 
 </details>
 
 ## Name the bytes before you promote them
 
-Continuous integration hands a tested artifact to a CD system. A rebuilt file can reuse the artifact's name, so the next decision is which identity a later environment can check.
+Continuous integration hands a tested artifact to a CD system. In the opening scenario the rebuild reuses the filename. What value could the later job compare with a value recorded when CI tested the artifact?
 
 Tags identify different versions of the same series of images, and digests are a unique identifier for a specific version ([Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)). A digest is a hash of the image's content and is immutable. A tag can be moved to point at a different image. A digest stays fixed. If you do not specify a tag, Kubernetes assumes the tag `latest`. Avoid `:latest` when deploying containers in production: it is harder to track which version of the image is running and more difficult to roll back properly. Specify a meaningful tag or a digest instead. A meaningful tag is readable and can still be moved later. A digest stays on the bytes. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches. Leaving the tag off selects `latest`, which makes rollback harder.
 
@@ -72,7 +65,9 @@ An OCI image consists of several different components, and a content descriptor 
 
 ### One file, in words
 
-The same identity check works on a file before you touch a registry. Suppose the file is `notes.txt` and the line is `alpha`. [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) prints a checksum, a space, a character for the input mode, and the name. Field 1 of that line is the checksum. Store the original bytes under that checksum. Change the line and checksum the file again. [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) checksums the file it reads, so the new line is a different input and the first field changes. Equal checksums mean the bytes you stored. Unequal checksums mean the copy forward does not run. The exercise repeats those steps on `artifact.txt`.
+`sha256sum` computes a SHA-256 checksum for each file it reads. Its default output starts with the checksum, then a space, an input-mode character and the filename. [Debian sha256sum manual](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html)
+
+In the exercise, record the checksum of `artifact.txt` with the line `login-service v1`. Task 2 writes `login-service v2` to the working file, computes its checksum and compares it with the recorded value. The copy runs only if the recorded value is present and the two values match. A mismatch takes the refusal branch.
 
 ```mermaid
 flowchart LR
@@ -82,9 +77,9 @@ flowchart LR
   gate -- Yes --> onward["cp copy files"]
 ```
 
-The Yes edge runs cp copy files. The No edge is a checksum mismatch and does not run cp.
+In Task 2, the Yes edge runs `cp` and the No edge prints `promotion refused`.
 
-A scanner and a signer answer different questions, and neither question is "are these the bytes I stored?" The dated snapshot below is where those product facts live, because a version change belongs in that table.
+The dated snapshot shows what the scanner reports about a target and what the signer verifies about signed content.
 
 ## Tool snapshot — as of 2026-12-09
 
@@ -102,10 +97,7 @@ Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins READ
 | Tekton Pipelines | [pipelines.md](https://raw.githubusercontent.com/tektoncd/pipeline/v1.19.0/docs/pipelines.md) at `v1.19.0` | A `Pipeline` is a collection of `Tasks` that you define and arrange in a specific order of execution as part of your continuous integration flow. Each `Task` in a `Pipeline` executes as a `Pod` on your Kubernetes cluster. Required fields are `apiVersion`, `kind`, `metadata`, and `spec`. That `spec` must include `tasks`. The example `apiVersion` is `tekton.dev/v1beta1`. |
 | Argo Workflows | [README](https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.7/README.md) at `v4.1.7` | Argo Workflows is an open source container-native workflow engine for orchestrating parallel jobs on Kubernetes. Argo Workflows is implemented as a Kubernetes CRD (Custom Resource Definition). Define workflows where each step is a container. |
 
-| Project | Source | Check or signature |
-| --- | --- | --- |
-| Trivy | [README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md) at `v0.77.0` | Trivy is a security scanner. Targets: container image, filesystem, git repository (remote), virtual machine image, and Kubernetes. Findings it lists: OS packages and software dependencies in use (SBOM), known vulnerabilities (CVEs), IaC issues and misconfigurations, sensitive information and secrets, and software licenses. |
-| Cosign | [README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.6/README.md) at `v3.1.6` | Cosign signs OCI containers and other artifacts using Sigstore. One listed capability is Container Signing, Verification and Storage in an OCI registry. |
+### Jobs and stages
 
 GitLab stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. A GitHub Actions workflow contains one or more jobs which can run in sequential order or in parallel.
 
@@ -129,9 +121,16 @@ flowchart LR
 
 **Lesson advice.** Choose the product by the shape of the run. Use GitHub Actions when the run is workflows of jobs on a virtual-machine runner or in a container. Use GitLab CI when the run is stages and jobs from a file at the project root. Use Tekton when each step should be a Task that runs as a Pod. Use Argo Workflows when each step should be a container in a custom resource.
 
-A digest check tells you the bytes you received are the bytes you named. A Trivy scan tells you what that scanner found on a target. Cosign tells you an artifact was signed and that the signature can be checked and stored in a registry. A scan does not sign the artifact. A signature does not answer the digest check.
+### Scanning and signing
 
-**Lesson advice.** Verify retrieved content against its digest. Use a scanner when you need the findings Trivy lists, such as known vulnerabilities or misconfigurations. Use Cosign when you need a signature stored and checked in a registry. Keep those jobs separate from the checksum that names a file.
+| Project | Source | Listed capabilities |
+| --- | --- | --- |
+| Trivy | [README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md) at `v0.77.0` | Trivy is a security scanner. Targets: container image, filesystem, git repository (remote), virtual machine image, and Kubernetes. Findings it lists: OS packages and software dependencies in use (SBOM), known vulnerabilities (CVEs), IaC issues and misconfigurations, sensitive information and secrets, and software licenses. |
+| Cosign | [README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.6/README.md) at `v3.1.6` | Cosign signs OCI containers and other artifacts using Sigstore. One listed capability is Container Signing, Verification and Storage in an OCI registry. |
+
+For OCI content, compare the digest computed from retrieved bytes with the descriptor's digest. Trivy reports findings such as known vulnerabilities on a scan target. Cosign can verify a signature that binds an image digest. The exercise below compares two local SHA-256 values produced by `sha256sum`.
+
+**Lesson advice.** Verify retrieved OCI content against its descriptor's digest. Use Trivy when you need findings such as known vulnerabilities or misconfigurations. Use Cosign to verify a signature that binds an image digest.
 
 ## How a Deployment replaces Pods
 
@@ -154,21 +153,25 @@ Both fields at 0 close both openings. With `maxUnavailable` at 0, no Pod may be 
 
 </details>
 
-To roll a release out to a subset of users or servers, create multiple Deployments, one for each release. That split is the canary: one Deployment per release, for a subset of users or servers. The split names the subset. It does not name a traffic percentage.
+For a canary, use multiple Deployments, one per release, to roll the new release out to a subset of users or servers.
 
 By default, all of the Deployment's rollout history is kept so that you can roll back. You change that by modifying the revision history limit. `.spec.revisionHistoryLimit` is how many old ReplicaSets to retain. The default is 10. Setting the field to 0 cleans up the history of the Deployment, and that Deployment will not be able to roll back. Cleanup starts after the Deployment reaches a complete state. A rollout still creates a new ReplicaSet before Kubernetes removes the old one. A Deployment that never reaches a complete state can retain more ReplicaSets than the limit. A revision is created when the Pod template changes. Other updates, such as scaling the Deployment, do not create a revision. When you roll back to an earlier revision, the Pod template part is what is rolled back. Set the limit to 0 when you accept that you cannot roll the Pod template back. Leave the default when you still want that history.
 
-The desired state of a managed system must be declarative, versioned and immutable, pulled automatically, and continuously reconciled ([OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)). Principle 3 is software agents automatically pulling the desired state declarations from the source. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) teaches the principles as a set. A strategy type is how a Deployment replaces Pods. Principle 3 is an agent pulling desired state. An API call fired from outside the cluster does not become a pull just because Pods were replaced.
+The desired state of a managed system must be declarative, versioned and immutable, pulled automatically, and continuously reconciled. Principle 3 says that software agents automatically retrieve desired-state declarations from the source. [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)
 
-**Lesson advice.** A job that applies a change by calling the cluster API from outside the cluster is not principle 3. Principle 3 is agents that pull desired state from the source. Recreate and RollingUpdate are how a Deployment replaces Pods. Replacing Pods is the strategy type. Pulling desired state is principle 3.
+[Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) teaches the principles as a set. Suppose a release job receives a manifest from someone and sends it to the cluster API. In a second setup, a software agent automatically reads the declaration from the source of truth and then applies it through the API. In the second setup the agent's read illustrates principle 3. Applying the declaration is a subsequent action.
+
+**Lesson advice.** To assess principle 3, identify the software agent and the source it automatically reads. Use the Deployment strategy to explain how the new Pods replace the old Pods after a declaration is applied.
 
 ## Patterns
 
-**Handoff at a tested artifact.** Stop the automatic path at a tested artifact when a failed merge must not reach an environment. Continuous integration ends there and is a prerequisite for continuous delivery. Continuous delivery then deploys into an acceptance environment. Continuous deployment goes on to production and does not keep that acceptance stop. Pay for the stop when you want a place to roll back before production. Skip it when the tests themselves are the gate you accept for production.
+**Handoff at a tested artifact.** Continuous integration ends with a tested artifact and is a prerequisite for continuous delivery. Continuous delivery automates deployment to acceptance, and continuous deployment automates release to production.
 
-**Promote the identity that cannot move.** Promote a digest when a later environment must prove it has the same bytes. A tag can be moved onto different bytes under a name people can read. An omitted tag selects `latest`, which is harder to track and harder to roll back. The file exercise is the same choice with a checksum: copy the stored bytes whose checksum you recorded, and refuse the rebuilt file that reused the name.
+**Lesson advice.** For a team that wants a person to decide what ships, put a manual approval before production. Decide where to rehearse rollback as part of the pipeline design.
 
-**Separate the overlap from the pull.** Choose Recreate when an upgrade must not run two revisions together, and accept the gap while old Pods are gone and new ones do not yet exist. Choose RollingUpdate when old Pods should keep serving, and spend `maxUnavailable` or `maxSurge` so the overlap can start. Neither choice is principle 3. Principle 3 is an agent pulling desired state. Use it when the cluster should fetch declarations. A choice about which Pods die first is still the strategy type, not the pull.
+**Lesson advice.** Promote an image by digest when a later environment must verify the image it receives. A tag can move to a different image, and an omitted tag selects `latest`, which is harder to track and roll back.
+
+**Lesson advice.** Choose Recreate when an upgrade must keep revisions from running together and can tolerate the gap between them. Choose RollingUpdate when old Pods should keep serving while new Pods start. Use `maxUnavailable` and `maxSurge` to control the replacement. For principle 3, ask which software agent automatically reads the desired-state declaration from its source.
 
 ## Decision guide
 
@@ -178,19 +181,19 @@ The desired state of a managed system must be declarative, versioned and immutab
 | Manual delete of one Pod | The ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. You do not get the upgrade gap. An at-most guarantee is a reason to consider a StatefulSet. |
 | RollingUpdate with room to move | The default. Old and new revisions overlap. `maxUnavailable` lets Pods be unavailable. `maxSurge` lets Pods exist above the desired count. A percentage unavailable rounds down. A percentage surge rounds up. Each defaults to 25%. |
 | Both `maxUnavailable` and `maxSurge` at 0 | Refused. The old set cannot shrink, and the new set cannot grow above the desired count, so neither opening a rolling update uses is available. |
-| Canary across Deployments | One Deployment per release, for a subset of users or servers. The split names that subset, not a traffic percentage. |
-| OpenGitOps principle 3 | Agents pull desired state from the source. A strategy type does not do that pull. An outside API call is not the pull either. |
+| Canary across Deployments | One Deployment per release, with the canary serving a subset of users or servers. |
+| OpenGitOps principle 3 | A software agent automatically pulls the desired-state declaration from its source. |
 | `revisionHistoryLimit` set to 0 | History is cleaned up after the Deployment is complete, and that Deployment cannot roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling does not create a revision. A rollback restores the Pod template. |
 | Omitted image tag | Kubernetes assumes `latest`. Tracking and rollback get harder. The alternative is a meaningful tag or a digest. |
 | A tag that a later push moves | The name can point at different bytes. A digest stays fixed. Promote the digest when the bytes must not change. |
 
 ## Did You Know?
 
-For [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html) on Debian bookworm, text mode is the default, and on GNU systems there is no difference between binary mode and text mode. The exercise uses the default and does not pass `--binary`. On a non-GNU userland the same flag can change the checksum, which is why the blocks stay on the default.
+On the GNU userland used in this exercise, `sha256sum` defaults to text mode and binary mode gives the same checksum. [Debian sha256sum manual](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html)
 
 ## Common Mistakes
 
-**Promoting the rebuilt file because the name matched.** The name is not the checksum. `sha256sum` reads the file you give it. After the line changes, that checksum is not the one you stored, and the gate's copy does not run. The file under the stored checksum is the one that still matches.
+**Promoting the rebuilt file because the name matched.** Compute the checksum of the file you intend to copy. In Task 2, compare the rebuilt file's checksum with the value saved in Task 1. When the values differ, the branch that copies the working file is skipped.
 
 **Leaving the image tag off.** Kubernetes assumes `latest`. That tag makes the running version harder to track and harder to roll back. Name a digest, or a tag you mean, before the manifest ships.
 
@@ -198,23 +201,23 @@ For [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en
 
 **Setting `revisionHistoryLimit` to 0 and then expecting a rollback.** The history is cleaned up, and that Deployment will not be able to roll back. Cleanup waits until the Deployment is complete, but the result you accepted is still no rollback of the Pod template. Scaling does not create a revision you could return to either.
 
-**Calling an outside apply a pull.** Principle 3 names software agents that pull desired state from the source. A job that calls the cluster API from outside does not pull. Recreate and RollingUpdate still mean how Pods are replaced, even if that job used one of them.
+**Inferring a pull from an API call.** Check where the manifest came from. A job that receives a manifest from someone and submits it to the API has applied a supplied declaration. To identify the pull in principle 3, look for a software agent's automatic read from the desired-state source.
 
-**Treating a scan as a signature, or a signature as a test.** Trivy reports findings on a target, including known vulnerabilities and misconfigurations. Cosign signs an artifact and can store and check that signature in a registry. A green scan does not mean the bytes match a stored checksum. A signature does not mean the change produced a tested artifact.
+**Using a scan result for a file comparison.** Read Trivy's report for the findings on its target. Use Cosign verification to check a signed image digest. For this exercise, compare the candidate file's SHA-256 with the value you recorded when you stored the original.
 
 ## Quiz
 
 <details>
-<summary>1. Every green commit is deployed straight to production, with no separate acceptance environment. Which stopping point is a step further, and which practice is still the prerequisite?</summary>
+<summary>1. Every green commit is deployed automatically to production. Which stopping point is a step further, and which practice is still the prerequisite?</summary>
 
-Continuous deployment is a step further than continuous delivery, because finished software goes directly to production. Continuous integration is a prerequisite for continuous delivery, and it is the first step towards continuous delivery, because a change has to merge cleanly before it is tested and deployed. The hand-copy case is different: there the automatic path has not started, so neither delivery nor deployment has finished.
+Continuous deployment automatically releases finished software to production. Continuous integration is the prerequisite, because changes have to merge cleanly before they are tested and deployed.
 
 </details>
 
 <details>
-<summary>2. A rebuild keeps the filename and changes the bytes. A scanner report is clean, and a signature exists in a registry. Which bytes do you promote, and what do the scan and the signature fail to prove?</summary>
+<summary>2. A rebuild keeps the filename and changes the bytes. What value does the file gate compare? What does each of Trivy and Cosign check in the tool snapshot?</summary>
 
-Promote the stored original, the bytes whose checksum you recorded. The rebuilt file is a different input to `sha256sum`, so the gate does not copy it. Trivy lists targets and findings, including known vulnerabilities and Infrastructure as Code misconfigurations. Cosign lists signing, verification, and storage in a registry. A clean scan is not a signature, a signature is not a passing test, and neither one is the checksum of the file you stored.
+The gate compares the candidate file's SHA-256 with the recorded checksum and refuses the copy if they differ. Trivy reports findings on the scan target, such as known vulnerabilities and misconfigurations. Cosign checks a signature that binds an image digest.
 
 </details>
 
@@ -252,27 +255,29 @@ You are the gate for one file named `artifact.txt`. A later step may rebuild tha
 
 **Lesson advice.** `sha256sum` prints a SHA256 checksum of the file it reads. Cosign signs an artifact and can store and check that signature in a registry. A checksum from `sha256sum` is not that signature. Do not call the checksum a Cosign signature.
 
-The blocks use the GNU long options named below. Run every block in the same shell. A new shell does not keep `LAB_DIR` or `digest`.
+### Shell and tools
+
+Use Bash and GNU coreutils for the options documented below. Run every block in the shell where you ran Setup so the later blocks can use that shell's `LAB_DIR` and `digest`.
 
 Commands for every block below:
 
-- [bash(1)](https://man7.org/linux/man-pages/man1/bash.1.html) for `cd`, `printf`, `test`, `if`, `false`, `case`, and command substitution. `false` does nothing and returns a non-zero status.
+- [bash(1)](https://man7.org/linux/man-pages/man1/bash.1.html) documents `cd`, `printf`, `test`, `if`, `false`, conditional expressions, command substitution, `&&` and output redirection with `>`. `false` returns a nonzero status.
 - [mktemp(1)](https://manpages.debian.org/bookworm/coreutils/mktemp.1.en.html) on Debian bookworm, coreutils 9.1. `--directory` creates a directory. `--tmpdir=DIR` interprets the template relative to that directory.
 - [mkdir(1)](https://manpages.debian.org/bookworm/coreutils/mkdir.1.en.html). `--parents` makes parent directories as needed.
 - [sha256sum(1)](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html). It prints or checks SHA256 checksums. The default mode prints a line with the checksum, a space, a character indicating input mode, and the name. Text mode is the default. On GNU systems there is no difference between binary mode and text mode.
 - [cut(1)](https://manpages.debian.org/bookworm/coreutils/cut.1.en.html). `--delimiter` sets the field delimiter and `--fields` selects fields.
 - [cp(1)](https://manpages.debian.org/bookworm/coreutils/cp.1.en.html) copies a source to a destination.
-- [rm(1)](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html). `--recursive` removes directories and their contents. `--force` ignores nonexistent files and arguments, and never prompts.
+- [rm(1)](https://manpages.debian.org/bookworm/coreutils/rm.1.en.html). `--recursive` removes directories and their contents.
 
-Each task states what to achieve. The concept hint names the idea. The approach hint names the steps without every flag. The command hint is the block to run. Open that third hint when you want the commands. A failing checksum prints `checksum mismatch` and does not continue into the success line. If Task 4's overwrite leaves the checksum unchanged, the block prints `overwrite did not change checksum` and does not restore. Either failure uses `false`, so the shell stays open.
+Try the concept and approach hints before opening the command hint. Run the blocks in order and resolve any error before moving to the next task.
 
 ### Setup
 
 Create a private directory under `/tmp`, enter it, and write one artifact line.
 
-**If you see** an error from `mktemp`, the shell could not create a directory under `/tmp`. If a later block reports that `digest` is unset, run this setup again in the shell you will use for the tasks.
+**If setup fails**, read the error and check that `/tmp` exists and is writable before retrying. Before Task 2, check that `LAB_DIR` names the current workspace and that `digest` is nonempty. If the workspace is missing or you opened a new shell, start with Setup and then run Task 1. If only `digest` is missing after you have changed the working file, start a fresh workspace to record the original bytes again.
 
-**Before you run it.** You need a new directory under `/tmp`, with `store` and `promoted` inside it, and one line in `artifact.txt`. Nothing is promoted yet.
+**Before you run it.** Start in a Bash session you can use for the entire exercise.
 
 <details>
 <summary>Concept hint for setup</summary>
@@ -284,7 +289,7 @@ A private directory keeps the rehearsal off any repository you already have open
 <details>
 <summary>Approach hint for setup</summary>
 
-Ask `mktemp` for a directory under `/tmp`, change into it, create `store` and `promoted`, and write `login-service v1` into `artifact.txt`. Print the directory path.
+Ask `mktemp` for a new `md13-ci.` directory under `/tmp`, change into it, clear any old `digest`, create `store` and `promoted`, and write `login-service v1` into `artifact.txt`. Print the directory path when these steps succeed.
 
 </details>
 
@@ -292,31 +297,32 @@ Ask `mktemp` for a directory under `/tmp`, change into it, create `store` and `p
 <summary>Command hint for setup</summary>
 
 ```bash
-LAB_DIR=$(mktemp --directory --tmpdir=/tmp)
-cd "$LAB_DIR"
-mkdir --parents store promoted
-printf 'login-service v1\n' > artifact.txt
-printf '%s\n' "$LAB_DIR"
+LAB_DIR=$(mktemp --directory --tmpdir=/tmp md13-ci.XXXXXXXX) &&
+  cd "$LAB_DIR" &&
+  digest= &&
+  mkdir --parents store promoted &&
+  printf 'login-service v1\n' > artifact.txt &&
+  printf '%s\n' "$LAB_DIR"
 ```
 
 </details>
 
-**What you should see and why.** The block prints the workspace path. That path is the directory `mktemp` created. Later blocks use it. `promoted` exists and is empty.
+**Check your setup.** Compare the printed workspace path with `pwd`. Check for the line `login-service v1` in `artifact.txt` and for an empty `promoted` directory. Keep the path for cleanup.
 
 ### Task 1. Store the original bytes under the checksum
 
-Record the checksum and store the original file under that checksum. Do not write a promotion pointer yet. Promotion has not happened.
+Record the checksum and store the original file under that checksum. Leave the promotion pointer for Task 3.
 
-**If you see** an empty checksum, `sha256sum` did not write `checksum.txt` or `cut` did not select a field.
+**If the checksum is empty**, check that `artifact.txt` contains the setup line and that `checksum.txt` has a checksum in its first field. Resolve the file or command error before rerunning Task 1.
 
-**Before you run it.** `artifact.txt` is still the original line. `store` has no checksum directory.
+**Before you run it.** Confirm `artifact.txt` contains the setup line and `store` is empty.
 
 **Predict.** You checksum the original line and copy that file under the checksum. If you then change `artifact.txt` and leave the stored copy alone, which file still matches the checksum you recorded?
 
 <details>
 <summary>Which file keeps the recorded checksum</summary>
 
-The stored copy does. `sha256sum` checksums the file it reads. The stored copy is the original line. The working file, once changed, is a different input.
+Check the stored copy. Task 1 copies the original into `store/$digest`. As long as that copy is unchanged, hashing it again uses the same input as when you recorded `digest`.
 
 </details>
 
@@ -348,36 +354,36 @@ printf '%s\n' "$digest"
 
 </details>
 
-**What you should see and why.** The block prints `stored digest` and then the checksum. The file under `store` is the original bytes. `promoted/current` does not exist yet. The word digest here is the exercise's name for that checksum. It is not an OCI image digest.
+**Check your result.** Look for `stored digest` followed by the checksum. Confirm the file under `store/$digest` contains `login-service v1` and that `promoted/current` is absent. Here `digest` holds the bare SHA-256 checksum printed by `sha256sum`. An OCI digest includes an algorithm prefix.
 
 ### Task 2. Refuse a changed file
 
-Change the working file. The promoted directory must not receive that changed file.
+Change the working file and use the checksum comparison to decide whether to copy it.
 
 **Predict.** You are about to change one line and checksum it again. Will the new checksum equal `digest`? If it does not, should the changed file be copied?
 
 <details>
 <summary>Whether the changed line is the stored bytes</summary>
 
-The new checksum will not equal `digest`. `sha256sum` reads the file you name, and the line changed, so the first field is a different input. The changed file is not copied.
+Task 2 hashes the `login-service v2` line, including its newline. Task 1 hashed `login-service v1` with its newline. Compare the first field of `changed.txt` with `digest`. For these two inputs, expect different values and the refusal branch.
 
 </details>
 
-**If you see** a copy appear under `promoted`, the checksum did not change. Rewrite the file before you checksum it again. If `digest` is empty, run Setup and Task 1 again in this same shell. An empty `digest` can make the comparison fail for the wrong reason.
+**If a promoted copy already exists**, check whether you ran Task 3 before repeating Task 2. Start a fresh workspace to demonstrate refusal with an empty `promoted` directory. If the new checksum equals `digest`, check the working line and the value in `changed.txt`. Follow the Setup recovery instructions if `digest` is empty.
 
-**Before you run it.** Task 1 left the original bytes under `store/$digest`. The working `artifact.txt` is the file you are about to overwrite.
+**Before you run it.** Check that `store/$digest/artifact.txt` contains the original line and that `promoted` is empty. The block overwrites the working `artifact.txt`.
 
 <details>
 <summary>Concept hint for the gate</summary>
 
-A promotion copies bytes whose checksum matches the one you stored. A changed file is a different input, so its checksum is not that identity.
+This gate uses the recorded checksum as its comparison value. The equal branch is where the file copy goes.
 
 </details>
 
 <details>
 <summary>Approach hint for the gate</summary>
 
-Rewrite `artifact.txt` to `login-service v2`, checksum it, and compare the new checksum with `digest`. Copy into `promoted` in the equal branch. In the unequal branch, print a refusal and do not copy.
+Rewrite `artifact.txt` to `login-service v2`, checksum it, and compare the new checksum with `digest`. Copy into `promoted` if `digest` is present and the values match. Otherwise print a refusal.
 
 </details>
 
@@ -388,9 +394,9 @@ Rewrite `artifact.txt` to `login-service v2`, checksum it, and compare the new c
 printf 'login-service v2\n' > artifact.txt
 sha256sum artifact.txt > changed.txt
 changed=$(cut --delimiter=' ' --fields=1 changed.txt)
-if test "$digest" = "$changed"
+if test -n "$digest" && test "$digest" = "$changed"
 then
-  cp artifact.txt promoted/artifact.txt
+  cp artifact.txt promoted/artifact.txt &&
   printf '%s\n' promoted
 else
   printf '%s\n' "promotion refused"
@@ -399,31 +405,31 @@ fi
 
 </details>
 
-**What you should see and why.** The block prints `promotion refused`. `promoted/artifact.txt` is still absent. The stored original is untouched. Refusing the copy is the gate: unequal checksums are not a promotion. The success line of this block is the refusal. The copy line does not run.
+**Check your result.** With the clean starting state described above, look for `promotion refused`. Verify that `promoted/artifact.txt` is absent and that the stored file still contains `login-service v1`.
 
 ### Task 3. Promote the stored bytes
 
 Copy the stored original into the promoted directory, and write `promoted/current` to the stored checksum when the copy matches.
 
-**Predict.** The working `artifact.txt` is the changed line from Task 2. What fails if you copy that working file into `promoted` instead of the stored file?
+**Predict.** Suppose you copy the working `artifact.txt` with the `login-service v2` line into `promoted`. In Task 2, which checksum did that line produce? What would Task 3 do if it computed that checksum again?
 
 <details>
-<summary>What a copy of the changed line fails</summary>
+<summary>How the promotion block uses the comparison</summary>
 
-The promoted checksum will not equal `digest`, because the working file is the changed line. The success branch does not run, and `promoted/current` stays unwritten.
+The comparison uses `digest` from Task 1. If the promoted copy hashes to Task 2's different value, the equality test fails. The block takes the mismatch branch and skips writing `promoted/current`.
 
 </details>
 
-**If you see** `checksum mismatch`, the copy did not come from `store/$digest/artifact.txt`. Copy the stored file, not the changed working file.
+**If you see** `checksum mismatch`, first check for an error from `cp`, `sha256sum` or `cut`. Check that `digest` matches the first field in `checksum.txt` and the checksum of `store/$digest/artifact.txt`. If the saved file or checksum has changed, make a fresh workspace and run Setup and Task 1. If those values agree, check the copy's source and destination and rerun Task 3.
 
-**Before you run it.** The stored file is the original line. The working `artifact.txt` is the changed line. `promoted/current` is still absent.
+**Before you run it.** Verify that the store contains the original line, the working file contains the changed line, and `promoted/current` is absent.
 
 **Lesson advice.** `sha256sum` prints a checksum of each file it reads. `cp` copies the source file to the destination, and that destination is a separate file from the working path you later overwrite. When the promoted file must match the checksum you recorded, copy the stored file and checksum that copy.
 
 <details>
 <summary>Concept hint for promotion</summary>
 
-The promoted directory should receive the bytes you stored, which are the bytes `digest` names. The pointer file is written after that check succeeds, not before.
+Copy from the store and check the promoted copy. Write the pointer only in the branch that confirms the new checksum equals `digest`.
 
 </details>
 
@@ -438,12 +444,13 @@ Copy the stored file to `promoted/artifact.txt` and checksum that copy. When the
 <summary>Command hint for promotion</summary>
 
 ```bash
-cp "store/$digest/artifact.txt" promoted/artifact.txt
-sha256sum promoted/artifact.txt > promoted.txt
-same=$(cut --delimiter=' ' --fields=1 promoted.txt)
-if test "$same" = "$digest"
+if test -n "$digest" &&
+   cp "store/$digest/artifact.txt" promoted/artifact.txt &&
+   sha256sum promoted/artifact.txt > promoted.txt &&
+   same=$(cut --delimiter=' ' --fields=1 promoted.txt) &&
+   test "$same" = "$digest"
 then
-  printf '%s\n' "$digest" > promoted/current
+  printf '%s\n' "$digest" > promoted/current &&
   printf '%s\n' "promoted stored bytes"
 else
   printf '%s\n' "checksum mismatch"
@@ -453,15 +460,15 @@ fi
 
 </details>
 
-**What you should see and why.** The block prints `promoted stored bytes`. The promoted file matches the stored file. `promoted/current` contains `digest`. The check is the checksum, not the file name. A mismatch does not print the success line.
+**Check your result.** Look for `promoted stored bytes`. Compare the promoted file's checksum with `digest`, then read `promoted/current` and compare its contents with that same value.
 
 ### Task 4. Restore the promoted bytes and the pointer
 
 Overwrite the promoted file with the changed line, and write a wrong value into `promoted/current`. Then copy the stored bytes back and, when the checksum matches, write `digest` into the pointer again.
 
-**If you see** `overwrite did not change checksum`, the changed line hashed to the stored digest, so the restore did not run. **If you see** `checksum mismatch`, the copy did not come from `store/$digest/artifact.txt`, or the file you checksummed was still the changed line.
+**If you see** `overwrite did not change checksum`, compare the contents of `promoted/artifact.txt`, the first field in `broken.txt` and the original checksum. The equality branch skips restore. For `missing checksum`, check `digest` and the first field of `broken.txt`. For `checksum mismatch`, use the Task 3 checks to identify a copy or checksum error or a changed stored file.
 
-**Before you run it.** Task 3 left the original bytes in `promoted/artifact.txt` and left `digest` in `promoted/current`. This task breaks both on purpose.
+**Before you run it.** Confirm the promoted file and pointer both pass the Task 3 checks. This task overwrites both on purpose.
 
 <details>
 <summary>Concept hint for restore</summary>
@@ -473,7 +480,7 @@ A pointer file that holds a checksum does not contain the artifact bytes. Restor
 <details>
 <summary>Approach hint for restore</summary>
 
-Write `login-service v2` over `promoted/artifact.txt` and write a value that is not `digest` into `promoted/current`. Checksum the broken file. If that checksum equals `digest`, print `overwrite did not change checksum` and do not copy the stored file back. Otherwise copy the stored file back, checksum it, and write `digest` to `promoted/current` when the checksum matches. On a mismatch, print `checksum mismatch`. Either failure leaves the shell open.
+Write `login-service v2` over `promoted/artifact.txt` and an incorrect value into `promoted/current`. Checksum the changed file. Skip the restore if either checksum is missing or the two values match. Otherwise, copy the stored file back and checksum it. Write `digest` to the pointer after a match. If the copy or checksum check fails, print `checksum mismatch`.
 
 </details>
 
@@ -485,32 +492,30 @@ printf 'login-service v2\n' > promoted/artifact.txt
 printf '%s\n' "not-the-stored-checksum" > promoted/current
 sha256sum promoted/artifact.txt > broken.txt
 broken=$(cut --delimiter=' ' --fields=1 broken.txt)
-if test "$broken" = "$digest"
+if test -z "$digest" || test -z "$broken"
+then
+  printf '%s\n' "missing checksum"
+  false
+elif test "$broken" = "$digest"
 then
   printf '%s\n' "overwrite did not change checksum"
   false
-else
-  ok=1
-fi
-test "$ok" = 1 && cp "store/$digest/artifact.txt" promoted/artifact.txt
-test "$ok" = 1 && sha256sum promoted/artifact.txt > restored.txt
-test "$ok" = 1 && again=$(cut --delimiter=' ' --fields=1 restored.txt)
-if test "$ok" = 1 && test "$again" = "$digest"
+elif cp "store/$digest/artifact.txt" promoted/artifact.txt &&
+     sha256sum promoted/artifact.txt > restored.txt &&
+     again=$(cut --delimiter=' ' --fields=1 restored.txt) &&
+     test "$again" = "$digest"
 then
-  printf '%s\n' "$digest" > promoted/current
+  printf '%s\n' "$digest" > promoted/current &&
   printf '%s\n' "bytes restored"
 else
-  if test "$ok" = 1
-  then
-    printf '%s\n' "checksum mismatch"
-    false
-  fi
+  printf '%s\n' "checksum mismatch"
+  false
 fi
 ```
 
 </details>
 
-**What you should see and why.** The block prints `bytes restored`. The promoted file matches the stored file again. `promoted/current` is `digest` again. Writing the pointer without copying the stored bytes would have left the changed line in place, and the success line would not have run.
+**Check your result.** Look for `bytes restored`. Check the promoted copy's checksum against `digest` and confirm that `promoted/current` again contains that value.
 
 ### Stretch. A second file reuses a name
 
@@ -519,29 +524,29 @@ Suppose a second file, `checkout.txt`, arrives and someone copies it over `artif
 <details>
 <summary>What the second name has to earn</summary>
 
-Refuse the overwritten `artifact.txt`. Its checksum is no longer `digest`, so it is not the stored login-service bytes. Before `checkout.txt` can be promoted, checksum that file and store those bytes under the new checksum. A reused name is not a promotion. The same gate you just ran is the gate for the second file.
+Checksum the overwritten `artifact.txt` and compare the result with `digest`. If they differ, the existing gate refuses the copy. To promote the new file in this exercise, first compute its checksum and store it under that value.
 
 </details>
 
 ### Cleanup
 
-Leave the workspace and remove it when the path is under `/tmp`.
+Remove the workspace created by Setup.
 
-**If you see** `refusing cleanup`, the workspace path did not match `/tmp/*`. The block does not remove it. Check `LAB_DIR` in this same shell. A path such as `/var/tmp/lab` takes that refusing branch and does not run `rm`.
+**If you see** `refusing cleanup`, compare `LAB_DIR` in this shell with the exact path printed during Setup. If you see an error from `rm`, read the error and check the path and its contents before retrying.
 
-**Before you run it.** The block changes to `/` first, so `rm` is not asked to delete the directory you are standing in. The `case` branch that runs `rm` is `/tmp/*`.
+**Before you run it.** Check that `LAB_DIR` still names the directory printed during Setup. The removal branch leaves that directory by running `cd /` first.
 
 <details>
 <summary>Concept hint for cleanup</summary>
 
-The rehearsal directory was private and temporary. Removing it is safe when you still know it is the directory under `/tmp` that `mktemp` created. Any other path is left alone.
+Setup creates a private directory. The cleanup block checks the parent path, the basename pattern and the directory type. Use the exact path from Setup to identify your own workspace.
 
 </details>
 
 <details>
 <summary>Approach hint for cleanup</summary>
 
-Change to `/`. If `LAB_DIR` matches `/tmp/*`, remove it with `rm` and print `workspace removed`. Otherwise print `refusing cleanup`.
+Check that the parent is `/tmp` and the basename matches `md13-ci.????????`. Require an existing directory and reject a symbolic link. If the checks pass, leave the workspace and remove it. Print `workspace removed` only after removal succeeds.
 
 </details>
 
@@ -549,25 +554,24 @@ Change to `/`. If `LAB_DIR` matches `/tmp/*`, remove it with `rm` and print `wor
 <summary>Command hint for cleanup</summary>
 
 ```bash
-cd /
-case "$LAB_DIR" in
-  /tmp/*)
-    rm --recursive --force "$LAB_DIR"
+if [[ ${LAB_DIR%/*} == /tmp && ${LAB_DIR##*/} == md13-ci.???????? &&
+      -d $LAB_DIR && ! -L $LAB_DIR ]]
+then
+  cd / &&
+    rm --recursive -- "$LAB_DIR" &&
     printf '%s\n' "workspace removed"
-    ;;
-  *)
-    printf '%s\n' "refusing cleanup"
-    ;;
-esac
+else
+  printf '%s\n' "refusing cleanup"
+fi
 ```
 
 </details>
 
-**What you should see and why.** The block prints `workspace removed`. The directory `mktemp` created is gone. The refusing branch is for a path outside `/tmp/*`, which this workspace is not.
+**Check your result.** Look for `workspace removed`. Verify that the directory Setup printed is now absent.
 
 ### Transfer
 
-This practises the outcome on a moved tag versus a digest. The exercise stored bytes under a checksum. A second environment that verifies an image digest cannot see this directory.
+**Hypothetical scenario.** A second environment receives a container image and has no shared workspace with the file exercise. Use the image digest as the comparison value.
 
 Someone pushes a rebuild to the tag `login-service:1`. You can read the digest of the image the cluster is running, and you still have the digest you promoted yesterday. What do you compare, and what do you do if the two values differ?
 
@@ -580,12 +584,12 @@ Compare the running image's digest with the digest you promoted. A tag can be mo
 
 ### Success criteria
 
-- [ ] You can say which stopping point has been reached: continuous integration ends at a tested artifact, continuous delivery deploys automatically into an acceptance environment, and continuous deployment deploys finished software directly to production.
+- [ ] You can identify a tested CI artifact, an automated delivery to acceptance, and an automated deployment to production.
 - [ ] You can say what a movable tag can do, that a digest stays fixed, and what Kubernetes assumes when the tag is omitted.
-- [ ] You can name Trivy's targets and findings and Cosign's signing capability, and you can say why neither one proves a stored checksum, without having run either tool.
+- [ ] You can explain what Trivy reports for a scan target, what Cosign verifies about signed content, and which two local checksums the exercise compares.
 - [ ] You can match workflows of jobs on a runner or in a container to GitHub Actions, stages and jobs from a file at the project root to GitLab CI, a Task that runs as a Pod to Tekton, and a container step in a custom resource to Argo Workflows, and you can state the uses Jenkins lists.
 - [ ] You can say what Recreate does on an upgrade, what a manual Pod delete does instead, why both RollingUpdate fields at 0 are refused, that a canary split is one Deployment per release for a subset of users or servers, and why none of those facts is OpenGitOps principle 3.
-- [ ] The original bytes are stored under the checksum, the changed working file was not copied into the promoted directory, the promoted file matches the stored checksum, `promoted/current` names that checksum, and the workspace directory is gone.
+- [ ] Check for the original file under `store/$digest` after Task 1 and a refusal after Task 2. Check the promoted copy and pointer after Task 4, then confirm that cleanup removed the workspace.
 
 ## Sources
 
