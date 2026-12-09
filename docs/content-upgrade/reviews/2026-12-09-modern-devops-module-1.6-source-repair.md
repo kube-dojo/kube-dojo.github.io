@@ -4,10 +4,10 @@
 | --- | --- |
 | Baseline editorial | `docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.6-baseline-editorial.md` |
 | Baseline page SHA-256 | `3927a1a9346cf9b599f02ca81c48de6f94711f417951af196cb12008489095c1` (882 lines) |
-| Repaired page SHA-256 | `6f5feea7e43be7090146d779db88cc7a77b8351d3340b3e89cc8b2fca93b5d4d` (591 lines) |
+| Repaired page SHA-256 | `e66d5daecd9c6cd540ef26b2f21e7bf40c8f07a922b4194427d7b99b045d3735` (591 lines) |
 | Proof | `scripts/labs/proofs/md-1.6-devsecops.json` |
-| Proof SHA-256 | `8a028d8bf097d7af82cfdd072d24d4f3da1ef980a04ba3a3fd9b53f8175380cd` |
-| Bind check | `scripts.labs.lab_proof check` exited 0 at `2026-12-09T05:28:26Z` |
+| Proof SHA-256 | `f8f3c3c4032925bffe1d27bb2830e119140b4b1cc2d197bf464e0a3c4e137e0d` |
+| Bind check | `scripts.labs.lab_proof check` exited 0 at `2026-12-09T05:42:18Z` |
 | Lab decision | Applicable. The baseline inventory had two required bash blocks. The repaired exercise has six required bash blocks. The hosted "Lab proofs on kind" run is the passing record; this file does not claim that run yet. |
 
 The repair keeps the five outcomes and shortens the page from 882 lines to 591. That is not a halving. Each material cut below says what the learner can still do.
@@ -47,7 +47,8 @@ The repaired exercise uses a private kind cluster, a private kubeconfig, and the
 | Week-by-week rollout | Replaced by labelled lesson advice. The design outcome remains. |
 | "Pods restart" and "existing traffic fails" | Replaced by the implementation-defined existing-connection rule. |
 | "The API server refuses to persist a Deployment" | Replaced by the enforce-versus-workload rule, which Task 2 checks. |
-| Grype, Syft, Cosign flags, Vault, External Secrets, and SOPS | Not cited. The Secrets page's unnamed "external secret store providers" step remains. Sealed Secrets remains as one README row. |
+| Grype, Syft, Cosign flags, Vault, External Secrets, and SOPS | Not cited. Sealed Secrets remains as one README row. External stores are the good-practices page's third-party sentence, which names the Secrets Store CSI Driver. This lesson does not configure that driver. |
+| Secrets concept page: API-or-etcd retrieval, Pod-create access to any Secret in the namespace, and the TLS example's confidentiality wording | The pinned seed scanner refuses that snapshot after redaction, so it cannot be stored. The lesson now quotes Good practices for Kubernetes Secrets: base64 strings, unencrypted by default, encryption at rest, list access fetches Secret contents, a Pod that uses a Secret reveals that Secret, restrict containers, and third-party stores. Outcome 2 still evaluates Secrets stored unencrypted. Outcome 1 still places secret handling where that page says the checks act. |
 | Kubewarden release facts | Named only as the Pod Security Standards list names it. No release is cited, because this lesson's outcomes do not include it. |
 | Resource limits as a restricted requirement | Not taught. The restricted controls in the lesson are the ones quoted from the standards page. |
 | Invented admission and image-pull message meanings | The rollout advice no longer says what an admission message or an image-pull message means. It tells the learner to read the Pod, and it repeats two sourced rules: enforce rejects a Pod that violates the level, and an image reference that includes a digest is pulled by that digest. Debug still means read back the stored objects. |

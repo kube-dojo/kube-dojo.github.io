@@ -22,9 +22,9 @@ revision_pending: false
 
 ## Why This Module Matters
 
-**Hypothetical scenario:** A pipeline publishes an image by tag, a namespace admits a privileged container, and a Pod in that namespace can read Secrets. The tag can move, the privileged container disables most security mechanisms, and the Secret store is unencrypted by default. Which of those three do you stop by pinning an image, which by rejecting a Pod, and which by narrowing who can read Secrets?
+**Hypothetical scenario:** A pipeline publishes an image by tag, a namespace admits a privileged container, and a pipeline identity has list access to Secrets. The tag can move, the privileged container disables most security mechanisms, and Secret objects are stored unencrypted by default. Which of those three do you stop by pinning an image, which by rejecting a Pod, and which by narrowing list access?
 
-**Lesson advice.** Pin the image when the running bits must stay fixed. Reject the Pod when the namespace label says violations are rejected. Narrow Secret access when the identity does not need every Secret in the namespace. Use a runtime detector for behavior that those earlier checks do not describe.
+**Lesson advice.** Pin the image when the running bits must stay fixed. Reject the Pod when the namespace label says violations are rejected. Narrow list access to Secrets, because that access fetches their contents. Use a runtime detector for behavior that those earlier checks do not describe.
 
 The Pod Security Standards page names [Kyverno](https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md), [OPA Gatekeeper](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md), and Kubewarden as other alternatives for enforcing policies that are being developed in the Kubernetes ecosystem. It lists them alphabetically and says the Kubernetes project authors are not responsible for those projects. This lesson cites Kyverno and OPA Gatekeeper again in the snapshot because the learning outcomes name them. It does not cite a Kubewarden release.
 
@@ -94,9 +94,9 @@ Enforce mode is not applied to the Deployment. It is applied to the resulting Po
 
 ## Secrets and RBAC
 
-The [Secrets](https://kubernetes.io/docs/concepts/configuration/secret/) page says Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store (etcd). Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd. Anyone who is authorized to create a Pod in a namespace can use that access to read any Secret in that namespace. The page includes indirect access, such as the ability to create a Deployment. Values in the `data` field are base64-encoded strings. The page's TLS example says those values are base64 encoded, which obscures them but does not provide any useful level of confidentiality.
+The [Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/) page says Secret values are encoded as base64 strings and are stored unencrypted by default, but can be configured to be encrypted at rest. Secret objects are stored unencrypted in etcd, and the page says to configure encryption of Secret data in etcd. Granting list access to Secrets implicitly lets the subject fetch the contents of the Secrets. A user who can create a Pod that uses a Secret can also see the value of that Secret.
 
-The same page says to take at least these steps: enable encryption at rest for Secrets, configure RBAC rules with least-privilege access to Secrets, restrict Secret access to specific containers, and consider external secret store providers. This lesson does not name a provider for that last step. The snapshot below quotes one project, Sealed Secrets, that describes storing an encrypted object in git.
+The same page says to restrict Secret access to specific containers. It says you can use third-party Secrets store providers to keep your confidential data outside your cluster, and it describes the Kubernetes Secrets Store CSI Driver as a DaemonSet that lets the kubelet retrieve Secrets from external stores and mount them into specific Pods. This lesson does not configure that driver. The snapshot below quotes Sealed Secrets, which describes storing an encrypted object in git.
 
 The [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) page says a Role or a ClusterRole contains rules that represent a set of permissions. A Role is namespaced. A ClusterRole is not. A RoleBinding grants the referenced permissions within one namespace. A ClusterRoleBinding applies cluster-wide. The user-facing role `cluster-admin` allows super-user access to perform any action on any resource. In a ClusterRoleBinding it gives full control over every resource in the cluster and in all namespaces. In a RoleBinding it gives full control over every resource in that namespace, including the namespace itself.
 
@@ -157,7 +157,7 @@ Security-tool release tags used as examples are in this table. The exercise late
 
 | Mistake | Lesson advice |
 | --- | --- |
-| Treating base64 as encryption | The Secrets page says base64 obscures values in its TLS example and does not provide useful confidentiality. Enable encryption at rest when you need the page's recommended control. |
+| Treating base64 as encryption | The good-practices page says base64 encoding is not an encryption method and provides no additional confidentiality over plain text. Configure encryption at rest when Secret data in etcd must be encrypted. |
 | Reading a successful Deployment apply as a passed enforce check | Enforce is not applied to the Deployment. Read the Pod objects. |
 | Expecting every NetworkPolicy to change packets | Without an implementing controller, creating the object has no effect. An existing connection's fate is implementation defined. |
 | Binding `cluster-admin` because the pipeline failed once | That role is super-user access. Name the verbs and resources in a Role instead. |
@@ -183,11 +183,11 @@ The Pod Security Standards page says restricted `allowPrivilegeEscalation` must 
 
 </details>
 
-**Q3.** A Secret's `data` value is a long base64 string. A reviewer says the value is encrypted at rest. What does the Secrets page say?
+**Q3.** A Secret manifest stores a long base64 string. A reviewer says that encoding means the value is encrypted at rest. What does the good-practices page say?
 
 <details><summary>Answer</summary>
 
-By default, Secrets are stored unencrypted in etcd. Base64 in the TLS example obscures the value and does not provide useful confidentiality. Encryption at rest is a separate step the page tells you to enable.
+Secret values are encoded as base64 strings and are stored unencrypted by default. Base64 encoding is not an encryption method and provides no additional confidentiality over plain text. Encryption at rest is a separate configuration the page tells you to set for Secret data in etcd.
 
 </details>
 
@@ -568,7 +568,7 @@ A restricted Deployment is running. An hour later the process starts a shell you
 - [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
 - [Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)
 - [Security context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)
-- [Secrets](https://kubernetes.io/docs/concepts/configuration/secret/)
+- [Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)
 - [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
 - [Network policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
 - [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
