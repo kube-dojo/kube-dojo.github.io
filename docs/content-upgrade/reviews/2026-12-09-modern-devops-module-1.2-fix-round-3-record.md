@@ -2,7 +2,7 @@
 
 The source receipt refused with `claim_verdict`. claim MD12-C055 is not SUPPORTED (UNSUPPORTED)
 
-Of 83 claims, 82 were supported, 1 unsupported and 0 contradicted. Of 50 guidance premises, 50 were supported, 0 unsupported and 0 contradicted. The census recorded 0 material omissions. 1 verdict flips were adjudicated. [Combined verdicts](2026-12-09-modern-devops-module-1.2-fix-round-3-source-verdicts.json)
+Of 83 claims, 82 were supported, 1 unsupported and 0 contradicted. Of 50 guidance premises, 50 were supported, 0 unsupported and 0 contradicted. The census recorded 0 material omissions. Blind adjudication resolved the one verdict flip. [Combined verdicts](2026-12-09-modern-devops-module-1.2-fix-round-3-source-verdicts.json)
 
 ## Frozen inputs
 
@@ -34,12 +34,21 @@ All batch replies passed first-attempt validation.
 
 ## Finding classes
 
+### Repair-time census
+
+The repair PR recorded these dispositions before the round 3 source review.
+
 | Finding class | Whole-page and seed census | Disposition |
 | --- | --- | --- |
 | Docker CLI behavior | MD12-G015.P1/P4/P5/P6/P7 (266), MD12-C046 (264–276), MD12-C047 (282–343), MD12-G017.P2/P3 (528), MD12-C057 (533–588), MD12-C045 (262), MD12-C060 (610–652). | Bind the retained Docker CLI `inspect.go` to G015 and declare that omitting the name uses the current context when one is available. C046 and C047 already bind that implementation for the hint and setup call at 276 and 288. G017 also gains the implementation and Docker inspect reference for context recovery and ID checks. C057 calls the same guard and gains the implementation. C045 names a prerequisite and C060 lists references. Neither asserts inspect behavior. |
 | Expected command results | MD12-C016 (79), MD12-C049/C050 (365–396), MD12-C051/C052/C053 (404–437), MD12-C054/C055/C056 (443–483), MD12-C063/C064/C065 (489–522), MD12-C059 (602–606). | Bind `kubectl scale` and `kubectl get` to C053. Bind `kubectl get`, rollout status and GNU grep to C050's Task 1 readings. Bind `kubectl get` to C065's live-image readings. C016 already has scale, diff and apply. The actual command blocks and C056 already have their relevant references. C054 and C063 prompt a prediction. C059 states the exercise's success criteria, whose commands and references are in the task rows. No lesson text changes for this class. |
 | Source qualifiers | MD12-C010 (54), MD12-C017/C018 (148–150), MD12-C022 (95–101), MD12-C025/C026 (115–117), MD12-C027 (123–125), MD12-C031/C032 (138–139), MD12-C036 (173–203), MD12-C037/C042 (240–242), MD12-C056 (483). | Restore “typically” to ObjectMeta's UID attribution. The PUT limit still scopes the source comment, and the exercise still compares UID values separately. The other checked clauses retain their source qualifications, including the glossary's “generally” and “often”, the admission webhook's “may”, Git's conditional merge-revert wording, Argo CD's defaults and Flux's example-specific timing and recommended minimum. |
 | Interactive cleanup | MD12-G008/C042 (211, 240–242), MD12-G017 (528), MD12-C057 (530–588), MD12-C059 (602–606). | C057 covers the cleanup explanation and block, including Kubernetes deletion, kind teardown, recursive repository removal, kubeconfig and sentinel removal, and the empty-workspace check. Bind Git v2.56.1's loose-object writer and GNU `rm`'s terminal-input rule. The recursive call redirects its input after checking the physical path. The PTY test reproduced the old prompt on a real Git object, verified the revised removals and verified the outside-path refusal. G017 keeps the setup terminal advice. C059 is the success checklist. G008 and C042 describe controller pruning in scenarios, with no learner shell removal. |
+
+### Round 3 finding classes
+
+| Finding class | Lesson lines | Adjudicated evidence gap |
+| --- | --- | --- |
 | Readiness timing after a replica-only change | MD12-C055 (470–480). | The adjudicator found insufficient evidence for the immediate `readyReplicas` counts after applying the replica change and its revert. |
 | UID comparison after apply | MD12-C055 (476–478). | The adjudicator found insufficient evidence for the block's UID equality assertion. The `ObjectMeta` comment covers PUT. The UID attribution on line 483 was repaired and passed separately. |
 | Command syntax in the evidence | MD12-C055 (461, 472–480). | The adjudicator found missing evidence for the inline JSONPath form and for the `--` argument to `mv`. |
