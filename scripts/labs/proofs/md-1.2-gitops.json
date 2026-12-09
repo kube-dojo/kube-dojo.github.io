@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md",
-  "page_sha256": "8b2932433fdcdfb6e652435a8ebf13750eff91d1294918a25723c147cdba9d27",
+  "page_sha256": "b467668495cf974eeaddc69d9a2b7d707a2b435ced94f3d77ac155931d854c99",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 720,
   "blocks": [
@@ -89,9 +89,9 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 531,
+      "line": 533,
       "lang": "bash",
-      "sha256": "1233605cf9afbf3a412c2476dbb49b98ea901c33c745472fb7f89357737daa65",
+      "sha256": "9366fc87c6fc9796b1ed4bac86b02f943b3fc0aa1de7381b6395d59238a03863",
       "statements": 2,
       "run": "required",
       "verify": [
