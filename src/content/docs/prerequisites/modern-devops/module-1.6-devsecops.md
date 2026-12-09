@@ -67,7 +67,7 @@ flowchart LR
 
 ## Distribute: image identity
 
-[Image names](https://kubernetes.io/docs/concepts/containers/images/) use a tag or a digest. Tags identify different versions of the same series of images. Digests are a unique identifier for a specific version of an image. Digests are hashes of the image's content, and are immutable. Tags can be moved to point to different images, but digests are fixed. If you do not specify a tag, Kubernetes assumes you mean the tag `latest`. When an image name includes both a tag and a digest, only the digest is used for pulling. Avoid the `:latest` tag when deploying containers in production, because it is harder to track which version of the image is running and more difficult to roll back. Specify a meaningful tag, a digest, or both.
+[Image names](https://kubernetes.io/docs/concepts/containers/images/) use a tag or a digest. Tags identify different versions of the same series of images. Digests are a unique identifier for a specific version of an image. Digests are hashes of the image's content, and are immutable. Tags can be moved to point to different images, but digests are fixed. If you specify neither a tag nor a digest, Kubernetes assumes you mean the tag `latest`. When an image name includes both a tag and a digest, only the digest is used for pulling. Avoid the `:latest` tag when deploying containers in production, because it is harder to track which version of the image is running and more difficult to roll back. Specify a meaningful tag, a digest, or both.
 
 When you omit `imagePullPolicy` and the reference has a digest and no tag, Kubernetes sets `imagePullPolicy` to `IfNotPresent`. When you omit it and the tag is `:latest`, or you specify neither a tag nor a digest, Kubernetes sets it to `Always`. With `Always`, every time the kubelet launches a container, the kubelet requests the container runtime to pull the image; the container runtime contacts the registry and resolves the image tag or name to a digest. When you omit `imagePullPolicy` and the tag is not `:latest`, Kubernetes sets it to `IfNotPresent`. With `IfNotPresent`, the image is pulled only if it is not already present locally, with one exception: image pull credential verification (beta and enabled by default since v1.35) can require an image that needs credentials to be pulled from the registry again, even when it is already present on the node, if it was not successfully pulled with the provided credentials. A kubelet configuration field chooses which images have their credentials verified. Kubernetes sets `imagePullPolicy` when the object is first created, and does not update that field if the image's tag or digest later changes.
 
@@ -373,7 +373,7 @@ flowchart LR
 | Adding a HostPath volume under baseline | HostPath volumes must be forbidden, even when `privileged` is false. |
 | Expecting every NetworkPolicy to change packets | Without an implementing controller, creating the object has no effect. An existing connection's fate is implementation defined. |
 | Binding `cluster-admin` because the pipeline failed once | That role is super-user access. Name the verbs and resources in a Role instead. |
-| Calling `:latest` a pinned release | An omitted tag means `latest`, and tags can move. |
+| Calling `:latest` a pinned release | A reference with neither a tag nor a digest means `latest`, and tags can move. |
 
 ## Quiz
 
