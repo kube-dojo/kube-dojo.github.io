@@ -47,7 +47,7 @@ The Kubernetes page [Cloud Native Security and Kubernetes](https://kubernetes.io
 
 ```mermaid
 flowchart LR
-  Develop["Develop: a threat model with trust boundaries"] --> Distribute["Distribute: scan images, check the chain of trust"]
+  Develop["Develop: a threat model with trust boundaries"] --> Distribute["Distribute: scan images, validate with digital certificates"]
   Distribute --> Deploy["Deploy: restrict what, who, and where"]
   Deploy --> Runtime["Runtime: API access, Pod Security Standards, encryption at rest, NetworkPolicy"]
 ```
@@ -64,7 +64,7 @@ flowchart LR
 
 ## Distribute: image identity
 
-[Image names](https://kubernetes.io/docs/concepts/containers/images/) use a tag or a digest. Tags identify different versions of the same series of images. Digests are a unique identifier for a specific version of an image. Digests are hashes of the image's content, and are immutable. Tags can be moved to point to different images, but digests are fixed. If you do not specify a tag, Kubernetes assumes you mean the tag `latest`. An image name with both a tag and a digest is pulled by the digest only: only the digest is used for pulling. Avoid the `:latest` tag when deploying containers in production, because it is harder to track which version of the image is running and more difficult to roll back. Specify a meaningful tag, a digest, or both.
+[Image names](https://kubernetes.io/docs/concepts/containers/images/) use a tag or a digest. Tags identify different versions of the same series of images. Digests are a unique identifier for a specific version of an image. Digests are hashes of the image's content, and are immutable. Tags can be moved to point to different images, but digests are fixed. If you do not specify a tag, Kubernetes assumes you mean the tag `latest`. When an image name includes both a tag and a digest, only the digest is used for pulling. Avoid the `:latest` tag when deploying containers in production, because it is harder to track which version of the image is running and more difficult to roll back. Specify a meaningful tag, a digest, or both.
 
 When you omit `imagePullPolicy` and the tag is `:latest`, or you omit the tag, Kubernetes sets `imagePullPolicy` to `Always`. With `Always`, every time the kubelet launches a container, the kubelet requests the container runtime to pull the image; the container runtime contacts the registry and resolves the image tag or name to a digest. When you omit `imagePullPolicy` and the tag is not `:latest`, Kubernetes sets `imagePullPolicy` to `IfNotPresent`, and the image is pulled only if it is not already present locally. The same `IfNotPresent` default applies when the reference includes a digest. Kubernetes sets `imagePullPolicy` when the object is first created, and does not update that field if the image's tag or digest later changes.
 
@@ -112,7 +112,7 @@ The [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-se
 Baseline, for privileged and HostPath:
 
 - Privileged Pods disable most security mechanisms and must be disallowed. The `privileged` field on containers, init containers, and ephemeral containers must be undefined or false. Under the Privileged policy, a Pod can bypass typical container isolation mechanisms. Baseline is the level that disallows that field.
-- HostPath volumes must be forbidden. `spec.volumes[*].hostPath` must be undefined. A set `hostPath` field is a baseline violation on its own, even when `privileged` is false.
+- HostPath volumes must be forbidden. `spec.volumes[*].hostPath` must be undefined.
 
 Restricted includes the baseline controls and, on Linux from v1.25 onward, these controls for capabilities, privilege escalation, and seccomp:
 
@@ -178,22 +178,24 @@ The Deployment can be stored, because enforce mode is not applied to workload re
 
 </details>
 
+Two more facts explain what you see after an apply. A [Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) provides declarative updates for Pods and ReplicaSets; the documented example Deployment creates a ReplicaSet to bring up its Pods. And a stored Pod is not yet a running process: in the [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), Pods start in the `Pending` phase and move through `Running` if at least one of their primary containers starts OK. `Pending` includes time a Pod spends waiting to be scheduled as well as the time spent downloading container images over the network.
+
+**Lesson advice.** When you want a create to fail visibly, send a Pod, not a Deployment. After a Deployment apply, check whether any Pod exists, and read the ReplicaSet its controller created and the namespace events. A missing Pod is not, by itself, proof that enforce was the only check.
+
 ```mermaid
 flowchart LR
   Apply["Apply a manifest"] --> Kind{"Which object did you apply?"}
   Kind -->|A bare Pod| PodStored{"Was the Pod stored?"}
-  Kind -->|A Deployment| Dep["The Deployment can be stored; enforce checks the Pods its controller creates"]
+  Kind -->|A Deployment| Dep["The Deployment can be stored; enforce checks the Pods its ReplicaSet creates"]
   Dep --> RS["Read the ReplicaSet and the namespace events"]
   PodStored -->|No| None["No Pod object exists to describe"]
-  PodStored -->|Yes| Pending["A stored Pod can still be Pending: scheduling or image download may come first"]
-  Pending --> Watch["Once a container runs, Falco can observe its syscalls"]
+  PodStored -->|Yes| Pending["Pending: waiting to be scheduled or downloading images"]
+  Pending --> Watch["Once a container runs, a runtime detector can observe its syscalls"]
 ```
-
-**Lesson advice.** When you want a create to fail visibly, send a Pod, not a Deployment. After a Deployment apply, check whether any Pod exists, and read the ReplicaSet its controller created and the namespace events. A missing Pod is not, by itself, proof that enforce was the only check.
 
 ## Runtime: Secrets and access
 
-[Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/) state that Secret values are encoded as base64 strings and are stored unencrypted by default, but can be configured to be encrypted at rest. Base64 encoding is not an encryption method; it provides no additional confidentiality over plain text. By default, Secret objects are stored unencrypted in etcd, and the page tells cluster administrators to configure encryption of Secret data in etcd. Outside the cluster, sharing a Secret manifest with base64 data, or checking it in to a source repository, means the secret is available to everyone who can read the manifest.
+[Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/) state that Secret values are encoded as base64 strings and are stored unencrypted by default, but can be configured to be encrypted at rest; the page tells cluster administrators to configure encryption of Secret data in etcd. Base64 encoding is not an encryption method; it provides no additional confidentiality over plain text. Outside the cluster, sharing a Secret manifest with base64 data, or checking it in to a source repository, means the secret is available to everyone who can read the manifest.
 
 Granting list access to Secrets implicitly lets the subject fetch the contents of the Secrets. A user who can create a Pod that uses a Secret can also see the value of that Secret. For developers, the page adds: restrict Secret access to specific containers.
 
@@ -254,7 +256,7 @@ subjects:
 
 A cluster must use a [network plugin that supports NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/). Network policies are implemented by the network plugin. Creating a NetworkPolicy resource without a controller that implements it will have no effect.
 
-By default, a pod is non-isolated for egress and for ingress: all outbound connections are allowed, and all inbound connections are allowed. A pod is isolated for a direction if any NetworkPolicy both selects the pod and has that direction in its `policyTypes`. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. Network policies do not conflict; they are additive: the connections allowed in a direction are the union of what the applicable policies allow.
+By default, a pod is non-isolated for egress and for ingress: all outbound connections are allowed, and all inbound connections are allowed. A pod is isolated for a direction if any NetworkPolicy both selects the pod and has that direction in its `policyTypes`. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. When a pod is isolated for egress, the only allowed connections from the pod are those allowed by the egress list of some NetworkPolicy that applies to the pod for egress. Network policies do not conflict; they are additive: the connections allowed in a direction are the union of what the applicable policies allow.
 
 Each NetworkPolicy includes a `policyTypes` list which may include either `Ingress`, `Egress`, or both. If no `policyTypes` are specified on a NetworkPolicy, then by default `Ingress` will always be set, and `Egress` will be set if the NetworkPolicy has any egress rules.
 
@@ -284,30 +286,15 @@ spec:
 
 When the set of NetworkPolicies that applies to an existing connection changes, it is implementation defined whether the change will take effect for that existing connection. It is recommended not to modify policies, pods, or namespaces in ways that might affect existing connections.
 
-**Pause and predict:** You create a NetworkPolicy, and the cluster's network plugin does not implement NetworkPolicy. What changes for existing packets?
+**Pause and predict:** You create a NetworkPolicy, and the cluster's network plugin does not implement NetworkPolicy. What changes for traffic to the selected pods?
 
 <details><summary>A policy with no implementation</summary>
 
-Nothing. The network plugin implements network policies, so a policy that no controller implements has no effect on those packets.
+Nothing. The network plugin implements network policies, so a policy that no controller implements has no effect on that traffic.
 
 </details>
 
 **Lesson advice.** Read the object back when you are checking that the API stored your policy. Do not treat that read as evidence that packets changed, and do not assume an existing connection closes.
-
-```mermaid
-flowchart TD
-  Start["What are you checking?"]
-  Start --> Image["A tag and no digest"]
-  Start --> Pod["A privileged container or a HostPath volume"]
-  Start --> Secret["Base64 in a Secret, or list access"]
-  Start --> Net["A pod open to every connection"]
-  Start --> Run["A new process after the Pod is running"]
-  Image --> Pin["Pin a digest"]
-  Pod --> Level["Baseline forbids privileged and HostPath. Enforce rejects the Pod."]
-  Secret --> Enc["Base64 is not encryption. List access fetches contents."]
-  Net --> Pol["A NetworkPolicy isolates a direction only when the network plugin implements it"]
-  Run --> Falco["Falco observes events such as syscalls"]
-```
 
 ## Security-tool snapshot — as of 2026-12-09
 
@@ -343,13 +330,32 @@ flowchart LR
 
 **Lesson advice.** Pick a row by the question you are asking, not by the tool you already run. A question about what is inside an image or a manifest goes to a scanner or linter row. A question about what the cluster may accept goes to a policy engine row, while RBAC still decides who may act. A question about what a running process does goes to the runtime row. Keeping an encrypted Secret in a repository goes to the Sealed Secrets row. Open the pinned README before you rely on a command flag.
 
+### Matching a risk to its check
+
+**Lesson advice.** When a review names a risk, start from the risk, not the tool. This map sends each risk this lesson covers to the check that acts on it.
+
+```mermaid
+flowchart TD
+  Start["What are you checking?"]
+  Start --> Image["A tag and no digest"]
+  Start --> Pod["A privileged container or a HostPath volume"]
+  Start --> Secret["Base64 in a Secret, or list access"]
+  Start --> Net["A pod open to every connection"]
+  Start --> Run["A new process after the Pod is running"]
+  Image --> Pin["Pin a digest"]
+  Pod --> Level["Baseline forbids privileged and HostPath. Enforce rejects the Pod."]
+  Secret --> Enc["Base64 is not encryption. List access fetches contents."]
+  Net --> Pol["A NetworkPolicy isolates a direction only when the network plugin implements it"]
+  Run --> Falco["Falco observes events such as syscalls"]
+```
+
 ## Common Mistakes
 
 | Mistake | Lesson advice |
 | --- | --- |
 | Treating base64 as encryption | Base64 encoding is not an encryption method and provides no additional confidentiality over plain text. Configure encryption of Secret data in etcd when that data must be encrypted. |
 | Committing a Secret manifest with base64 data | Checking it in to a source repository makes the secret available to everyone who can read the manifest. Keep the value in an external store or commit a SealedSecret instead. |
-| Reading a successful Deployment apply as a passed enforce check | Enforce is not applied to the Deployment, only to the Pods its controller creates. Check that no Pod exists, and read the ReplicaSet. |
+| Reading a successful Deployment apply as a passed enforce check | Enforce is not applied to the Deployment, only to the Pods its controller creates. Check whether any Pod exists, and read the ReplicaSet. |
 | Adding a HostPath volume under baseline | HostPath volumes must be forbidden, even when `privileged` is false. |
 | Expecting every NetworkPolicy to change packets | Without an implementing controller, creating the object has no effect. An existing connection's fate is implementation defined. |
 | Binding `cluster-admin` because the pipeline failed once | That role is super-user access. Name the verbs and resources in a Role instead. |
@@ -543,7 +549,7 @@ The paragraph under the mode table says which objects enforce applies to, and wh
 
 <details><summary>Next hint</summary>
 
-Wait until a ReplicaSet name exists, then read the namespace events and that ReplicaSet. The check also looks for a Pod name.
+The verification waits for the object the Deployment creates, then reads the namespace events and checks whether any Pod name exists.
 
 </details>
 
@@ -766,7 +772,7 @@ The NetworkPolicy file matches the default-deny ingress example: an empty pod se
 
 ### Transfer: match one running-process failure to the snapshot
 
-Match one failure to the snapshot row whose README describes that kind of check.
+This transfer case practises the Compare outcome on the restricted Deployment from Task 3: match one failure to the snapshot row whose README describes that kind of check.
 
 A restricted Deployment is running. An hour later the process starts a shell you did not put in the container command. The image digest has not changed. Which snapshot row names events such as syscalls, which row names runtime security across development and deployment, and which rows describe checks that act before or when the Pod is admitted?
 

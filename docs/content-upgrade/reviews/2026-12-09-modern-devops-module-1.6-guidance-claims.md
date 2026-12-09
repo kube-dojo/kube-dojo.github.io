@@ -69,7 +69,7 @@ Claim text:
 
 | Premise | Text |
 | --- | --- |
-| P1 | Digests are a unique identifier for a specific version of an image. |
+| P1 | Digests are hashes of the image's content, and are immutable. |
 | P2 | provenance describes what entity built the artifact, what process they used, and what the inputs were |
 | P3 | but is trivial to bypass or forge. |
 
@@ -87,18 +87,18 @@ Claim text:
 
 Candidates: `https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md`
 
-## MD16-G007 (page lines 182–189)
+## MD16-G007 (page lines 186–193)
 
 Claim text:
 
 > flowchart LR
 >   Apply["Apply a manifest"] --> Kind{"Which object did you apply?"}
 >   Kind -->|A bare Pod| PodStored{"Was the Pod stored?"}
->   Kind -->|A Deployment| Dep["The Deployment can be stored; enforce checks the Pods its controller creates"]
+>   Kind -->|A Deployment| Dep["The Deployment can be stored; enforce checks the Pods its ReplicaSet creates"]
 >   Dep --> RS["Read the ReplicaSet and the namespace events"]
 >   PodStored -->|No| None["No Pod object exists to describe"]
->   PodStored -->|Yes| Pending["A stored Pod can still be Pending: scheduling or image download may come first"]
->   Pending --> Watch["Once a container runs, Falco can observe its syscalls"]
+>   PodStored -->|Yes| Pending["Pending: waiting to be scheduled or downloading images"]
+>   Pending --> Watch["Once a container runs, a runtime detector can observe its syscalls"]
 
 | Premise | Text |
 | --- | --- |
@@ -107,10 +107,12 @@ Claim text:
 | P3 | A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time. |
 | P4 | This includes time a Pod spends waiting to be scheduled as well as the time spent downloading container images over the network. |
 | P5 | observes events, such as syscalls |
+| P6 | Pods follow a defined lifecycle, starting in the Pending phase |
+| P7 | It creates a ReplicaSet to bring up three nginx Pods |
 
 Candidates: `https://kubernetes.io/docs/concepts/security/pod-security-admission/`, `https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/`, `https://kubernetes.io/docs/concepts/workloads/controllers/deployment/`, `https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/`, `https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md`
 
-## MD16-G008 (page lines 192–192)
+## MD16-G008 (page lines 183–183)
 
 Claim text:
 
@@ -126,7 +128,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/security/pod-security-admission/`, `https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/`, `https://kubernetes.io/docs/concepts/workloads/controllers/deployment/`
 
-## MD16-G009 (page lines 251–251)
+## MD16-G009 (page lines 253–253)
 
 Claim text:
 
@@ -141,7 +143,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/security/cloud-native-security/`, `https://kubernetes.io/docs/reference/access-authn-authz/rbac/`
 
-## MD16-G010 (page lines 295–295)
+## MD16-G010 (page lines 297–297)
 
 Claim text:
 
@@ -154,10 +156,13 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/services-networking/network-policies/`
 
-## MD16-G011 (page lines 298–309)
+## MD16-G011 (page lines 335–349)
 
 Claim text:
 
+> **Lesson advice.** When a review names a risk, start from the risk, not the tool. This map sends each risk this lesson covers to the check that acts on it.
+>
+> ```mermaid
 > flowchart TD
 >   Start["What are you checking?"]
 >   Start --> Image["A tag and no digest"]
@@ -184,7 +189,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/containers/images/`, `https://kubernetes.io/docs/concepts/security/pod-security-standards/`, `https://kubernetes.io/docs/concepts/security/pod-security-admission/`, `https://kubernetes.io/docs/concepts/security/secrets-good-practices/`, `https://kubernetes.io/docs/concepts/services-networking/network-policies/`, `https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md`
 
-## MD16-G012 (page lines 327–341)
+## MD16-G012 (page lines 314–328)
 
 Claim text:
 
@@ -213,11 +218,11 @@ Claim text:
 | P5 | Policy violations will cause the pod to be rejected. |
 | P6 | detect and alert on abnormal behavior and potential security threats in real-time |
 | P7 | observes events, such as syscalls |
-| P8 | hardening, posture management, and runtime security |
+| P8 | from left to right across the entire development and deployment lifecycle |
 
 Candidates: `https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md`, `https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md`, `https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md`, `https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md`, `https://kubernetes.io/docs/concepts/security/pod-security-admission/`, `https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md`, `https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md`
 
-## MD16-G013 (page lines 344–344)
+## MD16-G013 (page lines 331–331)
 
 Claim text:
 
@@ -234,7 +239,7 @@ Claim text:
 
 Candidates: `https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md`, `https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md`, `https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md`, `https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md`, `https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md`, `https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md`, `https://kubernetes.io/docs/reference/access-authn-authz/rbac/`
 
-## MD16-G014 (page lines 351–351)
+## MD16-G014 (page lines 357–357)
 
 Claim text:
 
@@ -248,11 +253,11 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/security/secrets-good-practices/`, `https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md`
 
-## MD16-G015 (page lines 352–352)
+## MD16-G015 (page lines 358–358)
 
 Claim text:
 
-> | Reading a successful Deployment apply as a passed enforce check | Enforce is not applied to the Deployment, only to the Pods its controller creates. Check that no Pod exists, and read the ReplicaSet. |
+> | Reading a successful Deployment apply as a passed enforce check | Enforce is not applied to the Deployment, only to the Pods its controller creates. Check whether any Pod exists, and read the ReplicaSet. |
 
 | Premise | Text |
 | --- | --- |
@@ -261,7 +266,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/security/pod-security-admission/`, `https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/`
 
-## MD16-G016 (page lines 354–354)
+## MD16-G016 (page lines 360–360)
 
 Claim text:
 
@@ -274,7 +279,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/services-networking/network-policies/`
 
-## MD16-G017 (page lines 355–355)
+## MD16-G017 (page lines 361–361)
 
 Claim text:
 
@@ -287,7 +292,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/reference/access-authn-authz/rbac/`
 
-## MD16-G025 (page lines 398–398)
+## MD16-G025 (page lines 404–404)
 
 Claim text:
 
@@ -299,7 +304,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/services-networking/network-policies/`
 
-## MD16-G018 (page lines 414–414)
+## MD16-G018 (page lines 420–420)
 
 Claim text:
 
@@ -316,7 +321,7 @@ Claim text:
 
 Candidates: `https://glossary.cncf.io/shift-left/index.md`, `https://kubernetes.io/docs/concepts/security/secrets-good-practices/`, `https://kubernetes.io/docs/concepts/containers/images/`, `https://kubernetes.io/docs/concepts/security/cloud-native-security/`, `https://kubernetes.io/docs/concepts/security/pod-security-admission/`
 
-## MD16-G019 (page lines 479–479)
+## MD16-G019 (page lines 485–485)
 
 Claim text:
 
@@ -330,7 +335,7 @@ Claim text:
 
 Candidates: `https://docs.docker.com/engine/manage-resources/contexts/`, `https://docs.docker.com/reference/cli/docker/system/info/`, `https://man7.org/linux/man-pages/man1/bash.1.html`
 
-## MD16-G020 (page lines 530–530)
+## MD16-G020 (page lines 536–536)
 
 Claim text:
 
@@ -342,7 +347,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/security/pod-security-admission/`
 
-## MD16-G021 (page lines 606–606)
+## MD16-G021 (page lines 612–612)
 
 Claim text:
 
@@ -356,7 +361,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/concepts/workloads/controllers/deployment/`, `https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/`, `https://kubernetes.io/docs/concepts/security/pod-security-admission/`
 
-## MD16-G022 (page lines 673–673)
+## MD16-G022 (page lines 679–679)
 
 Claim text:
 
@@ -372,7 +377,7 @@ Claim text:
 
 Candidates: `https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/`, `https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/`, `https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/`, `https://kubernetes.io/docs/concepts/containers/images/`, `https://kubernetes.io/docs/concepts/workloads/controllers/deployment/`
 
-## MD16-G023 (page lines 775–775)
+## MD16-G023 (page lines 781–781)
 
 Claim text:
 
@@ -390,7 +395,7 @@ Claim text:
 
 Candidates: `https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md`, `https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md`, `https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md`, `https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md`, `https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md`, `https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md`
 
-## MD16-G024 (page lines 781–781)
+## MD16-G024 (page lines 787–787)
 
 Claim text:
 

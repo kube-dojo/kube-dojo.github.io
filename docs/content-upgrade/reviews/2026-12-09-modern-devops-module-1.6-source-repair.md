@@ -19,7 +19,7 @@ The page on main before both preparations has a mixed authoring history. Its tea
 
 The title is "Module 1.6: Security Practices (DevSecOps)", the published slug is `prerequisites/modern-devops/module-1.6-devsecops`, the sidebar order is 7 (Module 1.5 is order 6) and `revision_pending` is false. The complexity is MEDIUM, one of the tiers in `docs/quality-rubric.md`. The 80–110 minute range comes from the Modern DevOps hub table row for Security Practices (DevSecOps); the banner calls it a planning estimate for reading, setup, practice and cleanup, not a measured duration. The prerequisites are Modules 1.1 to 1.5 of this section, linked by title and route. The next module is the hub's "Module 0.1: Cluster Setup" link, a title and route only.
 
-The tool table heading date, 2026-12-09, is the retrieval date of the seven README captures. Each row is one example of a peer project, not a ranking. The exercise pins its own kind v0.33.0 and kubectl v1.37.3 releases. The exercise does not install the Secrets Store CSI Driver. The NetworkPolicy file in Task 4 copies the documentation's default-deny ingress example; the Pod, Deployment, ServiceAccount, Role and RoleBinding files are lesson adaptations. The transfer card asks the learner to match one failure to the table row whose README describes that kind of check.
+The tool table heading date, 2026-12-09, is the retrieval date of the seven README captures. Each row is one example of a peer project, not a ranking. The exercise pins its own kind v0.33.0 and kubectl v1.37.3 releases. The exercise does not install the Secrets Store CSI Driver. The NetworkPolicy file in Task 4 copies the documentation's default-deny ingress example; the Pod, Deployment, ServiceAccount, Role and RoleBinding files are lesson adaptations. The transfer card practises the Compare outcome on the restricted Deployment from Task 3: it asks the learner to match one failure to the table row whose README describes that kind of check.
 
 ## Lab decision
 
@@ -71,10 +71,10 @@ Outcome 1 was widened from "image identity, admission policy, secret handling, s
 
 Main has six Mermaid diagrams; Grok's last page has six; this page has six. Each was corrected, none deleted:
 
-1. Lifecycle (was Grok's image-admission-Secrets-runtime chain; main's traditional-versus-DevSecOps flow): the four Kubernetes phases with each phase's practice.
-2. Admission: branches on the object applied and adds the Pending state (M2).
+1. Lifecycle (was Grok's image-admission-Secrets-runtime chain; main's traditional-versus-DevSecOps flow): the four Kubernetes phases with each phase's practice, in the table's words.
+2. Admission: branches on the object applied and adds the Pending state (editorial 4, M2). After editorial 1 (M1) it follows a new paragraph on Deployments, ReplicaSets and the Pending phase, and names a runtime detector instead of Falco.
 3. Secrets: one node per fact, adding the repository node; no duplicate base64 and etcd nodes.
-4. "What are you checking?": kept, the NetworkPolicy node reworded.
+4. "What are you checking?": kept, the NetworkPolicy node reworded, and moved after the tool table under "Matching a risk to its check" so its Falco node follows the table row that introduces Falco (editorial 1, M1).
 5. Tool phases: tools grouped by before deploy, at admission and while running, with Kubescape's span drawn across them.
 6. `policyTypes`: which direction is isolated for Ingress, Egress or no list, and the no-controller rule (was Grok's floating admission boxes, now merged into 5).
 
@@ -85,7 +85,24 @@ Main has six Mermaid diagrams; Grok's last page has six; this page has six. Each
 | A quiz, task or teaching answer that states a Kubernetes default | pull policy defaults (image identity, moved-tag answer, Q1); `allowPrivilegeEscalation` unset is true (restricted list, Q2); pods non-isolated by default; `policyTypes` default (NetworkPolicy, Diagram 6, Task 4 answer); Secrets unencrypted by default (Secrets, Diagram 3, Q3); omitted tag is `latest` (image identity, mistakes) | Each checked against its captured sentence; the only wrong one (Grok's Task 4 answer) is replaced. |
 | A diagram edge or sentence that equates a stored Pod with a running process | Diagram 2; Task 3 advice; Diagram 4 "after the Pod is running"; Diagram 5 "while a process runs" | Diagram 2 and Task 3 now name the Pending state; the other two speak of a running process, not a stored Pod. |
 | A ReplicaSet read offered for every missing Pod | Diagram 2; Deployment advice; Task 2; Task 3 advice; mistakes row | Each is scoped to a Deployment. |
+| A diagram node that names a concept or tool before the prose teaches it (editorial 1, M1) | Diagram 1 "chain of trust"; Diagram 2 ReplicaSet, Pending and Falco; the `policyTypes` diagram's egress node; the risk map's Falco node; the other two diagrams | Diagram 1 now uses the table's "digital certificates"; a Deployment, ReplicaSet and Pending paragraph (linking the Deployments and Pod lifecycle pages) and the Deployment advice now precede Diagram 2, which names a runtime detector; the egress isolation sentence is in the NetworkPolicy prose; the risk map moved after the tool table. The Secrets and tool-phase diagrams follow their prose already. |
 | A repeated fact | Every sentence over 30 characters appearing twice (script over the page outside fences) | Remaining repeats: the ClusterRoleBinding sentence in teaching and the Q4 answer (feedback on a quiz item) and "The README calls it a CNCF incubating project" in two table rows. |
 | An assessment that names or leaks its answer | Six predictions, seven quiz items, four tasks, transfer card | Task 4's swapped-file answer (default-deny egress) is not taught before the task; hints name what to read, not the result. |
+
+## Editorial 1 on this page
+
+[Editorial 1](2026-12-09-modern-devops-module-1.6-prep2-editorial-1.md) (Gemini 4 Neon High, head `921f72680ff1b3fdd5497fe0a0f0f633bf33954f`): NEEDS_CHANGES, module 33/40 with D6 3, lab 22/25, guidance 20 APPROVE and 5 NIT.
+
+| Finding | Disposition |
+| --- | --- |
+| M1 diagram nodes ahead of their prose; the risk map inside the NetworkPolicy section | Fixed across the class (see the CLASS-FIRST table). |
+| M2 transfer opening line | Names the Compare outcome and Task 3's restricted Deployment. |
+| N1 tag-and-digest tautology | One clause. |
+| N2 Secrets default stated twice | One statement with the etcd remedy. |
+| N3 "existing packets" | "traffic to the selected pods". |
+| N4 "Check that no Pod exists" | "Check whether any Pod exists". |
+| N5 the HostPath list answered the HostPath prediction | The list sentence is cut; the prediction answer and the mistakes row keep the rule. |
+| N6 Task 2 second hint named the ReplicaSet | Names "the object the Deployment creates". |
+| N7 premise excerpts | G005 P1, G007 (Pending and ReplicaSet premises added) and G012 P8 now quote the fuller source sentences. |
 
 Planned claim inventory, author-side: see the guidance record and the PR body for counts, the packet digest and the batch plan.

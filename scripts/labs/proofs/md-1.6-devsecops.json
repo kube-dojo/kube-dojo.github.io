@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "a5ea8c4b0fbcf81fdb69215a6363c1f88161b446b16c22be57d71356e2bd8a0b",
+  "page_sha256": "292cc5566017ac183669a7fbafaa872552f4f51c65e1bdf32b8773e54a81c4a7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 435,
+      "line": 441,
       "lang": "bash",
       "sha256": "ab9c4bb045d278c65ca0c9c9bc3b5a13e972148b3422c305469920c3ce7700d7",
       "statements": 4,
@@ -28,7 +28,7 @@
     {
       "n": 2,
       "heading": "Task 1. Ask baseline enforcement about a privileged Pod",
-      "line": 500,
+      "line": 506,
       "lang": "bash",
       "sha256": "c019868d0f2fa4ad501d1995b1ea5abd567c61b74d988022ac09f6a7e7052a2e",
       "statements": 7,
@@ -40,7 +40,7 @@
     {
       "n": 3,
       "heading": "Task 2. Compare a Deployment that uses the same container",
-      "line": 553,
+      "line": 559,
       "lang": "bash",
       "sha256": "c1a39db32feb5a56bc7e62a1de5dda8d789fa72b08da70be3e8a96d725855bdd",
       "statements": 9,
@@ -53,7 +53,7 @@
     {
       "n": 4,
       "heading": "Task 3. Run a restricted Deployment",
-      "line": 629,
+      "line": 635,
       "lang": "bash",
       "sha256": "976d1e3e2414d94350a176593adc455182af8e5d0fbad654eb72361f1c830526",
       "statements": 8,
@@ -66,7 +66,7 @@
     {
       "n": 5,
       "heading": "Task 4. Store a NetworkPolicy and a narrow Role",
-      "line": 696,
+      "line": 702,
       "lang": "bash",
       "sha256": "7d91dc3cb218c025085cfe91b30d58dd49a906aa67a02ebefce678e95fcf09ce",
       "statements": 15,
@@ -83,7 +83,7 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 786,
+      "line": 792,
       "lang": "bash",
       "sha256": "dc542afb0b99ffca003148f8f8053037f49810fb07b42b41b2707c755a2a08dc",
       "statements": 2,
