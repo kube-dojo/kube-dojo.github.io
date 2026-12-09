@@ -301,9 +301,6 @@ flowchart TD
     F --> G["Was the pushed branch rewritten?"]
     G -->|Yes| H["Push with an explicit lease for the saved tip"]
     G -->|No| I["git push origin refs/heads/branch:refs/heads/branch"]
-    H --> J["Open or update the pull request"]
-    I --> J
-    D --> J
 ```
 
 | Goal | Command | Main effect |
@@ -616,7 +613,7 @@ Your goal: bring local `main` and your fork's `main` up to date with the project
 <details>
 <summary>Hint</summary>
 
-Run the fork sync on `main`: fetch `upstream`, run `git merge --ff-only upstream/main`, check `upstream/main..main` for local-only commits and push `main` to `origin`. `git diff --quiet main feat/web-tier` exits with status 0 only when the two commits' files match. `git push origin --delete <branch>` removes that branch on `origin`.
+Run the fork sync on `main`: fetch `upstream`, run `git merge --ff-only upstream/main`, check `upstream/main..main` for local-only commits and push `main` to `origin`. `git diff --quiet main feat/web-tier` exits with status 0 only when the two commits' files match. `git push --delete origin <branch>` removes that branch on `origin`.
 
 </details>
 
@@ -634,9 +631,10 @@ if git branch -d feat/web-tier; then
 else
   printf '%s\n' 'git branch -d refused, as predicted.'
 fi
-git diff --quiet main feat/web-tier
-git branch -D feat/web-tier
-git push origin --delete feat/web-tier
+if git diff --quiet main feat/web-tier; then
+  git branch -D feat/web-tier
+  git push --delete origin feat/web-tier
+fi
 git ls-remote --heads origin
 ```
 
@@ -652,7 +650,7 @@ You pushed `feat/web-tier` without `-u`, so it has no upstream, and `git branch 
 ### Success Criteria
 
 - [ ] In Task 1 you can explain why `git rev-parse upstream/main` and `git ls-remote` printed different commits before the fetch.
-- [ ] Your fork's `main` followed the project by fast-forward in Tasks 1 and 5.
+- [ ] Your fork's `main` matched the project's `main` after Tasks 1 and 5.
 - [ ] Task 2 produced two single-purpose commits with Conventional Commits messages, and both verified with `G`.
 - [ ] In Task 3 the stale lease was refused, and after the retry with the newly saved tip your branch holds the teammate's change in a new commit.
 - [ ] You can explain why `git branch -d` refused after the squash merge in Task 5 and what the squash merge lost.
