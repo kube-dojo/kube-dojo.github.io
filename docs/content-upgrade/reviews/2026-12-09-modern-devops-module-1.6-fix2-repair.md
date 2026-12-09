@@ -52,6 +52,8 @@ GPT-6.2 Sol (OpenAI, native Codex; the resolver's pick) reviewed head `079619b1`
 
 The required "Site health link check" then failed on head `3540480a` (run 48389842903): checks 18 and 19 of `scripts/check_site_health.py` refused the two rollback `kind delete cluster` lines, because no Docker daemon check and no name derived from `DSO_DIR` came before them in the Setup block. The health check had been run locally before that edit, not after it. Under the lead's decision (turn-kd-41, 2026-12-09T20:01Z), Setup went back to returning on a failed create or node lookup, and line 448 names the recovery through Cleanup's guarded delete (class 6). With no rollback delete left, editorial 4's material item and its residual are withdrawn. The same edit names Task 1's apply as the one check whose command must fail, an editorial nit. The health check reports 0 errors and the proof binds on the committed final bytes. The lead granted one fifth, confirmation editorial on those bytes; it is the last editorial call on this PR.
 
+[Editorial 5](2026-12-09-modern-devops-module-1.6-fix2-editorial-5.md) (task `turn-kd-41-md16fix2-ed5`, head `a0a23409`) returned PASS. It scored the module 33/40 (every D at least 4) and the lab 21/25 (every L at least 4), found editorial 4's item resolved and raised no material finding. Guidance was 18 APPROVE, 7 NIT and 0 MATERIAL. The [fix-2 guidance record](2026-12-09-modern-devops-module-1.6-fix2-guidance-editorial.json) binds the final page digest `sha256:f56dc26d…` and all 25 guidance IDs, with editorial 5 as evidence. Main's `source_acceptance._editorial_approvals` accepts it for the final page and the seed's 25 guidance IDs. The nits were not applied.
+
 
 ## New capture
 
