@@ -242,7 +242,7 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-4-r1-parent-span-and-trace-q4',
         variantOf: 'md-1-4-r1-parent-span-and-trace-q3',
         prompt:
-          'The parent span runs in the shop process and the child span runs in the pay process. Both spans share one trace ID. The pay log TraceId equals that id and its Body is payment declined. A shop log has a different TraceId and Body shop restarted. Which log belongs to the child span?',
+          'The parent span runs in the shop process and the child span runs in the pay process. Both spans share one trace ID. The pay log TraceId equals that id and its Body is payment declined. A shop log has a different TraceId and Body shop restarted. Which log belongs to this request?',
         options: [
           {
             id: 'a',
@@ -283,14 +283,13 @@ const units: readonly DailyUnit[] = [
     idea:
       'A counter value can only increase or be reset to zero on restart. Do not use a counter for a value that can decrease, such as the number of currently running processes; use a gauge. A histogram counts observations, such as response sizes, in configurable buckets, and it also provides a sum of all observed values. When you combine rate() with an aggregation such as sum(), take rate() first, then aggregate. Otherwise rate() cannot detect counter resets when the target restarts, and rate() is what adjusts for those resets. For a classic histogram, each float sample needs the label le, the inclusive upper bound of the bucket. histogram_quantile() ignores float samples without that label, so le has to stay in the by clause: histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m]))).',
     workedExample: {
-      title: 'Three ways to ask for the 0.9 quantile',
+      title: 'Two ways to ask for the 0.9 quantile',
       language: 'text',
       code:
         'Keep: histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m])))\n' +
-        'Rate after the sum: histogram_quantile(0.9, rate(sum by (job, le) (http_request_duration_seconds_bucket[10m])))\n' +
         'Drop le: histogram_quantile(0.9, sum by (job) (rate(http_request_duration_seconds_bucket[10m])))',
       takeaway:
-        'The kept expression takes rate() on each bucket series before the sum, and it keeps le. The other two either aggregate first or drop the bucket label.',
+        'The kept expression takes rate() on each bucket series before the sum, and it keeps le. The other line drops the bucket label.',
     },
     checks: [
       {
