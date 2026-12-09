@@ -123,7 +123,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'In a patch in the staging overlay, listed in its kustomization.yaml',
+            label: 'In a new patch in the staging overlay, listed in its kustomization.yaml',
             correct: true,
             explanation:
               'Overlays let your environments share one base and state only how each differs, so staging’s patch sets its own limit while dev and production keep the base’s value.',
@@ -141,7 +141,7 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-patch-the-one-environment-q2',
         variantOf: 'gdd-10-r1-patch-the-one-environment-q1',
         prompt:
-          'Your repository keeps the frontend Deployment in a Kustomize base that sets one replica and the container’s memory limit, with dev, staging and production overlays that each refer to that base. The production overlay has a patch that sets the replica count to three. Production now also needs a higher memory limit, and none of the overlays sets its own memory limit. Where does the change go?',
+          'Your repository keeps the frontend Deployment in a Kustomize base that sets one replica and the container’s memory limit, with dev, staging and production overlays that each refer to that base. The production overlay has a patch that sets the replica count to three. Production now also needs a higher memory limit, while dev and staging keep their current limit, and none of the overlays sets its own memory limit. Where does the change go?',
         options: [
           {
             id: 'a',
@@ -152,7 +152,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'In the base Deployment, so no overlay needs its own patch',
+            label: 'In the base Deployment, with production’s replica patch kept as it is',
             correct: false,
             explanation:
               'A change to your base reaches every overlay that uses it and does not patch the same field, so dev and staging would get the higher limit too.',
@@ -190,7 +190,7 @@ const units: readonly DailyUnit[] = [
         'fix branch              from v1.5.0, with the Service fix only, tagged v1.5.1\n' +
         'production then tracks  v1.5.1',
       takeaway:
-        'The tag v1.5.1 holds the tree of v1.5.0 plus the Service fix, so production gets the fix without the database upgrade that main also carries.',
+        'The tag v1.5.1 holds the tree of v1.5.0 plus the Service fix, so production’s desired state gains the fix without the database upgrade that main also carries.',
     },
     checks: [
       {
@@ -200,7 +200,7 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'Branch from v1.5.0, add the fix, tag it v1.5.1 and track that tag',
+            label: 'Branch from v1.5.0, add the fix, tag it v1.5.1 and have production track it',
             correct: true,
             explanation:
               'Your branch starts from the tree production already runs, so v1.5.1 holds that tree plus the fix, and production’s desired state changes when its tracked tag changes.',
@@ -225,25 +225,25 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-fix-from-the-deployed-tag-q2',
         variantOf: 'gdd-10-r1-fix-from-the-deployed-tag-q1',
         prompt:
-          'Production’s Argo CD application tracks the release tag v2.3.0, which your team pushed to the shared repository, where others have already seen it. Since then, main has gained a change to the base Deployment that staging has not validated. You now need to write a fix to production’s memory limit patch, and production needs the fix but not that change. Where do you make the fix, and what does production track?',
+          'Production’s Argo CD application tracks the release tag v2.3.0, which your team pushed and others have already seen; v2.3.0 contains production’s memory limit patch. Since then, main has gained a base Deployment change that staging has not validated. You now need to write a fix to that patch; the fix does not depend on main’s base change, and production needs the fix but not that change. Where do you make the fix, and what does production track?',
         options: [
           {
             id: 'a',
-            label: 'On main, then tag main’s latest commit v2.3.1 for production',
+            label: 'On main; production then tracks a v2.3.1 tag on main’s latest commit',
             correct: false,
             explanation:
               'A tag on main’s latest commit releases that commit’s whole tree, so your production would also get the base change that staging has not validated.',
           },
           {
             id: 'b',
-            label: 'On a branch from v2.3.0, then move the v2.3.0 tag onto the fix commit',
+            label: 'On a branch from v2.3.0; production keeps v2.3.0, moved onto the fix',
             correct: false,
             explanation:
               'Others have already seen the v2.3.0 your team pushed, and a fix to a pushed tag gets a new tag name rather than moving the tag.',
           },
           {
             id: 'c',
-            label: 'On a branch from v2.3.0, then tag the fix v2.3.1 for production',
+            label: 'On a branch from v2.3.0; production then tracks a new tag, v2.3.1',
             correct: true,
             explanation:
               'Your branch starts from the tree production already runs, so v2.3.1 holds that tree plus the fix, and production’s desired state changes when its tracked tag changes.',
@@ -264,7 +264,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You are looking at a commit whose author line names a teammate, and you want to know whether a key you trust signed it. The author line of a commit is not proof of identity: git commit --author overrides the commit author. A signed commit carries a signature that git verify-commit checks, and for SSH signatures Git reads the public keys you trust from your allowed signers file. When that file does not trust the key that made the signature, git verify-commit fails. So a valid signature, checked against your allowed signers file, shows that a key you trust signed the commit.',
+      'You are looking at a commit whose author line names a teammate, and you want to know whether a key you trust signed it. The author line of a commit is not proof of identity: git commit --author overrides the commit author. A signed commit or tag carries a signature that git verify-commit or git tag -v checks, and for SSH signatures Git reads the public keys you trust from your allowed signers file. When that file does not trust the key that made the signature, both checks fail. So a valid signature, checked against your allowed signers file, shows that a key you trust signed the commit or tag.',
     workedExample: {
       title: 'An author line and a checked signature',
       language: 'text',
@@ -298,7 +298,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'A passing git verify-commit check on the commit',
+            label: 'A passing git verify-commit check on the commit itself',
             correct: true,
             explanation:
               'git verify-commit checks the signature against the public keys your allowed signers file trusts, so a valid signature shows that a key you trust signed the commit.',
@@ -309,28 +309,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-trust-the-verified-signature-q2',
         variantOf: 'gdd-10-r1-trust-the-verified-signature-q1',
         prompt:
-          'Before you tag a commit for release, you want to know whether a key from your release team signed it. Its author line names Sam, who is not on the release team, and it carries an SSH signature. SSH signatures are verified against your allowed signers file, which lists the release team’s public keys and no others. Which of these tells you whether a release-team key signed the commit?',
+          'Before production tracks the release tag v1.0.1, you want to know whether a key from your release team signed the tag. The tag carries an SSH signature, and the commit it points to names Ravi from the release team on its author line. SSH signatures are verified against your allowed signers file, which lists the release team’s public keys. Which of these shows that a release-team key signed the tag?',
         options: [
           {
             id: 'a',
-            label: 'The result of git verify-commit on the commit',
+            label: 'A passing git tag -v check on the v1.0.1 tag',
             correct: true,
             explanation:
-              'git verify-commit checks the signature against the public keys your allowed signers file trusts, here the release team’s keys, so its result tells you whether one of those keys signed.',
+              'git tag -v checks the tag’s signature against the public keys your allowed signers file trusts, here the release team’s keys, so a valid signature shows that one of those keys signed it.',
           },
           {
             id: 'b',
-            label: 'The author line, which names someone outside the release team',
+            label: 'Ravi’s name on the tagged commit’s author line',
             correct: false,
             explanation:
-              'The author line is not proof of identity, because git commit --author can set it to anyone, so a name outside your release team does not show you which key signed.',
+              'The author line is not proof of identity, because git commit --author can set it to anyone, so the name on your tagged commit does not show which key signed the tag.',
           },
           {
             id: 'c',
-            label: 'The SSH signature that the commit carries with it',
+            label: 'The SSH signature that the v1.0.1 tag carries with it',
             correct: false,
             explanation:
-              'git verify-commit fails when your allowed signers file does not trust the key that made a signature, so a signature by itself does not show whether a release-team key made it.',
+              'git tag -v fails when your allowed signers file does not trust the key that made a signature, so a signature by itself does not show that a release-team key made it.',
           },
         ],
       },
@@ -358,34 +358,34 @@ const units: readonly DailyUnit[] = [
         'image in that revision   frontend:v2.9.0\n' +
         'first check result       the tracked revision does not name frontend:v3.0.0',
       takeaway:
-        'The first check already explains the old image in production: the controller applies the desired state from the tracked revision, and pushing an image to the registry did not change that revision.',
+        'The controller still gets its desired image, frontend:v2.9.0, from the tracked revision, because pushing frontend:v3.0.0 to the registry did not change that revision.',
     },
     checks: [
       {
         id: 'gdd-10-r1-start-at-the-tracked-revision-q1',
         prompt:
-          'Your team merged new values for a ConfigMap. The Argo CD application for that environment uses automated sync and shows OutOfSync, and the live ConfigMap still has its old values. Following the path of intent, what do you check first?',
+          'Your team merged new values for a ConfigMap. The Argo CD application for that environment deploys the environment’s Kustomize overlay, uses automated sync and shows OutOfSync, and the live ConfigMap still has its old values. Following the path of intent, what do you check first?',
         options: [
           {
             id: 'a',
-            label: 'How the live ConfigMap differs from the ConfigMap the overlay renders',
+            label: 'The live ConfigMap, compared with the rendered overlay',
             correct: false,
             explanation:
               'The path of intent compares the live object with the rendered object only after the revision, the render and the controller’s own resource, so a broken path or patch shows up before you read live objects.',
           },
           {
             id: 'b',
-            label: 'The state of the application’s last sync operation',
+            label: 'The application’s last sync operation, checked for its state',
             correct: false,
             explanation:
               'The path of intent reads the controller’s own resource, with the state of its last sync operation, as its third step, after you confirm the tracked revision and render the overlay at it.',
           },
           {
             id: 'c',
-            label: 'Which revision is tracked, and whether it holds the ConfigMap edit',
+            label: 'The tracked revision, checked for the ConfigMap edit',
             correct: true,
             explanation:
-              'The controller applies the desired state from the revision it tracks, so the path of intent first confirms that this revision holds your ConfigMap edit.',
+              'The controller applies the desired state from the revision it tracks, so the first check on the path of intent tells you whether that revision contains your ConfigMap edit.',
           },
         ],
       },
@@ -393,25 +393,25 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-start-at-the-tracked-revision-q2',
         variantOf: 'gdd-10-r1-start-at-the-tracked-revision-q1',
         prompt:
-          'A developer pushed the image frontend:v3.0.0 to the registry, but production’s Deployment still runs the old image. Production’s Argo CD application uses automated sync. Following the path of intent, what do you check first?',
+          'A developer pushed the image frontend:v3.0.0 to the registry, but production’s Deployment still runs the old image. Production’s Argo CD application deploys the production Kustomize overlay and uses automated sync. Following the path of intent, what do you check first?',
         options: [
           {
             id: 'a',
-            label: 'Which revision is tracked, and whether it names the new image',
+            label: 'The tracked revision, checked for the new image’s tag',
             correct: true,
             explanation:
-              'The controller applies the desired state from the revision it tracks, and a new image in a registry does not change that revision, so the path of intent starts with whether your tracked revision names it.',
+              'The controller applies the desired state from the revision it tracks, and a new image in a registry does not change that revision, so the first check tells you whether your tracked revision names it.',
           },
           {
             id: 'b',
-            label: 'How the live Deployment’s image differs from the rendered image',
+            label: 'The live image, compared with the rendered overlay',
             correct: false,
             explanation:
               'The path of intent compares the live object with the rendered object only after the revision, the render and the controller’s own resource, so a broken path or patch shows up before you read live objects.',
           },
           {
             id: 'c',
-            label: 'The state of the application’s last sync operation',
+            label: 'The application’s last sync operation, checked for its state',
             correct: false,
             explanation:
               'The path of intent reads the controller’s own resource, with the state of its last sync operation, as its third step, after you confirm the tracked revision and render the overlay at it.',
