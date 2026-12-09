@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "df24521450b3d48eb5915d254be3aeda1e72afd0bc70ba37a8ccc37e98e9bb9a",
+  "page_sha256": "f56dc26de9d1a9107601408c481015967f036b4b4b235c045cdd707f1d265b55",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 455,
       "lang": "bash",
-      "sha256": "4fa2cd45b05f5c5abc2a6af3329efd3c2f45a386469a0d948cce7021385807f8",
+      "sha256": "3eefe2a311f9b76b77e6a9519f6f8df372ccbe055d30ab9f8e74139809e8c862",
       "statements": 5,
       "run": "required",
       "verify": [
@@ -29,7 +29,7 @@
     {
       "n": 2,
       "heading": "Task 1. Ask baseline enforcement about a privileged Pod",
-      "line": 538,
+      "line": 532,
       "lang": "bash",
       "sha256": "7861f161490d8a625b1e0340dd20fa303d5a02f8430306f14f0261983ca906f5",
       "statements": 2,
@@ -45,7 +45,7 @@
     {
       "n": 3,
       "heading": "Task 2. Compare a Deployment that uses the same container",
-      "line": 602,
+      "line": 596,
       "lang": "bash",
       "sha256": "463eba1fb66fd92d2bc19ee03d3d73f55b56f5fbc4bfd74baa0355ecd19c389d",
       "statements": 2,
@@ -62,7 +62,7 @@
     {
       "n": 4,
       "heading": "Task 3. Run a restricted Deployment",
-      "line": 684,
+      "line": 678,
       "lang": "bash",
       "sha256": "364b730d00b8a4a285576e42ee7fe7a524c5237bb7b9e97878384c4a4a25e57a",
       "statements": 2,
@@ -78,7 +78,7 @@
     {
       "n": 5,
       "heading": "Task 4. Store a NetworkPolicy and a narrow Role",
-      "line": 756,
+      "line": 750,
       "lang": "bash",
       "sha256": "e3e731d3181749f8eede084b0229d0360b8b4273da079de93c05d89f9d0319ca",
       "statements": 2,
@@ -95,7 +95,7 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 850,
+      "line": 844,
       "lang": "bash",
       "sha256": "a17aa5bf58bee7617c7d41c4b6c84b8d1081f19fd533610f0ccc8abdaa9152c7",
       "statements": 2,
