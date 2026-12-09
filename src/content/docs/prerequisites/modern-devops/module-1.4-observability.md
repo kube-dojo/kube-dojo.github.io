@@ -1,733 +1,823 @@
 ---
+revision_pending: false
 title: "Module 1.4: Observability Fundamentals"
 slug: prerequisites/modern-devops/module-1.4-observability
-revision_pending: false
 sidebar:
   order: 5
 ---
 
-
-> **Complexity**: `[MEDIUM]` - Critical operational skill
+> **Complexity**: `[MEDIUM]`
 >
-> **Time to Complete**: 70–100 minutes (long-form read + hands-on exercise)
+> **Time to Complete**: 70–100 minutes (planning estimate for reading, the exercise, and cleanup).
 >
-> **Prerequisites**: Basic understanding of distributed systems, Kubernetes deployments, and API architectures.
+> **Prerequisites**: [Kubernetes Basics](/prerequisites/kubernetes-basics/) and [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/).
 
-## Learning Outcomes
+## What You'll Be Able to Do
 
-After completing this module, you will be able to:
-
-- **Compare** traditional monitoring approaches with modern observability practices across complex, distributed architectures.
-- **Evaluate** system health by designing Prometheus queries that use Counters, Gauges, and Histograms without distorting the underlying math.
-- **Diagnose** distributed failures by tracing requests across service boundaries with span correlation, context propagation, and OpenTelemetry.
-- **Implement** structured JSON logging that supports fast, programmatic investigation during high-pressure incidents.
-- **Design** Service Level Indicators and Service Level Objectives that measure user experience instead of brittle infrastructure symptoms.
+- **Compare** a check of signals you chose in advance with a record you can query for a question you did not chart ahead of time.
+- **Evaluate** a counter, a gauge, and a histogram query without swapping their math: take `rate()` before you aggregate, and keep `le` when you aggregate a classic histogram.
+- **Diagnose** a request that crosses process boundaries by reading which span is the parent and which log record shares its `TraceId`.
+- **Implement** one structured log record that uses the OpenTelemetry field names `SeverityText`, `Body`, and `TraceId`.
+- **Design** an SLI, an SLO, and an error budget for a user-visible result, using this lesson's definitions, rather than substituting a CPU or memory gauge.
 
 ## Why This Module Matters
 
-On August 10, 2021, an edge-case slow query from a high-traffic internal application degraded one of GitHub's primary MySQL databases. The cluster's queuing and retry logic prevented automatic recovery, and engineers opened their dashboards to diagnose the problem — only to find the dashboards down too, because they ran on the same affected database. GitHub spent part of its incident response window diagnosing why it could not see what was broken. The first wave lasted seventy-seven minutes; a second related incident occurred later that day, lasting three hours. When a system's monitoring depends on the system being monitored, mean-time-to-diagnose climbs non-linearly during the worst incidents — observability tooling must be architecturally isolated from the workloads it observes.
+The prerequisite links above are the route into this module. This module adds the records you keep about a running workload.
 
-Kubernetes v1.35+ platforms make this lesson more urgent because the thing you are operating is rarely a single long-lived server. A request may pass through a cloud load balancer, ingress controller, API gateway, authentication service, feature flag client, message broker, cache, database, and third-party provider before the user sees a response. Every hop is independently deployed, scaled, restarted, and owned. The operational question changes from "is the server up?" to "which part of this request path changed, how much user pain did it create, and what should we do first?"
+Prometheus collects and stores its metrics as time series data: metrics information is stored with the timestamp at which it was recorded, alongside optional key-value pairs called labels. Metrics are numerical measurements. Alerting rules define alert conditions based on Prometheus expression language expressions and send notifications about firing alerts to an external service. The OpenTelemetry logs model names `SeverityText` (the severity text, also called log level), `Body` (the body of the log record), and `TraceId` (the request trace id).
 
-Observability is the discipline that lets you answer those questions from external outputs: metrics, logs, traces, events, and the relationships between them. It does not replace good testing, safe deployment, or simple architecture, but it changes the incident from guesswork into investigation. In this module, you will build the mental model behind observability, learn when each telemetry signal is useful, practice Kubernetes-native inspection with explicit `kubectl` commands, and design alerts that protect users rather than merely describing busy infrastructure.
+**Lesson advice.** Treat a time series, or an alert expression written against one, as a check you chose in advance. Treat a log record that carries `SeverityText`, `Body`, and `TraceId` as a record you can query when that series does not name the question.
 
-## What Observability Adds Beyond Monitoring
-
-Observability is a property of a system, not a brand name for a dashboard product. In control theory, a system is observable when its internal state can be inferred from its external outputs. For software teams, that means you can ask new questions during an incident without shipping emergency debug code first. You can compare a broken request against a healthy one, connect a latency spike to the slow service span that caused it, and locate the log record that explains the failure mode.
-
-Traditional monitoring is still useful, but it assumes you already know the failure you are looking for. A CPU panel answers whether CPU is high. A disk alert answers whether free space is low. Those checks are valuable for known hazards, especially on simpler systems, but distributed platforms fail through interactions that are difficult to predict. A payment provider can slow down, causing application threads to pile up, database connections to stay open, and queue consumers to fall behind. No single "CPU over threshold" alert explains that chain.
+**Hypothetical scenario:** The only chart is the request-rate series. One checkout times out. The series has no label for that checkout, so the chart does not name it. A log record that carries `SeverityText`, `Body`, and `TraceId` can still be read for that checkout.
 
 ```mermaid
-graph TD
-    subgraph Monitoring ["MONITORING (Traditional)"]
-        M1["'Is it up? Is it slow?'"]
-        M2["- Predefined dashboards<br>- Known failure modes<br>- Reactive: alert when threshold breached"]
-    end
-    subgraph Observability ["OBSERVABILITY (Modern)"]
-        O1["'Why is it slow? What's different?'"]
-        O2["- Explore arbitrary questions<br>- Discover unknown failure modes<br>- Proactive: understand before it breaks"]
-    end
-    Insight["Key insight: Monitoring tells you WHAT is wrong<br>Observability tells you WHY"]
-    Monitoring --> Insight
-    Observability --> Insight
+flowchart TD
+  Q["Did the series name the question?"]
+  Y["Time series or alert expression: a check chosen in advance"]
+  N["Log record with SeverityText, Body, and TraceId"]
+  Q -->|named| Y
+  Q -->|not named| N
 ```
 
-The diagram is deliberately simple because the cultural difference is simple. Monitoring starts with predetermined questions, while observability preserves enough context to support questions you did not know you would need. A team with only monitoring may know that checkout latency is bad, then open separate tools and manually search by timestamp. A team with observability can start from the latency graph, jump to the representative slow trace, and then inspect logs for the same trace identifier.
+The drawing asks the same question as the scenario above.
 
-This difference matters most under stress. During a severe incident, people do not become more patient, more precise, or more willing to read ambiguous dashboards. They need telemetry that reduces choices. Good observability tells the responder where the user pain is, how quickly it is growing, which dependency path is involved, and what evidence supports the next action. It also helps after the incident, because the same data explains whether the fix actually restored service.
+Each Prometheus server is standalone and does not depend on network storage or other remote services. You can rely on it when other parts of your infrastructure are broken. Prometheus is not a good choice when you need complete per-request accuracy, such as billing, because the collected data will likely not be detailed and complete enough.
 
-**Pause and predict:** a web application's Prometheus metrics show a stable memory gauge, but users see intermittent connection drops and `kube_pod_status_phase` suggests pods are restarting. If the pod is killed for memory pressure between scrapes, the gauge may never show the peak. What signal would you add to avoid missing that failure next time, and why would it complement the metric instead of replacing it?
+**Hypothetical scenario:** The only copy of a team's graphs is stored in the database that just stopped answering. The graphs will not open. A Prometheus server that does not use that database can still answer questions about samples it has already scraped.
 
-<details>
-<summary>Check your prediction</summary>
+**Lesson advice.** Keep the measurements you will need during a failure on a path that does not depend on the failing component. A container log that exists only on the node is removed with the pod when the pod is evicted.
 
-The practical answer is to add Kubernetes events, restart counters, and application logs that record shutdown context. Metrics are sampled, so they can miss fast spikes when the scrape interval is wider than the failure. Events and logs are discrete records, so they preserve the fact that the kubelet killed a container even if the resource graph looks calm. The lesson is not that metrics are weak; it is that every signal has a shape, and observability comes from combining shapes intelligently.
+## Signals You Can Record
 
-</details>
+The series in the previous section answers a check you already chose. A trace answers which operation called which, including across processes.
 
-Each telemetry shape answers a different question, and the next section names the three classic shapes before any one of them is treated as the whole investigation.
-
-```bash
-# Confirm the client and server are available before starting the lab.
-kubectl version
-kubectl cluster-info
-```
-
-Using the full command keeps examples copy-pasteable in terminals, CI jobs, runbooks, and incident notes. Many engineers create a short interactive alias for their own shell, but shared curriculum and production runbooks should avoid assuming that alias exists. The Kubernetes examples in this module assume a v1.35+ cluster or a local cluster with compatible API behavior.
-
-## The Three Pillars and Their Tradeoffs
-
-The classic teaching model for observability uses three pillars: metrics, logs, and traces. That model is useful because each pillar answers a different investigative question. Metrics compress behavior into numbers over time, logs preserve detailed events, and traces connect operations into a request path. A mature platform does not choose one pillar and ignore the others; it correlates them so responders can move from symptom to evidence without rebuilding the incident timeline by hand.
+The OpenTelemetry specification v1.63.0 overview organizes clients into signals. It names tracing, metrics, and baggage as examples of separate signals, and it also defines a log signal. Signals share a context-propagation subsystem and function independently from each other. This lesson works with metrics, logs, and traces. Baggage is the specification's mechanism for propagating name/value pairs. It indexes events in one service with attributes from a prior service in the same transaction. The exercises below do not propagate baggage.
 
 ```mermaid
-graph TD
-    subgraph "THREE PILLARS OF OBSERVABILITY"
-        subgraph Metrics ["METRICS"]
-            M1["Numbers over time"]
-            M2["'CPU at 90%'<br>'5xx errors increasing'"]
-            M3["WHEN to use:<br>- Dashboards<br>- Alerting<br>- Trends"]
-        end
-        subgraph Logs ["LOGS"]
-            L1["Events with text"]
-            L2["'Error: DB connection failed'"]
-            L3["WHEN to use:<br>- Debugging<br>- Auditing<br>- Security"]
-        end
-        subgraph Traces ["TRACES"]
-            T1["Requests across services"]
-            T2["'Request took 300ms:<br>150ms in service A, 150ms in service B'"]
-            T3["WHEN to use:<br>- Performance<br>- Dependencies<br>- Bottlenecks"]
-        end
-        M1 --> M2 --> M3
-        L1 --> L2 --> L3
-        T1 --> T2 --> T3
-    end
+flowchart TD
+  subgraph sig ["Signals that function independently"]
+    M["Metrics"]
+    T["Tracing"]
+    B["Baggage"]
+    L["Log signal"]
+  end
+  C["Shared context-propagation subsystem"]
+  M --> C
+  T --> C
+  B --> C
+  L --> C
 ```
 
-Metrics are the nervous system because they are cheap to store and excellent for trend detection. A counter can tell you that requests per second doubled, an error ratio crossed a threshold, or a queue is growing faster than workers can drain it. Metrics are also lossy by design. They intentionally discard individual request context so they can scale across months of history and thousands of targets. That compression makes them perfect for alerting, but insufficient for explaining every root cause.
+The drawing names the signals in that overview, including baggage, and the subsystem they share.
 
-Logs are the system's memory because they retain the details that aggregation removes. A structured log can capture the error class, request route, dependency name, retry count, and trace identifier that explain why a metric moved. The tradeoff is cost. Logs are heavier to transmit, index, search, and retain, especially when developers log every successful request just because they want a traffic count. Logs should contain high-value events and diagnostic context, not become a second metrics backend.
-
-Traces are the system's map because they show how one request moved through the architecture. They are the best tool for latency questions in service-oriented systems, because they reveal where time was spent instead of merely showing that time was spent. Their tradeoff is volume and overhead. A high-throughput platform usually cannot keep every trace forever, so it must sample intelligently while preserving the abnormal requests that engineers will need during incidents.
-
-The pillars become far more powerful when they share labels and identifiers. If a Prometheus graph shows error rate rising for `service=checkout`, the trace backend should let you filter by the same service, and the log backend should contain `trace_id` fields for the failing requests. Without shared metadata, every tool becomes a separate island. With shared metadata, the responder can follow evidence in the same way a doctor moves from a vital sign to a scan to a lab result.
-
-**Pause and predict:** which approach would you choose here and why: logging every HTTP request body so you never miss detail, or emitting a request counter plus structured logs for errors and sampled slow requests?
-
-<details>
-<summary>Check your prediction</summary>
-
-The second design is usually better because it separates measurement from diagnosis. Counters are cheap enough for every request, while logs stay focused on the events where their detail is actually needed. The first design feels safe until storage cost, privacy exposure, and query latency make the telemetry system harder to operate than the application.
-
-</details>
-
-The next section turns measurement into Prometheus types, because the math you are allowed to run later depends on whether the number was a counter, a gauge, or a histogram.
-
-## Metrics With Prometheus
-
-Metrics are numeric measurements collected over time, usually with labels that describe where the measurement came from. In Kubernetes, Prometheus is the common standard because it pulls metrics from HTTP endpoints and stores them as time series. The pull model fits Kubernetes well: services and pods can appear or disappear, and Prometheus can discover scrape targets from the API server rather than waiting for every workload to push data correctly.
-
-The most important Prometheus skill is choosing the correct metric type. A Counter represents a value that only increases until the process restarts, such as total requests handled. A Gauge represents a current value that can rise or fall, such as memory usage or active connections. A Histogram records observations into buckets so you can reason about distributions, especially latency. These choices are not cosmetic; they determine which PromQL operations are valid later.
-
-```text
-Counter (always increases):
-  - http_requests_total
-  - errors_total
-  - bytes_sent_total
-
-Gauge (can go up or down):
-  - temperature_celsius
-  - memory_usage_bytes
-  - active_connections
-
-Histogram (distribution):
-  - request_duration_seconds
-  - Shows: p50, p90, p99 latencies
-```
-
-Counters become useful when you calculate rates. If you graph `http_requests_total` directly, the line mostly climbs forever, which says little about current traffic. `rate(http_requests_total[5m])` converts the counter into per-second growth over a rolling window, which is what operators actually need during an incident. This is why using a Gauge for a cumulative count is damaging: the data may look numeric, but the intended math no longer matches the metric.
-
-Gauges are best for state that can move in both directions. Memory usage, queue depth, pod count, and active connections are natural gauges because they represent "how much right now." They can still be misleading when interpreted without context. A queue depth of one thousand may be harmless during a planned batch job and severe during interactive checkout. A useful dashboard pairs the gauge with traffic, processing rate, and user-facing latency so responders can tell whether the state is normal.
-
-Histograms protect you from averages. If ninety-nine requests complete quickly and one request takes several seconds, the average may look acceptable while a real user suffers. Percentiles such as p90 and p99 expose the slower tail of the distribution. In reliability work, tail latency often matters more than mean latency because users judge the service by their own request, not by the average of everyone else's experience.
-
-```text
-# Prometheus collects metrics by scraping endpoints
-# Your app exposes metrics at /metrics
-
-# Example metrics endpoint output:
-# HELP http_requests_total Total HTTP requests
-# TYPE http_requests_total counter
-http_requests_total{method="GET",path="/api",status="200"} 1234
-http_requests_total{method="POST",path="/api",status="500"} 12
-
-# HELP request_duration_seconds Request latency
-# TYPE request_duration_seconds histogram
-request_duration_seconds_bucket{le="0.1"} 800
-request_duration_seconds_bucket{le="0.5"} 1100
-request_duration_seconds_bucket{le="1.0"} 1200
-```
-
-Labels are the source of Prometheus's analytical power and one of its easiest failure modes. Labels such as `method`, `status`, `route`, `namespace`, and `service` let you slice the same metric across useful operational dimensions. Labels such as `user_id`, `email_address`, `session_token`, or raw URL path fragments can create unbounded cardinality. Every unique label combination is a separate time series, so an innocent-looking user label can create millions of series and exhaust memory.
-
-The safest rule is to label by bounded operational categories, not by identities or arbitrary values. A route template like `/orders/{id}` is usually safe, while `/orders/928381` is not. A software version label is useful because it helps compare a new release against an old one. A request identifier label is dangerous because it creates a new time series for every request. If you need per-request detail, use logs and traces where that detail belongs.
-
-```promql
-# Rate of requests per second over 5 minutes
-rate(http_requests_total[5m])
-
-# Error rate
-sum(rate(http_requests_total{status=~"5.."}[5m]))
-/
-sum(rate(http_requests_total[5m]))
-
-# 99th percentile latency
-histogram_quantile(0.99, rate(request_duration_seconds_bucket[5m]))
-```
-
-PromQL rewards clear thinking. The error-rate query divides failing request rate by total request rate, which turns raw counts into a user-facing ratio. The histogram query estimates the 99th percentile from bucket rates, which is more meaningful than calculating an average duration. When you evaluate system health, ask whether the query matches the question. "Are users failing checkout?" needs an error ratio for checkout traffic, not a node CPU graph.
-
-A practical war story shows the difference. A team once paged on high container CPU for a search service every afternoon, but users were not affected because the service was warming caches during expected traffic. The alert trained responders to ignore pages. When the team replaced that alert with latency and error-rate SLO burn alerts, the noise disappeared, and the next real incident pointed to a broken dependency instead of a busy container. The metric did not become less true; it became less central to paging.
-
-## Logs, Events, and Kubernetes Runtime Evidence
-
-Logs are timestamped records of discrete events. They explain things that metrics intentionally hide: the exception type, the payment provider response code, the feature flag state, the tenant identifier, or the retry decision. In a small system, a human can read unstructured logs and still make progress. In a Kubernetes platform, where pods are short-lived and logs flow from many replicas at once, the structure of the log is as important as the message.
-
-```json
-UNSTRUCTURED (hard to parse):
-2024-01-15 10:23:45 ERROR Failed to connect to database: connection refused
-
-STRUCTURED (JSON, easy to query):
-{
-  "timestamp": "2024-01-15T10:23:45Z",
-  "level": "error",
-  "message": "Failed to connect to database",
-  "error": "connection refused",
-  "service": "api",
-  "pod": "api-7d8f9-abc12",
-  "trace_id": "abc123def456"
-}
-```
-
-Structured JSON logging turns each log line into a small record with named fields. That matters because incident response is full of filtering questions: show errors for one service, one route, one version, or one trace identifier. Regex can sometimes extract those fields from text, but regex written during an outage is fragile and slow. If the application emits fields directly, the logging backend can index them and responders can query with confidence.
-
-Log levels are a contract with future responders. `DEBUG` should help local development or temporary deep investigation. `INFO` should record meaningful lifecycle events, not every line of normal execution. `WARN` should mark unexpected but recoverable conditions. `ERROR` should mean work failed and may require attention. `FATAL` should mean the process cannot continue. When every message is an error, the level loses meaning and alerts become noisy.
-
-| Level | When to Use |
-|-------|-------------|
-| DEBUG | Detailed info for debugging (disabled in prod) |
-| INFO | Normal operations, milestones |
-| WARN | Something unexpected, but recoverable |
-| ERROR | Something failed, needs attention |
-| FATAL | Application cannot continue |
-
-Kubernetes gives you immediate access to container stdout and stderr through the API server, which is convenient for fast inspection. The default runtime log path is not a long-term archive, though. If a pod is deleted, rescheduled, or garbage-collected from the node, local log files may disappear. Production observability therefore uses a DaemonSet collector such as Fluent Bit, Fluentd, Promtail, or an OpenTelemetry Collector agent to ship logs away from nodes before the workload lifecycle removes them.
-
-```bash
-# View logs
-kubectl logs pod-name
-kubectl logs pod-name -c container-name  # Multi-container
-kubectl logs pod-name --previous         # Previous crash
-kubectl logs -f pod-name                 # Follow (tail)
-kubectl logs -l app=nginx                # By label
-```
-
-The `--previous` flag is especially important because crash loops often hide the useful evidence in the terminated container instance. If an application starts, fails, and restarts quickly, plain logs may show only the current attempt. Previous logs let you inspect the last failed attempt without racing the restart loop. That one flag often separates a five-minute diagnosis from a long search through central logs.
-
-Events are adjacent to logs but not the same thing. Kubernetes events describe control-plane observations such as scheduling failures, image pull problems, failed readiness probes, scaling actions, evictions, and volume mount issues. They are not application logs, and they are not durable enough to be your only audit record, but they are excellent context. When a metric says replicas are unavailable, events often explain whether the scheduler, image registry, kubelet, or probe configuration is involved.
-
-The most useful logging architecture enriches records at collection time. A collector can add namespace, pod, container, node, labels, annotations, and cluster name before shipping logs to storage. That enrichment lets responders ask operational questions even when application code forgot to include the right fields. The application should still emit `trace_id`, request route, and domain context, because collectors cannot infer business meaning from stdout alone.
-
-**Pause and predict:** before running this in a real cluster, what output do you expect from `kubectl logs --previous` when a pod has never restarted?
-
-<details>
-<summary>Check your prediction</summary>
-
-You should expect Kubernetes to report that no previous terminated container exists. That answer is useful because it tells you the failure is probably not hidden in an earlier container instance. If the pod has restarted, previous logs become the first place to look for startup exceptions, failed migrations, missing environment variables, or dependency timeouts.
-
-</details>
-
-The next section leaves a single container and follows one request across services, where the missing piece is a link between hops rather than one pod's last exit.
-
-## Traces, Context Propagation, and OpenTelemetry
-
-Distributed tracing follows a single request across multiple services. A trace is the full journey, and each span is one operation within that journey. A span may represent an HTTP handler, database query, cache lookup, queue publish, or call to an external API. When spans carry parent-child relationships and timing data, the tracing backend can render the request as a waterfall, showing which operations happened in sequence, which overlapped, and where time was lost.
+A distributed trace is a set of events from one logical operation, consolidated across components. Those events can cross process, network, and security boundaries. A trace is a directed acyclic graph of spans. The edges are parent and child relationships.
 
 ```mermaid
 sequenceDiagram
-    participant U as User Request (trace_id: abc123)
-    participant F as Frontend
-    participant A as API Gateway
-    participant US as User Service
-    participant OS as Order Service
-
-    Note over U,OS: Total time: 500ms
-    U->>F: Request (100ms)
-    F->>F: Render page
-    U->>A: Request (50ms)
-    A->>A: Auth check
-    U->>US: Request (150ms)
-    US->>US: Get user data (50ms)
-    US->>US: Database query (100ms) - Slow!
-    U->>OS: Request (200ms)
-    OS->>OS: Fetch orders (50ms)
-    OS->>OS: Cache lookup (150ms) - Also slow!
-    Note over U,OS: Traces answer: "Why is this request slow?"<br>Answer: DB query in User Service + Cache in Orders
+  participant A as Span A
+  participant B as Span B
+  participant D as Span D
+  A->>B: parent to child
+  B->>D: parent to child
 ```
 
-The trace works because context travels with the request. When the first service receives a request, it creates or accepts a trace identifier and records a root span. When it calls another service, it injects standardized context into outbound headers, commonly using the W3C `traceparent` format. The downstream service reads that context, creates a child span, and repeats the process. The backend later stitches spans together by trace ID, span ID, and parent ID.
+The diagram draws two parent-to-child edges: Span A to Span B, and Span B to Span D. A span represents an operation. The drawing shows a parent and a child. It is not a trace captured from a running system.
 
-| Term | Definition |
-|------|------------|
-| Trace | Complete journey of a request |
-| Span | Single operation within a trace |
-| Trace ID | Unique identifier for the trace |
-| Span ID | Unique identifier for a span |
-| Parent ID | Links child spans to parents |
+SpanContext identifies the span in the trace and MUST be propagated to child spans and across process boundaries. `TraceId` is 16 randomly generated bytes. It groups all spans for one trace across all processes. `SpanId` is 8 randomly generated bytes. When a span id is passed to a child span, it becomes that child's parent span id. TraceFlags includes a sampling bit for whether the trace is sampled.
 
-Context propagation is easy to break accidentally. A service may make an HTTP call with a client library that does not forward headers. A queue consumer may start new work without linking it to the producing request. A background job may retry after the original trace has ended. These are not just tracing bugs; they are missing links in the operational story. If the trace stops at the gateway, the responder loses the path precisely when the system becomes interesting.
+**Illustrative records.** Not a capture from a running system. A trace id is 16 bytes and a span id is 8 bytes, written here as hexadecimal exercise data. `ParentSpanId` is the parent's `SpanId`, or empty for a root span. When an operation creates a child span, it records the parent's `SpanId` as its `ParentSpanId` and generates a new `SpanId`. The log record carries the same `TraceId`.
 
-OpenTelemetry reduces lock-in by standardizing how applications create and export telemetry. Instead of instrumenting code directly for one vendor backend, the application uses OpenTelemetry APIs and SDKs, while the collector exports to systems such as Jaeger, Tempo, Prometheus-compatible backends, or commercial platforms. This separation matters because observability stacks change over time. You want instrumentation to survive backend migrations, cost changes, and organizational decisions.
+```text
+TraceId: 00112233445566778899aabbccddeeff
+SpanId: aabbccddeeff0011
+ParentSpanId:
+```
 
-Tracing also forces teams to think about sampling. Capturing every trace in a low-volume internal service may be fine, but capturing every trace in a high-frequency path can overwhelm the network and backend. Head-based sampling decides early whether to keep a trace, which is simple and cheap but may drop rare failures. Tail-based sampling waits until more of the trace is known, then keeps errors or slow requests, which is operationally richer but requires buffering and collector capacity.
+```text
+TraceId: 00112233445566778899aabbccddeeff
+SpanId: 0011223344556677
+ParentSpanId: aabbccddeeff0011
+```
 
-**Pause and predict:** you are designing telemetry for a trading platform where individual operations are processed in microseconds. If you enable full trace retention for every transaction, the telemetry pipeline may become a meaningful part of latency and cost. What would you keep, what would you sample, and where should the collector run?
+```text
+SeverityText: Error
+Body: checkout timed out
+TraceId: 00112233445566778899aabbccddeeff
+```
 
-<details>
-<summary>Check your prediction</summary>
+The empty `ParentSpanId` is the root span. The second span's `ParentSpanId` is that root's `SpanId`, so the root caused the child. The logs model calls `TraceId` the request trace id. The shared trace id connects the log line to both spans.
 
-A better design might sample ordinary successful requests, always keep failed or unusually slow traces, and run the collector close to the workload so span export does not sit on the critical path.
+The Semantic Conventions define the keys and values that describe commonly observed concepts, protocols, and operations. Those conventions live in their own repository. The key list is in that repository, not in this module.
+
+A collector can collect traces, metrics, and eventually logs, do aggregation and smart sampling, and export to a backend. It can also enrich or transform telemetry, including scrubbing personal information. Jaeger and Prometheus are examples of other libraries a collector can collect from. That list is not a ranking. This lesson does not describe head sampling or tail sampling. The sampling words in that overview are the sampling bit and smart sampling.
+
+## Metrics
+
+A check you chose in advance is often one of the three metric types below: a counter, a gauge, or a histogram.
+
+A counter is a cumulative metric that can only increase or be reset to zero on restart. Do not use a counter for a value that can decrease, such as the number of currently running processes. Use a gauge for that. A gauge is a single numerical value that can arbitrarily go up and down.
+
+A classic histogram counts observations in configurable buckets and also exposes a sum. For a base name `<basename>` the series are `<basename>_bucket{le="<upper inclusive bound>"}`, `<basename>_sum`, and `<basename>_count`. The count series is identical to the bucket whose `le` is `"+Inf"`. A native histogram is exposed and ingested as composite samples. Each sample represents the count and sum of observations together with a dynamic set of buckets. The server flattens types other than native histograms into untyped float series. Use `histogram_quantile()` for a quantile from a classic or native histogram.
+
+Every time series is uniquely identified by its metric name and optional labels. The change of any label's value, including adding or removing a label, creates a new time series.
+
+**Lesson advice.** Do not put an unbounded identifier, such as a distinct user id, into a label. Each distinct value creates another series. Keep high-cardinality identifiers in a log or a span, where the logs model already has a `TraceId` field, rather than in a metric label.
+
+`rate(v range-vector)` calculates the per-second average rate of increase. It adjusts for breaks in monotonicity, such as counter resets when a target restarts, and it extrapolates to the ends of the range so a missed scrape does not have to line up with the range. `rate` should only be used with counters. When you combine `rate()` with an aggregation such as `sum()`, take `rate()` first and then aggregate. Otherwise `rate()` cannot detect counter resets when a target restarts. Any decrease between two consecutive float samples is interpreted as a counter reset.
+
+**Illustrative query.** The functions page at Prometheus v3.16.0 gives this expression. It is not a query against the lab cluster.
+
+```text
+rate(http_requests_total{job="api-server"}[5m])
+```
+
+`histogram_quantile(φ scalar, b instant-vector)` calculates the φ-quantile. For a classic histogram each sample needs an `le` label. Aggregate with `sum()` around `rate()`, and include `le` in the `by` clause. Float samples without `le` are ignored.
+
+**Illustrative query.** Classic histogram, 90th percentile over 10 minutes, aggregated by `job`. Quoted from the same functions page.
+
+```text
+histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m])))
+```
+
+**Worked contrast.** Three illustrative expressions. They are not queries against the lab cluster. The first is the functions-page example: `rate()` is inside `sum by`, and `le` stays in the `by` clause. The second puts `rate()` around the sum. That is the order the functions page rejects: otherwise `rate()` cannot detect counter resets when a target restarts. The third drops `le`. Float samples without an `le` label are ignored, so they do not enter `histogram_quantile()`.
+
+```text
+histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m])))
+```
+
+```text
+histogram_quantile(0.9, rate(sum by (job, le) (http_request_duration_seconds_bucket[10m])))
+```
+
+```text
+histogram_quantile(0.9, sum by (job) (rate(http_request_duration_seconds_bucket[10m])))
+```
+
+**Pause and predict.** A memory gauge stays flat across two scrapes, and the process restarted between them. Which type can show that the process restarted, and which sample can miss it?
+
+<details><summary>Compare the two samples</summary>
+
+A gauge is the current value and can go up or down, so a later sample can match the earlier one. A counter resets to zero on restart. `rate()` adjusts for that reset. The flat gauge does not record the reset.
 
 </details>
 
-The next paragraphs connect a slow span to the log line that shares its identifier, which is a different decision from how much of the trace stream you choose to retain.
+## Collection Directions
 
-The most valuable traces are not isolated screenshots; they are connected evidence. If application logs include the same `trace_id`, an engineer can move from the slow span to the exact exception record for that request. If metric exemplars link a latency bucket to representative traces, a dashboard can become the starting point for investigation rather than the end of it. The goal is not to admire traces; the goal is to reduce the distance between symptom and cause.
+The checks above still have to be collected. Prometheus and Kubernetes do that in different directions.
 
-## A Unified Kubernetes Observability Stack
+Time series collection happens via a pull model over HTTP, and pushing time series is supported through an intermediary gateway. The Prometheus server scrapes metrics from instrumented jobs, either directly or through that gateway. As of Prometheus 2.0, processes that expose metrics to Prometheus use a text format by default, transmitted over HTTP.
 
-A mature Kubernetes observability stack treats collection, storage, visualization, and alerting as separate concerns. Prometheus commonly collects metrics, a log collector ships stdout and events, and OpenTelemetry gathers traces and sometimes logs or metrics. Storage backends are chosen for the shape of the data: time-series databases for metrics, label-aware or full-text systems for logs, and trace stores for span graphs. Grafana often provides the shared investigation surface across those backends.
+The logging agent is a dedicated tool that exposes logs or pushes logs to a backend. metrics-server collects resource metrics pulled from each kubelet. The Metrics API offers CPU and memory for nodes and pods. The HorizontalPodAutoscaler (HPA) and the VerticalPodAutoscaler (VPA) both use data from the metrics API to adjust workload replicas and resources. That API offers the minimum CPU and memory metrics for automatic scaling with HPA or VPA, and `kubectl top` can read them. metrics-server is a reference implementation of the Metrics API.
+
+```mermaid
+flowchart LR
+  subgraph pull ["Pull"]
+    P1["Prometheus scrapes metrics over HTTP"]
+    P2["metrics-server collects resource metrics pulled from each kubelet"]
+  end
+  subgraph push ["Push"]
+    G["Pushing time series through an intermediary gateway"]
+    A["A logging agent exposes logs or pushes logs to a backend"]
+  end
+```
+
+The drawing separates the pull path from the push path. It is not a ranking of products.
+
+**Lesson advice.** Name which direction a pipeline uses before you depend on it. A scrape is the pull over HTTP. A push of time series goes through an intermediary gateway. The lab below does not install a metrics pipeline. It uses records Kubernetes already stores on the cluster.
+
+## Logs
+
+A metric series answers the check you chose. A container log is the line you can still read when that series does not name the question, for as long as the file is still on the node.
+
+Containers write to stdout and stderr with no agreed format. A container runtime handles and redirects any output generated to those streams. The integration with the kubelet is standardized as the CRI logging format. This lesson uses CRI as that page's name for the format. By default, if a container restarts, the kubelet keeps one terminated container with its logs. If a pod is evicted from the node, all corresponding containers are also evicted, along with their logs. The kubelet handles a `kubectl logs` request and reads the log file. Only the contents of the latest log file are available through `kubectl logs`. `kubectl logs --previous` retrieves logs from a previous instantiation of a container. `-c` selects a container.
+
+Log rotation has been stable since Kubernetes v1.21. `containerLogMaxSize` defaults to 10Mi and `containerLogMaxFiles` defaults to 5.
+
+The OpenTelemetry logs data model names `SeverityText` (also called log level), `Body`, and `TraceId` (request trace id). If `SpanId` is present, `TraceId` SHOULD also be present. The model does not assign production on or off states to severity strings.
+
+**Pause and predict.** The pod is running and has never restarted. Which command reads the current container log, and which command asks for a previous instantiation?
+
+<details><summary>Which command reads which log</summary>
+
+`kubectl logs` reads the current container log. `kubectl logs --previous` asks for a previous instantiation. A pod that has never restarted has no previous instantiation for that flag to read. Read the current log and the namespace events instead of expecting a previous log to exist.
+
+</details>
+
+## Traces and Log Records
+
+A log record can carry the same `TraceId` as a span. The logs model calls that field the request trace id. `TraceId` groups the spans of one trace across processes. Matching the two identifiers is how this lesson connects a log line to a trace. It does not put `TraceId` into a metric label. A new label value creates a new series.
+
+**Lesson advice.** When a collector can scrub personal information, remove the sensitive fields before the record is stored. The overview names that scrub as something a collector can do. Do not treat "send every request body to every store" as a requirement of structured logging.
+
+## Landscape Snapshot — as of 2026-12
+
+Verify these pins against the upstream pages before you rely on a newer release. The rows are peers in this lesson. None of them is a ranking or a market share.
+
+| Cited item | Pin this lesson uses | What the cited page supports |
+| --- | --- | --- |
+| Prometheus query functions and alerting rules | [v3.16.0](https://github.com/prometheus/prometheus/releases/tag/v3.16.0) | The `rate()` and `histogram_quantile()` expressions, and the alerting-rule example |
+| Prometheus overview, metric types, data model, and exposition formats | The four Prometheus documentation pages linked in Sources | Pull over HTTP, scrape, label identity, text exposition |
+| OpenTelemetry specification | [v1.63.0](https://github.com/open-telemetry/opentelemetry-specification/releases/tag/v1.63.0) | Signals, spans, SpanContext, log-record fields, collector |
+| Kubernetes logs and the resource metrics pipeline | The kubernetes.io pages in Sources, read in 2026-12 | stdout and stderr, `kubectl logs`, Metrics API, `kubectl top` |
+| Lab client tools | [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kubectl v1.37.3](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md) | Used by the hands-on exercise. kubectl install steps are on the [Linux install page](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/) |
+| CNCF maturity | [Announcement of 9 August 2018](https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/) | Prometheus was the second project to graduate, following Kubernetes |
+| CNCF hosting | Prometheus overview | Prometheus joined the CNCF in 2016 as the second hosted project, after Kubernetes |
+
+Grafana or other API consumers can visualize collected data, and Alertmanager is the component that handles alerts. Those are roles in the Prometheus overview, not a requirement to install either product for this lesson.
+
+## Service Objectives
+
+The measurements above are the signals. The three names below are how this lesson talks about a target for a user-visible result.
+
+**Lesson advice.** This lesson uses three terms for a user-visible target. An SLI is the measurement, such as the rate of failed requests compared with the rate of all requests. An SLO is the target you set for that SLI. An error budget is the shortfall that target still allows. A CPU or memory gauge from the Metrics API is a resource measurement. It can move while the request rates do not, so it is a poor substitute when the question is whether users succeeded.
+
+**Hypothetical scenario:** One checkout window has two counters, failed checkouts and all checkouts. Take `rate()` of each counter before you compare them. That comparison is the SLI: the rate of failed checkouts compared with the rate of all checkouts. The SLO is the target you set for that comparison. While the failed-checkout rate stays within the target, the shortfall the target still allows remains. When the failed-checkout rate is worse than the target, that shortfall is what you have already spent. A CPU gauge from the Metrics API in the same window can be high while the comparison still meets the target. This lesson does not assign a number to the target.
+
+**Lesson advice.** This lesson uses two checklists. RED is the request checklist: rate, errors, and duration. USE is the resource checklist: utilization, saturation, and errors. A request counter, an error counter, and a duration histogram can feed RED, using `rate()` and `histogram_quantile()`. The Metrics API's CPU and memory can feed the utilization part of USE. Saturation, such as work waiting for a worker, needs its own gauge if you expose one. RED and USE are names this lesson uses for those checklists.
 
 ```mermaid
 flowchart TD
-    subgraph "TYPICAL KUBERNETES OBSERVABILITY STACK"
-        subgraph Collection ["COLLECTION"]
-            C1["Prometheus (metrics)"]
-            C2["Fluentd / Fluent Bit (logs)"]
-            C3["OpenTelemetry (logs/traces)"]
-        end
-        subgraph Storage ["STORAGE"]
-            S1["Prometheus (time series)"]
-            S2["Elasticsearch or Loki (logs)"]
-            S3["Jaeger / Tempo (traces)"]
-        end
-        subgraph Visualization ["VISUALIZATION"]
-            V1["GRAFANA<br>- Dashboards for all three pillars<br>- Unified view<br>- Alerting"]
-        end
-        C1 --> S1
-        C2 --> S2
-        C3 --> S2
-        C3 --> S3
-        S1 --> V1
-        S2 --> V1
-        S3 --> V1
-    end
+  SLI["SLI: the measurement"]
+  SLO["SLO: the target you set for that SLI"]
+  EB["Error budget: the shortfall that target still allows"]
+  SLI --> SLO --> EB
+  RED["RED: rate, errors, and duration"]
+  USE["USE: utilization, saturation, and errors"]
 ```
 
-This architecture is powerful because it avoids turning one tool into everything. Prometheus is excellent at metrics and alert rules, but it is not a general log store. Loki can make Kubernetes logs cheaper by indexing labels rather than every word, but it does not replace histograms for latency objectives. Jaeger and Tempo help visualize traces, but they do not tell you whether a service violated its error budget across a month. The stack works when each component does its job and shares enough context with the others.
+The drawing uses this lesson's names for the target and the two checklists.
 
-Kubernetes adds its own native signals. `metrics-server` provides current CPU and memory through the resource metrics API, which powers commands such as `kubectl top`. It is useful for quick checks and autoscaling inputs, but it does not provide historical analysis. `kube-state-metrics` watches the Kubernetes API and exports desired-state and actual-state metrics, such as available replicas, pod phases, and deployment status. Together, they help connect workload symptoms to control-plane state.
+**Pause and predict.** Container CPU is high and the error rate is not. Which checklist is already answering the user-visible question?
 
-```bash
-# First, install metrics-server (kind clusters don't include it by default)
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-# For kind/local clusters, patch it to work without TLS verification:
-kubectl patch deployment metrics-server -n kube-system --type=json \
-  -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
-# Wait ~60 seconds for metrics to start collecting, then:
-kubectl top nodes
-kubectl top pods
+<details><summary>Match the checklist to the question</summary>
 
-# Resource usage
-NAME          CPU(cores)   MEMORY(bytes)
-node-1        250m         1024Mi
-node-2        100m         512Mi
-```
+RED's error rate is the user-visible failure measurement. The CPU gauge is utilization on the USE checklist. A high gauge does not by itself mean users are failing.
 
-The long-form commands above match official examples and remain safe inside copied scripts, shared runbooks, and automated lab checks. Real teams can still let individuals use personal shell shortcuts interactively, but shared documentation should show the canonical command so nobody has to translate during an incident. What matters operationally is that the cluster state can be inspected quickly and that the command output is interpreted correctly. `kubectl top` shows current resource usage, not a root cause by itself.
+</details>
 
-```bash
-# Same check after metrics-server is ready, using explicit commands suitable for runbooks.
-kubectl top nodes
-kubectl top pods
-kubectl get pods -A
-kubectl get events -A --sort-by='.lastTimestamp'
-```
+## Alerting Rules
 
-| Metric | What It Tells You |
-|--------|-------------------|
-| `container_cpu_usage_seconds_total` | CPU consumption |
-| `container_memory_usage_bytes` | Memory consumption |
-| `kube_pod_status_phase` | Pod lifecycle state |
-| `kube_deployment_status_replicas_available` | Healthy replicas |
-| `apiserver_request_duration_seconds` | API server latency |
-
-The table shows why Kubernetes telemetry needs both resource and state signals. CPU and memory can reveal pressure, but pod phase and available replica metrics explain whether controllers are achieving the desired state. API server latency matters because a slow or overloaded control plane can make the whole cluster feel unreliable even when application pods are healthy. During an incident, combine these signals instead of treating any one of them as the final answer.
-
-## SLIs, SLOs, Alerts, and Golden Signals
-
-Service Level Indicators and Service Level Objectives translate observability into reliability decisions. An SLI is a measured fact about service behavior, usually from the user's perspective. An SLO is the target you commit to internally over a window of time. An SLA is the external contract that may include financial penalties. Engineers focus mainly on SLIs and SLOs because they determine when reliability work should take priority over feature work.
-
-The most common mistake is defining SLIs around infrastructure instead of user experience. A database can be up while checkout fails. A pod can be ready while every request returns an application error. A node can be busy while users are happy. A better SLI describes successful user work, such as "the proportion of checkout requests that return a successful response within 300ms over a rolling 30-day window." That wording connects measurement to the thing the user actually values.
-
-An SLO creates an error budget: the allowed amount of unreliability during the window. If the target is 99.9%, the remaining 0.1% is the budget that can be spent by failures, risky releases, dependency outages, and operational mistakes. This is not a loophole for low quality. It is a mechanism for making tradeoffs explicit. If the budget is healthy, the team can accept measured release risk. If the budget is exhausted, the team should reduce change and invest in reliability.
+An alert expression is one way to write the check you chose in advance. Alerting rules define alert conditions based on Prometheus expression language expressions and send notifications about firing alerts to an external service. The example below is quoted from the Prometheus v3.16.0 alerting rules. It is not a rule from this lesson's cluster.
 
 ```yaml
-# Prometheus AlertManager rule
 groups:
-  - name: kubernetes
-    rules:
-      - alert: PodCrashLooping
-        expr: rate(kube_pod_container_status_restarts_total[15m]) > 0
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Pod {{ $labels.pod }} is crash looping"
-
-      - alert: HighErrorRate
-        expr: |
-          sum(rate(http_requests_total{status=~"5.."}[5m]))
-          /
-          sum(rate(http_requests_total[5m])) > 0.05
-        for: 5m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Error rate above 5%"
+- name: example
+  labels:
+    team: myteam
+  rules:
+  - alert: HighRequestLatency
+    expr: job:request_latency_seconds:mean5m{job="myjob"} > 0.5
+    for: 10m
+    keep_firing_for: 5m
+    labels:
+      severity: page
+    annotations:
+      summary: High request latency
 ```
 
-The first alert can be useful as a warning because crash loops often need attention, but it should not automatically wake someone unless the service impact justifies it. The second alert is closer to user pain because it measures failed requests. In practice, mature teams often use multi-window SLO burn-rate alerts rather than a single error-rate threshold. Burn-rate alerts compare how quickly the error budget is being consumed across short and long windows, reducing both delayed detection and noisy pages.
+The optional `for` clause makes Prometheus wait before counting the alert as firing. Until then the element is pending. An alerting rule without `for` becomes active on the first evaluation. `keep_firing_for` keeps the alert firing for that duration after the condition was last met. That clause can be used to prevent situations such as flapping alerts. The expression compares a series whose name contains colons with `0.5`. Colons are reserved for user-defined recording rules. They should not be used by exporters or direct instrumentation. This lesson does not define that rule and does not treat `0.5` or `10m` as a universal target.
 
-```text
-Good alerts:
-- Actionable (someone can fix it)
-- Urgent (needs immediate attention)
-- Not noisy (low false positives)
-- Based on SLO violations
+**Lesson advice.** Write the alert expression for the user-visible measurement you chose as the SLI, and set `for` when one evaluation is not enough evidence to page. A resource gauge can still be a chart. It does not have to be the page.
 
-Bad alerts:
-- "CPU at 80%" (so what? Are users affected?)
-- Every pod restart (expected sometimes in K8s)
-- Alert fatigue = ignored alerts
-```
+**Hypothetical scenario:** A gauge of container CPU is high every afternoon. The request error rate for the same window is not. Paging on the gauge would wake someone while the user-visible rate still meets the target you set.
 
-The Four Golden Signals are a practical starting point for user-centered alerting. Latency measures how long work takes. Traffic measures demand. Errors measure failed work. Saturation measures how close the system is to a limit. These signals do not replace domain-specific indicators, but they prevent teams from building hundreds of pages for every possible internal cause. If you watch these signals well, most severe user-impacting problems become visible quickly.
+## Patterns and Mistakes
 
-```mermaid
-flowchart TD
-    subgraph "FOUR GOLDEN SIGNALS"
-        S1["1. LATENCY<br>Time to service a request<br>'How long do requests take?'"]
-        S2["2. TRAFFIC<br>Demand on your system<br>'How many requests per second?'"]
-        S3["3. ERRORS<br>Rate of failed requests<br>'What percentage of requests fail?'"]
-        S4["4. SATURATION<br>How 'full' your service is<br>'How close to capacity?'"]
-        Msg["If you track these four things well, you'll catch<br>most problems before users notice."]
-        S1 ~~~ S2 ~~~ S3 ~~~ S4
-        S4 --> Msg
-    end
-```
+| Pattern | Why it holds |
+| --- | --- |
+| Count events that accumulate with a counter. Measure a level that can fall with a gauge. Measure a distribution with a histogram. | A counter can only increase or reset to zero. A gauge can go up and down. A classic histogram counts observations in buckets and also exposes a sum. |
+| Take `rate()` before you aggregate a counter. | Otherwise `rate()` cannot detect counter resets when a target restarts. |
+| Keep `le` in `sum by` when you aggregate a classic histogram for `histogram_quantile()`. | `histogram_quantile()` ignores float samples that lack `le`. |
+| Propagate SpanContext to the child span. | SpanContext MUST be propagated to child spans and across process boundaries. |
+| Put `TraceId` on the log record when you have a span id. | If `SpanId` is present, `TraceId` SHOULD also be present. |
 
-Consider a Black Friday checkout incident. A database CPU alert fires first, and a tired responder restarts the database because that is the loudest symptom. The restart does not help because the real issue is an external payment gateway taking 30 seconds to time out. Application threads hold database connections while waiting, causing lock contention and CPU pressure. Observability changes the path: an SLO alert shows checkout failures, the latency histogram shows p99 damage, and a trace points to the payment call.
-
-That example also shows why alerts should lead to action. "Database CPU high" invites speculation. "Checkout success SLO burning fast because payment spans are timing out" points toward a mitigation, such as routing to a backup provider, disabling a risky feature, or accepting orders asynchronously. The best alert is not merely true. It is true, urgent, user-relevant, and attached to a runbook or decision that an on-call engineer can execute.
-
-Alert quality also depends on ownership. A page that goes to everyone usually belongs to no one, because each person assumes another team has more context or authority. A useful page names the affected service, the user-facing symptom, the likely owning team, and the first diagnostic view to open. This is why service catalogs and consistent labels matter for observability. They turn telemetry from anonymous data into routed operational responsibility.
-
-Runbooks should be written as decision aids, not encyclopedias. During a stressful incident, a responder needs the first few checks that separate common causes, the commands that gather decisive evidence, and the rollback or mitigation paths that are safe to execute. A runbook that starts with ten pages of background will not be read when the service is burning. A good runbook links to deeper context, but its opening section should help the on-call engineer decide what to do in the next few minutes.
-
-Retention policy is part of alert design because history changes what you can prove. High-resolution metrics are valuable during a live incident, but the same resolution may be unnecessary after a few days. Logs for security-sensitive events may need longer retention than verbose debug logs. Traces for failed or slow requests are usually more valuable than traces for ordinary successful requests. The platform should make these retention choices explicit, because silent default retention often becomes either expensive or insufficient.
-
-Sampling deserves the same level of care. Random head sampling can be enough for broad latency exploration, but it may drop rare errors that matter. Tail sampling can keep errors and slow requests, but the collector must buffer spans long enough to make that decision. Log sampling can reduce cost, but it should never discard audit records or security events that policy requires. The correct sampling strategy depends on the question the telemetry must answer, not on a generic percentage copied from another system.
-
-Privacy and security are observability concerns as well. Telemetry often contains user identifiers, IP addresses, request paths, headers, exception messages, and sometimes business data. A team that ships all of that detail to every dashboard creates a new risk surface. Strong observability design includes redaction, access control, retention limits, and clear rules about which fields can be indexed. The goal is to make incidents debuggable without turning the telemetry platform into an uncontrolled copy of production data.
-
-Finally, observability should be tested like any other production feature. If a new service launches without metrics, logs, trace propagation, dashboards, and SLO definitions, it is not operationally complete. Teams can add release checks that confirm basic telemetry exists before production rollout. They can run game days where a dependency is slowed or a pod is crash-looped, then measure whether responders can find the cause using the intended signals. These practices keep observability from becoming documentation that no deployed system actually follows.
-
-The healthiest teams also review telemetry after quiet periods, not only after outages. If an alert has not fired in months, it may be protecting an important invariant, or it may be dead configuration that nobody trusts. If a dashboard is never opened during incidents, it may need redesign or removal. Regular review keeps the observability system aligned with the services it is supposed to explain.
-
-Release readiness is another place where observability becomes practical rather than decorative. Before a service is promoted to production, the team should be able to name the SLI it affects, the dashboard that shows that SLI by version, the log fields that identify failed work, and the trace boundary where downstream latency becomes visible. That checklist is not bureaucracy; it prevents a common failure pattern where a new service launches successfully but becomes impossible to diagnose during its first real incident. A deployment is not truly complete until responders can see both healthy and unhealthy behavior in the same language the service owners use to make rollback or mitigation decisions.
-
-Ownership also needs to be encoded in telemetry, because unlabeled evidence slows every handoff. If an alert says only that an HTTP error ratio rose, the incident starts with routing confusion; if it names the service, namespace, owning team, affected route, deployment version, and runbook, the first responder can begin with a concrete hypothesis. The same principle applies to logs and traces: consistent service names and environment labels make cross-tool pivots reliable, while inconsistent labels force responders to translate between systems during the highest-pressure part of the outage. Observability is therefore partly an information architecture problem, not only a data collection problem.
-
-## Patterns & Anti-Patterns
-
-Strong observability patterns share a theme: they preserve context while controlling cost. Instrument application boundaries, not only infrastructure. Emit bounded labels for metrics, structured fields for logs, and trace context across service calls. Put user-facing SLIs at the center of dashboards, then use infrastructure signals as supporting evidence. This design lets responders start with impact, move toward cause, and stop once the recovery action is clear.
-
-| Pattern | When to Use | Why It Works | Scaling Consideration |
-|---------|-------------|--------------|-----------------------|
-| Golden Signal dashboards | Every user-facing service | Keeps attention on latency, traffic, errors, and saturation | Add service, route, region, and version filters without adding unbounded labels |
-| Trace-context logging | Any distributed request path | Connects logs to traces and metrics during incidents | Ensure every service propagates `traceparent` and logs `trace_id` |
-| SLO burn-rate alerting | Services with reliability targets | Pages on budget consumption instead of noisy causes | Tune short and long windows based on user impact and team response time |
-| Collector-based enrichment | Kubernetes clusters with many teams | Adds pod, namespace, node, and label context consistently | Control label cardinality before data reaches storage |
-
-The matching anti-patterns usually come from understandable pressure. Teams over-log because they fear missing evidence. They alert on every internal metric because they fear being blamed for silence. They add high-cardinality labels because one investigation needed that dimension once. Each decision feels reasonable locally, but the combined system becomes expensive, slow, and noisy. Observability quality depends on resisting the temptation to collect everything in the most detailed form.
-
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|--------------|-----------------|--------------------|
-| Logging every successful request body | Creates cost, privacy risk, and slow searches | Use counters for volume, sampled logs for diagnostics, and redaction for sensitive fields |
-| Paging on every pod restart | Trains engineers to ignore expected platform behavior | Page on SLO impact; route restart signals to dashboards or lower-severity tickets |
-| Using user identifiers as metric labels | Explodes time-series cardinality and can crash Prometheus | Put user identifiers in protected logs or traces when needed for investigation |
-| Deploying disconnected tools | Forces manual timestamp matching during outages | Standardize service labels, trace IDs, and dashboard links across all pillars |
+| Mistake | Why it misleads |
+| --- | --- |
+| Using a counter for a value that decreases | A counter can only increase or be reset to zero on restart. Any decrease between two consecutive float samples is interpreted as a counter reset. Use a gauge for a value that can go down, such as the number of currently running processes. |
+| Aggregating a counter before `rate()` | Otherwise `rate()` cannot detect counter resets when a target restarts. |
+| Dropping `le` while aggregating a classic histogram | `histogram_quantile()` ignores float samples that lack `le`. |
+| Storing the only copy of a graph on the component you are diagnosing | A standalone Prometheus server is there so you can rely on it when other parts are broken. |
+| Treating a CPU gauge as the user-visible SLI | The gauge can move while request rates do not. |
 
 ## Decision Framework
 
-Choosing the right telemetry starts with the question you need to answer. If you need to know whether a problem is happening and how severe it is, start with metrics. If you need the detailed reason an event occurred, inspect structured logs. If you need to know where time went across services, inspect traces. If you need to know whether Kubernetes itself changed workload state, inspect events and state metrics. The best engineers move between these signals deliberately rather than opening every tool at once.
+| Question | Record that can answer it |
+| --- | --- |
+| Was this question charted in advance? | A time series, or an alert expression, answers a check you chose. A log record with `SeverityText`, `Body`, and `TraceId` answers a question that series does not name. |
+| How fast is this counter increasing? | `rate()` on that counter |
+| How long did the slow requests take? | `histogram_quantile()` on a duration histogram |
+| Which span is the parent of this operation? | The child span's parent span id |
+| What did the process write? | `kubectl logs` for the current container, or `--previous` for a previous instantiation |
+| How much CPU and memory is a pod or node using now? | The Metrics API, which `kubectl top` reads |
+| Did this pod get evicted, taking its logs with it? | The containers and their logs are gone, so `kubectl logs` cannot read them. An Event is a separate report, and events have a limited retention time. |
 
 ```mermaid
 flowchart TD
-    Q["What are you trying to answer?"]
-    A["Is user impact happening now?"]
-    B["Why did this specific event fail?"]
-    C["Where did this request spend time?"]
-    D["Did Kubernetes change desired or actual state?"]
-    M["Use metrics and SLO dashboards"]
-    L["Use structured logs with trace_id"]
-    T["Use distributed traces"]
-    E["Use events, kube-state-metrics, and kubectl inspection"]
-    Q --> A --> M
-    Q --> B --> L
-    Q --> C --> T
-    Q --> D --> E
+  Q["What are you trying to answer?"]
+  A["Charted in advance?"]
+  B["How fast is the counter increasing?"]
+  C["How long did the slow requests take?"]
+  D["Which span is the parent?"]
+  E["What did the process write?"]
+  F["How much CPU and memory now?"]
+  G["Did eviction take the logs?"]
+  Q --> A --> A1["Time series, or a log record with SeverityText, Body, and TraceId"]
+  Q --> B --> B1["rate on that counter"]
+  Q --> C --> C1["A quantile from a duration histogram"]
+  Q --> D --> D1["The child span parent span id"]
+  Q --> E --> E1["Current container log, or a previous instantiation"]
+  Q --> F --> F1["The Metrics API"]
+  Q --> G --> G1["Logs are gone. An Event is a separate report"]
 ```
 
-| Situation | Start With | Then Pivot To | Avoid |
-|-----------|------------|---------------|-------|
-| Users report slow checkout | Latency histogram and SLO dashboard | Trace for a slow checkout request, then logs for the slow span | Restarting infrastructure before locating the slow dependency |
-| Error rate rises after deploy | Error ratio by version and route | Logs and traces filtered by new version | Searching all logs without labels or version context |
-| Pods are unavailable | Deployment and pod state metrics | Events, `kubectl describe`, and previous container logs | Treating CPU as the only health signal |
-| Storage cost explodes | Ingestion volume by signal and label | Retention policy, sampling, and cardinality review | Turning off telemetry globally during incidents |
-
-This framework is intentionally operational. It does not ask which vendor you bought or which dashboard looks most impressive. It asks what evidence will narrow the decision. During a real incident, the next action might be rollback, traffic shift, dependency failover, rate limiting, queue draining, or feature disablement. Observability is successful when it makes that choice faster and more defensible.
-
-## Did You Know?
-
-- **GitHub published a public availability report** for its August 2021 MySQL incident, naming the secondary-incident root cause (a service-discovery misconfiguration during GitHub Actions setup) — the kind of separately-failing dependency that observability is supposed to surface before users do.
-- **The term "observability"** comes from control theory and is associated with Rudolf E. Kalman's 1960 work on dynamic systems.
-- **Prometheus graduated from the CNCF** on August 9, 2018, becoming one of the foundation's earliest graduated cloud-native projects after Kubernetes.
-- **W3C Trace Context reached Recommendation status** in 2020, giving distributed tracing tools a standard way to propagate trace identifiers across services.
-
-## Common Mistakes
-
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Treating CPU as the primary page signal | Infrastructure graphs are easy to collect, so teams mistake busy resources for user pain. | Page on SLO burn, latency, and error impact; keep CPU as supporting diagnostic context. |
-| Using unstructured logs for incident workflows | Developers optimize log messages for local reading instead of queryable production investigation. | Emit JSON fields for level, service, route, version, trace ID, error class, and dependency. |
-| Adding user IDs or raw paths as metric labels | A one-off debugging need gets placed into a global metric without cardinality review. | Keep labels bounded and move high-cardinality details to protected logs or traces. |
-| Breaking trace propagation at service boundaries | Teams instrument one service but forget HTTP clients, queues, workers, or gateways. | Standardize OpenTelemetry instrumentation and test that `traceparent` survives each boundary. |
-| Keeping every trace forever | Full retention feels safe until ingestion, storage, and query costs overwhelm the backend. | Use sampling policies that retain errors and slow requests while sampling normal traffic. |
-| Alerting on every pod restart | Kubernetes restarts are visible and easy to alert on, even when users are unaffected. | Route restart metrics to dashboards and page only when availability or error SLOs burn. |
-| Building disconnected dashboards | Each team chooses different labels, tools, and names, so responders manually correlate evidence. | Define common service labels, trace IDs, dashboard links, and runbook entry points. |
+The drawing asks the same questions as the table.
 
 ## Quiz
 
-<details><summary>1. Scenario: Your team sees stable CPU and memory graphs, but checkout users report intermittent failures after a deployment. Which observability path should you take first?</summary>
-Start with user-facing metrics such as checkout error ratio, latency, and traffic by version, because those confirm whether the deployment changed the user experience. Then pivot into traces for failing checkout requests and structured logs filtered by the new version and trace ID. CPU and memory may still be useful later, but they are not sufficient evidence that the service is healthy. This approach compares monitoring symptoms with observability evidence and keeps the investigation centered on user impact.
-</details>
+**Question 1.** A payment chart stores only the request-rate series. One payment is declined, and that series has no label for the payment. Which record can still be queried for the decline?
 
-<details><summary>2. Scenario: A Prometheus counter named <code>http_requests_total</code> rises all day, and a teammate wants to alert when its raw value exceeds one million. How should you evaluate that alert?</summary>
+<details><summary>Compare the chart with a log record</summary>
 
-The raw counter value is a poor alert because counters are designed to increase over the life of the process. You should use `rate(http_requests_total[5m])` for traffic volume or divide error request rate by total request rate for an error ratio. The alert should also include service, route, and status labels that are bounded and operationally meaningful. Evaluating the metric type prevents mathematically invalid queries from becoming noisy production alerts.
+The rate series is a check stored as time series data. It does not name the payment. A log record that carries `SeverityText`, `Body`, and `TraceId` can still be read for that decline.
 
 </details>
 
-<details><summary>3. Scenario: A request through five services takes eight seconds, but each service dashboard only shows average latency. What should you inspect to diagnose the bottleneck?</summary>
-Inspect a distributed trace for a slow request, because the trace shows each span and how much time was spent at every boundary. Averages can hide tail latency and cannot explain the path of a single request. If the slow span is a database query or external API call, use the shared trace ID to inspect the relevant structured logs. This connects span correlation, context propagation, and root-cause evidence rather than guessing from aggregate dashboards.
+**Question 2.** These two expressions are illustrative. They are not queries against the lab cluster. What fails in each one when a target restarts or when a classic histogram is aggregated?
+
+```text
+histogram_quantile(0.9, rate(sum by (job, le) (http_request_duration_seconds_bucket[10m])))
+```
+
+```text
+histogram_quantile(0.9, sum by (job) (rate(http_request_duration_seconds_bucket[10m])))
+```
+
+<details><summary>Diagnose the two expressions</summary>
+
+The first puts `rate()` around the sum. `rate()` then cannot detect counter resets when a target restarts. The second drops `le` from `sum by`. `histogram_quantile()` ignores float samples that lack `le`, so those samples never enter the quantile. The functions-page example keeps `rate()` inside `sum by (job, le)`.
+
 </details>
 
-<details><summary>4. Scenario: A developer proposes adding <code>user_id</code> as a Prometheus label to debug one customer's errors. What should you recommend?</summary>
+**Question 3.** These records are illustrative exercise data, not a capture. Which span caused the other, and which log line is in that trace?
 
-Do not put `user_id` in a Prometheus label because it can create unbounded cardinality and overload the time-series database. Keep metrics labeled by bounded dimensions such as service, route template, status, region, and version. Put the specific user identifier in protected structured logs or traces, subject to privacy and retention rules. This preserves the ability to investigate the customer issue without damaging the metrics backend.
+```text
+TraceId: ffeeddccbbaa99887766554433221100
+SpanId: 1122334455667788
+ParentSpanId:
+```
+
+```text
+TraceId: ffeeddccbbaa99887766554433221100
+SpanId: 99aabbccddeeff00
+ParentSpanId: 1122334455667788
+```
+
+```text
+SeverityText: Error
+Body: payment declined
+TraceId: ffeeddccbbaa99887766554433221100
+```
+
+```text
+SeverityText: Error
+Body: disk full
+TraceId: 00112233445566778899aabbccddeeff
+```
+
+<details><summary>Match the parent and the log line</summary>
+
+An empty `ParentSpanId` is a root span. The second span records that root's `SpanId` as its `ParentSpanId`, so the root caused the child. `TraceId` groups the spans of one trace. The payment log carries that same trace id. The disk-full log carries a different trace id, so it is not this trace. `TraceId` is not a metric label.
 
 </details>
 
-<details><summary>5. Scenario: During a post-incident review, responders say they lost time matching Grafana timestamps to a separate log search. What design change would reduce that delay?</summary>
+**Question 4.** A stored record looks like this. What is incomplete about it before you store it?
 
-Standardize correlation fields across the telemetry stack, especially `trace_id`, service name, route, environment, and version. Metrics should link to representative traces when possible, and logs should include the trace ID emitted by application instrumentation. Dashboards should provide direct pivots into trace and log views for the same time window and labels. The goal is to remove manual timestamp matching so responders can follow evidence quickly.
+```text
+SeverityText: Error
+Body: payment declined
+SpanId: 0011223344556677
+```
+
+<details><summary>Audit the record</summary>
+
+`SeverityText` is the severity text, also called log level. `Body` is the body of the log record. `SpanId` is present and `TraceId` is not. If `SpanId` is present, `TraceId` SHOULD also be present. `TraceId` is the request trace id.
 
 </details>
 
-<details><summary>6. Scenario: Your checkout SLO is 99.9% successful requests under 300ms over 30 days, and a dependency outage burns most of the error budget. The product owner wants a risky release tomorrow. What should the team do?</summary>
-The team should treat the depleted error budget as a signal to reduce risk and prioritize reliability work before the release. Even if the dependency caused the outage, the SLI measures user experience, so users experienced checkout as unreliable. The team can discuss mitigations such as fallback providers, asynchronous acceptance, timeouts, or circuit breakers. SLOs exist to make this tradeoff explicit instead of turning it into an opinion fight.
+**Question 5.** A search handler's CPU gauge is high. The rate of failed searches, compared with the rate of all searches, still meets the target you set. Someone proposes paging on the CPU gauge. Which measurement tells you whether users got search results, what you would set as the target, and what shortfall that target still allows? Why is the gauge the wrong page?
+
+<details><summary>Choose what to page on</summary>
+
+The measurement is the SLI: the rate of failed searches compared with the rate of all searches. The target you set for that SLI is the SLO. The shortfall that target still allows is the error budget. The CPU gauge is a resource measurement from the Metrics API. It can move while the search rates still meet the target, so paging on it wakes someone while users are still succeeding. This lesson does not assign a number to the target.
+
 </details>
 
-<details><summary>7. Scenario: A pod is crash looping, and <code>kubectl logs</code> only shows the current startup attempt. Which Kubernetes evidence should you gather next?</summary>
+**Question 6.** The example rule sets `for` to 10 minutes and `keep_firing_for` to 5 minutes. The condition is true on the first evaluation and still true five minutes later. What state is the alert in, and has it fired? After it has fired, the condition becomes false. What would you refuse to copy from `0.5` and `10m` into every other rule?
 
-Use previous container logs with `kubectl logs --previous` and inspect events with `kubectl get events --sort-by='.lastTimestamp'`. The previous logs may contain the exception or configuration error from the last failed container instance. Events can show image pull failures, probe failures, evictions, or scheduling issues that application logs do not explain. Combining logs and events gives a more complete diagnosis than repeatedly watching the current container restart.
+<details><summary>Trace the alert across evaluations</summary>
+
+Elements that are active but not firing yet are pending. `for` waits 10 minutes before the alert fires, so five minutes of a true condition is still pending. After the alert has fired, `keep_firing_for` keeps it firing for 5 minutes after the condition was last met. The example compares a series whose name contains colons with `0.5`. Colons are reserved for user-defined recording rules. This lesson does not define that rule and does not treat `0.5` or `10m` as a universal target.
 
 </details>
 
 ## Hands-On Exercise
 
-**Task**: Explore Kubernetes observability fundamentals by deploying an application, viewing dynamic logs, checking resource metrics through the API, simulating a failure, and connecting events back to workload state.
+**Hypothetical scenario:** A checkout timed out. The only chart you have is request rate, and that series does not name the checkout. You have the pod, its current log, and the namespace events. You also write one structured record with the field names this lesson uses. Before each task, predict the answer. The closed hints below conceal it.
 
-This exercise intentionally starts with the simple tools every Kubernetes engineer has before moving toward the observability habits used in larger platforms. You will deploy NGINX, inspect logs, enable resource metrics, break the workload, and compare events with pod state. The goal is not to build a full Prometheus stack in one lab; it is to practice asking better questions from the evidence Kubernetes already provides.
+The goal is to practice a question the chart does not answer, using Kubernetes objects and one log record you write yourself. The lab does not run Prometheus, and it does not install metrics-server.
 
-<details>
-<summary>Step 1: Deploy a sample application and expose it.</summary>
+### Setup
+
+**Lab tool snapshot — as of 2026-12.** Use Bash, a local Docker Engine, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and [kubectl v1.37.3](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/). The kind release publishes the node image digest used below. The web server image is pinned by digest. For kubectl, use the download and checksum procedure on that install page.
+
+Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, kubeconfig, and namespace. `obs_kubectl` calls `kubectl` with that file, context, and namespace. Setup records the Docker daemon and node identities to check before cleanup.
+
+Predict, before you open a hint, what must be true of the Docker endpoint so the commands talk to the local engine.
+
+<details><summary>Concept</summary>
+
+A set `DOCKER_HOST` overrides the active context. The context inspect example uses a `unix://` endpoint for the local socket.
+
+</details>
+
+<details><summary>Approach</summary>
+
+Refuse a set `DOCKER_HOST`. Require a `unix://` endpoint. Check the kind and kubectl client pins, create a private cluster with the pinned node image, and record the daemon and node identifiers.
+
+</details>
+
+<details><summary>Command</summary>
 
 ```bash
-# 1. Deploy a sample application
-kubectl create deployment web --image=nginx:1.27 --replicas=3
-kubectl expose deployment web --port=80
-kubectl wait --for=condition=available deployment/web --timeout=90s
+obs_local_docker() {
+  local endpoint
+  [[ ! ${DOCKER_HOST+x} ]] || { echo 'Unset DOCKER_HOST before this lab.' >&2; return 1; }
+  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || return 1
+  [[ $endpoint == unix://* ]] || { echo 'Select a local Unix-socket Docker context.' >&2; return 1; }
+}
+
+obs_kubectl() {
+  [[ -n ${OBS_NODE:-} && -s $OBS_CONFIG ]] || { echo 'Complete Setup first.' >&2; return 1; }
+  command kubectl --kubeconfig "$OBS_CONFIG" --context "kind-$OBS_CLUSTER" --namespace obs-lab "$@"
+}
+
+obs_setup() {
+  local clusters client temp_root
+  [[ -z ${OBS_DIR:-} ]] || { echo 'Use Cleanup before repeating Setup.' >&2; return 1; }
+  obs_local_docker || return 1
+  OBS_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $OBS_DOCKER_ID ]] || return 1
+  kind version | grep -E '^kind v0\.33\.0([[:space:]]|$)' || return 1
+  client=$(command kubectl version --client) || return 1
+  grep -Fx 'Client Version: v1.37.3' <<<"$client" || return 1
+  temp_root=$(CDPATH='' cd -P -- "${TMPDIR:-/tmp}" >/dev/null && pwd -P) || return 1
+  OBS_DIR=$(mktemp -d "${temp_root%/}/dojo-obs.XXXXXXXX") || return 1
+  OBS_CLUSTER=dojo-obs-$(printf '%s' "${OBS_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1
+  OBS_CONFIG=$OBS_DIR/kubeconfig
+  printf 'Lab cluster: %s\nLab workspace: %s\n' "$OBS_CLUSTER" "$OBS_DIR"
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
+  if grep -Fxq -- "$OBS_CLUSTER" <<<"$clusters"; then
+    echo 'Cluster name in use. Stop here.' >&2
+    return 1
+  fi
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$OBS_CLUSTER" \
+    --kubeconfig "$OBS_CONFIG" --wait 180s \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+  OBS_NODE=$(docker inspect --type container --format '{{.Id}}' "$OBS_CLUSTER-control-plane") || return 1
+  [[ $OBS_NODE =~ ^[0-9a-f]{64}$ ]] || return 1
+  obs_kubectl create namespace obs-lab
+}
+
+obs_setup
 ```
+
 </details>
 
-<details>
-<summary>Step 2: Investigate application logs.</summary>
+**Lesson advice.** If setup refuses a Docker endpoint, select a local Unix-socket context, unset `DOCKER_HOST`, and start again in a fresh terminal. If a later step fails, keep this terminal and the printed lab identifiers for cleanup.
+
+### Task 1. Write one structured record
+
+The checkout timed out, and the rate chart does not name it. Store one structured record you can read back. Before you open a hint, write down the three field names this lesson uses for the severity text, the message, and the request trace id.
+
+<details><summary>Concept</summary>
+
+The logs model names a severity text (also called log level), the body of the log record, and a request trace id.
+
+</details>
+
+<details><summary>Approach</summary>
+
+ConfigMap `data` contains the configuration data. Each key is a string of alphanumeric characters, `-`, `_`, or `.`. Use the three field names as the keys. Read each key back with jsonpath. The value should match the file. The trace id in the solution is 16 bytes written as hexadecimal exercise data. It is not a captured production trace.
+
+</details>
+
+<details><summary>Command</summary>
 
 ```bash
-# 2. View logs
-kubectl logs -l app=web --all-containers
-kubectl logs -l app=web -f  # Follow logs (Press Ctrl+C to exit)
+cat > "${OBS_DIR:?Complete Setup first}/record.yaml" <<'EOF'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: checkout-log
+data:
+  SeverityText: Error
+  Body: "checkout timed out"
+  TraceId: "00112233445566778899aabbccddeeff"
+EOF
+obs_kubectl apply -f "$OBS_DIR/record.yaml"
+test "$(obs_kubectl get configmap checkout-log -o jsonpath='{.data.SeverityText}')" = Error
+test "$(obs_kubectl get configmap checkout-log -o jsonpath='{.data.Body}')" = "checkout timed out"
+test "$(obs_kubectl get configmap checkout-log -o jsonpath='{.data.TraceId}')" = 00112233445566778899aabbccddeeff
 ```
+
 </details>
 
-<details>
-<summary>Step 3: Enable and check resource metrics.</summary>
+The checks pass when the three keys match the file. That is the structured record this exercise implements.
+
+**What breaks if** you put the checkout identifier into a metric label instead of this record? Name one label you would not add, and say why, using the label rule. No new command is required.
+
+<details><summary>What the label rule implies</summary>
+
+Each distinct label value creates another series. A checkout identifier is one value you would not add. The record you just stored can hold that identifier in `Body` instead.
+
+</details>
+
+### Task 2. Read the pod phase, the current log, and events
+
+Apply a Deployment named `web` with one replica and the pinned nginx image. Predict the phase word for a pod that has been bound to a node and whose containers have been created, before you open a hint. Then read the current log and the namespace events. Do not follow the log. Following would wait until you interrupt it.
+
+<details><summary>Concept</summary>
+
+`rollout status` watches the status of the latest rollout until it is done. The phase is a field on the pod.
+
+</details>
+
+<details><summary>Approach</summary>
+
+Apply the deployment and wait until the rollout is done. Then read the phase, the current log, and the events. Running means the pod has been bound to a node, and all of the containers have been created. At least one container is still running, or is in the process of starting or restarting. `kubectl logs` without `--previous` reads the current log.
+
+</details>
+
+<details><summary>Command</summary>
 
 ```bash
-# 3. Check resource usage
-# Install metrics-server first (if not already done):
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-kubectl patch deployment metrics-server -n kube-system --type=json \
-  -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
-# Wait for metrics-server to become ready:
-kubectl rollout status deployment/metrics-server -n kube-system
-
-# Note: metrics-server needs a scrape cycle before top reports values.
-sleep 60
-kubectl top pods
-kubectl top nodes
+cat > "${OBS_DIR:?Complete Setup first}/deployment.yaml" <<'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+EOF
+obs_kubectl apply -f "$OBS_DIR/deployment.yaml"
+obs_kubectl rollout status deployment/web --timeout=120s
+test "$(obs_kubectl get pods -l app=web -o jsonpath='{.items[0].status.phase}')" = Running
+obs_kubectl logs -l app=web --tail=20
+obs_kubectl get events
 ```
+
 </details>
 
-<details>
-<summary>Step 4: Simulate a critical failure and review cluster events.</summary>
+The phase check passes when the value is `Running`. The log command returns the current container log, which may be empty if the process has not written yet. `kubectl get` prints a table of the resource type you name. Event is a report of an event somewhere in the cluster, and events have a limited retention time. A healthy server may not have written a line yet. Do not wait for one particular line or one particular event.
+
+**What breaks if** you expected that server log to be the checkout record?
+
+<details><summary>What the logging page implies</summary>
+
+Containers write to stdout and stderr with no agreed format. The record you stored is the queryable line. The server log is not that record.
+
+</details>
+
+**Lesson advice.** If the phase check fails, read the events output and the rollout message before you change the image reference.
+
+### Task 3. Diagnose a readiness probe that does not succeed
+
+Keep the healthy `web` Deployment. Add a second Deployment, `web-probe`, with the same pinned image. Its readiness probe sends an HTTP GET to `/missing` on port 80. Before you open a hint, predict the Ready condition once the container is running, and name the two outputs that show why. Do not run `rollout status` on `web-probe`. That command waits until the rollout is done, and this probe does not succeed.
+
+<details><summary>Concept</summary>
+
+A readiness probe periodically checks whether the container is ready to accept traffic. For an HTTP probe, the kubelet sends an HTTP GET. Any status code greater than or equal to 200 and less than 400 indicates success. Any other code indicates failure. If the readiness probe fails, the Pod is marked unready and does not receive traffic from Services. A PodCondition status is True, False, or Unknown. A pod is ready when all its containers are ready and all conditions specified in its readiness gates have status equal to True. `rollout status` watches the latest rollout until it is done.
+
+</details>
+
+<details><summary>Approach</summary>
+
+Apply the manifest and wait until the phase is Running and Ready is False. Read the current log and the events, then delete `web-probe`. The pinned image is built from `nginx:1.30.8-alpine-slim`, which exposes port 80 and links the access log to stdout. A failed readiness probe removes the container from service endpoints. It does not restart the container. CrashLoopBackOff is the backoff while a container fails and restarts. Pending means the pod has been accepted, but one or more container images have not been created. That includes time before scheduling and time spent downloading images. Read the events before you judge the probe.
+
+</details>
+
+<details><summary>Command</summary>
 
 ```bash
-# 4. Simulate a problem
-# Scale down to 0 (break it)
-kubectl scale deployment web --replicas=0
-
-# Check events (kubernetes logs)
-kubectl get events --sort-by='.lastTimestamp'
+cat > "${OBS_DIR:?Complete Setup first}/broken.yaml" <<'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-probe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web-probe
+  template:
+    metadata:
+      labels:
+        app: web-probe
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+        readinessProbe:
+          httpGet:
+            path: /missing
+            port: 80
+          periodSeconds: 2
+          failureThreshold: 1
+EOF
+obs_kubectl apply -f "$OBS_DIR/broken.yaml"
+obs_wait_unready() {
+  local deadline phase ready log events
+  deadline=$((SECONDS + 90))
+  phase=
+  ready=
+  log=
+  events=
+  while (( SECONDS < deadline )); do
+    phase=$(obs_kubectl get pod -l app=web-probe -o jsonpath='{.items[0].status.phase}' 2>/dev/null || true)
+    ready=$(obs_kubectl get pod -l app=web-probe -o jsonpath='{.items[0].status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+    log=$(obs_kubectl logs -l app=web-probe --tail=40 2>/dev/null || true)
+    events=$(obs_kubectl get events 2>/dev/null || true)
+    if [[ $phase == Running && $ready == False ]] && grep -F '404' <<<"$log" >/dev/null && grep -F 'Unhealthy' <<<"$events" >/dev/null; then
+      printf '%s\n' "$log"
+      printf '%s\n' "$events"
+      printf 'Ready status: %s\n' "$ready"
+      return 0
+    fi
+    sleep 3
+  done
+  echo "Diagnosis did not complete: phase=${phase:-missing} ready=${ready:-missing}" >&2
+  printf '%s\n' "$log" >&2
+  printf '%s\n' "$events" >&2
+  return 1
+}
+obs_wait_unready
+test "$(obs_kubectl get pod -l app=web-probe -o jsonpath='{.items[0].status.conditions[?(@.type=="Ready")].status}')" = False
+obs_kubectl delete --ignore-not-found -f "$OBS_DIR/broken.yaml"
 ```
+
 </details>
 
-<details>
-<summary>Step 5: Restore the application and inspect pod metadata.</summary>
+Ready is False while the container is running because the probe does not succeed. The log and the events are the two outputs that show the failed check. The delete removes `web-probe` without waiting for the rollout to finish. Every check above returns an error and leaves your shell open when the diagnosis does not complete.
+
+**What breaks if** the probe path is one the server answers inside the success range?
+
+<details><summary>What a successful probe changes</summary>
+
+If the readiness probe succeeds, the Pod is marked ready and can receive traffic from Services. This exercise uses `/missing` so the probe stays failed. Delete `web-probe` either way. Do not leave the failing probe in the namespace.
+
+</details>
+
+### Stretch. Which classic-histogram sample is ignored
+
+The lab cluster has no Prometheus server. This stretch is optional. Before you open the example, say which of the two expressions below ignores a classic-histogram sample, and what a decrease between two consecutive float samples is interpreted as. The fence is not executed.
+
+<details><summary>Concept</summary>
+
+`histogram_quantile()` ignores float samples that lack `le`. Any decrease between two consecutive float samples is interpreted as a counter reset. Take `rate()` before you aggregate so that reset stays visible.
+
+</details>
+
+<details><summary>Approach</summary>
+
+Match the functions-page example: `rate()` stays inside `sum by (job, le)`. The other expression drops `le`.
+
+</details>
+
+<details><summary>Command</summary>
+
+```text
+histogram_quantile(0.9, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m])))
+histogram_quantile(0.9, sum by (job) (rate(http_request_duration_seconds_bucket[10m])))
+```
+
+</details>
+
+The first expression is the functions-page example for a classic histogram aggregated by `job`. The second drops `le`, so those float samples do not enter `histogram_quantile()`. Neither line is a measurement from `web` or `web-probe`.
+
+### Cleanup
+
+**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon or node, stop and return to the original context before you retry.
 
 ```bash
-# 5. Restore application and view pod status
-kubectl scale deployment web --replicas=1
-kubectl wait --for=condition=available deployment/web --timeout=60s
-kubectl get pods -o wide
-kubectl describe pod -l app=web
+obs_cleanup() {
+  local clusters node expected temp_root
+  if [[ ! ${OBS_DIR##*/} =~ ^dojo-obs\.[[:alnum:]]{8}$ || -z ${OBS_DOCKER_ID:-} ]]; then
+    echo 'No lab workspace recorded.' >&2
+    return 1
+  fi
+  temp_root=$(CDPATH='' cd -P -- "${TMPDIR:-/tmp}" >/dev/null && pwd -P) || return 1
+  if [[ $OBS_DIR != "${temp_root%/}"/dojo-obs.???????? ]]; then
+    echo 'Lab workspace does not match the temporary directory used for Setup.' >&2
+    return 1
+  fi
+  expected=dojo-obs-$(printf '%s' "${OBS_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1
+  if [[ $OBS_CLUSTER != "$expected" || $OBS_CONFIG != "$OBS_DIR/kubeconfig" ]]; then
+    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2
+    return 1
+  fi
+  obs_local_docker || return 1
+  if [[ $(docker info --format '{{.ID}}') != "$OBS_DOCKER_ID" ]]; then
+    echo 'Docker daemon changed or could not be read.' >&2
+    return 1
+  fi
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
+  if grep -Fxq -- "$OBS_CLUSTER" <<<"$clusters"; then
+    node=$(docker inspect --type container --format '{{.Id}}' "$OBS_CLUSTER-control-plane") || return 1
+    [[ -n ${OBS_NODE:-} && $node == "$OBS_NODE" ]] || { echo 'Lab node changed.' >&2; return 1; }
+    if [[ -f $OBS_DIR/deployment.yaml ]]; then
+      obs_kubectl delete --ignore-not-found -f "$OBS_DIR/deployment.yaml" || return 1
+    fi
+    if [[ -f $OBS_DIR/broken.yaml ]]; then
+      obs_kubectl delete --ignore-not-found -f "$OBS_DIR/broken.yaml" || return 1
+    fi
+    if [[ -f $OBS_DIR/record.yaml ]]; then
+      obs_kubectl delete --ignore-not-found -f "$OBS_DIR/record.yaml" || return 1
+    fi
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$OBS_CLUSTER" --kubeconfig "$OBS_CONFIG" || return 1
+  fi
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
+  if grep -Fxq -- "$OBS_CLUSTER" <<<"$clusters"; then
+    echo 'Lab cluster is still present.' >&2
+    return 1
+  fi
+  for file in "$OBS_CONFIG" "$OBS_DIR/deployment.yaml" "$OBS_DIR/broken.yaml" "$OBS_DIR/record.yaml"; do
+    if [[ -f $file ]]; then
+      rm -- "$file" || return 1
+    fi
+  done
+  rmdir -- "$OBS_DIR" || return 1
+  printf 'Lab cluster and workspace removed: %s\n' "$OBS_CLUSTER"
+  unset OBS_CLUSTER OBS_DIR OBS_CONFIG OBS_NODE OBS_DOCKER_ID
+}
+
+obs_cleanup
 ```
-</details>
 
-<details>
-<summary>Step 6: Generate load and examine access logs.</summary>
+**Generalization.** The same three questions apply on a cluster you did not create in this exercise. Which check did you choose in advance? Which record still names the checkout? Which command reads the current log rather than a previous instantiation?
 
-```bash
-# 6. Generate some logs
-kubectl exec $(kubectl get pod -l app=web -o name | head -1) -- \
-  curl -s localhost > /dev/null
+**Reflection.** A later checkout fails, and the only series you charted is request rate. Which record do you read, and which new label would you refuse to add? Say why, using the label rule and the log fields from this lesson.
 
-# View nginx access logs
-kubectl logs -l app=web | tail
-```
-</details>
+**Open-ended challenge.** A different service's readiness path returns a status outside 200–399, and the only series you charted is request rate. Which condition do you read, which two outputs tell you the probe is failing, and which new label would you still refuse to add? There is no further command in this exercise.
 
-<details>
-<summary>Step 7: Perform advanced metric-like queries using JSONPath.</summary>
-
-```bash
-# 7. Explore with JSONPath (metrics-like queries)
-kubectl get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\n"}{end}'
-```
-</details>
-
-<details>
-<summary>Step 8: Clean up resources.</summary>
-
-```bash
-# 8. Cleanup
-kubectl delete deployment web
-kubectl delete service web
-```
-</details>
-
-**Card A: A flat memory gauge means the pod was never killed.** The graph stays calm across the scrape window. Users still report dropped connections, and `kube_pod_status_phase` has been changing. The on-call closes the incident because the memory number never peaked, and they treat that panel as proof the kubelet did not intervene.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: a sampled gauge versus a discrete kill record. Next action: add restart counters, Kubernetes events, and shutdown logs. Keep the gauge, and pair it with records a scrape interval can miss.
-
-</details>
-
-**Card B: Logging every request body is the only safe design.** The team is afraid of missing a single field during the next incident, so every HTTP body is stored in the log backend. Request counters are treated as optional decoration. Privacy review and query latency are left for a later quarter, after the archive is already full.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: diagnosis stored as if it were measurement. Next action: count every request, and keep structured logs for errors and sampled slow requests. Do not archive every body to feel safe.
-
-</details>
-
-**Card C: `kubectl logs --previous` always holds the crash.** The pod is running and has never restarted. The symptom is still happening. The on-call runs the previous-container flag first and expects the exception that explains the current process, because that flag worked on the last crash loop they debugged.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: looking in a container instance that does not exist. Next action: read the message that no previous terminated container exists, then inspect the current logs and events.
-
-</details>
-
-**Card D: Every microsecond trade must be fully traced.** The platform processes operations so quickly that a slow export is visible to users. The plan is to retain every span forever and to export those spans on the same path as the trade, so no failure can be missing from the backend the next morning.
-
-<details>
-<summary>Check your prediction</summary>
-
-Failure layer: retention and export cost on the critical path. Next action: sample ordinary successes, always keep failed or unusually slow traces, and run the collector beside the workload.
-
-</details>
-
-**Success criteria checklist**:
-
-- [ ] Deployed the NGINX deployment and verified pod creation.
-- [ ] Successfully installed and patched the `metrics-server` component.
-- [ ] Verified `kubectl top pods` returns current CPU and memory values.
-- [ ] Verified `kubectl get events` displays recent scaling activities.
-- [ ] Executed the JSONPath query to list pod phases correctly.
-- [ ] Cleaned up the deployment and service after the exercise.
+**Success criteria.** Setup printed the lab cluster and workspace lines. The three ConfigMap checks matched the file. Rollout status completed for `web` and the phase check read `Running`. You ran `kubectl logs` and `kubectl get events` for that pod. For `web-probe`, Ready was False while the container was running, you read its log and the events, and you deleted it without `rollout status`. You can say which record answers a question the rate chart does not name, and what a new label value does to series identity. Cleanup printed that the lab cluster and workspace were removed.
 
 ## Sources
 
-- [Kubernetes: Resource metrics pipeline](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/)
-- [Kubernetes: Logging architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/)
-- [Kubernetes: Tools for monitoring resources](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-usage-monitoring/)
-- [Kubernetes: Events](https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/)
-- [Prometheus: Metric types](https://prometheus.io/docs/concepts/metric_types/)
-- [Prometheus: Querying basics](https://prometheus.io/docs/prometheus/latest/querying/basics/)
-- [Prometheus: Alerting rules](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/)
-- [OpenTelemetry: Concepts](https://opentelemetry.io/docs/concepts/)
-- [OpenTelemetry: Traces](https://opentelemetry.io/docs/concepts/signals/traces/)
-- [W3C Trace Context](https://www.w3.org/TR/trace-context/)
-- [Google SRE Book: Service Level Objectives](https://sre.google/sre-book/service-level-objectives/)
-- [CNCF: Prometheus graduation announcement](https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/)
+- [Prometheus overview](https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/introduction/overview.md)
+- [Prometheus metric types](https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/metric_types.md)
+- [Prometheus data model](https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/concepts/data_model.md)
+- [Prometheus exposition formats](https://raw.githubusercontent.com/prometheus/docs/05422021747fe0809176829dd730cf35f01893fe/docs/instrumenting/exposition_formats.md)
+- [Prometheus v3.16.0 query functions](https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/querying/functions.md)
+- [Prometheus v3.16.0 alerting rules](https://raw.githubusercontent.com/prometheus/prometheus/v3.16.0/docs/configuration/alerting_rules.md)
+- [OpenTelemetry specification v1.63.0 overview](https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/overview.md)
+- [OpenTelemetry logs data model v1.63.0](https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/logs/data-model.md)
+- [Kubernetes logging](https://kubernetes.io/docs/concepts/cluster-administration/logging/)
+- [Kubernetes resource metrics pipeline](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/)
+- [Kubernetes pod API](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/)
+- [Kubernetes pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+- [Configure liveness, readiness and startup probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
+- [nginx 1.30.8 alpine image Dockerfile](https://raw.githubusercontent.com/nginx/docker-nginx/1.30.8/stable/alpine/Dockerfile)
+- [nginx 1.30.8 alpine-slim image Dockerfile](https://raw.githubusercontent.com/nginx/docker-nginx/1.30.8/stable/alpine-slim/Dockerfile)
+- [Kubernetes Deployment API](https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/)
+- [Kubernetes ConfigMap API](https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/)
+- [Kubernetes Event v1](https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/)
+- [kubectl logs](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/)
+- [kubectl get](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/)
+- [kubectl apply](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/)
+- [kubectl delete](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/)
+- [kubectl rollout status](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/)
+- [kubectl create namespace](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/)
+- [kubectl version](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/)
+- [Install kubectl on Linux](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)
+- [Kubernetes v1.37 changelog (v1.37.3 section, pinned at v1.37.4)](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.4/CHANGELOG/CHANGELOG-1.37.md)
+- [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
+- [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/)
+- [Docker context inspect](https://docs.docker.com/reference/cli/docker/context/inspect/)
+- [Docker contexts](https://docs.docker.com/engine/manage-resources/contexts/)
+- [Docker system info](https://docs.docker.com/reference/cli/docker/system/info/)
+- [Docker inspect](https://docs.docker.com/reference/cli/docker/inspect/)
+- [CNCF Prometheus graduation announcement](https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/)
 
 ## Next Module
 
-Ready to automate the provisioning of the observability stacks you just learned about? Proceed to [Module 1.5: Platform Engineering Concepts](../module-1.5-platform-engineering/) to learn how Internal Developer Platforms deliver complex toolchains as a reliable service for application teams.
+[Module 1.5: Platform Engineering Concepts](/prerequisites/modern-devops/module-1.5-platform-engineering/)
