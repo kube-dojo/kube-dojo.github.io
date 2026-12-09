@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
-  "page_sha256": "97d4a9e535c9e79dff69cf482199e340268abc7c94599447e5351a2ea3b6c308",
+  "page_sha256": "fffdf43fb25c65959eb03993edd67312227ec4f3d0758fb6d6f3b1e324a31f36",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 389,
+      "line": 386,
       "lang": "bash",
       "sha256": "07102bf69ebcc9da1c08f0e2cfabe4410dc01e0f5dfe08dba090d5cb595bb3df",
       "statements": 23,
@@ -36,7 +36,7 @@
     {
       "n": 2,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 426,
+      "line": 423,
       "lang": "bash",
       "sha256": "fe1952f171aca5e2ebe1081f6eec65ab6c9b6352678d6c8de81d2f8656c8a8e7",
       "statements": 6,
@@ -51,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 1. Diagnose a stale record and sync your fork",
-      "line": 454,
+      "line": 451,
       "lang": "bash",
       "sha256": "3240b389b8be1a74eb3570d287c7c4ba086c85bf2bee0a21db14a8d31e34fa17",
       "statements": 5,
@@ -67,13 +67,14 @@
         "test \"$(git -C \"$lab_root/fork.git\" rev-parse main)\" = \"$(git rev-parse main)\"",
         "test \"$(git rev-list --count main)\" = 2",
         "test \"$(git rev-list --merges --count main)\" = 0",
-        "test -z \"$(git log --oneline upstream/main..main)\""
+        "test -z \"$(git log --oneline upstream/main..main)\"",
+        "test \"$(git -C \"$lab_root/fork.git\" rev-parse main)\" = \"$(git -C \"$lab_root/upstream.git\" rev-parse main)\""
       ]
     },
     {
       "n": 4,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 475,
+      "line": 472,
       "lang": "bash",
       "sha256": "e111ff767d0accdd86ca2356c1fe1d4fa829a06f9bad6390bdb767d656bd157c",
       "statements": 3,
@@ -90,7 +91,7 @@
     {
       "n": 5,
       "heading": "Task 2. Make signed, atomic commits",
-      "line": 493,
+      "line": 490,
       "lang": "bash",
       "sha256": "71cb42d9540d5facd2b5bac1e45a62b5f284320e00cff5f97b62f50dea915004",
       "statements": 13,
@@ -114,7 +115,7 @@
     {
       "n": 6,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 522,
+      "line": 519,
       "lang": "bash",
       "sha256": "4dcc6ee7670277ab92169c4070464eee04f81dcd38437c9c0ef11742292785aa",
       "statements": 15,
@@ -134,7 +135,7 @@
     {
       "n": 7,
       "heading": "Task 3. Recover from a refused lease",
-      "line": 563,
+      "line": 560,
       "lang": "bash",
       "sha256": "0d9d2c2dbe9682777cdc1b40c04ff262fa3cb53deb1cd1d06d514a19aef26169",
       "statements": 6,
@@ -152,13 +153,14 @@
         "test -f NOTES.md",
         "test \"$(git show HEAD:NOTES.md)\" = \"$(git show \"$expected\":NOTES.md)\"",
         "! git merge-base --is-ancestor \"$expected\" HEAD",
-        "test \"$(git show HEAD:deployment.yaml)\" = \"$(printf '%s\\n' 'name: web' 'replicas: 3' 'namespace: web-tier')\""
+        "test \"$(git show HEAD:deployment.yaml)\" = \"$(printf '%s\\n' 'name: web' 'replicas: 3' 'namespace: web-tier')\"",
+        "git show-ref --verify -q refs/heads/feat/web-tier && test -z \"$(git for-each-ref --format='%(upstream)' refs/heads/feat/web-tier)\""
       ]
     },
     {
       "n": 8,
       "heading": "Task 4. Squash-merge as the maintainer",
-      "line": 595,
+      "line": 592,
       "lang": "bash",
       "sha256": "3799d5d59798d1817ecc54b771b813fc3c60ddaaed16c234d29165ac460f5373",
       "statements": 6,
@@ -174,16 +176,17 @@
         "test \"$(git -C \"$lab_root/upstream.git\" rev-parse main)\" = \"$(git -C \"$lab_root/maintainer\" rev-parse main)\"",
         "test \"$(git -C \"$lab_root/maintainer\" log -1 --format=%B main | sed -n 3p)\" = \"Refs: #1\"",
         "test \"$(git -C \"$lab_root/maintainer\" rev-parse \"main^{tree}\")\" = \"$(git -C \"$lab_root/fork.git\" rev-parse \"refs/heads/feat/web-tier^{tree}\")\"",
-        "test -z \"$(git -C \"$lab_root/maintainer\" status --porcelain --untracked-files=all)\""
+        "test -z \"$(git -C \"$lab_root/maintainer\" status --porcelain --untracked-files=all)\"",
+        "tip=$(git -C \"$lab_root/fork.git\" rev-parse --verify refs/heads/feat/web-tier) && { git -C \"$lab_root/maintainer\" merge-base --is-ancestor \"$tip\" main; test \"$?\" -eq 1; }"
       ]
     },
     {
       "n": 9,
       "heading": "Task 5. Sync and clean up the branch",
-      "line": 627,
+      "line": 624,
       "lang": "bash",
-      "sha256": "d3b26bb8bc37e57734daccd759efcf372dd6ad6803f1433cdd0f5b8554d56323",
-      "statements": 10,
+      "sha256": "90a7bf9f545e309ce82b4650dfe10b1999c1e38edf83315a3be4f1e097b3a16a",
+      "statements": 8,
       "run": "required",
       "expect_output": [
         "not fully merged",
@@ -197,13 +200,14 @@
         "test \"$(git -C \"$lab_root/fork.git\" rev-parse main)\" = \"$(git rev-parse main)\"",
         "! git rev-parse --verify -q refs/heads/feat/web-tier",
         "test \"$(git ls-remote --heads origin | cut -f2)\" = refs/heads/main",
-        "test \"$(git rev-list --count main)\" = 3"
+        "test \"$(git rev-list --count main)\" = 3",
+        "test \"$(git -C \"$lab_root/fork.git\" rev-parse main)\" = \"$(git -C \"$lab_root/upstream.git\" rev-parse main)\""
       ]
     },
     {
       "n": 10,
       "heading": "Cleanup",
-      "line": 676,
+      "line": 674,
       "lang": "bash",
       "sha256": "7a5796b9b42a165fa575f4ba9ab88905c9f9d2e7c65f2bc4078e7528fe701ba8",
       "statements": 1,
