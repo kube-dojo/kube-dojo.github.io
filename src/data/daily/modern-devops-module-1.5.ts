@@ -128,7 +128,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'md-1-5-r1-map-responsibilities-q1',
         prompt:
-          'Your product needs a graph database that the platform does not provide. The platform’s build and deployment workflow meets your needs. Your team has room to set up and maintain the database. Which agreement fits an optional and composable platform?',
+          'Your product needs a graph database that the platform does not provide. The platform’s build and deployment workflow meets your needs. Which agreement fits an optional and composable platform?',
         options: [
           {
             id: 'a',
@@ -157,7 +157,7 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-5-r1-map-responsibilities-q2',
         variantOf: 'md-1-5-r1-map-responsibilities-q1',
         prompt:
-          'Your search team uses the platform’s deployment path and needs a specialized data store that the platform has no plans to supply. You have people to maintain it and want to keep getting value from the platform. Which boundary fits?',
+          'The platform’s deployment path meets your search team’s delivery needs. You now need a specialized data store that the platform has no plans to supply. Which boundary fits an optional and composable platform?',
         options: [
           {
             id: 'a',
@@ -273,92 +273,8 @@ const units: readonly DailyUnit[] = [
     sources: [DEVOPS, SRE, PLATFORMS_GLOSSARY, WHITE_PAPER],
   },
   {
-    id: 'md-1-5-r1-pick-an-investment',
-    number: 4,
-    title: 'Pick an Investment',
-    estimatedMinutes: 4,
-    reviewMinutes: 1,
-    idea:
-      'You have one improvement to fund and several teams maintain their own versions of a routine deployment workflow. A golden path can put a tested workflow behind a project template and documentation. A portal can publish an interface, but a portal by itself leaves you with the separate scripts. You can prioritize the shared workflow when repeated deployment work is the problem and budget for support and upgrades after release.',
-    workedExample: {
-      title: 'Three versions of one workflow',
-      language: 'text',
-      code:
-        'Your three teams run the same checks and deployment steps with separate scripts.\n' +
-        'You choose a shared workflow for the common steps and provide a project template and documentation.\n' +
-        'A new service can start on that path instead of writing another version of the same workflow.\n' +
-        'Your platform team plans time to maintain the path after launch.',
-      takeaway:
-        'You use the investment to replace repeated work and include the cost of keeping the shared path usable.',
-    },
-    checks: [
-      {
-        id: 'md-1-5-r1-pick-an-investment-q1',
-        prompt:
-          'Three teams start new services by writing separate scripts for the same deployment steps. Each team knows how to release on infrastructure that meets its needs. You can fund one improvement to reduce the repeated scripting. Which proposal does that?',
-        options: [
-          {
-            id: 'a',
-            label: 'Publish a portal that links to each team’s deployment procedure.',
-            correct: false,
-            explanation:
-              'You make the procedures easier to find. Each team still works on its own implementation of the common steps.',
-          },
-          {
-            id: 'b',
-            label: 'Offer a project template with a documented deployment workflow.',
-            correct: true,
-            explanation:
-              'You give the teams a common, usable path for the repeated steps. A new project can start from it instead of writing another version.',
-          },
-          {
-            id: 'c',
-            label: 'Build a replacement infrastructure service for the existing scripts.',
-            correct: false,
-            explanation:
-              'You would replace a capability that already meets the teams’ needs. Keeping separate deployment scripts leaves your repeated work in place.',
-          },
-        ],
-      },
-      {
-        id: 'md-1-5-r1-pick-an-investment-q2',
-        variantOf: 'md-1-5-r1-pick-an-investment-q1',
-        prompt:
-          'Your teams can find their deployment scripts and release without waiting for approval from a specialist. They each update separate scripts when a common test and deployment step changes. What would reduce that repeated maintenance for new projects?',
-        options: [
-          {
-            id: 'a',
-            label: 'Publish each team’s delivery steps on a platform home page.',
-            correct: false,
-            explanation:
-              'You would improve discovery. The teams already know where to find their scripts and would still maintain their own copies of the workflow.',
-          },
-          {
-            id: 'b',
-            label: 'Adopt a common runtime and publish its deployment requirements.',
-            correct: false,
-            explanation:
-              'You would change where the services run while leaving the separate implementations of the repeated step in place.',
-          },
-          {
-            id: 'c',
-            label: 'Offer a reusable template that uses one maintained delivery workflow.',
-            correct: true,
-            explanation:
-              'You give new projects a common place to get the repeated steps. The shared path can be maintained as a capability instead of being rewritten independently.',
-          },
-        ],
-      },
-    ],
-    parentAnchor: 'decision-framework',
-    parentSectionTitle: 'Decision framework',
-    labId: LAB_ID,
-    labUrl: LAB_URL,
-    sources: [MATURITY_MODEL, WHITE_PAPER],
-  },
-  {
     id: 'md-1-5-r1-read-platform-measures',
-    number: 5,
+    number: 4,
     title: 'Read Platform Measures',
     estimatedMinutes: 4,
     reviewMinutes: 1,
@@ -439,6 +355,90 @@ const units: readonly DailyUnit[] = [
     labId: LAB_ID,
     labUrl: LAB_URL,
     sources: [WHITE_PAPER, MATURITY_MODEL],
+  },
+  {
+    id: 'md-1-5-r1-pick-an-investment',
+    number: 5,
+    title: 'Pick an Investment',
+    estimatedMinutes: 4,
+    reviewMinutes: 1,
+    idea:
+      'You have one improvement to fund and several teams maintain their own versions of a routine deployment workflow. A golden path can put a tested workflow behind a project template and documentation. A portal can publish an interface, but a portal by itself leaves you with the separate scripts. You can prioritize the shared workflow when repeated deployment work is the problem and budget for support and upgrades after release.',
+    workedExample: {
+      title: 'Three versions of one workflow',
+      language: 'text',
+      code:
+        'Your three teams run the same checks and deployment steps with separate scripts.\n' +
+        'You choose a shared workflow for the common steps and provide a project template and documentation.\n' +
+        'A new service can start on that path instead of writing another version of the same workflow.\n' +
+        'Your platform team plans time to maintain the path after launch.',
+      takeaway:
+        'You use the investment to replace repeated work and include the cost of keeping the shared path usable.',
+    },
+    checks: [
+      {
+        id: 'md-1-5-r1-pick-an-investment-q1',
+        prompt:
+          'Three teams start new services by writing separate scripts for the same deployment steps. Each team knows how to release on infrastructure that meets its needs. You can fund one improvement to reduce the repeated scripting. Which proposal does that?',
+        options: [
+          {
+            id: 'a',
+            label: 'Publish a portal that links to each team’s deployment procedure.',
+            correct: false,
+            explanation:
+              'You make the procedures easier to find. Each team still works on its own implementation of the common steps.',
+          },
+          {
+            id: 'b',
+            label: 'Offer a project template with a documented deployment workflow.',
+            correct: true,
+            explanation:
+              'You give the teams a common, usable path for the repeated steps. A new project can start from it instead of writing another version.',
+          },
+          {
+            id: 'c',
+            label: 'Move the services to new infrastructure and keep each team’s scripts.',
+            correct: false,
+            explanation:
+              'You would replace a capability that already meets the teams’ needs. Keeping separate deployment scripts leaves your repeated work in place.',
+          },
+        ],
+      },
+      {
+        id: 'md-1-5-r1-pick-an-investment-q2',
+        variantOf: 'md-1-5-r1-pick-an-investment-q1',
+        prompt:
+          'Your teams can find their deployment scripts and release without waiting for approval from a specialist. They each update separate scripts when a common test and deployment step changes. What would reduce that repeated maintenance for new projects?',
+        options: [
+          {
+            id: 'a',
+            label: 'Publish each team’s delivery steps on a platform home page.',
+            correct: false,
+            explanation:
+              'You would improve discovery. The teams already know where to find their scripts and would still maintain their own copies of the workflow.',
+          },
+          {
+            id: 'b',
+            label: 'Run the existing deployment workflows on a common runtime.',
+            correct: false,
+            explanation:
+              'You would change where the services run while leaving the separate implementations of the repeated step in place.',
+          },
+          {
+            id: 'c',
+            label: 'Offer a reusable template built on one shared delivery workflow.',
+            correct: true,
+            explanation:
+              'You give new projects a common place to get the repeated steps. The shared path can be maintained as a capability instead of being rewritten independently.',
+          },
+        ],
+      },
+    ],
+    parentAnchor: 'decision-framework',
+    parentSectionTitle: 'Decision framework',
+    labId: LAB_ID,
+    labUrl: LAB_URL,
+    sources: [MATURITY_MODEL, WHITE_PAPER],
   },
 ];
 
