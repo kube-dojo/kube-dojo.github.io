@@ -224,9 +224,9 @@ git config set --append hook.check-message.event commit-msg
 
 Aliases are a different kind of customization. An alias such as `co = checkout` is a name for a Git command. The alias manual says "aliases that hide existing Git commands are ignored except for deprecated commands." `st` is not a Git command, so the exercise's `alias.st status` is not ignored for that reason. A shell alias, prefixed with `!`, runs from the top-level directory of the repository, which may not be the current directory.
 
-`git reset --soft`: "Leave your working tree files and the index unchanged." The manual's example of combining commits is `git reset --soft HEAD~5` and then `git commit`. An alias can name that form. The exercise does not define one, because the lab already uses `git reset --hard` to drop a commit it created on purpose. `--hard` overwrites tracked files with the named commit and updates the index.
+`git reset --soft` moves `HEAD` and leaves the index and working tree unchanged. The manual's example combines commits by running `git reset --soft HEAD~5` and then `git commit`. An alias that runs both commands must be a shell alias beginning with `!`. The lab uses `git reset --hard` to drop a commit it created. `--hard` resets the index and working tree to the target commit. It overwrites files and directories from that commit, may overwrite untracked files, and removes tracked files absent from the target.
 
-`git config --global` writes the global configuration file: `~/.gitconfig`, or `$XDG_CONFIG_HOME/git/config` when that file exists and `~/.gitconfig` does not. When `GIT_CONFIG_GLOBAL` is set, Git does not read `$HOME/.gitconfig` or `$XDG_CONFIG_HOME/git/config`. It takes the global configuration from the given file. `GIT_CONFIG_NOSYSTEM` skips the system-wide file. The exercise sets both, points `GIT_CONFIG_GLOBAL` at a file inside a new temporary directory, and checks `git config --global --show-origin` before it writes `init.templateDir`.
+By default, `git config --global` writes to `~/.gitconfig` or, when only the XDG global file exists, to `$XDG_CONFIG_HOME/git/config`. When `GIT_CONFIG_GLOBAL` names a file, Git reads global settings from that file and `git config --global` writes to it. Setting `GIT_CONFIG_NOSYSTEM` to true skips reading system-wide settings during normal configuration loading. The exercise sets `GIT_CONFIG_NOSYSTEM=1`, points `GIT_CONFIG_GLOBAL` at a file inside a new temporary directory, and checks the origin of `user.name` with `git config --global --show-origin` before setting `init.templateDir`.
 
 When you do not pass `-b`, the initial branch name is the manual's default (currently `master`, but this will change to `main` when Git 3.0 is released). `init.defaultBranch` overrides that default. The exercise still passes `git init -b main`, so the branch name does not depend on the default.
 
@@ -236,7 +236,7 @@ When you do not pass `-b`, the initial branch name is the manual's default (curr
 
 **Lesson advice.** The five checks below are this lesson's order, not an order the `githooks` manual requires. Use the name and the executable bit when a hook seems not to run. Use the exit status, the staged input and the repository directory when a hook does run.
 
-1. **Name.** Git runs the file whose name is the hook (`pre-commit`, `commit-msg`, and the others listed in `githooks`). Renaming the file means that hook is not present. The exercise renames `pre-commit` and the commit proceeds.
+1. **Name.** In the hooks directory, Git looks for a file named after the event, such as `pre-commit` or `commit-msg`. In the exercise, moving `pre-commit` to `pre-commit.bak` leaves no file named `pre-commit`. The commit proceeds.
 2. **Executable bit.** "Hooks that don't have the executable bit set are ignored." The exercise clears the bit and the commit proceeds.
 3. **Exit status.** For `pre-commit`, `prepare-commit-msg`, `commit-msg`, `pre-merge-commit`, `pre-push`, `pre-receive` and `update`, the manuals above say a non-zero status aborts or refuses the operation they name. `post-commit` and `post-receive` cannot affect that outcome. A non-zero exit is not one rule for every hook name.
 4. **Staged content.** `pre-commit` in this lesson reads stage 0 blobs with `git show ":$path"`. A working-tree edit that is not staged is not in that blob.
@@ -335,7 +335,7 @@ Answer: `git -c core.hooksPath=/dev/null` skips hooks for one command. The manua
 
 **Hypothetical scenario.** You have a new temporary directory and no network. A repository you are about to create must refuse a staged token and a staged blob over 1048576 bytes, accept one clean file, and still let you see what `--no-verify`, a renamed hook and a missing executable bit each change. A second repository, with those hooks absent, must record one rerere resolution and replay it. Along the way you compare the hooks directory in `$GIT_DIR` with `core.hooksPath`.
 
-You need Bash and Git. Work in one fresh Bash session. Each task states the goal first. Closed hints come before a closed solution. Write the commands for the goal before you open a hint or the solution. Stop if a command fails. Setup and the cleanup task stay open, because every later check depends on that session. The setup clears Git's local environment variables by unsetting each name that `git rev-parse --local-env-vars` lists (the manual lists names, not values), drops aliases, and points Git at configuration files inside the temporary directory. Those changes last until you close the session. When `GIT_CONFIG_GLOBAL` is set, Git does not read `$HOME/.gitconfig` or `$XDG_CONFIG_HOME/git/config`. `git config --global` writes `~/.gitconfig`, or `$XDG_CONFIG_HOME/git/config` when that file exists and `~/.gitconfig` does not. This exercise sets `GIT_CONFIG_GLOBAL` and then checks `git config --global --show-origin`.
+You need Bash and Git. Work in one fresh Bash session. Each task states the goal first. Closed hints come before a closed solution. Write the commands for the goal before you open a hint or the solution. Stop if a command fails. Setup and the cleanup task stay open, because every later check depends on that session. The setup clears Git's local environment variables by unsetting each name that `git rev-parse --local-env-vars` lists (the manual lists names, not values), drops aliases, and points Git at a temporary global configuration file. Those changes last until you close the session. The exercise sets `GIT_CONFIG_GLOBAL` so the global writes go to the lab file, then checks the origin of `user.name` with `git config --global --show-origin`.
 
 ### Setup
 
@@ -344,7 +344,7 @@ Goal: isolate this session from your real Git configuration, copy two executable
 <details>
 <summary>Hint 1. Why the temporary configuration file exists</summary>
 
-`git config --global` writes the global file: `~/.gitconfig`, or `$XDG_CONFIG_HOME/git/config` when that file exists and `~/.gitconfig` does not. When `GIT_CONFIG_GLOBAL` is set, Git does not read `$HOME/.gitconfig` or `$XDG_CONFIG_HOME/git/config`. This exercise sets `GIT_CONFIG_GLOBAL` to a file inside the temporary directory.
+The setup sets `GIT_CONFIG_GLOBAL` to a file inside the temporary directory. Git reads global settings from that file, and `git config --global` writes to it.
 
 </details>
 
@@ -479,7 +479,7 @@ printf '%s\n' 'check: alias recorded'
 
 </details>
 
-The hook prints `Pre-commit validation passed.` The commit subject is `feat: add the clean manifest`. `git config --global --get alias.st` prints `status`. The alias manual's example includes `st = status`. Equivalence is stated for `git last`, not for that example. This exercise records the alias and does not run it.
+The hook prints `Pre-commit validation passed.` The commit subject is `feat: add the clean manifest`. `git config --global --get alias.st` prints `status`, confirming the stored value. The alias manual uses `st = status` as an example.
 
 ### Task 2. Reject a token and a large blob
 
@@ -560,7 +560,7 @@ Goal: create one commit that both hooks would have rejected, then return the bra
 <details>
 <summary>Hint 2. How to drop that commit</summary>
 
-`git reset --hard` with the previous commit overwrites tracked files and updates the index. Use it only on the commit this task just created.
+`git reset --hard` resets the index and working tree to the target commit. It can overwrite untracked files, so run this step in the disposable repository after creating the test commit.
 
 </details>
 
@@ -584,7 +584,7 @@ git reset --hard HEAD~1
 
 </details>
 
-`--no-verify` bypasses `pre-commit` and `commit-msg`, so this commit is created with a message the exercise pattern would reject and a blob the token check would reject. `git reset --hard HEAD~1` returns the branch to the previous commit. The manual says `--hard` overwrites tracked files with that commit and updates the index.
+`--no-verify` bypasses `pre-commit` and `commit-msg`, so the test commit can contain the staged token and the message that fails the exercise pattern. `git reset --hard HEAD~1` returns the branch, index and working tree to the previous commit and removes the tracked `secret.sh` added by the test commit.
 
 ### Task 4. A renamed hook and a non-executable hook
 
@@ -593,7 +593,7 @@ Goal: show that a staged token is committed when the hook file has the wrong nam
 <details>
 <summary>Hint 1. The name Git looks up</summary>
 
-Git runs the file whose name is the hook. Renaming `pre-commit` means that hook is not present.
+Git looks for `pre-commit` in the hooks directory. Moving the file to `pre-commit.bak` leaves no file under the name Git looks up.
 
 </details>
 
@@ -607,7 +607,7 @@ Hooks that do not have the executable bit set are ignored. `commit-msg` still ru
 <details>
 <summary>Hint 3. If the token is still rejected</summary>
 
-Move `pre-commit` aside, commit, return with `git reset --hard HEAD~1`, move the file back, clear the executable bit, and commit again. Restore the bit at the end. If the token is rejected, the file is still the name Git runs, or the bit is still set.
+Move `pre-commit` aside and create the first test commit. Once it succeeds, run `git reset --hard HEAD~1`. Move the file back, clear the executable bit, and create the second test commit. After it succeeds, run the same reset again to remove the test commit and its token file. Restore the executable bit at the end. If the hook prints `FATAL: Forbidden token`, check the file name and executable bit for that attempt.
 
 </details>
 
@@ -649,7 +649,7 @@ This hook reads the message file and keeps only the first line. A non-zero statu
 <details>
 <summary>Hint 2. A commit with the same tree</summary>
 
-An empty commit still runs `pre-commit` and then `commit-msg`. The first line is the only part of the message this hook judges.
+The exercise uses `--allow-empty` with both hooks enabled, so `pre-commit` runs first and `commit-msg` runs if `pre-commit` succeeds. The exercise's `commit-msg` checks the first line.
 
 </details>
 
@@ -707,7 +707,7 @@ Goal: confirm an unstaged token does not abort a commit, confirm one command wit
 <details>
 <summary>Hint 3. If the unstaged token is rejected</summary>
 
-Append the token without `git add`, then commit with `--allow-empty`. A later commit sets `core.hooksPath` to `/dev/null` for that command only. If you see `check: unstaged token rejected`, the token was staged.
+Append the token without `git add`, then commit with `--allow-empty`. A later commit sets `core.hooksPath` to `/dev/null` for that command only. The block prints `check: unstaged token rejected` if the first commit command fails. Read Git's error to see what stopped it.
 
 </details>
 
@@ -778,7 +778,7 @@ Goal: record one resolution, replay it on the same conflict during a rebase, and
 
 </details>
 
-Before this block, write what you expect `git diff --diff-filter=U` to list after the rebase stops. Part 6 predicted the index when `rerere.autoUpdate` is unset.
+Before this block, write what you expect `git diff --diff-filter=U` to list after the rebase stops. The `U` filter selects unmerged paths. Part 6 predicted the index when `rerere.autoUpdate` is unset.
 
 <details>
 <summary>Check this prediction</summary>
