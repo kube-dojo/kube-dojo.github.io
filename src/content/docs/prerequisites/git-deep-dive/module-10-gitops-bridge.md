@@ -272,7 +272,7 @@ graph TD
 
 Kubernetes Secret values are encoded as base64 strings and stored unencrypted by default, and the Kubernetes documentation warns that base64 encoding is not an encryption method: a Secret manifest checked in to a source repository is available to everyone who can read it. Flux's documentation says that storing Secrets in Git in plain text or base64 is unsafe, and its Kustomization can decrypt files encrypted with SOPS, an editor of encrypted YAML, JSON and other files. **Lesson advice.** Never commit plaintext Secret manifests; commit files encrypted with a tool such as SOPS, and let a controller that can decrypt them, such as Flux's Kustomization, supply the values.
 
-**Lesson advice.** After a change made directly to the live cluster, either commit the intended state to Git or let the controller restore the state Git declares.
+**Lesson advice.** After a change made directly to the live cluster, either commit the intended state to Git or let the controller restore the state Git declares (in Argo CD, with automated sync and self-healing enabled).
 
 ## Diagnosing State Drift and Reconciliation Failures
 
@@ -325,7 +325,7 @@ Some fields are owned by another controller. The Kubernetes HorizontalPodAutosca
 | **Storing plaintext Secrets in Git** | Base64 is not encryption, so everyone who can read the manifest can read the value. | Commit encrypted values. |
 | **Deploying `latest`** | The Kubernetes images documentation says it is harder to track which version of the image runs and to roll back. | Promote a specific tag or digest through a reviewed commit. |
 | **One branch per environment** | Each environment's difference from the shared configuration can end up in its branch's history instead of in one overlay patch. | Use overlay directories on one branch. |
-| **Leaving manual changes in place** | The live object no longer matches Git, and without self-healing, a change to the live cluster does not by itself trigger Argo CD's automated sync. | Commit the intended state to Git, or let the controller restore it. |
+| **Leaving manual changes in place** | The live object no longer matches Git, and without self-healing, a change to the live cluster does not by itself trigger Argo CD's automated sync. | Commit the intended state to Git, or enable automated sync with self-healing so the controller restores it. |
 | **Forgetting pruning** | Argo CD's automated sync does not delete resources that were removed from Git unless pruning is enabled. | Decide on pruning per application and test it on a non-production environment. |
 | **Mixing application source and manifests** | A CI job that pushes manifest changes to the same repository can trigger an endless loop of builds and commits. | Keep manifests in their own repository. |
 | **Cluster-admin credentials in CI "just for bootstrap"** | The CI job still holds credentials that can change the cluster, as in a push pipeline. | Install the controller once, then remove the CI job's write access. |
