@@ -67,4 +67,4 @@ Gemini 4 Neon High (task `turn-kd-40-md15fix2-ed1`, pinned head `d810fa856ab5a38
 
 ## Verification before review
 
-Main's `verify_module --skip-source-check` passed the lesson at tier T0 with all gates true. The packet built with exit 0 and no coverage gap.
+Main's `verify_module --skip-source-check` passed the lesson at tier T0 with no failed gate. Two gates returned `null`: live source reachability (`sources_all_reachable`), which the flag skips, and the multiple-choice practice gate (`practice_mcq_four_options_with_distractors`), which does not apply to this lesson. (Corrected in the fix-round-2 record PR after review finding F1 on PR #4609.) The packet built with exit 0 and no coverage gap.
