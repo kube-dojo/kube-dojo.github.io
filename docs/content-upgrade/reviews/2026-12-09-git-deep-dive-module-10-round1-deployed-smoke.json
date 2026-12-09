@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
+  "page_digest": "sha256:1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-10-gitops-bridge/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T00:07:03.073533+00:00",
+      "html_sha256": "e4b2c4c558d7039ac894cea775251971dcf277cbdfa63ceaf360dc9de7069f91",
+      "checks": {
+        "Bridge to GitOps": true,
+        "From Push to Pull": true,
+        "Architecting the Infrastructure Repository": true,
+        "Release Management and Promotion": true,
+        "Diagnosing State Drift and Reconciliation Failures": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "370490355e46f4ff77308b6716512de2b9ec0234",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48189428509"
+      }
+    }
+  }
+}
