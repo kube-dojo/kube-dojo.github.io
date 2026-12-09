@@ -136,7 +136,7 @@ exit 0
 
 `commit-msg` takes one parameter, the path of the message file. The hook may edit that file. A non-zero status aborts the commit. `git commit --no-verify` bypasses it. The rejection line above is the exercise's text.
 
-**Lesson advice.** Keep the exercise pattern labelled as a first-line check. Do not describe it as Conventional Commits 1.0.0 itself: the specification allows other type nouns, does not restrict scope characters to lowercase letters, digits and hyphens, and defines a body and footers that this hook ignores.
+**Lesson advice.** Call the exercise pattern a first-line check. Conventional Commits 1.0.0 allows other types, leaves scope characters open, and defines an optional body and footers.
 
 ## Part 4: pre-push on the client
 
@@ -239,7 +239,7 @@ When you do not pass `-b`, the initial branch name is the manual's default (curr
 1. **Name.** In the hooks directory, Git looks for a file named after the event, such as `pre-commit` or `commit-msg`. In the exercise, moving `pre-commit` to `pre-commit.bak` leaves no file named `pre-commit`. The commit proceeds.
 2. **Executable bit.** "Hooks that don't have the executable bit set are ignored." The exercise clears the bit and the commit proceeds.
 3. **Exit status.** For `pre-commit`, `prepare-commit-msg`, `commit-msg`, `pre-merge-commit`, `pre-push`, `pre-receive` and `update`, the manuals above say a non-zero status aborts or refuses the operation they name. `post-commit` and `post-receive` cannot affect that outcome. A non-zero exit is not one rule for every hook name.
-4. **Staged content.** `pre-commit` in this lesson reads stage 0 blobs with `git show ":$path"`. A working-tree edit that is not staged is not in that blob.
+4. **Staged content.** The exercise's `pre-commit` reads the stage 0 blob for each selected staged path with `git show ":$file"`. An edit you leave unstaged is absent from that blob.
 5. **Repository and directory.** Git has already changed to the work-tree root (or to `$GIT_DIR` for a bare repository, and always to `$GIT_DIR` for the push-receive hooks). `GIT_DIR` and `GIT_WORK_TREE` are exported. A hook that runs Git in another repository has to clear the local Git variables or it will keep using this one.
 
 **Lesson advice.** When a hook seems not to run, check the file name and the executable bit before changing the script. `git commit --no-verify` means `pre-commit` and `commit-msg` did not run. It is not a case of those hooks running and still allowing the commit. `git push --no-verify` bypasses `pre-push` during a push, not during a commit. When a hook does run, exits non-zero, and the operation still succeeds, check whether it is `post-commit` or `post-receive`, which cannot affect that outcome.
@@ -288,8 +288,8 @@ An anti-pattern is to use `post-commit` or `post-receive` to reject the operatio
 | The hook file is not executable | Hooks without the executable bit are ignored. | Set the bit, or expect Git to skip the file. |
 | `git commit --no-verify` was used as a temporary bypass | It bypasses `pre-commit` and `commit-msg`, and it does not suppress `prepare-commit-msg`. | Re-run the commit without `--no-verify` when those two checks should run. |
 | A `post-commit` script exits 1 to reject the commit | `post-commit` cannot affect the outcome of `git commit`. | Put a rejecting check in `pre-commit` or `commit-msg`. |
-| `git rerere forget` is run with no conflict in progress | `forget` resets resolutions for the current conflicts that match the pathspec. | Run it while that path is an in-progress conflict, as the exercise does. |
-| The exercise's first-line pattern is called the Conventional Commits specification | The specification allows other types, a body and footers, and does not define the exercise's scope character set. | Call the pattern the exercise's first-line check. |
+| `git rerere forget` is run with no conflict in progress | `forget` resets resolutions for the current conflicts that match the pathspec. | Run it while that path is an in-progress conflict. |
+| The exercise's first-line pattern is called the Conventional Commits specification | The specification allows other types, a body and footers, and leaves scope characters open. | Call the pattern the exercise's first-line check. |
 | `core.hooksPath` is set and `$GIT_DIR/hooks` is also expected to run | `core.hooksPath` is the directory Git looks in instead of `$GIT_DIR/hooks`. | Use one directory. Configured `git hook` commands are separate, and the hookdir script runs last. |
 | `git init` with no `-b` is described as creating `main` | The default name is currently `master` until Git 3.0, overridable with `init.defaultBranch`. | Pass `-b`, or set `init.defaultBranch`, when the name must be `main`. |
 
@@ -335,7 +335,7 @@ Answer: `git -c core.hooksPath=/dev/null` skips hooks for one command. The manua
 
 **Hypothetical scenario.** You have a new temporary directory and no network. A repository you are about to create must refuse a staged token and a staged blob over 1048576 bytes, accept one clean file, and still let you see what `--no-verify`, a renamed hook and a missing executable bit each change. A second repository, with those hooks absent, must record one rerere resolution and replay it. Along the way you compare the hooks directory in `$GIT_DIR` with `core.hooksPath`.
 
-You need Bash and Git. Work in one fresh Bash session. Each task states the goal first. Closed hints come before a closed solution. Write the commands for the goal before you open a hint or the solution. Stop if a command fails. Setup and the cleanup task stay open, because every later check depends on that session. The setup clears Git's local environment variables by unsetting each name that `git rev-parse --local-env-vars` lists (the manual lists names, not values), drops aliases, and points Git at a temporary global configuration file. Those changes last until you close the session. The exercise sets `GIT_CONFIG_GLOBAL` so the global writes go to the lab file, then checks the origin of `user.name` with `git config --global --show-origin`.
+You need Bash and Git. Work in one fresh Bash session. Each task has a Goal line. Draft the commands before opening the hints or solution. Setup and cleanup are open. Stop if a command fails unexpectedly. The setup unsets each name listed by `git rev-parse --local-env-vars`, drops shell aliases, and sets `GIT_CONFIG_GLOBAL` so global writes go to the temporary lab file. It then checks the origin of `user.name` with `git config --global --show-origin`.
 
 ### Setup
 
@@ -445,9 +445,9 @@ fi
 Goal: stage one small text file, commit it with a first line the exercise pattern accepts, and record a global alias named `st` for `status`.
 
 <details>
-<summary>Hint 1. Which blob pre-commit reads</summary>
+<summary>Hint 1. Which blob the exercise hook reads</summary>
 
-`pre-commit` in this exercise reads the stage 0 blob. `git add` is what puts `clean.yaml` into that blob before `git commit`.
+`git add clean.yaml` stages the file's contents. The exercise's `pre-commit` reads that stage 0 blob when `clean.yaml` is among the staged paths it checks.
 
 </details>
 
@@ -567,7 +567,7 @@ Goal: create one commit that both hooks would have rejected, then return the bra
 <details>
 <summary>Hint 3. If the commit is refused</summary>
 
-Pass `--no-verify` on `git commit`, then return to the previous commit with `git reset --hard HEAD~1`. If the commit is refused, that option was not the one this task uses.
+Pass `--no-verify` on `git commit`. If the commit fails, read Git's error and stop. After a successful test commit, return to the previous commit with `git reset --hard HEAD~1`.
 
 </details>
 
@@ -684,7 +684,7 @@ Before you run the block, answer this: if `clean.yaml` contains `LAB_FORBIDDEN_T
 <details>
 <summary>Check this prediction</summary>
 
-`pre-commit` reads the stage 0 blob. An unstaged edit is not that blob, so the token in the worktree does not abort the commit.
+The exercise hook scans the paths listed by `git diff --cached`. With only an unstaged edit to `clean.yaml`, that path is absent from the list. The hook skips the file, so the token does not abort the commit.
 
 </details>
 
@@ -843,7 +843,7 @@ printf '%s\n' 'check: rebase continued'
 
 </details>
 
-The conflicted merge prints `Recorded preimage for 'app-config.yaml'` with no period. The merge commit prints `Recorded resolution for 'app-config.yaml'.` with a period. The rebase prints `Resolved 'app-config.yaml' using previous resolution.` and stops, because the index is still unmerged. `unmerged:app-config.yaml` is that unmerged path. `git rerere forget` then prints `Updated preimage for 'app-config.yaml'` and `Forgot resolution for 'app-config.yaml'`. The last `git add` and `git rebase --continue` finish the rebase. `GIT_EDITOR=true` was set in setup so continue does not open an editor.
+The conflicted merge prints `Recorded preimage for 'app-config.yaml'` with no period. The merge commit prints `Recorded resolution for 'app-config.yaml'.` with a period. The rebase stops at the conflict. Rerere prints `Resolved 'app-config.yaml' using previous resolution.` The block prints `unmerged:app-config.yaml` because the path is still unmerged in the index. `git rerere forget` then prints `Updated preimage for 'app-config.yaml'` and `Forgot resolution for 'app-config.yaml'`. The last `git add` and `git rebase --continue` finish the rebase. Setup sets `GIT_EDITOR=true`, so `--continue` does not open an editor.
 
 ### Task 8. Remove the temporary directory
 

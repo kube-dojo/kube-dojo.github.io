@@ -1,0 +1,37 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:4af252692b3524288b06229299694619e8fcba2c45c210a1ee3653776f1046aa",
+  "reviewer": {
+    "identity": "turn-kd-40-gdd9fix4-ed01",
+    "family": "google",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-git-deep-dive-module-9-fix-4-final-editorial.md#editorial"
+  },
+  "approved_claim_ids": [
+    "GDD9-G01",
+    "GDD9-G02",
+    "GDD9-G03",
+    "GDD9-G04",
+    "GDD9-G05",
+    "GDD9-G06",
+    "GDD9-G07",
+    "GDD9-G08",
+    "GDD9-G09",
+    "GDD9-G10",
+    "GDD9-G11",
+    "GDD9-G12",
+    "GDD9-G13",
+    "GDD9-G14",
+    "GDD9-G15",
+    "GDD9-G16",
+    "GDD9-G17",
+    "GDD9-G18",
+    "GDD9-G19",
+    "GDD9-G20",
+    "GDD9-G21",
+    "GDD9-G22",
+    "GDD9-G23",
+    "GDD9-G24",
+    "GDD9-G25",
+    "GDD9-G26"
+  ]
+}
