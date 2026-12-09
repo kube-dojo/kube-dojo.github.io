@@ -205,7 +205,7 @@ expected=$(git rev-parse --verify 'refs/remotes/origin/feature/helm-migration^{c
 # Inspect this exact saved tip and compare it with your branch:
 git log --oneline "$expected"
 git log --oneline HEAD.."$expected"
-# After agreeing that this tip may be replaced, rewrite your branch, then:
+# Once you have seen this tip and are willing to overwrite it, rewrite your branch, then:
 git push "--force-with-lease=refs/heads/feature/helm-migration:$expected" origin refs/heads/feature/helm-migration:refs/heads/feature/helm-migration
 ```
 
@@ -300,7 +300,7 @@ flowchart TD
     M --> G["Is the saved tip an ancestor of your branch tip?"]
     F --> G
     G -->|Yes| I["git push origin refs/heads/branch:refs/heads/branch"]
-    G -->|No| N["Agree with collaborators before replacing the saved tip"] --> H["Push with an explicit lease for the saved tip"]
+    G -->|No| N["Confirm you have seen the saved tip and are willing to overwrite it"] --> H["Push with an explicit lease for the saved tip"]
 ```
 
 | Goal | Command | Main effect |
