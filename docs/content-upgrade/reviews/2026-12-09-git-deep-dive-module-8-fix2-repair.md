@@ -56,6 +56,6 @@ The page changed, so the main-push lab run 48169708977 no longer binds these byt
 
 Fix round 2 batch plan: 8 batches of at most 12 claims in seed order; batch 1 holds the whole-page census. The round's seed rebinds the five lab claims, which moves GDD8-169, 181 and 182 from prior_disputed to source_changed without changing the count.
 
-## Editorial and review
+## Editorial
 
-The editorial and the review of record bind the final bytes; their records follow in this PR.
+One Gemini 4 Neon High editorial call (Google, native AGY, task `turn-kd-38-gdd8fix2-ed1`) judged the final page bytes and approved them: D1–D8 37/40 and L1–L5 23/25, every dimension at least 4, all 16 guidance claims approved, no MATERIAL finding and two NITs, both declined. It also ran the exercise in a clean environment (10 of 10 blocks, 84 of 84 statements) and repeated the four scratch tests above. The guidance record approves the same 16 claim IDs the seed classes as guidance. [Final editorial](2026-12-09-git-deep-dive-module-8-fix2-final-editorial.md) · [Guidance record](2026-12-09-git-deep-dive-module-8-fix2-guidance-editorial.json)
