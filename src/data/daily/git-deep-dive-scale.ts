@@ -432,28 +432,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-8-r1-choose-submodule-or-subtree-q2',
         variantOf: 'gdd-8-r1-choose-submodule-or-subtree-q1',
         prompt:
-          'Your build job runs an ordinary git clone with no extra steps and needs a set of shared policy files that another repository owns; the parent repository can carry them. Today those files come from a submodule, and the job finds that directory empty. Which setup gives the job the files?',
+          'Your parent repository includes a set of shared policy files from another repository as a subtree, and the parent can carry them. A teammate proposes switching that directory to a submodule. Your build job runs an ordinary git clone with no extra steps and needs those files. Which setup should the parent use?',
         options: [
           {
             id: 'a',
-            label: 'Keep the submodule, since an ordinary clone populates it on later runs',
+            label: 'Switch to a submodule, whose files an ordinary clone of the parent fetches',
             correct: false,
             explanation:
-              'An ordinary clone of the parent does not populate a submodule, so your job would keep finding the directory empty on every run.',
+              'An ordinary clone of the parent does not populate a submodule, so after the switch your job’s plain clone would find that directory empty.',
           },
           {
             id: 'b',
-            label: 'Keep the submodule, recorded at the other repository’s newest commit',
+            label: 'Switch to a submodule, which follows the other repository’s newest commit',
             correct: false,
             explanation:
-              'The parent records the exact commit a submodule uses, so recording a newer one changes which commit it names, while an ordinary clone of your parent still does not populate it.',
+              'The parent records the exact commit a submodule uses, so it stays at that commit until someone records a new one, and an ordinary clone of your parent still does not populate it.',
           },
           {
             id: 'c',
-            label: 'Switch to a subtree, so an ordinary clone brings them along',
+            label: 'Stay with the subtree, so an ordinary clone of the parent has the files',
             correct: true,
             explanation:
-              'A subtree copies the other repository’s files into a directory of your parent, so the ordinary clone your job runs contains them.',
+              'A subtree copies the other repository’s files into a directory of your parent, so the ordinary clone your job runs contains them, which a submodule would not give it.',
           },
         ],
       },
