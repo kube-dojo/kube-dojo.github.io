@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-7-remotes-prs.md",
   "module_key": "prerequisites/git-deep-dive/module-7-remotes-prs",
-  "page_sha256": "ef39403cc3546210d69fce9c75bdb16a99d4bd149bef6b6c98f321826ff2d909",
-  "page_commit": "22637497329f48efc77a8b3792c452ab582cb8c8",
-  "page_blob": "d5613f7eda1350ef37fd424a95a1be3d149fa0d0",
+  "page_sha256": "51cc1aa5e697e2f1e9c14cf6243b12193fddea89ef88915339cabcbe6ec34af1",
+  "page_commit": "c8807887c750942eec64aa1278efc70cddc5b642",
+  "page_blob": "567f52fc7424fe254d4c1586f4a18355c3691cee",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -980,7 +980,7 @@
     },
     {
       "claim_id": "GDD7-079",
-      "claim_text": "```mermaid\nflowchart TD\n    S[\"Does origin already have your checked-out branch?\"] -->|No: first push| I\n    S -->|Yes| B[\"git fetch origin\"]\n    B --> C[\"Integrate fetched commits\"]\n    C -->|No local commits| D[\"git merge --ff-only origin/branch\"]\n    C -->|Local commits too| E[\"Inspect branch..origin/branch\"]\n    E --> K[\"Save and inspect the tip of origin/branch\"]\n    K --> L[\"Does the saved tip have commits you lack?\"]\n    L -->|Yes| M[\"Integrate their changes\"]\n    L -->|No| F[\"Rebase unshared commits or merge\"]\n    F --> G[\"Was the pushed branch rewritten?\"]\n    G -->|Yes| N[\"Agree with collaborators before replacing the saved tip\"]\n    G -->|No| I[\"git push origin refs/heads/branch:refs/heads/branch\"]\n    M --> N --> H[\"Push with an explicit lease for the saved tip\"]\n```",
+      "claim_text": "```mermaid\nflowchart TD\n    S[\"Does origin already have your checked-out branch?\"] -->|No: first push| I\n    S -->|Yes| B[\"git fetch origin\"]\n    B --> C[\"Integrate fetched commits\"]\n    C -->|No local commits| D[\"git merge --ff-only origin/branch\"]\n    C -->|Local commits too| E[\"Inspect branch..origin/branch\"]\n    E --> K[\"Save and inspect the tip of origin/branch\"]\n    K --> L[\"Does the saved tip have commits you lack?\"]\n    L -->|Yes| M[\"Integrate their changes\"]\n    L -->|No| F[\"Rebase unshared commits or merge\"]\n    M --> G[\"Is the saved tip an ancestor of your branch tip?\"]\n    F --> G\n    G -->|Yes| I[\"git push origin refs/heads/branch:refs/heads/branch\"]\n    G -->|No| N[\"Agree with collaborators before replacing the saved tip\"] --> H[\"Push with an explicit lease for the saved tip\"]\n```",
       "line_start": 289,
       "line_end": 304,
       "kind": "external",
