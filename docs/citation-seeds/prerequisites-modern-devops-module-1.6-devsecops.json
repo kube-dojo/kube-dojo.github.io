@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
   "module_key": "prerequisites/modern-devops/module-1.6-devsecops",
-  "page_sha256": "d83e04751006f200f82dbdd3c202fa9326edae3185722ef49bfe97ccc9267230",
-  "page_commit": "e2e0f50dbfb17b2efd75d70dadc2b7fa176f7c2c",
-  "page_blob": "58576b7f72433f9f37899d4f79a367f2e3ac04c7",
+  "page_sha256": "3f60c1106db6aae0ce2c4c0b9761d7f4f3ba39ce18518c1928af3618b8d1d400",
+  "page_commit": "752575b1469e6c023aebe191d3008a7c88035849",
+  "page_blob": "2121cea6c610e6cb0b26215add2af8bc2ddcd7c7",
   "author": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
@@ -1361,7 +1361,7 @@
     },
     {
       "claim_id": "MD16-C087",
-      "claim_text": "Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply or delete, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. Each task below is one function that writes its manifests and then runs its checks. In a task function, a check is a command followed by `|| return 1`, or an `if` test that returns 1 when the check fails. Output that a task's check tests is first read into a variable, and the command that produced it must itself succeed, so no task check depends on the status of a pipeline. A failed check returns before the task's success line prints. Task 1 requires its apply to fail, and Task 2 repeats its Pod and ReplicaSet lookups up to twelve times; the explanation under each solution says what its checks require.",
+      "claim_text": "Start in a fresh Bash terminal and keep it open through cleanup. Setup creates a private kind cluster, a private kubeconfig, and two namespaces. `dso_kubectl` calls `kubectl` with that kubeconfig and context. Commands take their namespace from the manifest they apply or delete, from `-n`, or, when the object is a namespace itself, from the namespace name they are given. Setup records the Docker daemon and node identities and prints `Setup complete` last. Cleanup checks those identities. Each task below is one function that writes its manifests and then runs its checks. In a task function, a check is a command followed by `|| return 1`, or an `if` test that returns 1 when the check fails. Output that a task's check tests is first read into a variable, and the command that produced it must itself succeed, so no task check depends on the status of a pipeline. A failed check returns before the task's success line prints. Task 1 requires its apply to fail with a Pod Security rejection, and Task 2 repeats its Pod and ReplicaSet lookups up to twelve times; the explanation under each solution says what its checks require.",
       "line_start": 448,
       "line_end": 448,
       "kind": "external",
@@ -1376,7 +1376,9 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
-        "https://docs.docker.com/reference/cli/docker/container/ls/"
+        "https://docs.docker.com/reference/cli/docker/container/ls/",
+        "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go"
       ]
     },
     {
@@ -1463,9 +1465,9 @@
     },
     {
       "claim_id": "MD16-C092",
-      "claim_text": "dso_task1() {\n  local namespace pod_name\n  cat > \"${DSO_DIR:?Complete Setup first}/insecure-pod.yaml\" <<'EOF' || return 1\napiVersion: v1\nkind: Pod\nmetadata:\n  name: dso-insecure\n  namespace: dso-baseline\nspec:\n  containers:\n  - name: web\n    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n    command: [\"sleep\", \"3600\"]\n    securityContext:\n      privileged: true\nEOF\n  dso_kubectl apply --dry-run=server -f \"$DSO_DIR/insecure-pod.yaml\" || return 1\n  dso_kubectl label namespace dso-baseline pod-security.kubernetes.io/enforce=baseline || return 1\n  namespace=$(dso_kubectl get namespace dso-baseline -o yaml) || return 1\n  grep -F 'pod-security.kubernetes.io/enforce: baseline' <<<\"$namespace\" || return 1\n  if dso_kubectl apply -f \"$DSO_DIR/insecure-pod.yaml\"; then\n    echo 'baseline namespace stored the privileged pod' >&2\n    return 1\n  fi\n  pod_name=$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name) || return 1\n  if [[ -n $pod_name ]]; then\n    echo 'baseline namespace stored the privileged pod' >&2\n    return 1\n  fi\n  echo 'no privileged pod stored'\n}\ndso_task1",
+      "claim_text": "dso_task1() {\n  local apply_output namespace pod_name\n  cat > \"${DSO_DIR:?Complete Setup first}/insecure-pod.yaml\" <<'EOF' || return 1\napiVersion: v1\nkind: Pod\nmetadata:\n  name: dso-insecure\n  namespace: dso-baseline\nspec:\n  containers:\n  - name: web\n    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n    command: [\"sleep\", \"3600\"]\n    securityContext:\n      privileged: true\nEOF\n  dso_kubectl apply --dry-run=server -f \"$DSO_DIR/insecure-pod.yaml\" || return 1\n  dso_kubectl label namespace dso-baseline pod-security.kubernetes.io/enforce=baseline || return 1\n  namespace=$(dso_kubectl get namespace dso-baseline -o yaml) || return 1\n  grep -F 'pod-security.kubernetes.io/enforce: baseline' <<<\"$namespace\" || return 1\n  if apply_output=$(dso_kubectl apply -f \"$DSO_DIR/insecure-pod.yaml\" 2>&1); then\n    echo 'baseline namespace stored the privileged pod' >&2\n    return 1\n  fi\n  if ! grep -F 'violates PodSecurity' <<<\"$apply_output\"; then\n    printf '%s\\n' \"$apply_output\" >&2\n    echo 'the apply failed without a Pod Security rejection' >&2\n    return 1\n  fi\n  pod_name=$(dso_kubectl get pod dso-insecure -n dso-baseline --ignore-not-found -o name) || return 1\n  if [[ -n $pod_name ]]; then\n    echo 'baseline namespace stored the privileged pod' >&2\n    return 1\n  fi\n  echo 'no privileged pod stored'\n}\ndso_task1",
       "line_start": 531,
-      "line_end": 562,
+      "line_end": 567,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1476,14 +1478,15 @@
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
         "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
         "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8-alpine",
-        "https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/"
+        "https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go"
       ]
     },
     {
       "claim_id": "MD16-C093",
-      "claim_text": "You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns 1 at the first check that fails, in this order: the manifest must be written, a server-side dry run of the apply must succeed before the label is set, the label command must succeed, the namespace read must succeed and its output must contain the enforce label line, the apply must fail, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`. A server-side dry run submits the request without persisting the Pod, so the enforce label is the one change the task makes between the accepted dry run and the failed apply. Read the error that apply prints.",
-      "line_start": 565,
-      "line_end": 565,
+      "claim_text": "You set the baseline enforce label and read it back. The Pod sets `privileged: true`, which baseline disallows. The function returns 1 at the first check that fails, in this order: the manifest must be written, a server-side dry run of the apply must succeed before the label is set, the label command must succeed, the namespace read must succeed and its output must contain the enforce label line, the apply must fail and its output must contain `violates PodSecurity`, and the Pod lookup must itself succeed and print no Pod object of that name. Only then does it print `no privileged pod stored`. A server-side dry run submits the request without persisting the Pod, so the enforce label is the one change the task makes between the accepted dry run and the failed apply. The [Pod Security admission source](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go) at Kubernetes v1.37.0 formats an enforce rejection as `violates PodSecurity` followed by the enforced policy and the details. `grep` prints the matching error line; an apply that fails without that text prints its output and returns 1.",
+      "line_start": 570,
+      "line_end": 570,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1491,14 +1494,15 @@
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
         "https://man7.org/linux/man-pages/man1/bash.1.html",
-        "https://man7.org/linux/man-pages/man1/grep.1.html"
+        "https://man7.org/linux/man-pages/man1/grep.1.html",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go"
       ]
     },
     {
       "claim_id": "MD16-G020",
       "claim_text": "**Lesson advice.** Do not describe a Pod object that was not stored; there is none to read.",
-      "line_start": 567,
-      "line_end": 567,
+      "line_start": 572,
+      "line_end": 572,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
@@ -1511,8 +1515,8 @@
     {
       "claim_id": "MD16-C094",
       "claim_text": "Apply a Deployment named `dso-insecure` in `dso-baseline` with one replica, label `app=dso-insecure`, and the same privileged container as Task 1. Predict which object is stored, and which object you would read for a rejection.",
-      "line_start": 573,
-      "line_end": 573,
+      "line_start": 578,
+      "line_end": 578,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
@@ -1523,8 +1527,8 @@
     {
       "claim_id": "MD16-C095",
       "claim_text": "The paragraph under the mode table says which objects enforce applies to, and which objects audit and warn apply to.",
-      "line_start": 577,
-      "line_end": 577,
+      "line_start": 582,
+      "line_end": 582,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
@@ -1533,8 +1537,8 @@
     {
       "claim_id": "MD16-C096",
       "claim_text": "On each try the verification first checks that no Pod with the insecure label exists, then looks for a ReplicaSet whose name is the Deployment name, a dash and a hash, and whose `pod-template-hash` label is that hash. When one appears, it reads the namespace events and the ReplicaSets.",
-      "line_start": 583,
-      "line_end": 583,
+      "line_start": 588,
+      "line_end": 588,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
@@ -1545,8 +1549,8 @@
     {
       "claim_id": "MD16-C097",
       "claim_text": "dso_task2() {\n  local deploy_name i match pods rows\n  cat > \"${DSO_DIR:?Complete Setup first}/insecure-deploy.yaml\" <<'EOF' || return 1\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: dso-insecure\n  namespace: dso-baseline\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: dso-insecure\n  template:\n    metadata:\n      labels:\n        app: dso-insecure\n    spec:\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n        command: [\"sleep\", \"3600\"]\n        securityContext:\n          privileged: true\nEOF\n  dso_kubectl apply -f \"$DSO_DIR/insecure-deploy.yaml\" || return 1\n  deploy_name=$(dso_kubectl get deployment dso-insecure -n dso-baseline -o name) || return 1\n  echo \"stored ${deploy_name}\" || return 1\n  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do\n    pods=$(dso_kubectl get pods -n dso-baseline -l app=dso-insecure -o name) || return 1\n    if [[ -n $pods ]]; then\n      echo 'baseline namespace stored a pod labelled app=dso-insecure' >&2\n      return 1\n    fi\n    rows=$(dso_kubectl get rs -n dso-baseline -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.pod-template-hash}{\"\\n\"}{end}') || return 1\n    match=0\n    grep -E '^dso-insecure-([[:alnum:]]+) \\1$' <<<\"$rows\" || match=$?\n    if (( match > 1 )); then\n      echo 'grep could not search the ReplicaSet list' >&2\n      return 1\n    fi\n    if (( match == 0 )); then\n      dso_kubectl get events -n dso-baseline || return 1\n      dso_kubectl get rs -n dso-baseline || return 1\n      echo 'no pod stored; a ReplicaSet in the Deployment name-and-hash format exists' || return 1\n      return 0\n    fi\n    if (( i < 12 )); then\n      sleep 5 || return 1\n    fi\n  done\n  echo 'no ReplicaSet row matched the Deployment name-and-hash format' >&2\n  return 1\n}\ndso_task2",
-      "line_start": 590,
-      "line_end": 644,
+      "line_start": 595,
+      "line_end": 649,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1565,8 +1569,8 @@
     {
       "claim_id": "MD16-C098",
       "claim_text": "The Deployment object is stored. The function returns 1 if the manifest write, the apply, the Deployment read or the `stored` line fails. On each of up to twelve tries, five seconds apart with no wait after the last, it requires the Pod lookup to succeed and find no Pod with the insecure label, and the ReplicaSet read to succeed. It then runs `grep` on that ReplicaSet list for a name in the `[DEPLOYMENT-NAME]-[HASH]` format the Deployment page documents whose `pod-template-hash` label equals that HASH. A match ends the loop, no match starts the next try, and a `grep` error (status 2) returns 1. Earlier ReplicaSets from a retried template also match. The check reads names and labels only, so it shows that a ReplicaSet in that format exists, not which object created it. On a match, the function reads the namespace events and the ReplicaSets, returning 1 if either read fails, then prints the success line. Twelve tries without a match return 1. Read the lines `kubectl get events` prints, and read the ReplicaSet.",
-      "line_start": 647,
-      "line_end": 647,
+      "line_start": 652,
+      "line_end": 652,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1580,8 +1584,8 @@
     {
       "claim_id": "MD16-G021",
       "claim_text": "**Lesson advice.** A missing Pod is not, by itself, proof that enforce was the only check. Read the events and the ReplicaSet before you name a cause.",
-      "line_start": 649,
-      "line_end": 649,
+      "line_start": 654,
+      "line_end": 654,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
@@ -1598,8 +1602,8 @@
     {
       "claim_id": "MD16-C099",
       "claim_text": "In namespace `dso-restricted`, set `pod-security.kubernetes.io/enforce=restricted`. Apply a Deployment named `dso-secure` with one replica and label `app=dso-web`. On the pod set `runAsNonRoot: true`, `runAsUser: 1000`, and `seccompProfile.type: RuntimeDefault`. On the container set `allowPrivilegeEscalation: false`, drop `ALL`, use the same nginx digest, and set `command` to `sleep` and `3600`. Predict whether a Pod is stored after `kubectl rollout status` reports the rollout done.",
-      "line_start": 655,
-      "line_end": 655,
+      "line_start": 660,
+      "line_end": 660,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1614,8 +1618,8 @@
     {
       "claim_id": "MD16-C100",
       "claim_text": "The restricted list above names those controls. The worked manifest shows which fields sit on the pod and which sit on the container.",
-      "line_start": 659,
-      "line_end": 659,
+      "line_start": 664,
+      "line_end": 664,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
@@ -1625,8 +1629,8 @@
     {
       "claim_id": "MD16-C101",
       "claim_text": "The `command` you define in the manifest overrides the default command that the container image provides. Here that command is `sleep` with `3600`.",
-      "line_start": 665,
-      "line_end": 665,
+      "line_start": 670,
+      "line_end": 670,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/"
@@ -1635,8 +1639,8 @@
     {
       "claim_id": "MD16-C102",
       "claim_text": "dso_task3() {\n  local namespace web_pod\n  cat > \"${DSO_DIR:?Complete Setup first}/secure-deploy.yaml\" <<'EOF' || return 1\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: dso-secure\n  namespace: dso-restricted\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: dso-web\n  template:\n    metadata:\n      labels:\n        app: dso-web\n    spec:\n      securityContext:\n        runAsNonRoot: true\n        runAsUser: 1000\n        seccompProfile:\n          type: RuntimeDefault\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n        command: [\"sleep\", \"3600\"]\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop: [\"ALL\"]\nEOF\n  dso_kubectl label namespace dso-restricted pod-security.kubernetes.io/enforce=restricted || return 1\n  namespace=$(dso_kubectl get namespace dso-restricted -o yaml) || return 1\n  grep -F 'pod-security.kubernetes.io/enforce: restricted' <<<\"$namespace\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/secure-deploy.yaml\" || return 1\n  dso_kubectl rollout status deployment/dso-secure -n dso-restricted --timeout=180s || return 1\n  web_pod=$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name) || return 1\n  if [[ -z $web_pod ]]; then\n    echo 'restricted namespace stored no web pod' >&2\n    return 1\n  fi\n  echo \"stored ${web_pod}\"\n}\ndso_task3",
-      "line_start": 672,
-      "line_end": 716,
+      "line_start": 677,
+      "line_end": 721,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1656,8 +1660,8 @@
     {
       "claim_id": "MD16-C103",
       "claim_text": "You set the restricted enforce label, then read it back. Pod-level `runAsNonRoot`, `runAsUser` 1000, and `seccompProfile.type` `RuntimeDefault` are restricted controls cited above. The container sets `allowPrivilegeEscalation` to false and drops `ALL`. The image reference includes a digest. `rollout status` watches the rollout until it finishes, and fails when the 180-second timeout ends the watch first. The function returns 1 at the first check that fails, in this order: the manifest write, the label command, the namespace read, the `grep` for the enforce label line in that read's output, the apply, the rollout watch, and the Pod lookup, which must also find a Pod with the web label. Only then does it print the stored Pod name.",
-      "line_start": 719,
-      "line_end": 719,
+      "line_start": 724,
+      "line_end": 724,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
@@ -1673,8 +1677,8 @@
     {
       "claim_id": "MD16-G022",
       "claim_text": "**Lesson advice.** If the rollout times out, check whether a Pod was stored before you change the digest. If no Pod exists, read the ReplicaSet and the events. If a Pod exists, read that Pod: a stored Pod can still be Pending while it waits to be scheduled or for its image to download.",
-      "line_start": 721,
-      "line_end": 721,
+      "line_start": 726,
+      "line_end": 726,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
@@ -1695,8 +1699,8 @@
     {
       "claim_id": "MD16-C104",
       "claim_text": "In namespace `dso-restricted`, store a NetworkPolicy named `default-deny-ingress` with an empty pod selector and `policyTypes` listing `Ingress` only. Store a ServiceAccount named `dso-reader`, a Role named `dso-pod-reader` whose rules grant `get` and `list` on pods, and a RoleBinding of that Role to that ServiceAccount. Predict what replacing `Ingress` with `Egress` in `policyTypes` would change for the pods in this namespace, and what binding `cluster-admin` would grant instead of the narrow Role. This task does not send traffic and does not call `kubectl auth can-i`.",
-      "line_start": 727,
-      "line_end": 727,
+      "line_start": 732,
+      "line_end": 732,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
@@ -1707,8 +1711,8 @@
     {
       "claim_id": "MD16-C105",
       "claim_text": "Reread the `policyTypes` paragraph: a listed value isolates only the direction it names, and the default applies only when no `policyTypes` are specified.",
-      "line_start": 731,
-      "line_end": 731,
+      "line_start": 736,
+      "line_end": 736,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
@@ -1717,8 +1721,8 @@
     {
       "claim_id": "MD16-C106",
       "claim_text": "The checks read three stored values: the NetworkPolicy's `policyTypes`, the Role's verbs and resources, and the RoleBinding's subject.",
-      "line_start": 737,
-      "line_end": 737,
+      "line_start": 742,
+      "line_end": 742,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
@@ -1729,8 +1733,8 @@
     {
       "claim_id": "MD16-C107",
       "claim_text": "dso_task4() {\n  local types rule subject\n  cat > \"${DSO_DIR:?Complete Setup first}/netpol.yaml\" <<'EOF' || return 1\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-ingress\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\nEOF\n  cat > \"$DSO_DIR/sa.yaml\" <<'EOF' || return 1\napiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: dso-reader\n  namespace: dso-restricted\nEOF\n  cat > \"$DSO_DIR/role.yaml\" <<'EOF' || return 1\napiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: dso-pod-reader\n  namespace: dso-restricted\nrules:\n- apiGroups: [\"\"]\n  resources: [\"pods\"]\n  verbs: [\"get\", \"list\"]\nEOF\n  cat > \"$DSO_DIR/binding.yaml\" <<'EOF' || return 1\napiVersion: rbac.authorization.k8s.io/v1\nkind: RoleBinding\nmetadata:\n  name: dso-pod-reader\n  namespace: dso-restricted\nroleRef:\n  apiGroup: rbac.authorization.k8s.io\n  kind: Role\n  name: dso-pod-reader\nsubjects:\n- kind: ServiceAccount\n  name: dso-reader\n  namespace: dso-restricted\nEOF\n  dso_kubectl apply -n dso-restricted -f \"$DSO_DIR/netpol.yaml\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/sa.yaml\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/role.yaml\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/binding.yaml\" || return 1\n  types=$(dso_kubectl get networkpolicy default-deny-ingress -n dso-restricted -o jsonpath='{.spec.policyTypes[*]}') || return 1\n  if [[ $types != Ingress ]]; then\n    echo \"stored policyTypes: ${types}\" >&2\n    return 1\n  fi\n  rule=$(dso_kubectl get role dso-pod-reader -n dso-restricted -o jsonpath='{.rules[0].verbs[*]}/{.rules[0].resources[*]}') || return 1\n  if [[ $rule != 'get list/pods' ]]; then\n    echo \"stored role rule: ${rule}\" >&2\n    return 1\n  fi\n  subject=$(dso_kubectl get rolebinding dso-pod-reader -n dso-restricted -o jsonpath='{.subjects[0].kind}/{.subjects[0].name}') || return 1\n  if [[ $subject != ServiceAccount/dso-reader ]]; then\n    echo \"stored binding subject: ${subject}\" >&2\n    return 1\n  fi\n  echo \"policyTypes ${types}; rule ${rule}; subject ${subject}\"\n}\ndso_task4",
-      "line_start": 744,
-      "line_end": 810,
+      "line_start": 749,
+      "line_end": 815,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1746,8 +1750,8 @@
     {
       "claim_id": "MD16-C108",
       "claim_text": "The function returns at the first failed command, so the summary line prints only when every manifest write, apply and read-back succeeded and matched. The NetworkPolicy file matches the default-deny ingress example: an empty pod selector and a `policyTypes` list containing `Ingress`. The checks use [JSONPath](https://kubernetes.io/docs/reference/kubectl/jsonpath/) templates, where the `*` wildcard gets all objects in a list, to read back the stored `policyTypes`, the Role's verbs and resources, and the RoleBinding's subject. None of these checks send traffic or evaluate an impersonated identity.",
-      "line_start": 813,
-      "line_end": 813,
+      "line_start": 818,
+      "line_end": 818,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
@@ -1760,8 +1764,8 @@
     {
       "claim_id": "MD16-C109",
       "claim_text": "**What would break:** With `Egress` in place of `Ingress`, the file would have the same pod selector and `policyTypes` as the documented default-deny egress example. In a cluster whose network plugin implements NetworkPolicy, the selected pods would not be allowed egress traffic through a policy rule, apart from traffic to their own node and replies on allowed connections (a pod cannot block access to itself). That policy would not change the ingress isolation behavior of any pod, so the swap would also remove the ingress isolation this policy gave, unless another NetworkPolicy that selects those pods has `Ingress` in its `policyTypes`. The page cautions that a default deny-all egress policy also blocks DNS traffic. Deleting the `policyTypes` field instead would not lift ingress isolation, because `Ingress` is set by default when no `policyTypes` are specified, and this policy has no egress rules. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself.",
-      "line_start": 815,
-      "line_end": 815,
+      "line_start": 820,
+      "line_end": 820,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
@@ -1771,8 +1775,8 @@
     {
       "claim_id": "MD16-C110",
       "claim_text": "This transfer case practises the Compare outcome on the restricted Deployment from Task 3: match one failure to the snapshot row whose pinned documentation describes that kind of check.",
-      "line_start": 821,
-      "line_end": 821,
+      "line_start": 826,
+      "line_end": 826,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://994c12806ecb5d3ea543c9c15463715bd998f991"
@@ -1781,8 +1785,8 @@
     {
       "claim_id": "MD16-C111",
       "claim_text": "A restricted Deployment is running. An hour later the process starts a shell you did not put in the container command. The image digest has not changed. Which snapshot row names events such as syscalls, which row names runtime security across development and deployment, and which rows describe checks that act before or when the Pod is admitted?",
-      "line_start": 823,
-      "line_end": 823,
+      "line_start": 828,
+      "line_end": 828,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md",
@@ -1798,8 +1802,8 @@
     {
       "claim_id": "MD16-G023",
       "claim_text": "**Lesson advice.** Events such as syscalls: Falco, which detects and alerts on abnormal behavior in real-time. Runtime security across development and deployment: Kubescape, which also names hardening and posture management. Before or at admission: Trivy, which names container images among its targets; KubeLinter, which analyzes Kubernetes YAML files; Gatekeeper, which its introduction calls a validating and mutating webhook; Kyverno, which uses admission controls; and Kubescape again, because its README also lists admission control with Validating Admission Policies. A shell started an hour after admission is runtime behavior, so the first two rows are where to look. Open the pinned README before you treat a row as a command you can run.",
-      "line_start": 827,
-      "line_end": 827,
+      "line_start": 832,
+      "line_end": 832,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md",
@@ -1826,8 +1830,8 @@
     {
       "claim_id": "MD16-G024",
       "claim_text": "**Lesson advice.** Run cleanup in the setup terminal. If a guard reports a different Docker daemon, or the lab node's container ID no longer matches the ID recorded at setup, stop and recover the original context before retrying.",
-      "line_start": 833,
-      "line_end": 833,
+      "line_start": 838,
+      "line_end": 838,
       "kind": "external",
       "candidate_source_refs": [
         "https://docs.docker.com/reference/cli/docker/system/info/",
@@ -1848,8 +1852,8 @@
     {
       "claim_id": "MD16-C112",
       "claim_text": "dso_cleanup() {\n  local clusters found node expected temp_root file\n  if [[ ! ${DSO_DIR##*/} =~ ^dojo-dso\\.[[:alnum:]]{8}$ || -z ${DSO_DOCKER_ID:-} ]]; then\n    echo 'No lab workspace recorded.' >&2\n    return 1\n  fi\n  temp_root=$(CDPATH='' cd -P -- \"${TMPDIR:-/tmp}\" >/dev/null && pwd -P) || return 1\n  if [[ $DSO_DIR != \"${temp_root%/}\"/dojo-dso.???????? ]]; then\n    echo 'Lab workspace does not match the temporary directory used for Setup.' >&2\n    return 1\n  fi\n  expected=dojo-dso-$(printf '%s' \"${DSO_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return 1\n  if [[ $DSO_CLUSTER != \"$expected\" || $DSO_CONFIG != \"$DSO_DIR/kubeconfig\" ]]; then\n    echo 'Lab cluster or kubeconfig does not match the setup workspace.' >&2\n    return 1\n  fi\n  dso_local_docker || return 1\n  if [[ $(docker info --format '{{.ID}}') != \"$DSO_DOCKER_ID\" ]]; then\n    echo 'Docker daemon changed or could not be read.' >&2\n    return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  found=0\n  grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\" || found=$?\n  if (( found > 1 )); then\n    echo 'The cluster list could not be searched.' >&2\n    return 1\n  fi\n  if (( found == 0 )); then\n    node=$(dso_node_id) || return 1\n    [[ -n ${DSO_NODE:-} && $node == \"$DSO_NODE\" ]] || { echo 'Lab node changed.' >&2; return 1; }\n    if [[ -f $DSO_DIR/netpol.yaml ]]; then\n      dso_kubectl delete --ignore-not-found -n dso-restricted -f \"$DSO_DIR/netpol.yaml\" || return 1\n    fi\n    for file in insecure-pod.yaml insecure-deploy.yaml secure-deploy.yaml sa.yaml role.yaml binding.yaml; do\n      if [[ -f $DSO_DIR/$file ]]; then\n        dso_kubectl delete --ignore-not-found -f \"$DSO_DIR/$file\" || return 1\n      fi\n    done\n    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"$DSO_CLUSTER\" --kubeconfig \"$DSO_CONFIG\" || return 1\n  fi\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1\n  found=0\n  grep -Fxq -- \"$DSO_CLUSTER\" <<<\"$clusters\" || found=$?\n  if (( found != 1 )); then\n    echo 'Lab cluster is still present, or the cluster list could not be searched.' >&2\n    return 1\n  fi\n  for file in \"$DSO_CONFIG\" \"$DSO_DIR\"/insecure-pod.yaml \"$DSO_DIR\"/insecure-deploy.yaml \"$DSO_DIR\"/secure-deploy.yaml \"$DSO_DIR\"/netpol.yaml \"$DSO_DIR\"/sa.yaml \"$DSO_DIR\"/role.yaml \"$DSO_DIR\"/binding.yaml; do\n    if [[ -f $file ]]; then\n      rm -- \"$file\" || return 1\n    fi\n  done\n  rmdir -- \"$DSO_DIR\" || return 1\n  printf 'Lab cluster and workspace removed: %s\\n' \"$DSO_CLUSTER\"\n  unset DSO_CLUSTER DSO_DIR DSO_CONFIG DSO_NODE DSO_DOCKER_ID\n}\n\ndso_cleanup",
-      "line_start": 838,
-      "line_end": 896,
+      "line_start": 843,
+      "line_end": 901,
       "kind": "external",
       "candidate_source_refs": [
         "https://man7.org/linux/man-pages/man1/bash.1.html",
@@ -1869,9 +1873,9 @@
     },
     {
       "claim_id": "MD16-C113",
-      "claim_text": "- [ ] In `dso-baseline`, confirm the server-side dry run of the privileged Pod succeeds before the label is set, and the apply after the label does not leave a Pod object named `dso-insecure`.\n- [ ] Confirm the insecure Deployment object is stored, a ReplicaSet named in the `[DEPLOYMENT-NAME]-[HASH]` format with a matching `pod-template-hash` label appears, and no Pod with label `app=dso-insecure` is stored.\n- [ ] Confirm the baseline namespace label is `pod-security.kubernetes.io/enforce=baseline` and the restricted namespace label is `pod-security.kubernetes.io/enforce=restricted`.\n- [ ] Confirm `rollout status` for `dso-secure` finishes and a Pod labelled `app=dso-web` has a name.\n- [ ] Confirm the stored NetworkPolicy lists only `Ingress` in `policyTypes`, the Role grants `get` and `list` on pods, and the RoleBinding's subject is the `dso-reader` ServiceAccount. Do not treat that read as evidence that packets changed.\n- [ ] Confirm the lab cluster is gone and the private workspace has been removed.",
-      "line_start": 903,
-      "line_end": 908,
+      "claim_text": "- [ ] In `dso-baseline`, confirm the server-side dry run of the privileged Pod succeeds before the label is set, and the apply after the label fails with a `violates PodSecurity` error and does not leave a Pod object named `dso-insecure`.\n- [ ] Confirm the insecure Deployment object is stored, a ReplicaSet named in the `[DEPLOYMENT-NAME]-[HASH]` format with a matching `pod-template-hash` label appears, and no Pod with label `app=dso-insecure` is stored.\n- [ ] Confirm the baseline namespace label is `pod-security.kubernetes.io/enforce=baseline` and the restricted namespace label is `pod-security.kubernetes.io/enforce=restricted`.\n- [ ] Confirm `rollout status` for `dso-secure` finishes and a Pod labelled `app=dso-web` has a name.\n- [ ] Confirm the stored NetworkPolicy lists only `Ingress` in `policyTypes`, the Role grants `get` and `list` on pods, and the RoleBinding's subject is the `dso-reader` ServiceAccount. Do not treat that read as evidence that packets changed.\n- [ ] Confirm the lab cluster is gone and the private workspace has been removed.",
+      "line_start": 908,
+      "line_end": 913,
       "kind": "mixed",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
@@ -1883,14 +1887,15 @@
         "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
         "https://kind.sigs.k8s.io/docs/user/quick-start/",
         "git-object://994c12806ecb5d3ea543c9c15463715bd998f991",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go"
       ]
     },
     {
       "claim_id": "MD16-C114",
       "claim_text": "- [DevSecOps (CNCF glossary)](https://glossary.cncf.io/devsecops/index.md)",
-      "line_start": 912,
-      "line_end": 912,
+      "line_start": 917,
+      "line_end": 917,
       "kind": "external",
       "candidate_source_refs": [
         "https://glossary.cncf.io/devsecops/index.md"
@@ -1899,8 +1904,8 @@
     {
       "claim_id": "MD16-C115",
       "claim_text": "- [Shift Left (CNCF glossary)](https://glossary.cncf.io/shift-left/index.md)",
-      "line_start": 913,
-      "line_end": 913,
+      "line_start": 918,
+      "line_end": 918,
       "kind": "external",
       "candidate_source_refs": [
         "https://glossary.cncf.io/shift-left/index.md"
@@ -1909,8 +1914,8 @@
     {
       "claim_id": "MD16-C116",
       "claim_text": "- [Cloud Native Security and Kubernetes](https://kubernetes.io/docs/concepts/security/cloud-native-security/)",
-      "line_start": 914,
-      "line_end": 914,
+      "line_start": 919,
+      "line_end": 919,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/cloud-native-security/"
@@ -1919,8 +1924,8 @@
     {
       "claim_id": "MD16-C117",
       "claim_text": "- [Container images](https://kubernetes.io/docs/concepts/containers/images/)",
-      "line_start": 915,
-      "line_end": 915,
+      "line_start": 920,
+      "line_end": 920,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/containers/images/"
@@ -1929,8 +1934,8 @@
     {
       "claim_id": "MD16-C118",
       "claim_text": "- [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)",
-      "line_start": 916,
-      "line_end": 916,
+      "line_start": 921,
+      "line_end": 921,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
@@ -1939,8 +1944,8 @@
     {
       "claim_id": "MD16-C119",
       "claim_text": "- [Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)",
-      "line_start": 917,
-      "line_end": 917,
+      "line_start": 922,
+      "line_end": 922,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/pod-security-admission/"
@@ -1949,8 +1954,8 @@
     {
       "claim_id": "MD16-C120",
       "claim_text": "- [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)",
-      "line_start": 918,
-      "line_end": 918,
+      "line_start": 923,
+      "line_end": 923,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
@@ -1959,8 +1964,8 @@
     {
       "claim_id": "MD16-C121",
       "claim_text": "- [Security context](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)",
-      "line_start": 919,
-      "line_end": 919,
+      "line_start": 924,
+      "line_end": 924,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
@@ -1969,8 +1974,8 @@
     {
       "claim_id": "MD16-C122",
       "claim_text": "- [Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)",
-      "line_start": 920,
-      "line_end": 920,
+      "line_start": 925,
+      "line_end": 925,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
@@ -1979,8 +1984,8 @@
     {
       "claim_id": "MD16-C123",
       "claim_text": "- [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)",
-      "line_start": 921,
-      "line_end": 921,
+      "line_start": 926,
+      "line_end": 926,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
@@ -1989,8 +1994,8 @@
     {
       "claim_id": "MD16-C124",
       "claim_text": "- [Network policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)",
-      "line_start": 922,
-      "line_end": 922,
+      "line_start": 927,
+      "line_end": 927,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
@@ -1999,8 +2004,8 @@
     {
       "claim_id": "MD16-C125",
       "claim_text": "- [JSONPath support](https://kubernetes.io/docs/reference/kubectl/jsonpath/)",
-      "line_start": 923,
-      "line_end": 923,
+      "line_start": 928,
+      "line_end": 928,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/kubectl/jsonpath/"
@@ -2009,8 +2014,8 @@
     {
       "claim_id": "MD16-C126",
       "claim_text": "- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)",
-      "line_start": 924,
-      "line_end": 924,
+      "line_start": 929,
+      "line_end": 929,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
@@ -2019,8 +2024,8 @@
     {
       "claim_id": "MD16-C127",
       "claim_text": "- [Define a command and arguments](https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/)",
-      "line_start": 925,
-      "line_end": 925,
+      "line_start": 930,
+      "line_end": 930,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/"
@@ -2029,8 +2034,8 @@
     {
       "claim_id": "MD16-C128",
       "claim_text": "- [SLSA v1.1 levels at tag v1.2](https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md)",
-      "line_start": 926,
-      "line_end": 926,
+      "line_start": 931,
+      "line_end": 931,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md"
@@ -2039,8 +2044,8 @@
     {
       "claim_id": "MD16-C129",
       "claim_text": "- [in-toto Attestation Framework v1.2.0](https://raw.githubusercontent.com/in-toto/attestation/v1.2.0/README.md)",
-      "line_start": 927,
-      "line_end": 927,
+      "line_start": 932,
+      "line_end": 932,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/in-toto/attestation/v1.2.0/README.md"
@@ -2049,8 +2054,8 @@
     {
       "claim_id": "MD16-C130",
       "claim_text": "- [Trivy v0.77.0 README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md)",
-      "line_start": 928,
-      "line_end": 928,
+      "line_start": 933,
+      "line_end": 933,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md"
@@ -2059,8 +2064,8 @@
     {
       "claim_id": "MD16-C131",
       "claim_text": "- [OPA Gatekeeper v3.23.1 README](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md)",
-      "line_start": 929,
-      "line_end": 929,
+      "line_start": 934,
+      "line_end": 934,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md"
@@ -2069,8 +2074,8 @@
     {
       "claim_id": "MD16-C143",
       "claim_text": "- [OPA Gatekeeper v3.23.1 introduction](https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/website/docs/intro.md)",
-      "line_start": 930,
-      "line_end": 930,
+      "line_start": 935,
+      "line_end": 935,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/website/docs/intro.md"
@@ -2079,8 +2084,8 @@
     {
       "claim_id": "MD16-C132",
       "claim_text": "- [Kyverno v1.20.0 README](https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md)",
-      "line_start": 931,
-      "line_end": 931,
+      "line_start": 936,
+      "line_end": 936,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md"
@@ -2089,8 +2094,8 @@
     {
       "claim_id": "MD16-C133",
       "claim_text": "- [Falco 0.45.2 README](https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md)",
-      "line_start": 932,
-      "line_end": 932,
+      "line_start": 937,
+      "line_end": 937,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md"
@@ -2099,8 +2104,8 @@
     {
       "claim_id": "MD16-C134",
       "claim_text": "- [KubeLinter v0.8.3 README](https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md)",
-      "line_start": 933,
-      "line_end": 933,
+      "line_start": 938,
+      "line_end": 938,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md"
@@ -2109,8 +2114,8 @@
     {
       "claim_id": "MD16-C135",
       "claim_text": "- [Kubescape v4.0.21 README](https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md)",
-      "line_start": 934,
-      "line_end": 934,
+      "line_start": 939,
+      "line_end": 939,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md"
@@ -2119,8 +2124,8 @@
     {
       "claim_id": "MD16-C136",
       "claim_text": "- [Sealed Secrets v0.41.2 README](https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md)",
-      "line_start": 935,
-      "line_end": 935,
+      "line_start": 940,
+      "line_end": 940,
       "kind": "external",
       "candidate_source_refs": [
         "https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md"
@@ -2129,8 +2134,8 @@
     {
       "claim_id": "MD16-C137",
       "claim_text": "- [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)",
-      "line_start": 936,
-      "line_end": 936,
+      "line_start": 941,
+      "line_end": 941,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
@@ -2139,8 +2144,8 @@
     {
       "claim_id": "MD16-C138",
       "claim_text": "- [Kubernetes v1.37.3 release](https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3)",
-      "line_start": 937,
-      "line_end": 937,
+      "line_start": 942,
+      "line_end": 942,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes/kubernetes/releases/tag/v1.37.3"
@@ -2149,8 +2154,8 @@
     {
       "claim_id": "MD16-C139",
       "claim_text": "- [Install kubectl on Linux](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/)",
-      "line_start": 938,
-      "line_end": 938,
+      "line_start": 943,
+      "line_end": 943,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/"
@@ -2159,8 +2164,8 @@
     {
       "claim_id": "MD16-C140",
       "claim_text": "[Module 0.1: Cluster Setup](/k8s/cka/part0-environment/module-0.1-cluster-setup/)",
-      "line_start": 942,
-      "line_end": 942,
+      "line_start": 947,
+      "line_end": 947,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://b73214a4091b0564ba9c7b354b8d97cf57cb07ac",
@@ -2642,6 +2647,16 @@
       "capture_method": "scripts.fetch_citation._fetch_once",
       "text": "Docs/Application development/Reference/docker/docker container/docker container ls\ndocker container ls\n\nAsk Docker\n\nCopy Markdown\n\nView\nMarkdown\n\nOn this page:\ndocker\nOverview\ndocker build\nbuilder\nbuild\nprune\nbuildx\nbake\nbuild\ncreate\ndap\nbuild\ndebug\nbuild\ndial-stdio\ndu\nhistory\nexport\nimport\ninspect\nattachment\nlogs\nls\nopen\nrm\ntrace\nimagetools\ncreate\ninspect\ninspect\nls\npolicy\neval\ntest\nprune\nreplay\nbuild\nrm\nstop\nuse\nversion\ncheckpoint\ncreate\nls\nrm\ncompose\ndry-run\nscale\nwatch\nattach\nbridge\nconvert\ntransformations\ncreate\nlist\nbuild\ncommit\nconfig\nconvert\ncp\ncreate\ndown\nevents\nexec\nexport\nimages\nkill\nlogs\nls\npause\nport\nps\npublish\npull\npush\nrestart\nrm\nrun\nscale\nstart\nstats\nstop\ntop\nunpause\nup\nversion\nvolumes\nwait\nwatch\nconfig\ncreate\ninspect\nls\nrm\ncontainer\nattach\ncommit\ncp\ncreate\ndiff\nexec\nexport\ninspect\nkill\nlogs\nls\npause\nport\nprune\nrename\nrestart\nrm\nrun\nstart\nstats\nstop\ntop\nunpause\nupdate\nwait\ncontext\ncreate\nexport\nimport\ninspect\nls\nrm\nshow\nupdate\nuse\ndebug\ndesktop\nauth\nstatus\ndiagnose\ndisable\nmodel-runner\nenable\nmodel-runner\nengine\nls\nuse\nkubernetes\nimages\nreset-cluster\nstatus\nlogs\nrestart\nstart\nstatus\nstop\nupdate\nversion\ndhi\nattestation\nget\nlist\nsbom\nauth\napk\ndeb\ncatalog\nget\nlist\ncustomization\nbuild\nget\nlist\nlogs\ncreate\ndelete\nedit\nget\nlist\nprepare\nmirror\nlist\nstart\nstop\ndocker exec\nimage\nbuild\nhistory\nimport\ninspect\nload\nls\nprune\npull\npush\nrm\nsave\ntag\ndocker images\ndocker info\ninit\ninspect\nlogin\nlogout\nmanifest\nannotate\ncreate\ninspect\npush\nrm\nmcp\ncatalog\ncreate\nlist\nls\npull\npush\nremove\nrm\nserver\nadd\ninspect\nls\nremove\nshow\ntag\nclient\nconnect\ndisconnect\nls\nfeature\ndisable\nenable\nlist\nls\ngateway\nrun\nprofile\nconfig\ncreate\nexport\nimport\nlist\npull\npush\nremove\nserver\nadd\nls\nremove\nshow\ntools\nsecret\nls\nrm\nset\nserver\ninit\ntools\ncall\ncount\ninspect\nlist\nls\nversion\nmodel\nbench\ncontext\ncreate\ninspect\nls\nrm\nuse\ndf\ngateway\ninspect\ninstall-runner\nlaunch\nlist\nlogs\npackage\nps\npull\npurge\npush\nreinstall-runner\nrequests\nrestart-runner\nrm\nrun\nsearch\nshow\nskills\nstart-runner\nstatus\nstop-runner\ntag\nuninstall-runner\nunload\nversion\nnetwork\nconnect\ncreate\ndisconnect\ninspect\nls\nprune\nrm\nnode\ndemote\ninspect\nls\npromote\nps\nrm\nupdate\noffload\ncreate\ndiagnose\nrm\nstart\nstatus\nstop\nversion\npass\nget\nls\nplugins\n1password\npurge\nsetup\ndisable\nenable\nls\nrm\nrun\nset\nplugin\ncreate\ndisable\nenable\ninspect\ninstall\nls\npush\nrm\nset\nupgrade\ndocker ps\ndocker pull\ndocker push\ndocker run\nscout\nattestation\nadd\nget\nlist\ncache\ndf\nprune\ncompare\nconfig\ncves\nenroll\nenvironment\nhelp\nintegration\nconfigure\ndelete\nlist\npolicy\npublish\npush\nquickview\nrecommendations\nrepo\ndisable\nenable\nlist\nsbom\nstream\nversion\nvex\nget\nwatch\nsearch\nsecret\ncreate\ninspect\nls\nrm\nservice\ncreate\ninspect\nlogs\nls\nps\nrm\nrollback\nscale\nupdate\nstack\nconfig\ndeploy\nls\nps\nrm\nservices\nswarm\nca\ninit\njoin\njoin-token\nleave\nunlock\nunlock-key\nupdate\nsystem\ndf\nevents\ninfo\nprune\ntrust\ninspect\nkey\ngenerate\nload\nrevoke\nsign\nsigner\nadd\nremove\nversion\nvolume\ncreate\ninspect\nls\nprune\nrm\nupdate\n\nDescriptionList containers\nUsagedocker container ls [OPTIONS]\n\nAliases\n\nAn alias is a short or memorable alternative for a longer command.\n\ndocker container list\ndocker container ps\ndocker ps\nDescription\nList containers\nOptions\n\nOptionDefaultDescription\n-a, --allShow all containers (default shows just running)\n-f, --filterFilter output based on conditions provided\n--formatFormat output using a custom template:\n'table': Print output in table format with column headers (default)\n'table TEMPLATE': Print output in table format using the given Go template\n'json': Print in JSON format\n'TEMPLATE': Print output using the given Go template.\nRefer to https://docs.docker.com/go/formatting/ for more information about formatting output with templates\n-n, --last-1Show n last created containers (includes all states)\n-l, --latestShow the latest created container (includes all states)\n--no-truncDon't truncate output\n-q, --quietOnly display container IDs\n-s, --sizeDisplay total file sizes\nExamples\nDo not truncate output (--no-trunc)\nRunning docker ps --no-trunc showing 2 linked containers.\n\n$ docker ps --no-trunc\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\nca5534a51dd04bbcebe9b23ba05f389466cf0c190f1f8f182d7eea92a9671d00 ubuntu:24.04 bash 17 seconds ago Up 16 seconds 3300-3310/tcp webapp\n9ca9747b233100676a48cc7806131586213fa5dab86dd1972d6a8732e3a84a4d crosbymichael/redis:latest /redis-server --dir 33 minutes ago Up 33 minutes 6379/tcp redis,webapp/db\n\nShow both running and stopped containers (-a, --all)\nThe docker ps command only shows running containers by default. To see all\ncontainers, use the --all (or -a) flag:\n\n$ docker ps -a\n\ndocker ps groups exposed ports into a single range if possible. E.g., a\ncontainer that exposes TCP ports 100, 101, 102 displays 100-102/tcp in\nthe PORTS column.\nShow disk usage by container (--size)\nThe docker ps --size (or -s) command displays two different on-disk-sizes for each container:\n\n$ docker ps --size\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES SIZE\ne90b8831a4b8 nginx \"/bin/bash -c 'mkdir \" 11 weeks ago Up 4 hours my_nginx 35.58 kB (virtual 109.2 MB)\n00c6131c5e30 telegraf:1.5 \"/entrypoint.sh\" 11 weeks ago Up 11 weeks my_telegraf 0 B (virtual 209.5 MB)\n\nThe \"size\" information shows the amount of data (on disk) that is used for the writable layer of each container\nThe \"virtual size\" is the total amount of disk-space used for the read-only image data used by the container and the writable layer.\nFor more information, refer to the container size on disk section.\nFiltering (--filter)\nThe --filter (or -f) flag format is a key=value pair. If there is more\nthan one filter, then pass multiple flags (e.g. --filter \"foo=bar\" --filter \"bif=baz\").\nThe currently supported filters are:\n\nFilterDescription\nidContainer's ID\nnameContainer's name\nlabelAn arbitrary string representing either a key or a key-value pair. Expressed as <key> or <key>=<value>\nexitedAn integer representing the container's exit code. Only useful with --all.\nstatusOne of created, restarting, running, removing, paused, exited, or dead\nancestorFilters containers which share a given image as an ancestor. Expressed as <image-name>[:<tag>], <image id>, or <image@digest>\nbefore or sinceFilters containers created before or after a given container ID or name\nvolumeFilters running containers which have mounted a given volume or bind mount.\nnetworkFilters running containers connected to a given network.\npublish or exposeFilters containers which publish or expose a given port. Expressed as <port>[/<proto>] or <startport-endport>/[<proto>]\nhealthFilters containers based on their healthcheck status. One of starting, healthy, unhealthy or none.\nisolationWindows daemon only. One of default, process, or hyperv.\nis-taskFilters containers that are a \"task\" for a service. Boolean option (true or false)\nlabel\nThe label filter matches containers based on the presence of a label alone or a label and a\nvalue.\nThe following filter matches containers with the color label regardless of its value.\n\n$ docker ps --filter \"label=color\"\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n673394ef1d4c busybox \"top\" 47 seconds ago Up 45 seconds nostalgic_shockley\nd85756f57265 busybox \"top\" 52 seconds ago Up 51 seconds high_albattani\n\nThe following filter matches containers with the color label with the blue value.\n\n$ docker ps --filter \"label=color=blue\"\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\nd85756f57265 busybox \"top\" About a minute ago Up About a minute high_albattani\n\nname\nThe name filter matches on all or part of a container's name.\nThe following filter matches all containers with a name containing the nostalgic_stallman string.\n\n$ docker ps --filter \"name=nostalgic_stallman\"\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n9b6247364a03 busybox \"top\" 2 minutes ago Up 2 minutes nostalgic_stallman\n\nYou can filter for a substring in a name as this shows:\n\n$ docker ps --filter \"name=nostalgic\"\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n715ebfcee040 busybox \"top\" 3 seconds ago Up 1 second i_am_nostalgic\n9b6247364a03 busybox \"top\" 7 minutes ago Up 7 minutes nostalgic_stallman\n673394ef1d4c busybox \"top\" 38 minutes ago Up 38 minutes nostalgic_shockley\n\nexited\nThe exited filter matches containers by exist status code. For example, to\nfilter for containers that have exited successfully:\n\n$ docker ps -a --filter 'exited=0'\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\nea09c3c82f6e registry:latest /srv/run.sh 2 weeks ago Exited (0) 2 weeks ago 127.0.0.1:5000->5000/tcp desperate_leakey\n106ea823fe4e fedora:latest /bin/sh -c 'bash -l' 2 weeks ago Exited (0) 2 weeks ago determined_albattani\n48ee228c9464 fedora:20 bash 2 weeks ago Exited (0) 2 weeks ago tender_torvalds\n\nFilter by exit signal\nYou can use a filter to locate containers that exited with status of 137\nmeaning a SIGKILL(9) killed them.\n\n$ docker ps -a --filter 'exited=137'\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\nb3e1c0ed5bfe ubuntu:latest \"sleep 1000\" 12 seconds ago Exited (137) 5 seconds ago grave_kowalevski\na2eb5558d669 redis:latest \"/entrypoint.sh redi 2 hours ago Exited (137) 2 hours ago sharp_lalande\n\nAny of these events result in a 137 status:\nthe init process of the container is killed manually\ndocker kill kills the container\nDocker daemon restarts which kills all running containers\nstatus\nThe status filter matches containers by status. The possible values for the container status are:\n\nStatusDescription\ncreatedA container that has never been started.\nrunningA running container, started by either docker start or docker run.\npausedA paused container. See docker pause.\nrestartingA container which is starting due to the designated restart policy for that container.\nexitedA container which is no longer running. For example, the process inside the container completed or the container was stopped using the docker stop command.\nremovingA container which is in the process of being removed. See docker rm.\ndeadA \"defunct\" container; for example, a container that was only partially removed because resources were kept busy by an external process. dead containers cannot be (re)started, only removed.\nFor example, to filter for running containers:\n\n$ docker ps --filter status=running\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n715ebfcee040 busybox \"top\" 16 minutes ago Up 16 minutes i_am_nostalgic\nd5c976d3c462 busybox \"top\" 23 minutes ago Up 23 minutes top\n9b6247364a03 busybox \"top\" 24 minutes ago Up 24 minutes nostalgic_stallman\n\nTo filter for paused containers:\n\n$ docker ps --filter status=paused\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n673394ef1d4c busybox \"top\" About an hour ago Up About an hour (Paused) nostalgic_shockley\n\nancestor\nThe ancestor filter matches containers based on its image or a descendant of\nit. The filter supports the following image representation:\nimage\nimage:tag\nimage:tag@digest\nshort-id\nfull-id\nIf you don't specify a tag, the latest tag is used. For example, to filter\nfor containers that use the latest ubuntu image:\n\n$ docker ps --filter ancestor=ubuntu\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n919e1179bdb8 ubuntu-c1 \"top\" About a minute ago Up About a minute admiring_lovelace\n5d1e4a540723 ubuntu-c2 \"top\" About a minute ago Up About a minute admiring_sammet\n82a598284012 ubuntu \"top\" 3 minutes ago Up 3 minutes sleepy_bose\nbab2a34ba363 ubuntu \"top\" 3 minutes ago Up 3 minutes focused_yonath\n\nMatch containers based on the ubuntu-c1 image which, in this case, is a child\nof ubuntu:\n\n$ docker ps --filter ancestor=ubuntu-c1\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n919e1179bdb8 ubuntu-c1 \"top\" About a minute ago Up About a minute admiring_lovelace\n\nMatch containers based on the ubuntu version 24.04 image:\n\n$ docker ps --filter ancestor=ubuntu:24.04\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n82a598284012 ubuntu:24.04 \"top\" 3 minutes ago Up 3 minutes sleepy_bose\n\nThe following matches containers based on the layer d0e008c6cf02 or an image\nthat have this layer in its layer stack.\n\n$ docker ps --filter ancestor=d0e008c6cf02\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n82a598284012 ubuntu:24.04 \"top\" 3 minutes ago Up 3 minutes sleepy_bose\n\nCreate time\nbefore\nThe before filter shows only containers created before the container with\na given ID or name. For example, having these containers created:\n\n$ docker ps\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n9c3527ed70ce busybox \"top\" 14 seconds ago Up 15 seconds desperate_dubinsky\n4aace5031105 busybox \"top\" 48 seconds ago Up 49 seconds focused_hamilton\n6e63f6ff38b0 busybox \"top\" About a minute ago Up About a minute distracted_fermat\n\nFiltering with before would give:\n\n$ docker ps -f before=9c3527ed70ce\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n4aace5031105 busybox \"top\" About a minute ago Up About a minute focused_hamilton\n6e63f6ff38b0 busybox \"top\" About a minute ago Up About a minute distracted_fermat\n\nsince\nThe since filter shows only containers created since the container with a given\nID or name. For example, with the same containers as in before filter:\n\n$ docker ps -f since=6e63f6ff38b0\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n9c3527ed70ce busybox \"top\" 10 minutes ago Up 10 minutes desperate_dubinsky\n4aace5031105 busybox \"top\" 10 minutes ago Up 10 minutes focused_hamilton\n\nvolume\nThe volume filter shows only containers that mount a specific volume or have\na volume mounted in a specific path:\n\n$ docker ps --filter volume=remote-volume --format \"table {{.ID}}\\t{{.Mounts}}\"\n\nCONTAINER ID MOUNTS\n9c3527ed70ce remote-volume\n\n$ docker ps --filter volume=/data --format \"table {{.ID}}\\t{{.Mounts}}\"\n\nCONTAINER ID MOUNTS\n9c3527ed70ce remote-volume\n\nnetwork\nThe network filter shows only containers that are connected to a network with\na given name or ID.\nThe following filter matches all containers that are connected to a network\nwith a name containing net1.\n\n$ docker run -d --net=net1 --name=test1 ubuntu top\n$ docker run -d --net=net2 --name=test2 ubuntu top\n\n$ docker ps --filter network=net1\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n9d4893ed80fe ubuntu \"top\" 10 minutes ago Up 10 minutes test1\n\nThe network filter matches on both the network's name and ID. The following\nexample shows all containers that are attached to the net1 network, using\nthe network ID as a filter:\n\n$ docker network inspect --format \"{{.ID}}\" net1\n\n8c0b4110ae930dbe26b258de9bc34a03f98056ed6f27f991d32919bfe401d7c5\n\n$ docker ps --filter network=8c0b4110ae930dbe26b258de9bc34a03f98056ed6f27f991d32919bfe401d7c5\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n9d4893ed80fe ubuntu \"top\" 10 minutes ago Up 10 minutes test1\n\npublish and expose\nThe publish and expose filters show only containers that have published or exposed port with a given port\nnumber, port range, and/or protocol. The default protocol is tcp when not specified.\nThe following filter matches all containers that have published port of 80:\n\n$ docker run -d --publish=80 busybox top\n$ docker run -d --expose=8080 busybox top\n\n$ docker ps -a\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n9833437217a5 busybox \"top\" 5 seconds ago Up 4 seconds 8080/tcp dreamy_mccarthy\nfc7e477723b7 busybox \"top\" 50 seconds ago Up 50 seconds 0.0.0.0:32768->80/tcp admiring_roentgen\n\n$ docker ps --filter publish=80\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\nfc7e477723b7 busybox \"top\" About a minute ago Up About a minute 0.0.0.0:32768->80/tcp admiring_roentgen\n\nThe following filter matches all containers that have exposed TCP port in the range of 8000-8080:\n\n$ docker ps --filter expose=8000-8080/tcp\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n9833437217a5 busybox \"top\" 21 seconds ago Up 19 seconds 8080/tcp dreamy_mccarthy\n\nThe following filter matches all containers that have exposed UDP port 80:\n\n$ docker ps --filter publish=80/udp\n\nCONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES\n\nFormat the output (--format)\nThe formatting option (--format) pretty-prints container output using a Go\ntemplate.\nValid placeholders for the Go template are listed below:\n\nPlaceholderDescription\n.IDContainer ID\n.ImageImage ID\n.CommandQuoted command\n.CreatedAtTime when the container was created.\n.RunningForElapsed time since the container was started.\n.PortsExposed ports.\n.StateContainer status (for example; \"created\", \"running\", \"exited\").\n.StatusContainer status with details about duration and health-status.\n.HealthStatusContainer health status (\"starting\", \"healthy\", \"unhealthy\"; empty when unavailable).\n.SizeContainer disk size.\n.NamesContainer names.\n.LabelsAll labels assigned to the container.\n.LabelValue of a specific label for this container. For example '{{.Label \"com.docker.swarm.cpu\"}}'\n.MountsNames of the volumes mounted in this container.\n.NetworksNames of the networks attached to this container.\nWhen using the --format option, the ps command will either output the data\nexactly as the template declares or, when using the table directive, includes\ncolumn headers as well.\nThe following example uses a template without headers and outputs the ID and\nCommand entries separated by a colon (:) for all running containers:\n\n$ docker ps --format \"{{.ID}}: {{.Command}}\"\n\na87ecb4f327c: /bin/sh -c #(nop) MA\n01946d9d34d8: /bin/sh -c #(nop) MA\nc1d3b0166030: /bin/sh -c yum -y up\n41d50ecd2f57: /bin/sh -c #(nop) MA\n\nTo list all running containers with their labels in a table format you can use:\n\n$ docker ps --format \"table {{.ID}}\\t{{.Labels}}\"\n\nCONTAINER ID LABELS\na87ecb4f327c com.docker.swarm.node=ubuntu,com.docker.swarm.storage=ssd\n01946d9d34d8\nc1d3b0166030 com.docker.swarm.node=debian,com.docker.swarm.cpu=6\n41d50ecd2f57 com.docker.swarm.node=fedora,com.docker.swarm.cpu=3,com.docker.swarm.storage=ssd\n\nTo list all running containers in JSON format, use the json directive:\n\n$ docker ps --format json\n{\"Command\":\"\\\"/docker-entrypoint.…\\\"\",\"CreatedAt\":\"2021-03-10 00:15:05 +0100 CET\",\"ID\":\"a762a2b37a1d\",\"Image\":\"nginx\",\"Labels\":\"maintainer=NGINX Docker Maintainers \\u003cdocker-maint@nginx.com\\u003e\",\"LocalVolumes\":\"0\",\"Mounts\":\"\",\"Names\":\"boring_keldysh\",\"Networks\":\"bridge\",\"Ports\":\"80/tcp\",\"RunningFor\":\"4 seconds ago\",\"Size\":\"0B\",\"State\":\"running\",\"Status\":\"Up 3 seconds\"}\n\nRequest changes\n\nTable of contents\nDescription\nOptions\nExamples\nDo not truncate output (--no-trunc)\nShow both running and stopped containers (-a, --all)\nShow disk usage by container (--size)\nFiltering (--filter)\nlabel\nname\nexited\nFilter by exit signal\nstatus\nancestor\nCreate time\nbefore\nsince\nvolume\nnetwork\npublish and expose\nFormat the output (--format)\n\nAsk a question about Docker\n\nAsk Docker",
       "text_extraction": "html-main-v1"
+    },
+    "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go": {
+      "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go",
+      "final_url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go",
+      "retrieved_at": "2026-12-09T19:15:03.058728+00:00",
+      "content_type": "text/plain; charset=utf-8",
+      "snapshot_digest": "sha256:7d706b04a889b1fef95cda5eb763a11792f87fe9328dfeaaf2510d8505a63294",
+      "capture_method": "scripts.fetch_citation._fetch_once",
+      "text": "/*\nCopyright 2021 The Kubernetes Authors.\n\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\n    http://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage admission\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"reflect\"\n\t\"sort\"\n\t\"strings\"\n\t\"time\"\n\n\t\"k8s.io/klog/v2\"\n\n\tadmissionv1 \"k8s.io/api/admission/v1\"\n\tappsv1 \"k8s.io/api/apps/v1\"\n\tbatchv1 \"k8s.io/api/batch/v1\"\n\tcorev1 \"k8s.io/api/core/v1\"\n\tapierrors \"k8s.io/apimachinery/pkg/api/errors\"\n\tmetav1 \"k8s.io/apimachinery/pkg/apis/meta/v1\"\n\t\"k8s.io/apimachinery/pkg/runtime\"\n\t\"k8s.io/apimachinery/pkg/runtime/schema\"\n\t\"k8s.io/apimachinery/pkg/types\"\n\t\"k8s.io/apimachinery/pkg/util/validation/field\"\n\tadmissionapi \"k8s.io/pod-security-admission/admission/api\"\n\t\"k8s.io/pod-security-admission/admission/api/validation\"\n\t\"k8s.io/pod-security-admission/api\"\n\t\"k8s.io/pod-security-admission/metrics\"\n\t\"k8s.io/pod-security-admission/policy\"\n)\n\nconst (\n\tdefaultNamespaceMaxPodsToCheck  = 3000\n\tdefaultNamespacePodCheckTimeout = 1 * time.Second\n)\n\n// Admission implements the core admission logic for the Pod Security Admission controller.\n// The admission logic can be\ntype Admission struct {\n\tConfiguration *admissionapi.PodSecurityConfiguration\n\n\t// Getting policy checks per level/version\n\tEvaluator policy.Evaluator\n\n\t// Metrics\n\tMetrics metrics.Recorder\n\n\t// Arbitrary object --> PodSpec\n\tPodSpecExtractor PodSpecExtractor\n\n\t// API connections\n\tNamespaceGetter NamespaceGetter\n\tPodLister       PodLister\n\n\tdefaultPolicy api.Policy\n\n\tnamespaceMaxPodsToCheck  int\n\tnamespacePodCheckTimeout time.Duration\n}\n\ntype NamespaceGetter interface {\n\tGetNamespace(ctx context.Context, name string) (*corev1.Namespace, error)\n}\n\ntype PodLister interface {\n\tListPods(ctx context.Context, namespace string) ([]*corev1.Pod, error)\n}\n\n// PodSpecExtractor extracts a PodSpec from pod-controller resources that embed a PodSpec.\n// This interface can be extended to enforce policy on CRDs for custom pod-controllers.\ntype PodSpecExtractor interface {\n\t// HasPodSpec returns true if the given resource type MAY contain an extractable PodSpec.\n\tHasPodSpec(schema.GroupResource) bool\n\t// ExtractPodSpec returns a pod spec and metadata to evaluate from the object.\n\t// An error returned here does not block admission of the pod-spec-containing object and is not returned to the user.\n\t// If the object has no pod spec, return `nil, nil, nil`.\n\tExtractPodSpec(runtime.Object) (*metav1.ObjectMeta, *corev1.PodSpec, error)\n}\n\nvar defaultPodSpecResources = map[schema.GroupResource]bool{\n\tcorev1.Resource(\"pods\"):                   true,\n\tcorev1.Resource(\"replicationcontrollers\"): true,\n\tcorev1.Resource(\"podtemplates\"):           true,\n\tappsv1.Resource(\"replicasets\"):            true,\n\tappsv1.Resource(\"deployments\"):            true,\n\tappsv1.Resource(\"statefulsets\"):           true,\n\tappsv1.Resource(\"daemonsets\"):             true,\n\tbatchv1.Resource(\"jobs\"):                  true,\n\tbatchv1.Resource(\"cronjobs\"):              true,\n}\n\ntype DefaultPodSpecExtractor struct{}\n\nfunc (DefaultPodSpecExtractor) HasPodSpec(gr schema.GroupResource) bool {\n\treturn defaultPodSpecResources[gr]\n}\n\nfunc (DefaultPodSpecExtractor) ExtractPodSpec(obj runtime.Object) (*metav1.ObjectMeta, *corev1.PodSpec, error) {\n\tswitch o := obj.(type) {\n\tcase *corev1.Pod:\n\t\treturn &o.ObjectMeta, &o.Spec, nil\n\tcase *corev1.PodTemplate:\n\t\treturn extractPodSpecFromTemplate(&o.Template)\n\tcase *corev1.ReplicationController:\n\t\treturn extractPodSpecFromTemplate(o.Spec.Template)\n\tcase *appsv1.ReplicaSet:\n\t\treturn extractPodSpecFromTemplate(&o.Spec.Template)\n\tcase *appsv1.Deployment:\n\t\treturn extractPodSpecFromTemplate(&o.Spec.Template)\n\tcase *appsv1.DaemonSet:\n\t\treturn extractPodSpecFromTemplate(&o.Spec.Template)\n\tcase *appsv1.StatefulSet:\n\t\treturn extractPodSpecFromTemplate(&o.Spec.Template)\n\tcase *batchv1.Job:\n\t\treturn extractPodSpecFromTemplate(&o.Spec.Template)\n\tcase *batchv1.CronJob:\n\t\treturn extractPodSpecFromTemplate(&o.Spec.JobTemplate.Spec.Template)\n\tdefault:\n\t\treturn nil, nil, fmt.Errorf(\"unexpected object type: %s\", obj.GetObjectKind().GroupVersionKind().String())\n\t}\n}\n\nfunc (DefaultPodSpecExtractor) PodSpecResources() []schema.GroupResource {\n\tretval := make([]schema.GroupResource, 0, len(defaultPodSpecResources))\n\tfor r := range defaultPodSpecResources {\n\t\tretval = append(retval, r)\n\t}\n\treturn retval\n}\n\nfunc extractPodSpecFromTemplate(template *corev1.PodTemplateSpec) (*metav1.ObjectMeta, *corev1.PodSpec, error) {\n\tif template == nil {\n\t\treturn nil, nil, nil\n\t}\n\treturn &template.ObjectMeta, &template.Spec, nil\n}\n\n// CompleteConfiguration sets up default or derived configuration.\nfunc (a *Admission) CompleteConfiguration() error {\n\tif a.Configuration != nil {\n\t\tif p, err := admissionapi.ToPolicy(a.Configuration.Defaults); err != nil {\n\t\t\treturn err\n\t\t} else {\n\t\t\ta.defaultPolicy = p\n\t\t}\n\t}\n\ta.namespaceMaxPodsToCheck = defaultNamespaceMaxPodsToCheck\n\ta.namespacePodCheckTimeout = defaultNamespacePodCheckTimeout\n\n\tif a.PodSpecExtractor == nil {\n\t\ta.PodSpecExtractor = &DefaultPodSpecExtractor{}\n\t}\n\n\treturn nil\n}\n\n// ValidateConfiguration ensures all required fields are set with valid values.\nfunc (a *Admission) ValidateConfiguration() error {\n\tif a.Configuration == nil {\n\t\treturn fmt.Errorf(\"configuration required\")\n\t} else if errs := validation.ValidatePodSecurityConfiguration(a.Configuration); len(errs) > 0 {\n\t\treturn errs.ToAggregate()\n\t} else {\n\t\tif p, err := admissionapi.ToPolicy(a.Configuration.Defaults); err != nil {\n\t\t\treturn err\n\t\t} else if !reflect.DeepEqual(p, a.defaultPolicy) {\n\t\t\treturn fmt.Errorf(\"default policy does not match; CompleteConfiguration() was not called before ValidateConfiguration()\")\n\t\t}\n\t}\n\tif a.namespaceMaxPodsToCheck == 0 || a.namespacePodCheckTimeout == 0 {\n\t\treturn fmt.Errorf(\"namespace configuration not set; CompleteConfiguration() was not called before ValidateConfiguration()\")\n\t}\n\tif a.Metrics == nil {\n\t\treturn fmt.Errorf(\"Metrics recorder required\")\n\t}\n\tif a.PodSpecExtractor == nil {\n\t\treturn fmt.Errorf(\"PodSpecExtractor required\")\n\t}\n\tif a.Evaluator == nil {\n\t\treturn fmt.Errorf(\"Evaluator required\")\n\t}\n\tif a.NamespaceGetter == nil {\n\t\treturn fmt.Errorf(\"NamespaceGetter required\")\n\t}\n\tif a.PodLister == nil {\n\t\treturn fmt.Errorf(\"PodLister required\")\n\t}\n\treturn nil\n}\n\nvar (\n\tnamespacesResource = corev1.Resource(\"namespaces\")\n\tpodsResource       = corev1.Resource(\"pods\")\n)\n\n// Validate admits an API request.\n// The objects in admission attributes are expected to be external v1 objects that we care about.\n// The returned response may be shared and must not be mutated.\nfunc (a *Admission) Validate(ctx context.Context, attrs api.Attributes) *admissionv1.AdmissionResponse {\n\tvar response *admissionv1.AdmissionResponse\n\tswitch attrs.GetResource().GroupResource() {\n\tcase namespacesResource:\n\t\tresponse = a.ValidateNamespace(ctx, attrs)\n\tcase podsResource:\n\t\tresponse = a.ValidatePod(ctx, attrs)\n\tdefault:\n\t\tresponse = a.ValidatePodController(ctx, attrs)\n\t}\n\treturn response\n}\n\n// ValidateNamespace evaluates a namespace create or update request to ensure the pod security labels are valid,\n// and checks existing pods in the namespace for violations of the new policy when updating the enforce level on a namespace.\n// The returned response may be shared between evaluations and must not be mutated.\nfunc (a *Admission) ValidateNamespace(ctx context.Context, attrs api.Attributes) *admissionv1.AdmissionResponse {\n\t// short-circuit on subresources\n\tif attrs.GetSubresource() != \"\" {\n\t\treturn sharedAllowedResponse\n\t}\n\tobj, err := attrs.GetObject()\n\tif err != nil {\n\t\tklog.FromContext(ctx).Error(err, \"failed to decode object\")\n\t\treturn errorResponse(err, &apierrors.NewBadRequest(\"failed to decode object\").ErrStatus)\n\t}\n\tnamespace, ok := obj.(*corev1.Namespace)\n\tif !ok {\n\t\tklog.FromContext(ctx).Info(\"failed to assert namespace type\", \"type\", reflect.TypeOf(obj))\n\t\treturn errorResponse(nil, &apierrors.NewBadRequest(\"failed to decode namespace\").ErrStatus)\n\t}\n\n\tnewPolicy, newErrs := a.PolicyToEvaluate(namespace.Labels)\n\n\tswitch attrs.GetOperation() {\n\tcase admissionv1.Create:\n\t\t// require valid labels on create\n\t\tif len(newErrs) > 0 {\n\t\t\treturn invalidResponse(attrs, newErrs)\n\t\t}\n\t\tif a.exemptNamespace(attrs.GetNamespace()) {\n\t\t\tif warning := a.exemptNamespaceWarning(namespace.Name, newPolicy, namespace.Labels); warning != \"\" {\n\t\t\t\tresponse := allowedResponse()\n\t\t\t\tresponse.Warnings = append(response.Warnings, warning)\n\t\t\t\treturn response\n\t\t\t}\n\t\t}\n\t\treturn sharedAllowedResponse\n\n\tcase admissionv1.Update:\n\t\t// if update, check if policy labels changed\n\t\toldObj, err := attrs.GetOldObject()\n\t\tif err != nil {\n\t\t\tklog.FromContext(ctx).Error(err, \"failed to decode old object\")\n\t\t\treturn errorResponse(err, &apierrors.NewBadRequest(\"failed to decode  old object\").ErrStatus)\n\t\t}\n\t\toldNamespace, ok := oldObj.(*corev1.Namespace)\n\t\tif !ok {\n\t\t\tklog.FromContext(ctx).Info(\"failed to assert old namespace type\", \"type\", reflect.TypeOf(oldObj))\n\t\t\treturn errorResponse(nil, &apierrors.NewBadRequest(\"failed to decode  old namespace\").ErrStatus)\n\t\t}\n\t\toldPolicy, oldErrs := a.PolicyToEvaluate(oldNamespace.Labels)\n\n\t\t// require valid labels on update if they have changed\n\t\tif len(newErrs) > 0 && (len(oldErrs) == 0 || !reflect.DeepEqual(newErrs, oldErrs)) {\n\t\t\treturn invalidResponse(attrs, newErrs)\n\t\t}\n\n\t\t// Skip dry-running pods:\n\t\t// * if the enforce policy is unchanged\n\t\t// * if the new enforce policy is privileged\n\t\t// * if the new enforce is the same version and level was relaxed\n\t\t// * for exempt namespaces\n\t\tif newPolicy.Enforce == oldPolicy.Enforce {\n\t\t\treturn sharedAllowedResponse\n\t\t}\n\t\tif newPolicy.Enforce.Level == api.LevelPrivileged {\n\t\t\treturn sharedAllowedResponse\n\t\t}\n\t\tif newPolicy.Enforce.Version == oldPolicy.Enforce.Version &&\n\t\t\tapi.CompareLevels(newPolicy.Enforce.Level, oldPolicy.Enforce.Level) < 1 {\n\t\t\treturn sharedAllowedResponse\n\t\t}\n\t\tif a.exemptNamespace(attrs.GetNamespace()) {\n\t\t\tif warning := a.exemptNamespaceWarning(namespace.Name, newPolicy, namespace.Labels); warning != \"\" {\n\t\t\t\tresponse := allowedResponse()\n\t\t\t\tresponse.Warnings = append(response.Warnings, warning)\n\t\t\t\treturn response\n\t\t\t}\n\t\t\treturn sharedAllowedResponse\n\t\t}\n\t\tresponse := allowedResponse()\n\t\tresponse.Warnings = a.EvaluatePodsInNamespace(ctx, namespace.Name, newPolicy.Enforce)\n\t\treturn response\n\n\tdefault:\n\t\treturn sharedAllowedResponse\n\t}\n}\n\n// ignoredPodSubresources is a set of ignored Pod subresources.\n// Any other subresource is expected to be a *v1.Pod type and is evaluated.\n// This ensures a version skewed webhook fails safe and denies an unknown pod subresource that allows modifying the pod spec.\nvar ignoredPodSubresources = map[string]bool{\n\t\"exec\":        true,\n\t\"attach\":      true,\n\t\"binding\":     true,\n\t\"eviction\":    true,\n\t\"log\":         true,\n\t\"portforward\": true,\n\t\"proxy\":       true,\n\t\"status\":      true,\n}\n\n// ValidatePod evaluates a pod create or update request against the effective policy for the namespace.\n// The returned response may be shared between evaluations and must not be mutated.\nfunc (a *Admission) ValidatePod(ctx context.Context, attrs api.Attributes) *admissionv1.AdmissionResponse {\n\t// short-circuit on ignored subresources\n\tif ignoredPodSubresources[attrs.GetSubresource()] {\n\t\treturn sharedAllowedResponse\n\t}\n\t// short-circuit on exempt namespaces and users\n\tif a.exemptNamespace(attrs.GetNamespace()) {\n\t\ta.Metrics.RecordExemption(attrs)\n\t\treturn sharedAllowedByNamespaceExemptionResponse\n\t}\n\n\tif a.exemptUser(attrs.GetUserName()) {\n\t\ta.Metrics.RecordExemption(attrs)\n\t\treturn sharedAllowedByUserExemptionResponse\n\t}\n\n\t// short-circuit on privileged enforce+audit+warn namespaces\n\tnamespace, err := a.NamespaceGetter.GetNamespace(ctx, attrs.GetNamespace())\n\tif err != nil {\n\t\tklog.FromContext(ctx).Error(err, \"failed to fetch pod namespace\", \"namespace\", attrs.GetNamespace())\n\t\ta.Metrics.RecordError(true, attrs)\n\t\treturn errorResponse(err, &apierrors.NewInternalError(fmt.Errorf(\"failed to lookup namespace %q\", attrs.GetNamespace())).ErrStatus)\n\t}\n\tnsPolicy, nsPolicyErrs := a.PolicyToEvaluate(namespace.Labels)\n\tif len(nsPolicyErrs) == 0 && nsPolicy.FullyPrivileged() {\n\t\ta.Metrics.RecordEvaluation(metrics.DecisionAllow, nsPolicy.Enforce, metrics.ModeEnforce, attrs)\n\t\treturn sharedAllowedPrivilegedResponse\n\t}\n\n\tobj, err := attrs.GetObject()\n\tif err != nil {\n\t\tklog.FromContext(ctx).Error(err, \"failed to decode object\")\n\t\ta.Metrics.RecordError(true, attrs)\n\t\treturn errorResponse(err, &apierrors.NewBadRequest(\"failed to decode object\").ErrStatus)\n\t}\n\tpod, ok := obj.(*corev1.Pod)\n\tif !ok {\n\t\tklog.FromContext(ctx).Info(\"failed to assert pod type\", \"type\", reflect.TypeOf(obj))\n\t\ta.Metrics.RecordError(true, attrs)\n\t\treturn errorResponse(nil, &apierrors.NewBadRequest(\"failed to decode pod\").ErrStatus)\n\t}\n\tif attrs.GetOperation() == admissionv1.Update {\n\t\toldObj, err := attrs.GetOldObject()\n\t\tif err != nil {\n\t\t\tklog.FromContext(ctx).Error(err, \"failed to decode old object\")\n\t\t\ta.Metrics.RecordError(true, attrs)\n\t\t\treturn errorResponse(err, &apierrors.NewBadRequest(\"failed to decode old object\").ErrStatus)\n\t\t}\n\t\toldPod, ok := oldObj.(*corev1.Pod)\n\t\tif !ok {\n\t\t\tklog.FromContext(ctx).Info(\"failed to assert old pod type\", \"type\", reflect.TypeOf(oldObj))\n\t\t\ta.Metrics.RecordError(true, attrs)\n\t\t\treturn errorResponse(nil, &apierrors.NewBadRequest(\"failed to decode old pod\").ErrStatus)\n\t\t}\n\t\tif !isSignificantPodUpdate(pod, oldPod) {\n\t\t\t// Nothing we care about changed, so always allow the update.\n\t\t\treturn sharedAllowedResponse\n\t\t}\n\t}\n\treturn a.EvaluatePod(ctx, nsPolicy, nsPolicyErrs.ToAggregate(), &pod.ObjectMeta, &pod.Spec, attrs, true)\n}\n\n// ValidatePodController evaluates a pod controller create or update request against the effective policy for the namespace.\n// The returned response may be shared between evaluations and must not be mutated.\nfunc (a *Admission) ValidatePodController(ctx context.Context, attrs api.Attributes) *admissionv1.AdmissionResponse {\n\t// short-circuit on subresources\n\tif attrs.GetSubresource() != \"\" {\n\t\treturn sharedAllowedResponse\n\t}\n\t// short-circuit on exempt namespaces and users\n\tif a.exemptNamespace(attrs.GetNamespace()) {\n\t\ta.Metrics.RecordExemption(attrs)\n\t\treturn sharedAllowedByNamespaceExemptionResponse\n\t}\n\n\tif a.exemptUser(attrs.GetUserName()) {\n\t\ta.Metrics.RecordExemption(attrs)\n\t\treturn sharedAllowedByUserExemptionResponse\n\t}\n\n\t// short-circuit on privileged audit+warn namespaces\n\tnamespace, err := a.NamespaceGetter.GetNamespace(ctx, attrs.GetNamespace())\n\tif err != nil {\n\t\tklog.FromContext(ctx).Error(err, \"failed to fetch pod namespace\", \"namespace\", attrs.GetNamespace())\n\t\ta.Metrics.RecordError(true, attrs)\n\t\tresponse := allowedResponse()\n\t\tresponse.AuditAnnotations = map[string]string{\n\t\t\t\"error\": fmt.Sprintf(\"failed to lookup namespace %q: %v\", attrs.GetNamespace(), err),\n\t\t}\n\t\treturn response\n\t}\n\tnsPolicy, nsPolicyErrs := a.PolicyToEvaluate(namespace.Labels)\n\tif len(nsPolicyErrs) == 0 && nsPolicy.Warn.Level == api.LevelPrivileged && nsPolicy.Audit.Level == api.LevelPrivileged {\n\t\treturn sharedAllowedResponse\n\t}\n\n\tobj, err := attrs.GetObject()\n\tif err != nil {\n\t\tklog.FromContext(ctx).Error(err, \"failed to decode object\")\n\t\ta.Metrics.RecordError(true, attrs)\n\t\tresponse := allowedResponse()\n\t\tresponse.AuditAnnotations = map[string]string{\n\t\t\t\"error\": fmt.Sprintf(\"failed to decode object: %v\", err),\n\t\t}\n\t\treturn response\n\t}\n\tpodMetadata, podSpec, err := a.PodSpecExtractor.ExtractPodSpec(obj)\n\tif err != nil {\n\t\tklog.FromContext(ctx).Error(err, \"failed to extract pod spec\")\n\t\ta.Metrics.RecordError(true, attrs)\n\t\tresponse := allowedResponse()\n\t\tresponse.AuditAnnotations = map[string]string{\n\t\t\t\"error\": fmt.Sprintf(\"failed to extract pod template: %v\", err),\n\t\t}\n\t\treturn response\n\t}\n\tif podMetadata == nil && podSpec == nil {\n\t\t// if a controller with an optional pod spec does not contain a pod spec, skip validation\n\t\treturn sharedAllowedResponse\n\t}\n\treturn a.EvaluatePod(ctx, nsPolicy, nsPolicyErrs.ToAggregate(), podMetadata, podSpec, attrs, false)\n}\n\n// EvaluatePod evaluates the given policy against the given pod(-like) object.\n// The enforce policy is only checked if enforce=true.\n// The returned response may be shared between evaluations and must not be mutated.\nfunc (a *Admission) EvaluatePod(ctx context.Context, nsPolicy api.Policy, nsPolicyErr error, podMetadata *metav1.ObjectMeta, podSpec *corev1.PodSpec, attrs api.Attributes, enforce bool) *admissionv1.AdmissionResponse {\n\tlogger := klog.FromContext(ctx)\n\t// short-circuit on exempt runtimeclass\n\tif a.exemptRuntimeClass(podSpec.RuntimeClassName) {\n\t\ta.Metrics.RecordExemption(attrs)\n\t\treturn sharedAllowedByRuntimeClassExemptionResponse\n\t}\n\n\tauditAnnotations := map[string]string{}\n\tif nsPolicyErr != nil {\n\t\tlogger.V(2).Info(\"failed to parse PodSecurity namespace labels\", \"err\", nsPolicyErr)\n\t\tauditAnnotations[\"error\"] = fmt.Sprintf(\"Failed to parse policy: %v\", nsPolicyErr)\n\t\ta.Metrics.RecordError(false, attrs)\n\t}\n\n\tif klogV := logger.V(5); klogV.Enabled() {\n\t\tklogV.Info(\"PodSecurity evaluation\", \"policy\", fmt.Sprintf(\"%v\", nsPolicy), \"op\", attrs.GetOperation(), \"resource\", attrs.GetResource(), \"namespace\", attrs.GetNamespace(), \"name\", attrs.GetName())\n\t}\n\tcachedResults := make(map[api.LevelVersion]policy.AggregateCheckResult)\n\tresponse := allowedResponse()\n\tif enforce {\n\t\tauditAnnotations[api.EnforcedPolicyAnnotationKey] = nsPolicy.Enforce.String()\n\n\t\tresult := policy.AggregateCheckResults(a.Evaluator.EvaluatePod(nsPolicy.Enforce, podMetadata, podSpec))\n\t\tif !result.Allowed {\n\t\t\tresponse = forbiddenResponse(attrs, fmt.Errorf(\n\t\t\t\t\"violates PodSecurity %q: %s\",\n\t\t\t\tnsPolicy.Enforce.String(),\n\t\t\t\tresult.ForbiddenDetail(),\n\t\t\t))\n\t\t\ta.Metrics.RecordEvaluation(metrics.DecisionDeny, nsPolicy.Enforce, metrics.ModeEnforce, attrs)\n\t\t} else {\n\t\t\ta.Metrics.RecordEvaluation(metrics.DecisionAllow, nsPolicy.Enforce, metrics.ModeEnforce, attrs)\n\t\t}\n\t\tcachedResults[nsPolicy.Enforce] = result\n\t}\n\n\t// reuse previous evaluation if audit level+version is the same as enforce level+version\n\n\tauditResult, ok := cachedResults[nsPolicy.Audit]\n\tif !ok {\n\t\tauditResult = policy.AggregateCheckResults(a.Evaluator.EvaluatePod(nsPolicy.Audit, podMetadata, podSpec))\n\t\tcachedResults[nsPolicy.Audit] = auditResult\n\t}\n\tif !auditResult.Allowed {\n\t\tauditAnnotations[api.AuditViolationsAnnotationKey] = fmt.Sprintf(\n\t\t\t\"would violate PodSecurity %q: %s\",\n\t\t\tnsPolicy.Audit.String(),\n\t\t\tauditResult.ForbiddenDetail(),\n\t\t)\n\t\ta.Metrics.RecordEvaluation(metrics.DecisionDeny, nsPolicy.Audit, metrics.ModeAudit, attrs)\n\t}\n\n\t// avoid adding warnings to a request we're already going to reject with an error\n\tif response.Allowed {\n\t\t// reuse previous evaluation if warn level+version is the same as audit or enforce level+version\n\t\twarnResult, ok := cachedResults[nsPolicy.Warn]\n\t\tif !ok {\n\t\t\twarnResult = policy.AggregateCheckResults(a.Evaluator.EvaluatePod(nsPolicy.Warn, podMetadata, podSpec))\n\t\t}\n\t\tif !warnResult.Allowed {\n\t\t\t// TODO: Craft a better user-facing warning message\n\t\t\tresponse.Warnings = append(response.Warnings, fmt.Sprintf(\n\t\t\t\t\"would violate PodSecurity %q: %s\",\n\t\t\t\tnsPolicy.Warn.String(),\n\t\t\t\twarnResult.ForbiddenDetail(),\n\t\t\t))\n\t\t\ta.Metrics.RecordEvaluation(metrics.DecisionDeny, nsPolicy.Warn, metrics.ModeWarn, attrs)\n\t\t}\n\t}\n\n\tresponse.AuditAnnotations = auditAnnotations\n\treturn response\n}\n\n// podCount is used to track the number of pods sharing identical warnings when validating a namespace\ntype podCount struct {\n\t// podName is the lexically first pod name for the given warning\n\tpodName string\n\n\t// podCount is the total number of pods with the same warnings\n\tpodCount int\n}\n\nfunc (a *Admission) EvaluatePodsInNamespace(ctx context.Context, namespace string, enforce api.LevelVersion) []string {\n\t// start with the default timeout\n\ttimeout := a.namespacePodCheckTimeout\n\tif deadline, ok := ctx.Deadline(); ok {\n\t\ttimeRemaining := time.Until(deadline) / 2 // don't take more than half the remaining time\n\t\tif timeout > timeRemaining {\n\t\t\ttimeout = timeRemaining\n\t\t}\n\t}\n\tdeadline := time.Now().Add(timeout)\n\tctx, cancel := context.WithDeadline(ctx, deadline)\n\tdefer cancel()\n\n\tpods, err := a.PodLister.ListPods(ctx, namespace)\n\tif err != nil {\n\t\tklog.FromContext(ctx).Error(err, \"failed to list pods\", \"namespace\", namespace)\n\t\treturn []string{\"failed to list pods while checking new PodSecurity enforce level\"}\n\t}\n\n\tvar (\n\t\twarnings []string\n\n\t\tpodWarnings        []string\n\t\tpodWarningsToCount = make(map[string]podCount)\n\t\tprioritizedPods    = a.prioritizePods(pods)\n\t)\n\n\ttotalPods := len(prioritizedPods)\n\tif len(prioritizedPods) > a.namespaceMaxPodsToCheck {\n\t\tprioritizedPods = prioritizedPods[0:a.namespaceMaxPodsToCheck]\n\t}\n\n\tcheckedPods := len(prioritizedPods)\n\tfor i, pod := range prioritizedPods {\n\t\tr := policy.AggregateCheckResults(a.Evaluator.EvaluatePod(enforce, &pod.ObjectMeta, &pod.Spec))\n\t\tif !r.Allowed {\n\t\t\twarning := r.ForbiddenReason()\n\t\t\tc, seen := podWarningsToCount[warning]\n\t\t\tif !seen {\n\t\t\t\tc.podName = pod.Name\n\t\t\t\tpodWarnings = append(podWarnings, warning)\n\t\t\t} else if pod.Name < c.podName {\n\t\t\t\tc.podName = pod.Name\n\t\t\t}\n\t\t\tc.podCount++\n\t\t\tpodWarningsToCount[warning] = c\n\t\t}\n\t\tif err := ctx.Err(); err != nil { // deadline exceeded or context was cancelled\n\t\t\tcheckedPods = i + 1\n\t\t\tbreak\n\t\t}\n\t}\n\n\tif checkedPods < totalPods {\n\t\twarnings = append(warnings, fmt.Sprintf(\"new PodSecurity enforce level only checked against the first %d of %d existing pods\", checkedPods, totalPods))\n\t}\n\n\tif len(podWarnings) > 0 {\n\t\twarnings = append(warnings, fmt.Sprintf(\"existing pods in namespace %q violate the new PodSecurity enforce level %q\", namespace, enforce.String()))\n\t}\n\n\t// prepend pod names to warnings\n\tdecoratePodWarnings(podWarningsToCount, podWarnings)\n\t// put warnings in a deterministic order\n\tsort.Strings(podWarnings)\n\n\treturn append(warnings, podWarnings...)\n}\n\n// prefixes warnings with the pod names related to that warning\nfunc decoratePodWarnings(podWarningsToCount map[string]podCount, warnings []string) {\n\tfor i, warning := range warnings {\n\t\tc := podWarningsToCount[warning]\n\t\tswitch c.podCount {\n\t\tcase 0:\n\t\t\t// unexpected, just leave the warning alone\n\t\tcase 1:\n\t\t\twarnings[i] = fmt.Sprintf(\"%s: %s\", c.podName, warning)\n\t\tcase 2:\n\t\t\twarnings[i] = fmt.Sprintf(\"%s (and 1 other pod): %s\", c.podName, warning)\n\t\tdefault:\n\t\t\twarnings[i] = fmt.Sprintf(\"%s (and %d other pods): %s\", c.podName, c.podCount-1, warning)\n\t\t}\n\t}\n}\n\nfunc (a *Admission) PolicyToEvaluate(labels map[string]string) (api.Policy, field.ErrorList) {\n\treturn api.PolicyToEvaluate(labels, a.defaultPolicy)\n}\n\n// isSignificantPodUpdate determines whether a pod update should trigger a policy evaluation.\n// Relevant mutable pod fields as of 1.21 are image annotations:\n// * https://github.com/kubernetes/kubernetes/blob/release-1.21/pkg/apis/core/validation/validation.go#L3947-L3949\nfunc isSignificantPodUpdate(pod, oldPod *corev1.Pod) bool {\n\t// TODO: invert this logic to only allow specific update types.\n\tif len(pod.Spec.Containers) != len(oldPod.Spec.Containers) {\n\t\treturn true\n\t}\n\tif len(pod.Spec.InitContainers) != len(oldPod.Spec.InitContainers) {\n\t\treturn true\n\t}\n\tfor i := 0; i < len(pod.Spec.Containers); i++ {\n\t\tif isSignificantContainerUpdate(&pod.Spec.Containers[i], &oldPod.Spec.Containers[i]) {\n\t\t\treturn true\n\t\t}\n\t}\n\tfor i := 0; i < len(pod.Spec.InitContainers); i++ {\n\t\tif isSignificantContainerUpdate(&pod.Spec.InitContainers[i], &oldPod.Spec.InitContainers[i]) {\n\t\t\treturn true\n\t\t}\n\t}\n\tfor _, c := range pod.Spec.EphemeralContainers {\n\t\tvar oldC *corev1.Container\n\t\tfor i, oc := range oldPod.Spec.EphemeralContainers {\n\t\t\tif oc.Name == c.Name {\n\t\t\t\toldC = (*corev1.Container)(&oldPod.Spec.EphemeralContainers[i].EphemeralContainerCommon)\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t\tif oldC == nil {\n\t\t\treturn true // EphemeralContainer added\n\t\t}\n\t\tif isSignificantContainerUpdate((*corev1.Container)(&c.EphemeralContainerCommon), oldC) {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n}\n\n// isSignificantContainerUpdate determines whether a container update should trigger a policy evaluation.\nfunc isSignificantContainerUpdate(container, oldContainer *corev1.Container) bool {\n\treturn container.Image != oldContainer.Image\n}\n\nfunc (a *Admission) exemptNamespace(namespace string) bool {\n\tif len(namespace) == 0 {\n\t\treturn false\n\t}\n\t// TODO: consider optimizing to O(1) lookup\n\treturn containsString(namespace, a.Configuration.Exemptions.Namespaces)\n}\nfunc (a *Admission) exemptUser(username string) bool {\n\tif len(username) == 0 {\n\t\treturn false\n\t}\n\t// TODO: consider optimizing to O(1) lookup\n\treturn containsString(username, a.Configuration.Exemptions.Usernames)\n}\nfunc (a *Admission) exemptRuntimeClass(runtimeClass *string) bool {\n\tif runtimeClass == nil || len(*runtimeClass) == 0 {\n\t\treturn false\n\t}\n\t// TODO: consider optimizing to O(1) lookup\n\treturn containsString(*runtimeClass, a.Configuration.Exemptions.RuntimeClasses)\n}\n\n// Filter and prioritize pods based on runtimeclass and uniqueness of the controller respectively for evaluation.\n// The input slice is modified in place and should not be reused.\nfunc (a *Admission) prioritizePods(pods []*corev1.Pod) []*corev1.Pod {\n\t// accumulate the list of prioritized pods in-place to avoid double-allocating\n\tprioritizedPods := pods[:0]\n\t// accumulate any additional replicated pods after the first one encountered for a given controller uid\n\tvar duplicateReplicatedPods []*corev1.Pod\n\tevaluatedControllers := make(map[types.UID]bool)\n\tfor _, pod := range pods {\n\t\t// short-circuit on exempt runtimeclass\n\t\tif a.exemptRuntimeClass(pod.Spec.RuntimeClassName) {\n\t\t\tcontinue\n\t\t}\n\t\t// short-circuit if pod from the same controller is evaluated\n\t\tpodOwnerControllerRef := metav1.GetControllerOfNoCopy(pod)\n\t\tif podOwnerControllerRef == nil {\n\t\t\tprioritizedPods = append(prioritizedPods, pod)\n\t\t\tcontinue\n\t\t}\n\t\tif evaluatedControllers[podOwnerControllerRef.UID] {\n\t\t\tduplicateReplicatedPods = append(duplicateReplicatedPods, pod)\n\t\t\tcontinue\n\t\t}\n\t\tprioritizedPods = append(prioritizedPods, pod)\n\t\tevaluatedControllers[podOwnerControllerRef.UID] = true\n\t}\n\treturn append(prioritizedPods, duplicateReplicatedPods...)\n}\n\nfunc containsString(needle string, haystack []string) bool {\n\tfor _, s := range haystack {\n\t\tif s == needle {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n}\n\n// exemptNamespaceWarning returns a non-empty warning message if the exempt namespace has a\n// non-privileged policy and sets pod security labels.\nfunc (a *Admission) exemptNamespaceWarning(exemptNamespace string, policy api.Policy, nsLabels map[string]string) string {\n\tif policy.FullyPrivileged() || policy.Equivalent(&a.defaultPolicy) {\n\t\treturn \"\"\n\t}\n\n\t// Build a compact representation of the policy, only printing non-privileged modes that have\n\t// been explicitly set.\n\tsb := strings.Builder{}\n\t_, hasEnforceLevel := nsLabels[api.EnforceLevelLabel]\n\t_, hasEnforceVersion := nsLabels[api.EnforceVersionLabel]\n\tif policy.Enforce.Level != api.LevelPrivileged && (hasEnforceLevel || hasEnforceVersion) {\n\t\tsb.WriteString(\"enforce=\")\n\t\tsb.WriteString(policy.Enforce.String())\n\t}\n\t_, hasAuditLevel := nsLabels[api.AuditLevelLabel]\n\t_, hasAuditVersion := nsLabels[api.AuditVersionLabel]\n\tif policy.Audit.Level != api.LevelPrivileged && (hasAuditLevel || hasAuditVersion) {\n\t\tif sb.Len() > 0 {\n\t\t\tsb.WriteString(\", \")\n\t\t}\n\t\tsb.WriteString(\"audit=\")\n\t\tsb.WriteString(policy.Audit.String())\n\t}\n\t_, hasWarnLevel := nsLabels[api.WarnLevelLabel]\n\t_, hasWarnVersion := nsLabels[api.WarnVersionLabel]\n\tif policy.Warn.Level != api.LevelPrivileged && (hasWarnLevel || hasWarnVersion) {\n\t\tif sb.Len() > 0 {\n\t\t\tsb.WriteString(\", \")\n\t\t}\n\t\tsb.WriteString(\"warn=\")\n\t\tsb.WriteString(policy.Warn.String())\n\t}\n\n\treturn fmt.Sprintf(\"namespace %q is exempt from Pod Security, and the policy (%s) will be ignored\",\n\t\texemptNamespace, sb.String())\n}\n",
+      "text_extraction": "full-v1"
     },
     "https://docs.docker.com/reference/cli/docker/context/inspect/": {
       "retrieval_uri": "https://docs.docker.com/reference/cli/docker/context/inspect/",
