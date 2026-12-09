@@ -85,7 +85,7 @@ const units: readonly DailyUnit[] = [
             label: 'The previous saved commit',
             correct: false,
             explanation:
-              'You would see that version in the previous commit. The colon lookup has no commit before it, so it reads your entry in the index.',
+              'Your last commit still holds its own version. The colon and path select the file contents you put in the index for this commit.',
           },
           {
             id: 'c',
@@ -110,7 +110,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You want Git to refuse a commit when the first line of your finished message fails the repository’s rule. A commit-msg hook receives the path to your message file after the message is prepared and before Git creates the commit. It can read the message and abort the commit by returning a non-zero status. A pre-commit hook runs before Git obtains your proposed message. A post-commit hook runs after the commit exists, so its status comes too late to change the outcome.',
+      'You want Git to refuse a commit when the first line of your finished message fails the repository’s rule. A commit-msg hook receives the path to your message file after you finish editing the message and before Git creates the commit. It can read the message and abort the commit by returning a non-zero status. A pre-commit hook runs before Git obtains your proposed message. A prepare-commit-msg hook gets the prepared message before the editor opens. A post-commit hook runs after the commit exists, so its status comes too late to change the outcome.',
     workedExample: {
       title: 'A title fails the rule',
       language: 'text',
@@ -126,28 +126,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-9-r1-check-the-final-message-q1',
         prompt:
-          'You want a script to read the first line after you finish writing a commit message and refuse the commit if the line fails your team’s format rule. Which hook can do both?',
+          'You write a commit message in the editor Git opens. You want a script to read the first line after you finish typing and refuse the commit if the line fails your team’s format rule. Which hook can do both?',
         options: [
           {
             id: 'a',
-            label: 'pre-commit',
+            label: 'The pre-commit hook',
             correct: false,
             explanation:
               'Your pre-commit hook can stop the commit, but it runs before Git obtains the proposed message. It does not get the finished message to check.',
           },
           {
             id: 'b',
-            label: 'commit-msg',
+            label: 'The commit-msg hook',
             correct: true,
             explanation:
               'You get the message file path at this point, and Git still honors a failing status by aborting the commit.',
           },
           {
             id: 'c',
-            label: 'post-commit',
+            label: 'The prepare-commit-msg hook',
             correct: false,
             explanation:
-              'By the time your post-commit hook runs, the commit exists. Its exit status comes too late to influence that result.',
+              'You can edit the prepared message with this hook, but it runs before the editor opens. It does not get the line you finish writing there.',
           },
         ],
       },
@@ -155,28 +155,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-9-r1-check-the-final-message-q2',
         variantOf: 'gdd-9-r1-check-the-final-message-q1',
         prompt:
-          'You switch from writing messages in an editor to supplying them with git commit -m. The script you are moving needs Git to pass the completed message file path and abort if the first line fails its check. Where can the script keep doing that?',
+          'You resolve a merge conflict and run git commit. Git opens an editor with a suggested message, and you replace its first line. You need a script that reads your revision from the message file path Git supplies and can stop the commit if the line fails. Which hook serves that purpose?',
         options: [
           {
             id: 'a',
-            label: 'In post-commit',
+            label: 'The post-commit hook',
             correct: false,
             explanation:
               'Your commit already exists when post-commit starts. A failure there comes after Git has made the commit.',
           },
           {
             id: 'b',
-            label: 'In pre-commit',
+            label: 'The prepare-commit-msg hook',
             correct: false,
             explanation:
-              'Your pre-commit hook runs before Git obtains the message and receives no message path. The earlier point is suitable for examining staged changes.',
+              'You get the prepared merge message in this hook before the editor opens. Your replacement line has yet to be written.',
           },
           {
             id: 'c',
-            label: 'In commit-msg',
+            label: 'The commit-msg hook',
             correct: true,
             explanation:
-              'You still receive the prepared message file with -m. The hook can read the first line and a failing status can prevent creation of the commit.',
+              'You see the message file after your edit. A failing status from this hook can prevent Git from committing the merge result.',
           },
         ],
       },
@@ -278,15 +278,16 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You maintain hooks for several repositories and want a change in one directory to reach them without copying files again. Setting core.hooksPath changes where Git looks for hook files in the repositories that see that setting. If those repositories point to the same directory, you can maintain the hook there and Git reads it there when the event happens. With the default $GIT_DIR/hooks, each repository looks in its own hooks directory. An init.templateDir supplies files when you run git init, so you get copies in the repositories you initialise.',
+      'You maintain hooks for several repositories and find an old copy next to the repository’s data. Setting core.hooksPath changes where Git looks for hook files in the repositories that see that setting. If those repositories point to the same directory, you maintain the hook there and Git reads it when the event happens. A matching file in $GIT_DIR/hooks stays out of that lookup, even when it is executable. Without core.hooksPath, the repository searches that default directory. An init.templateDir supplies files to copy at git init, so you get copies in the repositories you initialise.',
     workedExample: {
       title: 'An update for two existing repositories',
       language: 'text',
       code:
-        'You have two repositories and an executable central-hooks/pre-commit.\n' +
+        'You have two repositories, each with a pre-commit in its default directory.\n' +
+        'You have another executable pre-commit in central-hooks.\n' +
         'Both repositories see core.hooksPath pointing to that same directory.\n' +
         'You update pre-commit in central-hooks.\n' +
-        'The next commit in either repository looks for the hook in central-hooks.',
+        'The next commit in either repository runs the updated hook in central-hooks.',
       takeaway:
         'You maintain the one file because both repositories look in the same directory when they commit.',
     },
@@ -294,28 +295,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-9-r1-share-a-hooks-directory-q1',
         prompt:
-          'You maintain a pre-commit program for three existing repositories. You need each repository to use the current executable in a single directory, even after you edit the program. Which arrangement meets that goal?',
+          'You maintain two existing repositories. Both see core.hooksPath pointing to central-hooks. You have an executable pre-commit there and another in each local $GIT_DIR/hooks directory. You start an ordinary commit in one repository. Which hook files does Git run for that event?',
         options: [
           {
             id: 'a',
-            label: 'Point init.templateDir at the program’s directory.',
+            label: 'The local program runs once.',
             correct: false,
             explanation:
-              'Your template directory supplies files for git init to copy. Edits there do not change where an existing repository looks when you commit.',
+              'Your local file would be found through the default lookup. With the setting in effect, Git searches central-hooks for this event.',
           },
           {
             id: 'b',
-            label: 'Place a copy in each repository’s $GIT_DIR/hooks.',
+            label: 'The shared and local programs run.',
             correct: false,
             explanation:
-              'You can run a hook from each default directory, but those copies are separate. Editing one file leaves the other copies unchanged.',
+              'You redirected the lookup with core.hooksPath. It replaces the default directory for this repository, so Git does not run the local copy as a second check.',
           },
           {
             id: 'c',
-            label: 'Set core.hooksPath to a shared lookup location.',
+            label: 'The shared program runs once.',
             correct: true,
             explanation:
-              'You change the directory Git searches when each hook event happens. The repositories can read the file you maintain in that location.',
+              'Your setting directs Git to the shared directory for the event. You get one run from the repository where you committed.',
           },
         ],
       },
@@ -323,28 +324,28 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-9-r1-share-a-hooks-directory-q2',
         variantOf: 'gdd-9-r1-share-a-hooks-directory-q1',
         prompt:
-          'You add an executable commit-msg to central-hooks after two repositories have been set up. You want to predict whether the next commit in both will pick it up as soon as the file appears there. Which arrangement gives you that behavior?',
+          'You update the executable commit-msg in one repository’s $GIT_DIR/hooks to accept a new title. That repository has core.hooksPath set to central-hooks, where its executable commit-msg still rejects the title. A rejecting check stops the commit. What happens when you commit with the new title?',
         options: [
           {
             id: 'a',
-            label: 'Both repositories point core.hooksPath at central-hooks.',
+            label: 'The shared rule blocks the commit.',
             correct: true,
             explanation:
-              'You have already redirected the lookup for both repositories. When Git searches for commit-msg, it sees the new file in the directory they share.',
+              'Your change was in the default directory. Git looks in central-hooks for commit-msg, so it still sees the rule that rejects the title.',
           },
           {
             id: 'b',
-            label: 'Both repositories read from their own $GIT_DIR/hooks.',
+            label: 'The local rule now lets the commit proceed.',
             correct: false,
             explanation:
-              'You are still using the two default directories. Adding the file in central-hooks puts it outside the directory Git searches for either repository.',
+              'You edited the local file, but Git looks in the configured directory. The change to the default directory does not affect this check.',
           },
           {
             id: 'c',
-            label: 'Both repositories point init.templateDir at central-hooks.',
+            label: 'Both rules run and the commit stops.',
             correct: false,
             explanation:
-              'You have set a place to copy templates from at initialisation. That setting does not redirect the live hook search to central-hooks during a commit.',
+              'You would get a refusal from the shared file. Your core.hooksPath changes the lookup to that directory, so Git does not run the local file.',
           },
         ],
       },
@@ -353,7 +354,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: 'Part 7: The same programs in more than one repository',
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [CORE, GIT_INIT, HOOKS],
+    sources: [CORE, GIT_COMMIT, GIT_INIT, HOOKS],
   },
   {
     id: 'gdd-9-r1-diagnose-a-quiet-hook',
@@ -378,28 +379,28 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-9-r1-diagnose-a-quiet-hook-q1',
         prompt:
-          'You copied a working check into the active hooks directory as pre-commit. Its executable bit is unset. You make an ordinary commit, and the output you expect from the check does not appear. What happened to that file during the commit?',
+          'You copied a check into the active hooks directory as pre-commit. Its executable bit is unset. When you make an ordinary commit, what does Git do with that file?',
         options: [
           {
             id: 'a',
-            label: 'Git started the file because the event name matches.',
+            label: 'Git runs the check because the file name matches.',
             correct: false,
             explanation:
               'You have the matching name, but Git also checks whether the file is executable. A matching name is insufficient to start it.',
           },
           {
             id: 'b',
-            label: 'Git started the file because the directory matches.',
+            label: 'Git reports an error and stops the commit.',
             correct: false,
             explanation:
-              'You placed it where Git looks. That settles where the lookup happens, and Git still ignores a file there whose executable bit is unset.',
+              'You get the same hook behavior as when the file is absent. The missing executable bit means Git skips the script and gets no failing status from it.',
           },
           {
             id: 'c',
-            label: 'Git skipped the file because it lacks execute permission.',
+            label: 'Git skips the file because it lacks execute permission.',
             correct: true,
             explanation:
-              'You saw no message because Git did not start the program. The executable bit is part of deciding whether the named file runs.',
+              'You still have the file in the right place. Git uses the executable bit to decide whether to start the named hook.',
           },
         ],
       },
