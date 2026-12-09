@@ -842,7 +842,7 @@ A restricted Deployment is running. An hour later the process starts a shell you
 
 ```bash
 dso_cleanup() {
-  local clusters found node expected temp_root file
+  local clusters found node expected temp_root
   if [[ ! ${DSO_DIR##*/} =~ ^dojo-dso\.[[:alnum:]]{8}$ || -z ${DSO_DOCKER_ID:-} ]]; then
     echo 'No lab workspace recorded.' >&2
     return 1
@@ -881,12 +881,7 @@ dso_cleanup() {
     echo 'Lab cluster is still present, or the cluster list could not be searched.' >&2
     return 1
   fi
-  for file in "$DSO_CONFIG" "$DSO_DIR"/insecure-pod.yaml "$DSO_DIR"/insecure-deploy.yaml "$DSO_DIR"/secure-deploy.yaml "$DSO_DIR"/netpol.yaml "$DSO_DIR"/sa.yaml "$DSO_DIR"/role.yaml "$DSO_DIR"/binding.yaml; do
-    if [[ -f $file ]]; then
-      rm -- "$file" || return 1
-    fi
-  done
-  rmdir -- "$DSO_DIR" || return 1
+  rm -rf -- "$DSO_DIR" || return 1
   printf 'Lab cluster and workspace removed: %s\n' "$DSO_CLUSTER"
   unset DSO_CLUSTER DSO_DIR DSO_CONFIG DSO_NODE DSO_DOCKER_ID
 }
