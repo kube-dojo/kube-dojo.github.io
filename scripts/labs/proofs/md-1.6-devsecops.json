@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "f56dc26de9d1a9107601408c481015967f036b4b4b235c045cdd707f1d265b55",
+  "page_sha256": "aafba90c41e1c36541334d9f202b4ac8cd72077365e436dd8d510b7d97b7b236",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -97,7 +97,7 @@
       "heading": "Cleanup",
       "line": 844,
       "lang": "bash",
-      "sha256": "a17aa5bf58bee7617c7d41c4b6c84b8d1081f19fd533610f0ccc8abdaa9152c7",
+      "sha256": "dd90f3fd90889b1f209fe06abd2576611961e83aad394fb4587aae3eca1a95a3",
       "statements": 2,
       "run": "required",
       "verify": [
