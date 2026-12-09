@@ -553,7 +553,7 @@ Be careful with label selectors during control plane diagnosis. A ReplicaSet con
 
 Node conditions provide another boundary marker. If a node is `NotReady`, the scheduler may stop placing normal Pods there, and the node controller may eventually react to missed heartbeats. If a node is Ready but under memory, disk, or PID pressure, kubelet may reject or evict work even though the control plane accepted the desired state. In a small lab, those details may feel secondary, yet they explain why "the Pod exists" is not enough. The node still has to prove it can execute the assignment safely.
 
-Timeouts deserve similar care. A client-side timeout from `kubectl` can mean local network trouble, API server overload, admission webhook latency, etcd latency, or a request that needs to stream more data than expected. The message text, the affected verbs, and the affected resources matter. If only Pod creation is slow, compare admission, quota, image policy, and scheduler paths. If every list and watch operation is slow across the cluster, look harder at the API server and etcd. The breadth of the timeout is evidence.
+Timeouts deserve similar care. A client-side timeout from `kubectl` can mean local network trouble, API server overload, admission webhook latency, etcd latency, or a request that needs to stream more data than expected. The message text, the affected verbs, and the affected resources matter. If only Pod creation is slow, compare admission, quota, and image policy. If every list and watch operation is slow across the cluster, look harder at the API server and etcd. The breadth of the timeout is evidence.
 
 For CKA practice, convert every broad incident into two artifacts: a suspected owner and a falsifiable next check. "Suspected owner: controller manager. Next check: does a new Deployment create a ReplicaSet, and do controller manager logs show reconciliation or leader election errors?" That format forces you to choose a test that could prove you wrong. If the ReplicaSet appears immediately, the controller manager is not the current blocker. You then move to the next transition instead of defending the first guess, and your notes remain useful to someone reviewing the path later under exam pressure or team review.
 
@@ -1245,16 +1245,18 @@ These cards practice the outcome *Diagnose control plane failures by connecting 
 **Card A: One worker's kubelet has been stopped for six minutes.** The API server still answers. This worker's kubelet process was stopped six minutes ago and has not been started again. Its Pods were already running. Predict the node's condition, the taint, and what has happened to ordinary Pods on that node.
 
 <details>
-<summary>Feedback: node heartbeat, taint, and eviction</summary>
+<summary>Feedback for Card A</summary>
 
-The node lifecycle controller marks the node `Unknown` when heartbeats stop and adds `node.kubernetes.io/unreachable` or `node.kubernetes.io/not-ready`. The taint-eviction controller evicts Pods that do not tolerate that `NoExecute` taint, by default after 300 seconds, so at six minutes those Pods are evicted. First check: `kubectl describe node` for the condition and the taints.
+The node lifecycle controller marks the Ready condition `Unknown` when heartbeats stop and adds the taint `node.kubernetes.io/unreachable` with effect `NoExecute`. After the default 300-second toleration expires, Pods are marked for deletion, so at six minutes they stay `Terminating` or `Unknown`. The stopped kubelet never confirms the stop, and their containers may keep running. A ReplicaSet replaces Pods that are deleted or terminated, including after a node failure; a bare Pod is not replaced. A StatefulSet does not create a replacement until the old Pod is gone from the API.
+
+First check: `kubectl describe node` for the condition and the taints.
 
 </details>
 
 **Card B: The Event names an untolerated taint.** A new Pod is `Pending`. Its Event says `1 node(s) had untolerated taint(s)` and does not name the taint. Which command do you run next, and which object holds the fact you need?
 
 <details>
-<summary>Feedback: read the taint before touching the scheduler</summary>
+<summary>Feedback for Card B</summary>
 
 A `FailedScheduling` event means the scheduler already ran and refused the Pod. In Kubernetes 1.37 the taint reason does not name the taint. Next command: `kubectl describe node`, or `kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints`. The node object holds the taint. <!-- exam-version-literal: example 1.37 -->
 
@@ -1263,7 +1265,7 @@ A `FailedScheduling` event means the scheduler already ran and refused the Pod. 
 **Card C: A backup file sits in the manifest directory.** Someone left `kube-scheduler.yaml.bak` beside the scheduler manifest in `/etc/kubernetes/manifests/`. Predict what the kubelet does with that file, and where a practice copy belongs.
 
 <details>
-<summary>Feedback: non-dot files in the manifest directory</summary>
+<summary>Feedback for Card C</summary>
 
 The kubelet loads every file in `/etc/kubernetes/manifests/` whose name does not start with a dot, whatever its extension, so `kube-scheduler.yaml.bak` is loaded too. Keep the copy outside that directory.
 
@@ -1272,9 +1274,11 @@ The kubelet loads every file in `/etc/kubernetes/manifests/` whose name does not
 **Card D: Only Pod creation is slow.** `kubectl get` and watches return quickly, including lists of other resources, but creating a Pod often sits until the client times out. Do you look first at etcd, or at admission? What is the first comparison?
 
 <details>
-<summary>Feedback: a narrow timeout is not a storage outage</summary>
+<summary>Feedback for Card D</summary>
 
-Every list and watch being slow points at the API server and etcd. Only Pod creation being slow, while lists stay fast, points at admission, quota, image policy, or the scheduler path. Compare those before you treat this as storage latency.
+Every list and watch being slow points at the API server and etcd. Kubernetes 1.37 serves most-recent reads from the watch cache, so a fast get, list, or watch leaves the etcd write path untested. A create call returns once the object is stored, and the scheduler binds a new Pod only after that, so the scheduler cannot make the create call time out. <!-- exam-version-literal: example 1.37 -->
+
+Time a write of another kind, such as a configmap create, before you treat a slow Pod creation as storage latency. A slow Pod creation beside a fast configmap write points at admission, quota, or image policy.
 
 </details>
 
@@ -1343,7 +1347,10 @@ Kubernetes behaviour was checked on 2026-11-30 against the current kubernetes.io
 - [Leases](https://kubernetes.io/docs/concepts/architecture/leases/) — node heartbeats in `kube-node-lease`, leader election Leases for kube-controller-manager and kube-scheduler, and API server identity Leases. The client-go lock code at v1.37.0 ([`resourcelock/interface.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/client-go/tools/leaderelection/resourcelock/interface.go)) returns "endpoints lock is removed, migrate to leases" (and the same for configmaps and the combined locks). <!-- exam-version-literal: example 1.37 -->
 - [Coordinated Leader Election](https://kubernetes.io/docs/concepts/cluster-administration/coordinated-leader-election/) — "Beta since Kubernetes v1.33; disabled by default", `LeaseCandidate` objects; the same state for `CoordinatedLeaderElection` in [`staging/src/k8s.io/apiserver/pkg/features/kube_features.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/features/kube_features.go). <!-- exam-version-literal: historical 1.33 --> <!-- exam-version-literal: example 1.37 -->
 - [Controllers](https://kubernetes.io/docs/concepts/architecture/controller/) — the control loop pattern. The 49 controller names are listed in [`cmd/kube-controller-manager/names/controller_names.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go), including `node-lifecycle-controller`, `taint-eviction-controller`, `endpoints-controller` and `endpointslice-controller`. `SeparateTaintEvictionController` is GA since 1.34 in [`pkg/features/kube_features.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go). <!-- exam-version-literal: historical 1.34 --> <!-- exam-version-literal: example 1.37 -->
-- [Taints and Tolerations: taint based evictions](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#taint-based-evictions) — the `node.kubernetes.io/not-ready` and `unreachable` taints and the default 300-second tolerations.
+- [Taints and Tolerations: taint based evictions](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#taint-based-evictions) — the `node.kubernetes.io/not-ready` and `unreachable` taints and the default 300-second tolerations. `unreachable` is the Ready condition `Unknown`; `NoExecute` is the effect added for that taint.
+- [Force Delete StatefulSet Pods](https://kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/) — a Pod on an unreachable node is not removed from the API automatically. It stays `Terminating` or `Unknown` until the Node object is deleted, the kubelet returns, or someone force-deletes the Pod.
+- [ReplicaSet](https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/) — a ReplicaSet replaces Pods that are deleted or terminated, including after a node failure. A Pod that a user created directly is not replaced.
+- [Kubernetes API Concepts](https://kubernetes.io/docs/reference/using-api/api-concepts/) — for etcd v3.4.31+ and v3.5.13+, Kubernetes 1.37 serves most-recent reads from the watch cache. <!-- exam-version-literal: example 1.37 -->
 - [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) and [Service: Endpoints (deprecated)](https://kubernetes.io/docs/concepts/services-networking/service/#endpoints) — EndpointSlices as the current endpoint API; v1 Endpoints deprecated since v1.33 (`lifecycle.go` at v1.37.0, linked above). <!-- exam-version-literal: historical 1.33 --> <!-- exam-version-literal: example 1.37 -->
 - [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — kube-proxy modes; `iptables` is the Kubernetes 1.37 default on Linux, with `nftables` the newer alternative. <!-- exam-version-literal: example 1.37 -->
 - [Scheduling Framework](https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/) and [Kubernetes Scheduler](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/) — filtering and scoring. The v1.37.0 messages `node(s) had untolerated taint(s)` ([`tainttoleration/taint_toleration.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go)), `node(s) didn't match Pod's node affinity/selector` ([`nodeaffinity/node_affinity.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/nodeaffinity/node_affinity.go)) and the `0/%v nodes are available` prefix ([`pkg/scheduler/framework/types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/types.go)). <!-- exam-version-literal: example 1.37 -->
