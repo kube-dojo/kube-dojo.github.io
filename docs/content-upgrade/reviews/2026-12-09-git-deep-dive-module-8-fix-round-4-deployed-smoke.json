@@ -1,0 +1,25 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-8-scale.md",
+  "page_digest": "sha256:a4fd8d0d16f87e3774bda13fbca7b032a67fe5cdf5254fa3b5d8e595f79b5649",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-8-scale/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T04:22:57.990986+00:00",
+      "html_sha256": "019b1973239db1542e45dbed93351eff84e116dfcd1838fd579691d2db387e42",
+      "checks": {
+        "Efficiency at Scale": true,
+        "Partial clone requires that remote to be available for that fetch": true,
+        "lists no entries, so <code dir=\"auto\">wc -l</code> prints <code dir=\"auto\">0</code>": true,
+        "gc finished": true,
+        "Task 4. Populate a submodule": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "1c70afeb77aa2e5958e86a4821b40ae311e2d38e",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48227034760"
+      }
+    }
+  }
+}
