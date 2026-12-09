@@ -1,0 +1,40 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:fd8c09aef01ecac8d03408ddd89701f646b576575e52bcf5c02699d174583de3",
+  "reviewer": {
+    "identity": "turn-kd-38-gdd10fix1-ed3",
+    "family": "google",
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-09-git-deep-dive-module-10-fix1-final-editorial.md#call-ed3"
+  },
+  "approved_claim_ids": [
+    "GDD10-G01",
+    "GDD10-G02",
+    "GDD10-G03",
+    "GDD10-G04",
+    "GDD10-G05",
+    "GDD10-G06",
+    "GDD10-G07",
+    "GDD10-G08",
+    "GDD10-G09",
+    "GDD10-G10",
+    "GDD10-G11",
+    "GDD10-G12",
+    "GDD10-G13",
+    "GDD10-G14",
+    "GDD10-G15",
+    "GDD10-G16",
+    "GDD10-G17",
+    "GDD10-G18",
+    "GDD10-G19",
+    "GDD10-G20",
+    "GDD10-G21",
+    "GDD10-G22",
+    "GDD10-G23",
+    "GDD10-G24",
+    "GDD10-G25",
+    "GDD10-G26",
+    "GDD10-G27",
+    "GDD10-G28",
+    "GDD10-G29"
+  ]
+}

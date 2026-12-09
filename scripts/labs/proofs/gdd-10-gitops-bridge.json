@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
-  "page_sha256": "1a1ae34f0c2f593687edcd2b935c4a978a88cc923c41efff49fe371ce328dee0",
+  "page_sha256": "a7132f6e7d493710249082c55931196e92f46ba6924f115f9cb6cb7c69aee929",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 393,
+      "line": 390,
       "lang": "bash",
       "sha256": "3316dab99e5c2e61dc609803b911f9ac0443afa0c45fddf534df32db3da17f72",
       "statements": 14,
@@ -30,7 +30,7 @@
     {
       "n": 2,
       "heading": "Task 1. Define the base",
-      "line": 426,
+      "line": 423,
       "lang": "bash",
       "sha256": "a9a5b084efbc62731d558a1f4a2991d19a42f95c82e71a4e3059b84791510c2a",
       "statements": 4,
@@ -47,7 +47,7 @@
     {
       "n": 3,
       "heading": "Task 2. Add the staging and production overlays",
-      "line": 481,
+      "line": 478,
       "lang": "bash",
       "sha256": "09af71db0f78077c5a7b8132e4611827d46d741102db50c1060b295a4019d71b",
       "statements": 9,
@@ -71,7 +71,7 @@
     {
       "n": 4,
       "heading": "Task 3. Release v1.0.0",
-      "line": 557,
+      "line": 554,
       "lang": "bash",
       "sha256": "8d5b65a85b4607fe91a623cde21f15ad907ace7326834f0f231062d6ccd59cf6",
       "statements": 5,
@@ -89,7 +89,7 @@
     {
       "n": 5,
       "heading": "Task 4. Compare main with the release",
-      "line": 588,
+      "line": 585,
       "lang": "bash",
       "sha256": "1408545633530eaf79a23b5da85adb9211f4425967d058b3b05cb3e65905c04d",
       "statements": 6,
@@ -108,7 +108,7 @@
     {
       "n": 6,
       "heading": "Task 5. Ship a hotfix from the release tag",
-      "line": 628,
+      "line": 625,
       "lang": "bash",
       "sha256": "8f3425e503e1c172454197d43a97819bc9374e2a65a8494df009d7c6a1d27dde",
       "statements": 13,
@@ -127,13 +127,14 @@
         "! git merge-base --is-ancestor main v1.0.1",
         "git merge-base --is-ancestor v1.0.0 v1.0.1",
         "test \"$(git rev-parse --abbrev-ref HEAD)\" = hotfix-1.0.1",
-        "test -z \"$(git status --porcelain)\""
+        "test -z \"$(git status --porcelain)\"",
+        "test \"$(git rev-parse 'v1.0.1^{commit}')\" = \"$(git rev-parse HEAD)\" && test -z \"$(git status --porcelain)\" && kubectl kustomize catalog-api/overlays/prod | grep -q 'image: registry.example.com/catalog-api:1.4.0' && kubectl kustomize catalog-api/overlays/prod | grep -q 'memory: 512Mi'"
       ]
     },
     {
       "n": 7,
       "heading": "Cleanup",
-      "line": 670,
+      "line": 667,
       "lang": "bash",
       "sha256": "3991d84175770b08da3a038b561be8984da0d7187736762e05cb8a15aa60bb08",
       "statements": 3,
