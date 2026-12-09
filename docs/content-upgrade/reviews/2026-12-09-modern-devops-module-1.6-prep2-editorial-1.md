@@ -8,7 +8,7 @@
 - Prompt SHA-256: `a89829acd0cd93b99bedbee1aa99d758d6491b19cfc9d9fcbcb03c380686f6fd`
 - Raw result SHA-256: `9776abb3cd413db6c38f2a22fbc8e9d86b46185f25420aef56de19a1df44e04c` (the bytes below the next heading, unchanged)
 - Page at that head: 881 lines, SHA-256 `a5ea8c4b0fbcf81fdb69215a6363c1f88161b446b16c22be57d71356e2bd8a0b`
-- Verdict: NEEDS_CHANGES. Citation Gate PASS (provisional). Module 33/40 (D1 5, D2 4, D3 4, D4 4, D5 5, D6 3, D7 4, D8 4). Lab 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4). Clause 1 FAIL, clauses 2–5 PASS. Guidance 25 of 25: 20 APPROVE, 5 NIT, no MATERIAL. Material findings M1 (diagram nodes ahead of their prose, and the risk map inside the NetworkPolicy section) and M2 (transfer card opening line); seven nits. The repair is in the source-repair record.
+- Verdict: NEEDS_CHANGES. Citation Gate PASS (provisional). Module 33/40 (D1 5, D2 4, D3 4, D4 4, D5 5, D6 3, D7 4, D8 4). Lab 22/25 (L1 4, L2 5, L3 5, L4 4, L5 4). Clause 1 FAIL, clauses 2–5 PASS. Guidance 25 of 25: 21 APPROVE, 4 NIT (G005, G007, G012, G015), no MATERIAL. Material findings M1 (diagram nodes ahead of their prose, and the risk map inside the NetworkPolicy section) and M2 (transfer card opening line); seven nits. The repair is in the source-repair record.
 
 ## Verbatim reply
 

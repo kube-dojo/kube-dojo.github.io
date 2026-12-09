@@ -70,7 +70,7 @@ Claim text:
 | Premise | Text |
 | --- | --- |
 | P1 | Digests are hashes of the image's content, and are immutable. |
-| P2 | provenance describes what entity built the artifact, what process they used, and what the inputs were |
+| P2 | Provenance describes what entity built the artifact, what process they used, and what the inputs were |
 | P3 | but is trivial to bypass or forge. |
 
 Candidates: `https://kubernetes.io/docs/concepts/containers/images/`, `https://raw.githubusercontent.com/slsa-framework/slsa/v1.2/docs/spec/v1.1/levels.md`
@@ -102,7 +102,7 @@ Claim text:
 
 | Premise | Text |
 | --- | --- |
-| P1 | Enforce mode is not applied to workload resources, only to the resulting pod objects. |
+| P1 | enforce mode is not applied to workload resources, only to the resulting pod objects. |
 | P2 | Policy violations will cause the pod to be rejected. |
 | P3 | A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time. |
 | P4 | This includes time a Pod spends waiting to be scheduled as well as the time spent downloading container images over the network. |
@@ -120,7 +120,7 @@ Claim text:
 
 | Premise | Text |
 | --- | --- |
-| P1 | Enforce mode is not applied to workload resources, only to the resulting pod objects. |
+| P1 | enforce mode is not applied to workload resources, only to the resulting pod objects. |
 | P2 | Policy violations will cause the pod to be rejected. |
 | P3 | A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time. |
 | P4 | Your Deployment may get stuck trying to deploy its newest ReplicaSet without ever completing. |
@@ -211,7 +211,7 @@ Claim text:
 
 | Premise | Text |
 | --- | --- |
-| P1 | Container Image |
+| P1 | Container Image - Filesystem - Git Repository (remote) - Virtual Machine Image - Kubernetes |
 | P2 | KubeLinter analyzes Kubernetes YAML files, Helm charts, and Kustomize manifests |
 | P3 | Native Kubernetes CRDs for instantiating the policy library (aka "constraints") |
 | P4 | Validate, mutate, generate, and clean up resources using Kubernetes admission controls and background scans. |
@@ -219,6 +219,7 @@ Claim text:
 | P6 | detect and alert on abnormal behavior and potential security threats in real-time |
 | P7 | observes events, such as syscalls |
 | P8 | from left to right across the entire development and deployment lifecycle |
+| P9 | hardening, posture management, and runtime security |
 
 Candidates: `https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md`, `https://raw.githubusercontent.com/stackrox/kube-linter/v0.8.3/README.md`, `https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.23.1/README.md`, `https://raw.githubusercontent.com/kyverno/kyverno/v1.20.0/README.md`, `https://kubernetes.io/docs/concepts/security/pod-security-admission/`, `https://raw.githubusercontent.com/falcosecurity/falco/0.45.2/README.md`, `https://raw.githubusercontent.com/kubescape/kubescape/v4.0.21/README.md`
 
@@ -261,7 +262,7 @@ Claim text:
 
 | Premise | Text |
 | --- | --- |
-| P1 | Enforce mode is not applied to workload resources, only to the resulting pod objects. |
+| P1 | enforce mode is not applied to workload resources, only to the resulting pod objects. |
 | P2 | A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time. |
 
 Candidates: `https://kubernetes.io/docs/concepts/security/pod-security-admission/`, `https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/`
@@ -357,7 +358,7 @@ Claim text:
 | --- | --- |
 | P1 | Your Deployment may get stuck trying to deploy its newest ReplicaSet without ever completing. |
 | P2 | Insufficient quota |
-| P3 | Enforce mode is not applied to workload resources, only to the resulting pod objects. |
+| P3 | enforce mode is not applied to workload resources, only to the resulting pod objects. |
 
 Candidates: `https://kubernetes.io/docs/concepts/workloads/controllers/deployment/`, `https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/`, `https://kubernetes.io/docs/concepts/security/pod-security-admission/`
 
