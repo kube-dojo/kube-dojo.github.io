@@ -64,3 +64,192 @@ The page frontmatter is `revision_pending: false`, title `Module 1.6: Security P
 - Implement: enforce labels, the default-deny ingress example, and a namespace Role with a RoleBinding.
 - Compare: the seven named tools, from READMEs read on 2026-12-09.
 - Debug: privileged Pod rejection, privileged Deployment storage, and a restricted Deployment that the exercise waits on with `rollout status`.
+
+## Omission census
+
+161 claims cover every material statement on the 591-line page. 144 are factual and 17 are `author_guidance`. The scratch packet from this seed exited 0 with no coverage waiver. No lab-proof file is a candidate. Lines outside the claims are frontmatter delimiters, blank lines, the blank blockquote markers between banner fields, headings, disclosure wrappers, table separator rows, and the header rows of the four tables. The dated snapshot heading is a claim. The census lists zero uncovered statements.
+
+| Lines | Claim |
+| --- | --- |
+| 2-6 | MD16-C001 |
+| 9 | MD16-C002 |
+| 11 | MD16-C003 |
+| 13 | MD16-C004 |
+| 17 | MD16-C005 |
+| 18 | MD16-C006 |
+| 19 | MD16-C007 |
+| 20 | MD16-C008 |
+| 21 | MD16-C009 |
+| 25 | MD16-C010 |
+| 27 | MD16-G001 |
+| 29 | MD16-C011 |
+| 33 | MD16-C012 |
+| 35 | MD16-C013 |
+| 39 | MD16-C014 |
+| 45 | MD16-C015 |
+| 49 | MD16-C016 |
+| 50 | MD16-C017 |
+| 51 | MD16-C018 |
+| 53 | MD16-C019 |
+| 55-56 | MD16-C020 |
+| 58 | MD16-C021 |
+| 60-65 | MD16-C022 |
+| 67 | MD16-C023 |
+| 71 | MD16-C024 |
+| 73 | MD16-C025 |
+| 77-79 | MD16-C026 |
+| 81 | MD16-C027 |
+| 83 | MD16-C028 |
+| 85 | MD16-C029 |
+| 89 | MD16-C030 |
+| 93 | MD16-G002 |
+| 97 | MD16-C031 |
+| 99 | MD16-C032 |
+| 101 | MD16-C033 |
+| 103 | MD16-G003 |
+| 107 | MD16-C034 |
+| 109 | MD16-C035 |
+| 111 | MD16-C036 |
+| 113 | MD16-C037 |
+| 115 | MD16-C038 |
+| 119 | MD16-C039 |
+| 123 | MD16-G004 |
+| 127 | MD16-C040 |
+| 131-134 | MD16-C041 |
+| 136 | MD16-C042 |
+| 138 | MD16-G005 |
+| 140 | MD16-C043 |
+| 142 | MD16-C044 |
+| 146 | MD16-C045 |
+| 147 | MD16-C046 |
+| 148 | MD16-C047 |
+| 149 | MD16-C048 |
+| 150 | MD16-C049 |
+| 151 | MD16-C050 |
+| 152 | MD16-C051 |
+| 154 | MD16-G006 |
+| 160 | MD16-G007 |
+| 161 | MD16-G008 |
+| 162 | MD16-G009 |
+| 163 | MD16-G010 |
+| 164 | MD16-G011 |
+| 168 | MD16-C052 |
+| 172 | MD16-C053 |
+| 174 | MD16-G012 |
+| 178 | MD16-C054 |
+| 182 | MD16-C055 |
+| 186 | MD16-C056 |
+| 190 | MD16-C057 |
+| 194 | MD16-C058 |
+| 198 | MD16-C059 |
+| 200 | MD16-G013 |
+| 204 | MD16-C060 |
+| 208 | MD16-C061 |
+| 214 | MD16-C062 |
+| 216 | MD16-C063 |
+| 218 | MD16-C064 |
+| 220 | MD16-C065 |
+| 227-232 | MD16-C066 |
+| 234-237 | MD16-C067 |
+| 239-243 | MD16-C068 |
+| 244 | MD16-C069 |
+| 245-246 | MD16-C070 |
+| 247-251 | MD16-C071 |
+| 252-256 | MD16-C072 |
+| 257-259 | MD16-C073 |
+| 260-261 | MD16-C074 |
+| 262-265 | MD16-C075 |
+| 266 | MD16-C076 |
+| 268 | MD16-C077 |
+| 273 | MD16-G014 |
+| 277 | MD16-C078 |
+| 279 | MD16-C079 |
+| 281 | MD16-C080 |
+| 286-299 | MD16-C081 |
+| 300 | MD16-C082 |
+| 301-304 | MD16-C083 |
+| 305 | MD16-C084 |
+| 308 | MD16-C085 |
+| 314 | MD16-C086 |
+| 316 | MD16-C087 |
+| 318 | MD16-C088 |
+| 323-345 | MD16-C089 |
+| 346 | MD16-C090 |
+| 347 | MD16-C091 |
+| 348-364 | MD16-C092 |
+| 367 | MD16-C093 |
+| 373 | MD16-C094 |
+| 375 | MD16-C095 |
+| 377 | MD16-C096 |
+| 382-411 | MD16-C097 |
+| 412 | MD16-C098 |
+| 413 | MD16-C099 |
+| 414 | MD16-C100 |
+| 417 | MD16-C101 |
+| 419 | MD16-G015 |
+| 425 | MD16-C102 |
+| 427 | MD16-C103 |
+| 429 | MD16-C104 |
+| 434-443 | MD16-C105 |
+| 444-450 | MD16-C106 |
+| 451-461 | MD16-C107 |
+| 462-476 | MD16-C108 |
+| 477-480 | MD16-C109 |
+| 481-483 | MD16-C110 |
+| 486 | MD16-C111 |
+| 492 | MD16-G016 |
+| 495-515 | MD16-C112 |
+| 516-526 | MD16-C113 |
+| 527-540 | MD16-C114 |
+| 542 | MD16-C115 |
+| 547 | MD16-C116 |
+| 549 | MD16-C117 |
+| 553 | MD16-G017 |
+| 559 | MD16-C118 |
+| 560 | MD16-C119 |
+| 561 | MD16-C120 |
+| 562 | MD16-C121 |
+| 563 | MD16-C122 |
+| 567 | MD16-C123 |
+| 568 | MD16-C124 |
+| 569 | MD16-C125 |
+| 570 | MD16-C126 |
+| 571 | MD16-C127 |
+| 572 | MD16-C128 |
+| 573 | MD16-C129 |
+| 574 | MD16-C130 |
+| 575 | MD16-C131 |
+| 576 | MD16-C132 |
+| 577 | MD16-C133 |
+| 578 | MD16-C134 |
+| 579 | MD16-C135 |
+| 580 | MD16-C136 |
+| 581 | MD16-C137 |
+| 582 | MD16-C138 |
+| 583 | MD16-C139 |
+| 584 | MD16-C140 |
+| 585 | MD16-C141 |
+| 586 | MD16-C142 |
+| 587 | MD16-C143 |
+| 591 | MD16-C144 |
+
+## Round batches
+
+14 batches, at most twelve claims. Batch 1 also carries this whole-page census.
+
+| Batch | Claims |
+| --- | --- |
+| 1 | MD16-C001, MD16-C002, MD16-C003, MD16-C004, MD16-C005, MD16-C006, MD16-C007, MD16-C008, MD16-C009, MD16-C010, MD16-G001, MD16-C011 |
+| 2 | MD16-C012, MD16-C013, MD16-C014, MD16-C015, MD16-C016, MD16-C017, MD16-C018, MD16-C019, MD16-C020, MD16-C021, MD16-C022, MD16-C023 |
+| 3 | MD16-C024, MD16-C025, MD16-C026, MD16-C027, MD16-C028, MD16-C029, MD16-C030, MD16-G002, MD16-C031, MD16-C032, MD16-C033, MD16-G003 |
+| 4 | MD16-C034, MD16-C035, MD16-C036, MD16-C037, MD16-C038, MD16-C039, MD16-G004, MD16-C040, MD16-C041, MD16-C042, MD16-G005, MD16-C043 |
+| 5 | MD16-C044, MD16-C045, MD16-C046, MD16-C047, MD16-C048, MD16-C049, MD16-C050, MD16-C051, MD16-G006, MD16-G007, MD16-G008, MD16-G009 |
+| 6 | MD16-G010, MD16-G011, MD16-C052, MD16-C053, MD16-G012, MD16-C054, MD16-C055, MD16-C056, MD16-C057, MD16-C058, MD16-C059, MD16-G013 |
+| 7 | MD16-C060, MD16-C061, MD16-C062, MD16-C063, MD16-C064, MD16-C065, MD16-C066, MD16-C067, MD16-C068, MD16-C069, MD16-C070, MD16-C071 |
+| 8 | MD16-C072, MD16-C073, MD16-C074, MD16-C075, MD16-C076, MD16-C077, MD16-G014, MD16-C078, MD16-C079, MD16-C080, MD16-C081, MD16-C082 |
+| 9 | MD16-C083, MD16-C084, MD16-C085, MD16-C086, MD16-C087, MD16-C088, MD16-C089, MD16-C090, MD16-C091, MD16-C092, MD16-C093, MD16-C094 |
+| 10 | MD16-C095, MD16-C096, MD16-C097, MD16-C098, MD16-C099, MD16-C100, MD16-C101, MD16-G015, MD16-C102, MD16-C103, MD16-C104, MD16-C105 |
+| 11 | MD16-C106, MD16-C107, MD16-C108, MD16-C109, MD16-C110, MD16-C111, MD16-G016, MD16-C112, MD16-C113, MD16-C114, MD16-C115, MD16-C116 |
+| 12 | MD16-C117, MD16-G017, MD16-C118, MD16-C119, MD16-C120, MD16-C121, MD16-C122, MD16-C123, MD16-C124, MD16-C125, MD16-C126, MD16-C127 |
+| 13 | MD16-C128, MD16-C129, MD16-C130, MD16-C131, MD16-C132, MD16-C133, MD16-C134, MD16-C135, MD16-C136, MD16-C137, MD16-C138, MD16-C139 |
+| 14 | MD16-C140, MD16-C141, MD16-C142, MD16-C143, MD16-C144 |
