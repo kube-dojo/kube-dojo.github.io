@@ -1,0 +1,71 @@
+# Modern DevOps 1.4 preparation repair
+
+Recorded 2026-12-09T04:46:51Z. One scoped repair of `src/content/docs/prerequisites/modern-devops/module-1.4-observability.md` on the main-baseline bytes. No source round in this change. The canonical seed is the next commit in this PR and must match the page SHA below. A later page edit requires a reseed and a new proof binding in the same PR.
+
+## Digests
+
+Page SHA-256 before `1f6ff2a47c0bc31096c0cd76ee229ce9c04c72f13c95d2431537a049650a874c` (733 lines on origin/main `fe71556ae17764df992242436bcfac9a38c50eac`; the page blob is unchanged from the dispatch probe). Page SHA-256 after `b502e6f4eaa9c875f6f0d4ef37dca6e4754eeaaf036017ad77b625b53c052200` (497 lines).
+
+Lab proof `scripts/labs/proofs/md-1.4-observability.json` SHA-256 `cb340ae5682a3fcffa9a1ca455b8be98d04803ecc967ea8e1ed2d346a1c40515`. `scripts/labs/lab_proof.py check` exited 0 at 2026-12-09T04:46:51Z and printed the page SHA above. That check does not start a cluster. The hosted "Lab proofs on kind" run is the execution proof.
+
+Baseline editorial: `docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.4-baseline-editorial.md`. Reviewer `gemini-4-neon-high`, native AGY, high effort, read-only. Task `turn-kd-39-md14prep-ed1`, nonce `8bdd347309ea47d7a223fb8bdf284528`, pinned head `e463a15e45625da7c714d68a06255339afc3086e`, finished 2026-12-09T04:25:11.566531+00:00, sealed reply SHA-256 `f336fd2a8f82fdd719175e6472b3bee645a1158de4736b9b0dec3648a7640501`. Verdict NEEDS_CHANGES. Module 24/40. Lab 10/25.
+
+## Lab decision
+
+Applicable. The Hands-On section asks the learner to run Bash. The proof has four required Bash blocks (setup, ConfigMap record, Deployment phase/log/events, cleanup) and one skipped `text` block. The skipped block quotes the Prometheus v3.16.0 functions-page classic-histogram example. The kind cluster has no Prometheus server, so the fence is not executed. The proof file is not a citation candidate.
+
+Setup copies the accepted Module 1.1 isolation pattern with an `obs_` prefix: refuse a set `DOCKER_HOST`, require a `unix://` Docker context, pin kind v0.33.0 and kubectl client `v1.37.3`, create `dojo-obs-<suffix>` with the kind v0.33.0 node image, and record the Docker info ID and the node container `Id`. Cleanup deletes the exercise objects, deletes the cluster with `--name` and `--kubeconfig`, and unsets the lab variables. The exercise does not install metrics-server and does not follow logs.
+
+## Outcome map
+
+The five outcomes stay. The wording is narrower so each one names a check the cited pages support.
+
+| Before | After | Effect |
+| --- | --- | --- |
+| Compare traditional monitoring with modern observability across complex distributed architectures. | Compare a check of signals chosen in advance with a record you can query for a question you did not chart. | The comparison remains. The unsourced "complex distributed architectures" tour is cut. |
+| Evaluate health by designing Prometheus queries for Counters, Gauges, and Histograms without distorting the math. | Evaluate a counter, a gauge, and a histogram query without swapping their math: `rate()` before aggregate, keep `le`. | The math rule remains and now quotes the functions page. Invented metric names are cut. |
+| Diagnose distributed failures by tracing requests with span correlation, context propagation, and OpenTelemetry. | Diagnose a request by which span is the parent and which log record shares its `TraceId`. | Parent/child and the shared trace id remain. Head versus tail sampling is cut because the pinned overview does not define those terms. |
+| Implement structured JSON logging for high-pressure incidents. | Implement one structured record using `SeverityText`, `Body`, and `TraceId`. | The implementation remains and is now one ConfigMap the learner writes and reads back. The lab no longer asks the learner to treat default nginx text as that record. |
+| Design SLIs and SLOs that measure user experience instead of infrastructure symptoms. | Design an SLI, an SLO, and an error budget for a user-visible result, using this lesson's definitions, rather than a CPU or memory gauge. | The design outcome remains. The terms are labelled as this lesson's names. No vendor is credited with inventing them, and no numeric target is invented. |
+
+Planning time stays 70–100 minutes so the hub time cell does not drift. The title stays `Module 1.4: Observability Fundamentals`.
+
+## Baseline findings
+
+1. GitHub 10 August 2021 dates, 77 minutes, 3 hours, and the Actions misconfiguration are cut. The isolation lesson stays as a labelled hypothetical whose premise is the overview's standalone-server sentence, plus the logging page's eviction sentence.
+2. Tool facts sit in one snapshot dated 2026-12. Rows are peers. No ranking and no market-share sentence. Grafana and Alertmanager appear only as roles the Prometheus overview names. Jaeger and Prometheus appear only as the collector overview's own examples.
+3. `kubectl` flags, histogram series, and events are limited to captured reference text. The exercise runs `kubectl get events` and does not teach Event field names.
+4. Next Module is the title and route of Module 1.5 only.
+5. The lab no longer installs metrics-server, uses `releases/latest`, `nginx:1.27`, `sleep`, `--kubelet-insecure-tls`, or `kubectl logs -f`, and it does not print a fabricated `kubectl top` table.
+6. Practice statements that tell the learner what to do are labelled `Lesson advice.` Factual premises in those paragraphs are the cited measurement pages.
+7. "Only", "always", "never", and "all" that remain are either the upstream sentence (counter "can only increase", `rate` "should only be used with counters", TraceId "group all spans", eviction "all corresponding containers") or a labelled hypothetical. The diagram no longer says it shows "only" the edges; it names the spans it draws and the spans it leaves out.
+8. The span diagram is labelled as a drawing of the overview's six-span example, not a captured trace. The trace id in the exercise is labelled exercise data.
+9. The complexity line is the canonical `` > **Complexity**: `[MEDIUM]` `` with no suffix.
+10. Cards A–D are removed. The quiz answers are the sourced facts.
+
+## Material cuts
+
+- Product tour of Grafana, Loki, Jaeger as a visualizer, Tempo, Elasticsearch, Fluent Bit, and Promtail. Effect: the learner still meets the three signals, collection direction, and the snapshot roles the overview names. No stated outcome required those product names.
+- Kalman and any other named filter. Effect: none of the five outcomes names a filter.
+- Head sampling and tail sampling. Effect: outcome 3 still uses parent and child spans, the sampling bit, and the collector's "smart sampling".
+- metrics-server install and fabricated CPU numbers in the timed lab. Effect: outcome 5 still contrasts a CPU or memory gauge with a request rate, in prose and in the quiz. The lab uses objects the cluster already stores.
+- "Four Golden Signals" and any "Google defines" attribution. `sre.google` is not an allowlisted source. Effect: RED, USE, SLI, SLO, and error budget stay as this lesson's labelled terms. Their premises are `rate()`, counters, histograms, and the Metrics API.
+- Kubernetes "v1.35+" urgency paragraph. Effect: the exam pin is not taught as a page fact. The lab pins kind's published node image and the kubectl client the workflow installs.
+- A paraphrase of what Module 1.5 teaches. Effect: the route remains.
+
+The page is shorter (733 lines to 497) because those cuts remove tours, cards, and an incident narrative. Each of the five outcomes still has a section and a quiz or exercise check.
+
+## Classes this repair pre-empts
+
+- Snapshot exclusive-placement: the snapshot says to verify pins before relying on a newer release. It does not say the facts exist only in the table.
+- Combined YAML: the alerting fence is the v3.16.0 alerting-rules example, including `groups`, `name: example`, and `HighRequestLatency`. It is not labelled an Alertmanager rule.
+- Ambiguous "that page": sentences name the overview, the metric-types page, the functions page, the logging page, or the logs model.
+- Missing field or definition: ConfigMap `data`, pod phase `Running`, histogram `_bucket` / `le` / `+Inf`, and the log-record field names are the upstream words.
+- Unsupported alternatives inside advice: advice rows do not offer an unsourced second procedure.
+- Lesson cited as the only premise: guidance premises are the upstream sentences, not this page.
+- Changelog or release text that is only site navigation: version sentences use the captured release pages and the client-version formatter.
+- Shell and wrapper behaviour: the exercise wrappers cite Bash, `mktemp`, `grep`, and `tr` through the captures the seed will bind. They are not claimed as kubectl behaviour.
+- Docker context and `DOCKER_HOST`: the hint matches the contexts page (a set `DOCKER_HOST` overrides the active context; the inspect example uses a `unix://` endpoint).
+- Version output and runtime identity: `kind version` is "kind v" plus the core version; `kubectl version --client` prints `Client Version:` and the git version; the node `Id` is the Engine API field, 64 hex characters from `hex.EncodeToString` of 32 bytes.
+- `kind delete cluster --kubeconfig`: the delete command's help text defines the flag. The proof runs that command.
+- Command output the manual does not state: the exercise does not require a particular nginx log line. PromQL fences are quoted examples and labelled illustrative.
