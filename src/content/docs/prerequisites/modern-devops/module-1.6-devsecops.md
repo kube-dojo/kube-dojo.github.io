@@ -30,15 +30,13 @@ revision_pending: false
 
 </details>
 
-Each answer is a different check at a different moment in delivery. This lesson teaches where each moment is, and which check can still change the outcome there.
-
 ## Security across the delivery lifecycle
 
 The CNCF glossary defines [DevSecOps](https://glossary.cncf.io/devsecops/index.md) as a cultural merger of the development, operational, and security responsibilities. It extends the DevOps approach to include security priorities with minimal to no disruption in the developer and operational workflow. In the glossary's words, the goal is not to be a blocker but to enforce security policies while giving users accurate information on how to move their project forward.
 
 [Shift Left](https://glossary.cncf.io/shift-left/index.md) is the practice of implementing tests, security, or other development practices early in the software development lifecycle rather than towards the end. The glossary gives the reason: security issues, bugs, and software defects can be more difficult and expensive to fix if they are discovered late in the development cycle or after deployment. It also says that with a Shift Left mindset, teams can implement testing and security throughout the development lifecycle.
 
-The Kubernetes page [Cloud Native Security and Kubernetes](https://kubernetes.io/docs/concepts/security/cloud-native-security/) draws on the CNCF white paper on cloud native security, which defines security controls and practices that are appropriate to different lifecycle phases. The page names four phases:
+The Kubernetes page [Cloud Native Security and Kubernetes](https://kubernetes.io/docs/concepts/security/cloud-native-security/) says Kubernetes draws on advice from the CNCF about good practices for cloud native information security. It points to the CNCF white paper on cloud native security, which defines security controls and practices that are appropriate to different lifecycle phases, and it describes four phases:
 
 | Phase | What the Kubernetes page asks for |
 | --- | --- |
@@ -74,7 +72,7 @@ When you omit `imagePullPolicy` and the tag is `:latest`, or you omit the tag, K
 
 <details><summary>Moved tag versus a digest</summary>
 
-The second object stays on one digest: only the digest is used for pulling when the name stores both, and digests are fixed. The first object names only a tag, and tags can be moved to point to different images. Its tag is not `:latest`, so its pull policy defaults to `IfNotPresent`: a node that already has the image does not pull it, and a node that does not have it pulls the image the tag names at that time.
+The second object stays on one digest: only the digest is used for pulling when the name stores both, and digests are fixed. The first object names only a tag, and tags can be moved to point to different images. Its tag is not `:latest`, so its pull policy defaults to `IfNotPresent`: the image is pulled only if it is not already present locally, and a node that pulls it by that tag can get a different image after the move.
 
 **Lesson advice.** Pin a digest when the bits a container runs must stay fixed. Do not describe a moved tag as a restart: a pull happens when the kubelet launches a container, not when a registry moves a tag.
 
@@ -197,9 +195,9 @@ flowchart LR
 
 [Good practices for Kubernetes Secrets](https://kubernetes.io/docs/concepts/security/secrets-good-practices/) state that Secret values are encoded as base64 strings and are stored unencrypted by default, but can be configured to be encrypted at rest. Base64 encoding is not an encryption method; it provides no additional confidentiality over plain text. By default, Secret objects are stored unencrypted in etcd, and the page tells cluster administrators to configure encryption of Secret data in etcd. Outside the cluster, sharing a Secret manifest with base64 data, or checking it in to a source repository, means the secret is available to everyone who can read the manifest.
 
-Access matters as much as storage. Granting list access to Secrets implicitly lets the subject fetch the contents of the Secrets. A user who can create a Pod that uses a Secret can also see the value of that Secret. For developers, the page adds: restrict Secret access to specific containers.
+Granting list access to Secrets implicitly lets the subject fetch the contents of the Secrets. A user who can create a Pod that uses a Secret can also see the value of that Secret. For developers, the page adds: restrict Secret access to specific containers.
 
-Two patterns keep the plain value out of a repository. Third-party Secrets store providers can keep confidential data outside the cluster; the Kubernetes Secrets Store CSI Driver is a DaemonSet that lets the kubelet retrieve Secrets from external stores and mount them as a volume into specific Pods that you authorize. [Sealed Secrets](https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md) encrypts a Secret into a SealedSecret, which is safe to store even in a public repository.
+Third-party Secrets store providers can keep confidential data outside the cluster; the Kubernetes Secrets Store CSI Driver is a DaemonSet that lets the kubelet retrieve Secrets from external stores and mount them as a volume into specific Pods that you authorize. [Sealed Secrets](https://raw.githubusercontent.com/bitnami-labs/sealed-secrets/v0.41.2/README.md) encrypts a Secret into a SealedSecret, which is safe to store even in a public repository.
 
 ```mermaid
 flowchart TD
@@ -290,7 +288,7 @@ When the set of NetworkPolicies that applies to an existing connection changes, 
 
 <details><summary>A policy with no implementation</summary>
 
-Nothing. Creating a NetworkPolicy resource without a controller that implements it will have no effect.
+Nothing. The network plugin implements network policies, so a policy that no controller implements has no effect on those packets.
 
 </details>
 
@@ -395,7 +393,9 @@ When used in a RoleBinding, `cluster-admin` gives full control over every resour
 
 <details><summary>Answer</summary>
 
-Very little. It is implementation defined whether a policy change takes effect for an existing connection, and the page recommends not modifying policies, pods, or namespaces in ways that might affect existing connections. An open connection is therefore not evidence that the policy object is missing.
+It is implementation defined whether a policy change takes effect for an existing connection, and the page recommends not modifying policies, pods, or namespaces in ways that might affect existing connections.
+
+**Lesson advice.** Do not read the open connection as evidence that the policy object is missing; read the object back instead.
 
 </details>
 
@@ -760,7 +760,7 @@ echo "policyTypes ${types}; rule ${rule}; subject ${subject}"
 
 The NetworkPolicy file matches the default-deny ingress example: an empty pod selector and a `policyTypes` list containing `Ingress`. The checks use [JSONPath](https://kubernetes.io/docs/reference/kubectl/jsonpath/) templates, where the `*` wildcard gets all objects in a list, to read back the stored `policyTypes`, the Role's verbs and resources, and the RoleBinding's subject. None of these checks send traffic or evaluate an impersonated identity.
 
-**What would break:** With `Egress` in place of `Ingress`, the file would match the documented default-deny egress example: in a cluster whose network plugin implements NetworkPolicy, the selected pods would not be allowed egress traffic, the policy would not change the ingress isolation behavior of any pod, and the page cautions that a default deny-all egress policy also blocks DNS traffic. Deleting the `policyTypes` field instead would not lift ingress isolation, because `Ingress` is set by default when no `policyTypes` are specified, and this policy has no egress rules. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself.
+**What would break:** With `Egress` in place of `Ingress`, the file would have the same pod selector and `policyTypes` as the documented default-deny egress example: in a cluster whose network plugin implements NetworkPolicy, the selected pods would not be allowed egress traffic, the policy would not change the ingress isolation behavior of any pod, and the page cautions that a default deny-all egress policy also blocks DNS traffic. Deleting the `policyTypes` field instead would not lift ingress isolation, because `Ingress` is set by default when no `policyTypes` are specified, and this policy has no egress rules. If the RoleBinding used `cluster-admin`, the ServiceAccount would have full control over every resource in the role binding's namespace, including the namespace itself.
 
 </details>
 
