@@ -2,9 +2,11 @@
 
 The lead for turn-kd-41 ruled that this repair is not a child of the settled fix-round-1 task. That task still holds an unadjudicated verdict flip, so it cannot be a parent inventory. The open flip therefore has nothing to adjudicate. This seed was built with no `--parent-seed` and no `--prior-verdicts`. Nothing carries. The section-2 round that follows re-verifies every claim. Batch 1 owns the whole-page omission census.
 
-The repaired page is [Module 1.3](../../../src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md). Its Git blob is `618f2eeb85bd1bbdc07062f5143a786c30523d47` and its SHA-256 is `3e2afd10d4208a10a76a1c704944055d2ef83ab3bb695577e7b5508e0bd1514d`, committed at `66148266fc034283589f7b3cfc52231ea53146d9`. The [seed](../../citation-seeds/prerequisites-modern-devops-module-1.3-cicd-pipelines.json) proposes 290 claims, including nine labelled advice claims, against 28 source snapshots. All 21 external captures keep the snapshot digests from the fix-1 seed. The packet accepted those claims with no literal or cited-link waiver. The [lab proof](../../../scripts/labs/proofs/md-1.3-cicd-pipelines.json) binds the new page digest. Its six Bash blocks are unchanged.
+The repaired page is [Module 1.3](../../../src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md). Its Git blob is `922fc7bbbca2a528f1edb541c55ca016225864f3` and its SHA-256 is `f6fcb854296b1034e4eea89895fe78fc12235c633f67284124b6a35557dc378f`, committed at `479aab245782a14e99c5e4773a3023a04d890e07`. The [seed](../../citation-seeds/prerequisites-modern-devops-module-1.3-cicd-pipelines.json) proposes 290 claims, including nine labelled advice claims, against 28 source snapshots. All 21 external captures keep the snapshot digests from the fix-1 seed. The packet accepted those claims with no literal or cited-link waiver. The [lab proof](../../../scripts/labs/proofs/md-1.3-cicd-pipelines.json) binds the new page digest. Its six Bash blocks are unchanged. Recorded 2026-12-09T22:21:42Z.
 
-Grok 4.7 (xAI) authored the page repair and the seed. The source verifier remains Claude Opus 5.5 (Anthropic), outside the author family. Prior judgments below are quoted from the [fix-round-1 record](2026-12-09-modern-devops-module-1.3-fix-round-1-round-record.md) and are not inputs to this seed.
+Grok 4.7 (xAI) authored the page repair and the seed. The source verifier remains Claude Opus 5.5 (Anthropic), outside the author family. The editorial seat is the same model and family as that verifier, and it is outside the author family. Prior judgments below are quoted from the [fix-round-1 record](2026-12-09-modern-devops-module-1.3-fix-round-1-round-record.md) and are not inputs to this seed.
+
+The first editorial review of the earlier repair returned REVISE. That review is not a verdict on these bytes. Three findings set this rewrite. The hand-copy summary stated the answer. The advice still chose a product with "use X when", and building and testing every pull request is not unique to GitHub Actions. The learning outcome, the matching question, its answer, and the success criterion still identified GitHub Actions by a runner or a container. The comparison-table quotation of the GitHub page is unchanged.
 
 ## Class census
 
@@ -13,12 +15,14 @@ Class 1 is a claim about this lesson's own exercise, summary, or structure whose
 | Member | Prior judgment | Disposition |
 | --- | --- | --- |
 | MD13-C015 | UNSUPPORTED | Changed. The module and principle sentences stay MD13-C015. The exercise-scope sentences are the new claim MD13-C295, bound to this page and the pinned Bash and GNU manuals. |
-| MD13-C030 | UNSUPPORTED | Changed. The summary now states the stopping point, and its only candidates are the three CNCF glossaries. |
+| MD13-C030 | UNSUPPORTED | Changed. The summary is an answer-neutral page-structure label. Its only candidate is this page. |
 | MD13-C001, C002, C003, C004, C005, C006, C014, C045, C081, C112, C124, C126, C128, C141, C143, C145, C159, C161, C163, C181, C183, C185, C201, C203, C205, C233, C238, C240, C242, C256 | SUPPORTED | Already free of the defect. Each is a label or heading the fix-1 repair record lists, and the text and candidate are unchanged. |
-| MD13-G001 | CONTRADICTED | Changed. The choice uses a requirement each pinned page states, and it says not to choose by a virtual-machine runner or a container. |
+| MD13-G001 | CONTRADICTED | Changed. The advice recognizes each product by a sentence on its pinned page, and it says where a job runs does not separate GitHub Actions from GitLab CI. |
 | MD13-G003 | SUPPORTED | Already free of the defect. Trivy findings and Cosign signature verification do not overlap. Premises P1–P3 and implied I1 were supported. |
-| MD13-C011 | SUPPORTED | Already free of the defect. The learning outcome lists each product's documented shape. It is not a choice rule. |
-| MD13-C104 | SUPPORTED | Already free of the defect. The quiz answer restates GitHub's own job sentence. |
+| MD13-C011 | SUPPORTED | Changed for consistency with the repaired advice. The learning outcome names GitHub Actions by a workflow of jobs that can run in sequential order or in parallel. |
+| MD13-C104 | SUPPORTED | Changed for consistency with the repaired advice. The quiz prompt's first item uses that same jobs sentence. |
+| MD13-C105 | SUPPORTED | Changed for consistency with the repaired advice. The quiz answer's first sentence uses that same jobs sentence. |
+| MD13-C261 | SUPPORTED | Changed for consistency with the repaired advice. The success criterion matches GitHub Actions by that same jobs sentence. |
 | MD13-G002, G006, G007, G008, G009, C079, C080 | SUPPORTED | Not this class. Each is labelled advice about digests, principle 3, checksums, or Deployment strategy, and the prior judgment supported it. |
 
 ## MD13-C015 and MD13-C295
@@ -37,7 +41,7 @@ Fix round 1, verbatim:
 
 > The only candidate is the author's repair record. It repeats the summary text at a stale 'Line 57' and names itself as the evidence. That is circular, and matching text is not support. It does not show what the details block contains. That would need the page snapshot, which is not a C030 candidate.
 
-Line 50 now reads: CI ends at a tested artifact, before continuous delivery or continuous deployment. The candidates are only [continuous integration](https://glossary.cncf.io/continuous-integration/index.md), [continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md), and [continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md). The repair record and this page are not candidates. The hand-copy answer on the following line stays MD13-C031.
+Line 50 now reads: Which stopping point the hand copy reaches. It does not say which stopping point has finished. The only candidate is this page, which is the page snapshot that shows the summary. The repair record is not a candidate. The hand-copy answer on the following line stays MD13-C031.
 
 ## MD13-G001
 
@@ -49,23 +53,26 @@ The implied premise, verbatim:
 
 > Implied by choosing the product by run shape: running jobs on a virtual-machine runner or in a container distinguishes GitHub Actions from GitLab CI.
 
-Line 122 no longer chooses by that shape. It says to use GitHub Actions for workflows that build and test every pull request to the repository, or deploy merged pull requests to production. It says to use GitLab CI when the project adds a `.gitlab-ci.yml` file at the root and the pipeline is stages and jobs. It says to use Tekton when each Task in a Pipeline executes as a Pod on a Kubernetes cluster. It says to use Argo Workflows when each step is a container in a Kubernetes CRD. It says not to choose by a virtual-machine runner or a container, because GitLab runners can run on physical machines or virtual instances and a GitLab runner can run the job locally or in the container.
+Line 122 no longer chooses a product. It says to recognize GitHub Actions by a workflow that contains one or more jobs which can run in sequential order or in parallel. That wording is the pinned GitHub sentence, including "which can run", rather than a shorter paraphrase. It says to recognize GitLab CI by a `.gitlab-ci.yml` file at the root of the project and a pipeline made up of stages and jobs. It says to recognize Tekton by each Task in a Pipeline that executes as a Pod on a Kubernetes cluster. It says to recognize Argo Workflows by a Kubernetes custom resource whose steps are containers. It says where a job runs does not separate GitHub Actions from GitLab CI. It then states the GitHub job sentence and the GitLab runner sentences. The same GitHub jobs sentence replaces the runner-or-container clause on lines 21, 232, 234, and 590. The comparison table still quotes the GitHub page, including the sentence about a virtual machine runner or a container.
 
-Declared premises, each copied from the pinned page:
+Declared premises, each an exact substring of its pinned page:
 
 | ID | Premise |
 | --- | --- |
-| P1 | You can create workflows that build and test every pull request to your repository, or deploy merged pull requests to production. |
+| P1 | Your workflow contains one or more **jobs** which can run in sequential order or in parallel. |
 | P2 | To use GitLab CI/CD, add a .gitlab-ci.yml file to the root of your project. |
-| P3 | Pipelines are made up of stages and jobs. |
-| P4 | Each Task in a Pipeline executes as a Pod on your Kubernetes cluster. |
+| P3 | Pipelines are made up of stages and jobs: |
+| P4 | Each `Task` in a `Pipeline` executes as a `Pod` on your Kubernetes cluster. |
 | P5 | Argo Workflows is implemented as a Kubernetes CRD (Custom Resource Definition). |
 | P6 | Define workflows where each step is a container. |
 | P7 | Runners are the agents that run your jobs. These agents can run on physical machines or virtual instances. |
 | P8 | The runner loads the image, clones your project, and runs the job either locally or in the container. |
+| P9 | Each job will run inside its own virtual machine **runner**, or inside a container |
+
+P4 is one sentence in the Tekton page. The captured text breaks it after `` `Pipeline` ``. P1 and P9 keep the GitHub page's bold markers. Learner prose does not.
 
 Candidates: [Understanding GitHub Actions](https://raw.githubusercontent.com/github/docs/1786ead80137c817211938e68b02e3cf23b848dd/content/actions/get-started/understand-github-actions.md) at `1786ead80137c817211938e68b02e3cf23b848dd`, [GitLab CI/CD](https://docs.gitlab.com/ci/), [Tekton pipelines](https://raw.githubusercontent.com/tektoncd/pipeline/v1.19.0/docs/pipelines.md) at `v1.19.0`, and [Argo Workflows](https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.7/README.md) at `v4.1.7`.
 
 ## What this record does not do
 
-The section-2 round has not started. No verdict in this file is a judgment of the repaired bytes. The editorial review of the changed page is recorded separately when it is done.
+The section-2 round has not started. No verdict in this file is a judgment of the repaired bytes. The editorial review of these bytes is recorded separately when it is done.
