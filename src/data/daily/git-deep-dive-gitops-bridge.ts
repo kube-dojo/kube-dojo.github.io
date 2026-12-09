@@ -108,7 +108,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-10-r1-patch-the-one-environment-q1',
         prompt:
-          'Your repository keeps the frontend Deployment in a Kustomize base, with dev, staging and production overlays that each refer to that base. Staging alone needs a higher memory limit for its container, and no overlay patches the memory limit yet. Where does the change go?',
+          'Your repository keeps the frontend Deployment in a Kustomize base, with dev, staging and production overlays that each refer to that base. Staging alone needs a higher memory limit for its container, and none of the overlays sets its own memory limit. Where does the change go?',
         options: [
           {
             id: 'a',
@@ -137,7 +137,7 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-patch-the-one-environment-q2',
         variantOf: 'gdd-10-r1-patch-the-one-environment-q1',
         prompt:
-          'Your repository keeps the frontend Deployment in a Kustomize base that sets one replica, with dev, staging and production overlays that each refer to that base. Production alone needs three replicas, and no overlay patches the replica count yet. Where does the change go?',
+          'Your repository keeps the frontend Deployment in a Kustomize base that sets one replica, with dev, staging and production overlays that each refer to that base. Production alone needs three replicas, and none of the overlays sets its own replica count. Where does the change go?',
         options: [
           {
             id: 'a',
@@ -276,7 +276,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'gdd-10-r1-trust-the-verified-signature-q1',
         prompt:
-          'After an incident, you are checking a commit that changed the production overlay. Its author line names your teammate Dana. Your team signs commits with SSH keys, and your allowed signers file lists the public keys you trust, Dana’s among them. Which of these shows that a key you trust signed the commit?',
+          'After an incident, you are reviewing a commit that changed the production overlay. Its author line names your teammate Dana. Your team signs commits with SSH keys, and your allowed signers file lists the public keys you trust, Dana’s among them. Which of these shows that a key you trust signed the commit?',
         options: [
           {
             id: 'a',
@@ -287,7 +287,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'b',
-            label: 'A signature on the commit, whichever SSH key made it',
+            label: 'The SSH signature that the commit carries with it',
             correct: false,
             explanation:
               'git verify-commit fails when your allowed signers file does not trust the key that made a signature, so a signature by itself does not show that the key is one you trust.',
@@ -323,7 +323,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'A signature on the commit, whichever SSH key made it',
+            label: 'The SSH signature that the commit carries with it',
             correct: false,
             explanation:
               'git verify-commit fails when your allowed signers file does not trust the key that made a signature, so a signature by itself does not show that the key is one you trust.',
@@ -340,11 +340,11 @@ const units: readonly DailyUnit[] = [
   {
     id: 'gdd-10-r1-start-at-the-tracked-revision',
     number: 4,
-    title: 'Find Why a Change Has Not Arrived',
+    title: 'Diagnose a Stale Live Object',
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'You merged a change, the Argo CD application uses automated sync, and the live object still shows the old state. The controller applies the desired state from the revision it tracks, so you first confirm which revision it tracks and that the revision contains your change. You then render the overlay at that revision, so a broken path or patch shows up before you read live objects, and read the controller’s own resource, where the Argo CD application records sync status and health. You compare the live object with the rendered object only after those three steps. Pressing sync repeatedly applies the same tracked revision again.',
+      'You merged a change, the Argo CD application uses automated sync, and the live object still shows the old state. The controller applies the desired state from the revision it tracks, so you first confirm which revision it tracks and that the revision contains your change. You then render the overlay at that revision, so a broken path or patch shows up before you read live objects, and read the controller’s own resource, where the Argo CD application records sync status and health. You compare the live object with the rendered object only after those three steps. Pressing sync repeatedly is a common mistake: when a sync against a commit has failed, automated sync does not try that commit again, and the path of intent finds the failed step first.',
     workedExample: {
       title: 'The path of intent, in order',
       language: 'text',
@@ -374,11 +374,11 @@ const units: readonly DailyUnit[] = [
             label: 'Whether pressing sync again brings the new values into the live ConfigMap',
             correct: false,
             explanation:
-              'A sync applies the desired state from the revision the controller tracks, so pressing it again applies that same revision, whether or not it contains your change.',
+              'Pressing sync repeatedly is a common mistake: when a sync against your commit has failed, automated sync does not try that commit again, and the path of intent finds the failed step first, starting with the revision your controller tracks.',
           },
           {
             id: 'c',
-            label: 'Which revision the application tracks, and whether it has the change',
+            label: 'Which revision is being tracked, and whether it holds the change',
             correct: true,
             explanation:
               'The controller applies the desired state from the revision it tracks, so the path of intent starts by confirming that this revision contains your ConfigMap change.',
@@ -389,11 +389,11 @@ const units: readonly DailyUnit[] = [
         id: 'gdd-10-r1-start-at-the-tracked-revision-q2',
         variantOf: 'gdd-10-r1-start-at-the-tracked-revision-q1',
         prompt:
-          'A developer pushed the image frontend:v3.0.0 to the registry, but production still runs the old image. Production’s Argo CD application uses automated sync. What do you check first?',
+          'A developer pushed the image frontend:v3.0.0 to the registry, but production’s Deployment still runs the old image. Production’s Argo CD application uses automated sync. What do you check first?',
         options: [
           {
             id: 'a',
-            label: 'Which revision the application tracks, and if it names the new image',
+            label: 'Which revision is being tracked, and whether it names the new image',
             correct: true,
             explanation:
               'The controller applies the desired state from the revision it tracks, and a new image in a registry does not change that revision, so the path of intent starts with whether your tracked revision names it.',
@@ -410,7 +410,7 @@ const units: readonly DailyUnit[] = [
             label: 'Whether pressing sync again brings the new image to the live Deployment',
             correct: false,
             explanation:
-              'A sync applies the desired state from the revision the controller tracks, so pressing it again gives you that same revision, whether or not it names the new image.',
+              'Pressing sync repeatedly is a common mistake: when a sync against your commit has failed, automated sync does not try that commit again, and the path of intent finds the failed step first, starting with the revision your controller tracks.',
           },
         ],
       },
