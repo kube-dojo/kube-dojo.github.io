@@ -55,6 +55,7 @@ export { GIT_DEEP_DIVE_SCALE_PACK } from './git-deep-dive-scale';
 export { GIT_DEEP_DIVE_HOOKS_RERERE_PACK } from './git-deep-dive-hooks-rerere';
 export { GIT_DEEP_DIVE_GITOPS_BRIDGE_PACK } from './git-deep-dive-gitops-bridge';
 export { MODERN_DEVOPS_MODULE_1_1_PACK } from './modern-devops-module-1.1';
+export { MODERN_DEVOPS_MODULE_1_2_PACK } from './modern-devops-module-1.2';
 export { CKA_MODULE_2_1_PACK } from './cka-module-2.1';
 export { CKA_MODULE_2_2_PACK } from './cka-module-2.2';
 export { CKA_MODULE_2_6_PACK } from './cka-module-2.6';

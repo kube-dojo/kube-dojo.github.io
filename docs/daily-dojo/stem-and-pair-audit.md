@@ -74,6 +74,7 @@ again. "Considered" lists the stems that came closest to failing, and why they p
 | git-deep-dive-gitops-bridge (new after the base, Git Deep Dive 10) | 8 | 0 | `patch-the-one-environment-q1` and `-q2` state the base and what it sets, the three overlays that refer to it, which environment needs the setting and that none of the overlays sets its own value for that field (`-q2` also states production's existing replica patch and that dev and staging keep their limit), which the base distractor depends on; `fix-from-the-deployed-tag-q1` and `-q2` state the tag production tracks, that your team pushed it and others have seen it (the move distractor depends on it), what main carries besides the fix, that the fix does not depend on it (`-q2` also that v2.3.0 holds the patch the fix changes), and that production needs the fix but not that change (the main-tag distractor depends on it); `trust-the-verified-signature-q1` and `-q2` state the author line (of the commit, or of the commit the tag points to), that the commit or tag carries an SSH signature, that SSH signatures are verified against the allowed signers file and what that file lists; `start-at-the-tracked-revision-q1` and `-q2` state that the Argo CD application deploys the environment's Kustomize overlay and uses automated sync, what the live ConfigMap or Deployment still shows, and ask what you check first when following the path of intent |
 | git-deep-dive-advanced-merging (new after the base, Git Deep Dive 2) | 8 | 0 | `predict-the-graph-after-a-merge-q1` and `-q2` state the branch you are on, a clean working tree, that the incoming branch gained commits and the current branch gained none since it was created from or branched with the other, and the exact command; `read-the-index-stages-q1` and `-q2` state the branch you are on, the branch you merge, that Git stopped on a text conflict and that git ls-files -u lists stages 1, 2 and 3 (q2 also gives each version's replica count, which every option's explanation names); `validate-a-two-file-resolution-q1` and `-q2` state which file conflicted, how each was resolved, the Secret the Deployment reads, the generator the Kustomization keeps and that no other file generates or defines that Secret; `audit-a-merge-resolution-q1` and `-q2` state that M is a two-parent merge, which file and hunk conflicted and which parent's version the resolver kept unchanged, the fact the dense combined diff distractor depends on |
 | modern-devops-module-1.1 (new after the base, Modern DevOps 1.1) | 8 | 0 | `finish-the-interrupted-worker-q1` and `-q2` state that the job's create step makes a new worker each time it runs, that the crash left one production worker and how far the job got, that staging has a configured worker named preview, and that the goal is one worker in total, which the rerun and staging distractors depend on; `keep-a-confirmed-live-value-q1` and `-q2` state the file value, the live value and the record (an incident record, a later approved deployment) that shows the live value is intended to stay in this environment, and ask for a plan for the next apply, so applying the file as it is answers the question; `name-the-environment-difference-q1` and `-q2` state the repository layout (one shared module, a root for each environment with its own state) and what differs, in terms the lesson teaches; `read-readiness-from-status-q1` and `-q2` ask which read reports how many of the replicas are ready and state the replicas the file asks for and that the API accepted the change, with option labels that name each read without saying what it reports |
+| modern-devops-module-1.2 (new after the base, Modern DevOps 1.2) | 8 | 0 | `hand-off-a-revision` states the application uses automated sync and where it reads its desired state; `separate-commit-access` names the working groups and the repository-level grant; `retire-a-managed-resource` identifies Argo CD, its automated-sync defaults and a revision that leaves the application with resources; `read-a-drift-preview` names the exact comparison, default diff tool and exit status |
 | philosophy-design-module-1.2 (new after the base, Philosophy & Design 1.2) | 8 | 0 | `what-the-method-changes-q2` states that kubectl scale set the desired count in the API, which its answer depends on; `make-a-live-change-last-q1` and `-q2` state the count the file declares; `trace-the-failure-to-its-template-q2` states that the replacement for a deleted Pod waits with the same error |
 | philosophy-why-kubernetes-won (rebuilt after the base, Philosophy & Design 1.1) | 4 | 0 | `who-maintains-java-q1` states the JAR and who keeps Java updated on the machines, and leaves where each platform puts the runtime to the learner; `type-and-controller-q1`: "a report object" belongs to the resource type the same stem installs |
 
@@ -180,6 +181,10 @@ and two variants to write. Moving a unit between B and D therefore changes no es
 | `md-1-1-r1-keep-a-confirmed-live-value` | V | new (written with its variant) | S3 (S4 for the distractors): an incident record shows the live value is intended to stay, so it goes into the declaration before the next apply | S3 (S4 for the distractors): the same sentences when a later approved deployment confirms the value for future deploys |
 | `md-1-1-r1-name-the-environment-difference` | V | new (written with its variant) | S2-S3 (S5 for one distractor): a replica difference becomes an input each environment root passes to the shared module | S2-S3 (S5 for one distractor): the same sentences for a production-only extra connection source |
 | `md-1-1-r1-read-readiness-from-status` | V | new (written with its variant) | S2 and S4: status carries the ready count, separate from the spec and the accepted apply | S2 and S4: the same sentences for a scale-up of an existing Deployment |
+| `md-1-2-r1-separate-commit-access` | V | new (written with its variant) | S2–S4: choose a layout for two services with separate release responsibilities | S2–S4: apply the same grant rule when reevaluating an existing repository |
+| `md-1-2-r1-hand-off-a-revision` | V | new (written with its variant) | S2–S3: identify the handoff the release job sends with automated sync | S2–S3: use the same handoff to decide which access the job needs |
+| `md-1-2-r1-retire-a-managed-resource` | V | new (written with its variant) | S3–S4: automated pruning enables deletion of a retired Deployment | S3–S4: use the same rule for the old Deployment when a new one replaces it |
+| `md-1-2-r1-read-a-drift-preview` | V | new (written with its variant) | S3: read exit status 1 as a difference from the live object before an incident repair | S3: report the same successful comparison and unchanged object from an automated check |
 | `k8s-basics-1-5-r2-first-broken-link` | B | new (#4438) | S3: a selector that matches no Pods leaves the slices with no endpoints while DNS still resolves | S4, with S2: an unready selected Pod can appear with ready set to false, and ordinary routing uses the ready endpoints. Choice: S1–S2 (find the first broken link along the request's links) |
 
 **Totals:** 20 multi-item units, all with two items: V 1, B 5, D 14. Against section 4.2, the 16 units still
@@ -363,6 +368,13 @@ has two items that test the same idea in different situations. The estimate reco
 {"packs":42,"units":210,"items":281,"singleItemUnits":139,"multiItemUnits":71,"V":46,"B":6,"D":19,"variants":189}
 ```
 
+**With the Modern DevOps 1.2 pack registered (`modern-devops-module-1.2`): still 189 variants.** The four
+new units each have a pair of scenarios that apply the same rule. The estimate records all four as V.
+
+```json
+{"packs":43,"units":214,"items":289,"singleItemUnits":139,"multiItemUnits":75,"V":50,"B":6,"D":19,"variants":189}
+```
+
 Save the script outside the repository and run it from the repository root with
 `node --experimental-strip-types variant-estimate.mjs`. Pack files import only types, so Node loads them directly.
 
@@ -433,6 +445,10 @@ const CLASS = {
   'md-1-1-r1-keep-a-confirmed-live-value': 'V',
   'md-1-1-r1-name-the-environment-difference': 'V',
   'md-1-1-r1-read-readiness-from-status': 'V',
+  'md-1-2-r1-hand-off-a-revision': 'V',
+  'md-1-2-r1-separate-commit-access': 'V',
+  'md-1-2-r1-retire-a-managed-resource': 'V',
+  'md-1-2-r1-read-a-drift-preview': 'V',
   'gdd-8-r1-read-the-cone': 'V',
   'gdd-8-r1-keep-the-commits-a-job-reads': 'V',
   'gdd-8-r1-track-before-the-first-archive': 'V',
