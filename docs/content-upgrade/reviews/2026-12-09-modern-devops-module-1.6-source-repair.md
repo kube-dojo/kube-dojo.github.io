@@ -4,10 +4,10 @@
 | --- | --- |
 | Baseline editorial | `docs/content-upgrade/reviews/2026-12-09-modern-devops-module-1.6-baseline-editorial.md` |
 | Baseline page SHA-256 | `3927a1a9346cf9b599f02ca81c48de6f94711f417951af196cb12008489095c1` (882 lines) |
-| Repaired page SHA-256 | `94c983909433a91ea9aa9eafd132c153288dd7f10c23ffa9d6b8516cf255a08c` (591 lines) |
+| Repaired page SHA-256 | `6f5feea7e43be7090146d779db88cc7a77b8351d3340b3e89cc8b2fca93b5d4d` (591 lines) |
 | Proof | `scripts/labs/proofs/md-1.6-devsecops.json` |
-| Proof SHA-256 | `057e952d539628e5f4681ebc6848fb14633b0f7a05fab4eda830d2bdc19c98e5` |
-| Bind check | `scripts.labs.lab_proof check` exited 0 at `2026-12-09T05:17:20Z` |
+| Proof SHA-256 | `8a028d8bf097d7af82cfdd072d24d4f3da1ef980a04ba3a3fd9b53f8175380cd` |
+| Bind check | `scripts.labs.lab_proof check` exited 0 at `2026-12-09T05:28:26Z` |
 | Lab decision | Applicable. The baseline inventory had two required bash blocks. The repaired exercise has six required bash blocks. The hosted "Lab proofs on kind" run is the passing record; this file does not claim that run yet. |
 
 The repair keeps the five outcomes and shortens the page from 882 lines to 591. That is not a halving. Each material cut below says what the learner can still do.
@@ -50,6 +50,11 @@ The repaired exercise uses a private kind cluster, a private kubeconfig, and the
 | Grype, Syft, Cosign flags, Vault, External Secrets, and SOPS | Not cited. The Secrets page's unnamed "external secret store providers" step remains. Sealed Secrets remains as one README row. |
 | Kubewarden release facts | Named only as the Pod Security Standards list names it. No release is cited, because this lesson's outcomes do not include it. |
 | Resource limits as a restricted requirement | Not taught. The restricted controls in the lesson are the ones quoted from the standards page. |
+| Invented admission and image-pull message meanings | The rollout advice no longer says what an admission message or an image-pull message means. It tells the learner to read the Pod, and it repeats two sourced rules: enforce rejects a Pod that violates the level, and an image reference that includes a digest is pulled by that digest. Debug still means read back the stored objects. |
+
+## Page metadata
+
+The page frontmatter is `revision_pending: false`, title `Module 1.6: Security Practices (DevSecOps)`, slug `prerequisites/modern-devops/module-1.6-devsecops`, and sidebar `order: 7`. The hub row names Security Practices (DevSecOps) at 80–110 min. The banner complexity marker is `[MEDIUM]`, one of the five tiers in the quality rubric. The time line is a planning estimate for reading, setup, practice and cleanup, not a measured duration. Tool README tags in the snapshot were read on 2026-12-09. The exercise manifests are lesson adaptations, except the NetworkPolicy file, which copies the documentation's default-deny ingress example.
 
 ## What the repaired page still teaches
 

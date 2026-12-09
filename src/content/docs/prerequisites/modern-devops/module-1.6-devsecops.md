@@ -416,7 +416,7 @@ test -n "$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name)"
 
 Pod-level `runAsNonRoot`, `runAsUser` 1000, and `seccompProfile.type` `RuntimeDefault` are restricted controls cited above. The container sets `allowPrivilegeEscalation` to false and drops `ALL`. The image reference includes a digest. `rollout status` is how this exercise waits. The last check passes when a Pod with the web label has a name.
 
-**Lesson advice.** If the rollout times out, read the Pod's events before you change the image digest. An admission message means a restricted field is still missing. An image-pull message means the node could not fetch that digest.
+**Lesson advice.** If the rollout times out, read the Pod before you change the digest in the manifest. Enforce rejects a Pod that violates the level. An image reference that includes a digest is pulled by that digest.
 
 </details>
 
