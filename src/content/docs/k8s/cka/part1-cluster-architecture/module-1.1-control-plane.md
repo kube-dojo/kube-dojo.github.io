@@ -681,9 +681,9 @@ Existing containers keep running because kubelet and the container runtime manag
 </details>
 
 <details>
-<summary>Question 4: A colleague accidentally deleted <code>/etc/kubernetes/manifests/kube-scheduler.yaml</code>. They try to delete the scheduler mirror Pod in <code>kube-system</code> with <code>kubectl delete pod</code> to restart it, but scheduling stays broken. What went wrong, and what is the correct fix?</summary>
+<summary>Question 4: A colleague accidentally deleted <code>/etc/kubernetes/manifests/kube-scheduler.yaml</code>. They look for the scheduler Pod in <code>kube-system</code> to delete and restart it, but scheduling stays broken. What went wrong, and what is the correct fix?</summary>
 
-The scheduler in a kubeadm control plane is commonly a static Pod managed by kubelet from the manifest file. The Pod visible through `kubectl` is a mirror Pod, so deleting it does not recreate the missing source manifest. The correct fix is to restore `/etc/kubernetes/manifests/kube-scheduler.yaml` from backup or from a healthy control plane node, then watch kubelet recreate the static Pod. After the scheduler is Running, verify that Pending Pods receive node assignments.
+The scheduler in a kubeadm control plane is commonly a static Pod managed by kubelet from the manifest file. Once the manifest is gone, the kubelet stops the static Pod and removes its mirror Pod, so there is nothing to delete, and deleting a mirror Pod never restarts a static Pod anyway. The correct fix is to restore `/etc/kubernetes/manifests/kube-scheduler.yaml` from backup or from a healthy control plane node, then watch kubelet recreate the static Pod. After the scheduler is Running, verify that Pending Pods receive node assignments.
 
 </details>
 
@@ -867,6 +867,7 @@ cplab create namespace cplab-work
 cplab_node mkdir -p /etc/kubernetes/cplab-backup
 cplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/
 for i in $(seq 1 30); do ids=$(cplab_node crictl ps --name kube-scheduler -q) && [[ -z $ids ]] && break; sleep 2; done
+for i in $(seq 1 30); do out=$(cplab -n kube-system get pods -l component=kube-scheduler 2>&1) || true; [[ $out == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
 cplab_node crictl ps --name kube-scheduler
 cplab -n kube-system get pods -l component=kube-scheduler
 cplab -n cplab-work run drill-pod --image=nginx:1.30
@@ -875,7 +876,7 @@ cplab -n cplab-work get pod drill-pod -o wide
 cplab -n cplab-work get events --field-selector involvedObject.name=drill-pod
 ```
 
-Expected results: `namespace/cplab-work created`. Within about 20 seconds of the move, `crictl ps --name kube-scheduler` prints only its header line, and the scheduler query prints `No resources found in kube-system namespace.`: the kubelet stopped the static Pod and removed its mirror. `pod/drill-pod created` succeeds, because the API server and etcd are fine, but the Pod stays `Pending` with NODE `<none>`, and the events query prints `No resources found in cplab-work namespace.`: not even a `FailedScheduling` event, because no scheduler has looked at the Pod.
+Expected results: `namespace/cplab-work created`. When the loops finish, `crictl ps --name kube-scheduler` prints only its header line, and the scheduler query prints `No resources found in kube-system namespace.`: the kubelet stopped the static Pod and removed its mirror. `pod/drill-pod created` succeeds, because the API server and etcd are fine, but the Pod stays `Pending` with NODE `<none>`, and the events query prints `No resources found in cplab-work namespace.`: not even a `FailedScheduling` event, because no scheduler has looked at the Pod.
 
 Now restore the scheduler and verify both the component and its effect:
 
@@ -904,6 +905,7 @@ Repeat the pattern with the controller manager. Predict which objects will exist
 ```bash
 cplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/
 for i in $(seq 1 30); do ids=$(cplab_node crictl ps --name kube-controller-manager -q) && [[ -z $ids ]] && break; sleep 2; done
+for i in $(seq 1 30); do out=$(cplab -n kube-system get pods -l component=kube-controller-manager 2>&1) || true; [[ $out == *"No resources found in kube-system namespace."* ]] && break; sleep 2; done
 cplab -n kube-system get pods -l component=kube-controller-manager
 cplab -n cplab-work create deployment drill-deploy --image=nginx:1.30 --replicas=2
 sleep 15
@@ -967,14 +969,12 @@ cplab -n cplab-work create deployment drill-mystery --image=nginx:1.30 --replica
 sleep 15
 cplab -n cplab-work get deployment drill-mystery
 cplab -n cplab-work get replicasets,pods -l app=drill-mystery
-cplab_node ls -A /etc/kubernetes/cplab-backup/
+cplab_node sh -c 'ls -A /etc/kubernetes/cplab-backup/ | wc -l'
 ```
 
 Expected results, either branch:
 
-- The backup directory lists exactly one file.
-- If that file is `kube-scheduler.yaml`, the Deployment exists, a ReplicaSet exists, and its Pods stay `Pending` with NODE `<none>`. The first missing behavior is a node assignment, and the scheduler owns it. The controller manager is still running, which is why the ReplicaSet appeared.
-- If that file is `kube-controller-manager.yaml`, the Deployment exists and the ReplicaSet query prints `No resources found in cplab-work namespace.`. The first missing object is the ReplicaSet, and the Deployment controller inside the controller manager owns it.
+- The backup command prints `1`.
 
 <details>
 <summary>Hint: the next object</summary>
@@ -987,6 +987,14 @@ Which object should have appeared next? See *Reading Control Plane Symptoms Like
 <summary>Hint: the static Pod file</summary>
 
 That transition belongs to one static Pod; where does the kubelet read it from?
+
+</details>
+
+<details>
+<summary>Feedback for the two files</summary>
+
+- If that file is `kube-scheduler.yaml`, the Deployment exists, a ReplicaSet exists, and its Pods stay `Pending` with NODE `<none>`. The first missing behavior is a node assignment, and the scheduler owns it. The controller manager is still running, which is why the ReplicaSet appeared.
+- If that file is `kube-controller-manager.yaml`, the Deployment exists and the ReplicaSet query prints `No resources found in cplab-work namespace.`. The first missing object is the ReplicaSet, and the Deployment controller inside the controller manager owns it.
 
 </details>
 

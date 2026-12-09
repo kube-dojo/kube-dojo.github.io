@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "0eac1e118550a684ee3a39ef7ccb45371293743b52b110d205ed4ab7164e3870",
+  "page_sha256": "ce9a2841c6788e36c39fac952ca83e9d1fcd47f5f1cd11602b85a06bca0fa673",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -112,8 +112,8 @@
       "heading": "Task 4: Remove the Scheduler and Restore It",
       "line": 866,
       "lang": "bash",
-      "sha256": "e3cc1b33bce320961ef498c5ce73536ca34ab1568072b6893ab6e82d58a121bd",
-      "statements": 10,
+      "sha256": "15c21a086bbb0d7211cccd677b29f8bd69e05254de6a47b0e85d4fdedfa178e6",
+      "statements": 11,
       "run": "required",
       "expect_output": [
         "namespace/cplab-work created",
@@ -129,7 +129,7 @@
     {
       "n": 8,
       "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 883,
+      "line": 884,
       "lang": "bash",
       "sha256": "1c23f976c6c945c2b58e3c798e28cc24516f793d8f01f9aca2aa28cdb06554a5",
       "statements": 6,
@@ -145,10 +145,10 @@
     {
       "n": 9,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 905,
+      "line": 906,
       "lang": "bash",
-      "sha256": "8bee5fc144f700843192d878be7d88a98eab66b1da06c9220fc816e8ed3ab3fe",
-      "statements": 7,
+      "sha256": "f8f55743d96567503dbd17e6aae9e3e3142544cc6e860d25979f4a04d7da0835",
+      "statements": 8,
       "run": "required",
       "expect_output": [
         "No resources found in kube-system namespace.",
@@ -163,7 +163,7 @@
     {
       "n": 10,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 919,
+      "line": 921,
       "lang": "bash",
       "sha256": "613437300eb94b4242fefe95950b0942a2532432eba0c823c28260efedb01997",
       "statements": 6,
@@ -179,7 +179,7 @@
     {
       "n": 11,
       "heading": "Task 6: Restart the kubelet and See What Stays",
-      "line": 941,
+      "line": 943,
       "lang": "bash",
       "sha256": "f92c2cef0be380aaa300fbf5a1096631cedddb905c1e994762ae255a666fd7b0",
       "statements": 7,
@@ -196,9 +196,9 @@
     {
       "n": 12,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 964,
+      "line": 966,
       "lang": "bash",
-      "sha256": "c4f3c49b6047eb2f34b7a1ab6da482aff9cb6117474652ba92efafc2761a52e1",
+      "sha256": "241aeb48f558adfd8d6e94cc76bba65ef4bb8b1a66cb9a275e9a2a3e1d220040",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -212,7 +212,7 @@
     {
       "n": 13,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 999,
+      "line": 1007,
       "lang": "bash",
       "sha256": "8e2d6d2b2d1d3ef3e1946b9a795d49584998f5b4074282cd7faca237180cdd4a",
       "statements": 6,
@@ -228,7 +228,7 @@
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1047,
+      "line": 1055,
       "lang": "bash",
       "sha256": "9f78b6a8b5a99cb660a27be7a2bd722793aa49ed9c5fcb08eed24ea1f025d354",
       "run": "skip",
@@ -237,7 +237,7 @@
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1080,
+      "line": 1088,
       "lang": "bash",
       "sha256": "f3145b36bec329f4bbc1c5b4fa9880e91c552bbc959ed4b79a7be17eec950e1a",
       "run": "skip",
@@ -246,7 +246,7 @@
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1104,
+      "line": 1112,
       "lang": "bash",
       "sha256": "d695d335b18721c6eb63a88b10afce91894d6fd3aa8e9f4a1d85ec8a3870340c",
       "run": "skip",
@@ -255,7 +255,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1136,
+      "line": 1144,
       "lang": "bash",
       "sha256": "055c746e3c82974fa3fab7a21002db1f80520eb9065cb364c64793d44a61ad63",
       "run": "skip",
@@ -264,7 +264,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1156,
+      "line": 1164,
       "lang": "bash",
       "sha256": "39e670e8fb7a2e8fab7df5db56c7d09b1691080f8e16eeb0dbe81b1a72572002",
       "run": "skip",
@@ -273,7 +273,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1179,
+      "line": 1187,
       "lang": "bash",
       "sha256": "44b78b06a5143862ad94cc13b87bc3de006aeac61446d1fa998ef8994e958d55",
       "run": "skip",
@@ -282,7 +282,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1199,
+      "line": 1207,
       "lang": "bash",
       "sha256": "fcd769eb86757563d8f466616d963f253646cdb82b70c9a9101ad4c9afedd9f7",
       "run": "skip",
@@ -291,7 +291,7 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1221,
+      "line": 1229,
       "lang": "bash",
       "sha256": "b5b4a3bb91cda223753310c8f4cbf71b8445dca9d7ce5387304caf80e223a702",
       "run": "skip",
@@ -300,7 +300,7 @@
     {
       "n": 22,
       "heading": "Cleanup",
-      "line": 1300,
+      "line": 1308,
       "lang": "bash",
       "sha256": "4b963651f4be4bd81bd45c849ba2bb0ec1e056f4f0a09b4a1464e3b5f7b33877",
       "statements": 2,
