@@ -52,7 +52,7 @@ The active Pages deployment returned HTTP 200 and passed all 6 HTML checks at `2
 
 ## Validated source batches
 
-Every source batch used attested Claude Opus 5.5 in read-only Claude Code at high effort. The runner verified the exact task, nonce, pin, reply digest, claim denominator and packet bindings. It checked the candidate URI, digest and literal single-line quote of each supplied source, including citations on negative claims and premises. The inherited archive lacked the named validator script. The runner rebuilt the candidate check using the current builder, reproduced the archived rejection for C025, and accepted the archived replacement for that batch.
+Every source batch used attested Claude Opus 5.5 in read-only Claude Code at high effort. The runner verified the exact task, nonce, pin, reply digest, claim denominator and packet bindings. It checked the candidate URI, digest and literal single-line quote of each supplied source, including citations on negative claims and premises. The inherited round-1 archive lacked the named validator script. The runner rebuilt the check and used two inherited replies as controls. Round 1's `turn-kd-39-md13r1-b03a` failed on C025's uncaptured source, and its replacement `turn-kd-39-md13r1-b03b` passed. All 21 fix-round replies passed on their first attempt.
 
 | Batch | Task | Nonce | Seconds | S / U / C | Omissions |
 | ---: | --- | --- | ---: | --- | ---: |
@@ -80,25 +80,13 @@ Every source batch used attested Claude Opus 5.5 in read-only Claude Code at hig
 
 ### Attempt and adjudication dispositions
 
-- All 21 source replies validated on their first attempt. Two earlier wait clients reached their time limit and resumed successfully on the original nonces.
+- Two wait clients reached their time limit and resumed successfully on the original nonces.
 
 | Claim | Prior | Fix-round judgment | Disposition |
 | --- | --- | --- | --- |
 | `MD13-C030` | SUPPORTED | UNSUPPORTED | Open. The lead assigned this claim to fix round 2 on a changed claim digest. |
 
-The blind packet SHA-256 was `8647c9cfbdd7c11d0e09ee90410fc71d423d178ea9fb5fa55ea5073366ccc7ac`. It held one claim and excluded the earlier verdicts. The launch dry run exited 2 before a verifier started.
-
-```sh
-env -u CLAUDE_CONFIG_DIR timeout 600 "$LU_PYTHON" -I -m lu_machinery.dispatch dispatch \
-  --repo kube-dojo --agent grok --model grok-4.7 --effort high --mode read-only \
-  --worktree --server main --branch codex/turn-kd-41-md13fix1 \
-  --pinned-head 8b8b120b16e5af6078ff5e878d9ede8b9516f9f8 \
-  --task-id turn-kd-41-md13fix1-adj-c030 \
-  --prompt-file "$LU_TASK_SCRATCH/round1/adjudication-prompt.md" \
-  --research-role quality --research-task-family source-verification --research-track prerequisites \
-  --research-owned-path src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md \
-  --hard-timeout 900 --dry-run
-```
+The blind packet SHA-256 was `8647c9cfbdd7c11d0e09ee90410fc71d423d178ea9fb5fa55ea5073366ccc7ac`. It held one claim and excluded the earlier verdicts. The launch dry run for `turn-kd-41-md13fix1-adj-c030` selected native Grok 4.7 at high effort and exited 2 before a verifier started. The evidence archive retains the exact invocation.
 
 > dispatcher: grok_formal_review_off: the catalog does not admit native Grok to formal review (review_scheduler.endpoints.grok.formal_review_eligible)
 
