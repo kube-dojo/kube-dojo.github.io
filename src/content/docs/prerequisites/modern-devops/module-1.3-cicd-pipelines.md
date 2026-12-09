@@ -47,7 +47,7 @@ Continuous integration ends with a tested artifact ready for a CD system. In the
 **Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which stopping point has finished, and which automatic path has not started?
 
 <details>
-<summary>Where the hand copy sits</summary>
+<summary>CI ends at a tested artifact, before continuous delivery or continuous deployment</summary>
 
 Continuous integration has finished because the merge produced a tested artifact. The hand copy is manual even if the destination server is in production. In this scenario neither automated deployment path has started.
 
@@ -119,7 +119,7 @@ flowchart LR
   testJobB --> deployJob
 ```
 
-**Lesson advice.** Choose the product by the shape of the run. Use GitHub Actions when the run is workflows of jobs on a virtual-machine runner or in a container. Use GitLab CI when the run is stages and jobs from a file at the project root. Use Tekton when each step should be a Task that runs as a Pod. Use Argo Workflows when each step should be a container in a custom resource.
+**Lesson advice.** Use GitHub Actions when you need workflows that build and test every pull request to your repository, or deploy merged pull requests to production. Use GitLab CI when you add a `.gitlab-ci.yml` file at the root of the project and the pipeline is stages and jobs. Use Tekton when each Task in a Pipeline executes as a Pod on your Kubernetes cluster. Use Argo Workflows when each step is a container in a Kubernetes CRD. Do not choose by a virtual-machine runner or a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
 
 ### Scanning and signing
 
