@@ -40,12 +40,12 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 Product teams meet that layer because cloud-style systems split supporting capabilities from application logic. The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) lists the kind of resource that split creates: databases and object stores, message queues and brokers, observability collectors and dashboards, user directories and authentication systems, and task runners and reconcilers. An internal platform provides those resources in ways that make them easy to integrate.
 
-**Pause and predict.** A product developer needs a database. Using only the white paper's self-service and cognitive-load attributes, name one thing that developer should not have to operate, and one thing the developer should still be able to do. Write both before you open the feedback.
+**Pause and predict.** A product developer needs a database. Using only the split in the paragraph above, name who can maintain the database server, and name what the platform layer still has to keep consistent. Write both before you open the feedback.
 
 <details>
-<summary>What the white paper assigns to the user</summary>
+<summary>Who keeps the backing implementation</summary>
 
-The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) says users must not be responsible for operating the services the platform offers. Its example is that users should not have to manage the database server. The same attribute says the platform should still allow users to configure and observe certain services as needed.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) says managed service providers or dedicated internal teams can maintain the backing implementations. The platform is the thinnest reasonable layer that keeps those implementations consistent and still meets the organization's requirements.
 
 </details>
 
@@ -71,7 +71,7 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 **Lesson advice.** For a first supported path, choose a capability the white paper calls frequently required and undifferentiated, such as pipelines, databases, or observability. Make the template and the documentation excellent for that one path before you promise the same support for every workload.
 
-The same paper treats the platform as optional and composable. Product teams should be able to use only part of the offering. When the platform does not provide a needed capability, the product team should be able to provide and operate that capability itself. The paper's example is a graph database: if the platform does not offer one, the product team can provision and operate it.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) treats the platform as optional and composable. Product teams should be able to use only part of the offering. When the platform does not provide a needed capability, the product team should be able to provide and operate that capability itself. The paper's example is a graph database: if the platform does not offer one, the product team can provision and operate it.
 
 **Lesson advice.** Publish the escape hatch in the same place as the golden path. State which capabilities the platform offers, and state that a team which brings its own capability also operates that capability. Do not describe the exception as supported in the same way as the path.
 
@@ -89,7 +89,7 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 ## Platform engineering, SRE, and DevOps
 
-**Lesson advice.** Treat these three names as answers to different questions in the CNCF glossary. Do not treat them as three titles for one team.
+**Lesson advice.** Treat these three names as answers to different questions in the glossary entries below. Do not treat them as three titles for one team.
 
 [DevOps](https://glossary.cncf.io/devops/index.md), in the Cloud Native Glossary, is a methodology in which teams own the entire process from application development to production operations. The glossary says it requires a complete shift in culture and processes, and that it goes beyond a set of technologies, and that groups working on small components decrease handoffs. Its "how it helps" section says one team owning the application lifecycle minimizes handoffs, and that the team is also responsible for how the code performs in production.
 
@@ -100,7 +100,7 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 | Question | DevOps | Site reliability engineering | Platform engineering |
 | --- | --- | --- | --- |
 | What the glossary says the discipline focuses on | Owning the path from application development through production operations, and reducing handoffs | Building systems so the code running in production works, using monitoring, alerting, debugging, and troubleshooting | Designing, building, operating, and evolving the platform product |
-| Who the cited definition treats as the people served | The team that owns the application lifecycle | Site reliability engineers, who build systems to run applications rather than product features | Platform users, including app developers, app operators, and other people who run software on the platform |
+| Primary actor named in the cited definition | The team that owns the path from application development through production operations | Site reliability engineers, who build systems to run applications rather than product features | The platform team, which builds and manages the platform |
 | What the cited definition treats as the result | A shift in culture and processes, with one team owning the application lifecycle and how the code performs in production | Automated operational tasks and a system that points to when, where, and how to fix a failure | A tangible platform product for the organization |
 
 **Lesson advice.** When an incident is open, use the row that matches the question in front of you. Unreliable production behavior is the SRE question in the glossary. A team that cannot find the supported way to request a capability is the platform question. A delivery process that still throws work over a handoff is the DevOps question. Do not assign all three questions to one roster entry unless the people involved have actually accepted each of those definitions.
@@ -117,7 +117,7 @@ The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cad
 
 **Hypothetical scenario:** An early-stage company has one shared pipeline, a wiki of cloud procedures, and a chat channel where everyone knows who owns the two services. A director proposes a quarter spent on a custom developer portal because a conference described one.
 
-**Lesson advice.** The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md)'s provisional interface level is the row that fits a team which has not yet written down shared expectations. The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s thinnest layer is the row that fits a team whose providers already exist.
+**Lesson advice.** The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md)'s provisional interface level fits a team which has not yet written down shared expectations. The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s thinnest layer fits a team whose providers already exist.
 
 ## Capability snapshot — as of 2026-12
 
@@ -143,6 +143,12 @@ The table below follows the capability list in the [CNCF Platforms White Paper](
 
 The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) also says the platform should choose and prioritize capabilities with its users. A capability can have several features. Its observability example is metrics, traces, logs, and observation of cost and energy use.
 
+## Measuring a platform
+
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) groups measures into user satisfaction and productivity, organizational efficiency, and product and feature delivery. In the first group it names active users and retention, Net Promoter Score or other satisfaction surveys, and developer-productivity metrics such as those in the SPACE framework. In the second it names the wait from request to fulfillment, the wait to build and deploy a new service to production, and the time for a new user to submit a first code change. In the third it names four measures from DORA, which it attributes to Google's DevOps Research and Assessment institute: deployment frequency, lead time for changes, time to restore service after a failure, and change failure rate.
+
+The same [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) says platform teams should use the smallest viable effort to gather the feedback they need, and that simple surveys and analysis of user behavior may be most valuable initially.
+
 ## Patterns and anti-patterns
 
 | Pattern or anti-pattern | Lesson advice |
@@ -165,17 +171,12 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 3. Name the maturity step and its cost. The model says a higher level needs more funding and more time, and that the highest level is not the goal. If a wiki page that links to procedures for provisioning capabilities from providers already covers the request, that is the paper's small example of a platform.
 4. Name who implements the capability. The paper says the platform team should build a capability only when no managed provider and no internal infrastructure team already provides it.
 
-## Did You Know?
-
-- The [Platforms Working Group glossary](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-wg/glossary/_index.md) says the thinnest viable platform was initially defined in the book Team Topologies by Matthew Skelton and Manuel Pais. The glossary uses that idea as a balance between a small platform and an effective one, with third-party providers for capabilities that are not unique to the business.
-
 ## Common Mistakes
 
 | Mistake | Lesson advice |
 | --- | --- |
 | Renaming the operations group "platform" while requests still wait on a person | Compare the request with the white paper's self-service example. If a person still fulfills it, say so. |
 | Hiding every operational detail, including configuration and observation | The paper says to hide implementation complexity and still allow users to configure and observe certain services. |
-| Promising equal support for every database, language, and runtime | Start with one frequently required capability. Publish the escape hatch for the rest. |
 | Substituting a portal visit count for the paper's measures | Report a measure the white paper names: active users or retention, a satisfaction survey such as Net Promoter Score, the wait from request to fulfillment, or one of the four delivery metrics it attributes to DORA. |
 | Staffing one group to own reliability, the portal, and every delivery handoff | Use the three glossary questions in the comparison table. Split the work by the question, or record that one group has accepted more than one of those definitions. |
 
@@ -187,9 +188,9 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 </details>
 
-<details><summary>2. What does the white paper count as a golden path?</summary>
+<details><summary>2. A team published a project template and a README for one web service. Every new service still needs the person who wrote them in the room. Which level is that?</summary>
 
-The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) describes a golden path as a bundle that often includes an initial project template and documentation. Its example workflow builds, scans, tests, deploys, and observes a web application on Kubernetes. The [maturity model](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-maturity-model/v1/index.md) uses the same idea for documentation and templates that define a compliant, tested pattern, and it says that pattern may still need maintainer support.
+**Lesson advice.** A template and documentation are the white paper's golden path. The maturity model says that pattern may still need maintainer support, which is the paved-road level, not self-service. Self-service, in the same model, gives users autonomy and needs little maintainer support. Needing the author in the room means the path is still the level that needs the maintainer.
 
 </details>
 
@@ -205,15 +206,15 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 </details>
 
-<details><summary>5. After six months, which measures does the white paper actually name?</summary>
+<details><summary>5. After six months the team reports how many people opened the portal. A director asks whether to fund a second capability. Which measure should change that decision?</summary>
 
-The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) groups measures into user satisfaction and productivity, organizational efficiency, and product and feature delivery. In the first group it names active users and retention, Net Promoter Score or other satisfaction surveys, and developer-productivity metrics such as those in the SPACE framework. In the second it names the wait from request to fulfillment, the wait to build and deploy a new service to production, and the time for a new user to submit a first code change. In the third it names four measures from DORA, which it attributes to Google's DevOps Research and Assessment institute: deployment frequency, lead time for changes, time to restore service after a failure, and change failure rate.
+**Lesson advice.** Use a measure the white paper names. From user satisfaction, a survey such as Net Promoter Score, or active users and retention, can change whether to keep investing in the first path. From organizational efficiency, the wait from request to fulfillment can change whether the self-service shape is finished. From product delivery, one of the four DORA measures, such as lead time for changes, can change whether that path's delivery steps are the next investment. The paper also says to use the smallest viable effort, so a simple survey is enough to start.
 
 </details>
 
 <details><summary>6. During an outage, nobody can say who owns a service or where its dashboard is. Which platform capability does the white paper put that information in?</summary>
 
-The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s web-portal capability publishes documentation, service catalogs, and project templates, and it publishes telemetry about systems and capabilities. Its observability capability gathers telemetry and publishes it to stakeholders. Point at those two capabilities. Stay inside the words the table uses for them.
+The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md)'s web-portal capability publishes documentation, service catalogs, and project templates, and it publishes telemetry about systems and capabilities. Its observability capability gathers telemetry and publishes it to stakeholders. Point at those two capabilities.
 
 </details>
 
@@ -223,17 +224,33 @@ The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc77
 
 </details>
 
+**Worked example.** The opening scenario has product teams editing their own delivery files, waiting on a database, and hunting for a dashboard. The route here started at [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/), [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/), [Module 1.3: CI/CD Pipelines](/prerequisites/modern-devops/module-1.3-cicd-pipelines/), and [Module 1.4: Observability Fundamentals](/prerequisites/modern-devops/module-1.4-observability/). The [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md) then draws the platform boundary in three parts.
+
+| Part the white paper separates | What that part keeps |
+| --- | --- |
+| Backing implementation | The white paper says managed service providers or dedicated internal teams can maintain the backing implementations. |
+| Platform layer | The white paper says the platform is the thinnest reasonable layer that keeps those implementations consistent. |
+| Product team | The white paper's example is a graph database: if the platform does not offer one, the product team can provision and operate it. |
+
+A golden path, in the [white paper](https://raw.githubusercontent.com/cncf/tag-app-delivery/cadc7760e7e55a8c9a26c58c53d9d567fd6dcb9d/platforms-whitepaper/latest/index.md), for the repeated database request is a template and documentation. The self-service example returns a locator and credentials from a command-line tool or a portal form.
+
 ## Hands-On Exercise: Design one platform slice
 
-**Hypothetical scenario:** You are the platform product lead at FinTech-Fast, a fictional company. Product teams repeatedly create similar services. Database requests wait on a central group. Infrastructure changes share one large state file, so locks are common. Production delivery still waits on a manual approval from a central operations group. Design the first slice only. Do not invent a tool the sources below do not describe.
+**Hypothetical scenario:** You are the platform product lead at FinTech-Fast, a fictional company. Product teams repeatedly create similar services. Database requests wait on a central group. Infrastructure changes share one large state file, so locks are common. Production delivery still waits on a manual approval from a central operations group. Design the first slice only. Do not invent a tool the sources below do not describe. The tasks below use those waits. They do not add a second company.
 
-### Task 1: One golden path
+### Task 1: Which question is which
 
-Name one common service shape FinTech-Fast should support first. State what the platform gives that shape on day one: the template, the documentation, the request path for its data store, and the boundary of support.
+FinTech-Fast has two waits: production delivery still needs a manual approval from a central operations group, and a database request waits on a central group. Name the glossary question each wait belongs to. If you would assign both to one group, say which definitions that group would have to accept.
 
-<details><summary>One path that matches the white paper</summary>
+<details><summary>Hint: where to look</summary>
 
-**Lesson advice.** Pick the service shape the teams actually repeat. The white paper's starting examples are pipelines, databases, and observability, and its golden-path example is a template plus documentation for a web application, including build, scan, test, deploy, and observe. Offer a managed data store through the self-service shape: the user requests it and receives a locator and credentials. Write down the capabilities you will not operate. The paper's graph-database paragraph is the pattern for that sentence.
+Reread the comparison table. Match each wait to the question row. Do not match it to a job title.
+
+</details>
+
+<details><summary>Match the waits to the questions</summary>
+
+**Lesson advice.** The manual approval on production delivery is the DevOps question: a handoff on the path from application development to production operations. The database request that waits on a central group is the platform question: the user cannot yet obtain that capability through the platform. A production failure for users would be the site reliability question, and this scenario does not state one. Do not assign all three questions to one group unless that group has accepted each of those definitions.
 
 </details>
 
@@ -241,35 +258,27 @@ Name one common service shape FinTech-Fast should support first. State what the 
 
 List what a person must be able to find for one fictional service, without inventing a catalog file format. Tie each item to a capability the white paper names.
 
+<details><summary>Hint: which rows</summary>
+
+Reread the capability snapshot. Use the web-portal row, the application-observability row, and the identity row.
+
+</details>
+
 <details><summary>Portal contents the paper names</summary>
 
-**Lesson advice.** The web-portal row says to publish documentation, a service catalog, and project templates, plus telemetry about systems and capabilities. The observability row says to publish telemetry to stakeholders. The identity row says workloads need locators and secrets to use resources and capabilities. Stay inside those words.
+**Lesson advice.** The web-portal row says to publish documentation, a service catalog, and project templates, plus telemetry about systems and capabilities. The observability row says to publish telemetry to stakeholders. The identity row says workloads need locators and secrets to use resources and capabilities.
 
 </details>
 
-### Task 3: Thin layer or a portal built from nothing
-
-FinTech-Fast can spend the next quarter on a developer portal written from scratch, or it can keep a thin interface over services it already buys and use an existing framework for docs and templates. Recommend one, and say what the team should still verify.
-
-<details><summary>Use the thinnest layer the paper describes</summary>
-
-**Lesson advice.** Prefer the thin layer. The white paper says to build the thinnest viable platform over managed providers, and to use open source frameworks for docs, templates, and compositions. Its capability table names Backstage as one example project for web portals, beside Skooner and Ortelius, under the header "Example CNCF/CDF Projects." Verify the chosen project's current documentation before you treat that example as the project to adopt. Build a capability yourselves only when no managed provider and no internal infrastructure team already provides it.
-
-</details>
-
-### Task 4: Three measures for the first slice
-
-Name one measure from each of the white paper's three measurement groups. Say what decision each measure would change.
-
-<details><summary>One measure from each group</summary>
-
-**Lesson advice.** From user satisfaction, use a survey the paper names, such as Net Promoter Score, or another satisfaction survey. From organizational efficiency, use the wait from a database request to the locator and credentials. From product delivery, use one of the four DORA measures the paper lists, such as lead time for changes. If a measure does not change a roadmap decision, drop it. The paper also says to use the smallest viable effort to gather feedback, and that simple surveys and analysis of user behavior may be most valuable at the start, so do not block the slice on a large measurement program.
-
-</details>
-
-### Task 5: A feedback loop that is not only a survey
+### Task 3: A feedback loop that is not only a survey
 
 Name two ways, from the white paper's list, that the platform team will learn whether the slice helps. Say how a request gets onto the roadmap.
+
+<details><summary>Hint: the list is already in the product section</summary>
+
+Reread the product section's list of ways to learn requirements. Pick two, and name who represents those users on the roadmap.
+
+</details>
 
 <details><summary>Ways the paper lists</summary>
 
@@ -277,14 +286,62 @@ Name two ways, from the white paper's list, that the platform team will learn wh
 
 </details>
 
+### Task 4: Three measures for the first slice
+
+Name one measure from each of the white paper's three measurement groups. Say what decision each measure would change.
+
+<details><summary>Hint: three groups, one decision each</summary>
+
+Reread Measuring a platform. Pick one named measure from each group, then name the roadmap decision that measure can change.
+
+</details>
+
+<details><summary>One measure from each group</summary>
+
+**Lesson advice.** From user satisfaction, use a survey the paper names, such as Net Promoter Score, or another satisfaction survey. That measure can change whether to keep investing in the first path. From organizational efficiency, use the wait from a database request to the locator and credentials. That wait can change whether the self-service shape is finished. From product delivery, use one of the four DORA measures the paper lists, such as lead time for changes. That lead time can change whether the path's delivery steps are the next investment. If a measure does not change a roadmap decision, drop it. The paper also says to use the smallest viable effort to gather feedback, and that simple surveys and analysis of user behavior may be most valuable initially, so do not block the slice on a large measurement program.
+
+</details>
+
+### Task 5: Thin layer or a portal built from nothing
+
+FinTech-Fast can spend the next quarter on a developer portal written from scratch, or it can keep a thin interface over services it already buys and use an existing framework for docs and templates. Recommend one, and say what the team should still verify.
+
+<details><summary>Hint: cost of a thicker layer</summary>
+
+Reread the thinnest viable platform paragraphs and the example-project header before you choose.
+
+</details>
+
+<details><summary>Compare the two options</summary>
+
+**Lesson advice.** Prefer the thin layer. The white paper says to build the thinnest viable platform over managed providers, and to use open source frameworks for docs, templates, and compositions. Its capability table names Backstage as one example project for web portals, beside Skooner and Ortelius, under the header "Example CNCF/CDF Projects." Verify the chosen project's current documentation before you treat that example as the project to adopt. Build a capability yourselves only when no managed provider and no internal infrastructure team already provides it.
+
+</details>
+
+### Task 6: One golden path
+
+Name one common service shape FinTech-Fast should support first. State what the platform gives that shape on day one: the template, the documentation, the request path for its data store, and the boundary of support. Stretch, if you finish: name one capability this slice will not operate.
+
+<details><summary>Hint: template, documentation, and the database example</summary>
+
+Reread the golden-path paragraph and the self-service database example. Then name what the slice will not operate.
+
+</details>
+
+<details><summary>One path that matches the white paper</summary>
+
+**Lesson advice.** Pick the service shape the teams actually repeat. The white paper's starting examples are pipelines, databases, and observability, and its golden-path example is a template plus documentation for a web application, including build, scan, test, deploy, and observe. Offer a managed data store through the self-service shape: the user requests it and receives a locator and credentials. Write down the capabilities you will not operate. The paper's graph-database paragraph is the pattern for that sentence.
+
+</details>
+
 ### Transfer: four platform decisions
 
-These cases practise the outcomes Evaluate whether further platform investment is warranted and Formulate a golden path. For each case, write the failure and the next action before you open the feedback.
+These cases practise the outcomes listed at the top of this lesson. For each case, write the failure and the next action before you open the feedback.
 
-**The wiki is already a platform.** FinTech-Fast's only shared delivery aids are a wiki of procedures and one managed database service. A director wants the organization at the maturity model's highest level because that label sounds finished.
+**A director wants the highest label.** A company's shared delivery aids are a wiki of procedures and one managed database service. A director wants the top of a maturity scale because that label sounds finished.
 
 <details>
-<summary>Why the highest level is not the assignment</summary>
+<summary>Evaluate the proposal</summary>
 
 **Lesson advice.** The failure is treating the top level as the goal. The model says each higher level costs more funding and more time, and that the useful output is the list of next improvements. The white paper's wiki-page example is already a platform. The next action is to name one repeated request the wiki does not answer. Fund another layer for that request only.
 
@@ -299,10 +356,10 @@ These cases practise the outcomes Evaluate whether further platform investment i
 
 </details>
 
-**Done, with nothing to configure or observe.** A request returns the word "ready" and no locator, no credential path, and no dashboard. The platform team says hiding the infrastructure is the product.
+**A response that says ready.** A request returns the word "ready" and no locator, no credential path, and no dashboard. The platform team says hiding the infrastructure is the product.
 
 <details>
-<summary>What the paper still leaves with the user</summary>
+<summary>Read the feedback</summary>
 
 **Lesson advice.** The failure is hiding configuration and observation along with the implementation. The white paper says to encapsulate implementation details, and it also says users should be able to configure and observe certain services. The database example returns a locator and credentials. The next action is to return those, plus a way to see the service, and to keep the backing implementation off the user's list of things to operate.
 
