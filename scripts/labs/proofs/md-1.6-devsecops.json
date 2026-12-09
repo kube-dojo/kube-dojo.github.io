@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "34fa5dbdad4c90996f136d7da9c52a1abd15d02f950e274640c339725b531c58",
+  "page_sha256": "0f49210d786006997a53d1709b5d1ca78e4b9005d3e6d34a66ff82efa4bdd7c7",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 540,
+  "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 391,
+      "line": 435,
       "lang": "bash",
       "sha256": "ab9c4bb045d278c65ca0c9c9bc3b5a13e972148b3422c305469920c3ce7700d7",
       "statements": 4,
@@ -28,7 +28,7 @@
     {
       "n": 2,
       "heading": "Task 1. Ask baseline enforcement about a privileged Pod",
-      "line": 456,
+      "line": 500,
       "lang": "bash",
       "sha256": "c019868d0f2fa4ad501d1995b1ea5abd567c61b74d988022ac09f6a7e7052a2e",
       "statements": 7,
@@ -40,7 +40,7 @@
     {
       "n": 3,
       "heading": "Task 2. Compare a Deployment that uses the same container",
-      "line": 507,
+      "line": 553,
       "lang": "bash",
       "sha256": "c1a39db32feb5a56bc7e62a1de5dda8d789fa72b08da70be3e8a96d725855bdd",
       "statements": 9,
@@ -53,7 +53,7 @@
     {
       "n": 4,
       "heading": "Task 3. Run a restricted Deployment",
-      "line": 583,
+      "line": 629,
       "lang": "bash",
       "sha256": "976d1e3e2414d94350a176593adc455182af8e5d0fbad654eb72361f1c830526",
       "statements": 8,
@@ -66,21 +66,24 @@
     {
       "n": 5,
       "heading": "Task 4. Store a NetworkPolicy and a narrow Role",
-      "line": 650,
+      "line": 696,
       "lang": "bash",
-      "sha256": "cc45682d9259e7089b52bb08aea0cc2917f5693e1e8a6728876ab4e47228277c",
-      "statements": 11,
+      "sha256": "7d91dc3cb218c025085cfe91b30d58dd49a906aa67a02ebefce678e95fcf09ce",
+      "statements": 15,
       "run": "required",
       "verify": [
-        "test -n \"$(dso_kubectl get networkpolicy default-deny-ingress -n dso-restricted -o name)\"",
-        "test -n \"$(dso_kubectl get role dso-pod-reader -n dso-restricted -o name)\"",
-        "test -n \"$(dso_kubectl get rolebinding dso-pod-reader -n dso-restricted -o name)\""
+        "test \"$(dso_kubectl get networkpolicy default-deny-ingress -n dso-restricted -o jsonpath='{.spec.policyTypes[*]}')\" = Ingress",
+        "test \"$(dso_kubectl get role dso-pod-reader -n dso-restricted -o jsonpath='{.rules[0].verbs[*]}/{.rules[0].resources[*]}')\" = 'get list/pods'",
+        "test \"$(dso_kubectl get rolebinding dso-pod-reader -n dso-restricted -o jsonpath='{.subjects[0].kind}/{.subjects[0].name}')\" = ServiceAccount/dso-reader"
+      ],
+      "expect_output": [
+        "policyTypes Ingress; rule get list/pods; subject ServiceAccount/dso-reader"
       ]
     },
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 727,
+      "line": 786,
       "lang": "bash",
       "sha256": "dc542afb0b99ffca003148f8f8053037f49810fb07b42b41b2707c755a2a08dc",
       "statements": 2,
