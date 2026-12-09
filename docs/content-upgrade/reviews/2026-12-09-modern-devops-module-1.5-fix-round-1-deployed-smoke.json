@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/prerequisites/modern-devops/module-1.5-platform-engineering.md",
+  "page_digest": "sha256:00e85a667b000b7ff7708d77f356443e510a1f602e00dff971a6d5ad25a91f6c",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/modern-devops/module-1.5-platform-engineering/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T11:45:23.888808+00:00",
+      "html_sha256": "c7d1568d9914ddbd3de02c1daa55d5631a5037dd861719965127d56d3fc8bce0",
+      "checks": {
+        "Module 1.5: Platform Engineering Concepts": true,
+        "label the button as a request form that a person fulfills": true,
+        "Task 4: A catalog entry": true,
+        "href=\"/prerequisites/modern-devops/module-1.6-devsecops/\"": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "f3ebdb281c1b71ed84949004bac847a384b5817e",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48292252008"
+      }
+    }
+  }
+}
