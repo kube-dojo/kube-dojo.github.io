@@ -40,7 +40,7 @@ The same paper says a platform team does not necessarily run compute, network, s
 
 The glossary gives the two sides of that line their own names. A **platform capability** is what the platform provides: a user outcome, such as a single database or a test environment that includes a database. A **platform capability provider** is the group that develops and maintains a capability. It can be an external organization or an internal team, and in a smaller organization it is often the same people who build the rest of the platform. The glossary also observes that capabilities are often durable while providers and implementations change faster: an organization is unlikely to stop needing test environments, but it may move them from virtual machines to containers.
 
-**Lesson advice.** Name each offering by its capability (a database, a test environment), not by the product that implements it today. When the provider changes, the name, the documentation, and the request path can stay the same.
+**Lesson advice.** Name each offering by its capability (a database, a test environment), not by the product that implements it today. The glossary expects the capability to last longer than its provider and implementation.
 
 ```mermaid
 flowchart LR
@@ -69,7 +69,7 @@ This figure is the lesson's drawing of the relationship the white paper describe
 
 The white paper uses this exact case. The platform team may manage the web page and an API. It does not manage the identity service's implementation, which stays with the provider. The platform team owns the interface for requesting an identity and the experience of using it. The provider owns running the service.
 
-**Lesson advice.** Write that split on the portal page itself, so a user with a problem knows whether it belongs to the request path or to the identity service.
+**Lesson advice.** Write that split on the portal page itself, next to the button that requests the identity.
 
 </details>
 
@@ -99,7 +99,7 @@ Renaming a team does not make that change. The maturity model describes, at its 
 
 The white paper also warns that platform teams which release features without feedback, or which rely on top-down mandates for adoption, are almost certain to meet resistance and resentment from their users. Its counter is to include product managers from the start, to share roadmaps, gather feedback, and represent the needs of platform users. The maturity model's mandate example is an organization that instructs every team to use one standard deployment tool. Some teams struggle because their needs are not met by the new process, and they do not understand it or are not allowed to extend it.
 
-**Lesson advice.** When a path has low adoption, find out why before anyone mandates it. Interview a few teams that chose not to use it, and watch one of them try. A mandate can raise usage while the reason teams avoided the path stays unknown.
+**Lesson advice.** When a path has low adoption, find out why before anyone mandates it. Interview a few teams that chose not to use it, and watch one of them try.
 
 ## Golden paths and self-service
 
@@ -107,7 +107,7 @@ The white paper describes a reusable supply chain workflow for building, scannin
 
 The model is plain about what a path at that level does not yet do. At standard tooling, some users are able to use the path on their own, but it often still requires deep domain expertise, so support from its maintainers remains vital. Teams that deviate from the path quickly find few customization options, because the work went into building a single option. Teams may also take a template, customize it, and then be unable to merge in later changes from the central team, so implementations drift.
 
-**Lesson advice.** Design the path for the changes that come after day one. Decide which parts of a generated project a team may edit. Give updates a way to reach copies teams have already made, for example by keeping shared delivery steps in one place the template refers to, instead of pasting them into every repository.
+**Lesson advice.** Design the path for the changes that come after day one. Decide which parts of a generated project a team may edit, and plan how a later fix reaches projects already created from the template. The maturity model's third operations level expects upgrade processes that are documented and consistent, with tooling and support from the provider when it does not manage an upgrade itself.
 
 A path becomes **self-service** when users can request and receive a capability autonomously and automatically, on demand, with minimal manual intervention. The white paper's example is a user who requests a database and receives its locator and credentials by running a command-line tool or filling out a form on a web portal. The maturity model's third interface level, self-service solutions, describes solutions that give users autonomy and require little support from maintainers, with consistent interfaces so the experience carries from one capability to another. Its example is an API that abstracts the creation and maintenance of databases and gives users what they need to use the database, such as a connection string, a location for secret data, and a dashboard with observability data.
 
@@ -120,7 +120,7 @@ Self-service has limits the model names. A solution may be easy to create but of
 
 It is not self-service yet. The white paper's self-service attribute is about receiving the capability, not only requesting it: the user receives the database's locator and credentials with minimal manual intervention. Here the request is easy to place, but fulfillment still waits on a person.
 
-**Lesson advice.** Until the automation returns the result, label the button as a request form, so users plan for the wait. Then automate the request path for the most common database size first.
+**Lesson advice.** Until the automation returns the result, label the button as a request form that a person fulfills. Then automate the request path for the most common database size first.
 
 </details>
 
@@ -164,13 +164,13 @@ The Cloud Native Glossary notes similarities between DevOps and SRE, and the Pla
 | Who does the work in its definition? | A team that owns the application from development to production operations | Site reliability engineers, who build systems to run applications | A platform team, which builds and manages the platform |
 | What does it produce? | A change in culture and processes, with one team owning the lifecycle | Systems that monitor production and point engineers to when, where, and how to fix a failure | A platform: a product for internal users |
 
-**Lesson advice.** When a problem lands, ask which question it is before you assign it. Users seeing errors in production is the reliability question. A team that cannot find the supported way to request a capability, or cannot find who owns a service, is the platform question. A release that waits in a queue between two groups is the DevOps question. If one person answers all three, still name which question each piece of work answers, so a reliability incident does not compete with a template request for the same attention.
+**Lesson advice.** When a problem lands, ask which question it is before you assign it. Users seeing errors in production is the reliability question. A team that cannot find the supported way to request a capability, or cannot find who owns a service, is the platform question. A release that waits in a queue between two groups is the DevOps question. If one person answers all three, still name which question each piece of work answers.
 
 ## When not to build, or thicken, a platform
 
 The maturity model is explicit about cost. Each additional level of maturity comes with greater requirements for funding and people's time, so reaching the highest level should not be a goal in itself. The model quotes Martin Fowler: "The true outcome of a maturity model assessment isn't what level you are at but the list of things you need to work on to improve."
 
-Most of that cost arrives after launch. The model says most of the work to provide a capability is spent after its initial release: on seamless upgrades, new and improved features, operational support, and end-user enablement and education. At its first operations level, capabilities built on request are generally out of date and awaiting updates.
+Most of the work comes after launch. The model says most of the work to provide a capability is spent after its initial release: on seamless upgrades, new and improved features, operational support, and end-user enablement and education. At its first operations level, capabilities built on request are generally out of date and awaiting updates.
 
 A lower level can be the right choice. The model's first interface level, custom processes, is appropriate when a company has not yet identified and documented its expectations. It can be particularly effective for teams at early stage companies or platform efforts, because those teams can evolve processes to their needs, deliver more quickly, and pay the price of standardization only when it becomes necessary.
 
@@ -182,7 +182,7 @@ When a platform is worth starting, the white paper suggests starting small. Capa
 - A routine request depends on one person who remembers the steps. The model's first investment level gives the example of an employee seen as the test environment expert, whose solution has no maintenance and no shared understanding of how to triage a broken environment.
 - Standard requests wait on manual steps that a provider could automate.
 
-**Hypothetical scenario:** An early-stage company has twelve engineers, one product, one shared pipeline, a wiki of cloud procedures, and a chat channel where everyone knows who owns the two services. A director proposes spending a quarter on a custom developer portal.
+**Hypothetical scenario:** An early-stage company has twelve engineers, one product, and two services. Its database and storage are managed cloud services. Every team deploys through the same shared pipeline, and no team keeps its own deployment scripts. A wiki page links to the procedures for provisioning the managed services, which any engineer can follow alone, so no standard request waits on someone else's manual step and no step depends on one person who remembers it. The company has not yet written down shared expectations for how engineers request a capability. A chat channel shows who owns each service. A director proposes spending a quarter on a custom developer portal.
 
 **Lesson advice.** None of the signals above is true yet. The wiki of procedures already matches the white paper's very simple example of a platform, and the maturity model's custom-process level suits a company that has not documented shared expectations. Keep the managed services and the wiki, and revisit the decision when a repeated request appears.
 
@@ -243,7 +243,7 @@ What each field records:
 - `spec.system` names the system the component belongs to, and `spec.dependsOn` lists the components and resources it depends on. A Resource entity describes infrastructure a system needs to operate, such as a database. In `resource:default/payments-db`, `default` is the namespace an entity has when none is specified.
 - `links` holds external hyperlinks related to the entity, such as an admin dashboard.
 
-**Lesson advice.** Keep the descriptor in the service's own repository, so a change of owner or dependency goes through the same review as a code change. Have the golden-path template create it, so the catalog entry exists from the first commit.
+**Lesson advice.** Keep the descriptor in the service's own repository, beside the code it describes. Have the golden-path template create it and register it with the catalog, as the template example on the descriptor-format page does with its publish and register steps.
 
 ## Measuring a platform
 
@@ -252,14 +252,14 @@ The white paper says platform teams should continuously gather user feedback and
 | Group | Example measures the white paper names | Lesson advice: a decision the measure can change |
 | --- | --- | --- |
 | User satisfaction and productivity | Active users and retention; Net Promoter Score (NPS) or other satisfaction surveys; developer productivity metrics such as those in the SPACE framework | Active use and retention: whether teams keep returning to a path, and so whether to keep investing in it, but not why some leave. A low survey score flags a problem without locating it; interviews or targeted questions find what to improve. |
-| Organizational efficiency | Latency from request to fulfillment of a capability such as a database or test environment; latency to build and deploy a brand new service into production; time for a new user to submit a first code change | Whether requests take long enough to investigate. Timing each step, or watching a request, then shows where they wait before you choose what to automate. A short wait alone does not show self-service; that needs standard requests to complete without an operator. |
+| Organizational efficiency | Latency from request to fulfillment of a capability such as a database or test environment; latency to build and deploy a brand new service into production; time for a new user to submit a first code change | Whether requests take long enough to investigate. The total does not say which step waits; locating the wait needs a time for each step before you choose what to automate. A short wait alone does not show self-service; that needs standard requests to complete without an operator. |
 | Product and feature delivery | The four metrics the paper attributes to the DevOps Research and Assessment (DORA) institute at Google: deployment frequency, lead time for changes, time to restore services after failure, and change failure rate | Whether delivery on the path is improving. The number does not say which step slows it; a flat or worsening number is the cue to examine the path's delivery steps |
 
 The paper adds that the ultimate measure of a platform's success is the success of the organization's products and applications.
 
 The maturity model warns about two ways measurement fails. At its first measurement level, survey questions change between runs, which negates the ability to track progress, and user participation is hard to secure because users believe their feedback is not considered. At its highest level, the organization is familiar with Goodhart's Law: "When a measure becomes a target, it ceases to be a good measure."
 
-**Lesson advice.** Before you add a measure, write down the roadmap decision it could change. Keep survey questions the same between runs. If a number becomes a target, pair it with a second measure from another group, so the team notices when the target moves and the outcome does not.
+**Lesson advice.** Before you add a measure, write down the roadmap decision it could change. Keep survey questions the same between runs. If a number becomes a target, pair it with a second measure from another group. The maturity model's highest measurement level holds that measuring from multiple angles gives a more holistic picture.
 
 ## Decision framework
 
@@ -270,7 +270,9 @@ flowchart TD
     Q1{"Do users see the problem<br>in production behaviour?"}
     Q1 -->|yes| R["Reliability work:<br>monitoring, alerting, debugging"]
     Q1 -->|no| Q2{"Do several teams repeat<br>the same request or setup?"}
-    Q2 -->|no| T["Stay thin: a documented<br>procedure and a managed service"]
+    Q2 -->|no| Q5{"Does a provider or an internal team<br>already run the capability?"}
+    Q5 -->|yes| T["Stay thin: a documented procedure<br>over that provider's service"]
+    Q5 -->|no| E["Escape hatch: the team that needs it<br>provisions and operates it itself"]
     Q2 -->|yes| Q3{"Does a provider or an internal team<br>already run the capability?"}
     Q3 -->|yes| I["Build the interface: template,<br>documentation, self-service request"]
     Q3 -->|no| Q4{"Is the capability required,<br>and worth its ongoing upkeep?"}
@@ -278,7 +280,7 @@ flowchart TD
     Q4 -->|no| W["Wait: keep the current workaround<br>and revisit when the need grows"]
 ```
 
-The first question separates the SRE question from the platform question. The second applies the maturity model's warning that each higher level costs more funding and time. The third applies the white paper's rule that platform teams should consider building their own capabilities only when a required capability is not available from a managed provider or an internal infrastructure team. The fourth applies the maturity model's advice to consider whether the benefit is worth the required investment, and its point that most of the cost of a capability comes after its release.
+The first question separates the SRE question from the platform question. The second applies the maturity model's warning that each higher level costs more funding and time. The provider question, asked on both branches, applies the white paper's rule that platform teams should consider building their own capabilities only when a required capability is not available from a managed provider or an internal infrastructure team. On the branch where few teams need the capability and no provider runs it, the white paper's optional-and-composable attribute lets the product team provision and operate it themselves. The last question applies the maturity model's advice to consider whether the benefit is worth the required investment, and its point that most of the work to provide a capability comes after its initial release.
 
 ## Did You Know?
 
@@ -292,7 +294,7 @@ The first question separates the SRE question from the platform question. The se
 | --- | --- | --- |
 | Renaming the operations group "platform" | The maturity model's dedicated-team level lists names such as DevOps, Shared Tools, or Platform for teams that focus on reactive requirements and rarely have time for customer research. | **Lesson advice.** Change the work, not the name: staff product management, publish a roadmap, and research users. |
 | A portal button that only files a ticket | The white paper's self-service attribute means users receive the capability with minimal manual intervention. | **Lesson advice.** Label it a request form until automation returns the result. |
-| Hiding everything, including configuration and observation | The white paper says to hide implementation complexity while still letting users configure and observe certain services. | **Lesson advice.** Return the connection details and a dashboard with each capability a user provisions. |
+| Hiding everything, including configuration and observation | The white paper says to hide implementation complexity while still letting users configure and observe certain services. | **Lesson advice.** Return what users need to use and observe the capability, such as the connection string, secret location, and dashboard in the maturity model's database example. |
 | Mandating migration before the path works for users | The white paper says top-down mandates are almost certain to meet resistance and resentment. | **Lesson advice.** Interview and observe the teams that avoid the path, then fix what they find. |
 | Treating the top maturity level as the goal | The maturity model says each higher level needs more funding and people's time. | **Lesson advice.** Use an assessment to list the next improvements, as the model's Fowler quote suggests. |
 | Budgeting only for the launch | The maturity model says most of the work to provide a capability comes after its initial release. | **Lesson advice.** Fund upgrades, support, and documentation for every capability you add. |
@@ -300,11 +302,11 @@ The first question separates the SRE question from the platform question. The se
 
 ## Quiz
 
-<details><summary>1. Users are seeing checkout errors in production. In the same week, developers complain that the template for a new service is confusing. Which discipline's question is each complaint, and why should they not share one queue?</summary>
+<details><summary>1. Users are seeing checkout errors in production. In the same week, developers complain that the template for a new service is confusing. Which discipline's question is each complaint, and how should each one be routed?</summary>
 
 The checkout errors are the site reliability question: the glossary's SRE entry is about code running in production working properly, through monitoring, alerting, debugging, and troubleshooting. The confusing template is the platform question: platform engineering designs and evolves the platform, and the white paper lists templates and documentation among the interfaces a platform team manages.
 
-**Lesson advice.** Keep them in separate queues, or at least label them separately, so the production incident does not wait behind template work and the template work is not dropped every time production is noisy.
+**Lesson advice.** Route each complaint to the group that answers its question. If one group takes both, label each one with its question.
 
 </details>
 
@@ -334,7 +336,7 @@ The maturity model's first adoption level describes product teams that each main
 
 <details><summary>5. Six months after launch, the platform team reports how many people opened the portal. A director must decide whether to fund a second golden path. Which measures would change that decision, and why is the visit count weak?</summary>
 
-**Lesson advice.** Use measures from the white paper's groups, each for its own question. Active users and retention of the first path show whether teams keep returning to it, though not why some stop. A satisfaction survey such as NPS shows how users rate it, which is a different question: a good score can sit beside falling use, and a low score does not say what to fix. The latency from request to fulfillment shows whether requests take too long; finding where they wait takes step-by-step timing or observation. A DORA metric such as lead time for changes shows whether delivery improved, but not which step changed it. A visit count says people arrived, not that the path saved them work, and it is easy to turn into a target. The maturity model's reference to Goodhart's Law is the warning: a measure that becomes a target stops being a good measure.
+**Lesson advice.** Use measures from the white paper's groups, each for its own question. Active users and retention of the first path show whether teams keep returning to it, though not why some stop. A satisfaction survey such as NPS shows how users rate it, which is a different question: a good score can sit beside falling use, and a low score does not say what to fix. The latency from request to fulfillment shows whether requests take too long; finding where they wait takes a time for each step. A DORA metric such as lead time for changes shows whether delivery improved, but not which step changed it. A visit count says people arrived, not that the path saved them work. If the visit count becomes a target, the maturity model's reference to Goodhart's Law applies: a measure that becomes a target stops being a good measure.
 
 </details>
 
@@ -342,17 +344,17 @@ The maturity model's first adoption level describes product teams that each main
 
 The web-portal capability, which in the white paper's table publishes service catalogs and documentation. In the Backstage descriptor format, `spec.owner` names the team that is the point of contact if something goes wrong, and `links` can hold a link to a dashboard.
 
-**Lesson advice.** Make the golden-path template create the descriptor, and keep it beside the code, so ownership changes go through review instead of a separate spreadsheet.
+**Lesson advice.** Make the golden-path template create the descriptor and register it with the catalog, and keep the descriptor in the service's repository beside the code.
 
 </details>
 
-<details><summary>7. Adoption of a new path is low, and a director wants to mandate it this quarter. What should happen first, and what does the maturity model say a mandate can hide?</summary>
+<details><summary>7. Adoption of a new path is low, and a director wants to mandate it this quarter. What should happen first, and what does the maturity model's mandate example show?</summary>
 
 **Lesson advice.** Learn why teams are not choosing the path first.
 
 The white paper's ways to learn requirements are user interviews, hackathons, issue trackers and surveys, and observation of usage. The maturity model's mandate example is a standard deployment tool that some teams struggle with, because their needs are not met by the new process and they do not understand it or are not allowed to extend it.
 
-**Lesson advice.** A mandate can make usage numbers rise while that mismatch stays in place. Fix what the interviews find, then decide whether a mandate is still needed.
+**Lesson advice.** A mandate can raise usage, but in the model's example the teams whose needs the new process does not meet still find it difficult. Fix what the interviews find, then decide whether a mandate is still needed.
 
 </details>
 
@@ -407,7 +409,7 @@ Reread the identity example in "What an internal platform is" and the white pape
 
 <details><summary>Check your boundary</summary>
 
-**Lesson advice.** The platform team manages the request interface (a form, a CLI, or an API), the documentation, and the response format. A managed provider or the existing database group runs the database servers; the white paper says users should not have to manage the database server, and platform teams should build their own capabilities only when no provider offers them. The product team still owns its schema, its queries, and its data. A database the slice does not offer, such as a graph database, sits on the escape hatch: a team may provision and operate it itself.
+**Lesson advice.** The platform team manages the request interface (a form, a CLI, or an API), the documentation, and the response format. A managed provider or the existing database group runs the database servers; the white paper says users should not have to manage the database server, and platform teams should build their own capabilities only when no provider offers them. This answer leaves the schema, the queries, and the data with the product team; that split is a choice for this exercise, not a rule from the white paper. A database the slice does not offer, such as a graph database, sits on the escape hatch: a team may provision and operate it itself.
 
 </details>
 
@@ -429,7 +431,7 @@ Use the white paper's golden-path example, its self-service database example, an
 
 <details><summary>Check your path</summary>
 
-**Lesson advice.** Pick the shape most teams already build, such as a web service with one relational database. Day one gives: a template that sets up the build, scan, test, deploy, and observe workflow; documentation for the path and its limits; a database request that returns a connection string, the location of its credentials, and a dashboard without a ticket; and a written escape hatch for anything else. For later fixes, keep the shared delivery steps in one place the generated services refer to, so a fix lands once instead of in every copy, and say which files teams own.
+**Lesson advice.** Pick the shape most teams already build, such as a web service with one relational database. Day one gives: a template that sets up the build, scan, test, deploy, and observe workflow; documentation for the path and its limits; a database request that returns a connection string, the location of its credentials, and a dashboard without a ticket; and a written escape hatch for anything else. For later fixes, say which files teams own and which the platform team updates, and publish a documented upgrade process, with tooling and support, for applying a fix to services already created from the template.
 
 </details>
 
@@ -482,7 +484,7 @@ FinTech-Fast's three engineers could spend the quarter writing a developer porta
 
 <details><summary>Hint 1: where to look</summary>
 
-The white paper's ways to reduce a platform team's load, and the maturity model's point about where most of a capability's cost falls.
+The white paper's ways to reduce a platform team's load, and the maturity model's point about when most of the work to provide a capability happens.
 
 </details>
 
@@ -494,7 +496,7 @@ The white paper's ways to reduce a platform team's load, and the maturity model'
 
 <details><summary>Check your recommendation</summary>
 
-**Lesson advice.** Prefer the thin layer. The white paper's ways to reduce a platform team's load are to build the thinnest viable layer over managed providers and to use open source frameworks for docs, templates, and compositions. A portal written from scratch would also need upkeep after launch, where the maturity model says most of a capability's cost falls. Spend the quarter on the self-service database request, the golden path, and catalog entries. Before adopting a framework from the snapshot, check its current documentation and project status, because the snapshot lists the white paper's examples, not current recommendations.
+**Lesson advice.** Prefer the thin layer. The white paper's ways to reduce a platform team's load are to build the thinnest viable layer over managed providers and to use open source frameworks for docs, templates, and compositions. A portal written from scratch would also need upkeep after launch, when the maturity model says most of the work to provide a capability happens. Spend the quarter on the self-service database request, the golden path, and catalog entries. Before adopting a framework from the snapshot, check its current documentation and project status, because the snapshot lists the white paper's examples, not current recommendations.
 
 </details>
 
@@ -510,13 +512,13 @@ The measurement table and the white paper's list of ways to learn user requireme
 
 <details><summary>Hint 2: a common mistake</summary>
 
-**Lesson advice.** Avoid a measure that no decision depends on, such as portal visits, and do not rely on one survey alone.
+**Lesson advice.** Choose measures from the white paper's groups rather than a count of portal visits, which none of its groups names. Do not rely on one survey alone either: the maturity model's highest measurement level holds that measuring from multiple angles gives a more holistic picture.
 
 </details>
 
 <details><summary>Check your measures</summary>
 
-**Lesson advice.** User satisfaction and productivity: active users and retention of the path, which show whether teams keep choosing it and so whether to keep investing, though not why some leave; a short survey with the same questions each quarter shows whether users rate it well, and interviews with low scorers find what to fix. Organizational efficiency: the latency from a database request to a usable connection string, which shows whether requests take too long; timing each step or watching one request shows where they wait before you choose what to automate; call the path self-service only when standard requests also complete without an operator. Product delivery: lead time for changes on services created from the path, which shows whether delivery is improving but not which step slows it, so a flat number is the cue to examine the path's delivery steps. For learning, combine interviews with teams that avoid the path and direct observation of one team creating a service. A platform product manager, or the lead acting in that role, carries the findings onto a published roadmap.
+**Lesson advice.** User satisfaction and productivity: active users and retention of the path, which show whether teams keep choosing it and so whether to keep investing, though not why some leave; a short survey with the same questions each quarter shows whether users rate it well, and interviews with low scorers find what to fix. Organizational efficiency: the latency from a database request to a usable connection string, which shows whether requests take too long; locating the wait needs a time for each step before you choose what to automate; call the path self-service only when standard requests also complete without an operator. Product delivery: lead time for changes on services created from the path, which shows whether delivery is improving but not which step slows it, so a flat number is the cue to examine the path's delivery steps. For learning, combine interviews with teams that avoid the path and direct observation of one team creating a service. A platform product manager, or the lead acting in that role, carries the findings onto a published roadmap.
 
 </details>
 
@@ -547,7 +549,7 @@ These four fictional cases practise the investment decision, the shape of a self
 <details>
 <summary>Review the charter</summary>
 
-**Lesson advice.** The mistake is one group answering three different questions. On-call and production reliability fit the SRE definition. The portal and templates are platform work for users inside the company. Release approvals that queue work between groups are the DevOps handoff problem. The next action is to split the charter by question, or to record explicitly that this group answers more than one of them, so reliability work is not crowded out.
+**Lesson advice.** The mistake is one group answering three different questions. On-call and production reliability fit the SRE definition. The portal and templates are platform work for users inside the company. Release approvals that queue work between groups are the DevOps handoff problem. The next action is to split the charter by question, or to record explicitly which of the three questions this group answers.
 
 </details>
 
@@ -564,7 +566,7 @@ These four fictional cases practise the investment decision, the shape of a self
 
 - [ ] Design a boundary for one capability that separates the platform team's interface, the provider's implementation, the product team's own work, and the escape hatch.
 - [ ] Compare platform engineering, site reliability engineering, and DevOps by sorting FinTech-Fast's waits, including the one that holds two questions.
-- [ ] Evaluate a thin layer against a portal built from scratch, using the maturity model's cost of higher levels and the cost of upkeep after release.
+- [ ] Evaluate a thin layer against a portal built from scratch, using the maturity model's cost of higher levels and the work it places after release.
 - [ ] Formulate one golden path with a template, documentation, a self-service database response, a support boundary, and a way for template fixes to reach existing services.
 - [ ] Measure the slice with one measure from each of the white paper's three groups, each tied to a roadmap decision.
 
