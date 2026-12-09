@@ -107,7 +107,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'md-1-1-r1-finish-the-interrupted-worker-q1',
         prompt:
-          'A job runs two steps in production: create a new worker named preview, then attach its configuration. Its first step creates a new worker each time it runs. It crashed after the first step, leaving one production worker named preview and no record of attaching its configuration. Staging also has a worker named preview, which has its configuration. You want production to end with that one worker, configured, and no other worker. Which retry gets you there?',
+          'A job runs two steps in production: create a new worker named preview, then attach its configuration. Its first step creates a new worker each time it runs. It crashed after the first step, leaving one production worker named preview and no record of attaching its configuration. Staging also has a worker named preview, which has its configuration. You want production to end with one worker in total, configured. Which retry gets you there?',
         options: [
           {
             id: 'a',
@@ -136,7 +136,7 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-1-r1-finish-the-interrupted-worker-q2',
         variantOf: 'md-1-1-r1-finish-the-interrupted-worker-q1',
         prompt:
-          'A job in production creates a new worker named preview, then attaches its three settings one at a time; its create step makes a new worker each time it runs. It crashed after attaching two settings, leaving one production worker. Staging also has a worker named preview, which has its three settings. You want production to end with that one worker, with its three settings, and no other worker. Which retry gets you there?',
+          'A job in production creates a new worker named preview, then attaches its three settings one at a time; its create step makes a new worker each time it runs. It crashed after attaching two settings, leaving one production worker. Staging also has a worker named preview, which has its three settings. You want production to end with one worker in total, with its three settings. Which retry gets you there?',
         options: [
           {
             id: 'a',
@@ -278,7 +278,7 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'In a copy of the module’s definition in the production root, set to three',
+            label: 'In a copy of the shared module’s definition in the production root, set to three',
             correct: false,
             explanation:
               'Copying the definition for a scaling difference is a common mistake: you would keep two definitions, while a named input keeps your one shared definition and shows the difference.',
@@ -321,7 +321,7 @@ const units: readonly DailyUnit[] = [
           },
           {
             id: 'c',
-            label: 'In a copy of the module’s definition in the production root, with the extra source',
+            label: 'In a copy of the shared module’s definition in the production root, with the extra source',
             correct: false,
             explanation:
               'Copying the definition for one environment’s difference leaves you two definitions, while an environment input keeps your one shared definition and shows the difference.',
@@ -361,21 +361,21 @@ const units: readonly DailyUnit[] = [
         options: [
           {
             id: 'a',
-            label: 'The Deployment’s spec, which gives the replica count you asked for',
+            label: 'The Deployment’s spec after the apply',
             correct: false,
             explanation:
               'The spec gives the desired replica count, which is your request, so it shows two whether or not your replicas are ready.',
           },
           {
             id: 'b',
-            label: 'The apply command’s result, which shows the API accepted the change',
+            label: 'The output of the apply command',
             correct: false,
             explanation:
               'Acceptance of the Deployment and readiness are separate checks, so your accepted apply does not report how many replicas are ready.',
           },
           {
             id: 'c',
-            label: 'The Deployment’s status, which includes a count of the replicas that are ready',
+            label: 'The Deployment’s status after the apply',
             correct: true,
             explanation:
               'Status includes a count of ready replicas, so it reports how many of the two replicas your spec asks for are ready.',
@@ -386,28 +386,28 @@ const units: readonly DailyUnit[] = [
         id: 'md-1-1-r1-read-readiness-from-status-q2',
         variantOf: 'md-1-1-r1-read-readiness-from-status-q1',
         prompt:
-          'You change an existing Deployment’s file from one replica to two and apply it, and the API accepts the change. Which read reports whether its second replica is ready yet?',
+          'You change an existing Deployment’s file from one replica to two and apply it, and the API accepts the change. Which read reports how many of its two replicas are ready?',
         options: [
           {
             id: 'a',
-            label: 'The Deployment’s status, which includes its count of ready replicas',
+            label: 'The Deployment’s status after the apply',
             correct: true,
             explanation:
-              'Status includes a count of ready replicas, so it reports whether both of the replicas your spec asks for are ready.',
+              'Status includes a count of ready replicas, so it reports how many of the two replicas your spec asks for are ready.',
           },
           {
             id: 'b',
-            label: 'The Deployment’s spec, which gives the replica count you asked for',
+            label: 'The Deployment’s spec after the apply',
             correct: false,
             explanation:
-              'The spec gives the desired replica count, which is your request, so it shows two as soon as the change is accepted, whether or not the second replica is ready.',
+              'The spec gives the desired replica count, which is your request, so it shows two as soon as the change is accepted, whether or not both replicas are ready.',
           },
           {
             id: 'c',
-            label: 'The apply command’s result, which shows the API accepted your change',
+            label: 'The output that the apply command printed',
             correct: false,
             explanation:
-              'Acceptance of the Deployment and readiness are separate checks, so your accepted apply does not report whether the second replica is ready.',
+              'Acceptance of the Deployment and readiness are separate checks, so your accepted apply does not report how many of your replicas are ready.',
           },
         ],
       },
