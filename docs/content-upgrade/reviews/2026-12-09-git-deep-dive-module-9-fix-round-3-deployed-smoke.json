@@ -1,0 +1,26 @@
+{
+  "page": "src/content/docs/prerequisites/git-deep-dive/module-9-hooks-rerere.md",
+  "page_digest": "sha256:e729d7590c04cd1ab9dd690996baf0949ddc1d8a26a78bc8c94f2ba886941a0b",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/prerequisites/git-deep-dive/module-9-hooks-rerere/",
+      "status": 200,
+      "retrieved_at": "2026-12-09T08:28:58.607600+00:00",
+      "html_sha256": "57d001f18b4294df3d6998a832c9b6ea0497641e47c5756d55814e65d3bda29c",
+      "checks": {
+        "Automation and Customization": true,
+        "may overwrite untracked files": true,
+        "global writes go to the lab file": true,
+        "After it succeeds, run the same reset again": true,
+        "filter selects unmerged paths": true,
+        "/prerequisites/git-deep-dive/module-10-gitops-bridge/": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "b76d360ebf83d2c8364023d7f5ddea41f3f89e0e",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48260330144"
+      }
+    }
+  }
+}
