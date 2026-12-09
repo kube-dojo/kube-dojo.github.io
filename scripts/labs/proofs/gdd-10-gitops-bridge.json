@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-10-gitops-bridge.md",
-  "page_sha256": "fd8c09aef01ecac8d03408ddd89701f646b576575e52bcf5c02699d174583de3",
+  "page_sha256": "10ce236be89bd7c89d71717bd62788772c33b547ca36ae15e86feccdc9685afe",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [

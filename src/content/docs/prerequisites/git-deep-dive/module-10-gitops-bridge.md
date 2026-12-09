@@ -23,7 +23,7 @@ sidebar:
 
 ## Why This Module Matters
 
-**Hypothetical scenario.** A checkout service fails after a database migration. The Deployment in the infrastructure repository sets the new database variable, and the deployment job that applied it succeeded. Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. The team's pipeline applies manifests only when a new commit triggers it, and those runs are the team's only comparison of the cluster with the repository, so nothing has compared them since.
+**Hypothetical scenario.** A checkout service fails after a database migration. The Deployment in the infrastructure repository sets the new database variable, and the deployment job that applied it succeeded. Later, during another incident, an engineer edited the live Deployment by hand, replaced part of its configuration and removed the variable. The team's pipeline applies manifests only when a new commit triggers it, no commit has triggered it since the hand edit, and those runs are the team's only comparison of the cluster with the repository, so nothing has compared them since.
 
 The repository and the live object now give different answers to "what should production run?" OpenGitOps describes GitOps as a set of principles for operating and managing software systems: the desired state is declared, versioned with a complete history, pulled by software agents and continuously reconciled. This module connects the Git skills of the previous nine modules to that operating model.
 
@@ -128,14 +128,14 @@ kind: Deployment
 metadata:
   name: frontend
 spec:
-  replicas: 5
+  replicas: 3
   template:
     spec:
       containers:
       - name: web
         resources:
           limits:
-            memory: 4Gi
+            memory: 512Mi
 ```
 
 ```yaml
@@ -153,7 +153,7 @@ patches:
 <details>
 <summary>Check your prediction</summary>
 
-Five replicas and the memory limit from the patch; the image and container port come from the base, because the patch does not set them. The exercise renders an overlay of the same shape with `kubectl kustomize`, so you can check this kind of prediction against real output.
+Three replicas and the memory limit from the patch; the image and container port come from the base, because the patch does not set them. The exercise renders an overlay of the same shape with `kubectl kustomize`, so you can check this kind of prediction against real output.
 
 </details>
 
@@ -267,7 +267,7 @@ graph TD
 | Concern | Push pipeline | Pull-based controller |
 | :--- | :--- | :--- |
 | **Cluster credentials** | The CI job holds credentials that can change the cluster. | The CI job changes Git. The controller, running in a cluster, holds the credentials it applies with, and it still needs read access to the repository. |
-| **Drift** | A change made to the live cluster stays until a later run overwrites it. | With self-healing (Argo CD) or interval reconciliation (Flux), the controller reapplies the desired state. |
+| **Drift** | A change made to the live cluster stays until a later run overwrites it. | With automated sync and self-healing (Argo CD) or interval reconciliation (Flux), the controller reapplies the desired state. |
 | **Authorization** | The cluster credentials the CI job holds decide what it can change; on GitHub Actions, any user with write access to the repository has read access to all secrets configured in it. | Repository permissions and branch protection decide who can change the desired state; the controller's own Kubernetes permissions limit what it can apply. |
 
 Kubernetes Secret values are encoded as base64 strings and stored unencrypted by default, and the Kubernetes documentation warns that base64 encoding is not an encryption method: a Secret manifest checked in to a source repository is available to everyone who can read it. Flux's documentation says that storing Secrets in Git in plain text or base64 is unsafe, and its Kustomization can decrypt files encrypted with SOPS, an editor of encrypted YAML, JSON and other files. **Lesson advice.** Never commit plaintext Secret manifests; commit files encrypted with a tool such as SOPS, and let a controller that can decrypt them, such as Flux's Kustomization, supply the values.
@@ -299,7 +299,7 @@ Some fields are owned by another controller. The Kubernetes HorizontalPodAutosca
 | Staging | `main`, or a release candidate tag | Test what production will receive. |
 | Production | A release tag or a commit SHA | Explicit promotion, required review and a rehearsed rollback. |
 
-**Lesson advice.** Decide which differences the controller should correct and which it should ignore: with self-healing, correct changed images and weakened limits; ignore fields that another controller owns, such as HPA replicas.
+**Lesson advice.** Decide which differences the controller should correct and which it should ignore: with automated sync and self-healing enabled, correct changed images and weakened limits; ignore fields that another controller owns, such as HPA replicas.
 
 ## Landscape Snapshot
 
