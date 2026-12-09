@@ -8,7 +8,7 @@
 - Raw result SHA-256: `8cad061ef13a9d5363a1d48029427dbaf43354821bcad8262ac0847b05ce4576` (the bytes below the next heading, unchanged)
 - Page at that head: 582 lines, SHA-256 `72432d3a9e09e47542be86bf9e69d0965147cb0ef86ff834de9302c9686f79e9`, the bytes that landed in #4585 (Git blob `04bf248bc5be5620289368a00fc27a562995c4b8`)
 - Verdict: APPROVE. Citation Gate PASS. Module 35/40 (D1 5, D2 4, D3 4, D4 4, D5 5, D6 4, D7 4, D8 5). Lab 23/25 (L1 5, L2 4, L3 5, L4 4, L5 5). Clauses 1–5 PASS. Guidance 42 of 42. No material finding.
-- Provenance of this file: the preparation task archived the reply without committing it. The source verification round 1 runner (`turn-kd-39-md15r1`) committed it from that archive (`md15prep2-evidence.tar.gz`, member `editorial-4-reply.md`, whose SHA-256 matches the archive manifest and the raw result SHA-256 above). The guidance editorial record for the round's receipt is built from this reply.
+- Provenance of this file: the preparation task archived the reply without committing it. The source verification round 1 runner (`turn-kd-39-md15r1`) committed it from that archive (`md15prep2-evidence.tar.gz`, member `editorial-4-reply.md`, whose SHA-256 matches the archive manifest and the raw result SHA-256 above). Round 1 built no guidance editorial record from this reply: its receipt refused on claim verdicts, and a repaired page needs an editorial approval bound to the new page digest.
 
 ## Verbatim reply
 
