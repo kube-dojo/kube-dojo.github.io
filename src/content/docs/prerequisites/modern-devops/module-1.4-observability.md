@@ -386,7 +386,7 @@ obs_kubectl get events
 
 </details>
 
-The phase check passes when the value is `Running`. The log command returns the current container log, which may be empty if the process has not written yet. The events command lists Event objects. This exercise does not require a particular nginx line.
+The phase check passes when the value is `Running`. The log command returns the current container log, which may be empty if the process has not written yet. `kubectl get` prints a table of the resource type you name. Event is a report of an event somewhere in the cluster, and events have a limited retention time. This exercise does not require a particular nginx line or a particular event.
 
 **Lesson advice.** If the phase check fails, read the events output and the rollout message before you change the image reference.
 
