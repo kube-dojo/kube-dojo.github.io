@@ -224,12 +224,14 @@ Argo CD's documentation notes that rollback cannot be performed against an appli
 
 ## Security and Compliance in the GitOps Pipeline
 
-Once a controller applies whatever the tracked revision says, whoever can change that revision can change whatever the controller's Kubernetes permissions let it apply. On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and, in organization repositories, restrict who can push to the branch. By default, the rule does not apply to people with admin permissions or a custom role with the "bypass branch protections" permission; the setting "Do not allow bypassing the above settings" applies it to them too. A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval. GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags; a ruleset can also name users, such as repository administrators, who may bypass it.
+Once a controller applies whatever the tracked revision says, whoever can change that revision can change whatever the controller's Kubernetes permissions let it apply. On GitHub, a protected-branch rule can require pull request reviews before merging, require status checks to pass, require signed commits, and, in organization repositories, restrict who can push to the branch. By default, the rule does not apply to people with admin permissions or a custom role with the "bypass branch protections" permission; the setting "Do not allow bypassing the above settings" applies it to them too. The rule can also dismiss stale pull request approvals: when commits that change the pull request's diff are pushed, the approval is dismissed and the pull request cannot be merged until someone approves it again. A `CODEOWNERS` file assigns code owners to paths; with the matching branch protection setting, a pull request that changes those paths needs a code owner's approval. GitHub's documentation adds that protecting a repository fully needs an owner for the `CODEOWNERS` file itself. The illustrative file below gives owners to the production overlay, to a directory of production Application manifests and to itself. GitHub rulesets can target tags as well as branches, so a ruleset can protect release tags; a ruleset can also name users, such as repository administrators, who may bypass it. For a tag, a ruleset controls operations on the tag, such as who can delete or rename it. People with admin access to a repository can create, edit and delete its rulesets.
 
 ```text
-# Illustrative CODEOWNERS file
+# Illustrative CODEOWNERS file, kept at .github/CODEOWNERS
 /applications/frontend/overlays/prod/  @example-org/release-team
+/argocd/applications/production/       @example-org/release-team
 /platform/                             @example-org/platform-team
+/.github/CODEOWNERS                    @example-org/platform-team
 ```
 
 Git names every object by a hash of its content, so a commit cannot change without getting a new name; branch and tag names, by contrast, are references that can be moved. The author line of a commit is not proof of identity: `git commit --author` overrides the commit author. A signed commit or tag carries a signature that `git verify-commit` or `git tag -v` checks. Git can sign with an SSH key:
@@ -320,7 +322,7 @@ Some fields are owned by another controller. The Kubernetes HorizontalPodAutosca
 
 | Mistake | What goes wrong | Lesson advice |
 | :--- | :--- | :--- |
-| **Storing plaintext Secrets in Git** | Base64 is not encryption, so everyone who can read the manifest can read the value. | Commit encrypted values or secret-store references. |
+| **Storing plaintext Secrets in Git** | Base64 is not encryption, so everyone who can read the manifest can read the value. | Commit encrypted values. |
 | **Deploying `latest`** | The Kubernetes images documentation says it is harder to track which version of the image runs and to roll back. | Promote a specific tag or digest through a reviewed commit. |
 | **One branch per environment** | Each environment's difference from the shared configuration can end up in its branch's history instead of in one overlay patch. | Use overlay directories on one branch. |
 | **Leaving manual changes in place** | The live object no longer matches Git, and without self-healing, a change to the live cluster does not by itself trigger Argo CD's automated sync. | Commit the intended state to Git, or let the controller restore it. |
@@ -368,7 +370,7 @@ The HPA owns the replica count. Kubernetes recommends removing `spec.replicas` f
 </details>
 
 <details>
-<summary>6. On GitHub, compliance requires that no one can change production alone and that every deployed state maps to a reviewed commit. Which controls do you combine?</summary>
+<summary>6. On GitHub, compliance requires that no one can change production alone and that every deployed state maps to a reviewed commit. Which controls do you combine, and what gaps remain?</summary>
 
 **Lesson advice.** Combine a protected-branch rule that requires pull request reviews, dismisses stale pull request approvals when new commits are pushed, requires status checks and signed commits, and does not allow bypassing; code owners for the production overlay, the production Application's manifest and the `CODEOWNERS` file itself, with code-owner review required; a tag ruleset with no bypass actors that protects release tags; and a production Application that tracks release tags that are never moved. These controls limit who can change production, but none of them checks that a new tag points to a reviewed commit, and people with admin access to the repository can still edit or delete rulesets.
 
