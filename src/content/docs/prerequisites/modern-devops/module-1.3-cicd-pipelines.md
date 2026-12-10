@@ -26,15 +26,15 @@ sidebar:
 
 **Hypothetical scenario:** A pipeline checks one file. A later job runs a file that was rebuilt under the same name. The gate has to compare an identity, not the reused name.
 
-Continuous integration can finish and still leave you with a file whose name lies. [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) is where a declarative definition lives. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) is where the OpenGitOps principles are taught. The contrast below is principle 3: agents pull desired state. It is not a retelling of that module. The exercise then rehearses the identity check on one local file, with Bash and the GNU long options named in the exercise. It does not install a CI product, push to a registry, or create a Deployment. A userland without those long options will not run the blocks as written.
+Continuous integration can finish and still leave you with a file whose name lies. [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) is where a declarative definition lives. [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) is where the OpenGitOps principles are taught. The contrast below is principle 3. It is not a retelling of that module. The exercise then rehearses the identity check on one local file. It does not install a CI product, push to a registry, or create a Deployment.
 
 ## Three names
 
-A tested artifact is the handoff. Continuous delivery and continuous deployment describe what happens after that handoff, and they stop in different places. You need the stopping point before you can decide whether a change is ready for an environment.
+Continuous delivery and continuous deployment stop in different places. You need the stopping point before you can decide whether a change is ready for an environment.
 
 Continuous integration is the practice of integrating code changes as regularly as possible, and it is a prerequisite for continuous delivery ([continuous integration](https://glossary.cncf.io/continuous-integration/index.md)). The process traditionally begins when code changes are committed to a source control system and ends with a tested artifact ready to be consumed by a CD system. CI software automatically checks that code changes merge cleanly whenever a developer commits a change. CI allows teams to turn every code commit into either a concrete failure or a viable release candidate. The cost of stopping there is that production has not moved.
 
-Continuous delivery automates deployment to an acceptance environment. Its practices include testing before deployment and a way to roll back when needed. Continuous integration comes first so that changes merge cleanly before testing and deployment. [CNCF continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md)
+Continuous delivery automates deployment to an acceptance environment. Its practices include testing before deployment and a way to roll back when needed. [CNCF continuous delivery](https://glossary.cncf.io/continuous-delivery/index.md)
 
 Continuous deployment automates the release of finished software into production. A change that passes the pipeline's checks proceeds through the organization's environments from test to production on the automated path. [CNCF continuous deployment](https://glossary.cncf.io/continuous-deployment/index.md)
 
@@ -42,7 +42,7 @@ Continuous deployment automates the release of finished software into production
 commit --> CI checks --> tested artifact --> a CD system can consume it
 ```
 
-Continuous integration ends with a tested artifact ready for a CD system. In the file exercise below, Task 2 adds a comparison before copying a candidate file.
+In the file exercise below, Task 2 adds a comparison before copying a candidate file.
 
 **Pause and predict**: A merge produces a tested artifact. A person later copies a file onto a server by hand. Which stopping point has finished, and which automatic path has not started?
 
@@ -55,7 +55,7 @@ Continuous integration has finished because the merge produced a tested artifact
 
 ## Name the bytes before you promote them
 
-Continuous integration hands a tested artifact to a CD system. In the opening scenario the rebuild reuses the filename. What value could the later job compare with a value recorded when CI tested the artifact?
+The opening scenario reuses a filename. What value could the later job compare with a value recorded when the artifact was tested?
 
 Tags identify different versions of the same series of images, and digests are a unique identifier for a specific version ([Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)). A tag can be moved to point at a different image. If you do not specify a tag, Kubernetes assumes the tag `latest`. The images page says to avoid `:latest` when deploying containers in production, because that tag is harder to track and harder to roll back, and to specify a meaningful tag or a digest instead. A meaningful tag is readable and can still be moved later. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches.
 
@@ -65,7 +65,7 @@ An OCI image consists of several different components, and a content descriptor 
 
 ### One file, in words
 
-`sha256sum` computes a SHA-256 checksum for each file it reads. Its default output starts with the checksum, then a space, an input-mode character and the filename. [Debian sha256sum manual](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html)
+`sha256sum` computes a SHA-256 checksum for each file it reads. [Debian sha256sum manual](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html)
 
 In the exercise, record the checksum of `artifact.txt` with the line `login-service v1`. Task 2 writes `login-service v2` to the working file, computes its checksum and compares it with the recorded value. The copy runs only if the recorded value is present and the two values match. A mismatch takes the refusal branch.
 
@@ -83,9 +83,9 @@ The dated snapshot shows what the scanner reports about a target and what the si
 
 ## Tool snapshot — as of 2026-12-09
 
-**Snapshot as of 2026-12-09.** This changes fast; verify against the linked vendor docs before relying on specifics.
+**Check the linked docs.** This changes fast; verify against the linked vendor docs before relying on specifics.
 
-Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as. The scanner row in the table below is what the Trivy README lists, including IaC issues and misconfigurations.
+Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. The scanner row in the table below is what the Trivy README lists, including IaC issues and misconfigurations.
 
 | Project | Source | Arrangement or listed uses |
 | --- | --- | --- |
@@ -157,13 +157,13 @@ By default, all of the Deployment's rollout history is kept so that you can roll
 
 The desired state of a managed system must be declarative, versioned and immutable, pulled automatically, and continuously reconciled. Principle 3 says that software agents automatically retrieve desired-state declarations from the source. [OpenGitOps principles v1.0.0](https://raw.githubusercontent.com/open-gitops/documents/v1.0.0/PRINCIPLES.md)
 
-[Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/) teaches the principles as a set. Suppose a release job receives a manifest from someone and sends it to the cluster API. In a second setup, a software agent automatically reads the declaration from the source of truth and then applies it through the API. In the second setup the agent's read illustrates principle 3. Applying the declaration is a subsequent action.
+Suppose a release job receives a manifest from someone and sends it to the cluster API. In a second setup, a software agent automatically reads the declaration from the source of truth and then applies it through the API. In the second setup the agent's read illustrates principle 3. Applying the declaration is a subsequent action.
 
 **Lesson advice.** To assess principle 3, identify the software agent and the source it automatically reads. Use the Deployment strategy to explain how the new Pods replace the old Pods after a declaration is applied.
 
 ## Patterns
 
-**Handoff at a tested artifact.** Continuous integration ends with a tested artifact and is a prerequisite for continuous delivery. Continuous delivery automates deployment to acceptance, and continuous deployment automates release to production.
+**Handoff at a tested artifact.** Name the furthest stop a change reached on an automatic path. A later hand copy does not move that name forward.
 
 **Lesson advice.** For a team that wants a person to decide what ships, put a manual approval before production. Decide where to rehearse rollback as part of the pipeline design.
 
@@ -177,17 +177,13 @@ The desired state of a managed system must be declarative, versioned and immutab
 | --- | --- |
 | Recreate on an upgrade | Old Pods are killed before new ones are created. The workload has a gap during the upgrade. The guarantee is for upgrades, not for a later hand delete. |
 | Manual delete of one Pod | The ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. You do not get the upgrade gap. For an at-most guarantee, the Deployment page names a StatefulSet. |
-| RollingUpdate with room to move | The default. Old and new revisions overlap. `maxUnavailable` lets Pods be unavailable. `maxSurge` lets Pods exist above the desired count. A percentage unavailable rounds down. A percentage surge rounds up. Each defaults to 25%. |
+| RollingUpdate with room to move | The default. Old and new revisions overlap while old Pods keep serving. |
 | Both `maxUnavailable` and `maxSurge` at 0 | Refused. The old set cannot shrink, and the new set cannot grow above the desired count, so neither opening a rolling update uses is available. |
 | Canary across Deployments | One Deployment per release, with the canary serving a subset of users or servers. |
 | OpenGitOps principle 3 | A software agent automatically pulls the desired-state declaration from its source. |
-| `revisionHistoryLimit` set to 0 | History is cleaned up after the Deployment is complete, and that Deployment cannot roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling does not create a revision. A rollback restores the Pod template. |
+| `revisionHistoryLimit` set to 0 | History is cleaned up after the Deployment is complete, and that Deployment cannot roll back. |
 | Omitted image tag | Kubernetes assumes `latest`. Tracking and rollback get harder. The alternative is a meaningful tag or a digest. |
 | A tag that a later push moves | The name can point at different bytes. A digest stays fixed. |
-
-## Did You Know?
-
-On the GNU userland used in this exercise, `sha256sum` defaults to text mode and binary mode gives the same checksum. [Debian sha256sum manual](https://manpages.debian.org/bookworm/coreutils/sha256sum.1.en.html)
 
 ## Common Mistakes
 
@@ -195,11 +191,11 @@ On the GNU userland used in this exercise, `sha256sum` defaults to text mode and
 
 **Leaving the image tag off.** If you omit the image tag and also omit `imagePullPolicy`, Kubernetes sets `imagePullPolicy` to `Always`.
 
-**Expecting Recreate's gap on a hand delete.** The termination-before-creation behavior is for upgrades. A manual delete is controlled by the ReplicaSet, and the replacement is created immediately even while the old Pod is Terminating. You can have two Pods when you wanted at most one. A StatefulSet is what the Deployment page names for an at-most guarantee.
+**Expecting Recreate's gap on a hand delete.** You can have two Pods when you wanted at most one.
 
 **Setting `revisionHistoryLimit` to 0 and then expecting a rollback.** Cleanup waits until the Deployment is complete, but the result you accepted is still no rollback of the Pod template.
 
-**Inferring a pull from an API call.** A job that receives a manifest from someone and submits it to the API has applied a supplied declaration. That submission is not an automatic read from the desired-state source.
+**Inferring a pull from an API call.** Calling a submitted manifest a pull treats a push pipeline as principle 3.
 
 **Using a scan result for a file comparison.** This exercise compares the candidate file's SHA-256 with the value recorded when the original was stored.
 
@@ -243,7 +239,7 @@ If you do not specify a tag, Kubernetes assumes `latest`, which is harder to tra
 <details>
 <summary>6. An upgrade used Recreate. Later someone deletes one Pod by hand. Separately, revisionHistoryLimit is 0. What happens in each case?</summary>
 
-On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. A StatefulSet is what the Deployment page names for an at-most guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. Scaling would not have created a revision anyway.
+On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. A StatefulSet is what the Deployment page names for an at-most guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back.
 
 </details>
 
@@ -574,7 +570,7 @@ Someone pushes a rebuild to the tag `login-service:1`. You can read the digest o
 <details>
 <summary>How you check the running image</summary>
 
-The check is the running image's digest against the digest you promoted. A tag can be moved and a digest stays fixed, so the tag `login-service:1` is not evidence that the cluster still has yesterday's bytes. If the digests differ, the running image is not the bytes you promoted. The exercise's stored file is the local stand-in for bytes named by a checksum. That checksum is not itself an image digest, and it is not a signature.
+The check is the running image's digest against the digest you promoted. A tag can be moved and a digest stays fixed, so the tag `login-service:1` is not evidence that the cluster still has yesterday's bytes. If the digests differ, the running image is not the bytes you promoted.
 
 </details>
 
