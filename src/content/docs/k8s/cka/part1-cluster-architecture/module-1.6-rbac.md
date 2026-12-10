@@ -40,11 +40,15 @@ After completing this module, you will be able to:
 
 Hypothetical scenario: a development platform hosts five product teams in one Kubernetes cluster, with each team isolated by namespace and each deployment pipeline running as its own ServiceAccount. One team asks for permission to restart pods, another asks for read-only access to production logs, and the monitoring stack asks to discover pods across every namespace. If the administrator grants `cluster-admin` to all those identities, their requests can succeed, but a stolen credential for any of the granted identities can authorize requests across the cluster.
 
-RBAC is the mechanism that turns those informal requests into precise API permissions. Authentication only answers who made the request; authorization decides whether that identity may perform a verb such as `get`, `create`, or `delete` against a resource such as `pods`, `deployments`, `secrets`, or `rolebindings`. The Certified Kubernetes Administrator exam expects you to make that decision under time pressure, but the same skill matters more in production because RBAC mistakes are quiet until a user is blocked or an attacker is not.
+RBAC is the mechanism that turns those informal requests into precise API permissions. Authentication identifies the caller. Authorization decides whether that identity may perform a verb such as `get`, `create`, or `delete` against a resource such as `pods`, `deployments`, `secrets`, or `rolebindings`. The Certified Kubernetes Administrator exam expects you to make that decision under time pressure.
+
+**Lesson advice.** For each team's request, identify the subject, namespace, and verb before choosing a rule. Practise making that decision before you test the grant.
 
 This module teaches RBAC as an operational design tool rather than a pile of YAML. You will build the same four RBAC object kinds used in real clusters, bind them to users, groups, and ServiceAccounts, test the result with impersonation and with a real ServiceAccount token, and reason about built-in roles, aggregation, and escalation controls. The goal is not to memorize every permission string; the goal is to read a Forbidden error and know exactly which scope, subject, role reference, or verb could explain it.
 
-The physical badge analogy is useful as long as you keep the scope clear. A Role or ClusterRole is the badge tier that says which rooms may be entered, while a RoleBinding or ClusterRoleBinding is the assignment that hands that badge tier to a person, group, or workload identity. Kubernetes adds one important twist: a reusable cluster-wide badge definition can be handed out only inside one namespace when a RoleBinding points at a ClusterRole.
+A Role or ClusterRole is the badge tier that says which rooms may be entered, while a RoleBinding or ClusterRoleBinding is the assignment that hands that badge tier to a person, group, or workload identity. A RoleBinding can assign a reusable ClusterRole in just one namespace.
+
+**Lesson advice.** When you use the badge analogy, read the badge tier for the permissions and the assignment for the subject and scope.
 
 ## Authorization Pipeline: Who Decides?
 
@@ -78,7 +82,9 @@ RBAC permissions are additive, which means there is no deny rule you can place i
 
 Admission control runs after a request passes authorization. A user may have RBAC permission to create pods and still have a pod rejected by Pod Security, quota, or image policy. Read the error message to identify which decision rejected the request. Both authorization and admission can return Forbidden.
 
-The dangerous configuration to remember is `AlwaysAllow,RBAC`. Because the first authorizer approves everything, RBAC never gets a useful chance to restrict anything, and the cluster behaves as if authorization were disabled; the Kubernetes documentation states that this chain has the same effect as `AlwaysAllow` alone. That detail appears simple, but it is a good exam trap because the flag still contains the word `RBAC`.
+The chain `AlwaysAllow,RBAC` has the same effect as `AlwaysAllow` alone. The first authorizer allows every request, so the API server never consults RBAC.
+
+**Lesson advice.** Read the order of the chain before you rely on any authorizer it names.
 
 Node authorization handles kubelet requests. Kubelets identify as `system:node:<nodeName>` in the `system:nodes` group. The Node authorizer limits a kubelet's Node and Pod reads to its own Node object and the Pods bound to it. Pair it with `NodeRestriction` to limit the kubelet's writes to its own Node and assigned Pods.
 
@@ -102,11 +108,15 @@ The default outcome is deny. Kubernetes requires at least one authorizer in the 
 
 </details>
 
-When you troubleshoot authorization, separate the request path from the policy object. A Forbidden error on `kubectl get pods -n dev` might be caused by a missing RoleBinding, an incorrect subject, a Role in the wrong namespace, or an API group mismatch. A kubelet request may be subject to Node authorization. An aggregated API server can delegate the authorization decision to the Kubernetes API server through a SubjectAccessReview. Identify which identity and authorizer are in use before changing policy.
+A Forbidden error on `kubectl get pods -n dev` might be caused by a missing RoleBinding, an incorrect subject, a Role in the wrong namespace, or an API group mismatch. A kubelet request may be subject to Node authorization. An aggregated API server can delegate the authorization decision to the Kubernetes API server through a SubjectAccessReview.
+
+**Lesson advice.** Identify the caller and the authorizer that evaluated the request before changing a Role or binding.
 
 ## RBAC Objects: Scope, Rules, and API Groups
 
-The RBAC API has four object kinds, all in the `rbac.authorization.k8s.io` API group. Roles and ClusterRoles define permissions, while RoleBindings and ClusterRoleBindings attach those permissions to subjects. For each RBAC task, identify the requested namespace and subject before choosing the objects.
+The RBAC API has four object kinds, all in the `rbac.authorization.k8s.io` API group. Roles and ClusterRoles define permissions, while RoleBindings and ClusterRoleBindings attach those permissions to subjects.
+
+**Lesson advice.** Identify the requested namespace and subject before choosing a role and binding.
 
 | Resource | Scope | Purpose |
 |----------|-------|---------|
@@ -154,11 +164,17 @@ Think of a rule as a sentence with three mandatory nouns: API group, resource, a
 | `delete` | Delete resources |
 | `deletecollection` | Delete multiple resources |
 
-The common read-only group is `get`, `list`, and `watch`, and you will see that combination constantly in viewer roles and monitoring roles. Read-write access usually adds `create`, `update`, `patch`, and `delete`, while full control uses `*` for all verbs. Wildcards are convenient in a lab, but in a shared cluster they also grant future verbs and future resources that did not exist when the role was written.
+The common read-only group is `get`, `list`, and `watch`, and you will see that combination constantly in viewer roles and monitoring roles. Read-write access usually adds `create`, `update`, `patch`, and `delete`, while full control uses `*` for all verbs. Wildcards can also grant verbs and resources introduced after you create the role.
 
-Kubernetes verbs are logical API operations, not always one-to-one shell commands. A command such as `kubectl logs` checks `get` on the `pods/log` subresource, while `kubectl scale` checks the `scale` subresource for a workload type. When a command fails unexpectedly, translate the command into the resource and subresource the API server sees; otherwise you may keep granting access to the parent resource while the actual subresource remains forbidden. A rule for `pods` does not cover `pods/log` or `pods/exec`: each subresource is named separately.
+**Lesson advice.** If you use wildcards to explore permissions, keep that experiment in a lab. In a shared cluster, name the verbs and resources the identity needs.
 
-RBAC includes special administrative verbs that should make you slow down. The `bind` verb controls whether a user can create a binding that references a role whose permissions they do not already possess. The `escalate` verb controls whether a user can create or update a Role or ClusterRole with permissions beyond their own, and `impersonate` allows a caller to act as another user, group, or ServiceAccount for API requests.
+Kubernetes verbs describe API operations. A command such as `kubectl logs` checks `get` on the `pods/log` subresource, while `kubectl scale` checks the `scale` subresource for a workload type. Each subresource needs its own rule match. A rule for `pods` alone does not grant access to `pods/log` or `pods/exec`.
+
+**Lesson advice.** When a command fails unexpectedly, check which resource or subresource the API server authorizes before changing the rule.
+
+The `bind` verb controls whether a user can create a binding that references a role whose permissions they do not already possess. The `escalate` verb controls whether a user can create or update a Role or ClusterRole with permissions beyond their own. The `impersonate` verb allows a caller to act as another user, group, or ServiceAccount for API requests.
+
+**Lesson advice.** When reviewing a grant, check what the special verbs `bind`, `escalate`, and `impersonate` let the caller do.
 
 ```yaml
 # role-pod-reader.yaml
@@ -208,14 +224,16 @@ kubectl create clusterrole node-reader \
   --resource=nodes
 ```
 
-The ClusterRole is the correct place for Node permissions because Nodes are not namespaced. If you tried to put `nodes` in a Role, the object might be accepted, but the rule cannot authorize a cluster-scoped Node request inside a namespace. Check the `NAMESPACED` column in `kubectl api-resources` before choosing a Role or ClusterRole.
+The ClusterRole is the correct place for Node permissions because Nodes are not namespaced. If you tried to put `nodes` in a Role, the object might be accepted, but the rule cannot authorize a cluster-scoped Node request inside a namespace.
+
+**Lesson advice.** Check the `NAMESPACED` column in `kubectl api-resources` before choosing a Role or ClusterRole.
 
 **Pause and predict:** You create a Role with `verbs: ["get", "list"]` for `resources: ["pods"]` in namespace `dev`. Before executing any commands or testing permissions with impersonation, predict whether the bound user can view pods in `production`, list cluster-wide Nodes, or watch pod changes in `dev`.
 
 <details>
 <summary>Check your prediction</summary>
 
-The user cannot see pods in `production`, cannot list Nodes, and cannot watch pod changes in `dev`. Kubernetes RBAC requires an exact match across namespace, resource, and verb; because the Role is restricted to `dev` and only specifies the `get` and `list` verbs for `pods`, all other scopes, verbs, and resources remain unauthorized.
+The user cannot see pods in `production`, cannot list Nodes, and cannot watch pod changes in `dev`. This binding grants only `get` and `list` on Pods in `dev`. Authorization checks the API group as well as the resource and verb.
 
 </details>
 
@@ -251,11 +269,15 @@ rules:
 
 Multiple rules let you express different permission levels for different API groups without creating a separate Role for every resource. Notice that `pods`, `services`, and `configmaps` use the empty core API group, while `deployments` and `replicasets` use `apps`. This Role grants no Secrets access. A separate binding can still grant it because RBAC rules are additive.
 
-The `resourceNames` field can restrict a rule to specific existing object names, such as permitting updates only to a ConfigMap called `frontend-config`. That can be useful for leader election leases, approved maintenance objects, or a narrow automation account. It cannot restrict top-level `create` requests, because the object name might not exist at authorization time, and it cannot restrict `deletecollection` in a useful object-specific way.
+The `resourceNames` field can restrict a rule to specific existing object names, such as permitting updates only to a ConfigMap called `frontend-config`. You cannot restrict top-level `create` or `deletecollection` requests by resource name. For top-level `create`, the authorizer might not know the new object's name when it evaluates the request.
 
-ClusterRoles have one additional feature that Roles do not: `nonResourceURLs`. These permissions apply to API server paths that are not Kubernetes objects, such as `/healthz`, `/livez`, `/readyz`, or `/metrics`. Because non-resource URLs are not namespaced, a namespace Role cannot grant them, and the correct design is a ClusterRole bound with a ClusterRoleBinding to the identity that needs that endpoint.
+**Lesson advice.** Use `resourceNames` when a grant should cover a fixed object, such as a named leader election Lease.
 
-Named resources are another place where request shape matters. If you restrict a rule with `resourceNames`, a request that lists or watches a collection matches only when it includes a `metadata.name` field selector for the allowed name, because the API server cannot authorize an unrestricted list against one allowed object name. That makes `resourceNames` useful for very specific automation, but awkward for humans who expect ordinary list and watch commands to work without extra selectors.
+A ClusterRole can name API server paths in `nonResourceURLs`. These permissions apply to API server paths that are not Kubernetes objects, such as `/healthz`, `/livez`, `/readyz`, or `/metrics`. Because non-resource URLs are not namespaced, a namespace Role cannot grant them, and the correct design is a ClusterRole bound with a ClusterRoleBinding to the identity that needs that endpoint.
+
+Named resources are another place where request shape matters. If you restrict a rule with `resourceNames`, a request that lists or watches a collection matches only when it includes a `metadata.name` field selector for the allowed name.
+
+**Lesson advice.** If a caller needs to list or watch under a `resourceNames` restriction, check that it can send the required selector.
 
 | API Group | Resources |
 |-----------|-----------|
@@ -316,7 +338,7 @@ kubectl create rolebinding alice-pod-reader \
 
 This RoleBinding grants Alice the `pod-reader` Role only in the `default` namespace. A RoleBinding is namespaced even when its subject is a cluster-wide concept such as a user or group name. If Alice later needs the same access in `staging`, you create another RoleBinding in `staging` or use a carefully chosen ClusterRoleBinding if the access truly must span every namespace.
 
-The `roleRef` field is immutable once a binding is created: the API server rejects an update that changes it, so a binding that points at the wrong role must be deleted and recreated. The subject list, by contrast, can be edited in place (`kubectl set subject` adds a subject). That split supports auditability: changing who receives a role is a different security event from changing which role is being granted, and someone allowed to update a binding's subjects cannot quietly swap in a more powerful role.
+The `roleRef` field is immutable once a binding is created: the API server rejects an update that changes it, so a binding that points at the wrong role must be deleted and recreated. The subject list can be edited in place (`kubectl set subject` adds a subject). That separation lets you delegate maintenance of the subject list without letting that person change the role the binding grants.
 
 ```yaml
 # clusterrolebinding-bob-node-reader.yaml
@@ -370,14 +392,18 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ```
 
-One binding can contain multiple subjects. To review a binding like `dev-team-access`, read its entire subject list, including any team group and pipeline account. If their access is managed separately, give the human and workload subjects separate bindings so you can change one list independently.
+One binding can contain multiple subjects.
+
+**Lesson advice.** To review a binding like `dev-team-access`, read its entire subject list, including any team group and pipeline account. If their access is managed separately, give the human and workload subjects separate bindings so you can change one list independently.
 
 **Pause and predict:** Suppose you must grant a developer read-only access to pods in the `staging` namespace without allowing any access to pods running in `production`. Which RBAC resource strategies allow you to fulfill this requirement, and how can you structure the definition so that the permissions remain strictly namespace-scoped?
 
 <details>
 <summary>Check your prediction</summary>
 
-You can create a `pod-reader` Role in `staging` and bind it with a RoleBinding in `staging`, or you can create a reusable ClusterRole with pod-reading rules and bind it using a RoleBinding in `staging`. Both strategies keep the grant namespace-scoped, while the ClusterRole approach is more maintainable when multiple namespaces share identical permission requirements.
+You can create a `pod-reader` Role in `staging` and bind it with a RoleBinding in `staging`, or you can create a reusable ClusterRole with pod-reading rules and bind it using a RoleBinding in `staging`. Both strategies keep the grant namespace-scoped.
+
+**Lesson advice.** When several namespaces need the same rules, share one ClusterRole and keep the RoleBinding in each target namespace.
 
 </details>
 
@@ -402,7 +428,9 @@ roleRef:
 
 That example is the reusable ClusterRole pattern in its most compact form. The `edit` ClusterRole is cluster-scoped as an object, but the RoleBinding exists in `production`, so the effective permission applies only inside `production`. This is the pattern you should reach for when many namespaces share one permission profile but each namespace has different users, groups, or ServiceAccounts.
 
-ServiceAccounts provide identity for pods and controllers. A pod that does not set `.spec.serviceAccountName` is assigned the `default` ServiceAccount in its namespace by the ServiceAccount admission controller. Its RBAC username is `system:serviceaccount:<namespace>:<name>`, and it belongs to the groups `system:serviceaccounts` and `system:serviceaccounts:<namespace>`, so a binding to either group grants every ServiceAccount (in the cluster, or in that namespace) at once. With RBAC enabled, that identity starts with only the default API discovery permissions. Account for it in your RBAC design.
+ServiceAccounts provide identity for pods and controllers. A pod that does not set `.spec.serviceAccountName` is assigned the `default` ServiceAccount in its namespace by the ServiceAccount admission controller. Its RBAC username is `system:serviceaccount:<namespace>:<name>`, and it belongs to the groups `system:serviceaccounts` and `system:serviceaccounts:<namespace>`, so a binding to either group grants every ServiceAccount (in the cluster, or in that namespace) at once. With RBAC enabled, that identity starts with only the default API discovery permissions.
+
+**Lesson advice.** Check grants to both ServiceAccount groups when you review the default ServiceAccount's permissions.
 
 ```bash
 # List ServiceAccounts
@@ -428,7 +456,7 @@ EOF
 kubectl apply -f myapp-sa.yaml
 ```
 
-Creating a dedicated ServiceAccount is the workload equivalent of issuing a dedicated badge instead of letting every process share the building's default visitor pass. It gives you one place to bind permissions, one identity to audit, and one name to use when a Forbidden error reports `system:serviceaccount:<namespace>:<name>`. It also keeps application permissions separate from deployment pipeline permissions, which should usually be different identities.
+**Lesson advice.** Give a workload a dedicated ServiceAccount and bind permissions to that identity. Use the full `system:serviceaccount:<namespace>:<name>` in a Forbidden error to find the binding. Give the app and its deployment pipeline separate ServiceAccounts when they need different permissions.
 
 When token automounting is on, the kubelet mounts a projected volume named `kube-api-access-<suffix>` at `/var/run/secrets/kubernetes.io/serviceaccount`. It uses the TokenRequest API to obtain a short-lived token and refreshes the token before it expires.
 
@@ -441,7 +469,9 @@ Kubernetes stopped automatically generating long-lived token Secrets for new Ser
 
 </details>
 
-ServiceAccount token mounting is a separate design decision from RBAC grants. A pod can have a ServiceAccount name for image pull secrets or identity conventions while setting `automountServiceAccountToken: false` when it never calls the Kubernetes API. Reducing token exposure does not replace RBAC, but it shrinks the value of a compromised container because there may be no API credential available to reuse.
+A pod can use a ServiceAccount for image pull Secrets while setting `automountServiceAccountToken: false`.
+
+**Lesson advice.** If the pod makes no Kubernetes API calls, disable token mounting to keep the automatically projected credential out of the pod.
 
 ```bash
 # Create a Role
@@ -472,11 +502,15 @@ spec:
     image: nginx
 ```
 
-The important diagnostic detail is the ServiceAccount namespace. A RoleBinding in `production` can bind a ServiceAccount from `cicd`, but the subject must explicitly say `namespace: cicd`; otherwise the binding may point at the wrong identity or at a ServiceAccount that is not used by the pod. When a pipeline reports Forbidden, compare the pod's ServiceAccount name with the RoleBinding subject before you rewrite the Role itself.
+A RoleBinding in `production` can bind a ServiceAccount from `cicd`, but the subject must explicitly say `namespace: cicd`; otherwise the binding may point at the wrong identity or at a ServiceAccount that is not used by the pod.
+
+**Lesson advice.** When a pipeline reports Forbidden, compare the pod's ServiceAccount name and namespace with the RoleBinding subject before you change the Role.
 
 ## Built-In Roles, Aggregation, and Escalation Guards
 
-Kubernetes installs default ClusterRoles and ClusterRoleBindings so core components and common user-facing access patterns work immediately. Some names begin with `system:`, which signals control-plane ownership and should discourage manual edits. Other names, such as `cluster-admin`, `admin`, `edit`, and `view`, are intended for administrators to bind to users, groups, or ServiceAccounts with careful scope.
+Kubernetes installs default ClusterRoles and ClusterRoleBindings. It provides roles such as `cluster-admin`, `admin`, `edit`, and `view` for administrators to bind to users, groups, or ServiceAccounts.
+
+**Lesson advice.** Check which component owns a `system:` role before editing it.
 
 | ClusterRole | Permissions |
 |-------------|-------------|
@@ -487,7 +521,9 @@ Kubernetes installs default ClusterRoles and ClusterRoleBindings so core compone
 
 The `cluster-admin` role is the superuser role, and a ClusterRoleBinding to it is effectively full cluster control. The `admin` role is normally granted through a RoleBinding in a namespace, where it gives broad namespace administration, including delegating access with namespace RoleBindings, without granting cluster-scoped resource control. The `edit` role allows most namespace object changes but no RBAC objects, while `view` is read-only and intentionally excludes Secrets because readable Secrets often mean usable credentials.
 
-The built-in names are convenient, but their security meaning depends on the other identities in the namespace. `edit` can read Secrets, create pods that run as any ServiceAccount in the namespace, and request tokens for those ServiceAccounts, so the Kubernetes documentation warns that it can be used to gain the API access of any ServiceAccount in the namespace. That is why namespace administration is not only about verbs on resources; it also includes reviewing existing ServiceAccounts, Secrets, and admission controls.
+`edit` can read Secrets, create pods that run as any ServiceAccount in the namespace, and request tokens for those ServiceAccounts, so the Kubernetes documentation warns that it can be used to gain the API access of any ServiceAccount in the namespace.
+
+**Lesson advice.** Before delegating namespace administration, review the ServiceAccounts, Secrets, and admission controls already there.
 
 ```bash
 # List ClusterRoles whose names do not start with system:
@@ -515,22 +551,33 @@ kubectl create rolebinding bob-view \
   -n production
 ```
 
-Aggregation is useful, but it is also a place where a small label can have wide impact. A ClusterRole labeled to aggregate into `view` grants every subject with `view` access the new rules, wherever `view` is bound, while a label aggregating into `edit` may grant mutation across many namespaces. Review aggregation labels with the same seriousness you would apply to direct bindings.
+A ClusterRole labeled to aggregate into `view` grants every subject with `view` access to the new rules wherever `view` is bound. A label aggregating into `edit` may grant mutation across many namespaces.
+
+**Lesson advice.** Before changing an aggregation label, check the bindings of the roles that will inherit the rule.
 
 Kubernetes includes explicit escalation prevention for RBAC administration. A user can create or update a Role or ClusterRole only if they already have every permission contained in the new role, unless they have the special `escalate` verb for that RBAC resource type. Similarly, a user can create or update a binding only if they already hold the referenced role's permissions at the scope of the binding, unless they have the `bind` verb for that role.
 
-That guard prevents a namespace developer from granting themselves `cluster-admin` just because they can create RoleBindings. It also explains why RBAC administration sometimes fails in surprising ways: the caller may have permission to create the `rolebindings` resource, but not permission to bind the powerful ClusterRole named in `roleRef`. The API server reports it as Forbidden with `user "<name>" (groups=[...]) is attempting to grant RBAC permissions not currently held:`, followed by the missing rules. When diagnosing this case, inspect both the permission to create bindings and the caller's authority to bind the referenced role.
+That guard prevents a namespace developer from granting themselves `cluster-admin` just because they can create RoleBindings. It also explains a Forbidden response when the caller can create the `rolebindings` resource but cannot bind the ClusterRole named in `roleRef`. The API server reports `user "<name>" (groups=[...]) is attempting to grant RBAC permissions not currently held:`, followed by the missing rules.
 
-Privilege escalation prevention applies at the API server, so it protects both declarative manifests and imperative `kubectl create rolebinding` commands. A GitOps controller, package installer, or human operator still presents an identity, and that identity must be authorized for the role or binding it is trying to create. When an installation guide asks for `bind` or `escalate`, treat that as a platform security decision rather than a routine namespace permission.
+**Lesson advice.** When diagnosing this case, inspect both the permission to create bindings and the caller's authority to bind the referenced role.
 
-Impersonation allows the API server to evaluate a request as a different identity. The plain `impersonate` verb applies to `users`, `groups`, and `serviceaccounts` in the core API group, and to `uids` and `userextras` in `authentication.k8s.io`. Treat an impersonation grant on a privileged identity as delegation of that identity's API access.
+Privilege escalation prevention applies at the API server, so it protects both declarative manifests and imperative `kubectl create rolebinding` commands. A GitOps controller, package installer, or human operator still presents an identity, and that identity must be authorized for the role or binding it is trying to create.
+
+**Lesson advice.** When an installation guide asks for `bind` or `escalate`, review the permissions that the installer could delegate before approving the grant.
+
+Impersonation allows the API server to evaluate a request as a different identity. The plain `impersonate` verb applies to `users`, `groups`, and `serviceaccounts` in the core API group, and to `uids` and `userextras` in `authentication.k8s.io`.
+
+**Lesson advice.** Review an impersonation grant on a privileged identity as delegation of that identity's API access.
 
 <details>
 <summary>How constrained impersonation limits a support identity</summary>
 
 Constrained impersonation checks two permissions.
 
-1. **Identity.** In `authentication.k8s.io`, grant a mode-specific verb such as `impersonate:user-info` on `users` or `impersonate:serviceaccount` on `serviceaccounts`. Use `resourceNames` to select the intended identity.
+1. **Identity.** In `authentication.k8s.io`, grant a mode-specific verb such as `impersonate:user-info` on `users` or `impersonate:serviceaccount` on `serviceaccounts`.
+
+   **Lesson advice.** Use `resourceNames` to select the intended identity.
+
 2. **Action.** In the target resource's own group, grant `impersonate-on:<mode>:<verb>`. To let a support identity list Pods as one ServiceAccount, put `impersonate-on:serviceaccount:list` on `pods` in `""`. For a support identity authorized to create Deployments instead, the corresponding action check uses `impersonate-on:serviceaccount:create` on `deployments` in `apps`.
 
 The API server checks constrained impersonation first and can fall back to a plain `impersonate` grant. The feature entered alpha in Kubernetes 1.35 and beta with the default enabled in 1.36. <!-- exam-version-literal: historical 1.35 1.36 -->
@@ -570,7 +617,7 @@ The `kubectl auth can-i` command wraps Kubernetes authorization review APIs, inc
 # Check your own permissions
 kubectl auth can-i create pods
 kubectl auth can-i delete deployments.apps
-kubectl auth can-i '*' '*'  # Am I admin?
+kubectl auth can-i '*' '*'  # Can I do everything in the current namespace?
 
 # Check in a specific namespace
 kubectl auth can-i create pods -n production
@@ -767,7 +814,7 @@ When the subject is a human, prefer group bindings from the authentication provi
 
 When the subject is a workload, bind the exact ServiceAccount used by the pod or controller. A RoleBinding in the target namespace defaults an omitted ServiceAccount subject namespace to that namespace. Set it explicitly for a pipeline that runs in a different namespace. The subject namespace identifies the identity. The binding namespace identifies where the grant applies.
 
-When the request involves `pods/exec`, `pods/attach`, `pods/portforward`, `pods/log`, `deployments/scale`, or any other subresource, name the subresource explicitly. Subresources are separate authorization targets because they expose different capabilities than ordinary object reads. For the streaming connection subresources, grant `create` as well as `get`: the API server checks `create` on both transports unless the `AuthorizePodWebsocketUpgradeCreatePermission` gate is turned off.
+When the request involves `pods/exec`, `pods/attach`, `pods/portforward`, `pods/log`, `deployments/scale`, or any other subresource, name the subresource explicitly. Kubernetes authorizes a subresource as its own request attribute. For the streaming connection subresources, grant `create` as well as `get`: the API server checks `create` on both transports unless the `AuthorizePodWebsocketUpgradeCreatePermission` gate is turned off.
 
 When an existing built-in role looks close, inspect it before binding it. The `view` role avoids Secrets, `edit` can read Secrets and run pods as any ServiceAccount in the namespace, and `admin` is broader still inside a namespace because it can also manage Roles and RoleBindings there. The correct decision is based on the caller's operational task, not on the friendly name of the built-in role.
 
@@ -789,10 +836,10 @@ When someone must delegate access, decide whether they need the permissions them
 | Forgetting ServiceAccount namespace | The RoleBinding subject points at the wrong workload identity | Use the strict `namespace:name` format in commands and the `namespace:` field in YAML subjects |
 | Testing a ServiceAccount with `--as=<name>` | `kubectl` impersonates an ordinary user of that name, which no ServiceAccount binding matches | Use `--as=system:serviceaccount:<namespace>:<name>` and confirm the identity with `kubectl auth whoami --as=...` |
 | Using Role for cluster resources | Namespaced Roles cannot authorize requests for Nodes, PersistentVolumes, or non-resource URLs | Use a ClusterRole for cluster-scoped resources and bind it with the narrowest suitable binding |
-| Empty apiGroup not quoted | YAML or review tooling hides the difference between core and named API groups | Use `apiGroups: [""]` with explicit quotes for core resources |
+| Empty apiGroup not quoted | The rule omits the empty string that names the core API group | Use `apiGroups: [""]` with explicit quotes for core resources |
 | Missing `create` verb on exec/attach subresources | The API server checks `create` on `pods/exec`, `pods/attach`, and `pods/portforward` for both SPDY and WebSocket requests while the default-on gate is enabled | Grant `get` and `create` on those subresources when interactive access is intended |
 | Trying to change a binding's `roleRef` | `roleRef` is immutable, so the update is rejected | Delete and recreate the binding, or use `kubectl auth reconcile`, which does that for you |
-| Overly broad `cluster-admin` | Teams use the fastest grant to make a controller or dashboard work | Replace it with a custom ClusterRole, then test expected allows and denies |
+| Overly broad `cluster-admin` | The built-in role grants wider permissions than the workload requires | Replace it with a custom ClusterRole, then test expected allows and denies |
 | Using `AlwaysAllow,RBAC` | The flag mentions RBAC, but the earlier authorizer approves everything first | Remove `AlwaysAllow` from production authorization chains and verify the active API server configuration |
 
 ## Quiz
@@ -800,14 +847,18 @@ When someone must delegate access, decide whether they need the permissions them
 <details>
 <summary>1. Your company has five development teams, each with its own namespace. All teams need read/write Deployments, Services, and ConfigMaps, but no Secrets. What is the most maintainable RBAC design?</summary>
 
-Create one reusable ClusterRole that grants the shared namespaced resource permissions, then create a RoleBinding in each namespace that references that ClusterRole and targets the right team group. Check the binding kind and namespace during review. A binding's `roleRef` identifies the ClusterRole while the binding itself determines the scope. You could also use five separate Roles and update each independently when the permission profile changes. A ClusterRoleBinding would grant the permissions across all namespaces, and the built-in `edit` role includes Secrets.
+**Lesson advice.** Create one reusable ClusterRole with the shared permissions. In each namespace, bind it to the relevant team group with a RoleBinding. Check the binding kind and namespace during review. Use separate Roles if each team needs to update its rules independently.
+
+A binding's `roleRef` identifies the ClusterRole while the binding itself determines the scope. A ClusterRoleBinding would grant the permissions across all namespaces, and the built-in `edit` role includes Secrets.
 
 </details>
 
 <details>
 <summary>2. A CI/CD ServiceAccount named <code>pipeline</code> in <code>cicd</code> needs to create Deployments in <code>production</code>, but <code>kubectl auth can-i</code> returns <code>no</code>. The Role exists in <code>production</code>. What do you inspect first?</summary>
 
-Inspect the RoleBinding in `production`, especially the ServiceAccount subject namespace and the Role's API group. The subject should identify `namespace: cicd` and `name: pipeline`, while the Role rule for Deployments should use `apiGroups: ["apps"]`. If the subject namespace is omitted or set to `production`, the binding points at a different identity. If the API group is `""`, the rule does not match Deployments. Also check that the test itself used `--as=system:serviceaccount:cicd:pipeline`, not `--as=pipeline`.
+**Lesson advice.** Inspect the RoleBinding in `production` and the API group in its Role. Confirm that the test used `--as=system:serviceaccount:cicd:pipeline`.
+
+The subject should identify `namespace: cicd` and `name: pipeline`, while the Role rule for Deployments should use `apiGroups: ["apps"]`. If the subject namespace is omitted or set to `production`, the binding points at a different identity. If the API group is `""`, the rule does not match Deployments.
 
 </details>
 
@@ -826,7 +877,7 @@ The API server now checks `create` on the streaming subresources `pods/exec`, `p
 </details>
 
 <details>
-<summary>5. A user receives Forbidden when accessing <code>/metrics</code> through the API server, and you find a namespace Role granting <code>get</code> on that path. Why does it fail?</summary>
+<summary>5. A user receives Forbidden when accessing <code>/metrics</code> through the API server, and a teammate's attempt to grant <code>get</code> on that path with a namespace Role was rejected. Which role and binding grant access to this endpoint?</summary>
 
 `/metrics` is a non-resource URL, not a namespaced Kubernetes object. Roles cannot grant `nonResourceURLs`; that field belongs on ClusterRoles because the path is cluster-level API server surface. Create a ClusterRole with `nonResourceURLs: ["/metrics"]` and `verbs: ["get"]`, then bind it with a ClusterRoleBinding to the exact subject that needs metrics access. Keep the binding narrow because metrics endpoints can expose operational detail.
 
@@ -842,7 +893,9 @@ Kubernetes checks whether the caller already holds the permissions in the refere
 <details>
 <summary>7. A cluster uses Node, RBAC, then Webhook authorization. The webhook times out and its failurePolicy is Deny. A kubelet reads a Pod assigned to its node. A team member makes a request for which Node and RBAC have no opinion. What happens to each request? Would changing the policy to NoOpinion allow the team's request?</summary>
 
-The Node authorizer allows the kubelet's read before the request reaches the webhook. The team request reaches the webhook because the first two authorizers have no opinion. `Deny` rejects the request on timeout. With `NoOpinion`, every authorizer abstains and the API server still rejects the request. Grant ordinary team permissions with RBAC and use Webhook authorization for decisions that depend on the external policy service. Put Node authorization with NodeRestriction on the kubelet path.
+The Node authorizer allows the kubelet's read before the request reaches the webhook. The team request reaches the webhook because the first two authorizers have no opinion. `Deny` rejects the request on timeout. With `NoOpinion`, every authorizer abstains and the API server still rejects the request.
+
+**Lesson advice.** Grant ordinary team permissions with RBAC. Use Webhook authorization for decisions that depend on the external policy service. Use Node authorization with NodeRestriction for kubelet requests.
 
 </details>
 
@@ -1156,7 +1209,7 @@ rbaclab_wait no get secrets --namespace debug-rbac --as=system:serviceaccount:de
 <details>
 <summary>Check the broken binding</summary>
 
-Expected result: `PASS no`. Note that the binding was created without complaint: the API server does not check that a subject exists. The check allows a short convergence window after the binding is created.
+Expected result: `PASS no`. The API server accepted a binding for `other-sa`, a ServiceAccount this exercise never creates. The check allows a short convergence window after the binding is created.
 
 </details>
 
@@ -1412,7 +1465,7 @@ if ! rbaclab_cleanup; then
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-rbaclab-..."`, then the final line reads `Removed kind cluster cka-rbaclab-<suffix> and /tmp/cka-rbaclab.<suffix>.` The exercise does not delete your cluster on shell exit. After you delete the cluster, its objects are gone and its ServiceAccount token no longer works against that API server.
+Expected result: kind prints `Deleting cluster "cka-rbaclab-..."`, then the final line reads `Removed kind cluster cka-rbaclab-<suffix> and /tmp/cka-rbaclab.<suffix>.` The exercise does not delete your cluster on shell exit. Kind deletes the containers that run the practice cluster.
 
 <details>
 <summary>If Cleanup stops, or the original shell closed</summary>
