@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
-  "page_sha256": "0a684acfeb0d33ef9402dd039ba27b1271a13e7ae503ce363ff596920f1ed9c7",
+  "page_sha256": "0b0ab6ff1973c22d5c83c9fdf311445fc60b0318529b4854a9153d5b5ed326ff",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 871,
+      "line": 926,
       "lang": "bash",
       "sha256": "bac0125065d1dbb67ce4cba185cdc3e074eef6b180ba285d004969cc1307aa90",
       "statements": 7,
@@ -27,7 +27,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 942,
+      "line": 997,
       "lang": "bash",
       "sha256": "25ac723cb35958543385bab569d81dfdbfe15364dcef806dab866119aca0a75c",
       "run": "skip",
@@ -36,7 +36,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 952,
+      "line": 1007,
       "lang": "bash",
       "sha256": "fc00798bf736753f521623091c109991b307c8b9ea3b6cc23b5e292501796ac5",
       "run": "skip",
@@ -45,7 +45,7 @@
     {
       "n": 4,
       "heading": "Task 1: Read the Authorizer Chain and Your Own Identity",
-      "line": 975,
+      "line": 1030,
       "lang": "bash",
       "sha256": "70081ebba5ede3a8897238d1b21cf8dce644023912a90f97a49b088deeb974e5",
       "statements": 3,
@@ -65,7 +65,7 @@
     {
       "n": 5,
       "heading": "Task 2: Build a Namespace-Local Developer Identity",
-      "line": 994,
+      "line": 1049,
       "lang": "bash",
       "sha256": "47ddcfebee99b8d19985a9948b328a45db067adfacce8616ee2c03a195d9d220",
       "statements": 5,
@@ -83,7 +83,7 @@
     {
       "n": 6,
       "heading": "Task 2: Build a Namespace-Local Developer Identity",
-      "line": 1011,
+      "line": 1066,
       "lang": "bash",
       "sha256": "3e9c55af22b8958caf7384a2fe737667ca7ef23f648d07ec0765031c8d732cb5",
       "statements": 8,
@@ -105,7 +105,7 @@
     {
       "n": 7,
       "heading": "Task 3: Use a Real ServiceAccount Token",
-      "line": 1033,
+      "line": 1088,
       "lang": "bash",
       "sha256": "0c1f687c9b221f4659c9123c437a4bd1a09169923e858af3d1e16d0197c898d7",
       "statements": 5,
@@ -130,7 +130,7 @@
     {
       "n": 8,
       "heading": "Task 4: Grant Streaming Access and Meet the Immutable roleRef",
-      "line": 1067,
+      "line": 1122,
       "lang": "bash",
       "sha256": "476d01ab85c0afd315d20372192ecc0dc64870df16d1630ac8f55fee046eb73b",
       "statements": 7,
@@ -147,7 +147,7 @@
     {
       "n": 9,
       "heading": "Task 4: Grant Streaming Access and Meet the Immutable roleRef",
-      "line": 1085,
+      "line": 1140,
       "lang": "bash",
       "sha256": "e4cac5103b5438c2e4358048ddc21410e5e4fbbf83021c925a764ec37facd8e2",
       "statements": 5,
@@ -163,7 +163,7 @@
     {
       "n": 10,
       "heading": "Task 5: Reuse a ClusterRole Per Namespace, Then Compare view and edit",
-      "line": 1105,
+      "line": 1160,
       "lang": "bash",
       "sha256": "a4b5f47ac7828a2510baee09d71843c461aa31b1aa07c33a89cf334a6597fe19",
       "statements": 8,
@@ -177,7 +177,7 @@
     {
       "n": 11,
       "heading": "Task 5: Reuse a ClusterRole Per Namespace, Then Compare view and edit",
-      "line": 1124,
+      "line": 1179,
       "lang": "bash",
       "sha256": "8209dde380c60953bbec2fa6cef13048c9f9dc07a8990e0712e79dea0d81bfe6",
       "statements": 8,
@@ -194,7 +194,7 @@
     {
       "n": 12,
       "heading": "Task 6: Troubleshoot a Binding That Points at the Wrong Subject",
-      "line": 1148,
+      "line": 1203,
       "lang": "bash",
       "sha256": "c44a5a680e9385f18aa6914abb342c533edbeb21a513d2de9e498fa6b6765a52",
       "statements": 5,
@@ -207,7 +207,7 @@
     {
       "n": 13,
       "heading": "Task 6: Troubleshoot a Binding That Points at the Wrong Subject",
-      "line": 1181,
+      "line": 1236,
       "lang": "bash",
       "sha256": "ba950dcc4f74b016fb442e0dae6cb90643a0e3d7dd107fd2103f24d3e2168486",
       "statements": 4,
@@ -221,7 +221,7 @@
     {
       "n": 14,
       "heading": "Task 7: Extend view Through Aggregation",
-      "line": 1207,
+      "line": 1262,
       "lang": "bash",
       "sha256": "68487f9316fb2f3936d353cde04be4b8cd7c50e05e826a58afed2cca8345cf62",
       "statements": 11,
@@ -237,7 +237,7 @@
     {
       "n": 15,
       "heading": "Task 8: Hit the Escalation Guard, Then Delegate With bind",
-      "line": 1233,
+      "line": 1288,
       "lang": "bash",
       "sha256": "73cacb8a78f4660858367bbaa9381e996f79c0566ea2b3e77df5475c40142519",
       "statements": 6,
@@ -251,7 +251,7 @@
     {
       "n": 16,
       "heading": "Task 8: Hit the Escalation Guard, Then Delegate With bind",
-      "line": 1250,
+      "line": 1305,
       "lang": "bash",
       "sha256": "d62baf9bb315ba48171a13c80acfeba871b9b2827b61d49c3849a0c24b634648",
       "statements": 6,
@@ -269,7 +269,7 @@
     {
       "n": 17,
       "heading": "Task 9: Challenge - Least Privilege Setup",
-      "line": 1271,
+      "line": 1326,
       "lang": "bash",
       "sha256": "219c6f45c5b082effc74e18d9326382e442f2ee799e68cce6e73974be75de13a",
       "statements": 1,
@@ -281,7 +281,7 @@
     {
       "n": 18,
       "heading": "Task 9: Challenge - Least Privilege Setup",
-      "line": 1293,
+      "line": 1348,
       "lang": "bash",
       "sha256": "b2ced09f9a1c4159d40eac861c2bced80dd3640a7fd5b300dc74f8259823922b",
       "statements": 15,
@@ -310,7 +310,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 1381,
+      "line": 1436,
       "lang": "bash",
       "sha256": "72c7bb78aec99eafec0d80530681d0b3b968836f595601278ebfdcaa32630e5a",
       "statements": 2,
@@ -327,7 +327,7 @@
     {
       "n": 20,
       "heading": "Cleanup",
-      "line": 1425,
+      "line": 1480,
       "lang": "bash",
       "sha256": "dadf2c615dc17fa4270eb4db63134ba9cefa8bb4b6094523d9f6bfa05aa3719e",
       "run": "skip",
