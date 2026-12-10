@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/index.md",
   "module_key": "prerequisites/modern-devops/index",
-  "page_sha256": "c3e117dc30739da62d9e9d4ac8ccda631cf7a721c88a6874a208e8a355207a8b",
-  "page_commit": "6d4f887f92fdefa8f34e7e0720b3edbdefe51f02",
-  "page_blob": "bcd124fb0e82653b63c0e9e13bc1972a1b5ab26a",
+  "page_sha256": "ddd97064292fb7b06b77a564af385cc141ad3816e991eee1e060156d83603bb4",
+  "page_commit": "cb0839883e59de462918d4605f4ba3d4d3af16e8",
+  "page_blob": "06750d9509839a3bb15dd8cab2ff5dee5c2b0ba6",
   "author": {
     "identity": "xai grok-4.7; turn-kd-43-mdhub",
     "family": "xai",
@@ -38,7 +38,7 @@
     },
     {
       "claim_id": "MDH003",
-      "claim_text": "It is for learners who have begun working with Git and Kubernetes and want to explore how those practices fit together.",
+      "claim_text": "It is for learners who have begun working with Git and Kubernetes.",
       "line_start": 7,
       "line_end": 7,
       "kind": "internal",
