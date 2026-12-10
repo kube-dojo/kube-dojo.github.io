@@ -38,7 +38,7 @@ After completing this module, you will be able to:
 
 ## Why This Module Matters
 
-Hypothetical scenario: a development platform hosts five product teams in one Kubernetes cluster, with each team isolated by namespace and each deployment pipeline running as its own ServiceAccount. One team asks for permission to restart pods, another asks for read-only access to production logs, and the monitoring stack asks to discover pods across every namespace. If the administrator grants `cluster-admin` because it is fast, the cluster works for the next hour, but every compromised workload and every leaked pipeline token now has a path toward production control.
+Hypothetical scenario: a development platform hosts five product teams in one Kubernetes cluster, with each team isolated by namespace and each deployment pipeline running as its own ServiceAccount. One team asks for permission to restart pods, another asks for read-only access to production logs, and the monitoring stack asks to discover pods across every namespace. If the administrator grants `cluster-admin` to all those identities, their requests can succeed, but a stolen credential for any of the granted identities can authorize requests across the cluster.
 
 RBAC is the mechanism that turns those informal requests into precise API permissions. Authentication only answers who made the request; authorization decides whether that identity may perform a verb such as `get`, `create`, or `delete` against a resource such as `pods`, `deployments`, `secrets`, or `rolebindings`. The Certified Kubernetes Administrator exam expects you to make that decision under time pressure, but the same skill matters more in production because RBAC mistakes are quiet until a user is blocked or an attacker is not.
 
@@ -402,7 +402,7 @@ roleRef:
 
 That example is the reusable ClusterRole pattern in its most compact form. The `edit` ClusterRole is cluster-scoped as an object, but the RoleBinding exists in `production`, so the effective permission applies only inside `production`. This is the pattern you should reach for when many namespaces share one permission profile but each namespace has different users, groups, or ServiceAccounts.
 
-ServiceAccounts provide identity for pods and controllers. A pod that does not set `.spec.serviceAccountName` is assigned the `default` ServiceAccount in its namespace by the ServiceAccount admission controller. Its RBAC username is `system:serviceaccount:<namespace>:<name>`, and it belongs to the groups `system:serviceaccounts` and `system:serviceaccounts:<namespace>`, so a binding to either group grants every ServiceAccount (in the cluster, or in that namespace) at once. That default identity usually has very little permission, but it is still an identity you should account for in RBAC design.
+ServiceAccounts provide identity for pods and controllers. A pod that does not set `.spec.serviceAccountName` is assigned the `default` ServiceAccount in its namespace by the ServiceAccount admission controller. Its RBAC username is `system:serviceaccount:<namespace>:<name>`, and it belongs to the groups `system:serviceaccounts` and `system:serviceaccounts:<namespace>`, so a binding to either group grants every ServiceAccount (in the cluster, or in that namespace) at once. With RBAC enabled, that identity starts with only the default API discovery permissions. Account for it in your RBAC design.
 
 ```bash
 # List ServiceAccounts
@@ -539,7 +539,7 @@ The API server checks constrained impersonation first and can fall back to a pla
 
 ## Testing and Debugging Permissions
 
-RBAC troubleshooting should be systematic because many failures look identical at the command line. A Forbidden message names the user, verb, resource, API group, and namespace, and those fields are the fastest route to the broken object. If the error says Alice cannot list `pods` in API group `""` in the namespace `default`, do not start with Deployments or ClusterRoles for Nodes; start with pod list permissions in that namespace.
+A Forbidden response can follow a mismatch in the identity, the binding scope, or the requested resource. A Forbidden message names the user, verb, resource, API group, and namespace. Use those fields to trace the matching bindings and rules. If the error says Alice cannot list `pods` in API group `""` in the namespace `default`, do not start with Deployments or ClusterRoles for Nodes; start with pod list permissions in that namespace.
 
 **Pause and predict:** You bind two roles to the same user in one namespace. One grants `get` on pods and the other grants `delete`. Which actions can the user take? How would you remove just the delete permission?
 
@@ -652,7 +652,7 @@ The safest way to update those streaming permissions is to treat them as interac
   verbs: ["get", "create"]
 ```
 
-The streaming subresources have always *intended* `create` to be the authorizing verb: the SPDY transport always required it. The WebSocket upgrade path historically only checked `get`, an inconsistency that let a `get`-only role exec into pods. Granting both `get` and `create` works on either transport and with the gate on or off, so it is the rule to write. You can check it without a running pod: `kubectl auth can-i create pods --subresource=exec -n <namespace> --as=<subject>`.
+The SPDY path checks `create` when it starts a streaming request. The older WebSocket upgrade path checked `get`, which let a `get`-only role exec into pods before the additional check. Granting both `get` and `create` works on either transport and with the gate on or off, so it is the rule to write. You can check it without a running pod: `kubectl auth can-i create pods --subresource=exec -n <namespace> --as=<subject>`.
 
 When working through a scenario, write down the caller, verb, API group, resource, and namespace. Those fields tell you which rule to check and where its binding must apply.
 
