@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators",
-  "page_sha256": "d32323ca2efcefb26eb567a8234a6145ac23ba74a94b0295e6eac4e18a219fd3",
-  "page_commit": "3940e6337c90ce1773807824ecbab642407dc31e",
-  "page_blob": "c07fab08e2bbd2fb0599113c08c951673bfc8342",
+  "page_sha256": "dc53a61379788f45ea329330a33370f6c46e7c053c0f0d3e0196b6ff27b6c7fd",
+  "page_commit": "8748395b84bc8e662584f920e23e167159ca2408",
+  "page_blob": "46338bdfca8e5ff1c30db2d96cbdc57a2dad1955",
   "author": {
     "identity": "grok-4.7",
     "family": "xai",
@@ -447,8 +447,8 @@
     {
       "claim_id": "CKA15-0035",
       "claim_text": "A real controller would now finish its cleanup and remove its finalizer",
-      "line_start": 1339,
-      "line_end": 1339,
+      "line_start": 1343,
+      "line_end": 1343,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
@@ -457,8 +457,8 @@
     {
       "claim_id": "CKA15-0036",
       "claim_text": "With `failurePolicy: Fail`, a webhook that does not respond rejects the request at admission.",
-      "line_start": 1499,
-      "line_end": 1499,
+      "line_start": 1504,
+      "line_end": 1504,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/"
