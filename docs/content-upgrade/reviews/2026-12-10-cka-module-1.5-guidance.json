@@ -1,10 +1,10 @@
 {
   "schema": "kubedojo.source_editorial.v1",
-  "page_digest": "sha256:abbd948113e732437c3a2458116407ac9ad05c5d0b6722c1de6ec9cf31519f31",
+  "page_digest": "sha256:6bdb35029e3a158b3118969541d6705d7eb19a131e17557ad0fd87b36b9ad03d",
   "reviewer": {
-    "identity": "turn-kd-43-cka15land-ed8-retry",
+    "identity": "turn-kd-43-cka15land-ed9",
     "family": "anthropic",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-10-cka-module-1.5-editorial-8.md"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-10-cka-module-1.5-editorial-9.md"
   },
   "approved_claim_ids": [
     "CKA15-G0001",
