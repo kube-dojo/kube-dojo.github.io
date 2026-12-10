@@ -117,7 +117,7 @@ A base directory starts with normal Kubernetes manifests. There is no special sy
 
 The base also needs a kustomization file. This file is the local build recipe. It tells Kustomize which resources belong in this unit and which transformations or generators should run. [The directory you pass to `kubectl kustomize` or `kubectl apply -k` must contain one.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/) Kustomize accepts exactly one of three names, `kustomization.yaml`, `kustomization.yml`, or `Kustomization`: with none it fails with an error that says `unable to find one of` and lists those names, and with two it refuses to guess (`Found multiple kustomization files`).
 
-A common convention in interactive shells is to shorten `kubectl`, but **Lesson advice.** that habit is risky in training material and copied scripts because aliases often do not expand in non-interactive execution. The CKA environment may also start from a clean shell, **Lesson advice.** so this module uses the full `kubectl` command everywhere. **Lesson advice.** Before you begin a timed task, a safer readiness check is to confirm that the real binary is available and that its client version prints as expected.
+A common convention in interactive shells is to shorten `kubectl`, but **Lesson advice.** that habit is risky in training material and copied scripts because aliases often do not expand in non-interactive execution. The CKA environment may also start from a clean shell, so this module's examples use the full `kubectl` command; the exercise's `kzlab` function (Setup) is `kubectl` pinned to the lab cluster. **Lesson advice.** Before you begin a timed task, a safer readiness check is to confirm that the real binary is available and that its client version prints as expected.
 
 ```bash
 kubectl version --client
@@ -240,7 +240,7 @@ labels:
     includeTemplates: true
 ```
 
-**Lesson advice.** The `labels` field is safer here than a selector-changing label strategy, and its two switches decide exactly where the labels land. [With neither switch set, Kustomize adds the pairs only to each object's own `metadata.labels`.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go) `includeTemplates: true` also adds them to pod templates such as a Deployment's `spec.template.metadata.labels`, so the running Pods carry `environment: dev` and `kubectl get pods -l environment=dev` finds them, while selectors stay untouched. `includeSelectors: true` adds them to selectors as well as templates, which narrows what Services and Deployments select. **Lesson advice.** For a new workload that may work. For an existing workload it changes the Deployment selector, which the API server rejects.
+**Lesson advice.** The `labels` field is safer here than a selector-changing label strategy. [With neither switch set, Kustomize adds the pairs only to each object's own `metadata.labels`, and the two switches decide exactly where else the labels land.](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go) `includeTemplates: true` also adds them to pod templates such as a Deployment's `spec.template.metadata.labels`, so the running Pods carry `environment: dev` and `kubectl get pods -l environment=dev` finds them, while selectors stay untouched. `includeSelectors: true` adds them to selectors as well as templates, which narrows what Services and Deployments select. **Lesson advice.** For a new workload that may work. For an existing workload it changes the Deployment selector, which the API server rejects.
 
 The important phrase in that paragraph is "for an existing workload." Kubernetes allows many fields to change over time, but [in `apps/v1` a Deployment's `.spec.selector` is immutable after creation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/): the selector is identity, not decoration. If a label transformer changes selectors after the Deployment already exists, the API server rejects the update because the controller would no longer own the same pod set. Even if an object is new and the apply succeeds, selector changes can still surprise operators because the Service and Deployment may stop agreeing about which pods are part of the application.
 
@@ -318,7 +318,7 @@ spec:
               cpu: "500m"
 ```
 
-Notice the patch target name: `webapp`, not `prod-webapp`. [Inside one kustomization, Kustomize runs `patches` before `namespace`, `namePrefix`, and `nameSuffix`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go), so a patch names the resource as it arrives from `resources`: `Deployment/webapp`, with no namespace. This surprises learners because the final object name includes the prefix, but the patch still describes the resource before this overlay renames it. For the same reason, **Lesson advice.** do not copy the overlay's `namespace: production` into a patch's `metadata`: at patch time the resource has no namespace yet, so the patch would match nothing and the build would stop with `no resource matches strategic merge patch`.
+Notice the patch target name: `webapp`, not `prod-webapp`. [Inside one kustomization, Kustomize runs `patches` before `namespace`, `namePrefix`, and `nameSuffix`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go), so a patch names the resource as it arrives from `resources`: `Deployment/webapp`, with no namespace. This surprises learners because the final object name includes the prefix, but the patch still describes the resource before this overlay renames it. For the same reason, **Lesson advice.** do not copy the overlay's `namespace: production` into a patch's `metadata`. At patch time the resource has no namespace yet, so the patch would match nothing and the build would stop with `no resource matches strategic merge patch`.
 
 **Lesson advice.** Preview production and inspect the output carefully. The final Deployment name should include the prefix, the namespace should be production, the image tag should be changed, and the replica count should be five. If any of those are missing, fix the render before applying to a cluster.
 
@@ -394,7 +394,7 @@ images:
 Labels deserve special care. Older examples use `commonLabels`, which always adds its labels to selectors as well as to object metadata and pod templates. **Lesson advice.** That can be acceptable when creating a brand-new workload, but it is dangerous when updating a live Deployment because selector fields are immutable. [Current Kustomize deprecates `commonLabels` in favour of `labels`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go): it still renders the old field but prints a warning, and Part 5 shows how to migrate it. **Lesson advice.** Use `labels` and decide explicitly whether templates and selectors are included.
 
 ```yaml
-# **Lesson advice.** Safer label transformation for environment metadata
+# Safer label transformation for environment metadata
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -405,7 +405,7 @@ labels:
   - pairs:
       environment: production
       team: platform
-    includeSelectors: false   # **Lesson advice.** leave selectors alone
+    includeSelectors: false   # leave selectors alone
     includeTemplates: true    # also label the Pods
 ```
 
@@ -663,7 +663,7 @@ kubectl kustomize webapp/overlays/prod/
 kubectl kustomize webapp/overlays/prod/ | grep -E "name:|namespace:|image:|replicas:"
 ```
 
-Dry-run validation catches API-level mistakes without creating resources. It is not a full server-side admission test when using client dry-run, but it catches many structural errors. **Lesson advice.** Server dry-run is stronger because the API server runs validation and admission without persisting anything, but it needs the target namespaces to exist and, for updates, compares against the live objects.
+Dry-run validation catches API-level mistakes without creating resources. It is not a full server-side admission test when using client dry-run, but it catches many structural errors. **Lesson advice.** Server dry-run is stronger. The API server runs validation and admission without persisting anything, but it needs the target namespaces to exist and, for updates, compares against the live objects.
 
 ```bash
 kubectl kustomize webapp/overlays/prod/ | kubectl apply --dry-run=client -f -
@@ -953,7 +953,7 @@ That reasoning path scales beyond the example because it keeps the question narr
 
 ## Hands-On Exercise
 
-**Task**: The platform on-call reports that development and production were maintained as full copies of the same web application, and production is still on the old image tag. Build one shared base and two overlays, **Lesson advice.** preview every render, apply only after a dry run, then repair a deprecated field and a broken base path without storing the changes those mistakes would make.
+**Task**: The platform on-call reports that development and production were maintained as full copies of the same web application, and production is still on the old image tag. Build one shared base and two overlays, preview every render, apply only after a dry run, then repair a deprecated field and a broken base path without storing the changes those mistakes would make.
 
 **Lesson advice.** This exercise follows the same progression you should use in the exam: create the base, add a simple overlay, add a production overlay, render before applying, validate with dry-run and diff, apply only after the output is correct, and then clean up. It runs in a disposable kind cluster that the Setup block creates for this run only, and it never touches another cluster or your usual kubeconfig.
 
@@ -1261,7 +1261,7 @@ kzlab apply --dry-run=server -k webapp/overlays/prod/
 kzlab_must_fail 'name: prod-webapp' kzlab diff -k webapp/overlays/prod/
 ```
 
-Expected: the client dry run prints three lines ending in `created (dry run)`, for `configmap/prod-webapp-config-<hash>`, `service/prod-webapp`, and `deployment.apps/prod-webapp`. The two `create namespace` commands print `namespace/development created` and `namespace/production created`; the server dry run needs the namespace to exist, which is why it runs after them, and prints the same three objects ending in `created (server dry run)`. The diff shows all three objects as additions and is printed by `kzlab_must_fail` as `Failed as expected:` when `kubectl diff` fails and its output contains `name: prod-webapp`. Exit 0, or a failure that does not show that object, prints `UNEXPECTED:` and the helper returns non-zero. Each command this exercise expects to fail runs through `kzlab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set.
+Expected: the client dry run prints three lines ending in `created (dry run)`, for `configmap/prod-webapp-config-<hash>`, `service/prod-webapp`, and `deployment.apps/prod-webapp`. The two `create namespace` commands print `namespace/development created` and `namespace/production created`; the server dry run needs the namespace to exist, which is why it runs after them, and prints the same three objects ending in `created (server dry run)`. The diff shows all three objects as additions and is printed by `kzlab_must_fail` as `Failed as expected:` when `kubectl diff` exits non-zero (status 1 means it found differences, as Part 7 explains) and its output contains `name: prod-webapp`. Exit 0, or a failure that does not show that object, prints `UNEXPECTED:` and the helper returns non-zero. Each command this exercise expects to fail runs through `kzlab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set.
 
 ### Step 13: Apply development and production
 
@@ -1348,7 +1348,7 @@ Expected: no warnings this time, then `renders identical`, because `labels` with
 
 ```bash
 cp webapp/overlays/prod/kustomization.yaml prod-kustomization.good
-sed 's|^  - \.\./\.\./base$|  - ../base|' prod-kustomization.good > webapp/overlays/prod/kustomization.yaml
+sed -E 's#^([[:space:]]*-[[:space:]]*)\.\./\.\./base/?[[:space:]]*$#\1../base#' prod-kustomization.good > webapp/overlays/prod/kustomization.yaml
 kzlab_must_fail "accumulating resources from '../base'" kzlab kustomize webapp/overlays/prod/
 ```
 
@@ -1373,7 +1373,7 @@ kzlab diff -k webapp/overlays/prod/; echo "diff exit status: $?"
 
 Expected: no diff output and `diff exit status: 0`, which proves the restored overlay renders the objects that are already live. **Lesson advice.** This deliberate failure builds the diagnostic habit you need under exam pressure.
 
-### Prediction cards
+### Prediction cards: labels, generators, and patches
 
 These cases practise Apply and Repair: decide what the render or the API server will do, then open the feedback and check your decision against the mechanism.
 
