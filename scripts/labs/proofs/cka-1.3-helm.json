@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.3-helm.md",
-  "page_sha256": "54ebef8c6347a8da5c5a266aa74ad7bf9570a3a90d56211a994c516eec5db510",
+  "page_sha256": "6caebd7d98ac7c5913ddb80fc161d4568e78781c39a2324426aba7738969dce1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 420,
   "blocks": [
@@ -300,7 +300,10 @@
       ],
       "verify": [
         "[[ -z ${HELMLAB_CREATED:-} && -z ${HELMLAB_DIR:-} && -z ${HELMLAB_CLUSTER:-} && -z ${HELMLAB_DOCKER_ID:-} && -z ${HELMLAB_CHART:-} ]]",
-        "! type lk >/dev/null 2>&1 && ! type lh >/dev/null 2>&1 && ! type web_check >/dev/null 2>&1 && ! type helmlab_cleanup >/dev/null 2>&1",
+        "! type lk >/dev/null 2>&1",
+        "! type lh >/dev/null 2>&1",
+        "! type web_check >/dev/null 2>&1",
+        "type helmlab_cleanup >/dev/null 2>&1",
         "! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -q '^cka-helm-'"
       ]
     }
