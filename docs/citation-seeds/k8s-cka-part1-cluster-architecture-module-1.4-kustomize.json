@@ -889,6 +889,7 @@
       "candidate_source_refs": [
         "git-object://512b6bbcaf5ec238999d9d4c5c3679c87c50658e",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/kustomize/kustomize.go",
+        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/go.mod",
         "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/kustomize/commands/build/build.go"
       ]
     },
