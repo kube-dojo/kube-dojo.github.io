@@ -123,12 +123,11 @@
     },
     {
       "claim_id": "CKA15-0003",
-      "claim_text": "The 1.37 release note lists GROUP among the default columns, but the v1.37.0 source prints it only in wide output",
+      "claim_text": "the v1.37.0 source prints it only in wide output",
       "line_start": 151,
       "line_end": 151,
       "kind": "external",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md",
         "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go",
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
       ]
@@ -386,7 +385,7 @@
     },
     {
       "claim_id": "CKA15-0029",
-      "claim_text": "Every custom resource supports `metadata.name` and, when namespaced, `metadata.namespace`.",
+      "claim_text": "Every custom resource supports `metadata.name`",
       "line_start": 549,
       "line_end": 549,
       "kind": "external",
@@ -484,6 +483,16 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+      ]
+    },
+    {
+      "claim_id": "CKA15-0039",
+      "claim_text": "The 1.37 release note lists GROUP",
+      "line_start": 151,
+      "line_end": 151,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.37.md"
       ]
     }
   ],
