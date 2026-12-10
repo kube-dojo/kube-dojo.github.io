@@ -49,7 +49,7 @@ Each verification runs in its own subshell of the lab shell, so `set -o pipefail
 
 Before the hosted run, the three commands were executed with a stubbed `dso_kubectl`. All exit 0 when the stub prints the expected output. The PID 1 checks exit 1 when the command line differs, when the UID is 0, and when `kubectl` fails. All three exit 1 when `kubectl` prints the expected output and then exits 1. `lab_proof.py check` binds the proof to the page, and `scripts/check_site_health.py` reports 0 errors on these bytes.
 
-The hosted "Lab proofs on kind" run on the repair's first head (`2d556c5f`, [run 48463723075](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48463723075)) ran this page's proof with result PASS: 6 of 6 blocks, 15 of 15 statements, and block 4 verifications 3 and 4 (the PID 1 checks, before `pipefail` was added) exited 0 on a real kind cluster at the pinned image digest. That job failed on another page's proof (CKA 1.1, block 12), which this PR does not touch. The proof at the final head is proven by that head's own run.
+The hosted "Lab proofs on kind" run on the repair's first head (`2d556c5f`, [run 48463723075](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48463723075)) ran this page's proof with result PASS: 6 of 6 blocks, 15 of 15 statements, and block 4 verifications 3 and 4 (the PID 1 checks, before `pipefail` was added) exited 0 on a real kind cluster at the pinned image digest. That job failed on another page's proof (CKA 1.1, block 12), which this PR does not touch. That run is evidence for the first head's proof only; the final head's proof has its own "Lab proofs on kind" check on the PR, and this record states no result for it.
 
 ## Editorial
 
@@ -76,3 +76,12 @@ GPT-6.2 Sol (OpenAI), task `turn-kd-42-md16fix4-rv2`, at `8fcfbdf7`: CHANGES_REQ
 | Finding | Disposition | Census |
 | --- | --- | --- |
 | `MD16-G019.P5` dropped the nameref qualifier. | The premise no longer states when `unset` removes a variable. It now states only the manual's rule for a removal that happens: "When unset removes a variable, the variable is also removed from the environment passed to subsequent commands." (the Bash manual: "When variables or functions are removed, they are also removed from the environment passed to subsequent commands."). That is the fact the advice at line 511 relies on: unsetting `DOCKER_HOST` and `DOCKER_CONTEXT` keeps them from the Docker commands that follow. | `MD16-G019.P5` was the only premise about `unset`; no other premise restates the Bash manual's option rules. The other restated premises were reread for a rule whose exceptions the source lists in the same entry; none states such a rule. |
+
+## Review round 3
+
+GPT-6.2 Sol (OpenAI), task `turn-kd-42-md16fix4-rv3`, at `33052653`: CHANGES_REQUESTED with one P2 finding. It confirmed round 2's F3 resolved, both editorial records reproducing their sealed hashes, and the guidance record covering all 24 advice IDs.
+
+| Finding | Disposition | Census |
+| --- | --- | --- |
+| The lab-proof section said the proof at the final head "is proven by that head's own run", while that run was still pending. | The sentence now says the first head's run is evidence for the first head's proof only, and that the record states no result for the final head's own check. | Every statement in this record about a run, a check or an editorial was compared with its artifact: the first head's lab result, the stub cases, `lab_proof.py check`, the site-health result on the final page bytes, the scratch packet counts and the two editorial results. No other statement reports a result its artifact does not show. |
+
