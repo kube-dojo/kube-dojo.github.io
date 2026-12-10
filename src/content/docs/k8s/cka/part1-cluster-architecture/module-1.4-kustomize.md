@@ -663,7 +663,7 @@ kubectl kustomize webapp/overlays/prod/
 kubectl kustomize webapp/overlays/prod/ | grep -E "name:|namespace:|image:|replicas:"
 ```
 
-Dry-run validation catches API-level mistakes without creating resources. It is not a full server-side admission test when using client dry-run, but it catches many structural errors. **Lesson advice.** Server dry-run is stronger. The API server runs validation and admission without persisting anything, but it needs the target namespaces to exist and, for updates, compares against the live objects.
+Client dry-run only prints the object that would be sent, without sending it, because that strategy prevents the mutating call. **Lesson advice.** Server dry-run is stronger. It sends the call with the dry-run parameter so the change is not persisted, and `dryRun=All` still runs admission, schema validation, and merge on PATCH.
 
 ```bash
 kubectl kustomize webapp/overlays/prod/ | kubectl apply --dry-run=client -f -
