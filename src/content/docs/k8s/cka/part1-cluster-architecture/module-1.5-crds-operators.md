@@ -727,9 +727,9 @@ Hypothetical scenario: a team applies a `ServiceMonitor`, but Prometheus never s
 
 ## Patterns & Anti-Patterns
 
-RBAC treats pod log access as access to the `pods/log` subresource. A reader can have permission to get a custom resource without permission to read the controller's pod logs.
-
 **Lesson advice.** Good CRD design starts with a stable user-facing contract and hides unstable implementation details behind the controller. A learner should be able to read the custom resource and understand intent without knowing every generated child object. Keep the spec focused on reusable operational intent such as certificate issuance, backup policy, database lifecycle, monitoring target discovery, or a platform-specific application abstraction. Avoid copying all the fields of a Deployment into a CRD and asking users to learn a second API for the same workload. Budget for both reconciliation and API maintenance. Work from the questions the on-call engineer needs to answer. If an on-call engineer needs to answer whether a backup is scheduled, last completed, currently failing, or blocked by credentials, those answers should appear in fields, status conditions, printer columns, or related events. Put the reason an object is not ready into status conditions, events, and validation messages, so the person who can fix the manifest can see it without reading controller logs.
+
+RBAC treats pod log access as access to the `pods/log` subresource. A reader can have permission to get a custom resource without permission to read the controller's pod logs.
 
 The table pairs each pattern with its purpose. The Scaling Consideration column gives design recommendations.
 
@@ -1640,16 +1640,18 @@ On success, kind prints `Deleting cluster "cka-crdlab-..."` and the block ends w
 - If kind reports `failed to update kubeconfig`, kind reported an error while removing that cluster's kubeconfig entries. It can already have deleted the cluster nodes by then. Remove that file and its lock with `rm -f "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else.
 - If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again.
 
-If the loop survives the old shell, it is not a job of the new shell, so the Cleanup block cannot stop it. The system can reuse the PID after the loop exits.
-
-**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone. Verify that the current process belongs to this run before signalling the recorded `CRDLAB_OPERATOR_PID`.
+**Cleanup after losing the Bash session**
 
 - If you lose the Bash session, recover in a new one with the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-crdlab.*` shows run directories, and each cluster name is `cka-crdlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CRDLAB_DOCKER_ID=$(<"$CRDLAB_DIR/docker-id")`).
 - Set the variables to those values and confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name.
 - If the loop survives, stop it before running Cleanup.
+
+  If the loop survives the old shell, it is not a job of the new shell, so the Cleanup block cannot stop it. The system can reuse the PID after the loop exits.
 - `lsof -t -- "$CRDLAB_DIR/operator.log"` prints the process ID of everything that still has this run's operator log open.
 - Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing.
 - Then run `CRDLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig.
+
+**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. Use the daemon ID recorded by Setup. If the record is missing, leave the directory alone. Verify that the current process belongs to this run before signalling the recorded `CRDLAB_OPERATOR_PID`.
 
 </details>
 
