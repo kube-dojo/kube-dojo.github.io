@@ -57,7 +57,7 @@ Continuous integration has finished because the merge produced a tested artifact
 
 Continuous integration hands a tested artifact to a CD system. In the opening scenario the rebuild reuses the filename. What value could the later job compare with a value recorded when CI tested the artifact?
 
-Tags identify different versions of the same series of images, and digests are a unique identifier for a specific version ([Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)). A digest is a hash of the image's content and is immutable. A tag can be moved to point at a different image. A digest stays fixed. If you do not specify a tag, Kubernetes assumes the tag `latest`. Avoid `:latest` when deploying containers in production: it is harder to track which version of the image is running and more difficult to roll back properly. Specify a meaningful tag or a digest instead. A meaningful tag is readable and can still be moved later. A digest stays on the bytes. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches. Leaving the tag off selects `latest`, which makes rollback harder.
+Tags identify different versions of the same series of images, and digests are a unique identifier for a specific version ([Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)). A digest is a hash of the image's content and is immutable. A tag can be moved to point at a different image. If you do not specify a tag, Kubernetes assumes the tag `latest`. Avoid `:latest` when deploying containers in production: it is harder to track which version of the image is running and more difficult to roll back properly. Specify a meaningful tag or a digest instead. A meaningful tag is readable and can still be moved later. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches.
 
 An OCI image consists of several different components, and a content descriptor describes the disposition of the targeted content ([OCI Content Descriptors](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md), spec v1.1.1). The `digest` property is required. Retrieved content should be verified against this digest when consumed via untrusted sources. That is a check on bytes you received, not a claim that the image is free of bugs.
 
@@ -85,7 +85,13 @@ The dated snapshot shows what the scanner reports about a target and what the si
 
 **Snapshot as of 2026-12-09.** This changes fast; verify against the linked vendor docs before relying on specifics.
 
-Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as. Infrastructure as Code (IaC) is the name of Module 1.1; Trivy uses IaC for misconfigurations among the things a scanner can find. SBOM and CVE are Trivy's labels for software dependencies in use and for known vulnerabilities.
+Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer.
+
+A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as.
+
+Infrastructure as Code (IaC) is the name of Module 1.1; Trivy uses IaC for misconfigurations among the things a scanner can find.
+
+SBOM and CVE are Trivy's labels for software dependencies in use and for known vulnerabilities.
 
 Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md)). Common uses are building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment.
 
@@ -99,7 +105,7 @@ Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins READ
 
 ### Jobs and stages
 
-GitLab stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. GitHub Actions jobs have no dependencies by default and run in parallel. When a GitHub Actions job takes a dependency on another job, it waits for the dependent job to complete before running.
+GitLab stages define the order of execution. Typical stages might be build, test, and deploy. Jobs specify the tasks to be performed in each stage. The GitHub Actions row in the table above is the other arrangement: those jobs run in parallel until one is given a dependency, and then that job waits. The diagram below draws each wait as an arrow.
 
 ```mermaid
 flowchart LR
@@ -119,7 +125,7 @@ flowchart LR
   testJobB --> deployJob
 ```
 
-**Lesson advice.** Recognize GitHub Actions by this rule: You can configure a job's dependencies with other jobs; by default, jobs have no dependencies and run in parallel. When a job takes a dependency on another job, it waits for the dependent job to complete before running. Recognize GitLab CI by a `.gitlab-ci.yml` file at the root of the project, a pipeline made up of stages and jobs, and stages that define the order of execution. Recognize Tekton by each Task in a Pipeline that executes as a Pod on your Kubernetes cluster. Recognize Argo Workflows by a Kubernetes custom resource whose steps are containers. Where a job runs does not separate GitHub Actions from GitLab CI. A GitHub Actions job runs inside its own virtual machine runner, or inside a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
+**Lesson advice.** Recognize GitHub Actions by the dependency row in the table above: jobs run in parallel unless one is set to wait for another. Recognize GitLab CI by a `.gitlab-ci.yml` file at the root of the project, a pipeline made up of stages and jobs, and stages that define the order of execution. Recognize Tekton by each Task in a Pipeline that executes as a Pod on your Kubernetes cluster. Recognize Argo Workflows by a Kubernetes custom resource whose steps are containers. Where a job runs does not separate GitHub Actions from GitLab CI. A GitHub Actions job runs inside its own virtual machine runner, or inside a container. GitLab runners can run on physical machines or virtual instances, and a GitLab runner can run the job locally or in the container.
 
 ### Scanning and signing
 
@@ -140,7 +146,7 @@ A pipeline can produce an artifact. The replacement strategy decides which Pods 
 
 When `.spec.strategy.type` is `Recreate`, all existing Pods are killed before new ones are created. On an upgrade, all Pods of the old revision are terminated immediately, and successful removal is awaited before any Pod of the new revision is created. During that upgrade the old Pods are gone before the new ones exist, so the workload has a gap. That guarantee is for upgrades. If you manually delete a Pod, the lifecycle is controlled by the ReplicaSet and the replacement is created immediately, even if the old Pod is still Terminating. A hand delete can therefore show a new Pod while the old one is still terminating. The Deployment documentation names a StatefulSet for an "at most" guarantee for Pods.
 
-**Lesson advice.** Choose Recreate when an upgrade must not run old and new Pods together, and accept the gap. Do not expect the same gap when a person deletes one Pod.
+**Lesson advice.** Choose Recreate when an upgrade must not run old and new Pods together, and accept the gap the Recreate paragraph describes. A hand delete is the exception in that paragraph, not a second copy of the upgrade.
 
 When `.spec.strategy.type` is `RollingUpdate`, the Deployment updates Pods in a rolling update fashion, gradually scaling down the old ReplicaSets and scaling up the new one. Old and new revisions exist together during the update. `maxUnavailable` and `maxSurge` are optional and bound that overlap. `maxUnavailable` is the maximum number of Pods that can be unavailable during the update. `maxSurge` is the maximum number of Pods that can be created over the desired number of Pods. With `maxUnavailable` at 30%, the old ReplicaSet scales down to 70% of desired Pods immediately, so availability stays at least at that 70%. With `maxSurge` at 30%, the new ReplicaSet scales up so the total of old and new Pods does not exceed 130% of desired Pods. A percentage for `maxUnavailable` is rounded down. A percentage for `maxSurge` is rounded up. The default of each field is 25%.
 
@@ -159,7 +165,7 @@ Both fields at 0 close both openings. With `maxUnavailable` at 0, no Pod may be 
 
 A canary rollout to a subset of users or servers is multiple Deployments, one for each release, which is the pattern the Deployment documentation describes.
 
-By default, all of the Deployment's rollout history is kept so that you can roll back. You change that by modifying the revision history limit. `.spec.revisionHistoryLimit` is how many old ReplicaSets to retain. The default is 10. Setting the field to 0 cleans up the history of the Deployment, and that Deployment will not be able to roll back. Cleanup starts after the Deployment reaches a complete state. A rollout still creates a new ReplicaSet before Kubernetes removes the old one. A Deployment that never reaches a complete state can retain more ReplicaSets than the limit. A revision is created when the Pod template changes. Other updates, such as scaling the Deployment, do not create a revision. When you roll back to an earlier revision, the Pod template part is what is rolled back.
+`.spec.revisionHistoryLimit` is how many old ReplicaSets to retain so you can roll the Pod template back. The revision history limit section states that the default is 10 old ReplicaSets. You change the retained count by modifying that field. Setting the field to 0 cleans up the history of the Deployment, and that Deployment will not be able to roll back. Cleanup starts after the Deployment reaches a complete state. A rollout still creates a new ReplicaSet before Kubernetes removes the old one. A Deployment that never reaches a complete state can retain more ReplicaSets than the limit. A revision is created when the Pod template changes. Other updates, such as scaling the Deployment, do not create a revision. When you roll back to an earlier revision, the Pod template part is what is rolled back.
 
 **Lesson advice.** Set the limit to 0 when you accept that you cannot roll the Pod template back. Leave the default when you still want that history.
 
@@ -184,7 +190,7 @@ The desired state of a managed system must be declarative, versioned and immutab
 | Decision | What you accept |
 | --- | --- |
 | Recreate on an upgrade | Old Pods are killed before new ones are created. The workload has a gap during the upgrade. The guarantee is for upgrades, not for a later hand delete. |
-| Manual delete of one Pod | The ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. You do not get the upgrade gap. An "at most" guarantee for Pods is the case where the Deployment documentation names a StatefulSet. |
+| Manual delete of one Pod | The replacement can appear while the deleted Pod is still terminating, so this row is not the upgrade gap in the Recreate paragraph. An at-most count of Pods is the StatefulSet case that paragraph names. |
 | RollingUpdate with room to move | The default. Old and new revisions overlap. `maxUnavailable` lets Pods be unavailable. `maxSurge` lets Pods exist above the desired count. A percentage unavailable rounds down. A percentage surge rounds up. Each defaults to 25%. |
 | Both `maxUnavailable` and `maxSurge` at 0 | Refused. The old set cannot shrink, and the new set cannot grow above the desired count, so neither opening a rolling update uses is available. |
 | Canary across Deployments | One Deployment per release, with the canary serving a subset of users or servers. |
@@ -207,7 +213,7 @@ On the GNU userland used in this exercise, `sha256sum` defaults to text mode and
 
 **Lesson advice.** Name a digest, or a tag you mean, before the manifest ships.
 
-**Expecting Recreate's gap on a hand delete.** The termination-before-creation behavior is for upgrades. A manual delete is controlled by the ReplicaSet, and the replacement is created immediately even while the old Pod is Terminating. You can have two Pods when you wanted at most one. The Deployment documentation names a StatefulSet for an "at most" guarantee for Pods.
+**Expecting Recreate's gap on a hand delete.** That gap belongs to the upgrade in the Recreate paragraph. A hand delete can leave the old Pod terminating beside its replacement. When the count you need is at most one Pod, that paragraph names a StatefulSet.
 
 **Setting `revisionHistoryLimit` to 0 and then expecting a rollback.** The history is cleaned up, and that Deployment will not be able to roll back. Cleanup waits until the Deployment is complete, but the result you accepted is still no rollback of the Pod template. Scaling does not create a revision you could return to either.
 
@@ -259,7 +265,7 @@ If you do not specify a tag, Kubernetes assumes `latest`, which is harder to tra
 <details>
 <summary>6. An upgrade used Recreate. Later someone deletes one Pod by hand. Separately, revisionHistoryLimit is 0. What happens in each case?</summary>
 
-On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. The Deployment documentation names a StatefulSet for an "at most" guarantee for Pods. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling would not have created a revision anyway.
+On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the replacement is created at once, and the deleted Pod may still be terminating. Recreate is not the at-most-one controller; the Recreate paragraph names a StatefulSet for that guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling would not have created a revision anyway.
 
 </details>
 
@@ -583,9 +589,9 @@ fi
 
 **Check your result.** Look for `workspace removed`. Verify that the directory Setup printed is now absent.
 
-### Transfer
+### Check a running image after Task 4
 
-**Hypothetical scenario.** A second environment receives a container image and has no shared workspace with the file exercise. The comparison value is the image digest.
+**Hypothetical scenario.** Outcome 5 asks which identity you promote, a tag or a digest. Task 4 put the stored file back when the promoted copy was the wrong bytes. A second environment receives a container image and has no shared workspace with that file exercise.
 
 Someone pushes a rebuild to the tag `login-service:1`. You can read the digest of the image the cluster is running, and you still have the digest you promoted yesterday. What do you compare, and what do you do if the two values differ?
 
@@ -594,7 +600,7 @@ Someone pushes a rebuild to the tag `login-service:1`. You can read the digest o
 
 The comparison is the running image's digest and the digest you promoted. A tag can be moved and a digest stays fixed, so the tag `login-service:1` is not evidence that the cluster still has yesterday's bytes. If the digests differ, the running image is not the bytes you promoted. The exercise's stored file is the local stand-in for bytes named by a checksum. That checksum is not itself an image digest, and it is not a signature.
 
-**Lesson advice.** Do not pull that tag again and treat it as the promoted image.
+**Lesson advice.** When the running digest differs from the digest you promoted, put that promoted digest back. Do not pull that tag again and treat it as the promoted image.
 
 </details>
 

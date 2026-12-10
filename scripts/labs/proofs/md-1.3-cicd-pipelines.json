@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md",
-  "page_sha256": "2d3029cb9e1615e2970a26771f5cc8cf1d5235859c9ac7f83ef3f788724c42cd",
+  "page_sha256": "7d656b23f4796c1aa2e7808bae4f35aba413f32643fb31a2ee0a6e4f0721b430",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 180,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 314,
+      "line": 320,
       "lang": "bash",
       "sha256": "516c49a4c715031a333d56ca7d12aa7a1556efd6939d64cdf7ba711b2269581d",
       "statements": 1,
@@ -25,7 +25,7 @@
     {
       "n": 2,
       "heading": "Task 1. Store the original bytes under the checksum",
-      "line": 361,
+      "line": 367,
       "lang": "bash",
       "sha256": "ae6f55f2f3862ed699289f0846ce7cc70d70aa2e4344a17afbd7ca1bab09c373",
       "statements": 6,
@@ -46,7 +46,7 @@
     {
       "n": 3,
       "heading": "Task 2. Refuse a changed file",
-      "line": 408,
+      "line": 414,
       "lang": "bash",
       "sha256": "96cbc771eda2218533cc43fefaae732340f658fec44d6c7476603e9ead7f67e9",
       "statements": 4,
@@ -64,7 +64,7 @@
     {
       "n": 4,
       "heading": "Task 3. Promote the stored bytes",
-      "line": 461,
+      "line": 467,
       "lang": "bash",
       "sha256": "4689f43e3baf41c87dee9f7961d26108f4b0324ed52f1ff40d3c26325b8111b1",
       "statements": 1,
@@ -82,7 +82,7 @@
     {
       "n": 5,
       "heading": "Task 4. Restore the promoted bytes and the pointer",
-      "line": 505,
+      "line": 511,
       "lang": "bash",
       "sha256": "4d04457efd3fb7c4eac90ce706e30aa0f259511db18dd37b59f7e17d3570ddf2",
       "statements": 5,
@@ -100,7 +100,7 @@
     {
       "n": 6,
       "heading": "Cleanup",
-      "line": 571,
+      "line": 577,
       "lang": "bash",
       "sha256": "9dbc4b44fc7dcbd8f1f98f889bc45250d5152467c687566cc0589f3e78808ffd",
       "statements": 1,
