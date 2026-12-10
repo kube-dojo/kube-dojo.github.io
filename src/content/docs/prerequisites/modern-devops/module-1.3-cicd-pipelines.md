@@ -87,8 +87,6 @@ The dated snapshot shows what the scanner reports about a target and what the si
 
 Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as. The scanner row in the table below is what the Trivy README lists, including IaC issues and misconfigurations.
 
-Jenkins, at tag `jenkins-2.594`, is the table row below. That row lists the uses from its README.
-
 | Project | Source | Arrangement or listed uses |
 | --- | --- | --- |
 | GitHub Actions | [understand-github-actions.md](https://raw.githubusercontent.com/github/docs/1786ead80137c817211938e68b02e3cf23b848dd/content/actions/get-started/understand-github-actions.md) at commit `1786ead80137c817211938e68b02e3cf23b848dd` | You can configure a job's dependencies with other jobs; by default, jobs have no dependencies and run in parallel. When a job takes a dependency on another job, it waits for the dependent job to complete before running. |
@@ -99,7 +97,7 @@ Jenkins, at tag `jenkins-2.594`, is the table row below. That row lists the uses
 
 ### Jobs and stages
 
-The GitHub Actions row and the GitLab row state those rules. The diagram below draws the stages in order.
+The GitHub Actions row states the job-dependency rule, and the GitLab row states the stage-order rule. The diagram below draws the stages in order.
 
 ```mermaid
 flowchart LR
@@ -171,7 +169,7 @@ The desired state of a managed system must be declarative, versioned and immutab
 
 **Lesson advice.** Promote an image by digest when a later environment must verify the image it receives. A tag can move to a different image, and an omitted tag selects `latest`, which is harder to track and roll back.
 
-**Lesson advice.** Choose Recreate when an upgrade must keep revisions from running together and can tolerate the gap between them. Choose RollingUpdate when old Pods should keep serving while new Pods start. Use `maxUnavailable` and `maxSurge` to control the replacement. For principle 3, ask which software agent automatically reads the desired-state declaration from its source.
+**Lesson advice.** Choose Recreate when an upgrade must keep revisions from running together and can tolerate the gap between them. Choose RollingUpdate when old Pods should keep serving while new Pods start. Use `maxUnavailable` and `maxSurge` to control the replacement.
 
 ## Decision guide
 
@@ -199,7 +197,7 @@ On the GNU userland used in this exercise, `sha256sum` defaults to text mode and
 
 **Expecting Recreate's gap on a hand delete.** The termination-before-creation behavior is for upgrades. A manual delete is controlled by the ReplicaSet, and the replacement is created immediately even while the old Pod is Terminating. You can have two Pods when you wanted at most one. A StatefulSet is what the Deployment page names for an at-most guarantee.
 
-**Setting `revisionHistoryLimit` to 0 and then expecting a rollback.** The history is cleaned up, and that Deployment will not be able to roll back. Cleanup waits until the Deployment is complete, but the result you accepted is still no rollback of the Pod template. Scaling does not create a revision you could return to either.
+**Setting `revisionHistoryLimit` to 0 and then expecting a rollback.** Cleanup waits until the Deployment is complete, but the result you accepted is still no rollback of the Pod template.
 
 **Inferring a pull from an API call.** A job that receives a manifest from someone and submits it to the API has applied a supplied declaration. That submission is not an automatic read from the desired-state source.
 
@@ -245,15 +243,13 @@ If you do not specify a tag, Kubernetes assumes `latest`, which is harder to tra
 <details>
 <summary>6. An upgrade used Recreate. Later someone deletes one Pod by hand. Separately, revisionHistoryLimit is 0. What happens in each case?</summary>
 
-On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. A StatefulSet is what the Deployment page names for an at-most guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. A rollout still creates a new ReplicaSet before the old one is removed. Scaling would not have created a revision anyway.
+On the upgrade, old Pods are terminated and removed before any new Pod of the new revision is created. The hand delete does not keep that gap: the ReplicaSet creates the replacement immediately, even while the old Pod is Terminating. A StatefulSet is what the Deployment page names for an at-most guarantee. Setting `revisionHistoryLimit` to 0 cleans up the history after the Deployment is complete, and that Deployment will not be able to roll back. Scaling would not have created a revision anyway.
 
 </details>
 
 ## Hands-On Exercise
 
-You are the gate for one file named `artifact.txt`. A later step may rebuild that file under the same name. Store the original bytes, refuse the rebuild, promote the stored bytes, and put them back if the promoted copy is overwritten. The file is a stand-in for an artifact. The checksum is the SHA256 checksum `sha256sum` prints. It is not an OCI image digest and it is not a signature.
-
-**Lesson advice.** `sha256sum` prints a SHA256 checksum of the file it reads. Cosign signs an artifact and can store and check that signature in a registry. A checksum from `sha256sum` is not that signature. Do not call the checksum a Cosign signature.
+You are the gate for one file named `artifact.txt`. A later step may rebuild that file under the same name. Store the original bytes, refuse the rebuild, promote the stored bytes, and put them back if the promoted copy is overwritten. The file is a stand-in for an artifact. The checksum is the SHA256 checksum `sha256sum` prints. It is not an OCI image digest and it is not a signature. **Lesson advice.** Do not call the checksum a Cosign signature.
 
 ### Shell and tools
 
