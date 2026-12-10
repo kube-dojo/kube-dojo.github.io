@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.6-rbac",
   "page_sha256": "0a684acfeb0d33ef9402dd039ba27b1271a13e7ae503ce363ff596920f1ed9c7",
-  "page_commit": "457964c50ca6cae7fb88e78f940c6de8b0a2d98b",
+  "page_commit": "f52f577f22ce9ccfa26bc9fb00066a337e9fe435",
   "page_blob": "8d7b116a9e0d2f04a730b16947fa093bb77c88e1",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -2405,7 +2405,8 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P01": "With automountServiceAccountToken false a named ServiceAccount still exists for the pod, but the projected API credential is not mounted."
+        "P01": "With automountServiceAccountToken false a named ServiceAccount still exists for the pod, but the projected API credential is not mounted.",
+        "P02": "A Pod without its own imagePullSecrets can receive them from its ServiceAccount through admission."
       }
     },
     {
@@ -6098,7 +6099,8 @@
       "premises": {
         "P01": "Kind rejects an existing cluster name before provisioning and lists provider cluster names, which does not establish which run created an existing cluster.",
         "P02": "Kind tries deletion on provision failure without retain and returns a final export error after nodes have been provisioned.",
-        "P03": "The cleanup guard requires the caller to confirm ownership before setting the created flag; the recovery for an absent cluster removes only this run metadata."
+        "P03": "The cleanup guard requires the caller to confirm ownership before setting the created flag; the recovery for an absent cluster removes only this run metadata.",
+        "P04": "Setup translates uppercase characters in the suffix to lowercase. Two suffixes that differ only by letter case therefore yield the same cluster name."
       }
     },
     {
