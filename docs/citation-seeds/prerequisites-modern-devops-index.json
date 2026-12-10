@@ -2,269 +2,363 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/index.md",
   "module_key": "prerequisites/modern-devops/index",
-  "page_sha256": "dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
-  "page_commit": "434f284fd512f8a4da7e08d89b11609750214c33",
-  "page_blob": "7d5d7e19482916319194aba11a4b37805e48ea8a",
+  "page_sha256": "f83973c8290c9ea48b4c4dbe9ec7a949c52891d2454552c45a1e54d066682443",
+  "page_commit": "4a76cac584fb86fd37455414852450f8bb9bdc39",
+  "page_blob": "4002a066dc36e6b2c39ff4af6c6dcc386acb0c83",
   "author": {
-    "identity": "gpt-6.2-sol",
-    "family": "openai",
-    "evidence_ref": "dispatch:turn-kd-19-wave-a-sol:f0ba452e9afb4421bdd0190d73f75eb5"
+    "identity": "xai grok-4.7; turn-kd-43-mdhub",
+    "family": "xai",
+    "evidence_ref": "turn-kd-43 child brief turn-kd-43-mdhub (#2278, #4099); dispatched author model grok-4.7"
   },
   "claims": [
     {
-      "claim_id": "MDV001",
-      "claim_text": "This section connects infrastructure, delivery, observation, platform, and security practices.",
+      "claim_id": "MDH001",
+      "claim_text": "title: \"Modern DevOps\"",
+      "line_start": 2,
+      "line_end": 2,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c"
+      ]
+    },
+    {
+      "claim_id": "MDH002",
+      "claim_text": "This section has six modules: Infrastructure as Code, GitOps, CI/CD Pipelines, Observability Fundamentals, Platform Engineering Concepts, and Security Practices (DevSecOps).",
       "line_start": 7,
       "line_end": 7,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
-        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
-        "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
-        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
-        "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
-        "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7"
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+        "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+        "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2"
       ]
     },
     {
-      "claim_id": "MDV002",
-      "claim_text": "It is for learners who have begun working with Git and Kubernetes and want to explore how those practices fit together.",
+      "claim_id": "MDH003",
+      "claim_text": "It is for learners who have begun working with Git and Kubernetes.",
       "line_start": 7,
       "line_end": 7,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
-        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173"
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31"
       ]
     },
     {
-      "claim_id": "MDV003",
-      "claim_text": "Start with command-line and Git basics and enough YAML to read indentation. If these are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/), especially [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/).",
+      "claim_id": "MDH004",
+      "claim_text": "Start with basic command-line skills, [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [Kubernetes Basics](/prerequisites/kubernetes-basics/), including [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/).",
       "line_start": 11,
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "git-object://392328b58785e011e9ebe3dd8bc3169c8cd4cfa3",
         "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
-        "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e",
-        "git-object://694793fabf3db5a6eddd867f57ce12d98f3a0fdc"
+        "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
       ]
     },
     {
-      "claim_id": "MDV004",
+      "claim_id": "MDH005",
+      "claim_text": "If the command line and Git are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/), especially [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/).",
+      "line_start": 11,
+      "line_end": 11,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
+        "git-object://392328b58785e011e9ebe3dd8bc3169c8cd4cfa3",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
+      ]
+    },
+    {
+      "claim_id": "MDH006",
       "claim_text": "The [prerequisites route](/prerequisites/) recommends [Git Deep Dive](/prerequisites/git-deep-dive/) before this section.",
       "line_start": 11,
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
+        "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "git-object://392328b58785e011e9ebe3dd8bc3169c8cd4cfa3",
+        "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88"
+      ]
+    },
+    {
+      "claim_id": "MDH007",
+      "claim_text": "Review [Kubernetes Basics](/prerequisites/kubernetes-basics/) for deployments, Services, and manifests",
+      "line_start": 11,
+      "line_end": 11,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
+        "git-object://392328b58785e011e9ebe3dd8bc3169c8cd4cfa3",
+        "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
         "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
       ]
     },
     {
-      "claim_id": "MDV005",
-      "claim_text": "Review [Kubernetes Basics](/prerequisites/kubernetes-basics/) for deployments, Services, and manifests; GitOps also lists Kubernetes fundamentals as preparation.",
+      "claim_id": "MDH008",
+      "claim_text": "GitOps also lists Kubernetes Basics as preparation.",
       "line_start": 11,
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://30d2114f2d7fa369db5c5d8120333a8a245519c4",
-        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820"
+        "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
+        "git-object://392328b58785e011e9ebe3dd8bc3169c8cd4cfa3",
+        "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
       ]
     },
     {
-      "claim_id": "MDV006",
-      "claim_text": "Observability additionally expects basic distributed-systems and API knowledge; [From Monolith to Microservices](/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices/) is a related foundation.",
+      "claim_id": "MDH009",
+      "claim_text": "Observability lists [Kubernetes Basics](/prerequisites/kubernetes-basics/) and [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/).",
       "line_start": 11,
       "line_end": 11,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
-        "git-object://04ed3a63c1bf7c630135bf15698760c14d607a9b"
+        "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
+        "git-object://392328b58785e011e9ebe3dd8bc3169c8cd4cfa3",
+        "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293"
       ]
     },
     {
-      "claim_id": "MDV007",
-      "claim_text": "For the section's foundation, start with **1.1–1.4** in order: IaC, GitOps, CI/CD, then observability. GitOps and CI/CD list earlier modules as prerequisites; check each module's own prerequisites and exercise setup before starting.",
+      "claim_id": "MDH010",
+      "claim_text": "For the section's foundation, start with **1.1–1.3** in order: IaC, GitOps, then CI/CD.",
       "line_start": 15,
       "line_end": 15,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
-        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
-        "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
-        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173"
+        "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245"
       ]
     },
     {
-      "claim_id": "MDV008",
+      "claim_id": "MDH011",
+      "claim_text": "Observability lists [Kubernetes Basics](/prerequisites/kubernetes-basics/) and [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/).",
+      "line_start": 15,
+      "line_end": 15,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82"
+      ]
+    },
+    {
+      "claim_id": "MDH012",
+      "claim_text": "GitOps and CI/CD list earlier modules as prerequisites",
+      "line_start": 15,
+      "line_end": 15,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245"
+      ]
+    },
+    {
+      "claim_id": "MDH013",
+      "claim_text": "check each module's own prerequisites and exercise setup before starting",
+      "line_start": 15,
+      "line_end": 15,
+      "kind": "internal",
+      "candidate_source_refs": [
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+        "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+        "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245"
+      ]
+    },
+    {
+      "claim_id": "MDH014",
       "claim_text": "For further depth, continue to **1.5 Platform Engineering** after 1.1–1.4, then **1.6 DevSecOps** after 1.1–1.5, as their headers recommend.",
       "line_start": 15,
       "line_end": 15,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
-        "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7"
+        "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+        "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2",
+        "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82"
       ]
     },
     {
-      "claim_id": "MDV009",
+      "claim_id": "MDH016",
       "claim_text": "| 1.1 | [Infrastructure as Code](module-1.1-infrastructure-as-code/) | 100–130 min | Explore declarative and imperative workflows and configuration drift. |",
       "line_start": 21,
       "line_end": 21,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b"
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82"
       ]
     },
     {
-      "claim_id": "MDV010",
+      "claim_id": "MDH017",
       "claim_text": "| 1.2 | [GitOps](module-1.2-gitops/) | 80–110 min | Explore Git-based desired state and reconciliation. |",
       "line_start": 22,
       "line_end": 22,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820"
+        "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31"
       ]
     },
     {
-      "claim_id": "MDV011",
+      "claim_id": "MDH018",
       "claim_text": "| 1.3 | [CI/CD Pipelines](module-1.3-cicd-pipelines/) | 100–130 min | Compare integration, delivery, and deployment workflows. |",
       "line_start": 23,
       "line_end": 23,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada"
+        "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6"
       ]
     },
     {
-      "claim_id": "MDV012",
+      "claim_id": "MDH019",
       "claim_text": "| 1.4 | [Observability Fundamentals](module-1.4-observability/) | 70–100 min | Explore metrics, logs, traces, and service objectives. |",
       "line_start": 24,
       "line_end": 24,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173"
+        "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9"
       ]
     },
     {
-      "claim_id": "MDV013",
-      "claim_text": "| 1.5 | [Platform Engineering Concepts](module-1.5-platform-engineering/) | 80–110 min | Explore internal developer platforms and their operating models. |",
+      "claim_id": "MDH020",
+      "claim_text": "| 1.5 | [Platform Engineering Concepts](module-1.5-platform-engineering/) | 80–110 min | Explore an internal platform boundary, a golden path, and how to measure a platform. |",
       "line_start": 25,
       "line_end": 25,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9"
+        "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c"
       ]
     },
     {
-      "claim_id": "MDV014",
+      "claim_id": "MDH021",
       "claim_text": "| 1.6 | [Security Practices (DevSecOps)](module-1.6-devsecops/) | 80–110 min | Explore security checks across delivery and runtime. |",
       "line_start": 26,
       "line_end": 26,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7"
+        "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2"
       ]
     },
     {
-      "claim_id": "MDV015",
+      "claim_id": "MDH022",
       "claim_text": "These are planning estimates copied from the six module headers, not measured learner completion times. Their arithmetic gives an aggregate range of **510–690 minutes (about 8 hours 30 minutes–11 hours 30 minutes)**; individual setup, reading, and practice time will vary.",
       "line_start": 28,
       "line_end": 28,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
-        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
-        "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
-        "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
-        "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
-        "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
-        "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7"
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+        "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+        "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2"
       ]
     },
     {
-      "claim_id": "MDV016",
+      "claim_id": "MDH023",
       "claim_text": "Ready to begin? Open [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/). If you need more preparation, return to the [prerequisites hub](/prerequisites/) and choose the foundation you need first.",
       "line_start": 32,
       "line_end": 32,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
-        "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b"
+        "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c"
       ]
     }
   ],
   "sources": {
-    "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b": {
-      "retrieval_uri": "git-object://6c201627cf73724a8d6645b0a50b7c9c62b9663b",
-      "snapshot_digest": "sha256:86a43811b7bb6c80fd1d2e15f9016e38446e7b7bbdc66259fe5142816f92888c",
+    "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c": {
+      "retrieval_uri": "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+      "snapshot_digest": "sha256:4ebc984ad819ca8d0b904b3e5714b1aa8fdef5033b0510b8861d322f6c1a5946",
+      "path": "src/content/docs/prerequisites/index.md"
+    },
+    "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82": {
+      "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+      "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
       "path": "src/content/docs/prerequisites/modern-devops/module-1.1-infrastructure-as-code.md"
     },
-    "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820": {
-      "retrieval_uri": "git-object://b11aea7b3c53b57feb7a58476d1b983c0dc21820",
-      "snapshot_digest": "sha256:24f4fd2fae7403dd2182fcc7619d5b507e4ecf43afa49b319277e25bb75fb51a",
+    "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31": {
+      "retrieval_uri": "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+      "snapshot_digest": "sha256:d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
       "path": "src/content/docs/prerequisites/modern-devops/module-1.2-gitops.md"
     },
-    "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada": {
-      "retrieval_uri": "git-object://a1bdb65a86a5fbd9ee9a5fb5261d01475fa07ada",
-      "snapshot_digest": "sha256:189518539c532b8202b35f7a0684def42edf447f34860e1fbfea1b0be0ca26ce",
+    "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6": {
+      "retrieval_uri": "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+      "snapshot_digest": "sha256:38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013",
       "path": "src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md"
     },
-    "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173": {
-      "retrieval_uri": "git-object://dd27c1ace3e4bbb1a26c8dab0e3bdfecd6b3c173",
-      "snapshot_digest": "sha256:1f6ff2a47c0bc31096c0cd76ee229ce9c04c72f13c95d2431537a049650a874c",
+    "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9": {
+      "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+      "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
       "path": "src/content/docs/prerequisites/modern-devops/module-1.4-observability.md"
     },
-    "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9": {
-      "retrieval_uri": "git-object://d58f7890520c382ae0d3275c3e38675ca12cb5a9",
-      "snapshot_digest": "sha256:ba0182d8e1ebb5a5801914016cbd3822032a59ad74e213555d8f7637a91d50dc",
+    "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c": {
+      "retrieval_uri": "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+      "snapshot_digest": "sha256:69aefb58ba1d5551cbaef46be937674af45ab97e75b3f7c1054af2ffb828a413",
       "path": "src/content/docs/prerequisites/modern-devops/module-1.5-platform-engineering.md"
     },
-    "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7": {
-      "retrieval_uri": "git-object://eed58734ebe30c34bd0798f1e042bafe6db2fac7",
-      "snapshot_digest": "sha256:3927a1a9346cf9b599f02ca81c48de6f94711f417951af196cb12008489095c1",
+    "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2": {
+      "retrieval_uri": "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2",
+      "snapshot_digest": "sha256:7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
       "path": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md"
+    },
+    "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363": {
+      "retrieval_uri": "git-object://d9d7b88b1bc2222c38358ce0ae58681a503da363",
+      "snapshot_digest": "sha256:acbc83f0edf03385600a020a46e7713c51b42db0e927eb0205edfd3a2091da33",
+      "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md"
+    },
+    "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245": {
+      "retrieval_uri": "git-object://1ccb86c6e4cd0355e56137bc22e898cc3235d245",
+      "snapshot_digest": "sha256:cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+      "path": "src/content/docs/prerequisites/kubernetes-basics/index.md"
+    },
+    "git-object://392328b58785e011e9ebe3dd8bc3169c8cd4cfa3": {
+      "retrieval_uri": "git-object://392328b58785e011e9ebe3dd8bc3169c8cd4cfa3",
+      "snapshot_digest": "sha256:22bff2918931caccec29982c9fda5ba8bacf399c34fcf20f7e1faaf2155502c3",
+      "path": "src/content/docs/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md"
     },
     "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88": {
       "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
       "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
       "path": "src/content/docs/prerequisites/zero-to-terminal/index.md"
     },
-    "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e": {
-      "retrieval_uri": "git-object://f8afd0e4f4a816d8dacf1cf3bffb6dd7b1c2bf2e",
-      "snapshot_digest": "sha256:b3e5039d7a4155a9a1b828d3db66b436473b230fe942b9bf27c3413b37209719",
-      "path": "src/content/docs/prerequisites/zero-to-terminal/module-0.6-git-basics.md"
-    },
-    "git-object://694793fabf3db5a6eddd867f57ce12d98f3a0fdc": {
-      "retrieval_uri": "git-object://694793fabf3db5a6eddd867f57ce12d98f3a0fdc",
-      "snapshot_digest": "sha256:af0d30ebfcf48d22355c96f4a0594e8676491e95a1815c1fa7d4750f285f7b68",
-      "path": "src/content/docs/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md"
-    },
-    "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8": {
-      "retrieval_uri": "git-object://eb91d9e20a72552057cd9cbe7b554e1b78e2d5c8",
-      "snapshot_digest": "sha256:95eb742e1f9a7eb98b88285cdc7d82cced129e5f1cf10c9eb30e445c0e15883a",
-      "path": "src/content/docs/prerequisites/index.md"
-    },
     "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293": {
       "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
       "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
       "path": "src/content/docs/prerequisites/git-deep-dive/index.md"
-    },
-    "git-object://30d2114f2d7fa369db5c5d8120333a8a245519c4": {
-      "retrieval_uri": "git-object://30d2114f2d7fa369db5c5d8120333a8a245519c4",
-      "snapshot_digest": "sha256:b4f82b5062461d3f0c6d093eba285ee3d93cdbfa77d985199e42ba6c2abb55e9",
-      "path": "src/content/docs/prerequisites/kubernetes-basics/index.md"
-    },
-    "git-object://04ed3a63c1bf7c630135bf15698760c14d607a9b": {
-      "retrieval_uri": "git-object://04ed3a63c1bf7c630135bf15698760c14d607a9b",
-      "snapshot_digest": "sha256:2b30041aa5564a8aded090655c6dfd495e4ab2d490a985c64bf705256023d95b",
-      "path": "src/content/docs/prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md"
-    },
-    "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a": {
-      "retrieval_uri": "git-object://7d5d7e19482916319194aba11a4b37805e48ea8a",
-      "snapshot_digest": "sha256:dcd256c9ece02d3832392f290d0a8dde54fb64209bdd96bab7be470f733c7215",
-      "path": "src/content/docs/prerequisites/modern-devops/index.md"
     }
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims."

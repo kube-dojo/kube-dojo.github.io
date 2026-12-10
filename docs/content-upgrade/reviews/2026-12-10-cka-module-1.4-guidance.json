@@ -1,10 +1,10 @@
 {
   "schema": "kubedojo.source_editorial.v1",
-  "page_digest": "sha256:4ac8795e8122c8bd9f07416ed8714017f413f27901d028d408090250b6aa1de7",
+  "page_digest": "sha256:f0dfe8e0fd6fa4afb337a9d1c9c793b30758060c0217c8d674b149b2ffb0f177",
   "reviewer": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-10-cka-module-1.4-editorial-ed4.md"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-10-cka-module-1.4-coverage-editorial.md"
   },
   "approved_claim_ids": [
     "CKA14-G0001",
@@ -140,6 +140,19 @@
     "CKA14-G0131",
     "CKA14-G0132",
     "CKA14-G0133",
-    "CKA14-G0134"
+    "CKA14-G0134",
+    "CKA14-G0135",
+    "CKA14-G0136",
+    "CKA14-G0137",
+    "CKA14-G0138",
+    "CKA14-G0139",
+    "CKA14-G0140",
+    "CKA14-G0141",
+    "CKA14-G0142",
+    "CKA14-G0143",
+    "CKA14-G0144",
+    "CKA14-G0145",
+    "CKA14-G0146",
+    "CKA14-G0147"
   ]
 }
