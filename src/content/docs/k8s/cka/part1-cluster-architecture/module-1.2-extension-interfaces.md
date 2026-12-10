@@ -193,7 +193,7 @@ sudo grep -h containerRuntimeEndpoint /var/lib/kubelet/config.yaml /var/lib/kube
 
 CRI troubleshooting starts with the symptom. **Lesson advice.** If the node is `NotReady` and its `Ready` condition message mentions the container runtime, inspect the runtime service first. **Lesson advice.** If Pods are stuck waiting for images, check image pull events, registry reachability, and runtime logs. If kubelet cannot connect to a socket, the service may be stopped, the endpoint path may be wrong, or a distribution-specific configuration may have changed. **Lesson advice.** You do not need to debug kernel namespaces first; you need to prove kubelet can reach a healthy CRI service and that the service can perform the requested image and container lifecycle operations.
 
-A useful habit is to read the node as a pipeline. The API object can exist while the scheduler has not placed it. The Pod can be scheduled while kubelet has not created a sandbox. The sandbox can exist while CNI has not configured networking. The container can be created while image pulling or startup fails. CRI evidence lives in the stages where kubelet and the runtime exchange container lifecycle information, so commands such as `crictl ps`, `crictl pods`, `crictl inspect`, `journalctl -u kubelet`, and `journalctl -u containerd` are the practical bridge between Kubernetes objects and node reality.
+A useful habit is to read the node as a pipeline. The API object can exist while the scheduler has not placed it. The Pod can be scheduled while kubelet has not created a sandbox. Sandbox creation can fail during CNI network setup. After sandbox setup, an image pull can fail before container creation, or the container can be created and then fail to start. CRI evidence lives in the stages where kubelet and the runtime exchange container lifecycle information, so commands such as `crictl ps`, `crictl pods`, `crictl inspect`, `journalctl -u kubelet`, and `journalctl -u containerd` are the practical bridge between Kubernetes objects and node reality.
 
 ### cgroup Drivers and cgroup v2
 
@@ -641,7 +641,7 @@ The kubelet uses `systemd`. On current runtimes the kubelet asks the runtime thr
 
 ## Hands-On Exercise
 
-This exercise inspects all three extension interfaces in a disposable kind cluster, from Kubernetes objects down to node-level evidence, then breaks the CNI configuration on purpose and restores it. Run it on a machine where you can create kind clusters; it never touches another cluster or your usual kubeconfig. Your goal is to build a repeatable diagnostic notebook: identify the runtime and its CRI API version, see which cgroup driver the kubelet adopted, identify the network plugin and its node files, prove Pod-to-Pod connectivity, explain the storage path, and watch a missing CNI configuration turn into a `NotReady` node.
+This exercise inspects all three extension interfaces in a disposable kind cluster, from Kubernetes objects down to node-level evidence, then breaks the CNI configuration on purpose and restores it. Run it on a machine where you can create kind clusters; the commands use the lab cluster's own kubeconfig. Your goal is to build a repeatable diagnostic notebook: identify the runtime and its CRI API version, see which cgroup driver the kubelet adopted, identify the network plugin and its node files, prove Pod-to-Pod connectivity, explain the storage path, and watch a missing CNI configuration turn into a `NotReady` node.
 
 Each task states the expected result for the pinned Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources. Record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
@@ -695,7 +695,7 @@ extlab get node "${EXTLAB_NODE:?run the Setup block first}" \
   -o jsonpath='{.status.nodeInfo.containerRuntimeVersion}{"\n"}'
 ```
 
-Expected: one node named `<cluster name>-control-plane`, `VERSION` `v1.37.0`, and a `CONTAINER-RUNTIME` value of `containerd://2.3.4`; the jsonpath prints the same `containerd://2.3.4`. The kind v0.33.0 base image builds containerd v2.3.4, so if your value differs, check that you used the pinned digest. The node can still be `NotReady` for a few seconds after creation, until its CNI configuration is loaded; that does not hide `nodeInfo.containerRuntimeVersion`, and Part 3 and Task 6 explain the NotReady state.
+Expected: one node named `<cluster name>-control-plane`, `VERSION` `v1.37.0`, and a `CONTAINER-RUNTIME` value of `containerd://2.3.4`; the jsonpath prints the same `containerd://2.3.4`. The kind v0.33.0 base image builds containerd v2.3.4, so if your value differs, check that you used the pinned digest. The node can still be `NotReady` after creation, until its CNI configuration is loaded; that does not hide `nodeInfo.containerRuntimeVersion`, and Part 3 and Task 6 explain the NotReady state.
 
 <details>
 <summary>Solution notes for Task 1</summary>
@@ -846,7 +846,7 @@ Expected results:
 <details>
 <summary>Solution notes for Task 5</summary>
 
-kind's default storage is a dynamic provisioner that is not a CSI driver: local-path-provisioner watches the claim, creates the PV itself under `/var/local-path-provisioner` on the node, and names itself in the `provisioned-by` annotation. That is why no `CSIDriver` exists, why the kubelet's `CSINode` lists no drivers, and why the PV has no `spec.csi`. `WaitForFirstConsumer` held the claim `Pending` until a Pod needed it, which is healthy behavior, not a fault. For a CSI-backed PV, `spec.csi.driver` names the driver, `csidrivers` lists its `CSIDriver` object if one exists, and the `CSINode` on a node where the driver registered lists that driver.
+kind's default storage is a dynamic provisioner that is not a CSI driver: local-path-provisioner watches the claim, creates the PV itself under `/var/local-path-provisioner` on the node, and names itself in the `provisioned-by` annotation. That is why no `CSIDriver` exists, why the kubelet's `CSINode` lists no drivers, and why the PV has no `spec.csi`. `WaitForFirstConsumer` held the claim `Pending` until a Pod needed it. **Lesson advice.** Treat that wait as normal when the claim binds after a consumer appears. For a CSI-backed PV, `spec.csi.driver` names the driver, `csidrivers` lists its `CSIDriver` object if one exists, and the `CSINode` on a node where the driver registered lists that driver.
 
 </details>
 
