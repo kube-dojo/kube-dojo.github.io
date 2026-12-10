@@ -310,7 +310,7 @@ kubectl describe pod <pod-name>
 #  2 node(s) didn't match Pod's node affinity/selector. preemption: ..."
 ```
 
-The message counts nodes per rejection reason, and in the Kubernetes 1.37 scheduler the taint reason is `node(s) had untolerated taint(s)`. **Lesson advice.** Use `kubectl describe node` to read the taint on the Node. A Pod with no FailedScheduling event at all and no `nodeName` is a different signal: nothing has tried to schedule it, which points at the scheduler itself. <!-- exam-version-literal: example 1.37 -->
+The message counts nodes per rejection reason, and in the Kubernetes 1.37 scheduler the taint reason is `node(s) had untolerated taint(s)`. **Lesson advice.** Use `kubectl describe node` to read the taint on the Node. If a Pod has no `nodeName` and no Event explains why, check whether the scheduler is processing it. <!-- exam-version-literal: example 1.37 -->
 
 > **Pause and predict:** A Pod requests 4 CPU cores and 8Gi of memory, but no single node currently has that much allocatable capacity available. Predict the Pod phase, the kind of message you expect in `kubectl describe pod`, and whether restarting the scheduler would repair the situation.
 
@@ -789,7 +789,7 @@ cplab_node systemctl is-active kubelet containerd
 cplab_node crictl ps --label io.kubernetes.pod.namespace=kube-system
 ```
 
-The first node listing can show `NotReady` for a few seconds after Setup returns. Repeat that command until the status is `Ready`, then read the rows below.
+Repeat the first node listing until the node is `Ready`, then read the rows below.
 
 Expected results:
 
