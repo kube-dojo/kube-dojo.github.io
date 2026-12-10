@@ -96,7 +96,7 @@ The extension architecture also protects workload portability. A Deployment that
 
 **Lesson advice.** For a Pod that will not start, identify the last lifecycle step that succeeded. Use the node service state, the node's CNI configuration, or the StorageClass according to which step failed.
 
-Another practical consequence is that interface health is cluster health. A control plane can be reachable while the cluster is unusable for real workloads because no Pod network exists. A node can be registered while kubelet cannot create new containers because the runtime endpoint is broken. A storage driver can be installed while claims still fail because the external provider credentials are wrong. These are not edge cases; they are normal outcomes of a pluggable system. **Lesson advice.** The price of choice is that operators must understand the chosen plugins well enough to verify them after installs, upgrades, and node replacements.
+Another practical consequence is that interface health is cluster health. A control plane can be reachable while the cluster is unusable for real workloads because no Pod network exists. A node can be registered while kubelet cannot create new containers because the runtime endpoint is broken. A storage driver can be installed while claims still fail because the external provider credentials are wrong. Those failure modes can arise when Kubernetes delegates networking, runtime and storage to separate components. **Lesson advice.** The price of choice is that operators must understand the chosen plugins well enough to verify them after installs, upgrades, and node replacements.
 
 ---
 
@@ -273,7 +273,7 @@ kubeadm intentionally does not install a CNI network plugin; its documentation s
 # What CNI is running? Agents are usually DaemonSets, in kube-system or their own namespace
 kubectl get daemonsets -A
 
-# Check CNI agent logs (use the namespace and label from the DaemonSet above)
+# Check CNI agent logs (get the namespace with kubectl get daemonsets -A and the selector with -o wide).
 kubectl -n kube-system logs -l app=kindnet --tail=50   # Example for kind's kindnet
 
 # Verify Pod IP allocation
@@ -285,7 +285,11 @@ kubectl exec pod-a -- wget -qO- --timeout=2 http://<pod-b-ip>
 
 ### When the Network Is Not Ready
 
-When diagnosing CNI, separate readiness symptoms, sandbox symptoms, and data-path symptoms. When containerd has no CNI network loaded, it reports `NetworkReady` as false, the node goes `NotReady`, and new Pods without a matching toleration stay `Pending`. If the configuration exists but the plugin fails, for example a missing binary, an unhealthy agent, or exhausted IP addresses, Pods are scheduled but stay in `ContainerCreating` with `FailedCreatePodSandBox` events naming the plugin. If Pods are Running but cannot reach each other, the plugin may be assigning addresses but failing at routes, encapsulation, policy, or host firewall integration. **Lesson advice.** If only cross-node traffic fails, suspect overlay, routing, BGP, cloud security groups, or eBPF program state before blaming application containers.
+**Lesson advice.** When diagnosing CNI, separate readiness symptoms, sandbox symptoms, and data-path symptoms.
+
+When containerd has no CNI network loaded, it reports `NetworkReady` as false, the node goes `NotReady`, and new Pods without a matching toleration stay `Pending`. If the configuration exists but the plugin fails, for example a missing binary, an unhealthy agent, or exhausted IP addresses, Pods are scheduled but stay in `ContainerCreating` with `FailedCreatePodSandBox` events naming the plugin. If Pods are Running but cannot reach each other, the plugin may be assigning addresses but failing at routes, encapsulation, policy, or host firewall integration.
+
+**Lesson advice.** If only cross-node traffic fails, suspect overlay, routing, BGP, cloud security groups, or eBPF program state before blaming application containers.
 
 ```bash
 # Node NotReady: read the Ready condition message
@@ -300,7 +304,7 @@ kubectl describe pod <pod-name>
 ls -la /etc/cni/net.d/
 ls -la /opt/cni/bin/
 
-# Check the CNI agent on that node (namespace and label from kubectl get daemonsets -A)
+# Get the CNI namespace from kubectl get daemonsets -A, then find the agent Pod on that node below.
 kubectl -n <cni-namespace> get pods -o wide
 kubectl -n <cni-namespace> logs <agent-pod-on-that-node>
 
@@ -457,15 +461,15 @@ The migration from in-tree storage plugins to CSI is also a maintenance story. I
 
 Not every dynamic provisioner is a CSI driver. An external provisioner can watch PVCs and create PersistentVolumes itself without implementing CSI. kind's default `standard` StorageClass is one such case: it names the provisioner `rancher.io/local-path`, run by local-path-provisioner in the `local-path-storage` namespace, which creates node-local volumes under `/var/local-path-provisioner`. In this lab's default kind cluster, `kubectl get csidrivers` lists nothing while PVCs still bind. **Lesson advice.** Read the StorageClass `provisioner` field before deciding which logs to open.
 
-Storage failures are often slower to recognize than runtime or network failures because the object model has more intermediate states. A PVC may be Pending for a while before anyone notices, especially if the application Deployment was applied at the same time and is waiting for the claim. A PV can be Bound while the Pod still fails to mount it on a specific node. A volume can attach successfully but fail at filesystem mount because of node dependencies or permissions. **Lesson advice.** Reading PVC events, Pod events, and driver logs together helps you locate which storage transition failed instead of treating all storage errors as identical.
+Storage diagnosis can span provisioning a volume, binding the claim, attaching the volume, and mounting it on the node. A PVC may be Pending for a while before anyone notices, especially if the application Deployment was applied at the same time and is waiting for the claim. A PV can be Bound while the Pod still fails to mount it on a specific node. A volume can attach successfully but fail at filesystem mount because of node dependencies or permissions. **Lesson advice.** Reading PVC events, Pod events, and driver logs together helps you locate which storage transition failed instead of treating all storage errors as identical.
 
 Topology is another reason CSI diagnosis requires more than checking whether a driver exists. Some volumes are restricted to a zone, region, node, or storage pool, and the scheduler must respect those constraints when placing Pods. A StorageClass with `volumeBindingMode: WaitForFirstConsumer` intentionally waits for Pod scheduling before provisioning so that the volume appears in the right topology. That behavior is healthy, but it can look confusing if you expect every PVC to bind immediately. **Lesson advice.** When you see `WaitForFirstConsumer` or topology terms, read them as scheduling coordination rather than automatic evidence of a broken driver.
 
 ---
-
 ## Part 5: Reading Extension Evidence End to End
+**Lesson advice.** When you debug, trace CRI, CNI and CSI as connected steps of Pod startup rather than separate acronyms.
 
-The fastest way to debug extension interfaces is to avoid treating CRI, CNI, and CSI as disconnected acronyms. **Lesson advice.** Start with the observed object and ask which contract must have succeeded immediately before the object could advance. A Pod that is unscheduled has not reached kubelet, so **Lesson advice.** extension debugging is premature unless the `FailedScheduling` reason names a node taint such as `node.kubernetes.io/not-ready`, which points back at the node's runtime or network readiness, or a volume the scheduler cannot place: it cannot bind the requested volumes, a zone requirement fails, a CSI volume limit fails, or the node has no CSI driver. Those volume reasons point at the claim and its driver. A Pod assigned to a node but waiting on sandbox creation points toward runtime or network setup. A Pod held in `ContainerCreating` with `FailedMount` events points toward volume attach or publication, because the kubelet starts no container until every volume the Pod needs is attached and mounted. A Pending PVC that has never bound points toward StorageClass, provisioner, permissions, or controller behavior rather than application code.
+**Lesson advice.** Start with the observed object and ask which contract must have succeeded immediately before the object could advance. A Pod that is unscheduled has not reached kubelet, so **Lesson advice.** extension debugging is premature unless the `FailedScheduling` reason names a node taint such as `node.kubernetes.io/not-ready`, which points back at the node's runtime or network readiness, or a volume the scheduler cannot place: it cannot bind the requested volumes, a zone requirement fails, a CSI volume limit fails, or the node has no CSI driver. Those volume reasons point at the claim and its driver. A Pod assigned to a node but waiting on sandbox creation points toward runtime or network setup. A Pod held in `ContainerCreating` with `FailedMount` events points toward volume attach or publication, because the kubelet starts no container until every volume the Pod needs is attached and mounted. A Pending PVC that has never bound points toward StorageClass, provisioner, permissions, or controller behavior rather than application code.
 
 | Interface | Kubernetes Talks To | Plugin Provides | Where to Look |
 |-----------|--------------------|--------------------|-----------------|
@@ -605,7 +609,11 @@ The likely problem is stale CNI configuration selection. The runtime uses the fi
 <details>
 <summary>3. A PersistentVolumeClaim has been Pending for several minutes. <code>kubectl get csidrivers</code> lists the expected driver and the controller Pods are Running. Where do you look next?</summary>
 
-Start with `kubectl describe pvc <name>` because the Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer. Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors. Common causes include a StorageClass that names a different provisioner, missing external cloud permissions, unsupported parameters, or `WaitForFirstConsumer` waiting for a Pod. The fact that `CSIDriver` exists proves registration, not successful volume creation.
+Start with `kubectl describe pvc <name>` because the Events section tells you which provisioner was asked and what error it reported, or that the claim is waiting for a first consumer.
+
+**Lesson advice.** Then compare the PVC's requested StorageClass with `kubectl get storageclasses` and inspect the CSI controller's `csi-provisioner` sidecar and driver logs for provider-specific errors.
+
+Common causes include a StorageClass that names a different provisioner, missing external cloud permissions, unsupported parameters, or `WaitForFirstConsumer` waiting for a Pod. A `CSIDriver` object records driver configuration. The `CSINode` object lists drivers registered with that node's kubelet. Neither object confirms volume creation.
 
 </details>
 
@@ -619,7 +627,11 @@ Tell them that losing the Docker CLI path does not mean containers or images dis
 <details>
 <summary>5. A Pod is Running, but traffic to a Pod on another node times out while traffic to a same-node Pod succeeds. Which interface owns the first investigation path?</summary>
 
-This points first toward CNI data-path behavior, not CRI, because the containers are already running and same-node communication narrows the failure to network routing or policy between nodes. Check Pod IPs, routes, the CNI DaemonSet logs, NetworkPolicy objects, node firewalls, cloud security groups, and plugin-specific status. The exact next command depends on the plugin, but the reasoning is stable: cross-node communication requires the network implementation to route, encapsulate, or program the datapath correctly. CRI would be more likely if containers failed to start at all.
+This points first toward CNI data-path behavior, not CRI, because the containers are already running and same-node communication narrows the failure to network routing or policy between nodes.
+
+**Lesson advice.** Check Pod IPs, routes, the CNI DaemonSet logs, NetworkPolicy objects, node firewalls, cloud security groups, and plugin-specific status.
+
+The exact next command depends on the plugin, but the reasoning is stable: cross-node communication requires the network implementation to route, encapsulate, or program the datapath correctly. CRI would be more likely if containers failed to start at all.
 
 </details>
 
@@ -776,12 +788,16 @@ TEST2_IP=$(extlab get pod test2 -o jsonpath='{.status.podIP}')
 extlab exec test1 -- curl -s --max-time 5 "http://$TEST2_IP" | grep -o '<title>.*</title>'
 ```
 
-Expected: `pod/test1 created`, `pod/test2 created`, then `condition met` for both. `get pods -o wide` shows both `Running` on the one node with different `10.244.0.x` addresses, and the request prints `<title>Welcome to nginx!</title>`. If a wait times out on an image pull, that is an environment problem, not part of the exercise; run `extlab describe pod test1` and fix the pull first.
+Expected: `pod/test1 created`, `pod/test2 created`, then `condition met` for both. `get pods -o wide` shows both `Running` on the one node with different `10.244.0.x` addresses, and the request prints `<title>Welcome to nginx!</title>`.
+
+**Lesson advice.** If a wait times out on an image pull, that is an environment problem, not part of the exercise; run `extlab describe pod test1` and fix the pull first.
 
 <details>
 <summary>Solution notes for Task 4</summary>
 
-The direct Pod-IP request proves that the CNI chain gave each sandbox an address and a route, without involving DNS, Services, or kube-proxy. On this single-node cluster it proves only the same-node path; on a multi-node cluster you would repeat it with Pods on different nodes to test cross-node routing. If the Pods never became Ready, you would go back to events and the node's CNI setup; if they were Running but the request failed, to routes, policies, and plugin logs.
+The direct Pod-IP request proves that the CNI chain gave each sandbox an address and a route, without involving DNS, Services, or kube-proxy. On this single-node cluster it proves only the same-node path; on a multi-node cluster you would repeat it with Pods on different nodes to test cross-node routing.
+
+**Lesson advice.** If the Pods never became Ready, you would go back to events and the node's CNI setup; if they were Running but the request failed, to routes, policies, and plugin logs.
 
 </details>
 
