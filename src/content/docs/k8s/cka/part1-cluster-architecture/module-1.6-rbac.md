@@ -18,7 +18,7 @@ revision_pending: false
 >
 > **Prerequisites**: Module 1.1 (Control Plane), understanding of namespaces
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-11-30; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. The hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: example 1.37 -->
 
 For a quick practice session, try the [quiz](#quiz) or one of the [prediction and transfer cases](#prediction-and-transfer).
 
@@ -863,7 +863,7 @@ Record your prediction before each check, then compare the API server's response
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup checks the supported client version and Docker before it creates a cluster from the pinned node image. Keep the printed run directory, cluster name, and daemon ID. Setup derives the name from a private temporary directory and puts the kubeconfig and daemon record in that directory.
+Setup checks the supported client version and Docker before it creates a cluster from the pinned node image. Keep the printed run directory, cluster name, and daemon ID. Setup derives the cluster name from the random directory suffix in lowercase and puts the kubeconfig and daemon record in that directory.
 
 Run the API checks through `rbaclab` as the lab administrator, or through `rbaclab_sa` after Task 3 creates the ServiceAccount kubeconfig. Both helpers scope `kubectl` to the run's kubeconfig, context, and cache. Use `rbaclab_expect` for an authorization decision, `rbaclab_wait` for controller convergence, and `rbaclab_must_fail` for a specific API error.
 
@@ -946,7 +946,7 @@ Continue when Setup prints the three `RBACLAB_` values and `rbaclab version` rep
    ```
 
 3. If kind reports a different creation failure, check that `docker info --format '{{.ID}}'` still returns `$RBACLAB_DOCKER_ID`. Then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. Keep the run directory and retry the listing if Docker is unavailable. Kind attempts to delete nodes after a provisioning failure unless `--retain` was set. It can leave nodes behind if that attempt fails or if the final kubeconfig export fails.
-4. If the listing succeeds and shows the name from this run, set `RBACLAB_CREATED=true` and use Cleanup. If the listing succeeds and that name is absent, clear this run's files and variables before you retry Setup.
+4. If the listing succeeds and the name is present, set `RBACLAB_CREATED=true` and use Cleanup only if you have confirmed this run created the cluster. Two suffixes that differ only by letter case can yield the same cluster name. If you cannot confirm ownership, keep the run directory and stop. If the listing succeeds and that name is absent, clear this run's files and variables before you retry Setup.
 
    ```bash
    rm -f "$RBACLAB_DIR/kubeconfig"
@@ -1071,13 +1071,13 @@ rbaclab create rolebinding dev-sa-exec --role=pod-exec-get-only \
 rbaclab_expect yes get pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab_expect no create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab create role pod-exec --verb=get,create --resource=pods/exec,pods/attach,pods/portforward --namespace dev-team
-rbaclab_must_fail 'cannot change roleRef' rbaclab patch rolebinding dev-sa-exec --namespace dev-team --type=merge -p '{"roleRef":{"name":"pod-exec"}}'
+rbaclab_must_fail 'field is immutable' rbaclab patch rolebinding dev-sa-exec --namespace dev-team --type=merge -p '{"roleRef":{"name":"pod-exec"}}'
 ```
 
 <details>
 <summary>Check the streaming permission and the rejected patch</summary>
 
-Expected results: the first check passes as `no`. After the `get`-only role is bound, `get` on the exec subresource passes as `yes` and `create` still passes as `no`: on this 1.37 API server, with `AuthorizePodWebsocketUpgradeCreatePermission` on by default, an exec request over either transport would be refused. The new role is created, but the patch fails: the API server reports that the RoleBinding `dev-sa-exec` is invalid because `roleRef` is immutable. <!-- exam-version-literal: example 1.37 -->
+Expected results: the first check passes as `no`. After the `get`-only role is bound, `get` on the exec subresource passes as `yes` and `create` still passes as `no`: on this 1.37 API server, with `AuthorizePodWebsocketUpgradeCreatePermission` on by default, an exec request over either transport would be refused. The new role is created, but the patch fails: the API server identifies `roleRef` and reports `field is immutable`. <!-- exam-version-literal: example 1.37 -->
 
 </details>
 
@@ -1431,7 +1431,7 @@ Expected result: kind prints `Deleting cluster "cka-rbaclab-..."`, then the fina
 
 ## Sources
 
-Each entry names what it backs. Kubernetes behaviour was checked on 2026-11-30 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 release notes and source. <!-- exam-version-literal: historical 1.35 1.37 -->
+Each entry names what it backs. The references cover the Kubernetes 1.37 exam pin, the relevant 1.35 to 1.37 changes, and kind v0.33.0. <!-- exam-version-literal: historical 1.35 1.37 -->
 
 - [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — "Manage role based access control (RBAC)" under Cluster Architecture, Installation and Configuration (25%). <!-- exam-version-literal: example 1.37 -->
 - [Authorization](https://kubernetes.io/docs/reference/access-authn-authz/authorization/) — the authorization modes, first-decision ordering and deny when every authorizer has no opinion, `AlwaysAllow,RBAC` behaving as `AlwaysAllow`, the `--authorization-config` file with `apiserver.config.k8s.io/v1` `AuthorizationConfiguration`, its webhook `failurePolicy`, `matchConditions` and reload rules, the ban on combining it with `--authorization-mode`, the `bind`, `escalate` and `impersonate` special verbs, and `kubectl auth can-i`.

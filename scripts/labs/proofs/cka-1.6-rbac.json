@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
-  "page_sha256": "2c62f4f34a1dd7c73406285498b8ec1a35d2ac2fe5fae76924e07a3b1d2984e5",
+  "page_sha256": "708388e2f6100d479f546c6de88e1a10aa2da0e1fdcbe57e0302e84db84f9c38",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -132,12 +132,13 @@
       "heading": "Task 4: Grant Streaming Access and Meet the Immutable roleRef",
       "line": 1067,
       "lang": "bash",
-      "sha256": "d0107a711808bcad39ae1b2ceef1a6f178e25cf73002cb536aa811dba1880c23",
+      "sha256": "6a5980f88066b8f59f7024cb531064831955e864e3d8c01740c3350703f2cc4a",
       "statements": 7,
       "run": "required",
       "expect_output": [
         "role.rbac.authorization.k8s.io/pod-exec created",
-        "cannot change roleRef",
+        "roleRef: Invalid value:",
+        "field is immutable",
         "PASS no: can-i create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
         "PASS yes: can-i get pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa",
         "PASS no: can-i create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa"
