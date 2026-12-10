@@ -290,7 +290,7 @@ An idempotent loop can reconcile after an unexpected event or when the operator 
 
 **Lesson advice.** Read reconciliation as convergence toward the declared state.
 
-A user changes desired state, which increments the object's `metadata.generation`. The controller notices eventually. The controller makes one or more changes. The cluster or an external system reports new observed state. In this exercise, the controller sets `status.observedGeneration` to the generation it processed.
+A user changes desired state, which increments the object's `metadata.generation`. The controller observes the change, takes action, and reports the current state to the API server. In this exercise, the controller sets `status.observedGeneration` to the generation it processed.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -336,7 +336,7 @@ You could still create `Certificate` custom resources because the API server kno
 
 **Lesson advice.** Use that split as the first sort, not as a claim about how often it happens. When the API accepts an object but nothing follows, inspect the controller path. When the API rejects an object, inspect the CRD and schema path. When the child objects exist but drift back after manual edits, inspect which custom resource owns the desired state.
 
-The API server stores an accepted custom resource whether or not a controller is running. Those three questions separate storage, schema, and reconciliation.
+The API server stores an accepted custom resource whether or not a controller is running.
 
 ```bash
 # Install cert-manager v1.21.3: CRDs, controllers, RBAC and webhook in one manifest
@@ -376,7 +376,7 @@ It names the Secret that should contain the certificate, references an issuer, a
 
 **Lesson advice.** Keep certificate intent in the custom resource and let the controller handle the work needed to issue it.
 
-The Prometheus Operator follows the same pattern with monitoring resources. A `Prometheus` custom resource declares a Prometheus instance, while `ServiceMonitor` and related resources describe scrape targets and rules. The operator watches those custom resources and produces StatefulSets, ConfigMaps, Services, and generated configuration.
+The Prometheus Operator follows the same pattern with monitoring resources. A `Prometheus` custom resource declares a Prometheus instance, while `ServiceMonitor` and related resources describe scrape targets and rules. The operator watches those custom resources and manages Prometheus StatefulSets and generated configuration.
 
 Monitoring resources also show why selectors and labels matter in operator APIs. Creating a `ServiceMonitor` does not guarantee that every Prometheus instance will select it. The Prometheus custom resource may define selectors that include only certain labels or namespaces.
 
@@ -889,14 +889,14 @@ Design a CRD with schema, CEL rules, scope, status, printer columns, and version
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
 | Creating a custom resource before the CRD | The API server has no registered kind or discovery entry yet | Install the CRD first, wait for `Established`, then reapply the custom resource |
-| Using the wrong API group or version | The manifest names a group or version discovery does not list | Check `kubectl api-resources` and `kubectl get crd <name> -o yaml` for the served versions |
+| Using the wrong API group or version | The manifest names a group or version discovery does not list | Find the registered resource with `kubectl api-resources` and read `spec.versions` with `kubectl get crd <name> -o yaml` for the served versions |
 | Expecting a CRD to create workloads by itself | The CRD stores desired state, but no reconciliation logic is running | Install and verify the operator controller, then inspect custom resource status |
 | Deleting a CRD before deleting instances | The type and its custom resources are removed together | Export or back up instances, delete them intentionally, and understand finalizers before CRD removal |
 | Assuming every custom resource is namespaced | Some platform resources are cluster-scoped and ignore `-n` | Check `kubectl api-resources --namespaced=false` or read `spec.scope` on the CRD |
 | Ignoring status conditions | A controller can report failures in the resource's status conditions | Use `kubectl describe` and inspect `.status.conditions`, events, and observed generation |
 | Reading an unknown-field error as a controller bug | `kubectl` validates strictly by default, so a typo fails at the API server | Fix the field name, using `kubectl explain` to see the schema |
 | Granting the operator broad cluster-admin permissions | A cluster-wide binding to cluster-admin grants full control of every resource | Use the documented RBAC, then narrow permissions to the resources and subresources it reconciles |
-| Changing CRD schemas casually | Existing manifests, GitOps pipelines, and stored objects depend on the API contract | Version the API, rely on ratcheting only for compatible tightening, and test upgrades before rollout |
+| Changing CRD schemas casually | Existing manifests and stored objects depend on the API contract | Version the API, rely on ratcheting only for compatible tightening, and test upgrades before rollout |
 
 ## Quiz
 
@@ -1409,7 +1409,9 @@ crdlab get website shop -o jsonpath='{.metadata.generation} {.status.observedGen
 crdlab get configmap shop-site -o jsonpath='{.data.replicas}{"\n"}'
 ```
 
-Expected results: the PID line prints. `configmap "shop-site" deleted from crd-lab namespace`, then the create wait returns and the two UIDs differ: the loop made a new object. The manual edit prints `configmap/shop-site patched`, and the jsonpath wait returns once the loop has put `5` back. The spec patch prints `website.stable.example.com/shop patched`; the status wait returns, the generation and observed generation are equal again, and the ConfigMap holds `3`. If a wait times out, read `"$CRDLAB_DIR/operator.log"` for the loop's errors.
+Expected results: the PID line prints. `configmap "shop-site" deleted from crd-lab namespace`, then the create wait returns and the two UIDs differ: the loop made a new object. The manual edit prints `configmap/shop-site patched`, and the jsonpath wait returns once the loop has put `5` back. The spec patch prints `website.stable.example.com/shop patched`; the status wait returns, the generation and observed generation are equal again, and the ConfigMap holds `3`.
+
+**Lesson advice.** If a wait times out, read `"$CRDLAB_DIR/operator.log"` for the loop's errors.
 
 Finally, delete a `Website` and let garbage collection remove its child, then stop the operator.
 
@@ -1431,12 +1433,14 @@ elif [[ $crdlab_op_rc -ne 143 ]]; then
 fi
 ```
 
-Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM; status 0 or any other status prints `UNEXPECTED:` and the block stops. The reconciliation loop is no longer listed by `jobs`.
+Expected results: `website.stable.example.com "blog" deleted from crd-lab namespace`, then the delete wait returns: the garbage collector removed `blog-site` because its owner is gone, and the loop no longer lists `blog`. `wait` must return 143, the status of the loop `kill` stopped with SIGTERM. Status 0, or any status other than 143, prints `UNEXPECTED:` and the final command returns failure. The reconciliation loop is no longer listed by `jobs`.
 
 <details>
 <summary>Solution notes</summary>
 
-Each test matches a real operator behavior: a deleted child is recreated, a hand edit of a child is reverted to the custom resource's desired state, and a spec change flows to the child and back into status with a matching `observedGeneration`. Garbage collection, not the loop, deleted `blog-site`; that is the job owner references do. If a child is not recreated, check that `crdlab get websites` lists its owner and that the loop is still running.
+Each test matches a real operator behavior: a deleted child is recreated, a hand edit of a child is reverted to the custom resource's desired state, and a spec change flows to the child and back into status with a matching `observedGeneration`. Garbage collection, not the loop, deleted `blog-site`; that is the job owner references do.
+
+**Lesson advice.** If a child is not recreated, check that `crdlab get websites` lists its owner and that the loop is still running.
 
 </details>
 
@@ -1501,7 +1505,9 @@ Expected results: `website.stable.example.com/held patched` (updates are still a
 <details>
 <summary>Solution notes</summary>
 
-A finalizer turns a delete into a request: the object gets a deletion timestamp and waits. A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state. This same pattern applies when any controller-managed object stays in `Terminating`: the timestamp means deletion was requested, and the finalizer list names the cleanup that has not finished. In a real incident, removing a finalizer is the last step, taken only after you have confirmed that the cleanup it stood for has happened another way. The discovery wait checks the API list after the CRD deletion wait. `kubectl` caches discovery, and `kubectl api-resources` refreshes the cache unless you pass `--cached`.
+A finalizer turns a delete into a request: the object gets a deletion timestamp and waits. A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state. This same pattern applies when any controller-managed object stays in `Terminating`: the timestamp means deletion was requested, and the finalizer list names the cleanup that has not finished. The discovery wait checks the API list after the CRD deletion wait. `kubectl` caches discovery, and `kubectl api-resources` refreshes the cache unless you pass `--cached`.
+
+**Lesson advice.** In a real incident, removing a finalizer is the last step, taken only after you have confirmed that the cleanup it stood for has happened another way.
 
 </details>
 

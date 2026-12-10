@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
-  "page_sha256": "8b43037758434e44eadb1fdd03c6403667abdb122a6471ac6097ef8e19c0593e",
+  "page_sha256": "b400636f02d09d2f6172fdd94ab0444dffcade99e06b593e646fcf099a5de1e3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -214,7 +214,7 @@
     {
       "n": 12,
       "heading": "Task 5: Run an Educational Operator",
-      "line": 1417,
+      "line": 1419,
       "lang": "bash",
       "sha256": "b463c02b64cee2c9378eecfa18e75c328ecb1eb8498120f1d3e986ef5319b28d",
       "statements": 6,
@@ -231,7 +231,7 @@
     {
       "n": 13,
       "heading": "Task 6: Watch Finalizers Hold Up Deletion",
-      "line": 1448,
+      "line": 1452,
       "lang": "bash",
       "sha256": "aae474eb8a857e778ae8b4f993a6d9653e1f7026e42406730506d29b2154e2ac",
       "statements": 4,
@@ -249,7 +249,7 @@
     {
       "n": 14,
       "heading": "Task 6: Watch Finalizers Hold Up Deletion",
-      "line": 1457,
+      "line": 1461,
       "lang": "bash",
       "sha256": "f2c676a4462b4adeb3f4980301423d1e010e3933cb27ea22928811145e59bb73",
       "statements": 3,
@@ -265,7 +265,7 @@
     {
       "n": 15,
       "heading": "Task 6: Watch Finalizers Hold Up Deletion",
-      "line": 1467,
+      "line": 1471,
       "lang": "bash",
       "sha256": "1e5a18cd4640f4d32e0d394ea4e17d182df6802018b70829479d556070b6b72b",
       "statements": 5,
@@ -284,7 +284,7 @@
     {
       "n": 16,
       "heading": "Task 6: Watch Finalizers Hold Up Deletion",
-      "line": 1493,
+      "line": 1497,
       "lang": "bash",
       "sha256": "c353d47b0e5ef0bd06fe571978a12da96ba50106cced7284657879e27b921c08",
       "statements": 4,
@@ -301,7 +301,7 @@
     {
       "n": 17,
       "heading": "Task 7: Design a Backup CRD",
-      "line": 1513,
+      "line": 1519,
       "lang": "bash",
       "sha256": "6c6d3a206a151f172e6fc7c320b06d6719e3f1323736db8e573f4e2d231cb682",
       "run": "skip",
@@ -310,7 +310,7 @@
     {
       "n": 18,
       "heading": "Task 7: Design a Backup CRD",
-      "line": 1541,
+      "line": 1547,
       "lang": "bash",
       "sha256": "d09cc1091460f3b613ab1ce006f34f737f1fac485d3e00bad3419f084f2647b2",
       "statements": 9,
@@ -330,7 +330,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 1686,
+      "line": 1692,
       "lang": "bash",
       "sha256": "fe12477e444a1adb6c180531f2ab11ebf354ea960ad20e4e6fb326927fe2005b",
       "statements": 2,
