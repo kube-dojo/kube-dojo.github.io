@@ -19,7 +19,7 @@ lab:
 >
 > **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-11-30; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
 
-**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-1.7) (9 units, browser-only progress, no analytics).
+**Short on time?** Try the [quiz](#quiz) to check which parts of the bootstrap and maintenance sequence you can explain.
 
 ---
 
@@ -41,7 +41,7 @@ kubeadm matters because it is deliberately close to the machinery. Managed servi
 
 Think of kubeadm like a construction foreman with blueprints. When you run `kubeadm init`, it does not become the building, and it does not keep managing every brick after the cluster exists. It lays the foundation by generating certificates and kubeconfigs, places the control plane into static Pod manifests, asks kubelet to keep those Pods running, and prints a join instruction for future workers. Once that foundation exists, your operational job changes from "run the installer" to "protect the files and processes that installer created."
 
-This module turns the old quick reference into a working mental model. You will first map the bootstrap sequence, then practice the commands that initialize a control plane, install networking, join nodes, inspect static Pods, protect certificates and etcd data, upgrade one minor at a time, and perform node maintenance. By the end, a kubeadm cluster should feel less like a magic script and more like a set of inspectable contracts between kubeadm, kubelet, the container runtime, the API server, and the files on disk.
+You will first map the bootstrap sequence, then practice the commands that initialize a control plane, install networking, join nodes, inspect static Pods, protect certificates and etcd data, upgrade one minor at a time, and perform node maintenance. At each step, identify what kubeadm writes and which component reads it next.
 
 ---
 
@@ -108,7 +108,7 @@ Verifying node preparation and runtime socket availability before running bootst
 
 Three of those prerequisites changed meaning in recent releases, so older guides get them wrong.
 
-- **Swap.** kubelet's `failSwapOn` setting still defaults to `true`, so kubelet refuses to start on a host with swap enabled unless you configure it to tolerate swap. kubeadm's own `Swap` preflight check only prints a warning. The visible failure is therefore later: `kubelet-start` succeeds, kubelet exits, and `wait-control-plane` times out. Disable swap, or set `failSwapOn: false` (and a `swapBehavior` if workloads may use swap) in the kubelet configuration on purpose.
+- **Swap.** kubelet's `failSwapOn` setting still defaults to `true`, so kubelet refuses to start on a host with swap enabled unless you configure it to tolerate swap. kubeadm's own `Swap` preflight check prints a warning. If the other checks and setup phases succeed, `wait-control-plane` times out waiting for the kubelet health endpoint. Disable swap, or set `failSwapOn: false` (and a `swapBehavior` if workloads may use swap) in the kubelet configuration on purpose.
 - **cgroup v1.** Since Kubernetes 1.35, kubelet's `failCgroupV1` defaults to `true` and kubeadm's `SystemVerification` preflight check fails on a cgroup v1 host when the kubelet is 1.35 or newer. Use a cgroup v2 host. <!-- exam-version-literal: historical 1.35 -->
 - **cgroup driver.** The kubelet and the runtime must use the same cgroup driver, and `systemd` is the recommended one on cgroup v2 (for containerd 2.x, `SystemdCgroup = true` in the runc options of `/etc/containerd/config.toml`). With a runtime that implements the CRI `RuntimeConfig` call, which means containerd 2.0 or later, the kubelet reads the driver from the runtime. kubeadm 1.37's `ContainerRuntimeVersion` preflight check warns when the runtime lacks that call, and its message says the kubelet's fallback to its own `cgroupDriver` setting will be removed in 1.38. <!-- exam-version-literal: example 1.37 1.38 -->
 
@@ -161,7 +161,7 @@ The simplest command is useful in a lab, but real troubleshooting often begins w
 
 For repeatable clusters, a kubeadm configuration file is safer than a long command line copied from a notes page. The file records cluster settings such as the Kubernetes version, pod subnet, service subnet, image repository, control-plane endpoint, certificate validity and certificate subject alternative names in one reviewable artifact. That matters in teams because another operator can inspect the intended bootstrap values before the command runs. It also matters during rebuilds because the second control plane should not be initialized from someone's memory of the first one.
 
-kubeadm 1.37 reads only the `kubeadm.k8s.io/v1beta4` configuration API. The older `v1beta3` API, deprecated since kubeadm 1.31, was removed in 1.37: a `v1beta3` file now fails with an error that names the old API and tells you to convert it with `kubeadm config migrate --old-config old.yaml --new-config new.yaml` using an older kubeadm (1.31 to 1.36) that still reads it. A `kubeadm.k8s.io/v1` API also exists in the 1.37 binary, but it is an experimental placeholder that kubeadm refuses unless you pass `--allow-experimental-api`; do not build on it yet. In `v1beta4`, component `extraArgs` are a list of `name`/`value` pairs rather than a map, and `ClusterConfiguration` has `certificateValidityPeriod` (default one year) and `caCertificateValidityPeriod` (default ten years). <!-- exam-version-literal: historical 1.31 1.37 --> <!-- exam-version-literal: example 1.36 -->
+kubeadm 1.37 uses the `kubeadm.k8s.io/v1beta4` configuration API for `init`. The older `v1beta3` API, deprecated since kubeadm 1.31, was removed in 1.37: a `v1beta3` file now fails with an error that names the old API and tells you to use kubeadm 1.36 to convert it with `kubeadm config migrate --old-config old.yaml --new-config new.yaml`. A `kubeadm.k8s.io/v1` API also exists in the 1.37 binary as an experimental placeholder. `kubeadm config migrate` and `kubeadm config validate` have an `--allow-experimental-api` flag for the unreleased API. In `v1beta4`, component `extraArgs` are a list of `name`/`value` pairs rather than a map, and `ClusterConfiguration` has `certificateValidityPeriod` (default one year) and `caCertificateValidityPeriod` (default ten years). <!-- exam-version-literal: historical 1.31 1.37 --> <!-- exam-version-literal: example 1.36 -->
 
 ```bash
 # Generate a starting point for a reviewed kubeadm configuration (v1beta4)
@@ -193,7 +193,16 @@ When you use a configuration file, the command becomes simpler and the review be
 sudo kubeadm init --config kubeadm-config.yaml
 ```
 
-After initialization, kubeadm writes an admin kubeconfig, but it does not copy that file into every user's home directory. This is why a freshly initialized cluster can exist while `kubectl get nodes` fails for a normal shell user. The API server may be running, but `kubectl` still needs credentials and cluster connection data. kubeadm writes two administrator kubeconfigs on the first control-plane node. `admin.conf` belongs to the `kubeadm:cluster-admins` group, which a ClusterRoleBinding grants `cluster-admin`, so it can be revoked by editing RBAC. `super-admin.conf` belongs to `system:masters`, which bypasses RBAC entirely; keep it offline for emergencies and do not hand it out. Before running this, what output do you expect from `kubectl get nodes` before the kubeconfig copy, and what changes after `$HOME/.kube/config` points at `admin.conf`?
+**Pause and predict:** `kubeadm init` succeeds on a fresh host. A regular user has no kubeconfig. What connection information is missing when that user runs `kubectl get nodes`, and what changes after copying `admin.conf` into `$HOME/.kube/config`?
+
+<details>
+<summary>Which configuration gives kubectl working credentials?</summary>
+
+After initialization, kubeadm writes an admin kubeconfig on the first control-plane node. It does not copy it into regular users' home directories. `kubectl get nodes` can fail even while the API server is healthy, because the user has not configured the server endpoint and credentials. `admin.conf` belongs to the `kubeadm:cluster-admins` group, which a ClusterRoleBinding grants `cluster-admin`, so it can be revoked by editing RBAC. `super-admin.conf` belongs to `system:masters`, which bypasses RBAC entirely.
+
+**Lesson advice.** Keep `super-admin.conf` offline for emergencies and use the RBAC-bound kubeconfig for regular administration.
+
+</details>
 
 ```bash
 # For regular user (recommended)
@@ -274,7 +283,16 @@ sudo kubeadm join 192.168.1.10:6443 \
   --discovery-token-ca-cert-hash sha256:abc123...
 ```
 
-Bootstrap tokens expire, by default 24 hours after they are created, and that is a feature rather than an inconvenience. A join command pasted into a ticket, chat thread, or shell history should not authorize new nodes forever. The operational habit is to generate a fresh command when needed, use it during a controlled maintenance window, and delete or allow old tokens to expire. Which approach would you choose here and why: a long-lived token for convenience, or short-lived tokens generated as part of each node-addition runbook?
+**Pause and predict:** Which join token would you choose for a maintenance window, a long-lived token kept in a ticket or a short-lived token issued for each run? What changes if the command is copied into someone else's shell history?
+
+<details>
+<summary>What limits the period a copied join token can be used?</summary>
+
+Bootstrap tokens expire by default 24 hours after they are created. A copied join command carries the token, which can still be presented before it expires or is deleted.
+
+**Lesson advice.** Generate a fresh command when needed, use it during a controlled maintenance window, and delete or allow the token to expire.
+
+</details>
 
 ```bash
 # On control plane - create new token and print the matching join command
@@ -483,7 +501,9 @@ sudo etcdutl snapshot status /var/backups/etcd-snapshot.db --write-out=table
 
 The certificate pair matters. `--cacert` is the etcd CA, not the cluster CA, because kubeadm runs etcd under its own CA. Any client certificate that CA signed can authenticate: the `healthcheck-client` pair is a client-only certificate kubeadm creates for exactly this kind of check, and many guides use `server.crt` and `server.key` instead, which also works because kubeadm's etcd server certificate carries both server and client usages.
 
-Restoring etcd is a disruptive recovery action, not a casual maintenance command. In a single-node stacked etcd lab, the restore pattern is to stop the control plane, restore the snapshot to a new data directory with `etcdutl`, update the etcd static Pod manifest to point at that directory, and then let kubelet restart etcd and the API server. `etcdctl snapshot restore` is not available in the etcd version kubeadm 1.37 deploys, so a runbook that still uses it fails on a current cluster. In a multi-member etcd topology, the procedure must respect quorum and member identity, so do not generalize a single-node lab recipe into a production runbook. <!-- exam-version-literal: example 1.37 -->
+Restoring etcd is disruptive. In a single-node stacked etcd lab, move the API server manifest out of the watched directory and wait for its container to stop. Then move the etcd manifest out and wait for etcd to stop. Restore the snapshot to a new host directory with `etcdutl`. In the etcd manifest, set the `etcd-data` volume's `hostPath.path` to the restored directory. The container's mount path can stay unchanged, so `--data-dir` still points to that mount inside the container. Return the etcd manifest, verify etcd is available, then return the API server manifest. `etcdctl snapshot restore` is unavailable in the etcd version kubeadm 1.37 deploys. <!-- exam-version-literal: example 1.37 -->
+
+**Lesson advice.** Use the official restore procedure for a multi-member cluster. Plan which members to restore and verify member identity and quorum before bringing the API servers back.
 
 ```bash
 # Example lab restore target; plan production restores from the official etcd guidance
@@ -491,7 +511,9 @@ sudo etcdutl snapshot restore /var/backups/etcd-snapshot.db \
   --data-dir=/var/lib/etcd-from-backup
 ```
 
-Upgrades fit into the same risk model. kubeadm upgrades one minor version at a time: kubeadm refuses a target more than one minor above the cluster, and it refuses a target newer than its own version, so the kubeadm package moves first. The safe order is the control plane first (`kubeadm upgrade plan`, then `kubeadm upgrade apply` on the first control-plane node and `kubeadm upgrade node` on the others), and only then the kubelets, one drained node at a time, with workers running `kubeadm upgrade node` too. Because `pkgs.k8s.io` has one repository per minor, the package repository line changes before the packages can. The commands below sketch a 1.36 to 1.37 upgrade on the first control-plane node; Module 2.4 of the CKS track walks through the whole multi-node sequence with its checks. <!-- exam-version-literal: example 1.36 1.37 -->
+### Upgrade one minor at a time
+
+Upgrades fit into the same risk model. kubeadm upgrades one minor version at a time: kubeadm refuses a target more than one minor above the cluster, and it refuses a target newer than its own version, so the kubeadm package moves first. The safe order is the control plane first (`kubeadm upgrade plan`, then `kubeadm upgrade apply` on the first control-plane node and `kubeadm upgrade node` on the others), and only then the kubelets, one drained node at a time, with workers running `kubeadm upgrade node` too. Because `pkgs.k8s.io` has one repository per minor, the package repository line changes before the packages can. The commands below sketch a 1.36 to 1.37 upgrade on the first control-plane node; Module 2.4 of the CKS track walks through the whole multi-node sequence with its checks. Replace `x` with the patch release available in the chosen repository. <!-- exam-version-literal: example 1.36 1.37 -->
 
 ```bash
 # Step 0: point the package repository at the new minor (Debian/Ubuntu)
@@ -550,7 +572,7 @@ Existing workloads continue running on the node because cordon only blocks new P
 
 </details>
 
-Enforcing eviction workflows before initiating disruptive node maintenance ensures application availability contracts and graceful termination budgets are fully respected across the cluster.
+Drain normally requests evictions through the API. A PodDisruptionBudget can defer those evictions while too few replicas are healthy. Wait for drain to report success before taking the host offline.
 
 ```bash
 # Drain node (evict pods, mark unschedulable)
@@ -585,11 +607,11 @@ Recovery after maintenance is not finished when the node reboots. You verify tha
 # 1. Drain the node first
 kubectl drain <node-name> --ignore-daemonsets --delete-emptydir-data
 
-# 2. Delete from cluster
-kubectl delete node <node-name>
-
-# 3. On the node itself, reset kubeadm
+# 2. On the node itself, reset kubeadm
 sudo kubeadm reset
+
+# 3. Delete the Node object from the cluster
+kubectl delete node <node-name>
 
 # 4. Optional post-reset cleanup after preserving evidence
 sudo rm -rf /etc/cni/net.d/
@@ -661,17 +683,17 @@ sudo crictl logs <container-id>
 sudo cat /var/log/pods/kube-system_kube-apiserver-*/kube-apiserver/*.log
 ```
 
-When the control plane is not starting, the local container runtime becomes your window into the failure. `crictl ps -a` tells you whether static Pod containers exist, whether they are restarting, and which container ID to inspect. Container logs can reveal an invalid API server flag, an unreadable certificate, an etcd connection failure, or a YAML syntax error in a manifest. If the API server is unavailable, the fix often happens in `/etc/kubernetes/manifests` rather than through `kubectl`.
+When the control plane is not starting, the local container runtime becomes your window into the failure. `crictl ps -a` tells you whether static Pod containers exist, whether they are restarting, and which container ID to inspect. Container logs can reveal an invalid API server flag, an unreadable certificate, or an etcd connection failure. If kubelet cannot decode the manifest, it rejects that file before starting a container from it. Check the kubelet journal for the parse error and repair the file in `/etc/kubernetes/manifests`.
 
 ```bash
-# On the node, check logs
-journalctl -u kubelet | tail -50
-
-# Common issues:
+# Read kubeadm join's output for discovery failures:
 # - Token expired
 # - Wrong CA hash
 # - Network connectivity to control plane
 # - Firewall blocking port 6443
+
+# On the node, check kubelet logs for TLS bootstrap and runtime failures
+journalctl -u kubelet | tail -50
 ```
 
 Node join failures require you to decide whether the worker cannot reach the API server, cannot trust it, or cannot complete local bootstrap. A timeout points toward routing, firewall, endpoint, or API server availability. A CA hash or x509 error points toward trust material. A kubelet or runtime error points back to node preparation. Those categories are more useful than memorizing one "node not joining" fix because the same symptom at the dashboard level can come from several different layers.
@@ -717,7 +739,7 @@ kubectl uncordon <node>
 kubeadm reset
 ```
 
-Worked example: an administrator edits `/etc/kubernetes/manifests/kube-apiserver.yaml` to add an admission flag but leaves a YAML indentation error. `kubectl get nodes` now returns connection refused, which is expected because the API server container cannot start. The recovery path is to SSH to the control-plane node, inspect `journalctl -u kubelet`, inspect the failed API server container logs through `crictl`, fix the manifest with a local editor, and wait for kubelet to recreate the static Pod. The lesson is concrete: when the API server is the broken component, local node tools replace API tools until the static Pod is healthy again.
+Worked example: an administrator edits `/etc/kubernetes/manifests/kube-apiserver.yaml` to add an admission flag but leaves a YAML indentation error. When `kubectl get nodes` cannot reach the API server, the administrator checks `journalctl -u kubelet` on the control-plane host. A manifest decode error identifies the file. `crictl ps -a` can show previous containers, but there is no new API server container from the rejected file. The administrator repairs the YAML and waits for kubelet to recreate the static Pod, then checks API reachability again. If the YAML parses but the server rejects the flag, `crictl logs` on the failed container exposes that different error.
 
 Another useful scenario is a worker that reports `NotReady` after a reboot even though the control plane is healthy. Start with `kubectl describe node` if the API is reachable, then move to the worker and inspect kubelet, the container runtime, CNI configuration, and recent logs. If kubelet cannot authenticate, compare `/etc/kubernetes/kubelet.conf` and the certificate it points at; if Pods cannot create sandboxes, inspect the CNI files and runtime errors. The Node object gives you the symptom, but the worker's local evidence usually gives you the cause.
 
@@ -775,7 +797,7 @@ Can kubectl reach the API server?
 |-----------|-------------|-----------------------|---------------------------|
 | Fresh cluster has `NotReady` node and pending CoreDNS | CNI Pods and pod CIDR | `kubectl get pods -n kube-system`, CNI install command | `kubeadm reset` |
 | `kubeadm init` times out in `wait-control-plane` | kubelet status and logs: swap, cgroups, runtime socket | `systemctl status kubelet`, `journalctl -u kubelet`, `crictl ps -a` | Rerunning `kubeadm init` |
-| Worker join fails immediately | Token, CA hash, API reachability, kubelet logs | `kubeadm token create --print-join-command`, `journalctl -u kubelet` | Reinitializing the control plane |
+| Worker join fails immediately | `kubeadm join` output: discovery token, CA hash, or API reachability | `kubeadm token create --print-join-command` for an expired token, `journalctl -u kubelet` for failures after discovery | Reinitializing the control plane |
 | API server unavailable after manifest edit | kubelet and static Pod logs | `journalctl`, `crictl logs`, edit manifest | `kubectl delete pod` |
 | Planned node reboot | Workload controllers and disruption policy | `kubectl cordon`, `kubectl drain`, `kubectl uncordon` | Power cycling without drain |
 | Certificates near expiry | `kubeadm certs check-expiration` output | `kubeadm certs renew`, static Pod restart, recopy `admin.conf` | Assuming renewal reloads every process automatically |
@@ -882,7 +904,7 @@ kubeadm upgrades one minor version at a time: it rejects a target more than one 
 
 In this exercise you inspect the artifacts kubeadm builds, read its stored configuration and certificates, manage bootstrap tokens, take and check an etcd snapshot, prove that the manifest file and not the API object owns a static Pod, and drain a worker. It runs in a disposable two-node [kind](https://kind.sigs.k8s.io/) cluster. kind is a convenient kubeadm lab, because it bootstraps every node with `kubeadm init` and `kubeadm join` inside a container: the control-plane node container holds the same `/etc/kubernetes` files, static Pod manifests and `kubeadm` binary as a real control-plane host, and node commands run with `docker exec` inside those containers, never on your own machine. The steps that need real hosts, such as `kubeadm init` on an empty machine, `kubeadm join`, `kubeadm reset` and `kubeadm upgrade apply`, are read-and-predict steps in Task 7.
 
-This exercise was NOT EXECUTED for this revision of the lesson. Each task states the expected result, derived from the Kubernetes 1.37, kind v0.33.0 and etcd 3.7.0 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+Each task gives you an expected result to compare with what your cluster shows. Record the evidence you see and use any difference to decide which part of the task to inspect.
 
 Exercise scenario: you are preparing a kubeadm cluster for routine maintenance and need to prove that you can inspect bootstrap artifacts, generate a join command, protect state, restart a control-plane component the right way, drain a node, and recover scheduling afterward.
 
@@ -890,7 +912,11 @@ Exercise scenario: you are preparing a kubeadm cluster for routine maintenance a
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use a host with cgroup v2: the 1.37 kubelet does not start on cgroup v1 by default. The tasks pull the `busybox:1.37` image, a BusyBox release tag rather than a Kubernetes version. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It writes a two-node kind configuration (one control-plane node, one worker) into that directory and creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed. It then checks that the containers `<cluster>-control-plane` and `<cluster>-worker` carry this cluster's kind labels with the expected roles before recording their names, and creates the `kubeadm-lab` namespace for the exercise workloads. <!-- exam-version-literal: example 1.36 1.38 -->
+Setup refuses a second run in the same shell while the first run's variables are set. It checks the `kubectl` client minor, checks that Docker answers, and records the Docker daemon ID in a `docker-id` file before creating the cluster. Cleanup checks that record if your Docker context or `DOCKER_HOST` changes. Each refusal prints its reason and returns a nonzero status, which stops an enclosing `&&` chain.
+
+Setup makes a private, empty directory with `mktemp -d` and derives a cluster name from its lowercased random suffix. Two suffixes that differ only by letter case can yield the same cluster name. The kind configuration gives the cluster one control-plane node and one worker. The Docker provider uses the `kindest/node:v1.37.0` image digest from the kind v0.33.0 release notes, recorded in `docs/pins/kubernetes.yaml`. The kubeconfig goes into the run's directory, leaving your usual kubeconfig alone.
+
+Before recording the names of `<cluster>-control-plane` and `<cluster>-worker`, Setup checks the cluster and role labels on both containers. It creates the `kubeadm-lab` namespace for exercise workloads and waits for both nodes to be `Ready`.
 
 The block defines four helpers. `klab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; each command names its namespace. `klab_cp` and `klab_worker` run a command inside this run's verified control-plane or worker container. `klab_wait_pod` waits, for up to two minutes, until a Pod in `kube-system` is present or absent; it checks the exit status of each `kubectl` call before it reads the output, so a failing `kubectl` stops the wait with an error instead of counting as "absent".
 
@@ -948,11 +974,27 @@ else
     KLAB_WORKER=$KLAB_CLUSTER-worker &&
     printf 'KLAB_CP=%s\nKLAB_WORKER=%s\n' "$KLAB_CP" "$KLAB_WORKER" &&
     klab create namespace kubeadm-lab &&
+    klab wait --for=condition=Ready "node/$KLAB_CP" "node/$KLAB_WORKER" --timeout=180s &&
     klab version
 fi
 ```
 
-Continue only when the block printed the `KLAB_DIR=...`, `KLAB_CLUSTER=...`, `KLAB_DOCKER_ID=...`, `KLAB_CP=...` and `KLAB_WORKER=...` lines, kind reported the cluster ready, `namespace/kubeadm-lab created` appeared, and `klab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's files with `rm -f "$KLAB_DIR/kind.yaml"; kept_id=$(<"$KLAB_DIR/docker-id"); rm -f "$KLAB_DIR/docker-id" && rmdir "$KLAB_DIR" && unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$KLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$KLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `KLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's files with `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kind.yaml"; kept_id=$(<"$KLAB_DIR/docker-id"); rm -f "$KLAB_DIR/docker-id" && rmdir "$KLAB_DIR" && unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$KLAB_DIR/docker-id"; false; }`. If no `KLAB_CP=` line appeared after the cluster was created, a container check failed: do not run node commands, and run the Cleanup block.
+Expected results: `KLAB_DIR=...`, `KLAB_CLUSTER=...`, `KLAB_DOCKER_ID=...`, `KLAB_CP=...` and `KLAB_WORKER=...` identify the run. `namespace/kubeadm-lab created` is followed by two node readiness confirmations, and `klab version` shows a server version of `v1.37.0`.
+
+<details>
+<summary>If Setup stops before both nodes are ready</summary>
+
+**Lesson advice.** Stop if `kind create cluster` fails. If kind reports that nodes already exist for this name, leave those nodes alone. Remove this run's files with `rm -f "$KLAB_DIR/kind.yaml"; kept_id=$(<"$KLAB_DIR/docker-id"); rm -f "$KLAB_DIR/docker-id" && rmdir "$KLAB_DIR" && unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$KLAB_DIR/docker-id"; false; }`, and try Setup again for a new name.
+
+When provisioning or a cluster creation action fails, kind attempts to delete the nodes unless `--retain` was set. It can ignore an error from that attempt. It does not attempt cleanup when only the final kubeconfig export fails, so a cluster can survive a failed Setup.
+
+**Lesson advice.** For other creation failures, check that `docker info --format '{{.ID}}'` still prints `$KLAB_DOCKER_ID`. Then use `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` to look for the cluster. If the listing fails, keep the files and variables until Docker answers. A listed name alone cannot identify its creator. Set `KLAB_CREATED=true` and run Cleanup only if you have confirmed this run created the cluster. Keep the directory and stop if you cannot confirm ownership.
+
+**Lesson advice.** If the listing succeeds and the name is absent, clear this run's files before repeating Setup. Use `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kind.yaml"; kept_id=$(<"$KLAB_DIR/docker-id"); rm -f "$KLAB_DIR/docker-id" && rmdir "$KLAB_DIR" && unset KLAB_DIR KLAB_CLUSTER KLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$KLAB_DIR/docker-id"; false; }`.
+
+**Lesson advice.** If kind created the cluster but the label checks failed and `KLAB_CP=` never appeared, skip the node commands and run Cleanup. If readiness fails after those checks pass, inspect the node status and the local kubelet logs, then either wait for recovery or clean up the cluster you created.
+
+</details>
 
 `klab`, `klab_cp` and `klab_worker` refuse to run when their variables are unset, so a new terminal cannot silently fall back to another cluster or container: Bash prints `KLAB_DIR: run the Setup block first` (or the same for `KLAB_CP` or `KLAB_WORKER`) and runs nothing. kind names each Kubernetes node after its container, so `$KLAB_CP` and `$KLAB_WORKER` are also the node names.
 
@@ -1004,7 +1046,7 @@ KLAB_TOKEN=$(awk '{for (i = 1; i < NF; i++) if ($i == "--token") print $(i + 1)}
 klab_cp kubeadm token list
 klab_cp kubeadm token delete "${KLAB_TOKEN:?no token was captured}"
 klab_cp kubeadm token list
-klab_worker grep -n 'unsafeSkipCAVerification' /kind/kubeadm.conf
+klab_worker grep 'unsafeSkipCAVerification' /kind/kubeadm.conf
 ```
 
 Expected results: `check-expiration` prints a table with the columns CERTIFICATE, EXPIRES, RESIDUAL TIME, CERTIFICATE AUTHORITY and EXTERNALLY MANAGED. Its rows cover `admin.conf`, `apiserver`, `apiserver-etcd-client`, `apiserver-kubelet-client`, `controller-manager.conf`, `etcd-healthcheck-client`, `etcd-peer`, `etcd-server`, `front-proxy-client`, `scheduler.conf` and `super-admin.conf`, each with a residual time of `364d` on a new cluster and `no` under EXTERNALLY MANAGED. A second table lists the CAs `ca`, `etcd-ca` and `front-proxy-ca` with a residual time of `9y`. The first `token list` shows kind's token `abcdef.0123456789abcdef` with a TTL a little under `24h`, USAGES `authentication,signing`, and EXTRA GROUPS `system:bootstrappers:kubeadm:default-node-token`. `token create` prints one line, `kubeadm join <cluster>-control-plane:6443 --token <new token> --discovery-token-ca-cert-hash sha256:<64 hex digits>`, and the next listing shows the new token with a TTL of about `30m`. `token delete` prints `bootstrap token "<token id>" deleted`, and the last listing shows only kind's token again. The `grep` on the worker prints the line `unsafeSkipCAVerification: true`: kind trades the CA pin for convenience, which a real cluster's join command does not.
@@ -1028,13 +1070,13 @@ klab -n kube-system exec "etcd-$KLAB_CP" -- etcdctl \
 klab -n kube-system exec "etcd-$KLAB_CP" -- etcdutl snapshot status /tmp/klab-snapshot.db --write-out=table
 ```
 
-Expected results: `etcdctl version` prints `etcdctl version: 3.7.0` and an API version line. `snapshot save` writes a few log lines and ends with `Snapshot saved at /tmp/klab-snapshot.db`. `etcdutl snapshot status` prints a one-row table with the columns HASH, REVISION, TOTAL KEYS, TOTAL SIZE and VERSION; a new kind cluster has a few hundred keys and a size of a few megabytes. Before you run the next line, predict what `etcdctl snapshot status` will do with the same file; then run it.
+Expected results: `etcdctl version` prints `etcdctl version: 3.7.0` and an API version line. Find `Snapshot saved at /tmp/klab-snapshot.db` in the output from `snapshot save`. It can also report the server version. `etcdutl snapshot status` prints a one-row table with the columns HASH, REVISION, TOTAL KEYS, TOTAL SIZE and VERSION. Before you run the next line, predict what `etcdctl snapshot status` will do with the same file. Then compare its output with the table.
 
 ```bash
-klab -n kube-system exec "etcd-$KLAB_CP" -- etcdctl snapshot status /tmp/klab-snapshot.db || true
+klab -n kube-system exec "etcd-$KLAB_CP" -- etcdctl snapshot status /tmp/klab-snapshot.db
 ```
 
-Expected result: no status table. `etcdctl` does not recognize `status` under `snapshot` and prints the usage of its `snapshot` command instead, which lists `save` as the only subcommand: in etcd 3.7, `etcdctl snapshot` has nothing else. Read the output rather than the exit status here, because printing usage for an unknown subcommand does not necessarily end with a non-zero status; the command ends with `|| true` so that a non-zero status does not end a shell that has `errexit` set.
+Expected result: the command exits successfully and prints `Manages etcd node snapshots` and the `Available Commands:` help for `snapshot`. The only subcommand it lists is `save`. The status table belongs to the `etcdutl` command you ran above.
 
 - [ ] Saved a snapshot without `ETCDCTL_API` and read its status with `etcdutl`.
 - [ ] Showed that `etcdctl` no longer has `snapshot status`.
@@ -1062,10 +1104,23 @@ Expected results: the first line prints the mirror Pod UID and one container ID.
 Now remove the manifest from the watched directory and put it back. The copy outside the directory is the backup; the last command checks that the restored file is identical to it before the backup is removed.
 
 ```bash
+klab_wait_scheduler_stop() {
+  local containers
+  for _ in {1..30}; do
+    containers=$(klab_cp crictl ps --name '^kube-scheduler$' -q) || return
+    if [[ -z $containers ]]; then
+      printf 'Running scheduler containers: [%s]\n' "$containers"
+      return
+    fi
+    sleep 2
+  done
+  printf 'The scheduler container did not stop within the wait window.\n' >&2
+  return 1
+}
 klab_cp cp /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/kube-scheduler.yaml.klab-backup &&
   klab_cp mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/kube-scheduler.yaml.klab-moved &&
   klab_wait_pod "$KLAB_SCHED" absent &&
-  echo "Running scheduler containers: [$(klab_cp crictl ps --name '^kube-scheduler$' -q)]"
+  klab_wait_scheduler_stop
 klab_cp mv /etc/kubernetes/kube-scheduler.yaml.klab-moved /etc/kubernetes/manifests/kube-scheduler.yaml &&
   klab_wait_pod "$KLAB_SCHED" present &&
   klab -n kube-system wait --for=condition=Ready "pod/$KLAB_SCHED" --timeout=180s &&
@@ -1076,10 +1131,84 @@ klab_cp mv /etc/kubernetes/kube-scheduler.yaml.klab-moved /etc/kubernetes/manife
   echo "Scheduler restored in new container $KLAB_CID3."
 ```
 
-Expected results: after the move, the mirror Pod disappears within a minute and the line prints `Running scheduler containers: []`, because kubelet stopped the static Pod when its manifest left the directory. After the move back, the Pod reappears, becomes `Ready` (`pod/kube-scheduler-<node> condition met`), runs in a new container, and the last line reads `Scheduler restored in new container <id>.` If any command in the second block fails, do not continue: check with `klab_cp ls /etc/kubernetes/manifests /etc/kubernetes` where the manifest is, put `kube-scheduler.yaml` back into `manifests` from `kube-scheduler.yaml.klab-moved` or `kube-scheduler.yaml.klab-backup`, and run the second block's checks again until the scheduler is `Ready`.
+Expected results: after the move, the mirror Pod disappears. The runtime can still list the scheduler container while it stops. When a successful listing shows no running scheduler, the block prints `Running scheduler containers: []`. After the move back, the Pod reappears, becomes `Ready` (`pod/kube-scheduler-<node> condition met`), runs in a new container, and the last line reads `Scheduler restored in new container <id>.`
+
+<details>
+<summary>If the scheduler inspection or restore stops</summary>
+
+**Lesson advice.** Inspect `/etc/kubernetes/manifests` and `/etc/kubernetes` with `klab_cp ls` before you retry. If the manifest is outside the watched directory, put it back from `kube-scheduler.yaml.klab-moved` or `kube-scheduler.yaml.klab-backup`. If it is already back, leave it in place. Start the remaining checks at `klab_wait_pod "$KLAB_SCHED" present` and verify the scheduler is `Ready` before continuing.
+
+</details>
 
 - [ ] Showed that deleting the mirror Pod changed the UID but not the container.
 - [ ] Stopped and restarted the scheduler by moving its manifest, and verified the restore.
+
+#### Diagnose an API server that cannot start
+
+In the same disposable control-plane container, simulate an invalid API server flag. Before you inject the fault, predict which command can still distinguish a manifest decode failure from a server argument error if `kubectl` cannot reach the API. The block keeps the original manifest outside the watched directory and checks the injected line before replacing the active file.
+
+```bash
+klab_cp sh -eu -c '
+  active=/etc/kubernetes/manifests/kube-apiserver.yaml
+  backup=/etc/kubernetes/kube-apiserver.yaml.klab-backup
+  stage=/etc/kubernetes/kube-apiserver.yaml.klab-stage
+  test ! -e "$backup"
+  cp "$active" "$backup"
+  sed "s/^    - kube-apiserver$/&\n    - --klab-invalid-flag/" "$backup" > "$stage"
+  grep -Fxq -- "    - --klab-invalid-flag" "$stage"
+  mv "$stage" "$active"
+'
+
+klab_apiserver_error() {
+  local ids id log
+  for _ in {1..60}; do
+    ids=$(klab_cp crictl ps -a --name '^kube-apiserver$' -q) || return
+    for id in $ids; do
+      if log=$(klab_cp crictl logs "$id" 2>&1) &&
+        grep -F 'unknown flag: --klab-invalid-flag' <<< "$log"; then
+        return 0
+      fi
+    done
+    sleep 2
+  done
+  echo 'No API server container reported the injected flag error.' >&2
+  return 1
+}
+klab_apiserver_error
+klab_cp journalctl -u kubelet -n 20 --no-pager
+klab --request-timeout=5s get --raw=/livez
+```
+
+The runtime log identifies `unknown flag: --klab-invalid-flag`. That output comes from an API server process that started and rejected an argument. A YAML decode error would instead identify the manifest in the kubelet journal before any container started from it. The last request is expected to fail with a refused connection while the invalid flag is present. Use the same restore block if the diagnostic commands stop early.
+
+```bash
+klab_restore_apiserver() {
+  local ready
+  klab_cp sh -eu -c '
+    active=/etc/kubernetes/manifests/kube-apiserver.yaml
+    backup=/etc/kubernetes/kube-apiserver.yaml.klab-backup
+    stage=/etc/kubernetes/kube-apiserver.yaml.klab-stage
+    cp "$backup" "$stage"
+    mv "$stage" "$active"
+  ' || return
+  for _ in {1..60}; do
+    if ready=$(klab --request-timeout=3s get --raw=/readyz 2>/dev/null) && [[ $ready == ok ]]; then
+      klab_cp cmp /etc/kubernetes/manifests/kube-apiserver.yaml /etc/kubernetes/kube-apiserver.yaml.klab-backup &&
+        klab_cp rm /etc/kubernetes/kube-apiserver.yaml.klab-backup &&
+        echo 'API server ready with the original manifest.'
+      return
+    fi
+    sleep 2
+  done
+  echo 'API server did not become ready. The original manifest backup is still available.' >&2
+  return 1
+}
+klab_restore_apiserver
+```
+
+**Lesson advice.** If the restore refuses or times out, check the manifest and backup paths and read the kubelet journal locally before you retry the restore block. Continue after the health request succeeds and the block confirms that the active manifest matches the backup.
+
+- [ ] Explained which process rejected the flag and verified API recovery after restoring the manifest.
 
 ### Task 6: Cordon, Drain, and Uncordon the Worker
 
@@ -1101,6 +1230,13 @@ klab get nodes
 
 Expected results: both `drain-test` Pods run on the worker. After `cordon`, the worker's STATUS is `Ready,SchedulingDisabled`. The drain warns that it is ignoring the DaemonSet-managed `kindnet` and `kube-proxy` Pods, evicts both `drain-test` Pods and any other evictable Pod on the worker (a CoreDNS Pod there, for example, moves to the control-plane node, because CoreDNS tolerates the control-plane taint), and ends with `node/<worker> drained`. The replacement `drain-test` Pods stay `Pending`, because the worker is cordoned and the control-plane node is tainted. After `uncordon`, the rollout completes, both Pods run on the worker again, and `klab get nodes` shows both nodes `Ready` with no `SchedulingDisabled`.
 
+**Lesson advice.** If drain fails in this task or in a drill, read its error and restore scheduling on the worker before retrying. Check the disruption policy and the controller for the Pods named in the error. Use the rollout status to confirm that the workload recovered.
+
+```bash
+klab uncordon "$KLAB_WORKER"
+klab get node "$KLAB_WORKER"
+```
+
 - [ ] Showed `SchedulingDisabled` and explained why the replacement Pods waited.
 - [ ] Uncordoned the worker and confirmed that no node stays cordoned.
 
@@ -1117,7 +1253,7 @@ These commands need real hosts, so do not run them in the kind containers: `kube
 <details>
 <summary>Answers</summary>
 
-1. The `Swap` preflight check prints a warning, not an error, so `init` continues through `certs`, `kubeconfig`, `etcd`, `control-plane` and `kubelet-start`. kubelet then exits because `failSwapOn` defaults to `true`, and `wait-control-plane` times out waiting for kubelet and the control-plane components. The fix is in the host or the kubelet configuration, not in kubeadm flags.
+1. The `Swap` preflight check prints a warning. If the other checks pass, `init` continues through `certs`, `kubeconfig`, `etcd`, `control-plane` and `kubelet-start`. kubelet then exits because `failSwapOn` defaults to `true`. `wait-control-plane` times out at the kubelet health check, before it checks the control-plane components. Correct the host's swap state or the kubelet configuration.
 2. It stops before changing anything, with an error that the file uses an old API spec, `kubeadm.k8s.io/v1beta3`, and that you should convert it with `kubeadm config migrate` using an older kubeadm that still reads it.
 3. Discovery fails, because the bootstrap token expired after its default 24-hour TTL, so the API server no longer accepts it. Run `kubeadm token create --print-join-command` on the control plane and use the new command.
 4. kubeadm checks the version skew and the cluster's health, backs up the etcd data and the static Pod manifests under `/etc/kubernetes/tmp`, renews the node's leaf certificates (unless you pass `--certificate-renewal=false`), and rewrites the static Pod manifests one component at a time, with kubelet restarting each one. CoreDNS and kube-proxy are upgraded too. The kubelet on every node, including this one, is still the 1.36 package until you drain the node and upgrade kubelet and kubectl. <!-- exam-version-literal: example 1.36 -->
@@ -1127,7 +1263,7 @@ These commands need real hosts, so do not run them in the kind containers: `kube
 
 ### Practice Drills
 
-Use these timed drills after the guided tasks, in the same lab cluster and Bash session. They preserve the command practice from this module, but treat the targets as approximate lab pacing rather than a reason to rush through output you do not understand.
+Use these timed drills after the guided tasks, in the same lab cluster and Bash session. The targets are planning estimates. Allow enough time to read the output and explain the result before you advance.
 
 #### Drill 1: Node Management Commands (Target: 3 minutes)
 
@@ -1236,14 +1372,17 @@ printf '%s\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: klab-static' '  
   docker exec -i "${KLAB_CP:?run the Setup block first}" tee /etc/kubernetes/manifests/klab-static.yaml >/dev/null
 
 # Wait and verify (the mirror pod name ends with the node name)
+klab -n kubeadm-lab wait --for=create "pod/klab-static-$KLAB_CP" --timeout=120s
+klab -n kubeadm-lab wait --for=condition=Ready "pod/klab-static-$KLAB_CP" --timeout=120s
 klab -n kubeadm-lab get pods -o wide
 
 # Remove the static pod and confirm it is gone
 klab_cp rm /etc/kubernetes/manifests/klab-static.yaml
+klab -n kubeadm-lab wait --for=delete "pod/klab-static-$KLAB_CP" --timeout=120s
 klab -n kubeadm-lab get pods -o wide
 ```
 
-Expected results: within a short time the `kubeadm-lab` namespace shows `klab-static-<control-plane node>` running on the control-plane node, even though that node carries the control-plane taint: kubelet runs static Pods without the scheduler, so taints do not apply. Repeat the `get pods` command if it is still being created. After the `rm`, the mirror Pod disappears within a minute.
+Expected results: the waits confirm the `klab-static-<control-plane node>` mirror Pod exists and becomes `Ready`. The `kubeadm-lab` namespace shows it running on the control-plane node despite that node's `NoSchedule` taint, because kubelet starts this static Pod without the scheduler. After the `rm`, the delete wait confirms that the mirror Pod is gone.
 
 #### Drill 6: Certificate Inspection (Target: 5 minutes)
 
@@ -1273,6 +1412,8 @@ klab wait --for=condition=Ready=Unknown node/"$KLAB_WORKER" --timeout=180s
 klab get nodes   # the worker shows NotReady
 klab describe node "$KLAB_WORKER" | grep -A10 Conditions
 klab -n default get events --field-selector involvedObject.kind=Node,involvedObject.name="$KLAB_WORKER"
+klab_worker systemctl show -p ActiveState --value kubelet
+klab_worker journalctl -u kubelet -n 20 --no-pager
 
 # Fix: restart kubelet on the worker, then verify recovery
 klab_worker systemctl start kubelet
@@ -1280,14 +1421,16 @@ klab wait --for=condition=Ready node/"$KLAB_WORKER" --timeout=180s
 klab get nodes
 ```
 
-Expected results: about 40 to 60 seconds after the stop, `Ready` becomes `Unknown` and `kubectl get nodes` shows the worker as `NotReady`; the conditions carry the reason `NodeStatusUnknown` and the message `Kubelet stopped posting node status.`, and the Node events include one with reason `NodeNotReady`. After the restart the worker returns to `Ready` within a minute. Module 5.4 explores this failure in depth.
+Expected results: after the stop, `Ready` becomes `Unknown` and `kubectl get nodes` shows the worker as `NotReady`. The conditions carry the reason `NodeStatusUnknown` and the message `Kubelet stopped posting node status.` The service state is `inactive`, and the local journal records the stop. After the restart, the worker returns to `Ready`. Module 5.4 explores this failure in depth.
+
+**Lesson advice.** If the worker stays `NotReady` after the restart, compare the local service state and the latest journal entries with the Node condition before moving on. If the service is still inactive, retry the start and wait for `Ready` after diagnosing the journal error.
 
 #### Drill 8: Challenge - Node Maintenance Workflow
 
 Perform a complete maintenance workflow:
 
 1. Cordon the node
-2. Drain all workloads
+2. Drain the evictable workloads
 3. Simulate maintenance by waiting 30 seconds
 4. Uncordon the node
 5. Verify Pods can be scheduled again
@@ -1295,9 +1438,17 @@ Perform a complete maintenance workflow:
 ```bash
 # YOUR TASK: Complete this without looking at the solution
 klab -n kubeadm-lab create deployment maint-test --image=busybox:1.37 --replicas=2 -- sleep 3600
+klab -n kubeadm-lab rollout status deployment/maint-test --timeout=180s
 
 # Start timer - Target: 3 minutes total
 ```
+
+<details>
+<summary>Hint: check placement before starting maintenance</summary>
+
+**Lesson advice.** Use the worker's scheduling state and the deployment's Pod placement as separate checks. Find the command that stops new placement and the one that requests eviction. Before uncordoning, predict where a replacement Pod can be placed in this two-node cluster.
+
+</details>
 
 <details>
 <summary>Solution</summary>
@@ -1330,39 +1481,43 @@ klab -n kubeadm-lab delete deployment maint-test
 
 </details>
 
-**Card A: `kubeadm init` also installs a CNI plugin.** An engineer runs `kubeadm init` on a fresh virtual machine, observes that the control plane components start up, and immediately deploys customer applications. When CoreDNS and workload Pods remain indefinitely in the `Pending` or `ContainerCreating` status, they assume the cluster scheduler or API server has encountered an internal software bug. They spend hours investigating control plane logs and restarting system services without realizing the cluster still lacks a networking provider.
+### Transfer the diagnosis to a different cluster
+
+Use the bootstrap, diagnosis, and maintenance outcomes to choose a next check for each hypothetical case. State what evidence would change that next step before opening the feedback.
+
+**Card A: CoreDNS is pending after CNI installation.** The API is reachable and the intended CNI has a DaemonSet, but its Pod on the worker is crash-looping. CoreDNS is still pending. What should you check before deciding to reinstall the CNI or restart the control plane?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Compare the CNI's configuration with the cluster</summary>
 
-Failure layer: assuming cluster bootstrapping tools provision Pod network plugins automatically. Next action: install one CNI plugin, such as Calico, Flannel, or Cilium, from its current documentation, and confirm that the node becomes `Ready` and CoreDNS starts.
+**Lesson advice.** Read the CNI Pod's logs on the affected node and compare its required subnet and host prerequisites with the values you used at bootstrap. An installed plugin can still fail to configure Pod networking. Correct the incompatible input and verify the CNI and CoreDNS before touching the control plane.
 
 </details>
 
-**Card B: Deleting the API server Pod in kube-system restarts a stuck control plane.** An operator notices that the API server is responding slowly and attempts to restart it by executing `kubectl delete pod kube-apiserver-controlplane -n kube-system`. When the command completes and a new Pod immediately appears in the output, they assume the control plane binary process was fully recycled and reloaded its flags. They conclude the troubleshooting step is finished, unaware that the underlying container runtime never restarted the static Pod process.
+**Card B: The edited scheduler manifest looks right.** An operator saved `kube-scheduler.yaml.bak` alongside `kube-scheduler.yaml` before making a change. Both files describe the same Pod and have different arguments. What would you inspect locally before deciding which definition kubelet is using?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Find duplicate inputs in the watched directory</summary>
 
-Failure layer: mistaking an API server mirror Pod deletion for a host-level static Pod container restart. Next action: move the static Pod manifest out of `/etc/kubernetes/manifests/` and back, or stop the container with `crictl stop` so kubelet starts a new one, and confirm the new container ID with `crictl ps`.
+**Lesson advice.** Inspect every non-dot file in the watched directory and compare the manifest arguments with the running container. Move the backup outside that directory. Check which arguments and container ID kubelet leaves running before you decide whether a restart is needed.
 
 </details>
 
-**Card C: Cordon is enough before kernel maintenance.** A system administrator prepares a worker node for operating system kernel patching by marking it unschedulable with `kubectl cordon`. Because the node status shows `SchedulingDisabled`, they assume the machine is completely safe to reboot without interrupting existing platform traffic. They proceed immediately with the host reboot, accidentally severing active user connections and causing unhandled downtime for unevicted workloads.
+**Card C: A drain cannot evict the last healthy replica.** A system administrator cordons a worker for kernel patching. The eviction is refused, and the PodDisruptionBudget permits zero disruptions because the other replica is unready. What would make the drain safe to retry?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Restore the healthy capacity the disruption budget requires</summary>
 
-Failure layer: confusing scheduling prevention with workload eviction and graceful shutdown. Next action: execute `kubectl drain <node> --ignore-daemonsets` to gracefully evict running Pods to other nodes before powering down or rebooting the host.
+**Lesson advice.** Inspect the unready replica and the other nodes' available capacity. Wait until enough replicas are healthy for the budget to allow the eviction. Confirm that drain finishes before rebooting the host.
 
 </details>
 
-**Card D: `kubeadm reset` is the first fix for a failed join.** A junior engineer encounters a certificate verification error while joining a new worker node to an existing cluster and immediately executes `kubeadm reset -f`. Convinced that clearing the node state is the fastest way to resolve any bootstrapping mismatch, they rerun the command without diagnosing why the bootstrap token failed validation. They repeat this cycle multiple times, destroying local diagnostic logs and missing an expired join token or an incorrect discovery token hash.
+**Card D: A fresh token does not resolve a trust error.** A junior engineer uses a newly generated join command but changes the endpoint to a different load-balancer address. Discovery then rejects the certificate authority pin. What evidence should they compare before deciding whether to reset the worker?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Verify the endpoint and cluster CA before retrying discovery</summary>
 
-Failure layer: treating destructive state teardown as a substitute for root-cause diagnosis. Next action: inspect join logs, verify the control plane endpoint and firewall rules, check token validity with `kubeadm token list`, and regenerate a fresh join token if necessary before resetting node state.
+**Lesson advice.** Keep the join command's error. Confirm that the new endpoint routes to the intended control plane and compare the configured pin with a digest derived from that cluster's CA public key. Correct the discovery input before you consider resetting local state.
 
 </details>
 
@@ -1376,7 +1531,11 @@ Failure layer: treating destructive state teardown as a substitute for root-caus
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object, the etcd snapshot inside the etcd container and any scheduler backup inside the node container) and the run's private directory. The function refuses to run unless this session created the cluster and `KLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `KLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, the kind configuration and the now empty directory. It never touches another kind cluster, another container, your usual kubeconfig, or your own `kubectl` cache.
+Cleanup deletes this run's kind cluster, including its exercise objects, the in-container snapshot and any manifest backups left in the node container. The node image remains cached by Docker.
+
+The function checks the run's creation state, the relationship between the cluster name and directory, and the recorded Docker daemon ID. kind finds nodes on the daemon the Docker CLI selects. It can report success when the selected daemon has no matching nodes, so the daemon check comes first.
+
+The delete uses the run's kubeconfig. Once kind can list clusters and the run's name is absent, Cleanup removes the run's local kubeconfig, cache, configuration and directory. Those paths are separate from your usual kubeconfig and cache.
 
 ```bash
 klab_cleanup() {
@@ -1406,14 +1565,30 @@ klab_cleanup() {
   echo "Removed kind cluster $KLAB_CLUSTER and $KLAB_DIR."
   unset KLAB_CREATED KLAB_CLUSTER KLAB_DIR KLAB_DOCKER_ID KLAB_CP KLAB_WORKER klab_minor KLAB_JOIN KLAB_TOKEN \
     KLAB_SCHED KLAB_UID1 KLAB_UID2 KLAB_CID1 KLAB_CID2 KLAB_CID3 KLAB_DRILL_TOKEN KLAB_DRILL_JOIN
-  unset -f klab klab_cp klab_worker klab_wait_pod
+  unset -f klab klab_cp klab_worker klab_wait_pod klab_wait_scheduler_stop klab_apiserver_error klab_restore_apiserver
 }
 if ! klab_cleanup; then
   echo "klab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+  false
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-kubeadm-..."`, then the final line reads `Removed kind cluster cka-kubeadm-<suffix> and /tmp/cka-kubeadm.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `KLAB_DIR=...`, `KLAB_CLUSTER=...` and `KLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-kubeadm.*` shows run directories, and each cluster name is `cka-kubeadm-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `KLAB_DOCKER_ID=$(<"$KLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `KLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-kubeadm-..."`, then the final line reads `Removed kind cluster cka-kubeadm-<suffix> and /tmp/cka-kubeadm.<suffix>.` There is no automatic EXIT cleanup, so interrupting the exercise leaves it available for inspection.
+
+<details>
+<summary>If Cleanup stops or you lose the shell</summary>
+
+**Lesson advice.** If the run's directory holds files you saved, move those files out, leave the `docker-id` file in place, and retry Cleanup.
+
+`failed to update kubeconfig` can occur when kind cannot read or lock the run's kubeconfig, for example after a failed export. kind treats a missing kubeconfig as empty. Before removing the run directory, Cleanup still requires a successful listing in which the cluster name is absent.
+
+**Lesson advice.** For the failed kubeconfig case, remove this run's file and lock with `rm -f "$KLAB_DIR/kubeconfig" "$KLAB_DIR/kubeconfig.lock"`, then retry Cleanup.
+
+**Lesson advice.** If the daemon differs, switch your Docker context or `DOCKER_HOST` back until `docker info --format '{{.ID}}'` prints the recorded ID. Retry Cleanup then.
+
+**Lesson advice.** If you lose the Bash session, recover the `KLAB_DIR=...`, `KLAB_CLUSTER=...` and `KLAB_DOCKER_ID=...` values that Setup printed. If you lost the output, `ls -d /tmp/cka-kubeadm.*` lists possible run directories. The corresponding cluster name uses the directory suffix in lowercase. Read the original daemon ID with `KLAB_DOCKER_ID=$(<"$KLAB_DIR/docker-id")`. Leave a directory without that record alone. Check the current daemon and use `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` to find the cluster. Set `KLAB_CREATED=true` and retry Cleanup only for a directory and a cluster you know this run created.
+
+</details>
 
 ---
 
