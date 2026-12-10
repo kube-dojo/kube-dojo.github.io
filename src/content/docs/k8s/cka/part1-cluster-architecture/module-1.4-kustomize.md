@@ -758,7 +758,7 @@ The comparison is not about which tool is more professional. It is about where t
 | Template language | None. | None. | Go templates. |
 | Built into `kubectl` | Yes, through normal apply. | Yes, through `kubectl apply -k` and `kubectl kustomize`. | No, separate Helm CLI. |
 | Release history | No. | No. | Yes, Helm releases track revisions. |
-| Drift control | Apply on demand. | Render on demand unless paired with a reconciler. | Install or upgrade on demand unless paired with a reconciler. |
+| Drift control | Apply on demand unless paired with a reconciler. | Render on demand unless paired with a reconciler. | Install or upgrade on demand unless paired with a reconciler. |
 | Exam speed | **Lesson advice.** Fast for simple resources. | **Lesson advice.** Fast for overlays and patch tasks. | **Lesson advice.** Useful when chart tasks are explicit. |
 
 **Lesson advice.** For the CKA, choose the tool the task asks for. **Lesson advice.** If the task says apply a Kustomize configuration, use `kubectl apply -k`. **Lesson advice.** If it asks you to preview a Kustomize directory, use `kubectl kustomize`. **Lesson advice.** If it asks for a Helm release, use Helm. **Lesson advice.** Do not convert a Kustomize task into a Helm task because you prefer Helm. Kustomize's `helmCharts` field (Part 7) can render a chart inside an overlay, but it does so by running `helm template` (and `helm pull` for a remote chart): it creates no Helm release and keeps no release history.
