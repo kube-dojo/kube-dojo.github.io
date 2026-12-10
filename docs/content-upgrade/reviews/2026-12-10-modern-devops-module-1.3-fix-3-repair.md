@@ -2,9 +2,9 @@
 
 Parent inventory is the fix-2 seed `6e46c217f6b09e6cfb64b85eefc53ee18ac7b5719a4d1dbbf0aa48b5e0b4f9d5`, page digest `38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013`. Prior verdicts are the fix-round-2 set `c0a18e358da8655c7310ffae70e5b50b3c0dc22968f6756672ea45f8048e3816`. That set has no flips, so it can parent this round. Guidance policy stays `author-guidance-v1` on both sides.
 
-The repaired page is [Module 1.3](../../../src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md). Its Git blob is `f7cfa0ba607f6036482309f617a2af1e1e7bc32f` and its SHA-256 is `4bbeb55d311e4509b9c40a21e162c5ba08cd04ccec1b9d0aa3a685e17a8fd1f4`, committed at `c763c2ccc1a93b82b8aca02ca499dab3128f89ad`. The page is still 620 lines. The [seed](../../citation-seeds/prerequisites-modern-devops-module-1.3-cicd-pipelines.json) proposes 292 claims against 28 source snapshots. Its SHA-256 is `2d74496d77676184a4564f8a252af064045a138daafb97a9a7c54729d006fc21`. All 21 external captures match the retained raw captures from the parent round. No source was recaptured. The scratch packet exited 0. Its SHA-256 is `7c32b5cc26b81f9e8f4f267c137a392582b521fb3395e9bbe6e1a550c0f59d30`. It reported no literal gap and no unwaived cited-link gap. Recorded 2026-12-10T02:53:57Z.
+The repaired page is [Module 1.3](../../../src/content/docs/prerequisites/modern-devops/module-1.3-cicd-pipelines.md). Its Git blob is `aa0b7c712eb6955a1e424af96f0252882fe4e834` and its SHA-256 is `3c9de5a10203f79a7fcad38aed7642c05f6c42e62e74fa215d70f38652c3ca95`, committed at `511b84974ee7f6e25b283bd20bf3feb392a926a7`. The page is still 620 lines. The [seed](../../citation-seeds/prerequisites-modern-devops-module-1.3-cicd-pipelines.json) proposes 292 claims against 28 source snapshots. Its SHA-256 is `3f9ca308a81a2c036fabf6f4809cd1db7b7312bf5dc0c41ddb08ebbe727efdb3`. All 21 external captures match the retained raw captures from the parent round. No source was recaptured. The scratch packet exited 0. Its SHA-256 is `93d382b89cbdc5c474cb7a5e7322cba8e9c2901b1e1743f3ef2c945f76f392f4`. It reported no literal gap and no unwaived cited-link gap. Recorded 2026-12-10T03:07:04Z.
 
-Lineage against the parent seed and the fix-round-2 verdicts: carried 159, reverified 133. Of the reverified claims, 56 are `source_changed`, 61 are `affected`, 14 are `touched`, and 2 are `added`. None were removed. Census scope is the whole page, because the prior set reported omissions. Changed ranges are lines 56–165, 176–189, 194–251, and 572–584.
+Lineage against the parent seed and the fix-round-2 verdicts: carried 159, reverified 133. Of the reverified claims, 56 are `source_changed`, 59 are `affected`, 16 are `touched`, and 2 are `added`. None were removed. Census scope is the whole page, because the prior set reported omissions. Changed ranges are lines 56–165, 176–189, 194–251, and 572–584.
 
 The batch plan holds at most 12 reverified claims, in seed order. There are 12 batches. Batch 1 owns the omission census, and its packet names the changed ranges above.
 
@@ -23,7 +23,7 @@ The batch plan holds at most 12 reverified claims, in seed order. There are 12 b
 | 11 | MD13-C234, C235, C236, C237, C239, C241, C253, C254, C255, C256, C257, C260 |
 | 12 | MD13-C263 |
 
-The [lab proof](../../../scripts/labs/proofs/md-1.3-cicd-pipelines.json) binds the new page digest. Its SHA-256 is `63dbdd070454e42afe415a2f4e87a36e3be1f62b6288117a3887b37d26c94a82`. Its six Bash blocks are unchanged, at lines 300, 347, 394, 447, 491, and 557. The proof check bound all six. The site-health check reported 0 errors.
+The [lab proof](../../../scripts/labs/proofs/md-1.3-cicd-pipelines.json) binds the new page digest. Its SHA-256 is `35c7903a7dd667df92161464a09589fd447f505f2557dadd60f0be12c189fcb3`. Its six Bash blocks are unchanged, at lines 300, 347, 394, 447, 491, and 557. The proof check bound all six. The site-health check reported 0 errors.
 
 Grok 4.7 (xAI) authored the page repair and the seed. The source verifier for the round that follows is Claude Opus 5.5 (Anthropic), outside the author family. The editorial seat is the same model and family as that verifier, and it is outside the author family. The editorial has not run on these bytes.
 
@@ -33,10 +33,10 @@ Class A is an imperative or a recommendation that is not labelled as lesson advi
 
 | Member | Line | Disposition |
 | --- | --- | --- |
-| MD13-C033 | 60 | Class A. The two imperatives are now what the Kubernetes images page says: avoid `:latest` in production because it is harder to track and roll back, and specify a meaningful tag or a digest. |
+| MD13-C033 | 60 | Class A. The images page's avoid-`:latest` sentence is the one statement of that cost. Digest identity is the one "unique identifier" sentence. The extra immutable, stays-fixed, and stays-on-the-bytes sentences, and the trailing latest sentence, are cut. |
 | MD13-C034 | 62 | Class A. The verification rule is attributed to the content-descriptor spec. The sentence does not add a second check. |
-| MD13-C043 | 88 | Class C. Trivy finds IaC issues and misconfigurations. The README names OS packages and software dependencies in use (SBOM) and known vulnerabilities (CVEs). The Module 1.1 citation is dropped. The claim is external. |
-| MD13-C066 | 131 | Class A. The descriptor's digest is the check on retrieved bytes. The labelled advice on line 133 stays and is not repeated here. |
+| MD13-C043 | 88 | Class C. The sentence points at the scanner row for what the Trivy README lists, including IaC issues and misconfigurations. It does not restate that row. The Module 1.1 citation is dropped. The claim is external. |
+| MD13-C066 | 131 | Class A. The line is only the exercise pointer. The digest, Trivy, and Cosign sentences are cut. Lines 62, 128, 129, and 133 already state them. |
 | MD13-C067 | 137 | Class B, unchanged fact. The sentence stays "A pipeline can produce an artifact." |
 | MD13-C067.2 | 137 | Class B. The claim is only "The replacement strategy decides which Pods run during an update." Its only candidate is the Deployment page. |
 | MD13-C067.3 | 137 | Class B, added. "Who fetches the desired state is a separate GitOps property." Its only candidate is OpenGitOps principles v1.0.0. |
@@ -54,7 +54,7 @@ Class A is an imperative or a recommendation that is not labelled as lesson advi
 | MD13-C097 | 206 | Class A. "Read Trivy" and "Use Cosign" are cut. Those choices are already labelled on line 133 and stated in the scanner table. The paragraph states what this exercise compares. |
 | MD13-C107 | 241 | Class A. "Promote the digest" is now "The digest stays fixed, so it is the identity when the bytes must not change." |
 | MD13-C109 | 248 | Class A. "The controller to consider" is now what the Deployment page names for an at-most guarantee. |
-| MD13-C254 | 574 | Class A. "Use the image digest as the comparison value" is now "The image digest is the comparison value." |
+| MD13-C254 | 574 | Class A, then the Transfer card. The opening names the tag-or-digest outcome and does not state the comparison value. The heading names that outcome. Line 576 asks only what to compare. |
 | MD13-C257 | 581 | Class A. "Compare" and "Do not pull that tag again" are cut. The check is the running image's digest against the digest that was promoted. |
 
 Checked, and not members of these classes:
@@ -77,6 +77,6 @@ The new advice does not restate the default of 10, the cleanup-after-complete fa
 
 The candidate is the Deployment page, `https://kubernetes.io/docs/concepts/workloads/controllers/deployment/`.
 
-## What this record does not do
+## Editorial 1
 
-The editorial has not run on these bytes. Fix round 3 has not started. No verdict in this file is a judgment of these bytes.
+The first editorial, on the earlier page bytes `4bbeb55d311e4509b9c40a21e162c5ba08cd04ccec1b9d0aa3a685e17a8fd1f4`, returned REVISE. Its record is [editorial 1](2026-12-10-modern-devops-module-1.3-fix-3-editorial-1.md). D7 was 3 and the sum was 31/40. Prediction clauses 1 and 3 failed. The bytes in this record are the response to that class: neighbouring facts said twice, and a Transfer card that stated its answer and asked an action the reveal did not answer. A second editorial has not run on these bytes. Fix round 3 has not started. No verdict in this file is a judgment of these bytes.
