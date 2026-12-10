@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.1-control-plane",
-  "page_sha256": "bf23d2e449c2a87e7dba60b7d10538bed8887f95b17e355f2fb163fb6b72cdde",
+  "page_sha256": "943eff8f35bfdba4f4e6c2d1fb81dcb717d8de03d18774a26a24d6b237092599",
   "page_commit": "c3bf1d4463097f8dc70e52478ba0fddde702fe67",
-  "page_blob": "5a2e8995d0d0af7e689b47a7d3bb41d6d39a2831",
+  "page_blob": "87f149ec8f84993f4fd1a552c9890c561435778d",
   "author": {
     "identity": "grok-4.7",
     "family": "xai",
@@ -4650,7 +4650,7 @@
     },
     {
       "claim_id": "CKA11-0474",
-      "claim_text": "To restart a static Pod you can temporarily remove its manifest file from /etc/kubernetes/manifests/",
+      "claim_text": "To restart a static Pod you can temporarily remove its manifest file from /etc/kubernetes/manifests",
       "line_start": 512,
       "line_end": 512,
       "kind": "external",
@@ -5703,6 +5703,59 @@
       "literal": "https://etcd.io/docs/v3.7/op-guide/runtime-configuration/",
       "reason": "etcd.io is not a citation domain. The quorum claim is carried by the allowlisted Kubernetes etcd task and the etcd v3.7.0 health handler.",
       "kind": "link"
+    },
+    {
+      "claim_id": "CKA11-0457",
+      "literal": "--controllers",
+      "reason": "The kubeadm control-plane manifest sets this argument as Name controllers with value *,bootstrapsigner,tokencleaner. That captured line does not spell the two dashes."
+    },
+    {
+      "claim_id": "CKA11-0463",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/rest/storage_core.go",
+      "reason": "Sibling citation on the same line for the ComponentStatus source. This claim quotes the lifecycle return."
+    },
+    {
+      "claim_id": "CKA11-0463",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go",
+      "reason": "Sibling citation on the same line for the deprecation format. This claim quotes the lifecycle return."
+    },
+    {
+      "claim_id": "CKA11-0464",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/rest/storage_core.go",
+      "reason": "Sibling citation on the same line for the ComponentStatus source. This claim quotes the deprecation format."
+    },
+    {
+      "claim_id": "CKA11-0464",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go",
+      "reason": "Sibling citation on the same line for the lifecycle return. This claim quotes the deprecation format."
+    },
+    {
+      "claim_id": "CKA11-0459",
+      "kind": "link",
+      "literal": "https://kubernetes.io/docs/concepts/architecture/controller/",
+      "reason": "Sibling citation on the same line for the control-loop sentence. This claim quotes the controller names."
+    },
+    {
+      "claim_id": "CKA11-0459",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go",
+      "reason": "Sibling citation on the same line for the feature gate. This claim quotes the controller names."
+    },
+    {
+      "claim_id": "CKA11-0460",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
+      "reason": "Sibling citation on the same line for the controller names. This claim quotes the control-loop sentence."
+    },
+    {
+      "claim_id": "CKA11-0460",
+      "kind": "link",
+      "literal": "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go",
+      "reason": "Sibling citation on the same line for the feature gate. This claim quotes the control-loop sentence."
     }
   ],
   "parent": {
