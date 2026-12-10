@@ -12,7 +12,7 @@ Start with basic command-line skills, [Git Basics](/prerequisites/zero-to-termin
 
 ## Choose Your Route
 
-For the section's foundation, start with **1.1–1.3** in order: IaC, GitOps, then CI/CD. Observability lists [Kubernetes Basics](/prerequisites/kubernetes-basics/) and [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/). GitOps and CI/CD list earlier modules as prerequisites; check each module's own prerequisites and exercise setup before starting. For further depth, continue to **1.5 Platform Engineering** after 1.1–1.4, then **1.6 DevSecOps** after 1.1–1.5, as their headers recommend. You can return to a later topic for reference, but review its listed prerequisites first.
+For the section's foundation, start with **1.1–1.3** in order: IaC, GitOps, then CI/CD. Observability lists [Kubernetes Basics](/prerequisites/kubernetes-basics/) and [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/). GitOps and CI/CD list earlier modules as prerequisites; check each module's own prerequisites and exercise setup before starting. For further depth, continue to **1.5 Platform Engineering** after 1.1–1.4, then **1.6 DevSecOps** after 1.1–1.5, as their headers recommend.
 
 ## Modules
 
