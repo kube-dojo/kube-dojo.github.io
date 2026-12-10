@@ -1148,13 +1148,16 @@
       "line_end": 321,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
-        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go"
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/patchtransformer/PatchTransformer.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The patches field contains a list of patches applied in the order they are specified.",
-        "P2": "To find the correct Resource for a Json6902 patch, it is mandatory to specify the target field in kustomization.yaml."
+        "P1": "Resources are loaded before the overlay's transformers run.",
+        "P2": "Kustomize runs patches before the namespace and name transformers in the same kustomization.",
+        "P3": "The namespace transformer follows patches.",
+        "P4": "Without an explicit selector, strategic merge locates a resource by the original identity in the patch."
       }
     },
     {
@@ -1420,12 +1423,14 @@
       "line_end": 414,
       "kind": "external",
       "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The patches field contains a list of patches applied in the order they are specified.",
-        "P2": "To find the correct Resource for a Json6902 patch, it is mandatory to specify the target field in kustomization.yaml."
+        "P1": "Kustomize runs patches before the namespace and name transformers in the same kustomization.",
+        "P2": "The prefix transformer follows patches.",
+        "P3": "A Kustomize build renders resources for inspection."
       }
     },
     {
@@ -2089,13 +2094,17 @@
       "line_end": 517,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "Build a set of KRM resources using a 'kustomization.yaml' file.",
-        "P2": "To apply those resources, run kubectl apply with --kustomize or -k flag:"
+        "P1": "Kustomize runs patches before the namespace and name transformers in the same kustomization.",
+        "P2": "The namespace transformer follows patches.",
+        "P3": "The prefix transformer follows patches.",
+        "P4": "The suffix transformer follows patches.",
+        "P5": "The legacy JSON 6902 transformer runs after namespace, prefix, and suffix.",
+        "P6": "A Kustomize build renders resources for inspection."
       }
     },
     {
@@ -3443,12 +3452,16 @@
       "line_end": 810,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/patchtransformer/PatchTransformer.go"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The patches field contains a list of patches applied in the order they are specified.",
-        "P2": "To find the correct Resource for a Json6902 patch, it is mandatory to specify the target field in kustomization.yaml."
+        "P1": "Resources are loaded before the overlay's transformers run.",
+        "P2": "Kustomize runs patches before the namespace and name transformers in the same kustomization.",
+        "P3": "The prefix transformer follows patches.",
+        "P4": "Without an explicit selector, strategic merge locates a resource by the original identity in the patch."
       }
     },
     {
@@ -3675,12 +3688,16 @@
       "line_end": 864,
       "kind": "external",
       "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/patchtransformer/PatchTransformer.go",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "value of this field is prepended to the names of all resources",
-        "P2": "value of this field is appended to the names of all resources"
+        "P1": "Kustomize runs patches before the namespace and name transformers in the same kustomization.",
+        "P2": "The prefix transformer follows patches.",
+        "P3": "Without an explicit selector, strategic merge locates a resource by the original identity in the patch.",
+        "P4": "A Kustomize build renders resources for inspection."
       }
     },
     {
@@ -4034,13 +4051,19 @@
       "line_end": 903,
       "kind": "external",
       "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/plugin/builtin/patchtransformer/PatchTransformer.go",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/",
         "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The patches field contains a list of patches applied in the order they are specified.",
-        "P2": "To find the correct Resource for a Json6902 patch, it is mandatory to specify the target field in kustomization.yaml."
+        "P1": "Kustomize runs patches before the namespace and name transformers in the same kustomization.",
+        "P2": "The prefix transformer follows patches.",
+        "P3": "With an explicit target, strategic merge selects resources using that target.",
+        "P4": "Without an explicit selector, strategic merge locates a resource by the original identity in the patch.",
+        "P5": "A Kustomize build renders resources for inspection.",
+        "P6": "The Deployment's spec.replicas expresses the desired replica count."
       }
     },
     {
@@ -4693,12 +4716,17 @@
       "line_end": 1412,
       "kind": "external",
       "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/kustomization.go",
         "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The patches field contains a list of patches applied in the order they are specified.",
-        "P2": "To find the correct Resource for a Json6902 patch, it is mandatory to specify the target field in kustomization.yaml."
+        "P1": "The legacy strategic-merge transformer runs before the patches transformer.",
+        "P2": "Kustomize runs patches before the namespace and name transformers in the same kustomization.",
+        "P3": "Migration appends a moved strategic-merge file after existing patches.",
+        "P4": "The listed order determines when entries in patches apply.",
+        "P5": "A Kustomize build renders resources for inspection."
       }
     },
     {
