@@ -7,7 +7,7 @@ sidebar:
 lab:
   id: cka-1.5-crds-operators
   url: https://killercoda.com/kubedojo/scenario/cka-1.5-crds-operators
-  duration: "40 min"
+  duration: "40 min (estimate)"
   difficulty: advanced
   environment: kubernetes
 ---
@@ -850,7 +850,7 @@ Deleting the CRD removes the custom resources of that type because the API type 
 <details>
 <summary>5. A <code>CronTab</code> custom resource is rejected because <code>spec.replicas</code> is <code>15</code>, but the team insists the operator could handle that value. Where should the fix be made?</summary>
 
-The rejection happened at the API validation boundary, so the manifest or CRD schema must change before the operator is involved. If replicas above `10` are valid, the schema change is an API change and needs tests against stored objects and clients. If the limit is intentional, the invalid value is in the manifest. The operator has no stored object to reconcile.
+The rejection happened at the API validation boundary, so the manifest or CRD schema must change before the operator is involved. If replicas above `10` are valid, changing the schema maximum changes the API validation contract. If the limit is intentional, the invalid value is in the manifest. The operator has no stored object to reconcile.
 
 </details>
 
@@ -904,7 +904,7 @@ Setup refuses a second run in this shell, checks the client and Docker, records 
 - It then creates the `crd-lab` namespace.
 - The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory.
 - It also defines `crdlab_wait_discovery`, which tries up to 30 times, sleeping two seconds between attempts, until fresh discovery lists exactly the resources a task expects.
-- It accepts an answer only when `kubectl` itself succeeded, so a failed call, which prints nothing, never counts as the empty list a task waits for.
+- It accepts a discovery listing only when `kubectl` succeeds and the listing matches. A failed call never counts.
 
 </details>
 
@@ -1206,7 +1206,7 @@ until crdlab_must_fail 'should be less than or equal to 6' crdlab patch website 
 crdlab_must_fail 'should be less than or equal to 6' crdlab patch website shop --type=merge -p '{"spec":{"replicas":9}}' --dry-run=server
 ```
 
-Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website "shop" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If accepted, the dry run prints `patched (server dry run)` and the wrapper prints an `UNEXPECTED:` line. The block first retries only that dry run quietly every 2 seconds, at most 15 times, because the new maximum may not be enforced yet, and then runs it once more to print the rejection.
+Expected results: `customresourcedefinition.apiextensions.k8s.io/websites.stable.example.com patched`, then a rejected server dry run: `The Website "shop" is invalid: spec.replicas: Invalid value: 9: spec.replicas in body should be less than or equal to 6`. The dry run stores nothing. If the API accepts the dry run, the wrapper prints an `UNEXPECTED:` line and returns failure. The block first retries only that dry run quietly every 2 seconds, at most 15 times, because the new maximum may not be enforced yet, and then runs it once more to print the rejection.
 
 ```bash
 crdlab label website shop owner=web-team
