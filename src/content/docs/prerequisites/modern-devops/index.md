@@ -4,11 +4,11 @@ sidebar:
   order: 0
 ---
 
-This section connects infrastructure, delivery, observation, platform, and security practices. It is for learners who have begun working with Git and Kubernetes.
+This section has six modules: Infrastructure as Code, GitOps, CI/CD Pipelines, Observability Fundamentals, Platform Engineering Concepts, and Security Practices (DevSecOps). It is for learners who have begun working with Git and Kubernetes.
 
 ## Before You Start
 
-Start with basic command-line skills, [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [Kubernetes Basics](/prerequisites/kubernetes-basics/), including [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/). If these are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/), especially [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/). The [prerequisites route](/prerequisites/) recommends [Git Deep Dive](/prerequisites/git-deep-dive/) before this section. Review [Kubernetes Basics](/prerequisites/kubernetes-basics/) for deployments, Services, and manifests; GitOps also lists Kubernetes Basics as preparation. Observability lists [Kubernetes Basics](/prerequisites/kubernetes-basics/) and [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/).
+Start with basic command-line skills, [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [Kubernetes Basics](/prerequisites/kubernetes-basics/), including [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/). If these are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/). The [prerequisites route](/prerequisites/) recommends [Git Deep Dive](/prerequisites/git-deep-dive/) before this section. Review [Kubernetes Basics](/prerequisites/kubernetes-basics/) for deployments, Services, and manifests; GitOps also lists Kubernetes Basics as preparation. Observability lists [Kubernetes Basics](/prerequisites/kubernetes-basics/) and [Module 1.1: Infrastructure as Code](module-1.1-infrastructure-as-code/).
 
 ## Choose Your Route
 
