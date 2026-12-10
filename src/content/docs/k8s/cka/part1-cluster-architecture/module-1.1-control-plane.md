@@ -51,7 +51,7 @@ Think of Kubernetes operations like a busy airport control room. The API server 
 
 A common early mistake is picturing the control plane as one large process. Kubernetes is deliberately split into specialized components so each responsibility can fail, scale, and recover independently. The API server handles the front door and validation path, etcd holds persisted cluster state, the scheduler chooses nodes for unscheduled Pods, and the controller manager runs reconciliation loops that keep desired and observed state moving toward each other. Worker-side components then make those decisions real by starting containers, reporting status, and programming network rules.
 
-The following architecture diagram is the starting map. CreateInitStaticPodManifestFiles will write all static pod manifest files needed to bring up the control plane. Run on every node, maintaining running pods and providing the Kubernetes runtime environment. Kubernetes also uses Leases to ensure only one instance of a component is running at any given time. The control plane components also communicate with the API server over the secure port. By default, the API server stores plain-text representations of resources into etcd.
+The following architecture diagram is the starting map. In this kubeadm cluster, the control plane components run as static Pods on the control plane node, while node components run on every node to keep Pods running and provide the container runtime. Kubernetes also uses Leases to ensure only one instance of a component is running at any given time. The control plane components also communicate with the API server over the secure port. By default, the API server stores plain-text representations of resources into etcd.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -243,7 +243,7 @@ kubectl -n kube-system get pods -l component=etcd
 kubectl -n kube-system logs etcd-<control-plane-node>
 ```
 
-kubeadm 1.37 deploys etcd 3.7.0 by default. You no longer need it: the v3 API has been the `etcdctl` default since etcd 3.4, and the 3.6 and 3.7 `etcdctl` has no other API version, so it does not read the variable and only logs it as an unrecognized environment variable. etcdutl includes restoring snapshots. <!-- exam-version-literal: example 1.37 -->
+kubeadm 1.37 deploys etcd 3.7.0 by default. Older guides prefix commands with `ETCDCTL_API=3`, but `etcdctl` has used the v3 API by default since etcd 3.4, and versions 3.6 and 3.7 only log that prefix as an unrecognized environment variable. `etcdutl` includes restoring snapshots. <!-- exam-version-literal: example 1.37 -->
 
 Hypothetical scenario: `kubectl get pods -A` works slowly, `kubectl apply` often times out, and API server logs show repeated storage latency warnings.
 
@@ -299,7 +299,7 @@ After the API server accepts a Pod object, the scheduler watches for Pods that d
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Filtering is about hard constraints. Pod isn't (yet) schedulable. Scoring is different: it chooses among nodes that passed the hard tests, often preferring better resource balance, topology spread, or other configured priorities. In practice, the Events section of `kubectl describe pod` is your best first clue because it records why no node was accepted.
+Filtering is about hard constraints. If no node passes filtering, the Pod remains unschedulable. Scoring is different: it chooses among nodes that passed the hard tests, often preferring better resource balance, topology spread, or other configured priorities. In practice, the Events section of `kubectl describe pod` is your best first clue because it records why no node was accepted.
 
 ```bash
 # Pod stuck in Pending
@@ -310,7 +310,7 @@ kubectl describe pod <pod-name>
 #  2 node(s) didn't match Pod's node affinity/selector. preemption: ..."
 ```
 
-The message counts nodes per rejection reason, and in the Kubernetes 1.37 scheduler the taint reason is `node(s) had untolerated taint(s)`. A Pod with no FailedScheduling event at all and no `nodeName` is a different signal: nothing has tried to schedule it, which points at the scheduler itself. <!-- exam-version-literal: example 1.37 -->
+The message counts nodes per rejection reason, and in the Kubernetes 1.37 scheduler the taint reason is `node(s) had untolerated taint(s)`. **Lesson advice.** Use `kubectl describe node` to read the taint on the Node. A Pod with no FailedScheduling event at all and no `nodeName` is a different signal: nothing has tried to schedule it, which points at the scheduler itself. <!-- exam-version-literal: example 1.37 -->
 
 > **Pause and predict:** A Pod requests 4 CPU cores and 8Gi of memory, but no single node currently has that much allocatable capacity available. Predict the Pod phase, the kind of message you expect in `kubectl describe pod`, and whether restarting the scheduler would repair the situation.
 
@@ -336,7 +336,7 @@ kubectl -n kube-system get lease kube-scheduler \
 
 Leader election state lives in Lease objects (`coordination.k8s.io/v1`). The scheduler and the controller manager each hold a Lease in `kube-system` named after the component: `holderIdentity` names the current leader and `renewTime` shows its last renewal, which the leader repeats every few seconds. Older guides read leader election from an Endpoints or ConfigMap annotation; those lock types are removed, and in Kubernetes 1.37 `--leader-elect-resource-lock` accepts only `leases`. kubeadm starts both components with `--leader-elect=true`, so even a single control plane node has these Leases. Kubernetes 1.37 also ships coordinated leader election, in which the API server picks the leader from `LeaseCandidate` objects, but it is a beta feature disabled by default (`CoordinatedLeaderElection` feature gate). <!-- exam-version-literal: example 1.37 -->
 
-A controller is a reconciliation loop: it watches desired state and observed state, compares them, and takes action when they differ. Kubernetes comes with a set of built-in controllers that run inside. Its `--controllers` flag chooses which run (kubeadm passes `--controllers=*,bootstrapsigner,tokencleaner` to add two that are off by default). <!-- exam-version-literal: example 1.37 -->
+A controller is a reconciliation loop: it watches desired state and observed state, compares them, and takes action when they differ. The `kube-controller-manager` runs the built-in controllers. Its `--controllers` flag chooses which run (kubeadm passes `--controllers=*,bootstrapsigner,tokencleaner` to add two that are off by default). <!-- exam-version-literal: example 1.37 -->
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -370,7 +370,7 @@ A controller is a reconciliation loop: it watches desired state and observed sta
 | **EndpointSlice** | Services, Pods | Creates EndpointSlices that reference all Pods matching the Service selector and record serving, terminating, and ready conditions |
 | **Endpoints** | Services, Pods | Still maintains the legacy v1 Endpoints objects, an API deprecated since v1.33 <!-- exam-version-literal: historical 1.33 --> |
 | **ServiceAccount** | Namespaces | Creates default ServiceAccount |
-| **Namespace** | Namespaces | A Namespace deletion kicks off a sequence of operations that remove all objects |
+| **Namespace** | Namespaces | A Namespace deletion kicks off a sequence of operations that remove objects in that namespace |
 
 Two rows changed shape in recent releases. Node failure handling is split across two controllers: the node lifecycle controller notices missed heartbeats and taints the node, and the separate taint-eviction-controller, whose feature gate has been GA since v1.34, deletes Pods that do not tolerate those taints. Module 5.4 walks through that timing on a live node. And Service endpoints now come from EndpointSlices: kube-proxy reads EndpointSlices, while `kubectl get endpoints` still works but prints a deprecation warning. <!-- exam-version-literal: historical 1.34 -->
 
@@ -429,7 +429,7 @@ kubectl logs -n kube-system kube-controller-manager-<control-plane-node>
 kubectl logs -n kube-system kube-controller-manager-<node> | grep -i "error\|failed"
 ```
 
-Node agents complete the path from desired state to running containers. The kubelet registers the node, renews the node's Lease in `kube-node-lease` as its heartbeat. While a Pod runs, the kubelet manages containers and translates the Pod's spec. The kube-proxy component is responsible for implementing a virtual IP; its default mode is iptables. Ensures that Pods are running, including their containers. <!-- exam-version-literal: example 1.37 -->
+Node agents complete the path from desired state to running containers. The kubelet registers the node, renews the node's Lease in `kube-node-lease` as its heartbeat. While a Pod runs, the kubelet manages containers and translates the Pod's spec. The kube-proxy component is responsible for implementing a virtual IP; its default mode is iptables. The kubelet ensures that Pods are running, including their containers. <!-- exam-version-literal: example 1.37 -->
 
 ```bash
 # On the node: kubelet status, logs, and configuration
@@ -468,7 +468,7 @@ Start with Service, EndpointSlice, kube-proxy, and node firewall or dataplane ch
 
 ## End-to-End Deployment Walkthrough and Recovery
 
-The following command looks simple, but it causes several independent control loops to cooperate. Read the timeline slowly and notice how each step depends on the previous state becoming visible through the API. You can define Deployments to create new ReplicaSets. A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time. A scheduler watches for newly created Pods that have no Node assigned. Ensures that Pods are running, including their containers.
+The following command looks simple, but it causes several independent control loops to cooperate. Read the timeline slowly and notice how each step depends on the previous state becoming visible through the API. You can define Deployments to create new ReplicaSets. A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time. A scheduler watches for newly created Pods that have no Node assigned. The kubelet ensures that Pods are running, including their containers.
 
 ```bash
 kubectl create deployment nginx --image=nginx:1.30 --replicas=3
@@ -531,7 +531,7 @@ Worked example: suppose you run `kubectl create deployment api --image=nginx:1.3
 
 If the ReplicaSet exists and three Pods exist, but all three Pods are `Pending`, the diagnostic owner changes. The Deployment and ReplicaSet controllers did their jobs well enough to create Pods. Now inspect Pod Events and scheduler logs. The answer might be a failed scheduler, but it might also be a correct scheduler refusing an impossible request. A Pod that asks for a label no node has should stay Pending until the label changes, the Pod spec changes, or a matching node joins. Treat the scheduler as a decision engine, not as a magic placement force.
 
-.spec.nodeName for a Pod, that action bypasses the scheduler. Look at kubelet Events, image pull status, volume attachment, CNI setup, and runtime logs on the assigned node. A missing image pull secret, a broken container runtime socket, or a CNI configuration error can all appear after scheduling succeeds. The control plane still records status, but the next useful evidence is often node-local. Time is easily lost here if they keep reading scheduler logs after the Pod is already bound.
+If a Pod stays in `ContainerCreating` with `.spec.nodeName` already set, whether by scheduling or by setting the field directly to bypass scheduling, look at kubelet Events, image pull status, volume attachment, CNI setup, and runtime logs on the assigned node. A missing image pull secret, a broken container runtime socket, or a CNI configuration error can all appear after scheduling succeeds. The control plane still records status, but the next useful evidence is often node-local. Time is easily lost here if they keep reading scheduler logs after the Pod is already bound.
 
 API server symptoms require a different entry point because the API server is your normal window into the cluster. If `kubectl get --raw='/readyz?verbose'` works, use it because it gives structured readiness checks. If it fails with connection refused or TLS errors, move to the control plane node and inspect kubelet plus the API server manifest. If it works but reports etcd-related readiness failures, you have evidence that the API process is alive but its storage dependency is not healthy enough for normal service. That distinction changes whether you inspect API flags, certs, network reachability, or etcd itself.
 
@@ -719,7 +719,7 @@ The expected results below were checked with the lab proof on kind for the Kuber
 
 ### Setup
 
-This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. To use kind, you will also need to install docker. Once you have docker running you can create a cluster. (node commands run with `docker exec` inside the kind node container, never on your own machine; `systemctl`, `journalctl` and `crictl` below all run inside that container), kind v0.33.0, `jq`, and a `kubectl` client within one minor version (older or newer) of kube-apiserver. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need kind v0.33.0, `jq`, a `kubectl` client within one minor version of `kube-apiserver`, and a running Docker daemon (node commands run with `docker exec` inside the kind node container, never on your own machine; `systemctl`, `journalctl` and `crictl` below all run inside that container). Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, and `cplab_node` runs a command inside this run's verified node container. <!-- exam-version-literal: example 1.36 1.38 -->
 
@@ -736,7 +736,7 @@ cplab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: 
 if [[ -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'; run cplab_cleanup first." >&2; false
 elif [[ -z $cplab_minor || $cplab_minor -lt 36 || $cplab_minor -gt 38 ]]; then
-  echo "kubectl is supported within one minor version (older or newer) of kube-apiserver." >&2; false
+  echo "kubectl client minor '${cplab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first." >&2; false
 elif ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then
   echo 'This lab needs jq and a running Docker daemon; install or start them first.' >&2; false
 elif ! CPLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $CPLAB_DOCKER_ID ]]; then
@@ -799,7 +799,7 @@ Expected results:
 - The running kubelet's configuration shows `"staticPodPath": "/etc/kubernetes/manifests"` and `"fileCheckFrequency": "20s"`.
 - The scheduler Pod's `kubernetes.io/config.mirror` annotation prints a hash, and its owner is `Node/<cluster>-control-plane`: the API object is a mirror of a file on that node, not something a controller created.
 - `systemctl is-active` prints `active` twice: the kubelet and containerd are systemd services, not Pods.
-- List running containers: `crictl ps`.
+- `crictl ps` lists running containers for the `kube-system` Pods above, including the four static control plane components.
 
 <details>
 <summary>Solution notes for Task 1</summary>
@@ -850,7 +850,7 @@ cplab -n kube-system get pod "etcd-$CPLAB_NODE" -o jsonpath='{.spec.containers[0
 cplab_node grep -E -- '--(etcd-servers|authorization-mode|secure-port)=' /etc/kubernetes/manifests/kube-apiserver.yaml
 ```
 
-Expected results: the server version is `v1.37.0`. `containerd --version` names containerd `v2.3.4`, and `crictl version` reports `RuntimeName: containerd` with `RuntimeVersion: v2.3.4`, which is what the kind v0.33.0 base image installs. The etcd image is `registry.k8s.io/etcd:3.7.0-0`, the etcd that kubeadm 1.37 selects. The API server manifest shows `--etcd-servers=https://127.0.0.1:2379`, `--authorization-mode=Node,RBAC` and `--secure-port=6443`: only the Kubernetes API servers using TLS authentication. <!-- exam-version-literal: example 1.37 -->
+Expected results: the server version is `v1.37.0`. `containerd --version` names containerd `v2.3.4`, and `crictl version` reports `RuntimeName: containerd` with `RuntimeVersion: v2.3.4`, which is what the kind v0.33.0 base image installs. The etcd image is `registry.k8s.io/etcd:3.7.0-0`, the etcd that kubeadm 1.37 selects. The API server manifest shows `--etcd-servers=https://127.0.0.1:2379`, `--authorization-mode=Node,RBAC` and `--secure-port=6443`. The API server is the only lab component configured to reach etcd, and it uses TLS authentication. <!-- exam-version-literal: example 1.37 -->
 
 <details>
 <summary>Solution notes for Task 3</summary>
@@ -1018,7 +1018,7 @@ cplab -n cplab-work rollout status deployment/drill-mystery --timeout=180s
 cplab_node ls -A /etc/kubernetes/cplab-backup/
 ```
 
-Expected results: both waits print `condition met`, then `deployment "drill-mystery" successfully rolled out`. The backup listing prints nothing, whichever file this run moved. A scheduler watches for newly created Pods that have no Node assigned. You can define Deployments to create new ReplicaSets, or to remove existing Deployments and adopt all their resources with new Deployments.
+Expected results: both waits print `condition met`, then `deployment "drill-mystery" successfully rolled out`. The backup listing prints nothing, whichever file this run moved. The scheduler has recovered when the Pending Pods receive a node, and the controller manager has recovered when the missing ReplicaSet appears and the Deployment rolls out.
 
 </details>
 
@@ -1289,7 +1289,7 @@ First check: `kubectl describe node` for the condition and the taints.
 <details>
 <summary>Feedback for Card B</summary>
 
-A `FailedScheduling` event means the scheduler already ran and refused the Pod. In Kubernetes 1.37 the taint reason is `node(s) had untolerated taint(s)`. <!-- exam-version-literal: example 1.37 -->
+A `FailedScheduling` event means the scheduler already ran and refused the Pod. In Kubernetes 1.37 the taint reason is `node(s) had untolerated taint(s)`. **Lesson advice.** Use `kubectl describe node` to find the taint on the Node object. <!-- exam-version-literal: example 1.37 -->
 
 </details>
 
