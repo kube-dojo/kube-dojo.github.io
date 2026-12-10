@@ -733,7 +733,7 @@ Expected results:
 - `/etc/crictl.yaml` holds `runtime-endpoint: unix:///run/containerd/containerd.sock`.
 - `crictl version` prints `RuntimeName: containerd`, `RuntimeVersion: v2.3.4`, and `RuntimeApiVersion: v1`, the only CRI API version the 1.37 kubelet accepts. <!-- exam-version-literal: example 1.37 -->
 - The `crictl info` lines include `"type": "RuntimeReady"` and `"type": "NetworkReady"`, each preceded by `"status": true`.
-- In the hosted run, `crictl pods` listed `Ready` sandboxes for the control-plane static Pods, `kube-proxy`, and `kindnet`. `crictl ps` listed `Running` containers for those Pods.
+- `crictl pods` lists `Ready` sandboxes including those for the control-plane static Pods, `kube-proxy`, and `kindnet`. `crictl ps` lists `Running` containers for those Pods.
 - `stat` prints `cgroup2fs`. The kubelet file says `cgroupDriver: systemd`, which kind writes for Kubernetes 1.24 and later, and the journal line reads `Using cgroup driver setting received from the CRI runtime` with `cgroupDriver="systemd"`. <!-- exam-version-literal: historical 1.24 -->
 
 <details>
@@ -929,7 +929,7 @@ extlab get pods -o wide
 extlab -n kube-system get pods
 ```
 
-Expected results: `ls` prints `10-kindnet.conflist`, the node wait prints `condition met`, `crictl info` shows `NetworkReady` preceded by `"status": true` again, both new Pods become Ready with `10.244.0.x` addresses, and every `kube-system` Pod is `Running`. **Lesson advice.** If the node is still `NotReady` after two minutes, recheck its `Ready` message and the runtime's `NetworkReady` status using the evidence commands above.
+Expected results: `ls` prints `10-kindnet.conflist`, the node wait prints `condition met`, `crictl info` shows `NetworkReady` preceded by `"status": true` again, both new Pods become Ready with `10.244.0.x` addresses, and every `kube-system` Pod is `Running`. The restore command removes the backup copy. **Lesson advice.** If the node is still `NotReady` after two minutes, recheck its `Ready` message and the runtime's `NetworkReady` status using the evidence commands above. If `NetworkReady` is still false, run the Cleanup block.
 
 <details>
 <summary>Solution notes for Task 6</summary>
@@ -1030,7 +1030,7 @@ Decide whether each claim holds. This practices the Diagnose outcome: connect a 
 **Card C.** A PVC stays Pending. Its events say it is waiting for the external provisioner `ebs.csi.aws.com`, and `kubectl get csidrivers` prints `No resources found`. The next step is to resize the node disk.
 
 <details>
-<summary>Check a claim whose driver is not registered</summary>
+<summary>Check a claim waiting on its provisioner.</summary>
 
 **False.** The claim event says provisioning is still waiting for the named provisioner. An empty `CSIDriver` list shows no driver configuration objects. `CSINode` reports which drivers kubelet has registered on each node. **Lesson advice.** Check the named provisioner's workload and logs before changing the claim or the node disk.
 
