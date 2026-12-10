@@ -285,7 +285,9 @@ kubectl exec pod-a -- wget -qO- --timeout=2 http://<pod-b-ip>
 
 ### When the Network Is Not Ready
 
-When diagnosing CNI, separate readiness symptoms, sandbox symptoms, and data-path symptoms. When containerd has no CNI network loaded, it reports `NetworkReady` as false, the node goes `NotReady`, and new Pods without a matching toleration stay `Pending`. If the configuration exists but the plugin fails, for example a missing binary, an unhealthy agent, or exhausted IP addresses, Pods are scheduled but stay in `ContainerCreating` with `FailedCreatePodSandBox` events naming the plugin. If Pods are Running but cannot reach each other, the plugin may be assigning addresses but failing at routes, encapsulation, policy, or host firewall integration.
+**Lesson advice.** When diagnosing CNI, separate readiness symptoms, sandbox symptoms, and data-path symptoms.
+
+When containerd has no CNI network loaded, it reports `NetworkReady` as false, the node goes `NotReady`, and new Pods without a matching toleration stay `Pending`. If the configuration exists but the plugin fails, for example a missing binary, an unhealthy agent, or exhausted IP addresses, Pods are scheduled but stay in `ContainerCreating` with `FailedCreatePodSandBox` events naming the plugin. If Pods are Running but cannot reach each other, the plugin may be assigning addresses but failing at routes, encapsulation, policy, or host firewall integration.
 
 **Lesson advice.** If only cross-node traffic fails, suspect overlay, routing, BGP, cloud security groups, or eBPF program state before blaming application containers.
 
