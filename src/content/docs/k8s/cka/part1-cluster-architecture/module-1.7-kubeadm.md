@@ -1315,6 +1315,8 @@ klab uncordon "$KLAB_WORKER"
 klab get node "$KLAB_WORKER"
 ```
 
+Expected result: after uncordon succeeds, the worker no longer shows `SchedulingDisabled`. The output still reports its readiness separately.
+
 - [ ] Showed `SchedulingDisabled` and explained why the replacement Pods waited.
 - [ ] Uncordoned the worker and confirmed that no node stays cordoned.
 
