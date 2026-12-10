@@ -1,0 +1,509 @@
+{
+  "schema": "kubedojo.source_acceptance.v1",
+  "schema_version": 1,
+  "disposition": "applicable",
+  "page_digest": "sha256:f83973c8290c9ea48b4c4dbe9ec7a949c52891d2454552c45a1e54d066682443",
+  "seed_digest": "sha256:0348b1ee28e0b1f0ea51bc3bf43d6cd2729f138caca75412aab661d93f58daf4",
+  "coverage": {
+    "material_claim_ids": [
+      "MDH001",
+      "MDH002",
+      "MDH003",
+      "MDH004",
+      "MDH005",
+      "MDH006",
+      "MDH007",
+      "MDH008",
+      "MDH009",
+      "MDH010",
+      "MDH011",
+      "MDH012",
+      "MDH013",
+      "MDH014",
+      "MDH016",
+      "MDH017",
+      "MDH018",
+      "MDH019",
+      "MDH020",
+      "MDH021",
+      "MDH022",
+      "MDH023"
+    ],
+    "reviewed_claim_ids": [
+      "MDH001",
+      "MDH002",
+      "MDH003",
+      "MDH004",
+      "MDH005",
+      "MDH006",
+      "MDH007",
+      "MDH008",
+      "MDH009",
+      "MDH010",
+      "MDH011",
+      "MDH012",
+      "MDH013",
+      "MDH014",
+      "MDH016",
+      "MDH017",
+      "MDH018",
+      "MDH019",
+      "MDH020",
+      "MDH021",
+      "MDH022",
+      "MDH023"
+    ],
+    "uncovered_claim_ids": []
+  },
+  "claims": [
+    {
+      "claim_id": "MDH001",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The prerequisites hub names this section Modern DevOps.",
+      "source": {
+        "retrieval_uri": "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "snapshot_digest": "sha256:4ebc984ad819ca8d0b904b3e5714b1aa8fdef5033b0510b8861d322f6c1a5946",
+        "quote": "### [Modern DevOps](modern-devops/) — 6 modules",
+        "locator": "Core Sections, Modern DevOps heading"
+      }
+    },
+    {
+      "claim_id": "MDH002",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The six captured module files carry exactly these six titles, in order 1.1 to 1.6.",
+      "source": {
+        "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+        "quote": "title: \"Module 1.1: Infrastructure as Code\"",
+        "locator": "frontmatter title"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+          "snapshot_digest": "sha256:d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
+          "quote": "title: \"Module 1.2: GitOps\"",
+          "locator": "frontmatter title"
+        },
+        {
+          "retrieval_uri": "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+          "snapshot_digest": "sha256:38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013",
+          "quote": "title: \"Module 1.3: CI/CD Pipelines\"",
+          "locator": "frontmatter title"
+        },
+        {
+          "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+          "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+          "quote": "title: \"Module 1.4: Observability Fundamentals\"",
+          "locator": "frontmatter title"
+        },
+        {
+          "retrieval_uri": "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+          "snapshot_digest": "sha256:69aefb58ba1d5551cbaef46be937674af45ab97e75b3f7c1054af2ffb828a413",
+          "quote": "title: \"Module 1.5: Platform Engineering Concepts\"",
+          "locator": "frontmatter title"
+        },
+        {
+          "retrieval_uri": "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2",
+          "snapshot_digest": "sha256:7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
+          "quote": "title: \"Module 1.6: Security Practices (DevSecOps)\"",
+          "locator": "frontmatter title"
+        }
+      ]
+    },
+    {
+      "claim_id": "MDH003",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The first modules require Git Basics and Kubernetes Basics, so the section assumes learners have begun with Git and Kubernetes.",
+      "source": {
+        "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+        "quote": "**Prerequisites**: Basic command-line skills, [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [Kubernetes Basics](/prerequisites/kubernetes-basics/)",
+        "locator": "module header, Prerequisites"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+          "snapshot_digest": "sha256:d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
+          "quote": "[Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [Kubernetes Basics](/prerequisites/kubernetes-basics/)",
+          "locator": "module header, Prerequisites"
+        }
+      ]
+    },
+    {
+      "claim_id": "MDH004",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Module 1.1, the section entry point, lists exactly these prerequisites, including YAML for Kubernetes.",
+      "source": {
+        "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+        "quote": "**Prerequisites**: Basic command-line skills, [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [Kubernetes Basics](/prerequisites/kubernetes-basics/)",
+        "locator": "module header, Prerequisites"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+          "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+          "quote": "and [Kubernetes Basics](/prerequisites/kubernetes-basics/), including [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/).",
+          "locator": "module header, Prerequisites (continued)"
+        }
+      ]
+    },
+    {
+      "claim_id": "MDH005",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Zero to Terminal teaches command-line use and includes Module 0.6 Git Basics; Git Deep Dive also points to Zero to Terminal, especially Git Basics.",
+      "source": {
+        "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+        "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+        "quote": "Use the terminal (command line) to navigate, create, and manage files",
+        "locator": "What You will Learn list"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://2d5a8ba85d72a78ad9b47e2bfa94f8ae99efbc88",
+          "snapshot_digest": "sha256:5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+          "quote": "| 0.6 | [Git Basics — Track Your Work](module-0.6-git-basics/) | 90–120 min | Track your work with Git -- init, add, commit, log |",
+          "locator": "Modules table, row 0.6"
+        },
+        {
+          "retrieval_uri": "git-object://707e7a5160f652fbc96eb1f84101b0451f1fd293",
+          "snapshot_digest": "sha256:16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+          "quote": "[Zero to Terminal](../zero-to-terminal/) — especially Module 0.6 (Git Basics)",
+          "locator": "Prerequisites list"
+        }
+      ]
+    },
+    {
+      "claim_id": "MDH006",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The prerequisites hub states the curriculum recommends Git Deep Dive before Modern DevOps.",
+      "source": {
+        "retrieval_uri": "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "snapshot_digest": "sha256:4ebc984ad819ca8d0b904b3e5714b1aa8fdef5033b0510b8861d322f6c1a5946",
+        "quote": "this curriculum recommends it before Modern DevOps and its IaC, GitOps, and CI/CD topics.",
+        "locator": "Suggested Route, paragraph after diagram"
+      }
+    },
+    {
+      "claim_id": "MDH007",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The prerequisites hub states this exact advice.",
+      "source": {
+        "retrieval_uri": "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "snapshot_digest": "sha256:4ebc984ad819ca8d0b904b3e5714b1aa8fdef5033b0510b8861d322f6c1a5946",
+        "quote": "Before Modern DevOps, review Kubernetes Basics for deployments, Services, and manifests.",
+        "locator": "Suggested Route, sentence after diagram"
+      }
+    },
+    {
+      "claim_id": "MDH008",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The GitOps module header lists Kubernetes Basics among its prerequisites.",
+      "source": {
+        "retrieval_uri": "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "snapshot_digest": "sha256:d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
+        "quote": "[Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [Kubernetes Basics](/prerequisites/kubernetes-basics/)",
+        "locator": "module header, Prerequisites"
+      }
+    },
+    {
+      "claim_id": "MDH009",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The Observability module header lists exactly Kubernetes Basics and Module 1.1 as prerequisites.",
+      "source": {
+        "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+        "quote": "[Kubernetes Basics](/prerequisites/kubernetes-basics/) and [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/).",
+        "locator": "module header, Prerequisites"
+      }
+    },
+    {
+      "claim_id": "MDH010",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Module prerequisites fix the order: GitOps requires 1.1 and CI/CD requires 1.1 and 1.2; module 1.1 is labelled foundational.",
+      "source": {
+        "retrieval_uri": "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+        "snapshot_digest": "sha256:38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013",
+        "quote": "[Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) and [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/).",
+        "locator": "module header, Prerequisites"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+          "snapshot_digest": "sha256:d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
+          "quote": "**Prerequisites**: [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/)",
+          "locator": "module header, Prerequisites"
+        },
+        {
+          "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+          "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+          "quote": "**Complexity**: `[MEDIUM]` — Foundational concept.",
+          "locator": "module header, Complexity"
+        }
+      ]
+    },
+    {
+      "claim_id": "MDH011",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The Observability module header lists exactly Kubernetes Basics and Module 1.1 as prerequisites (repeat of line 11).",
+      "source": {
+        "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+        "quote": "[Kubernetes Basics](/prerequisites/kubernetes-basics/) and [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/).",
+        "locator": "module header, Prerequisites"
+      }
+    },
+    {
+      "claim_id": "MDH012",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "GitOps lists Module 1.1 and CI/CD lists Modules 1.1 and 1.2 as prerequisites.",
+      "source": {
+        "retrieval_uri": "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "snapshot_digest": "sha256:d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
+        "quote": "**Prerequisites**: [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/)",
+        "locator": "module header, Prerequisites"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+          "snapshot_digest": "sha256:38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013",
+          "quote": "[Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/) and [Module 1.2: GitOps](/prerequisites/modern-devops/module-1.2-gitops/).",
+          "locator": "module header, Prerequisites"
+        }
+      ]
+    },
+    {
+      "claim_id": "MDH013",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "This is navigation advice. The module headers do carry their own Prerequisites lines (GitOps lists Module 1.1 among others), and the hands-on exercises have their own setup sections (Module 1.1 Setup names its lab tools).",
+      "source": {
+        "retrieval_uri": "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "snapshot_digest": "sha256:d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
+        "quote": "**Prerequisites**: [Module 1.1: Infrastructure as Code](/prerequisites/modern-devops/module-1.1-infrastructure-as-code/), [Git Basics]",
+        "locator": "Module 1.2 header, Prerequisites line"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+          "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+          "quote": "Use Bash, a local Docker Engine",
+          "locator": "Module 1.1, Hands-On Exercise > Setup"
+        }
+      ]
+    },
+    {
+      "claim_id": "MDH014",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "Module 1.5's header lists Modules 1.1–1.4 as prerequisites. Module 1.6's header lists Modules 1.1–1.5.",
+      "source": {
+        "retrieval_uri": "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+        "snapshot_digest": "sha256:69aefb58ba1d5551cbaef46be937674af45ab97e75b3f7c1054af2ffb828a413",
+        "quote": "and [Module 1.4: Observability Fundamentals](/prerequisites/modern-devops/module-1.4-observability/).",
+        "locator": "Module 1.5 header, end of Prerequisites line (1.1–1.4)"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2",
+          "snapshot_digest": "sha256:7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
+          "quote": "and [Module 1.5: Platform Engineering Concepts](/prerequisites/modern-devops/module-1.5-platform-engineering/).",
+          "locator": "Module 1.6 header, end of Prerequisites line (1.1–1.5)"
+        }
+      ]
+    },
+    {
+      "claim_id": "MDH016",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The header gives 100–130 minutes. The outcomes cover comparing declarative and imperative work and diagnosing drift between code and live state, which matches the description.",
+      "source": {
+        "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+        "quote": "**Time to Complete**: 100–130 minutes (planning estimate for reading, setup, practice and cleanup).",
+        "locator": "Module 1.1 header"
+      }
+    },
+    {
+      "claim_id": "MDH017",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The header gives 80–110 minutes and the complexity note reads 'Desired state, drift and reconciliation'. The module names Git as the canonical state store, which matches the description.",
+      "source": {
+        "retrieval_uri": "git-object://3191179d8fdf4892f7901f1f324a4b63e101cc31",
+        "snapshot_digest": "sha256:d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
+        "quote": "**Time to Complete**: 80–110 minutes (planning estimate for reading, setup, practice and cleanup).",
+        "locator": "Module 1.2 header"
+      }
+    },
+    {
+      "claim_id": "MDH018",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The header gives 100–130 minutes. The 'Three names' section contrasts continuous integration, delivery and deployment, which matches the description.",
+      "source": {
+        "retrieval_uri": "git-object://d1dfde8e9152019d4073b71a2f01bbb83c9048b6",
+        "snapshot_digest": "sha256:38daa87cab88c9aa1409e8cf3b65690a584e4e43cd52f0513fe3d38e29fa2013",
+        "quote": "**Time to Complete**: 100–130 minutes (planning estimate for reading, setup, practice and cleanup).",
+        "locator": "Module 1.3 header"
+      }
+    },
+    {
+      "claim_id": "MDH019",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The header gives 70–100 minutes. The module says it works with metrics, logs and traces and has a Service Objectives section (SLI, SLO, error budget), which matches the description.",
+      "source": {
+        "retrieval_uri": "git-object://45c7771d6f6f72874706c2e27bda435b8e1aece9",
+        "snapshot_digest": "sha256:35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+        "quote": "**Time to Complete**: 70–100 minutes (planning estimate for reading, the exercise, and cleanup).",
+        "locator": "Module 1.4 header"
+      }
+    },
+    {
+      "claim_id": "MDH020",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The header gives 80–110 minutes. The outcomes cover designing an internal platform boundary, formulating a golden path and measuring a platform, which matches the description.",
+      "source": {
+        "retrieval_uri": "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+        "snapshot_digest": "sha256:69aefb58ba1d5551cbaef46be937674af45ab97e75b3f7c1054af2ffb828a413",
+        "quote": "**Time to Complete**: 80–110 minutes (long-form read + design exercise)",
+        "locator": "Module 1.5 header"
+      }
+    },
+    {
+      "claim_id": "MDH021",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The header gives 80–110 minutes. The outcomes place security checks across the develop, distribute, deploy and runtime phases, which matches the description.",
+      "source": {
+        "retrieval_uri": "git-object://925a29c18dc6228fee236db1bedd975dde0fc4b2",
+        "snapshot_digest": "sha256:7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
+        "quote": "**Time to Complete**: 80–110 minutes (planning estimate for reading, setup, practice and cleanup).",
+        "locator": "Module 1.6 header"
+      }
+    },
+    {
+      "claim_id": "MDH022",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The six header ranges add up to 510–690 minutes, which is 8 h 30 min to 11 h 30 min. Five headers label the time a planning estimate. Module 1.5's header gives the same 80–110 range but labels it 'long-form read + design exercise' instead.",
+      "source": {
+        "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+        "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+        "quote": "**Time to Complete**: 100–130 minutes (planning estimate for reading, setup, practice and cleanup).",
+        "locator": "Module 1.1 header; 1.2–1.6 headers give 80–110, 100–130, 70–100, 80–110, 80–110"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://f38a9635d8f7c8e805a399a3a93b7ce8a6f5a71c",
+          "snapshot_digest": "sha256:69aefb58ba1d5551cbaef46be937674af45ab97e75b3f7c1054af2ffb828a413",
+          "quote": "**Time to Complete**: 80–110 minutes (long-form read + design exercise)",
+          "locator": "Module 1.5 header"
+        }
+      ]
+    },
+    {
+      "claim_id": "MDH023",
+      "verdict": "SUPPORTED",
+      "verifier_class": "factual",
+      "rationale": "The prerequisites hub tells readers to use its foundations when topics are unfamiliar and to choose the foundations that fit their goal. Module 1.1 calls itself the foundational concept, which fits it as the starting module.",
+      "source": {
+        "retrieval_uri": "git-object://813958660dbe12835392f8dafd34eb4cd9f10a7c",
+        "snapshot_digest": "sha256:4ebc984ad819ca8d0b904b3e5714b1aa8fdef5033b0510b8861d322f6c1a5946",
+        "quote": "This layer gives later tracks a shared foundation; use it when these topics are unfamiliar.",
+        "locator": "Prerequisites hub, Start Here If"
+      },
+      "additional_sources": [
+        {
+          "retrieval_uri": "git-object://ddb3ea7b3a8706f81728174e3ad9682de8bcaf82",
+          "snapshot_digest": "sha256:d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+          "quote": "**Complexity**: `[MEDIUM]` — Foundational concept.",
+          "locator": "Module 1.1 header"
+        }
+      ]
+    }
+  ],
+  "author": {
+    "identity": "xai grok-4.7; turn-kd-43-mdhub",
+    "family": "xai",
+    "evidence_ref": "turn-kd-43 child brief turn-kd-43-mdhub (#2278, #4099); dispatched author model grok-4.7"
+  },
+  "verifier": {
+    "identity": "claude-opus-5-5",
+    "family": "anthropic"
+  },
+  "run": {
+    "identity": "turn-kd-43-mdhub",
+    "status": "complete",
+    "batches": [
+      {
+        "batch": 1,
+        "task": "turn-kd-43-mdhub-r5b1",
+        "run_nonce": "0e795c9cc89b44a7bdbd82bb5ec552f0",
+        "timing": {
+          "started_at": null,
+          "finished_at": null,
+          "duration_s": 125.306
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "MDH001",
+          "MDH002",
+          "MDH003",
+          "MDH004",
+          "MDH005",
+          "MDH006",
+          "MDH007",
+          "MDH008",
+          "MDH009",
+          "MDH010",
+          "MDH011",
+          "MDH012"
+        ]
+      },
+      {
+        "batch": 2,
+        "task": "turn-kd-43-mdhub-r5b2",
+        "run_nonce": "71ff9057782f402c8653fe1bbfbd378a",
+        "timing": {
+          "started_at": null,
+          "finished_at": null,
+          "duration_s": 117.338
+        },
+        "verifier": {
+          "identity": "claude-opus-5-5",
+          "family": "anthropic"
+        },
+        "claim_ids": [
+          "MDH013",
+          "MDH014",
+          "MDH016",
+          "MDH017",
+          "MDH018",
+          "MDH019",
+          "MDH020",
+          "MDH021",
+          "MDH022",
+          "MDH023"
+        ]
+      }
+    ]
+  }
+}
