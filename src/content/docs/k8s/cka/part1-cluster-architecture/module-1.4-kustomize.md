@@ -21,7 +21,7 @@ lab:
 >
 > **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked on 2026-11-30 against the Kubernetes 1.37 documentation and source and against Kustomize v5.8.1, the version built into `kubectl` v1.37.0; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: example 1.37 -->
 
-**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-1.4) (7 units, browser-only progress, no analytics).
+**Short on time?** Daily Dojo practice for this module is not available yet; the [Daily Dojo hub](/daily/#cka-module-1.4) shows its status.
 
 ---
 
@@ -108,8 +108,6 @@ A useful review question is whether a future teammate could read the base withou
 A production replica count such as `replicas: 10` belongs in an environment overlay rather than the shared base. The base should define only generic workload structures that all targets share safely, leaving environment-specific scale, resource boundaries, and capacity tuning to individual overlays.
 
 </details>
-
-Evaluating which fields belong in shared foundations versus environment customizations is a fundamental architectural discipline when constructing reproducible multi-cluster delivery pipelines.
 
 ---
 
@@ -255,8 +253,6 @@ The rendered Service will be named `dev-webapp`. The transformer prepends prefix
 
 </details>
 
-Examining rendered resource identifiers prior to applying an overlay ensures that internal network routing, service discovery endpoints, and ingress definitions align predictably across deployment environments.
-
 ```bash
 kubectl kustomize webapp/overlays/dev/
 ```
@@ -322,7 +318,7 @@ spec:
               cpu: "500m"
 ```
 
-Notice the patch target name: `webapp`, not `prod-webapp`. [Inside one kustomization, Kustomize runs `patches` before `namespace`, `namePrefix`, and `nameSuffix`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go), so a patch names the resource as it arrives from `resources`: `Deployment/webapp`, with no namespace. This surprises learners because the final object name includes the prefix, but the patch still describes the resource before this overlay renames it. For the same reason, do not copy the overlay's `namespace: production` into a patch's `metadata`: at patch time the resource has no namespace yet, so the patch would match nothing.
+Notice the patch target name: `webapp`, not `prod-webapp`. [Inside one kustomization, Kustomize runs `patches` before `namespace`, `namePrefix`, and `nameSuffix`](https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go), so a patch names the resource as it arrives from `resources`: `Deployment/webapp`, with no namespace. This surprises learners because the final object name includes the prefix, but the patch still describes the resource before this overlay renames it. For the same reason, do not copy the overlay's `namespace: production` into a patch's `metadata`: at patch time the resource has no namespace yet, so the patch would match nothing and the build would stop with `no resource matches strategic merge patch`.
 
 Preview production and inspect the output carefully. The final Deployment name should include the prefix, the namespace should be production, the image tag should be changed, and the replica count should be five. If any of those are missing, fix the render before applying to a cluster.
 
@@ -455,9 +451,9 @@ spec:
             periodSeconds: 10
 ```
 
-[If the base container is named `webapp` and the patch uses `app`, the strategic merge patch adds a second container instead of modifying the existing one.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) The render succeeds either way, and what happens at apply time depends on what the patch carried. A patch with only resource settings leaves the new `app` container without an image, which the API server rejects because every container needs one. A patch that also sets an image produces a valid Deployment with an unintended second container, which is worse because nothing fails. This is why previewing the full output and reading the container list matters.
+> **What would happen if:** Your production patch references a container named `app`, but the base Deployment's container is named `webapp`. Before you read on, decide whether you expect a render error, a new container, or a modified existing container.
 
-> **What would happen if:** Your production patch references a container named `app`, but the base Deployment's container is named `webapp`. Before running the command, decide whether you expect a render error, a new container, or a modified existing container. Then render the overlay and inspect `spec.template.spec.containers`.
+[If the base container is named `webapp` and the patch uses `app`, the strategic merge patch adds a second container instead of modifying the existing one.](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) The render succeeds either way, and what happens at apply time depends on what the patch carried. A patch with only resource settings leaves the new `app` container without an image, which the API server rejects because every container needs one. A patch that also sets an image produces a valid Deployment with an unintended second container, which is worse because nothing fails. This is why previewing the full output and reading the container list matters.
 
 JSON 6902 patches are better when you need exact operations, especially against scalar fields or lists where strategic merge behavior is not what you want. They are also useful when you want the patch to fail if a path is missing, because a `replace` operation expects the target path to exist. A JSON patch has no `metadata` of its own, so it always needs a `target`; without one the build fails with `must specify a target for JSON patch`.
 
@@ -517,7 +513,7 @@ Old repositories, blog posts, and some practice tasks still use fields from earl
 |------------------|---------------|-------------------------------------|
 | `bases` | `resources` | List the base directories under `resources`; nothing else changes. |
 | `commonLabels` | `labels` with `includeSelectors: true` | That is the exact equivalent, selectors and templates included. Leaving out `includeSelectors` removes the labels from selectors, which is also a selector change that a live Deployment rejects. |
-| `patchesStrategicMerge` | `patches` with `path:` (or inline `patch:`) | Each file becomes one `patches` entry. Both fields run before `namespace` and `namePrefix`, so the patch files need no change. |
+| `patchesStrategicMerge` | `patches` with `path:` (or inline `patch:`) | Each file becomes one `patches` entry. Both fields run before `namespace` and `namePrefix`, so the patch files need no change. `edit fix` appends the moved entries after any existing `patches`, so their order relative to those patches can change; compare renders. |
 | `patchesJson6902` | `patches` with `target` plus `path` or `patch` | Not the same target. `patchesJson6902` runs after `namespace`, `namePrefix`, `nameSuffix`, `labels`, and `commonAnnotations`, while `patches` runs before them, so a target that names the prefixed or namespaced resource selects nothing after the move and the patch is silently skipped; a patch that touched labels or annotations also now runs before those transformers. Retarget each entry to the resource as it arrives from `resources`, then compare renders. |
 | `imageTags` | `images` | Same entries under the current name. |
 | `vars` | `replacements` | A different mechanism; Kustomize marks the automatic conversion experimental. |
@@ -628,8 +624,6 @@ secretGenerator:
 Existing Pods will not roll automatically when applied. Because the generated ConfigMap name remains static, the Deployment pod template specification is unchanged, leaving the controller with no trigger to initiate a rolling update.
 
 </details>
-
-Understanding how workload controllers evaluate template mutations prevents silent divergence between runtime process state and updated configuration stored in the cluster.
 
 Legacy software stacks occasionally mandate predictable configuration object names rather than generated hashed identifiers. Disabling hash generation accommodates those naming constraints but requires deliberate operational intervention whenever configuration values must take effect immediately.
 
@@ -959,7 +953,7 @@ Use these questions as reasoning drills rather than recall checks. In each one, 
 
 ## Hands-On Exercise
 
-**Task**: Build, inspect, apply, and troubleshoot a Kustomize structure for a web application with development and production overlays, then meet a deprecated field and a broken path without damaging what is running.
+**Task**: The platform on-call reports that development and production were maintained as full copies of the same web application, a probe fix landed in only one copy, and production is still on the old image tag. Build one shared base and two overlays, preview every render, apply only after a dry run, then repair a deprecated field and a broken base path without storing the changes those mistakes would make.
 
 This exercise follows the same progression you should use in the exam: create the base, add a simple overlay, add a production overlay, render before applying, validate with dry-run and diff, apply only after the output is correct, and then clean up. It runs in a disposable kind cluster that the Setup block creates for this run only, and it never touches another cluster or your usual kubeconfig.
 
@@ -1198,6 +1192,18 @@ EOF
 
 ### Step 10: Create the production overlay
 
+Write `webapp/overlays/prod/kustomization.yaml` so the render differs from the base in these ways: prefix every name with `prod-`, put the objects in the `production` namespace, add `environment: production` and `app.kubernetes.io/managed-by: kustomize` to object metadata and pod templates without changing selectors, set the nginx tag to `1.25-alpine`, set five replicas and the resource requests and limits from the patches in Step 9, and replace the base ConfigMap's data with the keys in `config/app.env`.
+
+<details>
+<summary>Hint: where each requirement goes</summary>
+
+The prefix, namespace, labels, and image tag are kustomization fields. The replica count and resources are the two patch files from Step 9. The base already generates `webapp-config`, so an overlay generator of that name has to set `behavior`. Labels that must not change selectors set `includeSelectors` to false; pod templates receive them when `includeTemplates` is true.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
 ```bash
 cat > webapp/overlays/prod/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -1233,6 +1239,8 @@ EOF
 ```
 
 `behavior: replace` is required here because the base already generates `webapp-config`; without it the default `create` fails with `behavior must be merge or replace`. `envs` turns each line of `app.env` into its own key, which is what the Deployment's `envFrom` needs.
+
+</details>
 
 ### Step 11: Render production and verify specific fields
 
@@ -1302,7 +1310,17 @@ kzlab_must_fail 'field is immutable' kzlab apply --dry-run=server -k webapp/over
 
 Expected: each render prints two warnings on standard error, `# Warning: 'bases' is deprecated. Please use 'resources' instead.` and `# Warning: 'commonLabels' is deprecated. Please use 'labels' instead.`, each followed by `Run 'kustomize edit fix' to update your Kustomization automatically.` The `grep` shows `team: web` inside the Service `selector` and the Deployment `matchLabels`. The server dry run reports the ConfigMap and Service as `configured (server dry run)` and rejects the Deployment: `The Deployment "dev-webapp" is invalid`, naming `spec.selector` and `field is immutable`. The ConfigMap keeps its name, because the hash covers its name and data, not its labels.
 
-Now write the same overlay with current fields and compare the renders:
+Now rewrite this overlay with current fields so its render matches `webapp/legacy-old.yaml`. Then compare the two files and read the live selector.
+
+<details>
+<summary>Hint: what the warnings name</summary>
+
+Each warning from the first render names the current field. The selector behaviour of the old label field is the current label field with the selector switch turned on.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
 cat > webapp/overlays/legacy/kustomization.yaml << 'EOF'
@@ -1322,6 +1340,8 @@ diff webapp/legacy-old.yaml webapp/legacy-new.yaml && echo 'renders identical'
 kzlab get deploy dev-webapp -n development -o jsonpath='{.spec.selector.matchLabels}{"\n"}'
 ```
 
+</details>
+
 Expected: no warnings this time, then `renders identical`, because `labels` with `includeSelectors: true` is exactly what `commonLabels` meant; that is also why the migration alone would not make this overlay safe to apply. The final command shows the live selector unchanged, with only `app.kubernetes.io/component` and `app.kubernetes.io/name`, because a server dry run stores nothing. Apply neither version: to add a team label safely you would set `includeSelectors: false` and `includeTemplates: true`.
 
 ### Step 16: Break and repair one overlay on purpose
@@ -1332,48 +1352,64 @@ sed 's|^  - \.\./\.\./base$|  - ../base|' prod-kustomization.good > webapp/overl
 kzlab_must_fail "accumulating resources from '../base'" kzlab kustomize webapp/overlays/prod/
 ```
 
-Expected: no YAML, and an `accumulating resources` error that quotes `accumulating resources from '../base'`, the path Kustomize could not load from `webapp/overlays/prod/`. Read the error message, then restore the overlay and prove that the restored render is exactly what is running:
+Expected: no YAML, and an `accumulating resources` error that quotes `accumulating resources from '../base'`, the path Kustomize could not load from `webapp/overlays/prod/`. Read that error and put the overlay back so a diff against the live objects is empty. The copy made before the edit is `prod-kustomization.good`.
+
+<details>
+<summary>Hint: what the quoted path means</summary>
+
+The error quotes the path the overlay tried to load. From `webapp/overlays/prod/`, a path of `../base` is `webapp/overlays/base`, not the base directory from Step 1. That directory is two levels up.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
 cp prod-kustomization.good webapp/overlays/prod/kustomization.yaml
 kzlab diff -k webapp/overlays/prod/; echo "diff exit status: $?"
 ```
 
+</details>
+
 Expected: no diff output and `diff exit status: 0`, which proves the restored overlay renders the objects that are already live. This deliberate failure builds the diagnostic habit you need under exam pressure.
 
-**Card A: Copying three environment folders is safer than overlays.** An engineer decides that cloning full directory trees for development, staging, and production avoids the complexity of inheritance and patch composition. They believe that having independent, completely detached manifest files in each environment eliminates the risk of unintentional shared changes reaching production unexpectedly. Over time, critical security patches, health probe adjustments, and standard label updates applied to development are never backported to production manifests because there is no shared source of truth.
+### Prediction cards
+
+These cases practise Design and Repair: decide what the render or the API server will do, then open the feedback and check your decision against the mechanism.
+
+**Card A.** A Deployment was created from an overlay that set `commonLabels: {team: web}`, so the live selector includes `team: web`. You replace that field with a `labels` entry whose only content is `pairs: {team: web}`, and you leave both switches unset. Before you apply, decide what the rendered selector contains and whether the API server accepts the update.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>What the default labels field does to a selector</summary>
 
-Failure layer: mistaking duplicate file silos for configuration safety and auditability. Next action: maintain common application topology in a shared base directory, restricting environment directories to minimal overlays containing only necessary patches and transformers.
+With neither switch set, `labels` adds pairs only to each object's own `metadata.labels`. The rendered selector no longer contains `team: web`. That is a change to `.spec.selector`, which `apps/v1` rejects as immutable. Keeping the selector means `includeSelectors: true`, the equivalent of the old `commonLabels` field.
 
 </details>
 
-**Card B: `kubectl apply -k` applies the files on disk without rendering.** A junior operator assumes that pointing `kubectl apply -k` at an overlay directory sends the individual raw YAML documents directly to the Kubernetes API server in sequential order. They believe that Kustomize functions as a simple batch wrapper around standard manifest directories rather than an in-memory compilation engine. Because of this misconception, they bypass local rendering checks and fail to anticipate how transformer directives merge and mutate resource definitions before submission.
+**Card B.** The base generates a ConfigMap named `webapp-config` with `LOG_LEVEL: debug` and `FEATURE_FLAGS: local`. The overlay adds a generator with the same name, `behavior: merge`, and only `LOG_LEVEL: info`. Which keys does the rendered ConfigMap contain?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Which keys merge keeps</summary>
 
-Failure layer: confusing client-side overlay composition with raw file application. Next action: run `kubectl kustomize <directory>` or `kubectl diff -k <directory>` to preview the fully rendered and transformed YAML stream before applying changes to the cluster.
+`merge` keeps the base keys and lets the overlay value win for a key both define. The rendered data has `LOG_LEVEL: info` and `FEATURE_FLAGS: local`. `replace` would have dropped `FEATURE_FLAGS`.
 
 </details>
 
-**Card C: `commonLabels` is always safe on a live Deployment.** A cluster administrator adds `commonLabels` to a production kustomization file to enforce consistent environment tracking tags across all existing workloads. They expect the transformer to annotate all resources smoothly without disrupting active controller operations or workload reconciliation cycles. When the update is applied, Kustomize prints a deprecation warning and the API server rejects the modified Deployment specification because the transformer mutated the immutable selector field on an existing workload.
+**Card C.** An overlay `patches` entry is a JSON patch that replaces `/spec/replicas` with `5`. The entry has the operation list and no `target`. What does the build do?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>What a JSON patch without a target does</summary>
 
-Failure layer: violating Kubernetes Deployment selector immutability rules through broad label transformation. Next action: use the current `labels` field with `includeSelectors: false`, adding `includeTemplates: true` when the Pods should carry the label, so organizational metadata reaches object metadata and pod templates without altering immutable selector fields.
+A JSON patch has no metadata of its own, so it needs a `target`. Without one the build stops with `must specify a target for JSON patch`. Add a target for the resource as it arrives from `resources`.
 
 </details>
 
-**Card D: Overlay patches must target the already-prefixed name (`prod-webapp`).** A platform developer prepares a patch to increase replica counts for a production overlay that declares `namePrefix: prod-`. Seeing that the final workload will be named `prod-webapp` in the cluster, they write the patch's `metadata.name` as `prod-webapp` to match the anticipated object identifier. When Kustomize compiles the overlay, the build fails with `no resource matches strategic merge patch`, because the overlay's patches run before its `namePrefix` takes effect.
+**Card D.** A kustomization already lists `patch-resources.yaml` under `patches` and `patch-replicas.yaml` under `patchesStrategicMerge`. After `kustomize edit fix`, which of those two patches runs first?
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Which patch runs first after edit fix</summary>
 
-Failure layer: misunderstanding Kustomize transformation execution ordering and patch target matching. Next action: set `metadata.name` in overlay patches to match the original resource name from the base, allowing `namePrefix` transformers to apply prefixing downstream during compilation.
+`edit fix` appends each moved `patchesStrategicMerge` entry after the `patches` entries that were already there, and it does not rewrite the patch file. `patch-resources.yaml` still runs first. `patch-replicas.yaml` runs after it. Compare the two renders, because that order relative to patches that were already listed can differ from the order the old field had.
 
 </details>
 
