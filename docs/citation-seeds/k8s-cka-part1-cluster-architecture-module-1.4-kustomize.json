@@ -8058,7 +8058,8 @@
       "line_end": 1264,
       "kind": "lab_run",
       "candidate_source_refs": [
-        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s4/stdout"
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s4/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b14s1/stdout"
       ],
       "lab_observation": "stdout"
     },
@@ -8298,7 +8299,8 @@
       "kind": "lab_run",
       "candidate_source_refs": [
         "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout",
-        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b18s4/stdout"
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b18s4/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b15s1/stdout"
       ],
       "lab_observation": "stdout"
     },
@@ -8309,7 +8311,8 @@
       "line_end": 1112,
       "kind": "lab_run",
       "candidate_source_refs": [
-        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s2/stdout"
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s2/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout"
       ],
       "lab_observation": "stdout"
     },
@@ -8357,7 +8360,8 @@
       "kind": "lab_run",
       "candidate_source_refs": [
         "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s1/stdout",
-        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout"
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b13s2/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout"
       ],
       "lab_observation": "stdout"
     },
@@ -8379,7 +8383,9 @@
       "line_end": 1147,
       "kind": "lab_run",
       "candidate_source_refs": [
-        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s2/stdout"
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s2/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b6s1/stdout",
+        "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
       ],
       "lab_observation": "stdout"
     },
@@ -8454,7 +8460,7 @@
     },
     {
       "claim_id": "CKA14-F0383",
-      "claim_text": "The Deployment's pod template labels carry the same two pairs, because of `includeTemplates: true`",
+      "claim_text": "The Deployment's pod template labels carry the same two pairs",
       "line_start": 1147,
       "line_end": 1147,
       "kind": "lab_run",
@@ -8462,6 +8468,17 @@
         "lab-run://16446062106/scripts/labs/proofs/cka-1.4-kustomize.json/b8s1/stdout"
       ],
       "lab_observation": "stdout"
+    },
+    {
+      "claim_id": "CKA14-F0383-cause",
+      "claim_text": "because of `includeTemplates: true`",
+      "line_start": 1147,
+      "line_end": 1147,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/internal/target/kusttarget_configplugin.go",
+        "https://github.com/kubernetes-sigs/kustomize/blob/kustomize/v5.8.1/api/types/labels.go"
+      ]
     }
   ],
   "sources": {
