@@ -2833,7 +2833,7 @@
     },
     {
       "claim_id": "CKA11-0185",
-      "claim_text": "a Deployment without a ReplicaSet means the Deployment controller has not acted, and the controller manager hosts it.",
+      "claim_text": "the controller manager hosts it.",
       "line_start": 938,
       "line_end": 938,
       "kind": "external",
@@ -3036,7 +3036,7 @@
     },
     {
       "claim_id": "CKA11-0338",
-      "claim_text": "the Deployment controller inside the controller manager owns it.",
+      "claim_text": "the Deployment controller inside the controller manager",
       "line_start": 1002,
       "line_end": 1002,
       "kind": "external",
@@ -4525,7 +4525,8 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The Kubernetes API server provides healthz, livez and readyz endpoints."
+        "P1": "The Kubernetes API server provides healthz, livez and readyz endpoints.",
+        "P2": "The API server exposes an individual etcd liveness check at /livez/etcd."
       }
     },
     {
