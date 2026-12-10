@@ -140,7 +140,7 @@ Failure layer: treating Kubernetes as a remote process supervisor that continuou
 
 This boundary matters during partial outages because a calm application response does not prove the control plane can still accept, schedule, or reconcile new work.
 
-Kubernetes {{exam-version cka}}, the version the CKA exam runs, still follows this separation of concerns. Component flags, health endpoints, and exact manifest details evolve across releases, but the model remains stable enough for diagnostic reasoning. On a CKA-style kubeadm cluster, the API server, scheduler, controller manager, and local etcd are defined as files under `/etc/kubernetes/manifests/`. The kubelet reads that directory (the `staticPodPath` setting in its configuration file), watches it for file changes on Linux and also re-reads it every 20 seconds by default (`fileCheckFrequency`), and keeps the corresponding static Pods alive, which is why file recovery is often more important than `kubectl delete pod` during control plane repair. The kubelet loads every file in that directory whose name does not start with a dot, whatever its extension, so a backup such as `kube-scheduler.yaml.bak` left beside the original is loaded too; keep backups somewhere else.
+Kubernetes {{exam-version cka}}, the version the CKA exam runs, still follows this separation of concerns. Component flags, health endpoints, and exact manifest details evolve across releases, but the model remains stable enough for diagnostic reasoning. On a CKA-style kubeadm cluster, the API server, scheduler, controller manager, and local etcd are defined as files under `/etc/kubernetes/manifests/`. The kubelet reads that directory (the `staticPodPath` setting in its configuration file), watches it for file changes on Linux and also re-reads it every 20 seconds by default (`fileCheckFrequency`), and keeps the corresponding static Pods alive. The kubelet loads every file in that directory whose name does not start with a dot, whatever its extension, so a backup such as `kube-scheduler.yaml.bak` left beside the original is loaded too; keep backups somewhere else. **Lesson advice.** For control plane repair, start with the manifest file before deleting a mirror Pod with `kubectl`.
 
 ---
 
@@ -169,7 +169,7 @@ The `livez` and `readyz` endpoints are more useful than the old signals because 
 
 The legacy signals still answer in Kubernetes 1.37, which is why old guides keep using them. `/healthz` has been deprecated since v1.16 in favour of `/livez` and `/readyz`. `kubectl get componentstatuses` reads the v1 ComponentStatus API, deprecated since v1.19, so `kubectl` prints `Warning: v1 ComponentStatus is deprecated in v1.19+`. In the 1.37 source that API probes the scheduler and controller manager only at `127.0.0.1` on their default secure ports (10259 and 10257) and etcd through the API server's own storage configuration. It can report a healthy component as unhealthy if the component uses another address or port, including on a managed cluster with that layout. **Lesson advice.** Treat a ComponentStatus result as a hint and confirm the component's health with a direct check. <!-- exam-version-literal: historical 1.16 1.19 1.37 -->
 
-API server logs may be available through `kubectl logs` when the API path is healthy enough to read the mirror Pod. During a serious failure, that assumption may be false, so you need the local path too. In kubeadm clusters, the static Pod manifest records the image, command flags, certificates, etcd endpoints, admission configuration, and bind settings. The kubelet uses that manifest to run the API server, so a bad edit can leave the cluster without its API. **Lesson advice.** Inspect the manifest before editing it and keep a copy outside `/etc/kubernetes/manifests/`.
+API server logs may be available through `kubectl logs` when the API path is healthy enough to read the mirror Pod. In kubeadm clusters, the static Pod manifest records the image, command flags, certificates, etcd endpoints, admission configuration, and bind settings. The kubelet uses that manifest to run the API server, so a bad edit can leave the cluster without its API. **Lesson advice.** Use node-local tools if `kubectl logs` is unavailable. Inspect the manifest before editing it and keep a copy outside `/etc/kubernetes/manifests/`.
 
 ```bash
 # If running as a static pod (kubeadm setup)
@@ -299,7 +299,7 @@ After the API server accepts a Pod object, the scheduler watches for Pods that d
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Filtering is about hard constraints. If no node passes filtering, the Pod remains unschedulable. Scoring is different: it chooses among nodes that passed the hard tests, often preferring better resource balance, topology spread, or other configured priorities. In practice, the Events section of `kubectl describe pod` is your best first clue because it records why no node was accepted.
+Filtering is about hard constraints. If no node passes filtering, the Pod remains unschedulable. Scoring is different: it chooses among nodes that passed the hard tests, often preferring better resource balance, topology spread, or other configured priorities. **Lesson advice.** Start with the Events section of `kubectl describe pod` because it records why no node was accepted.
 
 ```bash
 # Pod stuck in Pending
@@ -804,7 +804,7 @@ Expected results:
 <details>
 <summary>Solution notes for Task 1</summary>
 
-The split you just read is the diagnostic split of the lesson. Everything with a node-name suffix and a manifest file is a static Pod that the kubelet runs from disk; the CoreDNS, kube-proxy and kindnet Pods are ordinary API objects created by a Deployment or DaemonSet. The kubelet and containerd sit below both groups, which is why the API cannot show you their failures and you read them with `systemctl` and `journalctl` on the node.
+The split you just read is the diagnostic split of the lesson. Everything with a node-name suffix and a manifest file is a static Pod that the kubelet runs from disk; the CoreDNS, kube-proxy and kindnet Pods are ordinary API objects created by a Deployment or DaemonSet. The kubelet and containerd run both groups of Pods. **Lesson advice.** Use `systemctl` and `journalctl` on the node to inspect those services directly.
 
 </details>
 
