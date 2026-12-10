@@ -1,0 +1,24 @@
+{
+  "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
+  "page_digest": "sha256:c4252bc107661c1d8ce0deba4c948a20007c3db7fd75b054eb6790b6f5894df9",
+  "publication": {
+    "http": {
+      "url": "https://kube-dojo.github.io/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces/",
+      "status": 200,
+      "retrieved_at": "2026-12-10T03:42:46.722639+00:00",
+      "html_sha256": "aefc7a0ed0d316699d469ba6ac4469bbcdfa75f5523f37d2a069d0243f803e7b",
+      "checks": {
+        "Module 1.2: Extension Interfaces - CNI, CSI, CRI": true,
+        "Part 2: CRI - Container Runtime Interface": true,
+        "Hands-On Exercise": true,
+        "Module 1.3: Helm": true
+      },
+      "deployment": {
+        "conclusion": "success",
+        "headSha": "5ab245e0635b6bb7c14ccec4d1d68b7f8b29f401",
+        "status": "completed",
+        "url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/48460329055"
+      }
+    }
+  }
+}
