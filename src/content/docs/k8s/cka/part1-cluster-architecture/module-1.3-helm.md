@@ -73,7 +73,6 @@ Helm 4, released in November 2025, keeps that client-only model. Its largest ope
 helm install web podinfo/podinfo
 
 # There is no in-cluster (Tiller) component
-# Don't use this anymore
 ```
 
 **Pause and predict:** if two engineers install the same `podinfo/podinfo` chart as releases named `web` and `admin` in the same namespace, do they share one release history or get two independent histories?
@@ -201,7 +200,7 @@ helm install web podinfo/podinfo --dry-run=client
 helm template web podinfo/podinfo --skip-tests > manifests.yaml
 ```
 
-**Lesson advice.** The safest workflow is to inspect before you install and render before you trust. A dry run asks Helm to process the chart and show the planned result, while `helm template` emits manifests without creating cluster resources. Those outputs are not busywork; they reveal names, labels, namespaces, resource requests, Service types, and Secrets before the API server accepts anything. `--dry-run=server` goes one step further and sends the rendered objects to the API server for validation without persisting them, which needs a working cluster connection.
+**Lesson advice.** The safest workflow is to inspect before you install and render before you trust. A dry run asks Helm to process the chart and show the planned result, while `helm template` emits manifests without creating cluster resources. Those outputs are not busywork; they reveal names, labels, namespaces, resource requests, Service types, and Secrets before the API server accepts anything. `--dry-run=server` checks existing resource conflicts, then returns before creating the rendered resources.
 
 Before running this, what output do you expect from `helm template web podinfo/podinfo` compared with `helm install web podinfo/podinfo --dry-run=client`?
 
@@ -349,7 +348,7 @@ Which values an upgrade uses depends on the flags you pass. The rule surprises m
 - **No `-f` and no `--set`:** Helm copies the previous release's user-supplied values.
 - **Any `-f` or `--set`, and no reuse flag:** Helm starts again from the new chart's defaults plus only the values on this command line. Every custom value you do not repeat is dropped.
 - **`--reuse-values`:** Helm merges your new values over the previous release's values. It also rebuilds the old release's merged values and uses them in place of the new chart's defaults, so a default that a newer chart version adds or changes is not picked up.
-**Lesson advice.** - **`--reset-then-reuse-values`:** Helm starts from the new chart's defaults, applies the previous release's user-supplied values, then your new values. Prefer it when the chart version changes.
+- **`--reset-then-reuse-values`:** Helm starts from the new chart's defaults, applies the previous release's user-supplied values, then your new values. **Lesson advice.** Prefer it when the chart version changes.
 - **`--reset-values`:** Helm uses only the new chart's defaults and this command line.
 
 ```bash
@@ -599,6 +598,7 @@ Finally, make cleanup explicit in practice labs. A clean `helm uninstall web -n 
 ## Patterns & Anti-Patterns
 
 **Lesson advice.** Patterns and anti-patterns help you choose a Helm habit before the incident starts. The common thread is traceability: reliable Helm workflows make it obvious which chart version, values, namespace, and release name produced the live objects. Fragile workflows hide that information in ad hoc commands, deleted Secrets, or copied manifests that Helm can no longer manage.
+
 **Lesson advice.**
 
 | Pattern | When to Use | Why It Works | Scaling Consideration |
@@ -610,6 +610,7 @@ Finally, make cleanup explicit in practice labs. A clean `helm uninstall web -n 
 | Namespace-aware release inspection | Clusters with many teams or repeated release names | `helm list -A` and explicit `-n` flags prevent false "release not found" conclusions | Standardize release naming and labels so ownership remains visible across namespaces |
 
 **Lesson advice.** The opposite behaviors usually come from understandable pressure: a chart must be installed quickly, a value name is not obvious, or a failed release seems easier to delete manually than debug. Those shortcuts create future ambiguity. When in doubt, preserve Helm's release history and use Helm commands to manage releases instead of editing around Helm behind its back.
+
 **Lesson advice.**
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
@@ -623,6 +624,7 @@ Finally, make cleanup explicit in practice labs. A clean `helm uninstall web -n 
 ## Decision Framework
 
 **Lesson advice.** Use this framework when you need to decide which Helm action fits the problem in front of you. The fastest command is not always the safest command; a minute spent identifying the release, namespace, values source, and desired end state can save a much longer cleanup. The goal is to choose an action that preserves traceability while moving the cluster toward the intended state.
+
 **Lesson advice.**
 
 | Situation | First Question | Preferred Helm Action | Verification |
