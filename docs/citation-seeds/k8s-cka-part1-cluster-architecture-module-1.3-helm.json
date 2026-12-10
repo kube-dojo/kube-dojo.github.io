@@ -7247,16 +7247,6 @@
       ]
     },
     {
-      "claim_id": "CKA13-F0582",
-      "claim_text": "The release name `web` became the resource prefix, and the namespace came from `lh`'s `--namespace helm-lab`.",
-      "line_start": 967,
-      "line_end": 967,
-      "kind": "internal",
-      "candidate_source_refs": [
-        "git-object://f66a2ab9bb8f6d201565fbf795e54bdae22b2c4e"
-      ]
-    },
-    {
       "claim_id": "CKA13-F0584",
       "claim_text": "Restore the values from revision 1 and prove the Deployment matches them again.",
       "line_start": 1012,
@@ -7271,16 +7261,6 @@
       "claim_text": "Set three replicas without losing the `ui` values from the restored release.",
       "line_start": 1037,
       "line_end": 1037,
-      "kind": "internal",
-      "candidate_source_refs": [
-        "git-object://f66a2ab9bb8f6d201565fbf795e54bdae22b2c4e"
-      ]
-    },
-    {
-      "claim_id": "CKA13-F0586",
-      "claim_text": "The rollback in Task 6 did not erase revision 2; it created revision 3 from revision 1's chart and values, which is why the history keeps the whole story.",
-      "line_start": 1055,
-      "line_end": 1055,
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://f66a2ab9bb8f6d201565fbf795e54bdae22b2c4e"
@@ -7407,16 +7387,6 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://helm.sh/docs/helm/helm_upgrade/"
-      ]
-    },
-    {
-      "claim_id": "CKA13-F0610",
-      "claim_text": "the release can stay in a `pending-upgrade` (or `pending-install`, `pending-rollback`) state",
-      "line_start": 400,
-      "line_end": 400,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/cmd/status.go"
       ]
     },
     {
