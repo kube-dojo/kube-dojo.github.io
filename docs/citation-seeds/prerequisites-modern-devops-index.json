@@ -2,9 +2,9 @@
   "schema_version": 2,
   "module_path": "src/content/docs/prerequisites/modern-devops/index.md",
   "module_key": "prerequisites/modern-devops/index",
-  "page_sha256": "ddd97064292fb7b06b77a564af385cc141ad3816e991eee1e060156d83603bb4",
-  "page_commit": "cb0839883e59de462918d4605f4ba3d4d3af16e8",
-  "page_blob": "06750d9509839a3bb15dd8cab2ff5dee5c2b0ba6",
+  "page_sha256": "e8b45d44ab4c40c811a1253c3473caa033e26286dad7bd63f54a86ebef1603d5",
+  "page_commit": "4455bfe13bae1dbcc4da7e711e59c836037240d5",
+  "page_blob": "aa53e4ed2e3883c5dcb3bd79df4af8830b7355e4",
   "author": {
     "identity": "xai grok-4.7; turn-kd-43-mdhub",
     "family": "xai",
@@ -23,7 +23,7 @@
     },
     {
       "claim_id": "MDH002",
-      "claim_text": "This section connects infrastructure, delivery, observation, platform, and security practices.",
+      "claim_text": "This section has six modules: Infrastructure as Code, GitOps, CI/CD Pipelines, Observability Fundamentals, Platform Engineering Concepts, and Security Practices (DevSecOps).",
       "line_start": 7,
       "line_end": 7,
       "kind": "internal",
@@ -65,7 +65,7 @@
     },
     {
       "claim_id": "MDH005",
-      "claim_text": "If these are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/), especially [Git Basics](/prerequisites/zero-to-terminal/module-0.6-git-basics/), and [YAML for Kubernetes](/prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes/).",
+      "claim_text": "If these are new, use [Zero to Terminal](/prerequisites/zero-to-terminal/).",
       "line_start": 11,
       "line_end": 11,
       "kind": "internal",
