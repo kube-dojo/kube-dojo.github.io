@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "637e190262ffb70eda924cbbb8fa5c1378c801a97d394741723a32af736bbb2d",
+  "page_sha256": "7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -18,7 +18,7 @@
         "test \"$(dso_kubectl config current-context)\" = \"kind-$DSO_CLUSTER\"",
         "test \"$(dso_kubectl get namespace dso-baseline -o jsonpath='{.metadata.name}')\" = dso-baseline",
         "test \"$(dso_kubectl get namespace dso-restricted -o jsonpath='{.metadata.name}')\" = dso-restricted",
-        "dso_kubectl version | grep -Fx \"Server Version: v1.37.0\""
+        "set -o pipefail && dso_kubectl version | grep -Fx \"Server Version: v1.37.0\""
       ],
       "expect_output": [
         "Lab cluster:",
@@ -70,7 +70,7 @@
       "verify": [
         "test -n \"$(dso_kubectl get deployment dso-secure -n dso-restricted -o name)\"",
         "test -n \"$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name)\"",
-        "lp_cmd=$(dso_kubectl exec deployment/dso-secure -n dso-restricted -- cat /proc/1/cmdline | tr '\\0' ' ') && test \"$lp_cmd\" = 'sleep 3600 '",
+        "set -o pipefail && lp_cmd=$(dso_kubectl exec deployment/dso-secure -n dso-restricted -- cat /proc/1/cmdline | tr '\\0' ' ') && test \"$lp_cmd\" = 'sleep 3600 '",
         "lp_status=$(dso_kubectl exec deployment/dso-secure -n dso-restricted -- cat /proc/1/status) && grep -Eq '^Name:[[:space:]]+sleep$' <<<\"$lp_status\" && grep -Eq '^Uid:[[:space:]]+1000[[:space:]]+1000[[:space:]]' <<<\"$lp_status\""
       ],
       "expect_output": [

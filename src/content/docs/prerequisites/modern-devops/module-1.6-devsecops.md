@@ -354,7 +354,7 @@ flowchart LR
   Start --> Net["A pod open to every connection"]
   Start --> Run["What a running process does"]
   Image --> Pin["Pin a digest"]
-  Pod --> Level["Baseline forbids privileged containers and HostPath volumes. Enforce rejects a non-exempt Pod."]
+  Pod --> Level["Baseline forbids privileged containers and HostPath volumes. A namespace that enforces baseline rejects such a Pod unless it is exempt."]
   Manifest --> Seal["Base64 is not encryption. Use an external store or a SealedSecret."]
   Etcd --> Rest["Configure encryption at rest for Secret data in etcd"]
   List --> Narrow["List access fetches contents. Narrow the Role."]
