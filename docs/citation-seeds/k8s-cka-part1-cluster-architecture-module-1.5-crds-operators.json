@@ -23,8 +23,8 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The API server stores a custom resource and validates it against the CRD schema whether or not a controller is running.",
-        "P2": "An operator is a client of the Kubernetes API that acts as a controller for a custom resource, so behavior after acceptance is that controller's work."
+        "P1": "CustomResourceDefinitions store validated resource data in the cluster's persistence store, etcd, and a schema is validated during creation and updates.",
+        "P2": "Operators are clients of the Kubernetes API that act as controllers for a Custom Resource."
       }
     },
     {
@@ -39,7 +39,7 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "A CRD version is not served until its Established condition is true and the handler has observed it, so custom resources have to follow the CRD.",
+        "P1": "A CRD version is not served until its Established condition is true and the handler has observed it.",
         "P2": "The default admission failurePolicy Fail rejects the request when the webhook does not respond."
       }
     },
@@ -68,7 +68,7 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "Status is a stanza of the custom resource, exposed on the object and at the /status subresource, so a reader who can get the object can see it without the controller log."
+        "P1": "The status stanza is represented inside the custom resource, and the /status subresource is exposed when the status subresource is enabled."
       }
     },
     {
@@ -98,7 +98,7 @@
       "claim_class": "author_guidance",
       "premises": {
         "P1": "Validation failures are returned when the API server validates the object on create and update.",
-        "P2": "Status is stored on the custom resource, and an Event is a report of an event in the cluster, so both are visible to someone who can read the object."
+        "P2": "The status stanza is represented inside the custom resource, and an Event is a report of an event somewhere in the cluster."
       }
     },
     {
@@ -113,7 +113,7 @@
     },
     {
       "claim_id": "CKA15-0002",
-      "claim_text": "Since Kubernetes 1.37 that table shows SCOPE and the served VERSIONS, with `(storage)` marking the storage version, beside NAME and CREATED AT",
+      "claim_text": "that table shows SCOPE and the served VERSIONS, with `(storage)` marking the storage version, beside NAME and CREATED AT",
       "line_start": 151,
       "line_end": 151,
       "kind": "external",
