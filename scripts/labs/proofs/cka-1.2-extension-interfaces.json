@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
-  "page_sha256": "79f9132f6be7ffe9845e4fcd670033732937e22071ea8f7e73be5d791b5fd0a9",
+  "page_sha256": "b4a9fe24361d469c4e6626a9a14a67534ee19498405ea125dbf39f35acb3f401",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,12 +10,13 @@
       "heading": "Setup",
       "line": 667,
       "lang": "bash",
-      "sha256": "52978fcca6dc15b31ed604fe84164089b0c8239e606dcbde1e216e624f21dd70",
+      "sha256": "263b883126e82a5a554f07066a39372e18ccc358314ee7601b44b8afd0be2a1d",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "EXTLAB_DIR=/tmp/cka-extlab.",
         "EXTLAB_CLUSTER=cka-extlab-",
+        "EXTLAB_DOCKER_ID=$(<\"$EXTLAB_DIR/docker-id\")",
         "namespace/ext-lab created",
         "Server Version: v1.37.0"
       ],
