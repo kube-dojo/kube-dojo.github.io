@@ -662,16 +662,6 @@
       ]
     },
     {
-      "claim_id": "CKA13-F0052",
-      "claim_text": "Every command this lesson teaches outside that table behaves the same on both lines. ",
-      "line_start": 133,
-      "line_end": 133,
-      "kind": "internal",
-      "candidate_source_refs": [
-        "git-object://10c82267fd3d462cd0358ed947c162bd225edbbe"
-      ]
-    },
-    {
       "claim_id": "CKA13-F0053",
       "claim_text": "A Helm repository is an HTTP location that exposes an `index.yaml` file pointing to packaged chart archives.",
       "line_start": 135,
