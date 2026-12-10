@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.6-rbac.md",
-  "page_sha256": "132404eafe406f275cc4fe2b06cfd0c8d3b1a85e2e4d96638e3288878485343e",
+  "page_sha256": "a60fc2a6b44189f7d54af38a1592c162561dfc50313ab2cd60a90d949ec35b5a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -282,8 +282,8 @@
       "heading": "Task 9: Challenge - Least Privilege Setup",
       "line": 1293,
       "lang": "bash",
-      "sha256": "e16dd6214e4d61640ac8c6cbeb67ed33d98ca5b5ac22e8cf0456939647270650",
-      "statements": 13,
+      "sha256": "463f286ecb013f09cfe2b553c2e322f518d27b2f746c5f0a0c64612a7eb6bb4a",
+      "statements": 15,
       "run": "required",
       "expect_output": [
         "serviceaccount/deployment-manager created",
@@ -294,17 +294,22 @@
         "rolebinding.rbac.authorization.k8s.io/dm-services created",
         "clusterrolebinding.rbac.authorization.k8s.io/dm-pods created",
         "PASS yes: can-i create deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager",
+        "PASS yes: can-i update deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager",
+        "PASS yes: can-i delete deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager",
         "PASS no: can-i create deployments.apps --namespace default --as=system:serviceaccount:app:deployment-manager",
         "PASS yes: can-i list services --namespace app --as=system:serviceaccount:app:deployment-manager",
         "PASS no: can-i delete services --namespace app --as=system:serviceaccount:app:deployment-manager",
         "PASS yes: can-i get pods --namespace kube-system --as=system:serviceaccount:app:deployment-manager",
         "PASS no: can-i delete pods --namespace kube-system --as=system:serviceaccount:app:deployment-manager"
+      ],
+      "verify": [
+        "role=$(rbaclab get role deployment-manager --namespace app -o json) && jq -e '(.rules | length == 1) and (.rules[0].verbs | sort) == [\"create\",\"delete\",\"update\"]' <<<\"$role\""
       ]
     },
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 1379,
+      "line": 1381,
       "lang": "bash",
       "sha256": "72c7bb78aec99eafec0d80530681d0b3b968836f595601278ebfdcaa32630e5a",
       "statements": 2,
@@ -321,7 +326,7 @@
     {
       "n": 20,
       "heading": "Cleanup",
-      "line": 1423,
+      "line": 1425,
       "lang": "bash",
       "sha256": "dadf2c615dc17fa4270eb4db63134ba9cefa8bb4b6094523d9f6bfa05aa3719e",
       "run": "skip",

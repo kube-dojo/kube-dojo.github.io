@@ -778,7 +778,7 @@ When someone must delegate access, decide whether they need the permissions them
 1. RBAC entered beta in Kubernetes v1.6 and reached general availability in Kubernetes v1.8, released in September 2017.
 2. The RBAC API uses four object kinds: Role, ClusterRole, RoleBinding, and ClusterRoleBinding.
 3. Pods have received short-lived, automatically rotated projected ServiceAccount tokens by default since Kubernetes v1.22, and since v1.24 Kubernetes no longer creates a long-lived token Secret for every ServiceAccount. <!-- exam-version-literal: historical 1.22 1.24 -->
-4. Node authorization is a special-purpose kubelet authorizer that has been stable since Kubernetes v1.8; its selector-aware refinement, `AuthorizeNodeWithSelectors`, reached GA in Kubernetes v1.34 and limits each kubelet to reading its own Node object and the pods bound to it. <!-- exam-version-literal: historical 1.34 -->
+4. Kubeadm adopted the Node authorizer in v1.7. Its selector-aware refinement reached GA in Kubernetes v1.34 and limits each kubelet to reading its own Node object and the Pods bound to it. <!-- exam-version-literal: historical 1.34 -->
 
 ## Common Mistakes
 
@@ -855,7 +855,7 @@ Kubernetes no longer generates a long-lived token Secret for a new ServiceAccoun
 
 ## Hands-On Exercise
 
-In this exercise you build a namespace-local workload identity, prove what it can and cannot do with impersonation and with a real ServiceAccount token, then work through streaming subresources, ClusterRole reuse, the built-in roles, a broken binding, aggregation, the escalation guard, and a least-privilege design. RBAC needs no container image beyond the kind node image: every task works on API objects and authorization reviews, so no pod is started.
+In this exercise you build a namespace-local workload identity, prove what it can and cannot do with impersonation and with a real ServiceAccount token, then work through streaming subresources, ClusterRole reuse, the built-in roles, a broken binding, aggregation, the escalation guard, and a least-privilege design. The tasks use API objects and authorization reviews. They need no image beyond the kind node image and start no workload Pods.
 
 Record your prediction before each check, then compare the API server's response with the expected result. If your result differs, use the request's identity, scope, resource, and verb to explain the difference.
 
@@ -982,7 +982,7 @@ rbaclab_expect yes '*' '*' --all-namespaces
 <details>
 <summary>Compare the authorizer and identity output</summary>
 
-Expected results: one line, `--authorization-mode=Node,RBAC`, the default kubeadm writes, and no `--authorization-config`. `whoami` prints a table with `Username` `kubernetes-admin`, `Groups` `[kubeadm:cluster-admins system:authenticated]`, and an `Extra: authentication.kubernetes.io/credential-id` line with an `X509SHA256=` value: kind exports kubeadm's `admin.conf`, whose client certificate puts you in the `kubeadm:cluster-admins` group, which kubeadm binds to `cluster-admin`. The last line prints `PASS yes: can-i * * --all-namespaces`. If the first command prints nothing, the `rbaclab` call failed and printed its own error: fix that before you continue.
+Expected results: one line, `--authorization-mode=Node,RBAC`, the default kubeadm writes, and no `--authorization-config`. `whoami` prints a table with `Username` `kubernetes-admin`, `Groups` `[kubeadm:cluster-admins system:authenticated]`, and an `Extra: authentication.kubernetes.io/credential-id` line with an `X509SHA256=` value: kind exports kubeadm's `admin.conf`, whose client certificate puts you in the `kubeadm:cluster-admins` group, which kubeadm binds to `cluster-admin`. The last line prints `PASS yes: can-i * * --all-namespaces`. If no authorization flag appears, inspect any error from `rbaclab` and check whether the Pod query returned the API server's command line.
 
 </details>
 
@@ -1292,7 +1292,7 @@ Write a check for each allowed action. Pair the Deployment check with the same v
 ```bash
 rbaclab create serviceaccount deployment-manager --namespace app
 rbaclab create role deployment-manager \
-  --verb=create,update,patch,delete,get,list,watch --resource=deployments --namespace app
+  --verb=create,update,delete --resource=deployments --namespace app
 rbaclab create role service-viewer --verb=get,list,watch --resource=services --namespace app
 rbaclab create clusterrole pod-viewer --verb=get,list,watch --resource=pods
 rbaclab create rolebinding dm-deployments --role=deployment-manager \
@@ -1303,6 +1303,8 @@ rbaclab create clusterrolebinding dm-pods --clusterrole=pod-viewer \
   --serviceaccount=app:deployment-manager
 
 rbaclab_expect yes create deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager
+rbaclab_expect yes update deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager
+rbaclab_expect yes delete deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager
 rbaclab_expect no create deployments.apps --namespace default --as=system:serviceaccount:app:deployment-manager
 rbaclab_expect yes list services --namespace app --as=system:serviceaccount:app:deployment-manager
 rbaclab_expect no delete services --namespace app --as=system:serviceaccount:app:deployment-manager
@@ -1313,7 +1315,7 @@ rbaclab_expect no delete pods --namespace kube-system --as=system:serviceaccount
 <details>
 <summary>Check the challenge's objects and authorization decisions</summary>
 
-Expected results: the block creates seven objects (in `app` one ServiceAccount, two Roles and two RoleBindings; at cluster scope one ClusterRole and one ClusterRoleBinding), then prints three `PASS yes` and three `PASS no` lines. Pods across namespaces is the one requirement that needs a ClusterRoleBinding; everything else stays inside `app`.
+Expected results: the block creates seven objects (in `app` one ServiceAccount, two Roles and two RoleBindings; at cluster scope one ClusterRole and one ClusterRoleBinding). Five checks pass as `yes` and three as `no`. The Deployment grant has only the three requested verbs. The ClusterRoleBinding covers Pod reads across namespaces. The other grants apply within `app`.
 
 </details>
 
@@ -1448,6 +1450,7 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-11-30 a
 - [Role](https://kubernetes.io/docs/reference/kubernetes-api/rbac/role-v1/), [ClusterRole](https://kubernetes.io/docs/reference/kubernetes-api/rbac/cluster-role-v1/), [RoleBinding](https://kubernetes.io/docs/reference/kubernetes-api/rbac/role-binding-v1/) and [ClusterRoleBinding](https://kubernetes.io/docs/reference/kubernetes-api/rbac/cluster-role-binding-v1/) API references — the object fields used above.
 - [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md) — `create` required on `pods/exec`, `pods/attach` and `pods/portforward` for WebSocket requests behind the default-on gate (#134577), constrained impersonation (#134803), and `kubectl auth reconcile` retrying on conflict (#133323). [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — `ConstrainedImpersonation` promoted to beta and enabled by default (#137609). <!-- exam-version-literal: historical 1.35 1.36 -->
 - [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+- The [Kubernetes 1.6 changelog](https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/CHANGELOG/CHANGELOG-1.6.md) records RBAC's beta promotion. The [Kubernetes 1.8 release announcement](https://kubernetes.io/blog/2017/09/kubernetes-18-security-workloads-and/) records its graduation to stable. The [kubeadm 1.8 release notes](https://kubernetes.io/blog/2017/10/kubeadm-v18-released/) describe the Node authorizer change in kubeadm 1.7. <!-- exam-version-literal: example 1.37 -->
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest"; [kind kubeconfig export, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/kubeconfig.go) — the exported kubeconfig is read from `/etc/kubernetes/admin.conf`.
 
 ## Next Module
