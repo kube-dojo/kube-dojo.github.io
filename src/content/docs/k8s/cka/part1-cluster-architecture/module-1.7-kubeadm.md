@@ -1582,14 +1582,14 @@ klab -n kubeadm-lab delete deployment maint-test
 
 Use the bootstrap, diagnosis, and maintenance outcomes to choose a next check for each hypothetical case. State what evidence would change that next step before opening the feedback.
 
-**Card A: CoreDNS is pending after CNI installation.** The API is reachable. The CNI Pod on the worker reports a network setup error, and the Pod subnet in the plugin configuration differs from the value you set at init. Which two configurations would you compare before changing the control plane?
+**Card A: CoreDNS is pending after CNI installation.** The API is reachable, but the CNI Pod on the worker repeatedly reports that it cannot allocate a Pod address. Where would you check whether the plugin can supply an address for this cluster? What result would justify changing the plugin configuration before restarting the control plane?
 
 <details>
 <summary>Feedback for Card A</summary>
 
-An installed plugin can still fail to configure Pod networking.
+An installed plugin can still fail to configure Pod networking. In Task 2 you read the `ClusterConfiguration` stored in the `kubeadm-config` ConfigMap in `kube-system`. Its `networking.podSubnet` is the subnet Kubernetes uses for Pods.
 
-**Lesson advice.** For the subnet mismatch in this scenario, compare the Pod subnet recorded by kubeadm with the subnet configured by the CNI plugin. Read the CNI Pod's logs on the affected node and compare its required subnet and host prerequisites with the values you used at bootstrap. Correct the incompatible input and verify the CNI and CoreDNS before touching the control plane.
+**Lesson advice.** Compare `networking.podSubnet` with the Pod address pool in the network plugin's configuration. If the stored subnet matches your lab plan but the pool is outside that subnet, correct the plugin's pool according to its documentation. Read the CNI Pod's logs on the affected node and compare any remaining errors with the plugin's host prerequisites and the values you used at bootstrap. Verify the CNI and CoreDNS before touching the control plane.
 
 </details>
 
