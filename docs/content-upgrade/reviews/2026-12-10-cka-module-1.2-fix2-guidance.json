@@ -1,10 +1,10 @@
 {
   "schema": "kubedojo.source_editorial.v1",
-  "page_digest": "sha256:579a66e9acc410edad29e08a5e69fe3064e312d71bcf83dacaab7929fda724a9",
+  "page_digest": "sha256:94125b5e0916aa3e987c77530349073b65a95f31e123b029762e55fb2f063b31",
   "reviewer": {
     "identity": "claude-opus-5-5",
     "family": "anthropic",
-    "evidence_ref": "docs/content-upgrade/reviews/2026-12-10-cka-module-1.2-fix2-seed-repair.md, task turn-kd-43-cka12fix3-ed-confirm, reply SHA-256 f3edab5ce5994337e8b6a3b40b4a52a55a801fc3c4fbe6a6fa84364c3cbea2d4"
+    "evidence_ref": "docs/content-upgrade/reviews/2026-12-10-cka-module-1.2-fix2-seed-repair.md, task turn-kd-43-cka12fix3-ed-pilot, reply SHA-256 5d14d82774cbd61cd4c013bb8f0cf543acd05515adccdfacd7210e9c945a216b"
   },
   "approved_claim_ids": [
     "CKA12-G0001",
