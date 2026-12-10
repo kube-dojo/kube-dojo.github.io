@@ -140,7 +140,7 @@ At this point the Pod may exist only as desired state. Nothing in the sequence a
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: treating Kubernetes as a remote process supervisor that continuously permits every running container.
+**Lesson advice.** For a container that is already running, start with the node that runs it.
 
 **Lesson advice.** Next action: verify the local kubelet and runtime for already assigned containers, then use local control plane node checks because new API requests, scheduling, status updates, and controller reconciliation are blocked or delayed until the API path returns.
 
@@ -276,7 +276,7 @@ Hypothetical scenario: `kubectl get pods -A` works slowly, `kubectl apply` often
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: blaming the scheduler for symptoms that occur before scheduling decisions can become the bottleneck.
+**Lesson advice.** Trace the shared storage path before investigating Pod placement.
 
 **Lesson advice.** Next action: suspect the API server waiting on etcd, then check etcd member health, disk pressure, certificate expiration, and whether compaction or defragmentation has been neglected in a long-running cluster.
 
@@ -496,7 +496,7 @@ Which approach would you choose here and why: if Pods are `Running` but Services
 
 **Lesson advice.** Start with Service, EndpointSlice, kube-proxy, and node firewall or dataplane checks because scheduling has already completed.
 
-This kind of component-to-symptom mapping is the difference between fast diagnosis and noisy command collection.
+**Lesson advice.** Use the symptom to choose the first component to inspect.
 
 </details>
 
@@ -577,11 +577,11 @@ A Deployment that exists proves the client request, authentication, authorizatio
 
 **Lesson advice.** A missing ReplicaSet after that points to Deployment reconciliation. A ReplicaSet with no Pods points to ReplicaSet reconciliation. Pods with no assigned node point to scheduling or impossible constraints. Assigned Pods that fail to start point to kubelet, image pull, runtime, storage mount, or node pressure.
 
-This chain-based approach is faster than memorizing component names because it follows evidence. Imagine a learner says, "My Deployment failed." That statement is too broad to debug.
+Imagine a learner says, "My Deployment failed." That statement leaves the failed transition unspecified.
 
 **Lesson advice.** Ask which object exists and which object should have appeared next. If the Deployment object is absent, investigate the API request. If the Deployment exists and has status conditions, read those conditions before moving lower. If the ReplicaSet exists but has zero desired Pods, check selectors and Deployment rollout state.
 
-Each answer narrows the component set without guessing.
+Each answer identifies the transition to test next.
 
 The same method works in reverse when existing workloads keep running during control plane trouble. If containers are still serving traffic, kubelet and the runtime have already done enough local work to keep them alive. If the API server is down, those containers do not instantly die because Kubernetes is not a remote process supervisor that must constantly stream permission to every container. However, status reporting, new scheduling, scaling, rollout, and many self-healing actions will be impaired. A partial outage can leave existing applications serving while new scheduling and reconciliation stall.
 
@@ -589,9 +589,9 @@ There is also a difference between "not happening yet" and "cannot happen." Cont
 
 Worked example: suppose you run `kubectl create deployment api --image=nginx:1.30 --replicas=3`, and the command returns success. One minute later, `kubectl get deployment api` shows the Deployment, but `kubectl get rs` shows no ReplicaSet. The scheduler has not had a chance to matter because there are no Pods to schedule. The kubelet has not had a chance to matter because there are no assigned Pods. The component responsible for creating the next object is the Deployment controller inside the controller manager, so that is where you look next.
 
-If the ReplicaSet exists and three Pods exist, but all three Pods are `Pending`, the diagnostic owner changes. The Deployment and ReplicaSet controllers did their jobs well enough to create Pods. The answer might be a failed scheduler, but it might also be a correct scheduler refusing an impossible request. A Pod that asks for a label no node has should stay Pending until the label changes, the Pod spec changes, or a matching node joins.
+In this rollout, the Deployment controller created the ReplicaSet and the ReplicaSet controller created the three Pods. If all three Pods are `Pending` and unassigned, the next transition is scheduling. An unavailable scheduler can leave them unassigned. A working scheduler also leaves a Pod unassigned when no node meets its requirements. A Pod with a required node selector can be placed once a node matches those labels and meets the other scheduling requirements.
 
-**Lesson advice.** Now inspect Pod Events and scheduler logs. Treat the scheduler as a decision engine, not as a magic placement force.
+**Lesson advice.** Inspect Pod Events and scheduler logs. If a node selector blocks placement, check for a mismatch in the intended node labels or Pod spec, or check whether a matching node still needs to join.
 
 **Lesson advice.** If a Pod stays in `ContainerCreating` with `.spec.nodeName` already set, whether by scheduling or by setting the field directly to bypass scheduling, look at kubelet Events, image pull status, volume attachment, CNI setup, and runtime logs on the assigned node.
 
@@ -633,7 +633,7 @@ If you edit a static manifest, restart kubelet, drain a node, and delete workloa
 
 **Lesson advice.** One useful way to practice this discipline is to narrate a failure in terms of verbs rather than nouns. Instead of saying "the scheduler is broken," say "the Pod has not been bound to a node." Instead of saying "the controller manager is broken," say "the Deployment has not produced a ReplicaSet" or "the ReplicaSet has not produced Pods."
 
-Verb-based descriptions keep you close to evidence, and they make peer handoffs clearer. Another engineer can test the same transition without inheriting your unproven conclusion.
+**Lesson advice.** In a handoff, name the transition you observed so the next engineer can test it.
 
 The API object status fields are also part of the evidence chain, not decorative output. Conditions, timestamps, observed generations, ready counts, and Events tell you whether a controller has seen the current desired state. PodScheduled reports whether the Pod has been scheduled to a node. The kubelet reports the Ready condition and container statuses, which provide evidence of its loop.
 
@@ -641,17 +641,17 @@ The API object status fields are also part of the evidence chain, not decorative
 
 **Lesson advice.** Be careful with label selectors during control plane diagnosis.
 
-A ReplicaSet controller counts Pods by selector, not by the story you have in your head. If a Pod template label does not match the selector, Kubernetes may reject the object, or a controller may ignore Pods you expected it to own. If a Service selector does not match ready Pods, the Service can exist while having no useful endpoints. These mistakes are not control plane process outages, but they look like broken automation until you verify the selector relationship.
+A ReplicaSet uses its selector to identify Pods it can acquire. The API rejects a ReplicaSet whose template labels do not match its selector. An existing Pod with nonmatching labels is outside the selector used for acquisition. A Service can exist with no ready endpoints when its selector matches no ready Pods.
 
 Node conditions provide another boundary marker. If a node is `NotReady`, the scheduler may stop placing normal Pods there, and the node controller may eventually react to missed heartbeats. If a node is Ready but under memory, disk, or PID pressure, kubelet may reject or evict work even though the control plane accepted the desired state. In a small lab, those details may feel secondary, yet they explain why "the Pod exists" is not enough. The node still has to prove it can execute the assignment safely.
 
 **Lesson advice.** Timeouts deserve similar care. If every list and watch operation is slow across the cluster, look harder at etcd.
 
-The breadth of the timeout is evidence.
+Cluster-wide timeouts can point to the shared storage path.
 
 **Lesson advice.** For CKA practice, convert every broad incident into two artifacts: a suspected owner and a falsifiable next check. "Suspected owner: controller manager. Next check: does a new Deployment create a ReplicaSet, and do controller manager logs show reconciliation or leader election errors?"
 
-That format forces you to choose a test that could prove you wrong. If the ReplicaSet appears immediately, the controller manager is not the current blocker.
+If the Deployment's ReplicaSet appears, the Deployment controller has completed that transition.
 
 **Lesson advice.** You then move to the next transition instead of defending the first guess, and your notes remain useful to someone reviewing the path later under exam pressure or team review.
 
@@ -661,7 +661,7 @@ That format forces you to choose a test that could prove you wrong. If the Repli
 
 **Lesson advice.** Good control plane troubleshooting starts with symptom classification. Ask whether the failure blocks API access, state persistence, scheduling, reconciliation, node execution, or service networking.
 
-That question narrows the search before you touch anything. It also prevents harmful fixes, such as restarting every component when a single Pod has an impossible node selector. Restarting may hide timing clues and can turn a partial outage into a broader one if several components are already close to unhealthy.
+**Lesson advice.** Save Events and logs before restarting a component. If one Pod has an unsatisfiable node selector, investigate the selector and node labels first. Leave healthy components running while you isolate the failed transition.
 
 **Lesson advice.**
 
@@ -689,7 +689,7 @@ API server owns request acceptance, etcd owns persisted state, controllers own r
 
 **Lesson advice.** If you cannot name the owner, pause before changing the system.
 
-That small discipline prevents many beginner control plane mistakes.
+**Lesson advice.** Use the owner you identified to choose your next check.
 
 ---
 
@@ -974,7 +974,7 @@ Each signal proves something narrower than "the cluster is healthy". `readyz` an
 
 ### Task 3: Read Versions from the Artifacts
 
-Versions come from artifacts, not from memory.
+The commands below show version information from the cluster and its node.
 
 **Lesson advice.** Read them from the cluster you are actually running.
 
@@ -1164,7 +1164,7 @@ Expected results: both waits print `condition met`, then `deployment "drill-myst
 
 ### Practice Drills
 
-These drills use general command forms for any kubeadm cluster, outside the lab's helpers.
+These drills use direct commands for a kubeadm-style setup outside the lab's helpers.
 
 **Lesson advice.** Run node commands on the control plane node itself, and run anything that breaks a component only on a disposable cluster.
 
