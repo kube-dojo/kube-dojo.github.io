@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
-  "page_sha256": "9632df817f72ae27dc7b89475a0f4101c8f62d7e924011c2eab3eab038ab2842",
+  "page_sha256": "637e190262ffb70eda924cbbb8fa5c1378c801a97d394741723a32af736bbb2d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -69,7 +69,9 @@
       "run": "required",
       "verify": [
         "test -n \"$(dso_kubectl get deployment dso-secure -n dso-restricted -o name)\"",
-        "test -n \"$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name)\""
+        "test -n \"$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name)\"",
+        "lp_cmd=$(dso_kubectl exec deployment/dso-secure -n dso-restricted -- cat /proc/1/cmdline | tr '\\0' ' ') && test \"$lp_cmd\" = 'sleep 3600 '",
+        "lp_status=$(dso_kubectl exec deployment/dso-secure -n dso-restricted -- cat /proc/1/status) && grep -Eq '^Name:[[:space:]]+sleep$' <<<\"$lp_status\" && grep -Eq '^Uid:[[:space:]]+1000[[:space:]]+1000[[:space:]]' <<<\"$lp_status\""
       ],
       "expect_output": [
         "stored pod/dso-secure-"

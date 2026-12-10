@@ -114,7 +114,7 @@ The [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-se
 
 Baseline, for privileged and HostPath:
 
-- Privileged Pods disable most security mechanisms and must be disallowed. The `privileged` field on containers, init containers, and ephemeral containers must be undefined or false. Under the Privileged policy, a Pod can bypass typical container isolation mechanisms. Baseline is the level that disallows that field.
+- Privileged Pods disable most security mechanisms and must be disallowed. The `privileged` field on containers, init containers, and ephemeral containers must be undefined or false. Under the Privileged policy, a Pod can bypass typical container isolation mechanisms. Baseline disallows a `true` value in that field.
 - HostPath volumes must be forbidden. `spec.volumes[*].hostPath` must be undefined.
 
 Restricted includes the baseline controls and, on Linux from v1.25 onward, these controls for capabilities, privilege escalation, and seccomp:
@@ -354,7 +354,7 @@ flowchart LR
   Start --> Net["A pod open to every connection"]
   Start --> Run["What a running process does"]
   Image --> Pin["Pin a digest"]
-  Pod --> Level["Baseline forbids privileged and HostPath. Enforce rejects a non-exempt Pod."]
+  Pod --> Level["Baseline forbids privileged containers and HostPath volumes. Enforce rejects a non-exempt Pod."]
   Manifest --> Seal["Base64 is not encryption. Use an external store or a SealedSecret."]
   Etcd --> Rest["Configure encryption at rest for Secret data in etcd"]
   List --> Narrow["List access fetches contents. Narrow the Role."]
@@ -650,7 +650,7 @@ EOF
 dso_task2
 ```
 
-The Deployment object is stored. The function returns 1 if the manifest write, the apply, the Deployment read or the `stored` line fails. On each of up to twelve tries, five seconds apart with no wait after the last, it requires the Pod lookup to succeed and find no Pod with the insecure label, and the ReplicaSet read to succeed. It then runs `grep` on that ReplicaSet list for a name in the `[DEPLOYMENT-NAME]-[HASH]` format the Deployment page documents whose `pod-template-hash` label equals that HASH. A match ends the loop, no match starts the next try, and a `grep` error (status 2) returns 1. Earlier ReplicaSets from a retried template also match. The check reads names and labels only, so it shows that a ReplicaSet in that format exists, not which object created it. On a match, the function reads the namespace events and the ReplicaSets, returning 1 if either read fails, then prints the success line. Twelve tries without a match return 1. Read the lines `kubectl get events` prints, and read the ReplicaSet.
+The Deployment object is stored. The function returns 1 if the manifest write, the apply, the Deployment read or the `stored` line fails. It makes up to twelve tries. Each try requires the Pod lookup to succeed and find no Pod with the insecure label, and the ReplicaSet read to succeed. It then runs `grep` on that ReplicaSet list for a name in the `[DEPLOYMENT-NAME]-[HASH]` format the Deployment page documents whose `pod-template-hash` label equals that HASH. A match ends the loop, and a `grep` error (status 2) returns 1. After a try with no match, except the twelfth, the function runs `sleep 5` before the next try, and a failed `sleep` returns 1. Earlier ReplicaSets from a retried template also match. The check reads names and labels only, so it shows that a ReplicaSet in that format exists, not which object created it. On a match, the function reads the namespace events and the ReplicaSets, returning 1 if either read fails, then prints the success line. Twelve tries without a match return 1. Read the lines `kubectl get events` prints, and read the ReplicaSet.
 
 **Lesson advice.** A missing Pod is not, by itself, proof that enforce was the only check. Read the events and the ReplicaSet before you name a cause.
 
