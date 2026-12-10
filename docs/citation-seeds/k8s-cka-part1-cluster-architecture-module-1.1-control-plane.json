@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
   "module_key": "k8s/cka/part1-cluster-architecture/module-1.1-control-plane",
   "page_sha256": "78c2932e1165f3a6612ece684d2ca5b7e70a915878db53d4205d2a82d4990d51",
-  "page_commit": "0a7e246121117551dbc87adabd5aee54b689d2ec",
+  "page_commit": "9477df0f806e8e7bf10895296e441d2ae1addf68",
   "page_blob": "6091468ba0fb618d0d69d0b579c7b350f9dfe94c",
   "author": {
     "identity": "gpt-6.2-sol",
@@ -397,17 +397,15 @@
     },
     {
       "claim_id": "CKA11-0027",
-      "claim_text": "cluster's shared state through which all other components interact",
+      "claim_text": "When you run a command such as `kubectl create deployment nginx --image=nginx:1.30 --replicas=3`, the request uses the cluster's shared state through which all other components interact.",
       "line_start": 107,
       "line_end": 107,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/"
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
+        "https://raw.githubusercontent.com/docker-library/official-images/e09b4a6e7d2c0339c14bc53c334662f44ed0f3f3/library/nginx",
+        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/",
+        "https://kubernetes.io/docs/concepts/overview/components/"
       ]
     },
     {
@@ -1198,12 +1196,12 @@
     },
     {
       "claim_id": "CKA11-0077",
-      "claim_text": "What would happen if the controller manager crashes whil",
+      "claim_text": "What would happen if the controller manager crashes while the API server, scheduler, and etcd are still running?",
       "line_start": 448,
       "line_end": 448,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://46228bbc7480feae9cb4670933542343e62665a4"
+        "git-object://6091468ba0fb618d0d69d0b579c7b350f9dfe94c"
       ]
     },
     {
@@ -1461,12 +1459,13 @@
     },
     {
       "claim_id": "CKA11-0091",
-      "claim_text": "kubelet and the runtime have already done enough local work to keep them alive.",
+      "claim_text": "If containers are still serving traffic, kubelet and the runtime have already done enough local work to keep them alive.",
       "line_start": 586,
       "line_end": 586,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/"
+        "https://kubernetes.io/docs/concepts/overview/components/",
+        "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
       ]
     },
     {
@@ -1483,17 +1482,13 @@
     },
     {
       "claim_id": "CKA11-0093",
-      "claim_text": "the Deployment controller inside the controller manager",
+      "claim_text": "The component responsible for creating the next object is the Deployment controller inside the controller manager",
       "line_start": 590,
       "line_end": 590,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://kubernetes.io/docs/concepts/overview/components/"
       ]
     },
     {
@@ -2715,11 +2710,12 @@
     },
     {
       "claim_id": "CKA11-0164",
-      "claim_text": "is a static Pod that the kubelet runs from disk",
+      "claim_text": "Everything with a node-name suffix and a manifest file is a static Pod that the kubelet runs from disk",
       "line_start": 937,
       "line_end": 937,
       "kind": "external",
       "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/",
         "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
       ]
     },
@@ -3666,12 +3662,12 @@
     },
     {
       "claim_id": "CKA11-0239",
-      "claim_text": "These cards practice the outcome",
+      "claim_text": "These cards practice the outcome *Diagnose control plane failures by connecting symptoms to the API server, etcd, scheduler, controller manager, kubelet, kube-proxy, or container runtime*: for each case, name the owning component and your first check before opening the feedback.",
       "line_start": 1424,
       "line_end": 1424,
       "kind": "internal",
       "candidate_source_refs": [
-        "git-object://46228bbc7480feae9cb4670933542343e62665a4"
+        "git-object://6091468ba0fb618d0d69d0b579c7b350f9dfe94c"
       ]
     },
     {
@@ -4194,7 +4190,7 @@
     },
     {
       "claim_id": "CKA11-0464",
-      "claim_text": "is deprecated in v%d.%d+",
+      "claim_text": "The warning format is `is deprecated in v%d.%d+` in [`deprecation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go).",
       "line_start": 1532,
       "line_end": 1532,
       "kind": "external",
@@ -4292,7 +4288,7 @@
     },
     {
       "claim_id": "CKA11-0459",
-      "claim_text": "including `node-lifecycle-controller`, `taint-eviction-controller`, `endpoints-controller` and `endpointslice-controller`",
+      "claim_text": "Controller names are listed in [`cmd/kube-controller-manager/names/controller_names.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go), including `node-lifecycle-controller`, `taint-eviction-controller`, `endpoints-controller` and `endpointslice-controller`.",
       "line_start": 1538,
       "line_end": 1538,
       "kind": "external",
@@ -4834,38 +4830,37 @@
     },
     {
       "claim_id": "CKA11-0436",
-      "claim_text": "`CoordinatedLeaderElection` beta and off by default",
+      "claim_text": "and the feature gate list showing `CoordinatedLeaderElection` beta and off by default.",
       "line_start": 1534,
       "line_end": 1534,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/cluster-administration/coordinated-leader-election/"
+        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
       ]
     },
     {
       "claim_id": "CKA11-0437",
-      "claim_text": "starts only the v3 command set",
+      "claim_text": "In etcd v3.7.0, [`etcdctl/main.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/main.go) starts only the v3 command set",
       "line_start": 1551,
       "line_end": 1551,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/main.go",
-        "https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md",
         "https://github.com/etcd-io/etcd/blob/v3.7.0/pkg/flags/flag.go",
+        "https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md",
         "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go"
       ]
     },
     {
       "claim_id": "CKA11-0438",
-      "claim_text": "`kindest/base:v20260820-69b56db7`",
+      "claim_text": "kind v0.33.0 builds node images on `kindest/base:v20260820-69b56db7`",
       "line_start": 1555,
       "line_end": 1555,
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/defaults.go",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile",
+        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
         "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go"
       ]
     },
@@ -5321,7 +5316,7 @@
     },
     {
       "claim_id": "CKA11-0513",
-      "claim_text": "it chooses among nodes that passed the hard tests",
+      "claim_text": "Scoring is different: it chooses among nodes that passed the hard tests",
       "line_start": 330,
       "line_end": 330,
       "kind": "external",
@@ -5638,13 +5633,13 @@
     },
     {
       "claim_id": "CKA11-0543",
-      "claim_text": "decides what the cluster should be and records those decisions",
+      "claim_text": "The control plane is the part of Kubernetes that decides what the cluster should be and records those decisions.",
       "line_start": 42,
       "line_end": 42,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/"
+        "https://kubernetes.io/docs/concepts/architecture/controller/"
       ]
     },
     {
@@ -5660,12 +5655,14 @@
     },
     {
       "claim_id": "CKA11-0545",
-      "claim_text": "so each responsibility can fail, scale, and recover independently",
+      "claim_text": "Kubernetes is deliberately split into specialized components so each responsibility can fail, scale, and recover independently.",
       "line_start": 54,
       "line_end": 54,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/"
+        "https://kubernetes.io/docs/concepts/overview/components/",
+        "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/",
+        "https://kubernetes.io/docs/concepts/cluster-administration/coordinated-leader-election/"
       ]
     },
     {
@@ -5789,13 +5786,13 @@
     },
     {
       "claim_id": "CKA11-0558",
-      "claim_text": "normal cluster introspection is unavailable",
+      "claim_text": "If `kubectl` cannot reach the API server, normal cluster introspection is unavailable.",
       "line_start": 122,
       "line_end": 122,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/",
-        "https://kubernetes.io/docs/concepts/overview/components/"
+        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
       ]
     },
     {
@@ -5914,7 +5911,7 @@
     },
     {
       "claim_id": "CKA11-0570",
-      "claim_text": "only at `127.0.0.1` on their default secure ports (10259 and 10257)",
+      "claim_text": "In the 1.37 source that API probes the scheduler and controller manager only at `127.0.0.1` on their default secure ports (10259 and 10257)",
       "line_start": 184,
       "line_end": 184,
       "kind": "external",
@@ -6167,7 +6164,7 @@
     },
     {
       "claim_id": "CKA11-0592",
-      "claim_text": "picks the leader from `LeaseCandidate` objects",
+      "claim_text": "Kubernetes 1.37 also ships coordinated leader election, in which the API server picks the leader from `LeaseCandidate` objects",
       "line_start": 371,
       "line_end": 371,
       "kind": "external",
@@ -6454,12 +6451,12 @@
     },
     {
       "claim_id": "CKA11-0615",
-      "claim_text": "those containers do not instantly die",
+      "claim_text": "If the API server is down, those containers do not instantly die",
       "line_start": 586,
       "line_end": 586,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/"
+        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
       ]
     },
     {
@@ -6658,12 +6655,12 @@
     },
     {
       "claim_id": "CKA11-0631",
-      "claim_text": "only the active leader performs the main work at a given time",
+      "claim_text": "Multiple instances can run, but only the active leader performs the main work at a given time",
       "line_start": 753,
       "line_end": 753,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/leases/"
+        "https://kubernetes.io/docs/concepts/cluster-administration/coordinated-leader-election/"
       ]
     },
     {
@@ -6678,7 +6675,7 @@
     },
     {
       "claim_id": "CKA11-0633",
-      "claim_text": "they can take over when the leader stops renewing that Lease.",
+      "claim_text": "Standby instances are still valuable because they can take over when the leader stops renewing that Lease.",
       "line_start": 753,
       "line_end": 753,
       "kind": "external",
@@ -6710,34 +6707,40 @@
     },
     {
       "claim_id": "CKA11-0636",
-      "claim_text": "kubelet and the container runtime manage local execution",
+      "claim_text": "Existing containers keep running because kubelet and the container runtime manage local execution after Pods have already been assigned.",
       "line_start": 796,
       "line_end": 796,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/"
+        "https://kubernetes.io/docs/concepts/overview/components/",
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+        "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
       ]
     },
     {
       "claim_id": "CKA11-0637",
-      "claim_text": "it should observe the mismatch and create the missing Pods",
+      "claim_text": "Once the controller manager returns, it should observe the mismatch and create the missing Pods.",
       "line_start": 796,
       "line_end": 796,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
-        "https://kubernetes.io/docs/concepts/architecture/controller/"
+        "https://kubernetes.io/docs/concepts/architecture/controller/",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
       ]
     },
     {
       "claim_id": "CKA11-0638",
-      "claim_text": "disposable single-node [kind](https://kind.sigs.k8s.io/) cluster",
+      "claim_text": "This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need kind v0.33.0, `jq`, a `kubectl` client within one minor version of `kube-apiserver`, and a running Docker daemon (node commands run with `docker exec` inside the kind node container, never on your own machine; `systemctl`, `journalctl` and `crictl` below all run inside that container).",
       "line_start": 850,
       "line_end": 850,
       "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://46228bbc7480feae9cb4670933542343e62665a4",
-        "https://kind.sigs.k8s.io/"
+        "git-object://6091468ba0fb618d0d69d0b579c7b350f9dfe94c",
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kind.sigs.k8s.io/",
+        "https://kind.sigs.k8s.io/docs/user/quick-start/",
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/internal/apis/config/types.go"
       ]
     },
     {
@@ -6773,12 +6776,13 @@
     },
     {
       "claim_id": "CKA11-0642",
-      "claim_text": "it lists nothing and proves nothing",
+      "claim_text": "If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing",
       "line_start": 897,
       "line_end": 897,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go"
+        "https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/cmd/kind/get/clusters/clusters.go",
+        "git-object://6091468ba0fb618d0d69d0b579c7b350f9dfe94c"
       ]
     },
     {
@@ -6871,12 +6875,14 @@
     },
     {
       "claim_id": "CKA11-0651",
-      "claim_text": "a Deployment without a ReplicaSet means the Deployment controller has not acted",
+      "claim_text": "a Deployment without a ReplicaSet means the Deployment controller has not acted, and the controller manager hosts it.",
       "line_start": 1074,
       "line_end": 1074,
-      "kind": "external",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://kubernetes.io/docs/concepts/overview/components/",
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa"
       ]
     },
     {
@@ -10511,12 +10517,15 @@
     },
     {
       "claim_id": "CKA11-0979",
-      "claim_text": "`kubectl get nodes` sometimes works",
+      "claim_text": "Existing applications still respond, `kubectl get nodes` sometimes works, a Deployment says it wants more replicas, and every new Pod sits in `Pending`.",
       "line_start": 40,
       "line_end": 40,
-      "kind": "internal",
+      "kind": "mixed",
       "candidate_source_refs": [
-        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa"
+        "git-object://6091468ba0fb618d0d69d0b579c7b350f9dfe94c",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/get/get.go",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
       ]
     },
     {
@@ -13724,9 +13733,9 @@
     },
     {
       "claim_id": "CKA11-1270",
-      "claim_text": "apiVersion: apps/v1\nkind: ReplicaSet\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n      - name: nginx\n        image: nginx:1.30",
+      "claim_text": "apiVersion: apps/v1",
       "line_start": 415,
-      "line_end": 431,
+      "line_end": 415,
       "kind": "mixed",
       "candidate_source_refs": [
         "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
@@ -15243,6 +15252,241 @@
         "text": "**Lesson advice.**",
         "line": 1521
       }
+    },
+    {
+      "claim_id": "CKA11-1392",
+      "claim_text": "The following commands run on a kubeadm control plane node with an `etcdctl` installed",
+      "line_start": 241,
+      "line_end": 241,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init-phase/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1393",
+      "claim_text": "Predict the Pod phase, the kind of message you expect in `kubectl describe pod`, and whether restarting the scheduler would repair the situation.",
+      "line_start": 349,
+      "line_end": 349,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://6091468ba0fb618d0d69d0b579c7b350f9dfe94c",
+        "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/scheduler/schedule_one.go"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1394",
+      "claim_text": "Node failure handling is split across two controllers:",
+      "line_start": 409,
+      "line_end": 409,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1395",
+      "claim_text": "Worked example: suppose you run `kubectl create deployment api --image=nginx:1.30 --replicas=3`, and the command returns success.",
+      "line_start": 590,
+      "line_end": 590,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://6091468ba0fb618d0d69d0b579c7b350f9dfe94c",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
+        "https://raw.githubusercontent.com/docker-library/official-images/e09b4a6e7d2c0339c14bc53c334662f44ed0f3f3/library/nginx"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1396",
+      "claim_text": "Another team deletes a static Pod's mirror object, and the kubelet recreates the mirror from the manifest.",
+      "line_start": 675,
+      "line_end": 675,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/",
+        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/kubelet.go"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1397",
+      "claim_text": "kind: ReplicaSet",
+      "line_start": 416,
+      "line_end": 416,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1398",
+      "claim_text": "metadata:",
+      "line_start": 417,
+      "line_end": 417,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1399",
+      "claim_text": "name: web",
+      "line_start": 418,
+      "line_end": 418,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1400",
+      "claim_text": "spec:",
+      "line_start": 419,
+      "line_end": 419,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1401",
+      "claim_text": "replicas: 3",
+      "line_start": 420,
+      "line_end": 420,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1402",
+      "claim_text": "selector:",
+      "line_start": 421,
+      "line_end": 421,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1403",
+      "claim_text": "matchLabels:",
+      "line_start": 422,
+      "line_end": 422,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1404",
+      "claim_text": "app: web",
+      "line_start": 423,
+      "line_end": 423,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1405",
+      "claim_text": "template:",
+      "line_start": 424,
+      "line_end": 424,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1406",
+      "claim_text": "metadata:",
+      "line_start": 425,
+      "line_end": 425,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1407",
+      "claim_text": "labels:",
+      "line_start": 426,
+      "line_end": 426,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1408",
+      "claim_text": "app: web",
+      "line_start": 427,
+      "line_end": 427,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1409",
+      "claim_text": "spec:",
+      "line_start": 428,
+      "line_end": 428,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1410",
+      "claim_text": "containers:",
+      "line_start": 429,
+      "line_end": 429,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1411",
+      "claim_text": "- name: nginx",
+      "line_start": 430,
+      "line_end": 430,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+      ]
+    },
+    {
+      "claim_id": "CKA11-1412",
+      "claim_text": "image: nginx:1.30",
+      "line_start": 431,
+      "line_end": 431,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://1ffb6b95db0abfb4930b802e688cad8f97677daa",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
+        "https://raw.githubusercontent.com/docker-library/official-images/e09b4a6e7d2c0339c14bc53c334662f44ed0f3f3/library/nginx"
+      ]
     }
   ],
   "sources": {
