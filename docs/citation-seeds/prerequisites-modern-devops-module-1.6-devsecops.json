@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
   "module_key": "prerequisites/modern-devops/module-1.6-devsecops",
   "page_sha256": "7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
-  "page_commit": "8fcfbdf76d27017a7ed683c0542b1c38d8268f35",
+  "page_commit": "d2bd365d35a64957449f104b7583609210338919",
   "page_blob": "925a29c18dc6228fee236db1bedd975dde0fc4b2",
   "author": {
     "identity": "claude-opus-5-5",
@@ -1703,8 +1703,43 @@
     },
     {
       "claim_id": "MD16-C102",
-      "claim_text": "dso_task3() {\n  local namespace web_pod\n  cat > \"${DSO_DIR:?Complete Setup first}/secure-deploy.yaml\" <<'EOF' || return 1\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: dso-secure\n  namespace: dso-restricted\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: dso-web\n  template:\n    metadata:\n      labels:\n        app: dso-web\n    spec:\n      securityContext:\n        runAsNonRoot: true\n        runAsUser: 1000\n        seccompProfile:\n          type: RuntimeDefault\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3\n        command: [\"sleep\", \"3600\"]\n        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop: [\"ALL\"]\nEOF\n  dso_kubectl label namespace dso-restricted pod-security.kubernetes.io/enforce=restricted || return 1\n  namespace=$(dso_kubectl get namespace dso-restricted -o yaml) || return 1\n  grep -F 'pod-security.kubernetes.io/enforce: restricted' <<<\"$namespace\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/secure-deploy.yaml\" || return 1\n  dso_kubectl rollout status deployment/dso-secure -n dso-restricted --timeout=180s || return 1\n  web_pod=$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name) || return 1\n  if [[ -z $web_pod ]]; then\n    echo 'restricted namespace stored no web pod' >&2\n    return 1\n  fi\n  echo \"stored ${web_pod}\"\n}\ndso_task3",
+      "claim_text": "dso_task3() {\n  local namespace web_pod\n  cat > \"${DSO_DIR:?Complete Setup first}/secure-deploy.yaml\" <<'EOF' || return 1\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: dso-secure\n  namespace: dso-restricted\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: dso-web\n  template:\n    metadata:\n      labels:\n        app: dso-web\n    spec:\n      securityContext:\n        runAsNonRoot: true\n        runAsUser: 1000\n        seccompProfile:\n          type: RuntimeDefault\n      containers:\n      - name: web\n        image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3",
       "line_start": 678,
+      "line_end": 703,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://man7.org/linux/man-pages/man1/bash.1.html",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
+        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
+        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+        "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+        "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
+        "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/",
+        "https://man7.org/linux/man-pages/man1/grep.1.html",
+        "https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8-alpine",
+        "https://kubernetes.io/docs/tasks/inject-data-application/define-command-argument-container/",
+        "https://man7.org/linux/man-pages/man1/sleep.1.html",
+        "https://man7.org/linux/man-pages/man1/cat.1.html"
+      ]
+    },
+    {
+      "claim_id": "MD16-C145",
+      "claim_text": "command: [\"sleep\", \"3600\"]",
+      "line_start": 704,
+      "line_end": 704,
+      "kind": "lab_run",
+      "candidate_source_refs": [
+        "lab-run://16367327436/scripts/labs/proofs/md-1.6-devsecops.json/b4v3/state",
+        "lab-run://16367327436/scripts/labs/proofs/md-1.6-devsecops.json/b4v4/state"
+      ],
+      "lab_observation": "state"
+    },
+    {
+      "claim_id": "MD16-C146",
+      "claim_text": "        securityContext:\n          allowPrivilegeEscalation: false\n          capabilities:\n            drop: [\"ALL\"]\nEOF\n  dso_kubectl label namespace dso-restricted pod-security.kubernetes.io/enforce=restricted || return 1\n  namespace=$(dso_kubectl get namespace dso-restricted -o yaml) || return 1\n  grep -F 'pod-security.kubernetes.io/enforce: restricted' <<<\"$namespace\" || return 1\n  dso_kubectl apply -f \"$DSO_DIR/secure-deploy.yaml\" || return 1\n  dso_kubectl rollout status deployment/dso-secure -n dso-restricted --timeout=180s || return 1\n  web_pod=$(dso_kubectl get pod -n dso-restricted -l app=dso-web -o name) || return 1\n  if [[ -z $web_pod ]]; then\n    echo 'restricted namespace stored no web pod' >&2\n    return 1\n  fi\n  echo \"stored ${web_pod}\"\n}\ndso_task3",
+      "line_start": 705,
       "line_end": 722,
       "kind": "external",
       "candidate_source_refs": [
@@ -2914,6 +2949,50 @@
       "text": "Kubernetes Documentation\nReference\nCommand line tool (kubectl)\nkubectl reference\nkubectl rollout\nkubectl rollout status\n\nkubectl rollout status\nShow the status of the rollout\nSynopsis\nShow the status of the rollout.\nBy default 'rollout status' will watch the status of the latest rollout until it's done. If you don't want to wait for the rollout to finish then you can use --watch=false. Note that if a new rollout starts in-between, then 'rollout status' will continue watching the latest revision. If you want to pin to a specific revision and abort if it is rolled over by another revision, use --revision=N where N is the revision you need to watch for.kubectl rollout status (TYPE NAME | TYPE/NAME) [flags]\n\nExamples # Watch the rollout status of a deployment\n kubectl rollout status deployment/nginx\n\nOptions\n-f, --filename strings\n\nFilename, directory, or URL to files identifying the resource to get from a server.\n-h, --help\n\nhelp for status\n-k, --kustomize string\n\nProcess the kustomization directory. This flag can't be used together with -f or -R.\n-R, --recursive\n\nProcess the directory used in -f, --filename recursively. Useful when you want to manage related manifests organized within the same directory.\n--revision int\n\nPin to a specific revision for showing its status. Defaults to 0 (last revision).\n-l, --selector string\n\nSelector (label query) to filter on, supports '=', '==', '!=', 'in', 'notin'.(e.g. -l key1=value1,key2=value2,key3 in (value3)). Matching objects must satisfy all of the specified label constraints.\n--timeout duration\n\nThe length of time to wait before ending watch, zero means never. Any other values should contain a corresponding time unit (e.g. 1s, 2m, 3h).\n-w, --watch     Default: true\n\nWatch the status of the rollout until it's done.\nParent Options Inherited\n--as string\n\nUsername to impersonate for the operation. User could be a regular user or a service account in a namespace.\n--as-group strings\n\nGroup to impersonate for the operation, this flag can be repeated to specify multiple groups.\n--as-uid string\n\nUID to impersonate for the operation.\n--as-user-extra strings\n\nUser extras to impersonate for the operation, this flag can be repeated to specify multiple values for the same key.\n--cache-dir string     Default: \"$HOME/.kube/cache\"\n\nDefault cache directory\n--certificate-authority string\n\nPath to a cert file for the certificate authority\n--client-certificate string\n\nPath to a client certificate file for TLS\n--client-key string\n\nPath to a client key file for TLS\n--cluster string\n\nThe name of the kubeconfig cluster to use\n--context string\n\nThe name of the kubeconfig context to use\n--disable-compression\n\nIf true, opt-out of response compression for all requests to the server\n--insecure-skip-tls-verify\n\nIf true, the server's certificate will not be checked for validity. This will make your HTTPS connections insecure\n--kubeconfig string\n\nPath to the kubeconfig file to use for CLI requests.\n--kuberc string\n\nPath to the kuberc file to use for preferences. This can be disabled by exporting KUBECTL_KUBERC=false feature gate or turning off the feature KUBERC=off.\n--match-server-version\n\nRequire server version to match client version\n-n, --namespace string\n\nIf present, the namespace scope for this CLI request\n--password string\n\nPassword for basic authentication to the API server\n--profile string     Default: \"none\"\n\nName of profile to capture. One of (none|cpu|heap|goroutine|threadcreate|block|mutex|trace)\n--profile-output string     Default: \"profile.pprof\"\n\nName of the file to write the profile to\n--proxy-url string\n\nProxy URL to use for requests to the API server\n--request-timeout string     Default: \"0\"\n\nThe length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h). A value of zero means don't timeout requests.\n-s, --server string\n\nThe address and port of the Kubernetes API server\n--storage-driver-buffer-duration duration     Default: 1m0s\n\nWrites in the storage driver will be buffered for this duration, and committed to the non memory backends as a single transaction\n--storage-driver-db string     Default: \"cadvisor\"\n\ndatabase name\n--storage-driver-host string     Default: \"localhost:8086\"\n\ndatabase host:port\n--storage-driver-password string     Default: \"root\"\n\ndatabase password\n--storage-driver-secure\n\nuse secure connection with database\n--storage-driver-table string     Default: \"stats\"\n\ntable name\n--storage-driver-user string     Default: \"root\"\n\ndatabase username\n--tls-server-name string\n\nServer name to use for server certificate validation. If it is not provided, the hostname used to contact the server is used\n--token string\n\nBearer token for authentication to the API server\n--user string\n\nThe name of the kubeconfig user to use\n--username string\n\nUsername for basic authentication to the API server\n--version version[=true]\n\n--version, --version=raw prints version information and quits; --version=vX.Y.Z... sets the reported version\n--warnings-as-errors\n\nTreat warnings received from the server as errors and exit with a non-zero exit code\nSee Also\nkubectl rollout - Manage the rollout of a resource\n\nFeedback\nWas this page helpful?Yes\nNo\nThanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on\nStack Overflow.\nOpen an issue in the GitHub Repository if you want to\nreport a problem\nor\nsuggest an improvement.\nLast modified August 26, 2026 at 11:17 PM PST: Update the kubectl reference for v1.37 (43d4354c0d)\n\nThis page is automatically generated.\nIf you plan to report an issue with this page, mention that the page is auto-generated in your issue description. The fix may need to happen elsewhere in the Kubernetes project.",
       "text_extraction": "html-main-v1"
     },
+    "lab-run://16367327436/scripts/labs/proofs/md-1.6-devsecops.json/b4v3/state": {
+      "retrieval_uri": "lab-run://16367327436/scripts/labs/proofs/md-1.6-devsecops.json/b4v3/state",
+      "snapshot_digest": "sha256:74439ef4f68647853771b75082071d5f81621eee3887d56649080a655c97e163",
+      "lab_run": {
+        "artifact_id": 16367327436,
+        "proof": "scripts/labs/proofs/md-1.6-devsecops.json",
+        "statement": "b4v3",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "set -o pipefail && lp_cmd=$(dso_kubectl exec deployment/dso-secure -n dso-restricted -- cat /proc/1/cmdline | tr '\\0' ' ') && test \"$lp_cmd\" = 'sleep 3600 '",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
+    "lab-run://16367327436/scripts/labs/proofs/md-1.6-devsecops.json/b4v4/state": {
+      "retrieval_uri": "lab-run://16367327436/scripts/labs/proofs/md-1.6-devsecops.json/b4v4/state",
+      "snapshot_digest": "sha256:af2f0021e647389b6b755170168e29e9a7b67a1b49eed2cede91e9ff9274be38",
+      "lab_run": {
+        "artifact_id": 16367327436,
+        "proof": "scripts/labs/proofs/md-1.6-devsecops.json",
+        "statement": "b4v4",
+        "scope": "state"
+      },
+      "observation": {
+        "command": "lp_status=$(dso_kubectl exec deployment/dso-secure -n dso-restricted -- cat /proc/1/status) && grep -Eq '^Name:[[:space:]]+sleep$' <<<\"$lp_status\" && grep -Eq '^Uid:[[:space:]]+1000[[:space:]]+1000[[:space:]]' <<<\"$lp_status\"",
+        "exit_status": 0,
+        "stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        },
+        "stdout": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "text": ""
+        }
+      }
+    },
     "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_status.go": {
       "retrieval_uri": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_status.go",
       "final_url": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.3/staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_status.go",
@@ -3053,6 +3132,83 @@
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "guidance_policy": "author-guidance-v1",
+  "lab_runs": {
+    "16367327436": {
+      "manifest": "91e51e999ded6b3689777525ae6e5ed65d705043837d0d9754d783ea31bbb91d  cka-1.1-control-plane/index.json\n5b313b80c9f2058cfe595f9bcde622f85514317c770caecbfd73b297b2609f9f  cka-1.2-extension-interfaces/index.json\n1b860a7c13ac4473d0c9056c8c200dae17802e70679d649fd66c7c1aa691ea2a  cka-2.1-pods/index.json\n03f09f401752ca357483030a975af067d489451b3b6a8b2d5af7987fc016d3c8  cka-2.2-deployments/index.json\n09a619f5becb8c01fbede556344373e275f1e7a431d941a9610df5ce137c2d3f  cn101-1.1-what-are-containers/index.json\n2dafff42268ffaa68a866ec572e1a1345086deaf201944e025001b5c1d67a257  cn101-1.2-docker-fundamentals/index.json\nebfc75fa6b324ffca090d4aeb3333537fc7883dd8568980b451a6b2e30d7cba1  cn101-1.3-what-is-kubernetes/index.json\n45e8f623e6402ee94b460301dd93598ebaac4739bc8a5fa4cba408a24d07e2f1  cn101-1.4-cloud-native-ecosystem/index.json\n26b1e8cfe37f88bc5a1c507d3ccaffd8fe3bfb0c2eb7ab97cc05e2b698ef0174  gdd-10-gitops-bridge/index.json\ndac5ae30abfae4537f36a47bfc7090ae1711e7c853dd39f3be18bf6e3bf991e7  gdd-2-advanced-merging/index.json\nffd2d4b92a540b3d196561a265aa382fe3818a314d7fdf6246a059e08f7d9764  gdd-3-interactive-rebasing/index.json\nfbf01b593f86ed3d55f4d3e23a5687b46ec2c1a0b1514925dc9a76ab92689143  gdd-4-undo-recovery/index.json\n4c2b32fdf10548818bab616f2c5e02122fc9c9163fa7ea30f230a017d1caf464  gdd-5-worktrees-stashing/index.json\n834b9f72a43639769d8fc8fcb2e97ed2701d8b93628c3e1fbafc90ac503dd4a1  gdd-6-troubleshooting/index.json\n087ac14b0f1f75f5a0d5c0faca2260cdcad00d90a2546b59bd0075ca8d92aca2  gdd-7-remotes-prs/index.json\nd96973d929f53fb9799585b4a08888d9513fc504638786c698f9c16347b950c6  gdd-8-scale/index.json\nfffd35a65a0e0ed90dd7588f6ba659d0c07186eef9c78b38b29718c3e3fc5a6a  gdd-9-hooks-rerere/index.json\n310a328ac5ceef4f17de67e68d6c188abf94e71dadbe67cfcad90c70fd80679c  kb-1.1-first-cluster/index.json\n46f0716d661029b536c7b16ac1791cde6973a358372bdecd896b871548e75a78  kb-1.2-kubectl-basics/index.json\ncf740bfe90d29633529cac14d56802d7899502f12f8c2bfa3a1dc5a5e25eff83  kb-1.3-pods/index.json\n2e8a678d0437b29e2f293a469179901e25a52b841b69bfc4b8e55331bf383a1b  kb-1.4-deployments/index.json\n59630b269d64f8e479dd56922452fb965820287949771a523c4f5730e854150d  kb-1.5-services/index.json\n46c6e2d5c392f95fe0a686c938eff2fc153209460abd7346add01dbdaf993269  kb-1.6-configmaps-secrets/index.json\n8df30046dc0689b69a3f9f8a1dc9dff4d08437df058005a6f0d5af499db2c352  kb-1.7-namespaces-labels/index.json\nacb17fd0a57deb0f3f5ddde96ad511497061feace9d61fb6b39b5150405e3017  kb-1.8-yaml-kubernetes/index.json\n461024dbc9129c3d8f8f8b9cbcc4ccfc9527bbd6a52d02f65a6a8e2deda42760  md-1.1-infrastructure-as-code/index.json\n1080d77b513f212faf54e991c86f82d2ea5b63d24ae8f6443198958c76e6e1a5  md-1.2-gitops/index.json\n864ad9b4992be30aa8a93d7f92ca017af57334817a1a204c50e0beb8999c75bf  md-1.3-cicd-pipelines/index.json\ne9351d46f5c22d7b3e809d230f56e59ef3675b0139049ef0115f9b902f2ed626  md-1.4-observability/index.json\n820a4c1ca88b6903223b42fddf3848e9e604a3b01127540e8b3cb446542c93c6  md-1.6-devsecops/index.json\n72d9cb8bdd201a62822757569025276bdee99ec4ecf86ca9d4aa7dcaff494df8  pd-1.2-declarative-vs-imperative/index.json\ne41ce40b1ab7672721fb3f5d6b39b03a5a3e330405436637c1c66a72075beadd  ztt-0.10-what-is-the-cloud/index.json\n56d403880a1e0d375214e30a492040a997d6ca853dd701a7fd4c89c4e6272a5b  ztt-0.11-your-first-server/index.json\nf12345968cb878cda9ee1e9c577ff5c2b82be8fa9876a3835fd766cbd3eff263  ztt-0.2-what-is-a-terminal/index.json\n27573a68726091a9c8a75e5c9eb0ec3ebc145e7ac14ab9906d5cec3304155ebb  ztt-0.3-first-commands/index.json\nbd40a210866f57c668f83e5e4bb7ac522a2b52aa01a82f53b6b7baec768fd63b  ztt-0.4-files-and-directories/index.json\n72532dbb9ad5a2a75af99000552833030637d24739442191229fd8022f409ffe  ztt-0.5-editing-files/index.json\n7166a85718dcc467dfd58368a656e6758233ca731ec1033e5419171c79e69054  ztt-0.6-git-basics/index.json\n96aa7a16f5e3a8434a4411748544a8396a582b3c8a1043fd8c09dbca1f969f81  ztt-0.7-what-is-networking/index.json\n7e67d4dbc0144a9ce686b966bd889166b2019316f601b7cb337bbe1c6dba18dc  ztt-0.8-servers-and-ssh/index.json\n49336caf491e81fd6b4ea3e1d9f86eea55877fa4b7bfc492ad6ff6ce71cc0059  ztt-0.9-software-and-packages/index.json\n",
+      "archive_digest": "sha256:e2fa0ef75907411603c18926122625e6e813a19f6369a91b374aaba86630d2a3",
+      "proofs": {
+        "scripts/labs/proofs/md-1.6-devsecops.json": {
+          "blocks": {
+            "1": "PASS",
+            "2": "PASS",
+            "3": "PASS",
+            "4": "PASS",
+            "5": "PASS",
+            "6": "PASS"
+          },
+          "checkout": "d2bd365d35a64957449f104b7583609210338919",
+          "event": "push",
+          "job_id": 148900989608,
+          "page": "src/content/docs/prerequisites/modern-devops/module-1.6-devsecops.md",
+          "page_sha256": "7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
+          "proof": "scripts/labs/proofs/md-1.6-devsecops.json",
+          "proof_sha256": "43750afe7fa896eae5450fc2013daa93f3cf583915e550972b5c36bdc6a08281",
+          "ref": "refs/heads/main",
+          "repository": "kube-dojo/kube-dojo.github.io",
+          "run_attempt": 1,
+          "run_id": 48472813415,
+          "schema": "kubedojo.lab_run.v1",
+          "statements": {
+            "b1s1": "24986c43b5938034ce3818ec6199e27fcba900657126ac9129bc3dd50b0be309",
+            "b1s2": "0dbd634726fe22281ba4dc6f051def4bd05a6e2f607e74355ec705b2d7739db7",
+            "b1s3": "6584cc479fc8a3ee6ac0070971708710695ac316baa2124768c06f60a5486800",
+            "b1s4": "f6ba3df88e195fb7e97091cfc10d53e5e3ec9a1c14ee367e55ca6a55f1cf440a",
+            "b1s5": "2ea627cb2732892432c9b68331a4aec03bf8bc26df808c78c9c61c286ca6a326",
+            "b1v1": "d38a897942cf61be55996a111ef4750d0c5387292c5b4673eabb92331d4ace9a",
+            "b1v2": "e1753ed2f9af084c733f87341113efe015ccc79744e4dbb691d12e77314de484",
+            "b1v3": "bb107d009cd4b1be6f07127cf58ef1b480fa7c0955a032fcdf2d81401cff2df8",
+            "b1v4": "07edcb8ed2535f57f1dff7bdaed217a7d9b1a0df06e09ef1bf2c45da6864a051",
+            "b1v5": "da84ae7bb84d147e16b58275303cb616e1f13bc6defd4c6fe04365f84d90b10c",
+            "b2s1": "125c617b1e4b91cc2462fcae62f5c98b6de7524045dda4f68132ae879bbf5a9f",
+            "b2s2": "07fefc1c8a41b9cf5540b53023128208fc22ab3aa0355fa59cfa1c40a927799b",
+            "b2v1": "c4cd2608b98057a932c046e54f994c47b110e3ccb4db4495f5ab0fca35476419",
+            "b3s1": "d865fb3d3023994d7ae0ca87d7921659e6c4d78117e1cbdd308453cdb658284b",
+            "b3s2": "f25b9a3009188f101a6e180a1e33cc1776b6dcf106c955e782439d2bf347800c",
+            "b3v1": "c09e7ec40a08cb4158c2792233f9c375c2bd6e94c614fed57b8fb7098f191d69",
+            "b3v2": "60b1db3d25542d1ec6f9c2571eaf5016bce5be796caf5ee771660307650c1ddd",
+            "b3v3": "ae75c91181c70f56cf1f7b1aa76f0840da6084bca6f094d5b87da471562591a2",
+            "b4s1": "7557531fef90d94b5b85815e83b27b8a61310b06cede4bfb3000cfc45601f983",
+            "b4s2": "8254401902559772325facce2847ddd2e134309aa22777cfc5395b6c8d9dd297",
+            "b4v1": "e39ab274a49834776a02705343bec7092c1edfe2307ea3fa6141992bede0af02",
+            "b4v2": "b9e6de7bcdc7d6cb8ac2507e9b8e5eabf82176634287471ce3b3174a69aa3655",
+            "b4v3": "74439ef4f68647853771b75082071d5f81621eee3887d56649080a655c97e163",
+            "b4v4": "af2f0021e647389b6b755170168e29e9a7b67a1b49eed2cede91e9ff9274be38",
+            "b5s1": "c0058b9be6a63e386fbc21a3dbaecd3022fea491eed0f8c0fd5d177ce7f49285",
+            "b5s2": "de3476eab8bf6fec42c144bb61b80934a28170fa58ba5b7a063095107f3b474a",
+            "b5v1": "2f72c92bab4d2e2b19f3d870ff5eda5fce6fd19b1359bf935f3f1fadd928beaf",
+            "b5v2": "415248e758b80777f3b67781005d3d4de4856455b076e8c3e4122b022955d9b9",
+            "b5v3": "bf286e7a1b62cbbec6b2138e2f35683fbd5ef6a88bfc0b530e82213345b4c6e2",
+            "b6s1": "df59a91849c8f93b082e3e928b7fd4ce7edff483aa886fb3f15fd3defe93767e",
+            "b6s2": "e5d1bb14af6e2213bc8f2f6533763e2aedcab097b2f19b1694e75064293dd257",
+            "b6v1": "ac853d46a337a3b955254748241240485d05e9afb8b1ef30054934fb53e598d1"
+          },
+          "tools": {
+            "bash": "5.2.21(1)-release",
+            "buildx": "github.com/docker/buildx v0.39.1 334b63fe2bb0f0e89a8fd067704a0d113f57ec25",
+            "compose": "2.38.2",
+            "curl": "curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10",
+            "docker": "28.0.4 / 28.0.4",
+            "git": "git version 2.56.1",
+            "image": "ubuntu24 20261129.29.1",
+            "kind": "kind v0.33.0 go1.26.7 linux/amd64",
+            "kubectl": "v1.37.3"
+          },
+          "workflow_path": ".github/workflows/lab-pilot.yml",
+          "workflow_revision": "d2bd365d35a64957449f104b7583609210338919"
+        }
+      }
+    }
+  },
   "parent": {
     "seed_digest": "sha256:4082e82036c9969c7fa0ea560ee6a52f13b4a6d98f4a599553ff5f28b50dd5e6",
     "page_digest": "sha256:9632df817f72ae27dc7b89475a0f4101c8f62d7e924011c2eab3eab038ab2842"
