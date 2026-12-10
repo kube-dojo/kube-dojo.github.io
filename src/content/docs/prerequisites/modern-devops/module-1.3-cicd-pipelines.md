@@ -57,7 +57,7 @@ Continuous integration has finished because the merge produced a tested artifact
 
 Continuous integration hands a tested artifact to a CD system. In the opening scenario the rebuild reuses the filename. What value could the later job compare with a value recorded when CI tested the artifact?
 
-Tags identify different versions of the same series of images, and digests are a unique identifier for a specific version ([Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)). A digest is a hash of the image's content and is immutable. A tag can be moved to point at a different image. A digest stays fixed. If you do not specify a tag, Kubernetes assumes the tag `latest`. The images page says to avoid `:latest` when deploying containers in production, because that tag is harder to track and harder to roll back, and to specify a meaningful tag or a digest instead. A meaningful tag is readable and can still be moved later. A digest stays on the bytes. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches. Leaving the tag off selects `latest`, which makes rollback harder.
+Tags identify different versions of the same series of images, and digests are a unique identifier for a specific version ([Kubernetes images](https://kubernetes.io/docs/concepts/containers/images/)). A tag can be moved to point at a different image. If you do not specify a tag, Kubernetes assumes the tag `latest`. The images page says to avoid `:latest` when deploying containers in production, because that tag is harder to track and harder to roll back, and to specify a meaningful tag or a digest instead. A meaningful tag is readable and can still be moved later. When a later environment has to prove it is running the bytes you promoted, the digest is the identity that still matches.
 
 An OCI image consists of several different components, and a content descriptor describes the disposition of the targeted content ([OCI Content Descriptors](https://raw.githubusercontent.com/opencontainers/image-spec/v1.1.1/descriptor.md), spec v1.1.1). The `digest` property is required. The content-descriptor spec says retrieved content should be verified against this digest when consumed via untrusted sources. That is a check on bytes you received, not a claim that the image is free of bugs.
 
@@ -85,7 +85,7 @@ The dated snapshot shows what the scanner reports about a target and what the si
 
 **Snapshot as of 2026-12-09.** This changes fast; verify against the linked vendor docs before relying on specifics.
 
-Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as. Trivy finds IaC issues and misconfigurations among the things a scanner can find. The README names OS packages and software dependencies in use (SBOM) and known vulnerabilities (CVEs).
+Two tables follow. The first is CI and workflow products and the shape of a run, or, for Jenkins, the uses it lists. The second is a scanner and a signer. A custom resource definition (CRD) is the Kubernetes extension Argo Workflows is implemented as. The scanner row in the table below is what the Trivy README lists, including IaC issues and misconfigurations.
 
 Jenkins, at tag `jenkins-2.594`, automates a development workflow ([Jenkins README](https://raw.githubusercontent.com/jenkinsci/jenkins/jenkins-2.594/README.md)). Common uses are building projects, running tests to detect bugs and other issues as soon as they are introduced, static code analysis, and deployment.
 
@@ -128,7 +128,7 @@ flowchart LR
 | Trivy | [README](https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/README.md) at `v0.77.0` | Trivy is a security scanner. Targets: container image, filesystem, git repository (remote), virtual machine image, and Kubernetes. Findings it lists: OS packages and software dependencies in use (SBOM), known vulnerabilities (CVEs), IaC issues and misconfigurations, sensitive information and secrets, and software licenses. |
 | Cosign | [README](https://raw.githubusercontent.com/sigstore/cosign/v3.1.6/README.md) at `v3.1.6` | Cosign signs OCI containers and other artifacts using Sigstore. One listed capability is Container Signing, Verification and Storage in an OCI registry. |
 
-For OCI content, the descriptor's digest is the check on retrieved bytes. Trivy reports findings such as known vulnerabilities on a scan target. Cosign can verify a signature that binds an image digest. The exercise below compares two local SHA-256 values produced by `sha256sum`.
+The exercise below compares two local SHA-256 values produced by `sha256sum`.
 
 **Lesson advice.** Verify retrieved OCI content against its descriptor's digest. Use Trivy when you need findings such as known vulnerabilities or misconfigurations. Use Cosign to verify a signature that binds an image digest.
 
@@ -569,11 +569,11 @@ fi
 
 **Check your result.** Look for `workspace removed`. Verify that the directory Setup printed is now absent.
 
-### Transfer
+### Transfer: tag or digest identity
 
-**Hypothetical scenario.** A second environment receives a container image and has no shared workspace with the file exercise. The image digest is the comparison value.
+**Hypothetical scenario.** A second environment receives a container image and has no shared workspace with the file exercise. This card practises the outcome of deciding whether a tag or a digest is the identity to promote.
 
-Someone pushes a rebuild to the tag `login-service:1`. You can read the digest of the image the cluster is running, and you still have the digest you promoted yesterday. What do you compare, and what do you do if the two values differ?
+Someone pushes a rebuild to the tag `login-service:1`. You can read the digest of the image the cluster is running, and you still have the digest you promoted yesterday. What do you compare?
 
 <details>
 <summary>How you check the running image</summary>
