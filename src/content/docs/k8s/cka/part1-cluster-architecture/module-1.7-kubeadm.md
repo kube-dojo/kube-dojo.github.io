@@ -37,7 +37,7 @@ After this module, you will be able to:
 
 Hypothetical scenario: you inherit a small kubeadm cluster that runs an internal platform team service, and the control plane is healthy until a routine node reboot exposes a forgotten bootstrap detail. New pods stop receiving IP addresses, a replacement worker cannot join, and `kubectl` works from one administrator laptop but not from another. Nothing about the incident requires exotic Kubernetes knowledge, yet the cluster remains stuck because the team only knows managed-cluster abstractions and has never looked at `/etc/kubernetes`, kubelet static Pod manifests, bootstrap tokens, or the certificates kubeadm creates during initialization.
 
-kubeadm matters because it is deliberately close to the machinery. Managed services hide most of this machinery until something underneath them leaks, but the CKA exam expects you to reason from first principles when a node will not join, a static Pod keeps returning after deletion, a certificate is close to expiry, or a drained node remains unschedulable after maintenance. The point of this module is not to memorize every kubeadm subcommand. The point is to connect each file, certificate, token, and node operation to the control-plane behavior you already studied in earlier modules.
+The CKA curriculum asks you to create and manage kubeadm clusters and manage their lifecycle. This module connects each file, certificate, token, and node operation to the control-plane behavior you studied earlier. You will work through a failed join, a static Pod that returns after deletion, expiring certificates, and a node that stays unschedulable after maintenance.
 
 Think of kubeadm like a construction foreman with blueprints. When you run `kubeadm init`, it does not become the building, and it does not keep managing every brick after the cluster exists. It lays the foundation by generating certificates and kubeconfigs, places the control plane into static Pod manifests, asks kubelet to keep those Pods running, and prints a join instruction for future workers. Once that foundation exists, your operational job changes from "run the installer" to "protect the files and processes that installer created."
 
@@ -47,7 +47,7 @@ You will first map the bootstrap sequence, then practice the commands that initi
 
 ## Bootstrap Anatomy: What kubeadm Builds
 
-kubeadm is best understood as a bootstrap coordinator rather than a full cluster lifecycle platform. It validates the host, writes certificate material, creates kubeconfig files, renders static Pod manifests, and arranges enough cluster add-ons for the API server to become usable. It does not install your container runtime, decide your cloud load balancer design, pick your CNI plugin, or keep editing your operating system after the cluster is initialized. That boundary is useful because it keeps kubeadm predictable, but it also means a broken prerequisite remains your responsibility.
+kubeadm is best understood as a bootstrap coordinator rather than a full cluster lifecycle platform. It validates the host, writes certificate material, creates kubeconfig files and renders static Pod manifests. After the API server becomes reachable, kubeadm installs CoreDNS and kube-proxy. You supply the container runtime, choose the CNI plugin, and provide any external load balancer. A broken prerequisite still needs a host or infrastructure fix.
 
 The first practical lesson is that kubeadm creates a Kubernetes control plane by asking kubelet to run static Pods. That design feels indirect at first: instead of starting `kube-apiserver` with systemd, kubeadm writes a YAML file into a watched directory, and kubelet starts the container from that manifest. This is why a kubeadm control plane can recover its API server container even when the API server itself is temporarily unavailable. The local kubelet is the supervisor for the control-plane containers, so file-level diagnosis remains possible when API-level diagnosis is not.
 
@@ -66,22 +66,24 @@ kubeadm init phases, in order
                          -> /etc/kubernetes/manifests/
   6. kubelet-start       writes the kubelet configuration and (re)starts kubelet,
                          which starts the static Pods
-  7. wait-control-plane  waits until kubelet and every control-plane component is healthy
+  7. wait-control-plane  checks kubelet health, then checks the API server,
+                         controller manager and scheduler
   8. upload-config       stores the kubeadm and kubelet configuration as ConfigMaps
   9. upload-certs        only with --upload-certs: encrypted CA material for
                          additional control-plane nodes
  10. mark-control-plane  control-plane label and NoSchedule taint on this node
  11. bootstrap-token     bootstrap token plus the RBAC rules joining nodes need
- 12. kubelet-finalize    switches kubelet to its rotated client certificate
+ 12. kubelet-finalize    points kubelet.conf at the rotatable client certificate
+                         when kubelet client certificate rotation is enabled
  13. addon               CoreDNS and kube-proxy
  14. show-join-command   prints the kubeadm join commands
 ```
 
-The sequence gives you a reliable troubleshooting order. If `kubeadm init` fails in `preflight`, you look at the host: runtime socket, ports, swap, cgroups, host identity. If certificates and kubeconfigs exist but `wait-control-plane` times out, you inspect kubelet logs and the static Pod containers. If the API server is reachable but CoreDNS is pending, you check whether a CNI plugin was installed and whether its pod CIDR matches the cluster configuration. Each failure point narrows the search space because kubeadm leaves visible artifacts behind.
+**Lesson advice.** If `kubeadm init` fails in `preflight`, inspect the runtime socket, ports, swap, cgroups, and host identity. If certificates and kubeconfigs exist but `wait-control-plane` times out, inspect kubelet logs and the static Pod containers. If the API server is reachable but CoreDNS is pending, check whether you installed a CNI plugin and whether its pod CIDR matches the cluster configuration. Use the files and logs from the failed phase to decide where to look next.
 
 kubeadm also has deliberate non-goals, and those non-goals are exam-relevant. It does not install containerd, kubelet, kubeadm, or kubectl for you. It does not install a CNI plugin during `init`, because CNI choice depends on the networking model you want. It does not build an external load balancer for an HA control plane, because that belongs to your infrastructure layer. It can add extra control-plane nodes, but a production HA design still needs a stable endpoint in front of the API servers.
 
-Before running kubeadm on a fresh host, treat prerequisites as part of the bootstrap plan rather than as a footnote. A missing container runtime socket, enabled swap, a cgroup v1 host, disabled IPv4 forwarding, duplicate host identity, or blocked API server port causes failures that look like "Kubernetes is broken" when the real problem is the node preparation contract.
+**Lesson advice.** Include runtime reachability, swap, cgroups, IPv4 forwarding, host identity, and API server port access in your bootstrap plan. Check them before treating a bootstrap failure as a cluster fault.
 
 **Pause and predict:** if kubelet is installed but the container runtime is stopped, which bootstrap step can still complete, and which must fail when kubelet tries to start static Pod containers?
 
@@ -92,7 +94,7 @@ In practice `preflight` fails first, because kubeadm connects to the runtime soc
 
 </details>
 
-Verifying node preparation and runtime socket availability before running bootstrap commands prevents diagnosing control plane failures that stem entirely from missing underlying host services.
+**Lesson advice.** Check that the runtime socket answers before investigating a missing control-plane container.
 
 ```bash
 # Required on ALL nodes before kubeadm init or join:
@@ -106,11 +108,13 @@ Verifying node preparation and runtime socket availability before running bootst
 # 7. Unique hostname, MAC address and product_uuid
 ```
 
-Three of those prerequisites changed meaning in recent releases, so older guides get them wrong.
+Three host checks are especially sensitive to the kubelet version and the runtime you use.
 
-- **Swap.** kubelet's `failSwapOn` setting still defaults to `true`, so kubelet refuses to start on a host with swap enabled unless you configure it to tolerate swap. kubeadm's own `Swap` preflight check prints a warning. If the other checks and setup phases succeed, `wait-control-plane` times out waiting for the kubelet health endpoint. Disable swap, or set `failSwapOn: false` (and a `swapBehavior` if workloads may use swap) in the kubelet configuration on purpose.
-- **cgroup v1.** Since Kubernetes 1.35, kubelet's `failCgroupV1` defaults to `true` and kubeadm's `SystemVerification` preflight check fails on a cgroup v1 host when the kubelet is 1.35 or newer. Use a cgroup v2 host. <!-- exam-version-literal: historical 1.35 -->
-- **cgroup driver.** The kubelet and the runtime must use the same cgroup driver, and `systemd` is the recommended one on cgroup v2 (for containerd 2.x, `SystemdCgroup = true` in the runc options of `/etc/containerd/config.toml`). With a runtime that implements the CRI `RuntimeConfig` call, which means containerd 2.0 or later, the kubelet reads the driver from the runtime. kubeadm 1.37's `ContainerRuntimeVersion` preflight check warns when the runtime lacks that call, and its message says the kubelet's fallback to its own `cgroupDriver` setting will be removed in 1.38. <!-- exam-version-literal: example 1.37 1.38 -->
+- **Swap.** kubelet's `failSwapOn` setting still defaults to `true`, so kubelet refuses to start on a host with swap enabled unless you configure it to tolerate swap. kubeadm's own `Swap` preflight check prints a warning. If the other checks and setup phases succeed, `wait-control-plane` times out waiting for the kubelet health endpoint.
+- **cgroup v1.** Since Kubernetes 1.35, kubelet's `failCgroupV1` defaults to `true` and kubeadm's `SystemVerification` preflight check fails on a cgroup v1 host when the kubelet is 1.35 or newer. <!-- exam-version-literal: historical 1.35 -->
+- **cgroup driver.** The kubelet and the runtime must use the same cgroup driver, and `systemd` is the recommended one on cgroup v2 (for containerd 2.x, `SystemdCgroup = true` in the runc options of `/etc/containerd/config.toml`). With a runtime that implements the CRI `RuntimeConfig` call, including containerd 2.0 and later, the kubelet reads the driver from the runtime. kubeadm 1.37's `ContainerRuntimeVersion` preflight check warns when the runtime lacks that call, and its message says the kubelet's fallback to its own `cgroupDriver` setting will be removed in 1.38. <!-- exam-version-literal: example 1.37 1.38 -->
+
+**Lesson advice.** Use a cgroup v2 host. Disable swap, or set `failSwapOn: false` in kubelet configuration if you intend to tolerate swap. Configure `swapBehavior` if workloads should use swap.
 
 kubeadm, kubelet and kubectl come from the community package repositories at `pkgs.k8s.io`, which have one repository per Kubernetes minor version. The legacy Google-hosted `apt.kubernetes.io` and `yum.kubernetes.io` repositories were frozen in 2023 and cannot install current releases. The commands below follow the upstream install page for Debian or Ubuntu with the `v1.37` repository; the page has the equivalent `dnf` repository file for RHEL-family hosts. Holding the packages stops a routine `apt upgrade` from moving a node to a new version outside your upgrade procedure.
 
@@ -129,9 +133,11 @@ sudo apt-mark hold kubelet kubeadm kubectl
 sudo systemctl enable --now kubelet   # it restarts in a loop until kubeadm init or join configures it
 ```
 
-You can see the phase design in the command output, because kubeadm prefixes each line with the phase it is running, such as `[preflight]`, `[certs]` or `[wait-control-plane]`. That output is evidence, so keep it when a lab or real cluster fails. If the preflight phase complains about swap, fix swap. If static Pod manifest generation succeeds but the API server never becomes reachable, move down the stack to kubelet and the runtime. The discipline is similar to reading a compiler error: the first meaningful failure usually gives you a better lead than the cascade of later symptoms.
+kubeadm's phase messages carry prefixes such as `[preflight]`, `[certs]`, and `[wait-control-plane]`.
 
-On the CKA exam, kubeadm questions are usually less about building a production cluster from an empty VM and more about recognizing where kubeadm placed the moving parts. Still, the bootstrap model pays off outside the exam as well. If you know that certificates live under `/etc/kubernetes/pki`, that control-plane Pod manifests live under `/etc/kubernetes/manifests`, and that the kubelet is the local supervisor, you can diagnose failures even when the cluster API is temporarily unreachable.
+**Lesson advice.** Keep the command output when a lab or real cluster fails. If you see a swap warning, verify the host and kubelet swap settings. If manifest generation succeeds but the API server never becomes reachable, check kubelet and the runtime. Start with the first failed phase before investigating symptoms in later components.
+
+The CKA curriculum includes creating and managing clusters with kubeadm. The same file layout helps when the cluster API is unreachable. The certificates live under `/etc/kubernetes/pki`, the control-plane Pod manifests live under `/etc/kubernetes/manifests`, and kubelet supervises the static Pods locally.
 
 ---
 
@@ -157,9 +163,13 @@ sudo kubeadm init --control-plane-endpoint=k8s-api.example.internal:6443 --uploa
 sudo kubeadm init --kubernetes-version=v1.37.0
 ```
 
-The simplest command is useful in a lab, but real troubleshooting often begins with the more explicit variants. If a node joins but pods cannot communicate, the pod CIDR and CNI configuration are early suspects. If a worker receives a join command containing an address it cannot route to, the advertise address or control-plane endpoint choice is suspect. If packages and control-plane images are from different minor versions, version-skew rules matter before you assume the network is at fault. kubeadm 1.37 also refuses to deploy a control plane more than one minor older than itself, so a kubeadm binary and its `--kubernetes-version` have to agree closely. <!-- exam-version-literal: example 1.37 -->
+**Lesson advice.** If a node joins but Pods cannot communicate, compare the Pod CIDR and CNI configuration. If a worker cannot route to the join address, check the advertise address or the control-plane endpoint. If package and image minors differ, check the version-skew rules before attributing the failure to the network.
 
-For repeatable clusters, a kubeadm configuration file is safer than a long command line copied from a notes page. The file records cluster settings such as the Kubernetes version, pod subnet, service subnet, image repository, control-plane endpoint, certificate validity and certificate subject alternative names in one reviewable artifact. That matters in teams because another operator can inspect the intended bootstrap values before the command runs. It also matters during rebuilds because the second control plane should not be initialized from someone's memory of the first one.
+kubeadm 1.37 refuses to deploy a control plane more than one minor older than itself. Its binary version and selected `--kubernetes-version` must satisfy that check. <!-- exam-version-literal: example 1.37 -->
+
+The kubeadm configuration file can record the Kubernetes version, pod subnet, service subnet, image repository, control-plane endpoint, certificate validity, and certificate subject alternative names.
+
+**Lesson advice.** Keep a reviewed configuration file for a cluster you expect to rebuild. Ask another operator to review the intended bootstrap settings before you run the command.
 
 kubeadm 1.37 uses the `kubeadm.k8s.io/v1beta4` configuration API for `init`. The older `v1beta3` API, deprecated since kubeadm 1.31, was removed in 1.37: a `v1beta3` file now fails with an error that names the old API and tells you to use kubeadm 1.36 to convert it with `kubeadm config migrate --old-config old.yaml --new-config new.yaml`. A `kubeadm.k8s.io/v1` API also exists in the 1.37 binary as an experimental placeholder. `kubeadm config migrate` and `kubeadm config validate` have an `--allow-experimental-api` flag for the unreleased API. In `v1beta4`, component `extraArgs` are a list of `name`/`value` pairs rather than a map, and `ClusterConfiguration` has `certificateValidityPeriod` (default one year) and `caCertificateValidityPeriod` (default ten years). <!-- exam-version-literal: historical 1.31 1.37 --> <!-- exam-version-literal: example 1.36 -->
 
@@ -186,7 +196,9 @@ apiServer:
       value: "30"
 ```
 
-When you use a configuration file, the command becomes simpler and the review becomes clearer. You can compare the chosen pod subnet to the CNI documentation, confirm the control-plane endpoint before workers join, and keep the file in an internal runbook without storing bootstrap tokens. The file does not eliminate the need to prepare hosts, but it reduces the chance that a critical bootstrap choice is hidden in a shell history entry. One default worth knowing: when you give kubeadm 1.37 no `KubeProxyConfiguration` or leave its `mode` empty, kubeadm writes `mode: iptables` explicitly, because kube-proxy in 1.37 warns when the mode is unset ahead of a planned switch to nftables as the default; kube-proxy's `ipvs` mode has been deprecated since 1.35. <!-- exam-version-literal: example 1.37 --> <!-- exam-version-literal: historical 1.35 -->
+**Lesson advice.** Compare the configured Pod subnet with the CNI documentation and confirm the control-plane endpoint before workers join. Keep the reviewed file in your runbook and leave bootstrap tokens out. Prepare the hosts before running init.
+
+When you give kubeadm 1.37 no `KubeProxyConfiguration` or leave its `mode` empty, kubeadm writes `mode: iptables` explicitly. kube-proxy in 1.37 warns when the mode is unset ahead of a planned default switch to nftables. Its `ipvs` mode has been deprecated since 1.35. <!-- exam-version-literal: example 1.37 --> <!-- exam-version-literal: historical 1.35 -->
 
 ```bash
 # Initialize from a reviewed configuration file
@@ -216,7 +228,7 @@ export KUBECONFIG=/etc/kubernetes/admin.conf
 
 The next step is CNI installation. Without a CNI plugin, kubelet can run the static control-plane Pods, which use the host network, but ordinary Pods cannot receive Pod IPs, the node reports `NotReady` because its network plugin is not ready, and CoreDNS stays `Pending`. That distinction is important: a kubeadm cluster can look partially alive before networking is installed. The API server may answer requests, yet workloads remain unable to communicate because the networking layer has not fulfilled its part of the cluster contract.
 
-Before running any CNI install command, choose exactly one CNI and verify the current vendor documentation first. The Kubernetes version, kernel prerequisites, kube-proxy mode, pod CIDR, and installation method can all change across plugin releases, so stale one-line manifests are a poor teaching pattern for a Kubernetes {{exam-version cka}} cluster. Use the commands from the current docs for the plugin you actually chose, and record the version or release channel in your lab notes so later troubleshooting has a factual starting point.
+**Lesson advice.** Choose one CNI and check its documentation before you run the install. Compare the supported Kubernetes version, kernel prerequisites, kube-proxy mode, Pod CIDR, and install method with your cluster. Record the plugin version or release channel in your lab notes so you can check those requirements again while troubleshooting.
 
 ```bash
 # Without CNI, pods won't get IPs and CoreDNS won't start
@@ -232,7 +244,7 @@ Before running any CNI install command, choose exactly one CNI and verify the cu
 # https://docs.cilium.io/en/stable/gettingstarted/k8s-install-default/
 ```
 
-Those CNI pointers are lab-oriented guardrails, not a recommendation to copy a command without reading the chosen vendor's current installation guide. The protected lesson is the sequence: initialize the control plane, configure `kubectl`, install one CNI that matches the pod network choice, and then verify system Pods. Mixing multiple CNIs because "more networking should help" creates conflicting agents that fight over Pod networking and makes diagnosis harder.
+**Lesson advice.** Initialize the control plane, configure `kubectl`, install one CNI that matches the Pod network, and verify the system Pods. Follow the selected provider's install instructions for the release you chose.
 
 ```bash
 # Check nodes
@@ -246,11 +258,17 @@ kubectl get pods -n kube-system
 #             kube-proxy, kube-scheduler, CNI pods
 ```
 
-Verification should be interpreted rather than treated as a pass-or-fail ritual. A single control-plane node can report `Ready` while CoreDNS is still starting, and a newly installed CNI may need a short window to create its DaemonSet Pods. The pattern you want is convergence: the node becomes ready, kube-system Pods stop crash-looping, CoreDNS gains running replicas, and the CNI Pods land on the nodes that need Pod networking. If the cluster stalls, map the symptom back to the bootstrap sequence instead of rerunning `kubeadm init` blindly.
+A control-plane node can report `Ready` while CoreDNS is still starting. A CNI DaemonSet creates Pods on nodes that meet its placement rules.
 
-A useful worked example is a control-plane host where `kubeadm init --pod-network-cidr=10.244.0.0/16` succeeds, `kubectl get nodes` works after copying the kubeconfig, but CoreDNS remains pending. The next command is not `kubeadm reset`; it is `kubectl get pods -n kube-system -o wide` to see whether a CNI DaemonSet exists and where Pods are scheduled. If no CNI Pods exist, install the intended CNI. If CNI Pods exist but are crash-looping, inspect their logs and verify that the pod CIDR and kernel/network prerequisites match the plugin.
+**Lesson advice.** Check node readiness, CoreDNS replicas, and the CNI placement separately. If a system Pod keeps crashing or the expected CNI Pods do not appear, map that symptom back to the relevant bootstrap phase before retrying anything.
 
-kubeadm also stores cluster configuration in the cluster after initialization, which gives you another way to inspect what was intended. The `kubeadm-config` ConfigMap in `kube-system` holds the `ClusterConfiguration` that later kubeadm operations, especially `join` and `upgrade`, read back, and the `kubelet-config` ConfigMap holds the cluster-wide kubelet configuration. This is not a replacement for your runbook, because a broken API server can make the ConfigMap unreachable, but it is valuable when the cluster is healthy enough for API inspection. If the stored configuration and your assumptions disagree, trust the evidence and update the runbook.
+Worked example: `kubeadm init --pod-network-cidr=10.244.0.0/16` succeeds, and `kubectl get nodes` works after copying the kubeconfig. CoreDNS remains pending.
+
+**Lesson advice.** Use `kubectl get pods -n kube-system -o wide` to see whether CNI Pods exist and where they are assigned. If the plugin was never installed, install the intended CNI. If its Pods keep crashing, check their logs and compare the Pod CIDR and host prerequisites with the plugin documentation before considering a reset.
+
+kubeadm also stores cluster configuration in the cluster after initialization. The `kubeadm-config` ConfigMap in `kube-system` holds the `ClusterConfiguration` that later operations, including `join` and `upgrade`, read back. The `kubelet-config` ConfigMap holds the cluster-wide kubelet configuration.
+
+**Lesson advice.** If the stored configuration and the runbook disagree, use the stored values to check what the cluster received, then update the runbook. Keep an accessible copy because reading a ConfigMap needs a working API server.
 
 ```bash
 # Inspect kubeadm's stored cluster configuration
@@ -274,7 +292,9 @@ kubeadm join 192.168.1.10:6443 --token abcdef.0123456789abcdef \
   --discovery-token-ca-cert-hash sha256:abc123...
 ```
 
-Run the join command on a worker node after the runtime, kubelet, and kubeadm are installed there. The worker needs network reachability to the API server endpoint, matching time sufficiently for certificate validation, a working container runtime, and a token that has not expired. A failed join is often a local node preparation problem, not a control-plane problem, so the first logs to read are usually on the joining worker.
+The worker needs runtime, kubelet, and kubeadm installed, network reachability to the API server, a clock suitable for certificate validation, and an unexpired token.
+
+**Lesson advice.** Run the join command on the worker. If it fails, start with the join output and look at the kubelet journal when the error is in TLS bootstrap or runtime setup.
 
 ```bash
 # On worker node (as root)
@@ -312,7 +332,9 @@ kubeadm join <control-plane-ip>:6443 --token <new-token> \
   --discovery-token-ca-cert-hash sha256:<hash>
 ```
 
-The manual flow is worth learning even if `--print-join-command` is faster, because it exposes the trust model. The hash is derived from the cluster CA public key, not from the short-lived token. If the token expires, you create a new token; if the CA hash is wrong, the node refuses to trust the endpoint. When a worker cannot join, reading the exact error matters because "token invalid", "x509", "connection refused", and "timed out" point to different layers. A join configuration can also set `unsafeSkipCAVerification: true` instead of pinning the hash; local tooling such as kind does that for convenience, and it removes exactly the protection the hash gives you, so do not copy it into a real cluster.
+The hash is derived from the cluster CA public key. If the token expires, discovery cannot verify the token signature. If the configured CA hash is wrong, discovery refuses to trust that CA. kind sets `unsafeSkipCAVerification: true` in its generated join configuration, which removes the CA public-key pin.
+
+**Lesson advice.** Work through the manual flow once so you can explain what the token and the pin each establish. Keep CA verification for a real cluster. When a worker cannot join, read the exact error and separate token validity, certificate trust, and endpoint connectivity before you retry.
 
 ```bash
 # List existing tokens
@@ -325,9 +347,11 @@ kubeadm token delete <token>
 kubeadm token create --ttl 2h
 ```
 
-Treat token management as part of cluster hygiene. In a tiny lab cluster, expired tokens are mostly a speed bump. In a shared environment, forgotten bootstrap tokens become confusing operational state and may widen the window during which an unintended host can attempt to register. The fix is not elaborate: list tokens before a join, create a token with a sensible TTL, document which node used it, and remove tokens that are no longer needed.
+**Lesson advice.** List tokens before a join. Use a TTL that covers the maintenance window, record which worker used the token without recording the token value, and delete tokens you no longer need.
 
-Joining another control-plane node needs more than a token, because the new node must hold the same CA keys and service-account signing key as the first one. You can copy those files yourself, or let kubeadm carry them: `kubeadm init --upload-certs` (or later `kubeadm init phase upload-certs --upload-certs`) encrypts the shared certificates into the `kubeadm-certs` Secret in `kube-system` and prints a certificate key. The new node joins with `--control-plane --certificate-key <key>` in addition to the token and CA hash. The uploaded Secret is deleted after two hours by default, so for a later join you re-run the upload phase to get a new key, and `kubeadm token create --print-join-command --certificate-key <key>` prints the full control-plane join command. Treat that key like a CA private key while it is valid.
+An additional control-plane node needs shared CA keys and the service-account signing key. You can copy the files yourself. With `kubeadm init --upload-certs`, or later `kubeadm init phase upload-certs --upload-certs`, kubeadm encrypts the shared certificates into the `kubeadm-certs` Secret in `kube-system` and prints a certificate key. The new node joins with `--control-plane --certificate-key <key>` alongside the token and CA hash. The uploaded Secret is deleted after two hours by default. For a later join, the upload phase can create a new Secret and key, and `kubeadm token create --print-join-command --certificate-key <key>` prints the full control-plane join command.
+
+**Lesson advice.** Protect the certificate key while the uploaded Secret exists. Together they give access to the shared control-plane credentials.
 
 ```bash
 # On an existing control-plane node: re-upload the shared certificates (prints a new key)
@@ -342,7 +366,9 @@ sudo kubeadm join k8s-api.example.internal:6443 --token <token> \
   --control-plane --certificate-key <key>
 ```
 
-Exercise scenario: a worker was provisioned from the same image as an existing node, but `kubeadm join` fails with an error about the node already existing. That is a signal to check host identity and old kubelet state before blaming the token. A cloned VM can carry stale `/var/lib/kubelet` data, duplicate machine identity, or a hostname that conflicts with an existing Node object. Reset and clean the node, fix the hostname, and rerun join with a fresh command rather than forcing the API server to accept ambiguous identity.
+Hypothetical scenario: a worker was cloned from the same image as an existing node. `kubeadm join` reports that a node with its identity already exists. The clone can carry stale `/var/lib/kubelet` data, duplicate machine identity, or a hostname that conflicts with an existing Node object.
+
+**Lesson advice.** Check the hostname, machine identity, and existing kubelet state before you regenerate a token. If the clone is yours to rebuild, correct its identity, clean up its stale local state, and rejoin it with a fresh command.
 
 ---
 
@@ -359,7 +385,7 @@ ls /etc/kubernetes/manifests/
 # kube-scheduler.yaml
 ```
 
-The API server lists control-plane Pods so operators can inspect them with ordinary `kubectl`, but listing is not the same as owning the restart path. Treat that distinction as a troubleshooting constraint rather than trivia, because the wrong next command wastes minutes during an outage.
+The API server lists control-plane mirror Pods for inspection with `kubectl`. Kubelet still controls the running static Pods.
 
 **Pause and predict:** if you run `kubectl delete pod kube-apiserver-controlplane -n kube-system`, what changes (and what does not) at the container-runtime level, and what file decides?
 
@@ -370,7 +396,7 @@ The mirror Pod object in the API server vanishes and kubelet promptly recreates 
 
 </details>
 
-The next command after a control-plane symptom has to match the layer that actually owns restart, otherwise the outage clock keeps running while kubectl reports success.
+**Lesson advice.** Use the node's runtime tools to verify a control-plane container restart. Treat a successful mirror Pod deletion as evidence about the API object until you have checked the runtime.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
@@ -401,7 +427,9 @@ The next command after a control-plane symptom has to match the layer that actua
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Editing static Pod manifests is powerful and risky because kubelet applies the result automatically. A valid edit restarts the component with the new flags; an invalid edit can stop the API server, scheduler, controller manager, or etcd. The safest habit is to make a timestamped copy outside `/etc/kubernetes/manifests/`, change one thing, keep a root shell open on the control-plane node, and use local logs if the API disappears. Do not leave `kube-apiserver.yaml.bak` or any other backup file inside the watched manifest directory, because kubelet treats every file there that does not start with a dot as a candidate static Pod manifest rather than a harmless note. For exam practice, the key distinction is simple: `kubectl` can show a static Pod, but the manifest file controls it.
+Kubelet reads changes to static Pod manifests. A valid change to the component's command can restart it with new flags. An invalid change can stop the API server, scheduler, controller manager, or etcd. The kubelet attempts to read every file in the watched directory whose name does not start with a dot, including a backup ending in `.bak`.
+
+**Lesson advice.** Make a timestamped backup outside `/etc/kubernetes/manifests/`. Change one thing, keep a root shell open on the control-plane node, and use the local logs and backup if the API becomes unreachable.
 
 ```bash
 # Make a safe backup OUTSIDE the watched manifest directory
@@ -460,9 +488,11 @@ The directory layout is the map you use when API-level tools stop working. `/etc
 
 The kubeconfig files in this directory are also worth naming carefully. `admin.conf` is for cluster administration, `super-admin.conf` is the break-glass credential that bypasses RBAC, and `kubelet.conf`, `controller-manager.conf`, and `scheduler.conf` are client credentials for components that talk to the API server. If an administrator copies the wrong file into `$HOME/.kube/config`, the resulting authorization behavior may be confusing. If a component kubeconfig is stale or unreadable, the component may start but fail to authenticate to the API server, so certificate and kubeconfig diagnosis often happen together. kubelet is the exception to manual renewal: its `kubelet.conf` points at `/var/lib/kubelet/pki/kubelet-client-current.pem`, which kubelet rotates itself.
 
-File permissions are part of the security model, not just a Linux housekeeping detail. The CA private key, service account signing key, and etcd private keys can authorize or sign highly sensitive cluster behavior. A good backup captures what is needed for recovery, but a careless copy into a shared directory creates a different incident. When you inspect these files, use the minimum necessary access, keep copies protected, and remove temporary diagnostic copies after the maintenance window.
+CA private keys sign certificates, the service-account key signs tokens, and etcd keys identify peers, servers, or clients. Copying these keys into a shared directory extends access to their credentials.
 
-Certificate management is where kubeadm's convenience and your responsibility meet. kubeadm signs leaf certificates for one year and CA certificates for ten years by default (the `certificateValidityPeriod` and `caCertificateValidityPeriod` fields). `kubeadm upgrade apply` and `kubeadm upgrade node` renew the leaf certificates on that node unless you pass `--certificate-renewal=false`, so a cluster upgraded at least once a year rarely reaches expiry. Outside upgrades, `kubeadm certs check-expiration` shows the dates and `kubeadm certs renew` writes new files, but renewed files do not matter until the affected components reload them. kubeadm cannot renew the CA certificates this way; CA rotation is a separate, manual procedure.
+**Lesson advice.** Use the minimum access you need to inspect PKI files. Keep recovery copies protected and remove temporary diagnostic copies after the maintenance window.
+
+Certificate management is where kubeadm's convenience and your responsibility meet. kubeadm signs leaf certificates for one year and CA certificates for ten years by default (the `certificateValidityPeriod` and `caCertificateValidityPeriod` fields). On control-plane nodes, `kubeadm upgrade apply` and `kubeadm upgrade node` renew the managed leaf certificates unless you pass `--certificate-renewal=false`. Outside upgrades, `kubeadm certs check-expiration` shows the dates and `kubeadm certs renew` writes new files. The affected components must load those files to use the renewed credentials. CA rotation is a separate, manual procedure.
 
 ```bash
 # Cluster CA
@@ -481,7 +511,9 @@ Certificate management is where kubeadm's convenience and your responsibility me
 kubeadm certs check-expiration
 ```
 
-etcd deserves separate attention because it stores cluster state. Backing up etcd before disruptive control-plane maintenance is not optional in a serious environment, even when the exam only asks you to demonstrate the mechanics. A snapshot command must use the etcd endpoint and the correct client certificates, and a restore must be planned carefully because it replaces the state the API server will read. A backup you have never validated is closer to a hope than a recovery plan.
+etcd deserves separate attention because it stores cluster state. Taking a snapshot from this kubeadm cluster requires the etcd endpoint and the appropriate client certificate and key. Restoring a snapshot replaces state the API server will read.
+
+**Lesson advice.** Take and validate an etcd snapshot before disruptive control-plane maintenance. Decide how you will restore it before making the change.
 
 kubeadm 1.37 deploys etcd 3.7.0 by default, and two habits from older guides no longer apply. First, do not prefix commands with `ETCDCTL_API=3`: the v3 API has been `etcdctl`'s default since etcd 3.4, and the 3.6 and 3.7 `etcdctl` has no other API version, so it ignores the variable and only logs it as an unrecognized environment variable. Second, the tools split: since etcd 3.6, `etcdctl` keeps `snapshot save`, which talks to a live member over the network, while `snapshot status` and `snapshot restore`, which work on a file, exist only in `etcdutl`. kubeadm installs neither tool on the host, but the `registry.k8s.io/etcd` image it runs contains `etcd`, `etcdctl` and `etcdutl`. <!-- exam-version-literal: example 1.37 -->
 
@@ -548,7 +580,7 @@ The important connection is that certificates, etcd snapshots, static Pod manife
 
 ## Node Maintenance, Reset, and Recovery
 
-Node maintenance starts with scheduling intent. Cordon says "do not place new Pods here"; drain says "evict the Pods that can safely move away." That difference matters because a cordoned node can still be running existing workloads, and a reboot can still interrupt them. Drain uses the eviction API for managed Pods, respects PodDisruptionBudgets, and leaves DaemonSet Pods alone only when you pass `--ignore-daemonsets`. The right command depends on whether you are preventing future placement or preparing for disruptive work.
+Node maintenance starts with scheduling intent. Cordon marks the node unschedulable for ordinary Pods. Existing workloads can still run there, and a reboot can interrupt them. Drain requests evictions for eligible Pods when the API supports eviction, and PodDisruptionBudgets can block those requests. When DaemonSet Pods are present, `--ignore-daemonsets` lets drain proceed while leaving them in place.
 
 ```bash
 # List nodes
@@ -601,7 +633,9 @@ kubectl get nodes
 # node2   Ready,SchedulingDisabled   <none>   10d   v1.37.0   # cordoned
 ```
 
-Recovery after maintenance is not finished when the node reboots. You verify that kubelet is running, the node returns to `Ready`, critical DaemonSets are healthy, and the node is uncordoned if it should receive workloads. A common operational miss is to perform the maintenance correctly and then leave the node cordoned for days. The cluster keeps working, but capacity is lower, autoscaling signals become confusing, and future drains have less room to move Pods.
+**Lesson advice.** After a reboot, verify that kubelet runs, the node returns to `Ready`, and critical DaemonSets are healthy. If the node should receive workloads, uncordon it and check that it is schedulable.
+
+A node that stays cordoned is unavailable for new ordinary Pods. That leaves fewer placements for workloads evicted in a later drain.
 
 ```bash
 # 1. Drain the node first
@@ -628,10 +662,12 @@ sudo kubeadm reset
 # kubeadm reset is best-effort LOCAL cleanup. It:
 # 1. Removes this node's etcd member from the etcd cluster (control-plane
 #    nodes with stacked etcd) and deletes the local etcd data directory.
-# 2. Stops kubelet, unmounts and deletes /var/lib/kubelet, and removes the
+# 2. Stops kubelet, unmounts mounts under /var/lib/kubelet, clears its
+#    contents, and removes the
 #    Kubernetes-managed containers through the CRI.
-# 3. Deletes /etc/kubernetes/manifests, /etc/kubernetes/pki and the kubeconfig
-#    files in /etc/kubernetes (admin.conf, super-admin.conf, kubelet.conf, ...).
+# 3. Clears the contents of /etc/kubernetes/manifests and /etc/kubernetes/pki.
+#    Deletes kubeconfigs in /etc/kubernetes (admin.conf, super-admin.conf,
+#    kubelet.conf, ...).
 # It does NOT clean CNI configuration, network filtering rules (iptables,
 # nftables or IPVS state from kube-proxy) or kubeconfig files elsewhere,
 # such as $HOME/.kube/config, and it prints a reminder saying so.
@@ -652,7 +688,9 @@ Reset also has an exam trap: it does not magically erase every possible networki
 
 ## Troubleshooting Without a Working API Server
 
-The fastest kubeadm troubleshooting habit is to choose the tool that still works at the failed layer. If the API server is healthy, `kubectl` is convenient and expressive. If the API server is down, `kubectl` may hang, but kubelet logs, systemd status, container runtime tools, and static Pod manifests are still available on the node. If kubelet itself is stopped, even static Pod recovery depends on fixing the local service first. This layered approach prevents the common mistake of repeatedly running an API client against a dead API.
+If the API server is down, `kubectl` cannot read the cluster. Kubelet logs, systemd status, container runtime tools, and static Pod manifests are still available on the node. If kubelet itself is stopped, static Pod reconciliation depends on restoring it.
+
+**Lesson advice.** Choose the diagnostic tool that can still see the failing component. When the API is unreachable, use local evidence to decide which component to restore first.
 
 ```bash
 # Check kubelet status
@@ -668,9 +706,11 @@ journalctl -u kubelet -f
 # - cgroup v1 host (failCgroupV1 defaults to true)
 ```
 
-When you collect evidence, capture both the command and the node where you ran it. A kubelet log from a worker that cannot join tells a different story than a kubelet log from the control-plane node that cannot start the API server. Likewise, a `crictl ps` result from the wrong host can send you chasing missing containers that were never supposed to run there. Labeling evidence by node name, role, and time keeps a small incident from becoming a pile of disconnected snippets.
+**Lesson advice.** Record the command, node name, node role, and time with each log excerpt. Compare the worker's kubelet logs and the control plane's container listings in the context of the task each node should be running.
 
-When kubelet is not starting, the investigation is local and mechanical. Check whether the service is enabled and running, whether its configuration files reference a valid container runtime endpoint (kubeadm 1.37 writes the node's CRI socket as `containerRuntimeEndpoint` in `/var/lib/kubelet/instance-config.yaml`), and whether the runtime itself can start containers. Kubelet log messages usually name the missing socket, invalid flag, cgroup mismatch, or certificate issue. Do not start by deleting cluster objects; the node agent must be healthy before the control plane can receive useful status. <!-- exam-version-literal: example 1.37 -->
+kubeadm 1.37 writes the node's CRI socket as `containerRuntimeEndpoint` in `/var/lib/kubelet/instance-config.yaml`. <!-- exam-version-literal: example 1.37 -->
+
+**Lesson advice.** If kubelet will not start, check whether its service runs, whether the configured runtime socket exists, and whether the runtime can start containers. Check the journal for a missing socket, invalid flag, cgroup mismatch, or certificate error before deleting cluster objects.
 
 ```bash
 # Check container runtime
@@ -747,7 +787,7 @@ Another useful scenario is a worker that reports `NotReady` after a reboot even 
 
 ## Patterns & Anti-Patterns
 
-The patterns below are not generic "best practices"; they are decision habits that keep kubeadm operations reversible and diagnosable. A kubeadm cluster is transparent enough that you can inspect nearly every important artifact, but that transparency only helps if you make one change at a time and preserve evidence before destructive actions. In small labs, skipping that discipline costs minutes. In a shared cluster, it can turn an ordinary maintenance task into a recovery exercise.
+**Lesson advice.** Use the When to Use It and Scaling Consideration columns to decide which pattern fits. Change one input at a time and preserve the relevant logs, manifests, and state before a destructive command.
 
 | Pattern | When to Use It | Why It Works | Scaling Consideration |
 |---------|----------------|--------------|-----------------------|
@@ -757,6 +797,8 @@ The patterns below are not generic "best practices"; they are decision habits th
 | Drain before host maintenance | Use before rebooting, patching, upgrading kubelet, or removing a node | Workloads move through the Kubernetes eviction path instead of dying abruptly | Capacity and PodDisruptionBudgets determine whether drain can complete quickly |
 
 The matching anti-patterns are tempting because they appear faster in the moment. Rerunning `kubeadm init` feels decisive, forcing a drain seems to clear a blocker, and deleting a static Pod through `kubectl` looks natural because the Pod is visible through the API. Each shortcut ignores ownership. kubeadm owns bootstrap artifacts, kubelet owns static Pod execution, the scheduler owns new placement, controllers own replacement Pods, and etcd owns cluster state.
+
+**Lesson advice.** Choose the alternative in the last column when you encounter the matching symptom.
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
@@ -772,7 +814,7 @@ The scaling point is that kubeadm does not remove the need for operational desig
 
 ## Decision Framework
 
-Use the framework below when you face a kubeadm cluster symptom and need to choose the next action. The goal is to avoid jumping straight to the most dramatic command. Start by identifying which layer is still trustworthy, then pick the least destructive action that can prove or repair the suspected contract. This is the same mental move you practiced in earlier architecture modules: locate ownership before applying a fix.
+**Lesson advice.** Start by identifying which layer you can still inspect. Use the tree and the First Check column to choose an observation that can confirm the suspected fault before you change state.
 
 ```text
 Symptom observed
@@ -803,26 +845,28 @@ Can kubectl reach the API server?
 | Certificates near expiry | `kubeadm certs check-expiration` output | `kubeadm certs renew`, static Pod restart, recopy `admin.conf` | Assuming renewal reloads every process automatically |
 | Disruptive control-plane maintenance | Recent etcd snapshot, checked with `etcdutl`, and a restore plan | `etcdctl snapshot save`, `etcdutl snapshot status`, `kubeadm upgrade plan` | Upgrading without state protection |
 
-Two rules keep this framework practical. First, do not use a cluster-level command to fix a node-local prerequisite until the node-local evidence says Kubernetes is ready for that command. Second, do not use a destructive local command to fix a cluster-level scheduling condition until you have checked the API view. That separation is what prevents a simple cordon oversight from turning into a reset, and it prevents a dead API server from wasting your time with repeated `kubectl` calls.
+**Lesson advice.** Check node-local prerequisites on the host before retrying cluster commands. Check the API view for scheduling problems before making destructive changes on the node. If the API server is down, switch to local diagnostics while it recovers.
 
 ---
 
 ## Did You Know?
 
-- Bootstrap tokens created by kubeadm expire after 24 hours by default, which is why `kubeadm token create --print-join-command` is a normal operational command rather than a rare recovery trick. The certificate key printed by `--upload-certs` lasts only two hours.
+- Bootstrap tokens created by kubeadm expire after 24 hours by default. `kubeadm token create --print-join-command` creates a fresh token and prints its join command. The `kubeadm-certs` Secret uploaded by `--upload-certs` is deleted after two hours by default.
 - kubeadm control-plane components run as static Pods, so kubelet watches `/etc/kubernetes/manifests/` and can restart the API server container even when the API server cannot answer `kubectl`.
 - The default secure Kubernetes API server port is 6443, and a worker that cannot reach that endpoint cannot complete `kubeadm join` no matter how many times you regenerate the token.
-- kubeadm signs leaf certificates for one year and CAs for ten years by default, and every `kubeadm upgrade apply` or `kubeadm upgrade node` renews the leaf certificates on that node unless told not to.
+- kubeadm signs leaf certificates for one year and CAs for ten years by default. The `kubeadm upgrade apply` and `kubeadm upgrade node` procedures renew managed leaf certificates on the control-plane node unless you opt out.
 - kubeadm-specific feature gates are separate from the feature gates of the Kubernetes components and are set in `ClusterConfiguration.featureGates`. kubeadm 1.37 has only one left, the deprecated alpha `RootlessControlPlane`: `WaitForAllControlPlaneComponents`, `ControlPlaneKubeletLocalMode` and `NodeLocalCRISocket` each graduated to GA and were then removed, in 1.35, 1.36 and 1.37 respectively, so their behavior is now always on. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
 
 ---
 
 ## Common Mistakes
 
+**Lesson advice.** Choose the repair in the last column after you verify that its cause matches the symptom.
+
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
 | Running init with swap enabled | kubeadm's swap preflight check only warns, but kubelet's default `failSwapOn: true` stops kubelet, so `wait-control-plane` times out | Disable swap with `swapoff -a` and remove persistent swap entries (for example in `/etc/fstab`), or configure kubelet to tolerate swap on purpose |
-| Using a `v1beta3` kubeadm config file | Old runbooks and templates predate `v1beta4`; kubeadm 1.37 rejects `v1beta3` with an error <!-- exam-version-literal: example 1.37 --> | Convert it with `kubeadm config migrate` using an older kubeadm (1.31 to 1.36), then check it with `kubeadm config validate` <!-- exam-version-literal: example 1.31 1.36 --> |
+| Using a `v1beta3` kubeadm config file | kubeadm 1.37 rejects `v1beta3` and reports the old API <!-- exam-version-literal: example 1.37 --> | Convert it with `kubeadm config migrate` using kubeadm 1.36, then check it with `kubeadm config validate` <!-- exam-version-literal: example 1.36 --> |
 | Forgetting CNI after init | The API server works, so the cluster looks "installed" even though Pod networking is missing | Install exactly one intended CNI plugin and verify CNI Pods plus CoreDNS in `kube-system` |
 | Token expired | The original join command was copied from old init output or stale notes | Run `kubeadm token create --print-join-command` and use the fresh command during the join window |
 | Using kubectl delete on static Pods | Mirror Pods appear in the API, so they look like normal API-managed Pods | Edit, move, or restore files in `/etc/kubernetes/manifests/` because kubelet owns static Pod lifecycle |
@@ -838,63 +882,81 @@ Two rules keep this framework practical. First, do not use a cluster-level comma
 <details>
 <summary>Question 1: Your team initializes a control plane with <code>kubeadm init</code>, copies <code>admin.conf</code>, and sees the node, but CoreDNS remains pending. What do you check before rerunning kubeadm?</summary>
 
-Check whether a CNI plugin has been installed and whether its configuration matches the pod CIDR used during `kubeadm init`. The API server can be reachable before Pod networking is ready, so pending CoreDNS is often a networking bootstrap symptom rather than a failed control-plane install. Inspect `kubectl get pods -n kube-system -o wide`, look for CNI DaemonSet Pods, and read their logs if they exist. Rerunning kubeadm would be the wrong first move because it ignores the missing or unhealthy networking layer.
+The API server can be reachable before Pod networking works. CoreDNS needs the Pod network to start.
+
+**Lesson advice.** Check whether the installed CNI's configuration matches the Pod CIDR used during `kubeadm init`. Inspect `kubectl get pods -n kube-system -o wide`, look for CNI DaemonSet Pods, and read their logs if they exist. Diagnose that networking layer before rerunning kubeadm.
 
 </details>
 
 <details>
 <summary>Question 2: A worker join command from yesterday fails, and the error mentions bootstrap token validation. What should you do, and why is the CA hash still part of the command?</summary>
 
-Generate a fresh join command on the control plane with `kubeadm token create --print-join-command`, then run that command on the prepared worker. The token is short-lived authentication material, 24 hours by default, so an old command can expire even though the cluster is healthy. The CA hash remains necessary because the worker must verify that the API server endpoint belongs to the intended cluster before trusting it. If the new token still fails, separate token errors from network reachability and kubelet preparation errors.
+The token is short-lived authentication material, 24 hours by default, so an old command can expire even though the cluster is healthy. The CA hash lets the client verify the intended cluster's CA public key.
+
+**Lesson advice.** For an expired token, generate a fresh join command on the control plane with `kubeadm token create --print-join-command`, then run it on the prepared worker. If it still fails, check whether the new error is about token validation, network reachability, certificate trust, or kubelet startup.
 
 </details>
 
 <details>
 <summary>Question 3: You delete <code>kube-apiserver-controlplane</code> with <code>kubectl</code>, and it comes back almost immediately. What does that tell you about ownership?</summary>
 
-It tells you the visible Pod is a mirror of a static Pod, not a normal Pod owned by a Deployment or ReplicaSet. kubelet is watching `/etc/kubernetes/manifests/kube-apiserver.yaml`, so when you delete the mirror Pod through the API, kubelet recreates the mirror Pod object, but the underlying container is never restarted, because the manifest has not changed. The static Pod process keeps running across the `kubectl delete` operation. To intentionally stop or change that static Pod, you must edit or move the manifest on the control-plane node. This is also why local node access matters when the API server is the component you are troubleshooting.
+The visible Pod is a mirror of a static Pod. Kubelet watches `/etc/kubernetes/manifests/kube-apiserver.yaml`. Deleting the mirror Pod through the API leads kubelet to recreate the object. That delete does not itself restart the running container.
+
+**Lesson advice.** To stop or change the static Pod, work on the control-plane node and move or edit its manifest as appropriate. For a container restart with the manifest unchanged, use the runtime and verify that kubelet creates a new container. Keep local access available while you troubleshoot the API server.
 
 </details>
 
 <details>
 <summary>Question 4: During planned kernel maintenance, a junior admin suggests <code>kubectl cordon</code> and an immediate reboot. What safer workflow do you implement?</summary>
 
-Cordon the node first to prevent new Pods from landing there, then drain it with the appropriate flags so managed Pods are evicted before the reboot. After maintenance, verify kubelet health, confirm the node returns to `Ready`, and uncordon it so scheduling can resume. Cordon alone does not move existing Pods, so rebooting immediately can interrupt workloads that could have been gracefully rescheduled. The exact drain flags depend on DaemonSets, local `emptyDir` data, and unmanaged Pods.
+Cordon alone leaves existing Pods running, so an immediate reboot can interrupt those workloads. DaemonSets, local `emptyDir` data, and unmanaged Pods affect how drain handles those Pods.
+
+**Lesson advice.** Cordon the node, drain it with the appropriate flags, and wait for evictions before rebooting it. After maintenance, verify kubelet health and node readiness, then uncordon it so scheduling can resume.
 
 </details>
 
 <details>
 <summary>Question 5: You renew kubeadm certificates because the API server certificate is close to expiry, but clients still report the old date. What did you likely miss?</summary>
 
-You likely wrote new certificate files but did not restart or cycle the component that loads them. kubeadm renewal changes files under `/etc/kubernetes/pki`, while static Pod processes need to reload those files before clients observe the new certificate. Check expiration with `kubeadm certs check-expiration`, restart or cycle the relevant static Pod, and verify with an openssl inspection of the serving certificate. Admin client credentials in `admin.conf` were renewed too, so also update the kubeconfig used by the administrator shell.
+kubeadm can write a renewed certificate to disk while a component still uses the previous certificate. If you ran `kubeadm certs renew all`, the embedded admin client certificate in `admin.conf` is renewed too.
+
+**Lesson advice.** Check expiration with `kubeadm certs check-expiration`, restart or cycle the relevant static Pod, and verify the certificate served to clients with OpenSSL. Refresh the administrator's copy of the kubeconfig if its embedded certificate changed.
 
 </details>
 
 <details>
 <summary>Question 6: After editing <code>kube-apiserver.yaml</code>, every <code>kubectl</code> command hangs. Which tools do you use next?</summary>
 
-Switch to local node tools because the API server may be the broken component. SSH to the control-plane node, check `journalctl -u kubelet`, list containers with `crictl ps -a`, and inspect API server container logs with `crictl logs` or files under `/var/log/pods`. Then fix the manifest directly in `/etc/kubernetes/manifests/` and let kubelet restart the static Pod. Repeated `kubectl` retries do not help when the API server cannot start.
+The API server can be the component that failed. A malformed manifest has no new container logs from that file. A process that rejected a flag can leave an exited container and a runtime log.
+
+**Lesson advice.** SSH to the control-plane node. Check `journalctl -u kubelet`, list containers with `crictl ps -a`, and inspect the failed container's logs with `crictl logs` or under `/var/log/pods` if a container started. Repair the manifest locally and use the runtime and API readiness evidence to confirm recovery.
 
 </details>
 
 <details>
 <summary>Question 7: Before a kubeadm control-plane upgrade, what state protection do you want in place, and how does it change your risk?</summary>
 
-You want a recent etcd snapshot that has been inspected, plus copied static Pod manifests and a clear restore plan that matches the cluster topology. The snapshot protects cluster state, while manifest copies help reverse accidental flag or path changes. This does not make an upgrade risk-free, but it changes failure handling from improvisation to a practiced recovery path. You should still run `kubeadm upgrade plan`, move one minor version at a time, upgrade every control-plane node before any kubelet, and drain and upgrade one node at a time.
+The etcd snapshot preserves cluster state. A manifest copy preserves the local component flags and paths. Restoring those inputs requires a procedure that matches the topology and the failure.
+
+**Lesson advice.** Inspect a recent snapshot, keep copies of the static Pod manifests, and prepare a restore plan. Run `kubeadm upgrade plan`, move one minor version at a time, and drain each node before upgrading its kubelet.
 
 </details>
 
 <details>
-<summary>Question 8: A colleague's runbook runs <code>ETCDCTL_API=3 etcdctl snapshot save</code>, then <code>ETCDCTL_API=3 etcdctl snapshot status</code> on the file. On a cluster kubeadm built with its default etcd, which step fails, and what do you change?</summary>
+<summary>Question 8: A colleague's runbook runs <code>ETCDCTL_API=3 etcdctl snapshot save</code>, then <code>ETCDCTL_API=3 etcdctl snapshot status</code> on the file. On a cluster kubeadm built with its default etcd, which step stops producing the intended result, and what do you change?</summary>
 
-`snapshot save` still works: `etcdctl` only logs the unused `ETCDCTL_API` variable as unrecognized, because it has had no other API version since etcd 3.6, so drop the prefix. `snapshot status` fails, because since etcd 3.6 the commands that work on a snapshot file, `snapshot status` and `snapshot restore`, exist only in `etcdutl`. Change the second step to `etcdutl snapshot status <file> --write-out=table`, and any restore step to `etcdutl snapshot restore`.
+`etcdctl snapshot save` still saves the snapshot. The etcd 3.7 client reports the obsolete `ETCDCTL_API` variable as unrecognized. `etcdctl snapshot status` prints snapshot help instead of the status table. The status and restore subcommands for snapshot files belong to `etcdutl`.
+
+**Lesson advice.** Drop the variable prefix. Use `etcdutl snapshot status <file> --write-out=table` to inspect the file, and `etcdutl snapshot restore` to restore it.
 
 </details>
 
 <details>
 <summary>Question 9: You need to bring a cluster two minor versions forward. Why can you not run <code>kubeadm upgrade apply</code> once with the final version?</summary>
 
-kubeadm upgrades one minor version at a time: it rejects a target more than one minor above the current control plane as too high, and the version-skew policy does not allow kube-apiserver to skip a minor even in a single-instance cluster. It also refuses a target newer than its own version, so you upgrade the kubeadm package first. Run the whole procedure twice: switch the package repository to the next minor, upgrade kubeadm, plan, apply on the first control-plane node, `kubeadm upgrade node` on the others, then each drained node's kubelet and kubectl; then repeat for the following minor.
+kubeadm rejects a target more than one minor above the current control plane. The version-skew policy also prohibits skipping a kube-apiserver minor in a single-instance cluster. kubeadm refuses a target newer than its own supported version.
+
+**Lesson advice.** For each of the two minor upgrades, switch the repository to the next minor, upgrade kubeadm, and run the plan. Apply on the first control-plane node and run `kubeadm upgrade node` on the others. Then upgrade kubelet and kubectl on each drained node. Finish the first minor before starting the second.
 
 </details>
 
@@ -918,7 +980,7 @@ Setup makes a private, empty directory with `mktemp -d` and derives a cluster na
 
 Before recording the names of `<cluster>-control-plane` and `<cluster>-worker`, Setup checks the cluster and role labels on both containers. It creates the `kubeadm-lab` namespace for exercise workloads and waits for both nodes to be `Ready`.
 
-The block defines four helpers. `klab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; each command names its namespace. `klab_cp` and `klab_worker` run a command inside this run's verified control-plane or worker container. `klab_wait_pod` waits, for up to two minutes, until a Pod in `kube-system` is present or absent; it checks the exit status of each `kubectl` call before it reads the output, so a failing `kubectl` stops the wait with an error instead of counting as "absent".
+The block defines four helpers. `klab` passes this run's kubeconfig, the `kind-<cluster name>` context, and a cache directory inside the run directory to each `kubectl` call. Namespaced lab commands identify their namespace. `klab_cp` and `klab_worker` run a command inside this run's verified control-plane or worker container. `klab_wait_pod` checks up to 60 times, with two seconds between misses, for the named Pod in `kube-system`. If a `kubectl` call fails, the helper reports the error and returns failure before it interprets the output as present or absent.
 
 ```bash
 klab() {
@@ -1049,7 +1111,7 @@ klab_cp kubeadm token list
 klab_worker grep 'unsafeSkipCAVerification' /kind/kubeadm.conf
 ```
 
-Expected results: `check-expiration` prints a table with the columns CERTIFICATE, EXPIRES, RESIDUAL TIME, CERTIFICATE AUTHORITY and EXTERNALLY MANAGED. Its rows cover `admin.conf`, `apiserver`, `apiserver-etcd-client`, `apiserver-kubelet-client`, `controller-manager.conf`, `etcd-healthcheck-client`, `etcd-peer`, `etcd-server`, `front-proxy-client`, `scheduler.conf` and `super-admin.conf`, each with a residual time of `364d` on a new cluster and `no` under EXTERNALLY MANAGED. A second table lists the CAs `ca`, `etcd-ca` and `front-proxy-ca` with a residual time of `9y`. The first `token list` shows kind's token `abcdef.0123456789abcdef` with a TTL a little under `24h`, USAGES `authentication,signing`, and EXTRA GROUPS `system:bootstrappers:kubeadm:default-node-token`. `token create` prints one line, `kubeadm join <cluster>-control-plane:6443 --token <new token> --discovery-token-ca-cert-hash sha256:<64 hex digits>`, and the next listing shows the new token with a TTL of about `30m`. `token delete` prints `bootstrap token "<token id>" deleted`, and the last listing shows only kind's token again. The `grep` on the worker prints the line `unsafeSkipCAVerification: true`: kind trades the CA pin for convenience, which a real cluster's join command does not.
+Expected results: `check-expiration` prints a table with the columns CERTIFICATE, EXPIRES, RESIDUAL TIME, CERTIFICATE AUTHORITY and EXTERNALLY MANAGED. Its rows cover `admin.conf`, `apiserver`, `apiserver-etcd-client`, `apiserver-kubelet-client`, `controller-manager.conf`, `etcd-healthcheck-client`, `etcd-peer`, `etcd-server`, `front-proxy-client`, `scheduler.conf` and `super-admin.conf`. On a new cluster the remaining leaf validity is about a year, with `no` under EXTERNALLY MANAGED. A second table lists the CAs `ca`, `etcd-ca` and `front-proxy-ca` with about ten years of remaining validity. The first `token list` shows kind's token `abcdef.0123456789abcdef` with a TTL a little under `24h`, USAGES `authentication,signing`, and EXTRA GROUPS `system:bootstrappers:kubeadm:default-node-token`. `token create` prints a join command with the control-plane endpoint, `--token <new token>` and `--discovery-token-ca-cert-hash sha256:<64 hex digits>`. The next listing shows the new token with a TTL of about `30m`. `token delete` prints `bootstrap token "<token id>" deleted`, and the last listing shows only kind's token again. The `grep` on the worker prints a line with `unsafeSkipCAVerification: true`, which is how kind disables the CA pin in its worker configuration.
 
 - [ ] Recorded the leaf and CA residual times and explained the one-year and ten-year defaults.
 - [ ] Created a 30-minute token, read its join command, and deleted it.
@@ -1257,7 +1319,7 @@ These commands need real hosts, so do not run them in the kind containers: `kube
 2. It stops before changing anything, with an error that the file uses an old API spec, `kubeadm.k8s.io/v1beta3`, and that you should convert it with `kubeadm config migrate` using an older kubeadm that still reads it.
 3. Discovery fails, because the bootstrap token expired after its default 24-hour TTL, so the API server no longer accepts it. Run `kubeadm token create --print-join-command` on the control plane and use the new command.
 4. kubeadm checks the version skew and the cluster's health, backs up the etcd data and the static Pod manifests under `/etc/kubernetes/tmp`, renews the node's leaf certificates (unless you pass `--certificate-renewal=false`), and rewrites the static Pod manifests one component at a time, with kubelet restarting each one. CoreDNS and kube-proxy are upgraded too. The kubelet on every node, including this one, is still the 1.36 package until you drain the node and upgrade kubelet and kubectl. <!-- exam-version-literal: example 1.36 -->
-5. `/etc/kubernetes/kubelet.conf` and `/var/lib/kubelet` are gone: reset stops kubelet, unmounts and deletes `/var/lib/kubelet`, and deletes the kubeconfig files and `pki` and `manifests` under `/etc/kubernetes`. `/etc/cni/net.d`, kube-proxy's packet-filter rules and `$HOME/.kube/config` remain, and reset prints a reminder that it does not clean CNI configuration, network filtering rules or kubeconfig files.
+5. `/etc/kubernetes/kubelet.conf` is removed. Reset stops kubelet, unmounts mounts under `/var/lib/kubelet`, and empties that directory. It clears the contents of `pki` and `manifests` under `/etc/kubernetes` and removes the kubeconfigs it wrote there. `/etc/cni/net.d`, kube-proxy's packet-filter rules, and `$HOME/.kube/config` remain unless you clean them separately. Reset prints a reminder about these leftovers.
 
 </details>
 
@@ -1284,7 +1346,7 @@ klab get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.cond
 klab describe node "$KLAB_WORKER" | grep -A10 "Allocated resources"
 ```
 
-Expected results: two nodes, each with `True` in the Ready column; the worker's labels include `kubernetes.io/hostname=<worker>`, and its allocated resources list the requests of the Pods running there.
+Expected results: the readiness query prints two nodes with `True`. The worker's labels include `kubernetes.io/hostname=<worker>`, and `Allocated resources` shows the aggregate Pod requests on that node.
 
 #### Drill 2: Cordon and Uncordon (Target: 5 minutes)
 
@@ -1397,7 +1459,7 @@ klab_cp ls -la /etc/kubernetes/pki/ /etc/kubernetes/pki/etcd/
 klab -n kube-system get configmap kubeadm-config -o jsonpath='{.data.ClusterConfiguration}' | grep -i validity
 ```
 
-Expected results: the same tables as Task 3, private key files readable only by root (`-rw-------`), and the two validity periods `8760h0m0s` and `87600h0m0s`. The kind node image has no `openssl`; on a kubeadm host you administer, `sudo openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -subject -issuer -dates -ext subjectAltName` shows the same expiry plus the subject alternative names.
+Expected results: the same tables as Task 3, private key files readable only by root (`-rw-------`), and the two validity periods `8760h0m0s` and `87600h0m0s`. On a kubeadm host with OpenSSL, `sudo openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -subject -issuer -dates -ext subjectAltName` shows the expiry and the subject alternative names.
 
 #### Drill 7: Troubleshooting - Node NotReady (Target: 5 minutes)
 
@@ -1599,7 +1661,7 @@ Each entry names what it backs. Kubernetes and kubeadm behaviour was checked on 
 - [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — the infrastructure preparation, kubeadm cluster creation and cluster lifecycle competencies under Cluster Architecture, Installation and Configuration. <!-- exam-version-literal: example 1.37 -->
 - [Installing kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/) — host requirements (unique hostname, MAC and product_uuid, required ports), swap handling with `failSwapOn` and `swapBehavior`, and the per-minor `pkgs.k8s.io` repositories with `apt-mark hold`.
 - [Container Runtimes](https://kubernetes.io/docs/setup/production-environment/container-runtimes/) — IPv4 forwarding, the `systemd` cgroup driver recommended on cgroup v2, `SystemdCgroup = true` for containerd 2.x, and the kubelet reading the cgroup driver from runtimes that implement `RuntimeConfig`.
-- [Creating a cluster with kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/) — the init, kubeconfig, CNI and join sequence, and the CA hash computation with `openssl`.
+- [Creating a cluster with kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/) — the init, kubeconfig, CNI and worker join sequence.
 - [kubeadm init](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/) and [kubeadm init phase](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init-phase/) — init flags, `--upload-certs` and the certificate key, and the phases; the phase order is `cmd/kubeadm/app/cmd/init.go` at [v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/init.go). <!-- exam-version-literal: example 1.37 -->
 - [kubeadm configuration (v1beta4)](https://kubernetes.io/docs/reference/config-api/kubeadm-config.v1beta4/) and [kubeadm config](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-config/) — `ClusterConfiguration` fields including `certificateValidityPeriod`, `caCertificateValidityPeriod` and list-form `extraArgs`, `kubeadm config print`, `validate`, `migrate` and `images list`.
 - [kubeadm config loading, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/util/config/common.go) and [kubeadm API scheme, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/apis/kubeadm/scheme/scheme.go) — `v1beta3` rejected with the "old API spec" error naming `kubeadm config migrate`, `v1beta4` the only accepted API, and `v1` experimental behind `--allow-experimental-api`. <!-- exam-version-literal: example 1.37 -->
@@ -1607,26 +1669,26 @@ Each entry names what it backs. Kubernetes and kubeadm behaviour was checked on 
 - [kubeadm feature gates, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/features/features.go) — `RootlessControlPlane` (alpha, deprecated) as the only kubeadm feature gate left; the [v1.36.0](https://github.com/kubernetes/kubernetes/blob/v1.36.0/cmd/kubeadm/app/features/features.go), [v1.35.0](https://github.com/kubernetes/kubernetes/blob/v1.35.0/cmd/kubeadm/app/features/features.go) and [v1.34.0](https://github.com/kubernetes/kubernetes/blob/v1.34.0/cmd/kubeadm/app/features/features.go) files show `NodeLocalCRISocket`, `ControlPlaneKubeletLocalMode` and `WaitForAllControlPlaneComponents` as GA before their removal. <!-- exam-version-literal: example 1.34 1.35 1.36 1.37 -->
 - [kubeadm preflight checks, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/preflight/checks.go) — the `Swap` check returning a warning, the IPv4 forwarding check, and the `ContainerRuntimeVersion` warning that the fallback to the kubelet's `cgroupDriver` will be removed in 1.38. <!-- exam-version-literal: example 1.37 1.38 -->
 - [kubeadm upgrade policy, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/upgrade/policy.go) — one minor version per upgrade and the refusal of a target newer than kubeadm itself. <!-- exam-version-literal: example 1.37 -->
-- [kubeadm reset](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-reset/) and the [v1.37.0 reset command](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/reset.go) with its [cleanup-node phase](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/phases/reset/cleanupnode.go) — what reset removes (kubelet directory, containers, manifests, `pki`, kubeconfigs in `/etc/kubernetes`, the local etcd member) and its printed reminder about CNI configuration, network filtering rules and kubeconfig files. <!-- exam-version-literal: example 1.37 -->
+- [kubeadm reset](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-reset/) and the [v1.37.0 reset command](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/reset.go) with its [cleanup-node phase](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/phases/reset/cleanupnode.go) — what reset removes (the contents of the kubelet, manifest, and `pki` directories, Kubernetes-managed containers, kubeconfigs in `/etc/kubernetes`, the local etcd member) and its printed reminder about CNI configuration, network filtering rules and kubeconfig files. <!-- exam-version-literal: example 1.37 -->
 - [kubeadm join](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/) and [kubeadm token](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-token/) — token-based discovery with `--discovery-token-ca-cert-hash`, `unsafeSkipCAVerification`, control-plane join with `--certificate-key`, and `token create --print-join-command`, `--ttl`, `list` and `delete`; the [v1.37.0 token command](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/token.go) prints the TOKEN, TTL, EXPIRES, USAGES, DESCRIPTION and EXTRA GROUPS columns and `bootstrap token "<id>" deleted`. <!-- exam-version-literal: example 1.37 -->
 - [Creating Highly Available Clusters with kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/) — the stable control-plane endpoint and uploading certificates for additional control-plane nodes.
 - [Certificate Management with kubeadm](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/) — `check-expiration`, `renew`, renewal during upgrades, `--certificate-renewal=false`, the `admin.conf` and `super-admin.conf` split, kubelet client certificate rotation, and CA rotation as a manual procedure. The `check-expiration` table columns are in the [v1.37.0 certs command](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/certs.go); the certificate list and usages, including the client-only `etcd-healthcheck-client` and the server-and-client `etcd-server`, are in [`certlist.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/certs/certlist.go). <!-- exam-version-literal: example 1.37 -->
 - [Upgrading kubeadm clusters](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/) — the repository switch, kubeadm first, `upgrade plan`, `apply` and `node`, the backups under `/etc/kubernetes/tmp`, and kubelet and kubectl after a drain.
 - [Version Skew Policy](https://kubernetes.io/releases/version-skew-policy/) — kube-apiserver must not skip minor versions, and kubectl is supported within one minor of the API server, so 1.36 to 1.38 for the lab cluster. <!-- exam-version-literal: example 1.36 1.38 -->
-- [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — kubeadm `v1beta3` removed and `v1` added as an experimental placeholder (#136016), the `NodeLocalCRISocket` gate removed (#138645), kube-proxy `mode` set to `iptables` when empty (#139777), the `ipvs` deprecation warning (#139067), and the default etcd version 3.7.0 (#140333). <!-- exam-version-literal: historical 1.37 -->
-- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — `NodeLocalCRISocket` GA (#135742) and the `ControlPlaneKubeletLocalMode` gate removed (#135773). <!-- exam-version-literal: historical 1.36 -->
-- [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md) — kubeadm's `SystemVerification` preflight error on cgroup v1 for kubelet 1.35 and newer, `ControlPlaneKubeletLocalMode` GA, and the `WaitForAllControlPlaneComponents` gate removed (#134781). <!-- exam-version-literal: historical 1.35 -->
+- [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.37.md) — kubeadm `v1beta3` removed and `v1` added as an experimental placeholder (#136016), the `NodeLocalCRISocket` gate removed (#138645), kube-proxy `mode` set to `iptables` when empty (#139777), the `ipvs` deprecation warning (#139067), and the default etcd version 3.7.0 (#140333). <!-- exam-version-literal: historical 1.37 -->
+- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.36.md) — `NodeLocalCRISocket` GA (#135742) and the `ControlPlaneKubeletLocalMode` gate removed (#135773). <!-- exam-version-literal: historical 1.36 -->
+- [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.35.md) — kubeadm's `SystemVerification` preflight error on cgroup v1 for kubelet 1.35 and newer, `ControlPlaneKubeletLocalMode` GA, and the `WaitForAllControlPlaneComponents` gate removed (#134781). <!-- exam-version-literal: historical 1.35 -->
 - [kubelet feature gates, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) — `KubeletCgroupDriverFromCRI` and `NodeSwap` GA since 1.34. <!-- exam-version-literal: historical 1.34 --> <!-- exam-version-literal: example 1.37 -->
 - [Swap memory management](https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/) — `failSwapOn` and `swapBehavior`.
 - [Static Pods](https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/) — `staticPodPath`, mirror Pods that cannot be controlled through the API, and files starting with a dot being ignored.
-- [Operating etcd clusters for Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/) — snapshot save with TLS flags, and restore with `etcdutl`. That page still prefixes commands with `ETCDCTL_API=3`; the etcd v3.7.0 source below shows the variable is unused.
+- [Operating etcd clusters for Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/) — snapshot save with TLS flags and restore planning. Some examples still use `ETCDCTL_API=3` and the older `etcdctl` snapshot subcommands. The v3.7.0 sources below show which commands to use with the pinned image.
 - [etcd v3.4 changelog](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md) — "Make `ETCDCTL_API=3 etcdctl` default". In etcd v3.7.0, [`pkg/flags/flag.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/pkg/flags/flag.go) logs an unused `ETCDCTL_` variable as "unrecognized environment variable", [`etcdctl/ctlv3/command/snapshot_command.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/ctlv3/command/snapshot_command.go) has only `snapshot save` and prints `Snapshot saved at <path>`, and [`etcdutl/etcdutl/snapshot_command.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdutl/etcdutl/snapshot_command.go) has `snapshot status` and `snapshot restore`, with the table columns in [`printer.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdutl/etcdutl/printer.go).
 - [etcd disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/) — restore creates a new logical cluster and must respect member identity and quorum.
 - `registry.k8s.io/etcd:3.7.0-0` image configuration (read from the registry's manifest and config blob, linux/amd64) — the image adds `etcd`, `etcdctl` and `etcdutl` to `/usr/local/bin` on a distroless base with no shell.
 - [etcd static Pod manifest, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/etcd/local.go) — the etcd Pod mounts the data directory and `/etc/kubernetes/pki/etcd`. <!-- exam-version-literal: example 1.37 -->
 - [Safely Drain a Node](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/) and [kubectl drain](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/) — eviction, PodDisruptionBudgets, `--ignore-daemonsets`, `--delete-emptydir-data`, `--force` and `--timeout`.
 - [Node Status](https://kubernetes.io/docs/reference/node/node-status/) — `Ready` `Unknown` after the 50-second grace period and `SchedulingDisabled`.
-- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest". kind's [kubeadm config template](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeadm/config.go) uses `v1beta4` for Kubernetes 1.36 and newer, the pod subnet `10.244.0.0/16`, and `unsafeSkipCAVerification: true` for joins; its [fixed token](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeadm/const.go) is `abcdef.0123456789abcdef`; its [init action](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go) runs `kubeadm init --config=/kind/kubeadm.conf` and removes the control-plane taint only from single-node clusters; and its [base image](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile) installs no `openssl`. <!-- exam-version-literal: example 1.36 -->
+- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest". kind's [kubeadm config template](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeadm/config.go) uses `v1beta4` for Kubernetes 1.36 and newer and sets `unsafeSkipCAVerification: true` for joins. The [kind defaults](https://raw.githubusercontent.com/kubernetes-sigs/kind/v0.33.0/pkg/internal/apis/config/default.go) supply `10.244.0.0/16` as the IPv4 Pod subnet. The [fixed token](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeadm/const.go) is `abcdef.0123456789abcdef` and the [init action](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go) runs `kubeadm init --config=/kind/kubeadm.conf` and removes the control-plane taint only from single-node clusters. <!-- exam-version-literal: example 1.36 -->
 - [Calico Kubernetes requirements](https://docs.tigera.io/calico/latest/getting-started/kubernetes/requirements), [Calico quickstart guide](https://docs.tigera.io/calico/latest/getting-started/kubernetes/quickstart), [flannel project documentation](https://github.com/flannel-io/flannel) and [Cilium quick installation](https://docs.cilium.io/en/stable/gettingstarted/k8s-install-default/) — the CNI install pointers; check the current release of the plugin you choose.
 
 ---
