@@ -18,9 +18,9 @@ lab:
 >
 > **Prerequisites**: Module 1.1 (Control Plane understanding)
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-11-30; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-11-30; the hands-on lab pins a Kubernetes 1.37 kind node image, and the lab proof checks the exercise's expected results on that image. <!-- exam-version-literal: historical 1.37 -->
 
-**Short on time?** Practice this module in 3–5 minute bite-size lessons with [Daily Dojo](/daily/#cka-module-1.5) (8 units, browser-only progress, no analytics).
+**Short on time?** Daily Dojo practice for this module is not available yet; the [Daily Dojo hub](/daily/#cka-module-1.5) shows its status.
 
 ---
 
@@ -200,7 +200,7 @@ kubectl get crontabs -w
 kubectl get crontab my-cron-job -o yaml
 ```
 
-Before running the next command sequence in a practice cluster, decide which layer you expect to answer each question. **Pause and predict:** when `kubectl api-resources` lists a custom type and `kubectl describe` succeeds against one instance, have you proved that the operator is healthy, or have you only proved discovery and object inspection are working?
+Before running the next command sequence in a practice cluster, decide which layer you expect to answer each question. **Pause and predict:** when `kubectl api-resources` lists a custom type and `kubectl describe` succeeds against one instance, what have you proved, and what is still unchecked?
 
 <details>
 <summary>Check your prediction</summary>
@@ -260,7 +260,7 @@ That does not mean every abstraction needs an operator. A controller is another 
 
 In this diagram, the custom resource is the order form and the generated Kubernetes objects are the work product. The operator is not a one-time installer like a Helm chart; it keeps watching after the first apply. If a managed Deployment is deleted, the operator may recreate it. If a desired replica count changes, the operator may update the child object. If an external certificate authority rejects a request, the operator may write that failure into status conditions.
 
-Owner references often connect managed child objects back to the custom resource. A child that lists the custom resource in `metadata.ownerReferences` is garbage-collected after its owner is deleted, which is how a well-behaved operator avoids leaving orphans. Owner references cannot cross namespaces: a namespaced owner must live in the same namespace as its dependent. They are therefore not the whole story. Operators may manage objects in other namespaces or resources in external systems such as DNS providers and cloud APIs, which garbage collection cannot see. That is why status, events, finalizers, and logs remain important. You need to know whether the operator intended to own the child object, whether cleanup is blocked, and whether external work completed.
+Owner references often connect managed child objects back to the custom resource. By default, Kubernetes uses background cascading deletion: the API server deletes the owner object immediately and the garbage collector deletes dependents in the background, and a dependent is deleted once all of its owners are verified absent. A child that lists the custom resource in `metadata.ownerReferences` is one of those dependents, which is how a well-behaved operator avoids leaving orphans. That default does not apply when you choose foreground deletion, where only dependents with `ownerReferences.blockOwnerDeletion` set to true block deletion of the owner, or when you orphan the dependents and leave them behind. Owner references cannot cross namespaces: a namespaced owner must live in the same namespace as its dependent. They are therefore not the whole story. Operators may manage objects in other namespaces or resources in external systems such as DNS providers and cloud APIs, which garbage collection cannot see. That is why status, events, finalizers, and logs remain important. You need to know whether the operator intended to own the child object, whether cleanup is blocked, and whether external work completed.
 
 The reconciliation loop is the controller's heartbeat. It starts with a watch event, reads desired and current state, calculates the difference, acts, and then waits for the next event or retry. Good controllers are idempotent, which means repeating the same reconciliation should be safe. That property is essential because watches can reconnect, retries can happen after partial work, and several resource changes can arrive while earlier work is still settling.
 
@@ -297,9 +297,18 @@ Reconciliation is easier to understand if you stop thinking in terms of commands
 
 Hypothetical scenario: a `Certificate` custom resource exists, but the Secret named in `spec.secretName` never appears. The first question is not "is Kubernetes broken?" It is "which controller should reconcile this type, and can that controller see the object and write the target Secret?" You would check the CRD, the custom resource status and events, the operator Deployment, the operator logs, and the RBAC binding that gives the controller permission to manage Secrets.
 
-What would happen if the cert-manager controller pod crashed while its CRDs remained installed? You could still create `Certificate` custom resources because the API server knows the type, validates the schema, and stores accepted objects. Existing TLS Secrets would continue to serve traffic because they are ordinary Secrets already consumed by Ingresses or workloads. New issuance and renewal would stall until the controller recovered, because no active reconciliation loop would be processing those custom resources.
+**Pause and predict:** if the cert-manager controller pod crashed while its CRDs remained installed, which of these would still work: creating a `Certificate`, serving TLS from Secrets that already exist, and issuing a new certificate?
 
-This failure mode is common enough that it should become an instinct. When the API accepts an object but nothing follows, inspect the controller path. When the API rejects an object, inspect the CRD and schema path. When the child objects exist but drift back after manual edits, inspect which custom resource owns the desired state. Those three questions cover a large share of operator incidents without requiring deep knowledge of the specific product.
+<details>
+<summary>What still works, and what stalls</summary>
+
+You could still create `Certificate` custom resources because the API server knows the type, validates the schema, and stores accepted objects. Existing TLS Secrets would continue to serve traffic because they are ordinary Secrets already consumed by Ingresses or workloads. New issuance and renewal would stall until the controller recovered, because no active reconciliation loop would be processing those custom resources.
+
+</details>
+
+**Lesson advice.** Use that split as the first sort, not as a claim about how often it happens. When the API accepts an object but nothing follows, inspect the controller path. When the API rejects an object, inspect the CRD and schema path. When the child objects exist but drift back after manual edits, inspect which custom resource owns the desired state.
+
+The API server stores an accepted custom resource whether or not a controller is running. Those three questions separate storage, schema, and reconciliation.
 
 ```bash
 # Install cert-manager v1.21.3: CRDs, controllers, RBAC and webhook in one manifest
@@ -342,7 +351,7 @@ The Prometheus Operator follows the same pattern with monitoring resources. A `P
 Monitoring resources also show why selectors and labels matter in operator APIs. Creating a `ServiceMonitor` does not guarantee that every Prometheus instance will select it. The Prometheus custom resource may define selectors that include only certain labels or namespaces. When scraping fails, the answer may be in the relationship between custom resources, not in the target application's Pods. Always read both sides of the declarative contract.
 
 ```bash
-# Check Prometheus Operator CRDs (names only)
+# Check Prometheus Operator CRDs (names in the v0.95.2 tree cited in Sources)
 kubectl get crd -o name | grep monitoring.coreos.com
 # customresourcedefinition.apiextensions.k8s.io/alertmanagerconfigs.monitoring.coreos.com
 # customresourcedefinition.apiextensions.k8s.io/alertmanagers.monitoring.coreos.com
@@ -389,7 +398,9 @@ kubectl get pods -A | grep -E "cert-manager|prometheus"
 
 ### Installing and Configuring an Operator
 
-Installing an operator is an ordering problem before it is anything else. The CRDs must be established before any custom resource that uses them; the controller Deployment must be running before anything reconciles; and any validating, mutating, or conversion webhook the operator ships must be ready before the API server needs to call it, or requests for those custom resources fail at admission or conversion. Most projects ship all of this in one manifest, a Helm chart, or both, but the dependency order inside it is the same.
+**Lesson advice.** Installing an operator is an ordering problem before it is anything else.
+
+The CRDs must be established before any custom resource that uses them, and the controller Deployment must be running before anything reconciles. A validating, mutating, or conversion webhook has to be reachable when the API server calls it. The dynamic admission documentation's validating-webhook example marks `failurePolicy: Fail` as the fail-closed default: a webhook that does not respond rejects the request. `failurePolicy: Ignore` proceeds and skips that webhook. Most projects ship the CRDs, the controller, and the webhook in one manifest, a Helm chart, or both, but the dependency order inside it is the same.
 
 ```bash
 # After applying the cert-manager v1.21.3 manifest above
@@ -404,7 +415,7 @@ kubectl auth can-i create secrets -n default --as=system:serviceaccount:cert-man
 
 Configuring an operator happens in two places. The operator's own settings live on its Deployment (container arguments and environment), in a ConfigMap it reads, in chart values, or in a configuration custom resource, and they decide things such as which namespaces it watches, whether leader election is on, and which feature flags it enables. The user's intent lives in the custom resources it reconciles. When behavior surprises you, read both: an operator that only watches one namespace will ignore a perfectly valid custom resource in another. Pin the operator version you install, as the command above does, rather than a moving "latest" URL, so a reinstall during recovery gives you the same CRDs and controller.
 
-> **Operator tooling snapshot — as of 2026-11 (checked 2026-11-30 against each project's GitHub releases page). Release numbers change fast; verify against the project before relying on them.**
+> **Operator tooling snapshot — as of 2026-12 (checked 2026-12-10 against each project's GitHub releases page). Release numbers change fast; verify against the project before relying on them.**
 
 | Project | What it is | Latest release | Released |
 |---------|------------|----------------|----------|
@@ -416,7 +427,9 @@ Configuring an operator happens in two places. The operator's own settings live 
 
 ## Schema, Scope, Status, and Lifecycle
 
-Schema validation turns a CRD from loose storage into a real API contract. Without a useful schema, the API server would accept misspelled fields and nonsensical values, leaving the operator to discover bad input later. With a schema, invalid objects are rejected early, field types are documented through discovery, and clients can produce better errors. Because `apiextensions.k8s.io/v1` makes a structural schema mandatory, every CRD served by a Kubernetes {{exam-version cka}} API server has one; your design choice is how much of the contract to put in it.
+Schema validation turns a CRD from loose storage into a real API contract. Without a useful schema, the API server would accept misspelled fields and nonsensical values, leaving the operator to discover bad input later. With a schema, invalid objects are rejected early, field types are documented through discovery, and clients can produce better errors. Because `apiextensions.k8s.io/v1` makes a structural schema mandatory, a CRD created or updated through that version must define one. A stored CRD that breaks those rules reports the violation in its `NonStructural` condition rather than disappearing.
+
+**Lesson advice.** Your design choice is how much of the contract to put in the schema.
 
 ### Structural Schemas, Defaulting, and Pruning
 
@@ -459,6 +472,8 @@ kubectl apply -f bad-crontab.yaml
 # The CronTab "my-new-cron-object" is invalid: spec.replicas: Invalid value: 15: spec.replicas in body should be less than or equal to 10
 ```
 
+The manifest is not printed in full: it is a CronTab using the schema above, named `my-new-cron-object`, with `spec.replicas` set to 15.
+
 Read the error from left to right: the kind and name, the field path, the rejected value, and the rule it broke. Since Kubernetes 1.36 the API server also enforces the range implied by a numeric `format` such as `int32`, `int64`, `float`, or `double`, while objects stored before the upgrade with an out-of-range value are kept through validation ratcheting, described below. <!-- exam-version-literal: historical 1.36 -->
 
 Defaults fill in absent fields in three places: in the request to the API server, when an object is read from etcd, and after mutating admission. A default applied on read is not written back until the object is next updated. A default lives inside its parent, so `replicas: 1` appears only when `spec` exists; that is one reason the example also makes `spec` required.
@@ -489,7 +504,15 @@ spec:
           message: tier is immutable
 ```
 
-Four optional fields shape what the caller sees. `message` is a fixed error string. `messageExpression` builds the string with CEL from the same variables as the rule; when both are set it wins, and the API server falls back to `message` if the expression fails, returns an empty string, or returns a line break. `reason` sets the machine-readable failure: `FieldValueInvalid` (the default), `FieldValueForbidden`, `FieldValueRequired`, or `FieldValueDuplicate`, and the HTTP status follows the first failed rule. `fieldPath` reports the error at a field below the rule's location instead of at the location itself; it must name an existing field and cannot index arrays. With the rules above, a `prod` website with one replica is rejected as `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas, got 1`. For a rule on an object or array, a current API server prints only the message after `Invalid value:`, while older documentation examples print the whole object there.
+Four optional fields shape the error a caller sees.
+
+- Four optional fields shape what the caller sees.
+- `message` is a fixed error string.
+- `messageExpression` builds the string with CEL from the same variables as the rule; when both are set it wins, and the API server falls back to `message` if the expression fails, returns an empty string, or returns a line break.
+- `reason` sets the machine-readable failure: `FieldValueInvalid` (the default), `FieldValueForbidden`, `FieldValueRequired`, or `FieldValueDuplicate`, and the HTTP status follows the first failed rule.
+- `fieldPath` reports the error at a field below the rule's location instead of at the location itself; it must name an existing field and cannot index arrays.
+- With the rules above, a `prod` website with one replica is rejected as `The Website "tiny-prod" is invalid: spec.replicas: Invalid value: prod websites need at least 2 replicas, got 1`.
+- For a rule on an object or array, a current API server prints only the message after `Invalid value:`, while older documentation examples print the whole object there.
 
 A rule that mentions `oldSelf` is a transition rule. It runs only on updates where an old value exists, so `self == oldSelf` makes a field immutable after creation without blocking the first write. The `optionalOldSelf` field changes that: the rule then also runs on create, with `oldSelf` as a CEL optional value.
 
@@ -535,9 +558,16 @@ versions:
 kubectl get websites --field-selector spec.tier=prod
 ```
 
-Subresources split responsibilities inside the same custom resource. The `status` subresource lets controllers update observed state without racing with users who edit desired state under `spec`. The `scale` subresource lets generic tooling scale a custom resource when the CRD maps the desired and observed replica paths. Before running this in a cluster, predict which user or controller should update `spec.replicas` and which one should update `status.replicas`.
+Subresources split responsibilities inside the same custom resource. The `status` subresource lets controllers update observed state without racing with users who edit desired state under `spec`. The `scale` subresource lets generic tooling scale a custom resource when the CRD maps the desired and observed replica paths. **Pause and predict:** before running this in a cluster, which writer should update `spec.replicas`, and which writer should update `status.replicas`?
 
-The spec-status split is one of the most important Kubernetes habits to preserve in custom APIs. Users write desired state under `spec`, and controllers write observed state under `status`. With the status subresource enabled, writes to the main resource ignore changes to `status`, writes to `/status` ignore everything except `status`, and `metadata.generation` increases for every change except changes to `metadata` or `status`. When those responsibilities blur, field ownership becomes confusing and automation starts overwriting user intent. A clean status model lets users ask practical questions: has the controller seen my latest generation, what phase is it in, and what condition explains the current block?
+<details>
+<summary>Who writes spec, and who writes status</summary>
+
+Users write desired state under `spec`, and controllers write observed state under `status`.
+
+</details>
+
+The spec-status split is one of the most important Kubernetes habits to preserve in custom APIs. With the status subresource enabled, writes to the main resource ignore changes to `status`, writes to `/status` ignore everything except `status`, and `metadata.generation` increases for every change except changes to `metadata` or `status`. When those responsibilities blur, field ownership becomes confusing and automation starts overwriting user intent. A clean status model lets users ask practical questions: has the controller seen my latest generation, what phase is it in, and what condition explains the current block?
 
 ```yaml
 versions:
@@ -556,6 +586,8 @@ kubectl scale crontab my-cron-job --replicas=5
 # Writing observed state the way a controller does
 kubectl patch crontab my-cron-job --subresource=status --type=merge -p '{"status":{"replicas":5}}'
 ```
+
+The schema fragment above declares no `status`. It shows the command shape. The exercise CRD declares `status` before any task writes it.
 
 `specReplicasPath` must point under `.spec` and `statusReplicasPath` under `.status`. A HorizontalPodAutoscaler also needs `labelSelectorPath`, which tells it how to find the Pods the custom resource manages.
 
@@ -593,9 +625,26 @@ The custom resources whose finalizers are still set cannot finish deleting, so t
 
 </details>
 
-This is why uninstall procedures deserve the same caution as installation procedures, especially when a custom API represents stateful infrastructure rather than a disposable training object. Finalizers are another reason custom resources are more than simple YAML files. A finalizer is a domain-qualified string in `metadata.finalizers`, such as `stable.example.com/cleanup`, that blocks deletion until a controller finishes cleanup, such as removing external cloud resources or taking a final backup. The first delete request only sets `metadata.deletionTimestamp`; after that, finalizers can be removed but not added, and the object disappears when the list is empty. That makes deletion safer, but it also creates failure modes: if the controller is gone and the finalizer remains, the resource stays stuck in a terminating state, and a CRD whose instances are stuck shows a `Terminating` condition with reason `InstanceDeletionInProgress` or `InstanceDeletionCheck`. The fix should be deliberate because removing a finalizer tells Kubernetes to stop waiting for cleanup that may never have happened.
+Uninstall needs the same care as install, because a finalizer can hold an object after the first delete.
 
-Versioning adds one more lifecycle concern. A CRD can serve multiple versions, but exactly one version is marked for storage, and the CRD records every version that has ever been the storage version in `status.storedVersions`. Mature APIs use multiple served versions to move users gradually from one shape to another. With the default `None` conversion strategy only `apiVersion` changes between versions; a schema change that needs custom conversion logic calls for a conversion webhook (`strategy: Webhook`). For CKA work, you mostly need to recognize served versions and the storage version when a manifest fails. In production, you need a migration plan before removing a version: stop serving it, rewrite stored objects at the new storage version, and only then drop it from `spec.versions`, which the API server refuses while the version is still listed in `status.storedVersions`. Kubernetes 1.37 makes storage version migration GA: the `storagemigration.k8s.io/v1` API is enabled by default, a `StorageVersionMigration` object rewrites every stored object of a resource, and once it succeeds the old version is removed from the CRD's `status.storedVersions`. <!-- exam-version-literal: historical 1.37 -->
+- This is why uninstall procedures deserve the same caution as installation procedures, especially when a custom API represents stateful infrastructure rather than a disposable training object.
+- Finalizers are another reason custom resources are more than simple YAML files.
+- A finalizer is a domain-qualified string in `metadata.finalizers`, such as `stable.example.com/cleanup`, that blocks deletion until a controller finishes cleanup, such as removing external cloud resources or taking a final backup.
+- The first delete request only sets `metadata.deletionTimestamp`; after that, finalizers can be removed but not added, and the object disappears when the list is empty.
+- That makes deletion safer, but it also creates failure modes: if the controller is gone and the finalizer remains, the resource stays stuck in a terminating state, and a CRD whose instances are stuck shows a `Terminating` condition with reason `InstanceDeletionInProgress` or `InstanceDeletionCheck`.
+- The fix should be deliberate because removing a finalizer tells Kubernetes to stop waiting for cleanup that may never have happened.
+
+A CRD serves one or more versions and stores exactly one.
+
+- Versioning adds one more lifecycle concern.
+- A CRD can serve multiple versions, but exactly one version is marked for storage, and the CRD records every version that has ever been the storage version in `status.storedVersions`.
+- Mature APIs use multiple served versions to move users gradually from one shape to another.
+- With the default `None` conversion strategy only `apiVersion` changes between versions; a schema change that needs custom conversion logic calls for a conversion webhook (`strategy: Webhook`).
+- For CKA work, you mostly need to recognize served versions and the storage version when a manifest fails.
+- In production, you need a migration plan before removing a version: stop serving it, rewrite stored objects at the new storage version, and only then drop it from `spec.versions`, which the API server refuses while the version is still listed in `status.storedVersions`.
+- Kubernetes 1.37 makes storage version migration GA: the `storagemigration.k8s.io/v1` API is enabled by default, a `StorageVersionMigration` object rewrites every stored object of a resource, and once it succeeds the old version is removed from the CRD's `status.storedVersions`.
+
+<!-- exam-version-literal: historical 1.37 -->
 
 Treat CRD backups as part of cluster recovery. Backing up etcd may preserve custom resources, but GitOps manifests are often the faster human recovery path because they show which objects should exist and why. Exporting a CRD alone is not enough; you also need the custom resource instances and the operator configuration that gives them behavior. This is especially important before uninstalling an operator, because uninstall steps may remove CRDs and therefore the custom resources they define.
 
@@ -622,7 +671,9 @@ kubectl explain certificates.spec --recursive
 
 `kubectl explain` works on custom resources because the API server publishes each CRD's structural schema as OpenAPI v3, the same document `kubectl` uses for client-side checks. Required fields carry `-required-` in its output, so it is often the fastest way to learn what a custom resource expects when the vendor documentation is not at hand.
 
-Custom resource inspection comes next. A successful `kubectl get` proves the object exists, but `kubectl describe` and `kubectl get -o yaml` show the fields that matter during diagnosis. Look for `status.conditions`, events, observed generation, finalizers, `deletionTimestamp`, owner references, and whether the object is in the namespace you expect. Many mature operators use status conditions as their primary support interface.
+Custom resource inspection comes next. A successful `kubectl get` proves the object exists, but `kubectl describe` and `kubectl get -o yaml` show the fields that matter during diagnosis. Look for `status.conditions`, events, observed generation, finalizers, `deletionTimestamp`, owner references, and whether the object is in the namespace you expect.
+
+**Lesson advice.** Read status conditions before controller logs: they live on the object the user can already get.
 
 Events are useful, but they are not a durable database of everything that happened. They can expire, and high-volume clusters can make them noisy. Status conditions tend to be more stable because they live on the object and are updated by the controller. Logs then give the controller's detailed view, especially when an external system rejects a request. Use all three sources together: events for recent hints, status for current state, and logs for controller reasoning.
 
@@ -656,7 +707,9 @@ kubectl api-resources --namespaced=true
 kubectl api-resources --namespaced=false
 ```
 
-A common exam trap is stopping after the CRD exists. The CRD only proves the API server can store the object. If behavior is missing, inspect the controller Deployment, its logs, its leader election status if applicable, and the permissions on its ServiceAccount. A controller can fail quietly from the learner's perspective because the custom resource still appears healthy until you inspect its status or events.
+**Lesson advice.** Do not stop once the CRD exists. If behavior is missing, inspect the controller Deployment, its logs, its leader election status if applicable, and the permissions on its ServiceAccount.
+
+The CRD only proves the API server can store the object. A controller can fail quietly from the learner's perspective because the custom resource still appears healthy until you inspect its status or events.
 
 Hypothetical scenario: a team applies a `ServiceMonitor`, but Prometheus never starts scraping the service. A good diagnostic path is to verify the `servicemonitors.monitoring.coreos.com` CRD, list the `ServiceMonitor` in the right namespace, check labels against the Prometheus resource selector, inspect Prometheus Operator logs, and confirm RBAC allows the operator to read the namespace. Jumping straight to pod restarts skips the declarative contract that the operator is actually watching.
 
@@ -684,7 +737,9 @@ A strong pattern is to design from the runbook backward. If an on-call engineer 
 
 Anti-patterns usually come from treating CRDs as either too magical or too trivial. They are not magic because a controller must still reconcile behavior. They are not trivial because once a CRD is widely used, changing schema, versions, and deletion behavior becomes API maintenance. A careless CRD can create long-lived operational debt because every GitOps repo, script, and user's muscle memory depends on it.
 
-Another anti-pattern is hiding all errors in controller logs. Logs are necessary for maintainers, but API users should not need cluster-admin access to learn why their object is not ready. Status conditions, events, and clear validation messages move the failure closer to the person who can fix the manifest. This is why mature operators invest heavily in status design: it converts asynchronous work into a supportable API conversation.
+Another anti-pattern is hiding all errors in controller logs. Logs are necessary for maintainers, but API users should not need cluster-admin access to learn why their object is not ready.
+
+**Lesson advice.** Put the reason an object is not ready into status conditions, events, and validation messages, so the person who can fix the manifest can see it without reading controller logs. That converts asynchronous work into a supportable API conversation.
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
@@ -816,15 +871,32 @@ Validation ratcheting lets an update through when every invalid part of the obje
 
 In this exercise you will install a `Website` CRD with a structural schema, CEL rules, printer columns, a selectable field, and status and scale subresources, then trigger each kind of rejection, run a small educational operator, and watch finalizers hold up deletion of a custom resource and of the CRD itself. No task pulls a container image: the operator's child objects are ConfigMaps, so the only image the exercise needs is the kind node image.
 
-This exercise was NOT EXECUTED for this revision of the lesson. Each task states the expected result, derived from the Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+The expected results below were checked with the lab proof on kind for the Kubernetes 1.37 version that proof pins: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
-Read each task as a miniature troubleshooting lab, not just a typing exercise. After each apply, ask which component accepted the request and which component, if any, is expected to act on it. When an object does not appear, use discovery. When an object is rejected, use the schema and its rules. When an object exists but nothing else changes, use the controller path. That repetition is the point of the lab.
+A platform team wants a `Website` API. Each site names a URL, a tier, and a replica count, and the cluster should reject a bad request, show the important fields in `kubectl get`, and keep a ConfigMap in step with the object. Tasks 1 through 6 are that request. You decide what each result proves. Read each task as a miniature troubleshooting lab, not just a typing exercise. After each apply, ask which component accepted the request and which component, if any, is expected to act on it. When an object does not appear, use discovery. When an object is rejected, use the schema and its rules. When an object exists but nothing else changes, use the controller path. That repetition is the point of the lab.
 
 ### Setup
 
 You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `crd-lab` namespace. The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. It also defines `crdlab_wait_discovery`, which asks the API server for fresh discovery every 2 seconds, for up to a minute, until an API group lists exactly the resources a task expects: a CRD's `Established` condition does not guarantee that discovery has caught up, in either direction. It accepts an answer only when `kubectl` itself succeeded, so a failed call, which prints nothing, never counts as the empty list a task waits for. <!-- exam-version-literal: example 1.36 1.38 -->
+Setup refuses a second run in this shell, checks the client and Docker, records the daemon, and creates a private kind cluster plus the helpers the tasks use.
+
+<details>
+<summary>What Setup checks, and what a refusal means</summary>
+
+- The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names.
+- It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon.
+- Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster.
+- It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name.
+- It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed.
+- It then creates the `crd-lab` namespace.
+- The block defines `crdlab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `crd-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory.
+- It also defines `crdlab_wait_discovery`, which asks the API server for fresh discovery every 2 seconds, for up to a minute, until an API group lists exactly the resources a task expects: a CRD's `Established` condition does not guarantee that discovery has caught up, in either direction.
+- It accepts an answer only when `kubectl` itself succeeded, so a failed call, which prints nothing, never counts as the empty list a task waits for.
+
+</details>
+
+<!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 crdlab() {
@@ -879,7 +951,21 @@ else
 fi
 ```
 
-Continue only when the block printed the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/crd-lab created` appeared, and `crdlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$CRDLAB_DIR/docker-id"); rm -f "$CRDLAB_DIR/docker-id" && rmdir "$CRDLAB_DIR" && unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CRDLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CRDLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CRDLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$CRDLAB_DIR/kubeconfig"; kept_id=$(<"$CRDLAB_DIR/docker-id"); rm -f "$CRDLAB_DIR/docker-id" && rmdir "$CRDLAB_DIR" && unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CRDLAB_DIR/docker-id"; false; }`.
+Continue only when Setup printed the three `CRDLAB_` lines, kind reported the cluster ready, the namespace was created, and the server version is `v1.37.0`. Stop if `kind create cluster` fails, and use the matching recovery below.
+
+<details>
+<summary>If Setup fails</summary>
+
+- Continue only when the block printed the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/crd-lab created` appeared, and `crdlab version` shows a server version of `v1.37.0`.
+- Stop if `kind create cluster` fails.
+- If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$CRDLAB_DIR/docker-id"); rm -f "$CRDLAB_DIR/docker-id" && rmdir "$CRDLAB_DIR" && unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CRDLAB_DIR/docker-id"; false; }`, and run Setup again for a new name.
+- For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CRDLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name.
+- When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup.
+- If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers.
+- If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CRDLAB_CREATED=true` and then the Cleanup block below.
+- If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$CRDLAB_DIR/kubeconfig"; kept_id=$(<"$CRDLAB_DIR/docker-id"); rm -f "$CRDLAB_DIR/docker-id" && rmdir "$CRDLAB_DIR" && unset CRDLAB_DIR CRDLAB_CLUSTER CRDLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CRDLAB_DIR/docker-id"; false; }`.
+
+</details>
 
 `crdlab` refuses to run when `CRDLAB_DIR` or `CRDLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `CRDLAB_DIR: run the Setup block first` and runs nothing. CRDs are cluster-scoped, so `crdlab` commands on `crd` objects ignore its namespace; they still use this run's kubeconfig and context.
 
@@ -1121,9 +1207,12 @@ The two CEL rules show the difference between a rule about the current object an
 
 </details>
 
-### Task 4: Read Status, Generation, Field Selectors, and Scale
+### Task 4: Prove which writes bump generation
 
-Use the selectable field, see a field selector the CRD does not allow, and write status the way a controller would. Watch `metadata.generation` as you go, and predict which writes change it.
+A reviewer asks you to prove, on the `shop` Website from Task 3, which writes change `metadata.generation` and which leave it alone. Decide that before you open the commands. A status write should leave the generation where it is, and a write to `spec.replicas` should move it.
+
+<details>
+<summary>Hint: commands that test the selector, status, and scale</summary>
 
 ```bash
 crdlab get websites --field-selector spec.tier=prod
@@ -1135,6 +1224,8 @@ crdlab get website shop -o jsonpath='{.status.phase} {.metadata.generation}{"\n"
 crdlab scale website shop --replicas=5
 crdlab get website shop -o jsonpath='{.spec.replicas} {.metadata.generation}{"\n"}'
 ```
+
+</details>
 
 Expected results: the `spec.tier=prod` selector lists only `shop`. The `spec.url` selector fails with an error that contains `field label not supported: spec.url`, because only `.spec.tier` is declared in `selectableFields`. Note the generation number. The status patch prints `website.stable.example.com/shop patched`. The second patch succeeds, but it goes to the main resource, which ignores `status`, so the next line prints `Pending` followed by the same generation: neither write changed `spec`. `crdlab scale` prints `website.stable.example.com/shop scaled`, and the last line prints `5` with a generation one higher, because scaling wrote `spec.replicas` through the scale subresource.
 
@@ -1298,7 +1389,7 @@ Expected results: `website.stable.example.com/held patched` (updates are still a
 <details>
 <summary>Solution notes</summary>
 
-A finalizer turns a delete into a request: the object gets a deletion timestamp and waits. A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state. In a real incident, removing a finalizer is the last step, taken only after you have confirmed that the cleanup it stood for has happened another way. The discovery wait matters because `kubectl` caches discovery: run `crdlab get websites` straight after the CRD wait and it can still map `websites` from the cache the earlier tasks filled, send the list request, and fail with an `Error from server (NotFound)` that contains `the server could not find the requested resource`. `kubectl api-resources` refreshes the cache unless you pass `--cached`.
+A finalizer turns a delete into a request: the object gets a deletion timestamp and waits. A CRD uses the same mechanism for its own cleanup, so one stuck custom resource keeps the whole type in a terminating state. This same pattern applies when any controller-managed object stays in `Terminating`: the timestamp means deletion was requested, and the finalizer list names the cleanup that has not finished. In a real incident, removing a finalizer is the last step, taken only after you have confirmed that the cleanup it stood for has happened another way. The discovery wait matters because `kubectl` caches discovery: run `crdlab get websites` straight after the CRD wait and it can still map `websites` from the cache the earlier tasks filled, send the list request, and fail with an `Error from server (NotFound)` that contains `the server could not find the requested resource`. `kubectl api-resources` refreshes the cache unless you pass `--cached`.
 
 </details>
 
@@ -1309,6 +1400,27 @@ Design and implement a CRD for a `Backup` resource with group `backup.example.co
 ```bash
 # YOUR TASK: Create the CRD and a sample Backup resource with crdlab
 ```
+
+<details>
+<summary>Hint 1: naming and group</summary>
+
+A `Backup` is a namespaced kind in its own group. The CRD's `metadata.name` is the plural, then a dot, then the group. Discovery does not list the kind until the CRD is established and this run's discovery cache has been refreshed.
+
+</details>
+
+<details>
+<summary>Hint 2: required fields and the default</summary>
+
+Put `source`, `destination`, and `schedule` under `spec`, and mark those three required. Give `retention` type integer and a default of 7. Serve and store one version, `v1`.
+
+</details>
+
+<details>
+<summary>Hint 3: if apply says the kind has no match</summary>
+
+Apply the CRD, wait for `Established`, then refresh discovery the way Task 1 does. If the Backup apply fails with `no matches for kind "Backup" in version "backup.example.com/v1"`, the type is not in this run's discovery cache yet: run the discovery wait again, then apply the Backup. `crdlab get bk` uses the short name.
+
+</details>
 
 <details>
 <summary>Solution</summary>
@@ -1378,45 +1490,49 @@ Expected results: the CRD is created and established, the discovery wait returns
 
 </details>
 
-**Card A: Installing a CRD creates the database Pods.** A learner sees the API server accept a `Database` custom resource and assumes the cluster must now schedule three database replicas. The wrong belief is tempting because the manifest looks declarative in the same way a Deployment manifest looks declarative. Predict which layer stores the intent, which layer creates Pods, and what evidence would separate a missing operator from a bad scheduler.
+### Prediction cards: place the failure layer
+
+These cards practise the last two outcomes: choose between a CRD and a simpler configuration, and diagnose an operator failure by the layer that actually failed. The earlier prompts and the quiz stay; these four cases are different.
+
+**Card A: A custom resource is rejected in the minute after the operator manifest is applied.** The CRD object is already in the cluster. The apply of a custom resource that matches it is rejected. Predict which part of the install is still unfinished, and which words in the error would tell that apart from a missing CRD.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Where this rejection sits</summary>
 
-**Failure layer:** The failure is in reconciliation, not scheduling. A CRD installs an API type and validates matching custom resources, but an operator or controller must translate that custom resource into Pods, StatefulSets, Services, or Secrets.
+**Failure layer:** The CRD can be established while a validating webhook is not yet serving. With `failurePolicy: Fail`, a webhook that does not respond rejects the request at admission. A missing CRD fails earlier, in `kubectl`, with a message that the kind has no match.
 
-**Next action:** Confirm the custom resource exists, then look for the responsible controller Deployment, its logs, its RBAC permissions, and any status conditions on the custom resource.
+**Next action:** Wait for the CRD `Established` condition and for the webhook Deployment to be ready, then read the error for a webhook name. Do not start in the controller logs until you know the request was stored.
 
 </details>
 
-**Card B: `kubectl api-resources` listing the type means the operator is healthy.** A learner runs discovery, sees the plural resource name, and treats that as proof that the installed extension is ready. The command is useful, but it answers an API-server question rather than a controller-health question. Predict which additional evidence would show that the operator has actually processed a specific custom resource.
+**Card B: A valid custom resource is ignored.** The object is stored, its schema accepts it, and the operator Deployment is running, but nothing it should create ever appears. The operator's own settings name the namespaces it watches. Predict what you would compare, and what would show that this object is outside that set.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>What the operator is watching</summary>
 
-**Failure layer:** Discovery only proves that the API server serves the type. It does not prove the controller is running, authorized, watching the namespace, or able to write child resources.
+**Failure layer:** An operator that watches one namespace does not reconcile a valid custom resource in another. The object is stored because the API accepted it. The absence of child objects is the watch boundary, not a schema rejection.
 
-**Next action:** Describe the custom resource, inspect status conditions and observed generation, check events, and then inspect the operator Deployment, logs, and RBAC bindings.
+**Next action:** Read the operator's configuration for the namespaces it watches, compare that list with the custom resource's namespace, and only then read controller logs for a watch or RBAC error.
 
 </details>
 
-**Card C: Deleting a CRD only removes the definition; instances and children always stay.** A learner treats CRD deletion like deleting a class name from documentation while assuming every existing object survives unchanged. Kubernetes behaves more sharply because custom resources depend on their API definition for storage, discovery, and lifecycle handling. Predict what disappears immediately and what might remain for manual investigation after the operator is gone.
+**Card C: Helm values, a ConfigMap, or a CRD plus an operator.** A team repeats a risky sequence every week. One person wants Helm values, one wants a ConfigMap, and one wants a new CRD with a controller. Predict who still performs the sequence in each design, and which design stops the repetition only while its controller is running.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Who still does the work</summary>
 
-**Failure layer:** The custom resource instances are deleted with the CRD because the type no longer exists, and instances that still carry finalizers keep the CRD terminating until those finalizers are removed. Child resources may remain or disappear depending on owner references, finalizers, and whether the controller completed cleanup before the API disappeared.
+**Failure layer:** Helm values and a ConfigMap store the settings. They do not watch the cluster and repair it later. A CRD plus an operator removes that repetition only while the controller is reconciling. If the controller is absent, the CRD is stored intent with no behavior.
 
-**Next action:** Before uninstalling, list and back up the custom resources, understand the operator's cleanup behavior, then after deletion inspect surviving Secrets, Deployments, owner references, and terminating objects.
+**Next action:** Name the repeated steps, then decide whether a template, a ConfigMap, or a controller-backed API is what removes them. If you choose the CRD, name who is on call for the controller.
 
 </details>
 
-**Card D: A Certificate object exists, so a missing Secret means Kubernetes is broken.** A learner sees a valid `Certificate` custom resource and expects the Secret named in `spec.secretName` to appear automatically. The API server can store the request even when cert-manager cannot reconcile it because an issuer is wrong, RBAC is missing, or the controller is unhealthy. Predict which resource fields and controller signals would distinguish a Kubernetes API problem from a certificate-operator problem.
+**Card D: A Certificate object exists, so a missing Secret means Kubernetes is broken.** A learner sees a valid `Certificate` and expects the Secret named in `spec.secretName` to appear on its own. Predict which fields on the `Certificate`, and which signals from its controller, would tell an API-storage problem apart from a problem in the operator that should create that Secret.
 
 <details>
-<summary>Check your prediction</summary>
+<summary>Stored request or unfinished issuance</summary>
 
-**Failure layer:** The failure is usually in the cert-manager reconciliation path, not in the core Kubernetes Secret API. A stored `Certificate` proves API acceptance, while the missing Secret means the controller has not completed issuance.
+**Failure layer:** The failure is in the cert-manager reconciliation path, not in the core Kubernetes Secret API. A stored `Certificate` proves API acceptance, while the missing Secret means the controller has not completed issuance.
 
 **Next action:** Describe the `Certificate`, read its conditions and events, confirm the referenced Issuer or ClusterIssuer, inspect cert-manager controller logs, and verify the controller can create Secrets in the target namespace.
 
@@ -1432,9 +1548,26 @@ Expected results: the CRD is created and established, the discovery wait returns
 - [ ] Diagnose a custom resource and a CRD held in deletion by finalizers, and release them deliberately.
 - [ ] Design a CRD with a valid group, names, scope, version, schema, and defaults.
 
+### Transfer
+
+This same pattern applies when a controller's child object is missing or stuck in deletion: separate the API type, the stored intent, and the reconciliation loop before you change the cluster.
+
+**Now apply this to a different problem.** A `Certificate` exists and the Secret named in `spec.secretName` never appears. Without running another command, write which fields and controller signals you would read, in order, and what each one would tell you. Then, still on paper, write the status conditions and the finalizer a `Backup` operator would need so a delete waits until the remote archive is gone. Do not apply either design in this cluster.
+
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `CRDLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CRDLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It stops the background operator loop if it is still one of this shell's jobs, deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, the operator log, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Cleanup removes only this run's kind cluster and its private directory, and it refuses any other target.
+
+<details>
+<summary>What Cleanup checks before it deletes</summary>
+
+- Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory.
+- The function refuses to run unless this session created the cluster and `CRDLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `CRDLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create.
+- It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster.
+- It stops the background operator loop if it is still one of this shell's jobs, deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the kubeconfig, the operator log, and the now empty directory.
+- It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+
+</details>
 
 ```bash
 crdlab_cleanup() {
@@ -1473,11 +1606,31 @@ if ! crdlab_cleanup; then
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-crdlab-..."`, then the final line reads `Removed kind cluster cka-crdlab-<suffix> and /tmp/cka-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If you stopped in the middle of Task 5 and are still in the same shell, the cleanup stops the loop first; if you stopped in Task 6, deleting the cluster also removes the held objects, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-crdlab.*` shows run directories, and each cluster name is `cka-crdlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CRDLAB_DOCKER_ID=$(<"$CRDLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values and confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name. If the session ended before Task 5 stopped its loop, for example with `exit`, the loop is still running: it is not a job of the new shell, so the Cleanup block cannot stop it. Stop it first. `lsof -t -- "$CRDLAB_DIR/operator.log"` prints the process ID of everything that still has this run's operator log open: the loop, the command it is running at that moment, and any viewer you opened on the log. Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing. Do not kill the `CRDLAB_OPERATOR_PID` number Task 5 printed without this check: once the loop has ended, the system can give that number to an unrelated process. Then run `CRDLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+On success, kind prints `Deleting cluster "cka-crdlab-..."` and the block ends with `Removed kind cluster cka-crdlab-<suffix> and /tmp/cka-crdlab.<suffix>.` There is no automatic EXIT cleanup. If a step refuses, use the matching recovery.
+
+<details>
+<summary>If Cleanup stops or the shell is gone</summary>
+
+- Expected result: kind prints `Deleting cluster "cka-crdlab-..."`, then the final line reads `Removed kind cluster cka-crdlab-<suffix> and /tmp/cka-crdlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it.
+- If you stopped in the middle of Task 5 and are still in the same shell, the cleanup stops the loop first; if you stopped in Task 6, deleting the cluster also removes the held objects, because they exist only inside this run's cluster.
+- If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again.
+- If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CRDLAB_DIR/kubeconfig" "$CRDLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else.
+- If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again.
+- If you lose the Bash session, recover in a new one with the `CRDLAB_DIR=...`, `CRDLAB_CLUSTER=...` and `CRDLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-crdlab.*` shows run directories, and each cluster name is `cka-crdlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CRDLAB_DOCKER_ID=$(<"$CRDLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone).
+- Set the variables to those values and confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name.
+- If the session ended before Task 5 stopped its loop, for example with `exit`, the loop is still running: it is not a job of the new shell, so the Cleanup block cannot stop it.
+- Stop it first.
+- `lsof -t -- "$CRDLAB_DIR/operator.log"` prints the process ID of everything that still has this run's operator log open: the loop, the command it is running at that moment, and any viewer you opened on the log.
+- Stop them with `kill` followed by those IDs, and run the `lsof` command again until it prints nothing.
+- Do not kill the `CRDLAB_OPERATOR_PID` number Task 5 printed without this check: once the loop has ended, the system can give that number to an unrelated process.
+- Then run `CRDLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig.
+- Do this only for a run directory and cluster you know this exercise created.
+
+</details>
 
 ## Sources
 
-Each entry names what it backs. Kubernetes behaviour was checked on 2026-11-30 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 release notes; operator releases against each project's GitHub releases page on the same date. <!-- exam-version-literal: historical 1.35 1.37 -->
+Each entry names what it backs. Kubernetes behaviour was checked on 2026-11-30 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 release notes. The snapshot table's release cells were re-checked on 2026-12-10 against each project's GitHub releases page, and the versions and dates were unchanged. The hands-on expected results are checked by the lab proof on the kind node image this lesson pins. <!-- exam-version-literal: historical 1.35 1.37 -->
 
 - [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — "Understand CRDs, install and configure operators" under Cluster Architecture, Installation and Configuration. <!-- exam-version-literal: example 1.37 -->
 - [Custom Resources](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) — custom resources as API extensions, and the operator pattern as custom resources plus custom controllers.
@@ -1494,9 +1647,10 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-11-30 a
 - [Common Expression Language in Kubernetes](https://kubernetes.io/docs/reference/using-api/cel/) — CEL variables, functions and cost limits used by validation rules.
 - [Field Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/) — server-side filtering with `--field-selector`.
 - [Finalizers](https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/) — `deletionTimestamp`, removal-only after deletion starts, and the warning against removing finalizers from stuck objects without understanding them.
-- [Owners and Dependents](https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/) and [Garbage Collection](https://kubernetes.io/docs/concepts/architecture/garbage-collection/) — `ownerReferences`, no cross-namespace owners, and background deletion of dependents.
+- [Owners and Dependents](https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/) and [Garbage Collection](https://kubernetes.io/docs/concepts/architecture/garbage-collection/) — `ownerReferences`, no cross-namespace owners, deletion of a dependent once all of its owners are verified absent, background cascading deletion as the default, foreground deletion blocked only by dependents with `blockOwnerDeletion` set to true, and orphaning.
 - [Controllers](https://kubernetes.io/docs/concepts/architecture/controller/) and [Operator pattern](https://kubernetes.io/docs/concepts/extend-kubernetes/operator/) — the control loop and operators as controllers for custom resources.
 - [Authorization](https://kubernetes.io/docs/reference/access-authn-authz/authorization/) — checking API access with `kubectl auth can-i`, including `--as` impersonation.
+- [Dynamic Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/) — `failurePolicy: Fail` marked as the fail-closed default in the validating-webhook example, and `failurePolicy: Ignore` proceeding while skipping the webhook.
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest".
 - [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 - [cert-manager v1.21.3 release](https://github.com/cert-manager/cert-manager/releases/tag/v1.21.3) — the pinned `cert-manager.yaml` manifest with six CRDs and the `cert-manager`, `cert-manager-cainjector` and `cert-manager-webhook` Deployments in the `cert-manager` namespace; [cert-manager documentation](https://cert-manager.io/docs/) for the `Certificate` API. <!-- exam-version-literal: example 1.21 -->
