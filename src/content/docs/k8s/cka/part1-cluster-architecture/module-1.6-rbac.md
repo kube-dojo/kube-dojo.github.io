@@ -865,7 +865,7 @@ You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from
 
 Setup checks the supported client version and Docker before it creates a cluster from the pinned node image. Keep the printed run directory, cluster name, and daemon ID. Setup derives the cluster name from the random directory suffix in lowercase and puts the kubeconfig and daemon record in that directory.
 
-Run the API checks through `rbaclab` as the lab administrator, or through `rbaclab_sa` after Task 3 creates the ServiceAccount kubeconfig. Both helpers scope `kubectl` to the run's kubeconfig, context, and cache. Use `rbaclab_expect` for an authorization decision, `rbaclab_wait` for controller convergence, and `rbaclab_must_fail` for a specific API error.
+Run the API checks through `rbaclab` as the lab administrator, or through `rbaclab_sa` after Task 3 creates the ServiceAccount kubeconfig. Both helpers scope `kubectl` to the run's kubeconfig, context, and cache. Use `rbaclab_expect` for an authorization decision, `rbaclab_wait` to allow a short convergence window after changes to RBAC, and `rbaclab_must_fail` for a specific API error.
 
 ```bash
 rbaclab() {
@@ -889,9 +889,9 @@ rbaclab_expect() {  # usage: rbaclab_expect yes|no <kubectl auth can-i arguments
   fi
 }
 rbaclab_wait() {  # usage: rbaclab_wait yes|no <kubectl auth can-i arguments>
-  local attempt
+  local attempt out
   for attempt in {1..15}; do
-    rbaclab_expect "$@" 2>/dev/null && return 0
+    out=$(rbaclab_expect "$@" 2>&1) && { printf '%s\n' "$out"; return 0; }
     sleep 2
   done
   rbaclab_expect "$@"
@@ -961,7 +961,7 @@ Continue when Setup prints the three `RBACLAB_` values and `rbaclab version` rep
 <details>
 <summary>How the lab helpers distinguish a denial from an error</summary>
 
-`rbaclab_expect` requires exit 0 and the output `yes` for an allow, or exit 1 and output beginning with `no` for a denial. An impersonation error can also exit 1. Its standard output lacks the expected decision, so the helper reports `FAIL`. The `|| rc=$?` assignment captures an expected denial even in a shell with `errexit` set. `rbaclab_wait` retries every two seconds for about 30 seconds before a final check. `rbaclab_must_fail` requires the command to fail with the specified error text.
+`rbaclab_expect` requires exit 0 and the output `yes` for an allow, or exit 1 and output beginning with `no` for a denial. An impersonation error can also exit 1. Its standard output lacks the expected decision, so the helper reports `FAIL`. The `|| rc=$?` assignment captures an expected denial even in a shell with `errexit` set. `rbaclab_wait` retries every two seconds for about 30 seconds before a final check. It prints the matching attempt's output and any warning. The authorizer reads from informer caches, so a change can take time to appear in an authorization check. `rbaclab_must_fail` requires the command to fail with the specified error text.
 
 </details>
 
@@ -1008,7 +1008,7 @@ Expected results: `namespace/dev-team created`, `serviceaccount/dev-sa created`,
 </details>
 
 ```bash
-rbaclab_expect yes get pods --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
+rbaclab_wait yes get pods --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab_expect yes delete pods --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab_expect yes create deployments.apps --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab_expect no get secrets --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
@@ -1021,7 +1021,7 @@ rbaclab auth can-i --list --namespace dev-team --as=system:serviceaccount:dev-te
 <details>
 <summary>Compare the namespace and identity checks</summary>
 
-Expected results: three `PASS yes` lines and four `PASS no` lines. Secrets were never granted, the Role applies only in `dev-team`, nodes are cluster-scoped, and `--as=dev-sa` impersonates an ordinary user called `dev-sa`, which the binding does not name. The `--list` table shows the Role's rules for `configmaps`, `pods`, `services`, and `deployments.apps`, plus rows every authenticated identity gets from the built-in discovery and self-review roles, such as `selfsubjectreviews.authentication.k8s.io` with `[create]` and non-resource URLs such as `/api` with `[get]`.
+Expected results: three `PASS yes` lines and four `PASS no` lines. Secrets were never granted, the Role applies only in `dev-team`, nodes are cluster-scoped, and `--as=dev-sa` impersonates an ordinary user called `dev-sa`, which the binding does not name. The `--list` table shows the Role's rules for `configmaps`, `pods`, `services`, and `deployments.apps`, plus rows every authenticated identity gets from the built-in discovery and self-review roles, such as `selfsubjectreviews.authentication.k8s.io` with `[create]` and non-resource URLs such as `/api` with `[get]`. The first check allows a short window for the developer binding to reach the authorizer caches.
 
 </details>
 
@@ -1068,7 +1068,7 @@ rbaclab_expect no create pods --subresource=exec --namespace dev-team --as=syste
 rbaclab create role pod-exec-get-only --verb=get --resource=pods/exec --namespace dev-team
 rbaclab create rolebinding dev-sa-exec --role=pod-exec-get-only \
   --serviceaccount=dev-team:dev-sa --namespace dev-team
-rbaclab_expect yes get pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
+rbaclab_wait yes get pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab_expect no create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab create role pod-exec --verb=get,create --resource=pods/exec,pods/attach,pods/portforward --namespace dev-team
 rbaclab_must_fail 'field is immutable' rbaclab patch rolebinding dev-sa-exec --namespace dev-team --type=merge -p '{"roleRef":{"name":"pod-exec"}}'
@@ -1077,7 +1077,7 @@ rbaclab_must_fail 'field is immutable' rbaclab patch rolebinding dev-sa-exec --n
 <details>
 <summary>Check the streaming permission and the rejected patch</summary>
 
-Expected results: the first check passes as `no`. After the `get`-only role is bound, `get` on the exec subresource passes as `yes` and `create` still passes as `no`: on this 1.37 API server, with `AuthorizePodWebsocketUpgradeCreatePermission` on by default, an exec request over either transport would be refused. The new role is created, but the patch fails: the API server identifies `roleRef` and reports `field is immutable`. <!-- exam-version-literal: example 1.37 -->
+Expected results: the first check passes as `no`. After the `get`-only role is bound, `get` on the exec subresource passes as `yes` and `create` still passes as `no`: on this 1.37 API server, with `AuthorizePodWebsocketUpgradeCreatePermission` on by default, an exec request over either transport would be refused. The new role is created, but the patch fails: the API server identifies `roleRef` and reports `field is immutable`. The first `get` check allows a short window for the new binding to apply. <!-- exam-version-literal: example 1.37 -->
 
 </details>
 
@@ -1085,7 +1085,7 @@ Expected results: the first check passes as `no`. After the `get`-only role is b
 rbaclab delete rolebinding dev-sa-exec --namespace dev-team
 rbaclab create rolebinding dev-sa-exec --role=pod-exec \
   --serviceaccount=dev-team:dev-sa --namespace dev-team
-rbaclab_expect yes create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
+rbaclab_wait yes create pods --subresource=exec --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab_expect yes create pods --subresource=portforward --namespace dev-team --as=system:serviceaccount:dev-team:dev-sa
 rbaclab_expect no create pods --subresource=exec --namespace default --as=system:serviceaccount:dev-team:dev-sa
 ```
@@ -1093,7 +1093,7 @@ rbaclab_expect no create pods --subresource=exec --namespace default --as=system
 <details>
 <summary>Check the replacement binding</summary>
 
-Expected results: `rolebinding.rbac.authorization.k8s.io "dev-sa-exec" deleted`, then `... created`, then two `PASS yes` lines and one `PASS no` line. Deleting and recreating is the only way to point a binding at a different role.
+Expected results: `rolebinding.rbac.authorization.k8s.io "dev-sa-exec" deleted`, then `... created`, then two `PASS yes` lines and one `PASS no` line. Deleting and recreating is the only way to point a binding at a different role. The first exec check allows a short window for the replacement binding to apply.
 
 </details>
 
@@ -1108,7 +1108,7 @@ rbaclab create serviceaccount reader --namespace team-a
 rbaclab create clusterrole pod-reader-cluster --verb=get,list,watch --resource=pods
 rbaclab create rolebinding reader-pods --clusterrole=pod-reader-cluster \
   --serviceaccount=team-a:reader --namespace team-b
-rbaclab_expect yes list pods --namespace team-b --as=system:serviceaccount:team-a:reader
+rbaclab_wait yes list pods --namespace team-b --as=system:serviceaccount:team-a:reader
 rbaclab_expect no list pods --namespace team-a --as=system:serviceaccount:team-a:reader
 rbaclab_expect no list pods --namespace default --as=system:serviceaccount:team-a:reader
 ```
@@ -1116,19 +1116,19 @@ rbaclab_expect no list pods --namespace default --as=system:serviceaccount:team-
 <details>
 <summary>Check where the reader can list Pods</summary>
 
-Expected results: `yes` in `team-b` only. The ClusterRole is a cluster-wide definition, but the RoleBinding in `team-b` limits the grant to `team-b`; the ServiceAccount's home namespace `team-a` gets nothing, because no binding exists there.
+Expected results: `yes` in `team-b` only. The ClusterRole is a cluster-wide definition, but the RoleBinding in `team-b` limits the grant to `team-b`; the ServiceAccount's home namespace `team-a` gets nothing, because no binding exists there. The first check allows a short window for the `team-b` binding to apply.
 
 </details>
 
 ```bash
 rbaclab create rolebinding reader-view --clusterrole=view \
   --serviceaccount=team-a:reader --namespace team-a
-rbaclab_expect yes list deployments.apps --namespace team-a --as=system:serviceaccount:team-a:reader
+rbaclab_wait yes list deployments.apps --namespace team-a --as=system:serviceaccount:team-a:reader
 rbaclab_expect no get secrets --namespace team-a --as=system:serviceaccount:team-a:reader
 rbaclab_expect no list roles.rbac.authorization.k8s.io --namespace team-a --as=system:serviceaccount:team-a:reader
 rbaclab create rolebinding reader-edit --clusterrole=edit \
   --serviceaccount=team-a:reader --namespace team-b
-rbaclab_expect yes get secrets --namespace team-b --as=system:serviceaccount:team-a:reader
+rbaclab_wait yes get secrets --namespace team-b --as=system:serviceaccount:team-a:reader
 rbaclab_expect yes create serviceaccounts --subresource=token --namespace team-b --as=system:serviceaccount:team-a:reader
 rbaclab_expect no create rolebindings.rbac.authorization.k8s.io --namespace team-b --as=system:serviceaccount:team-a:reader
 ```
@@ -1136,7 +1136,7 @@ rbaclab_expect no create rolebindings.rbac.authorization.k8s.io --namespace team
 <details>
 <summary>Compare view and edit permissions</summary>
 
-Expected results: with `view` in `team-a`, Deployments are readable but Secrets and Roles are not. With `edit` in `team-b`, Secrets are readable and the ServiceAccount may mint tokens for any ServiceAccount in `team-b`, which is why `edit` can reach every ServiceAccount's API access there, while RoleBindings stay out of reach.
+Expected results: with `view` in `team-a`, Deployments are readable but Secrets and Roles are not. With `edit` in `team-b`, Secrets are readable and the ServiceAccount may mint tokens for any ServiceAccount in `team-b`, which is why `edit` can reach every ServiceAccount's API access there, while RoleBindings stay out of reach. The first check in each namespace allows a short window for its new binding to apply.
 
 </details>
 
@@ -1150,13 +1150,13 @@ rbaclab create serviceaccount debug-sa --namespace debug-rbac
 rbaclab create role secret-reader --verb=get,list --resource=secrets --namespace debug-rbac
 rbaclab create rolebinding wrong-binding --role=secret-reader \
   --serviceaccount=debug-rbac:other-sa --namespace debug-rbac
-rbaclab_expect no get secrets --namespace debug-rbac --as=system:serviceaccount:debug-rbac:debug-sa
+rbaclab_wait no get secrets --namespace debug-rbac --as=system:serviceaccount:debug-rbac:debug-sa
 ```
 
 <details>
 <summary>Check the broken binding</summary>
 
-Expected result: `PASS no`. Note that the binding was created without complaint: the API server does not check that a subject exists.
+Expected result: `PASS no`. Note that the binding was created without complaint: the API server does not check that a subject exists. The check allows a short convergence window after the binding is created.
 
 </details>
 
@@ -1187,13 +1187,13 @@ rbaclab delete rolebinding wrong-binding --namespace debug-rbac
 rbaclab create rolebinding secret-reader-debug-sa --role=secret-reader \
   --serviceaccount=debug-rbac:debug-sa --namespace debug-rbac
 
-rbaclab_expect yes get secrets --namespace debug-rbac --as=system:serviceaccount:debug-rbac:debug-sa
+rbaclab_wait yes get secrets --namespace debug-rbac --as=system:serviceaccount:debug-rbac:debug-sa
 ```
 
 <details>
 <summary>Check the repaired subject</summary>
 
-Expected results: the subjects show `other-sa`, the binding is replaced, and the final check passes as `yes`. `rbaclab set subject rolebinding wrong-binding --namespace debug-rbac --serviceaccount=debug-rbac:debug-sa` would also work, but it adds a subject and leaves `other-sa` in the binding.
+Expected results: the subjects show `other-sa`, the binding is replaced, and the final check passes as `yes`. `rbaclab set subject rolebinding wrong-binding --namespace debug-rbac --serviceaccount=debug-rbac:debug-sa` would also work, but it adds a subject and leaves `other-sa` in the binding. The final check allows a short window for the replacement binding to apply.
 
 </details>
 
@@ -1208,7 +1208,7 @@ rbaclab create namespace agg-lab
 rbaclab create serviceaccount viewer --namespace agg-lab
 rbaclab create rolebinding viewer-view --clusterrole=view \
   --serviceaccount=agg-lab:viewer --namespace agg-lab
-rbaclab_expect no list leases.coordination.k8s.io --namespace agg-lab --as=system:serviceaccount:agg-lab:viewer
+rbaclab_wait no list leases.coordination.k8s.io --namespace agg-lab --as=system:serviceaccount:agg-lab:viewer
 rbaclab create clusterrole lease-reader --verb=get,list,watch --resource=leases.coordination.k8s.io
 rbaclab label clusterrole lease-reader rbac.authorization.k8s.io/aggregate-to-view=true
 rbaclab_wait yes list leases.coordination.k8s.io --namespace agg-lab --as=system:serviceaccount:agg-lab:viewer
@@ -1221,7 +1221,7 @@ rbaclab_wait no list leases.coordination.k8s.io --namespace agg-lab --as=system:
 <details>
 <summary>Check the aggregation changes</summary>
 
-Expected results: `no` before the label. After the label, the aggregation controller in the controller manager copies the rule into `view` asynchronously, and `rbaclab_wait` passes as `yes` once it has (it retries for about 30 seconds). `view`'s selector is `[{"matchLabels":{"rbac.authorization.k8s.io/aggregate-to-view":"true"}}]`. The `team-a:reader` ServiceAccount from Task 5, which holds `view` in `team-a`, also passes as `yes` there, although nobody touched its binding. After the delete, the controller recomputes `view` and the last check passes as `no`. The lesson: one label widened every `view` binding in the cluster. The same rule also flowed into `edit` and `admin`, because `view` aggregates into `edit` and `edit` into `admin`; those two already grant Leases, so here it added nothing for them, but a rule with resources or verbs they lack would have widened every `edit` and `admin` binding too.
+Expected results: `no` before the label. After the label, the aggregation controller in the controller manager copies the rule into `view` asynchronously, and `rbaclab_wait` passes as `yes` once it has (it retries for about 30 seconds). `view`'s selector is `[{"matchLabels":{"rbac.authorization.k8s.io/aggregate-to-view":"true"}}]`. The `team-a:reader` ServiceAccount from Task 5, which holds `view` in `team-a`, also passes as `yes` there, although nobody touched its binding. After the delete, the controller recomputes `view` and the last check passes as `no`. The lesson: one label widened every `view` binding in the cluster. The same rule also flowed into `edit` and `admin`, because `view` aggregates into `edit` and `edit` into `admin`; those two already grant Leases, so here it added nothing for them, but a rule with resources or verbs they lack would have widened every `edit` and `admin` binding too. The first denial check allows a short convergence window after binding `view`.
 
 </details>
 
@@ -1234,7 +1234,7 @@ rbaclab create namespace esc-lab
 rbaclab create serviceaccount deployer --namespace esc-lab
 rbaclab create role binding-manager --verb=get,list,create --resource=rolebindings --namespace esc-lab
 rbaclab create rolebinding alice-binding-manager --role=binding-manager --user=alice --namespace esc-lab
-rbaclab_expect yes create rolebindings.rbac.authorization.k8s.io --namespace esc-lab --as=alice
+rbaclab_wait yes create rolebindings.rbac.authorization.k8s.io --namespace esc-lab --as=alice
 rbaclab_must_fail 'is attempting to grant RBAC permissions not currently held' rbaclab create rolebinding deployer-edit --clusterrole=edit \
   --serviceaccount=esc-lab:deployer --namespace esc-lab --as=alice
 ```
@@ -1242,24 +1242,24 @@ rbaclab_must_fail 'is attempting to grant RBAC permissions not currently held' r
 <details>
 <summary>Check the denied delegation</summary>
 
-Expected results: alice may create RoleBindings (`PASS yes`), yet the last command fails with `error: failed to create rolebinding: rolebindings.rbac.authorization.k8s.io "deployer-edit" is forbidden: user "alice" (groups=["system:authenticated"]) is attempting to grant RBAC permissions not currently held:` followed by the `edit` rules alice lacks. Impersonating with `--as` alone gives alice only the `system:authenticated` group.
+Expected results: alice may create RoleBindings (`PASS yes`), yet the last command fails with `error: failed to create rolebinding: rolebindings.rbac.authorization.k8s.io "deployer-edit" is forbidden: user "alice" (groups=["system:authenticated"]) is attempting to grant RBAC permissions not currently held:` followed by the `edit` rules alice lacks. Impersonating with `--as` alone gives alice only the `system:authenticated` group. The first check allows a short window for Alice's initial binding to apply.
 
 </details>
 
 ```bash
 rbaclab create clusterrole bind-edit --verb=bind --resource=clusterroles --resource-name=edit
 rbaclab create rolebinding alice-bind-edit --clusterrole=bind-edit --user=alice --namespace esc-lab
-rbaclab_expect yes bind clusterroles.rbac.authorization.k8s.io/edit --namespace esc-lab --as=alice
+rbaclab_wait yes bind clusterroles.rbac.authorization.k8s.io/edit --namespace esc-lab --as=alice
 rbaclab create rolebinding deployer-edit --clusterrole=edit \
   --serviceaccount=esc-lab:deployer --namespace esc-lab --as=alice
-rbaclab_expect yes get secrets --namespace esc-lab --as=system:serviceaccount:esc-lab:deployer
+rbaclab_wait yes get secrets --namespace esc-lab --as=system:serviceaccount:esc-lab:deployer
 rbaclab_expect no get secrets --namespace esc-lab --as=alice
 ```
 
 <details>
 <summary>Check the named bind grant</summary>
 
-Expected results: `clusterrole.rbac.authorization.k8s.io/bind-edit created` and the RoleBinding are created; the `bind` check passes as `yes`, with a warning on standard error that `clusterroles` is not namespace scoped (the binding's namespace is still what the guard checks); alice's second attempt prints `rolebinding.rbac.authorization.k8s.io/deployer-edit created`. The ServiceAccount now has `edit` in `esc-lab`, while alice still cannot read Secrets herself: `bind` let her delegate the role without holding it.
+Expected results: `clusterrole.rbac.authorization.k8s.io/bind-edit created` and the RoleBinding are created; the `bind` check passes as `yes`, with a warning that `clusterroles` is not namespace scoped (the binding's namespace is still what the guard checks); alice's second attempt prints `rolebinding.rbac.authorization.k8s.io/deployer-edit created`. The ServiceAccount now has `edit` in `esc-lab`, while alice still cannot read Secrets herself: `bind` let her delegate the role without holding it. The first check after each new binding allows a short window for the change to apply.
 
 </details>
 
@@ -1302,20 +1302,20 @@ rbaclab create rolebinding dm-services --role=service-viewer \
 rbaclab create clusterrolebinding dm-pods --clusterrole=pod-viewer \
   --serviceaccount=app:deployment-manager
 
-rbaclab_expect yes create deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager
+rbaclab_wait yes create deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager
 rbaclab_expect yes update deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager
 rbaclab_expect yes delete deployments.apps --namespace app --as=system:serviceaccount:app:deployment-manager
 rbaclab_expect no create deployments.apps --namespace default --as=system:serviceaccount:app:deployment-manager
-rbaclab_expect yes list services --namespace app --as=system:serviceaccount:app:deployment-manager
+rbaclab_wait yes list services --namespace app --as=system:serviceaccount:app:deployment-manager
 rbaclab_expect no delete services --namespace app --as=system:serviceaccount:app:deployment-manager
-rbaclab_expect yes get pods --namespace kube-system --as=system:serviceaccount:app:deployment-manager
+rbaclab_wait yes get pods --namespace kube-system --as=system:serviceaccount:app:deployment-manager
 rbaclab_expect no delete pods --namespace kube-system --as=system:serviceaccount:app:deployment-manager
 ```
 
 <details>
 <summary>Check the challenge's objects and authorization decisions</summary>
 
-Expected results: the block creates seven objects (in `app` one ServiceAccount, two Roles and two RoleBindings; at cluster scope one ClusterRole and one ClusterRoleBinding). Five checks pass as `yes` and three as `no`. The Deployment grant has only the three requested verbs. The ClusterRoleBinding covers Pod reads across namespaces. The other grants apply within `app`.
+Expected results: the block creates seven objects (in `app` one ServiceAccount, two Roles and two RoleBindings; at cluster scope one ClusterRole and one ClusterRoleBinding). Five checks pass as `yes` and three as `no`. The Deployment grant has only the three requested verbs. The ClusterRoleBinding covers Pod reads across namespaces. The other grants apply within `app`. The first check for each of the three grants allows a short window for its binding to apply.
 
 </details>
 
