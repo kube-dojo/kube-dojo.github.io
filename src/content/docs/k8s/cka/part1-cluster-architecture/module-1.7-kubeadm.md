@@ -17,7 +17,7 @@ lab:
 >
 > **Prerequisites**: Module 1.1 (Control Plane), Module 1.2 (Extension Interfaces)
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-11-30; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-11-30. The Hands-On Exercise below pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
 
 **Short on time?** Try the [quiz](#quiz) to check which parts of the bootstrap and maintenance sequence you can explain.
 
@@ -37,7 +37,7 @@ After this module, you will be able to:
 
 Hypothetical scenario: you inherit a small kubeadm cluster that runs an internal platform team service, and the control plane is healthy until a routine node reboot exposes a forgotten bootstrap detail. New pods stop receiving IP addresses, a replacement worker cannot join, and `kubectl` works from one administrator laptop but not from another. Nothing about the incident requires exotic Kubernetes knowledge, yet the cluster remains stuck because the team only knows managed-cluster abstractions and has never looked at `/etc/kubernetes`, kubelet static Pod manifests, bootstrap tokens, or the certificates kubeadm creates during initialization.
 
-The CKA curriculum asks you to create and manage kubeadm clusters and manage their lifecycle. This module connects each file, certificate, token, and node operation to the control-plane behavior you studied earlier. You will work through a failed join, a static Pod that returns after deletion, expiring certificates, and a node that stays unschedulable after maintenance.
+The CKA curriculum asks you to create and manage kubeadm clusters and manage their lifecycle. This module connects each file, certificate, token, and node operation to the control-plane behavior you studied earlier. You will work through a failed join, a mirror Pod that returns after API deletion, expiring certificates, and a node that stays unschedulable after maintenance.
 
 Think of kubeadm like a construction foreman with blueprints. When you run `kubeadm init`, it does not become the building, and it does not keep managing every brick after the cluster exists. It lays the foundation by generating certificates and kubeconfigs, places the control plane into static Pod manifests, asks kubelet to keep those Pods running, and prints a join instruction for future workers.
 
@@ -83,7 +83,7 @@ kubeadm init phases, in order
 
 kubeadm also has deliberate non-goals, and those non-goals are exam-relevant. It does not install containerd, kubelet, kubeadm, or kubectl for you. It does not install a CNI plugin during `init`, because CNI choice depends on the networking model you want. It does not build an external load balancer for an HA control plane, because that belongs to your infrastructure layer. It can add extra control-plane nodes, but a production HA design still needs a stable endpoint in front of the API servers.
 
-**Lesson advice.** If `kubeadm init` fails in `preflight`, start with the reported errors. Check whether the runtime socket and required ports are available, and read warnings about swap, cgroups, and host identity separately. If certificates and kubeconfigs exist but `wait-control-plane` times out, inspect kubelet logs and the static Pod containers. If the API server is reachable but CoreDNS is pending, check whether you installed a CNI plugin and whether its pod CIDR matches the cluster configuration. Use the files and logs from the failed phase to decide where to look next. Include runtime reachability, swap, cgroups, IPv4 forwarding, host identity, and API server port access in your bootstrap plan. Check them before treating a bootstrap failure as a cluster fault.
+**Lesson advice.** If `kubeadm init` fails in `preflight`, start with the reported errors. Check whether the runtime socket and required ports are available, and read each preflight diagnostic at the severity it reports. Check swap, cgroup support, and host identity as separate prerequisites. If certificates and kubeconfigs exist but `wait-control-plane` times out, inspect kubelet logs and the static Pod containers. If the API server is reachable but CoreDNS is pending, check whether you installed a CNI plugin and whether its pod CIDR matches the cluster configuration. Use the files and logs from the failed phase to decide where to look next. Include runtime reachability, swap, cgroups, IPv4 forwarding, host identity, and API server port access in your bootstrap plan. Check them before treating a bootstrap failure as a cluster fault.
 
 **Pause and predict:** if kubelet is installed but the container runtime is stopped, which bootstrap step can still complete, and which must fail when kubelet tries to start static Pod containers?
 
@@ -480,7 +480,7 @@ The directory layout is the map you use when API-level tools stop working. `/etc
 
 The kubeconfig files in this directory are also worth naming carefully. `admin.conf` is for cluster administration, `super-admin.conf` is the break-glass credential that bypasses RBAC, and `kubelet.conf`, `controller-manager.conf`, and `scheduler.conf` are client credentials for components that talk to the API server. The kubeconfig copied into `$HOME/.kube/config` determines which client identity that file supplies. If a component uses a kubeconfig with an expired client certificate, the API server can reject its authentication. kubelet is the exception to manual renewal: its `kubelet.conf` points at `/var/lib/kubelet/pki/kubelet-client-current.pem`, which kubelet rotates itself.
 
-CA private keys sign certificates, the service-account key signs tokens, and etcd keys identify peers, servers, or clients. Copying these keys into a shared directory extends access to their credentials.
+CA private keys sign certificates, the service-account key signs tokens, and etcd keys identify peers, servers, or clients. A copy in a shared directory exposes the private key to anyone who can read that copy.
 
 **Lesson advice.** Use the minimum access you need to inspect PKI files. Keep recovery copies protected and remove temporary diagnostic copies after the maintenance window.
 
@@ -525,7 +525,7 @@ sudo etcdutl snapshot status /var/backups/etcd-snapshot.db --write-out=table
 
 The certificate pair matters. `--cacert` points to the etcd CA because kubeadm configures etcd to trust its own CA. kubeadm creates the `healthcheck-client` pair for etcd health checks. The `server.crt` and `server.key` pair can also authenticate a client to this member because kubeadm issues the etcd server certificate with both server and client usages.
 
-Restoring etcd is disruptive. The container's mount path can stay unchanged, so `--data-dir` still points to that mount inside the container. `etcdctl snapshot restore` is unavailable in the etcd version kubeadm 1.37 deploys. <!-- exam-version-literal: example 1.37 -->
+Restoring etcd is disruptive. The etcd static Pod declares an `etcd-data` volume backed by the host data directory. The container's mount path can stay unchanged, so `--data-dir` still points to that mount inside the container. `etcdctl snapshot restore` is unavailable in the etcd version kubeadm 1.37 deploys. <!-- exam-version-literal: example 1.37 -->
 
 **Lesson advice.** In a single-node stacked etcd lab, move the API server manifest out of the watched directory and wait for its container to stop. Then move the etcd manifest out and wait for etcd to stop. Restore the snapshot to a new host directory with `etcdutl`. In the etcd manifest, set the `etcd-data` volume's `hostPath.path` to the restored directory. Return the etcd manifest, verify etcd is available, then return the API server manifest. Use the official restore procedure for a multi-member cluster. Plan which members to restore and verify member identity and quorum before bringing the API servers back.
 
@@ -728,7 +728,7 @@ sudo crictl logs <container-id>
 sudo cat /var/log/pods/kube-system_kube-apiserver-*/kube-apiserver/*.log
 ```
 
-When the control plane is not starting, the local container runtime becomes your window into the failure. `crictl ps -a` lists running and exited containers, including the IDs you can use to inspect their logs. Container logs can reveal an invalid API server flag, an unreadable certificate, or an etcd connection failure. If kubelet cannot decode the manifest, it rejects that file before starting a container from it.
+If the API server is down but the node's runtime socket is reachable, `crictl` can inspect the runtime locally. `crictl ps -a` lists running and exited containers, including the IDs you can use to inspect their logs. Container logs can reveal an invalid API server flag, an unreadable certificate, or an etcd connection failure. If kubelet cannot decode the manifest, it rejects that file before starting a container from it.
 
 **Lesson advice.** Check the kubelet journal for the parse error and repair the file in `/etc/kubernetes/manifests`.
 
@@ -790,7 +790,9 @@ kubeadm reset
 
 Worked example: during a control-plane bootstrap that has yet to start an API server, an administrator edits `/etc/kubernetes/manifests/kube-apiserver.yaml` to add an admission flag but leaves a YAML indentation error. When `kubectl get nodes` cannot reach the API server, the administrator checks `journalctl -u kubelet` on the control-plane host. A manifest decode error identifies the file. `crictl ps -a` can show previous containers, but there is no new API server container from the rejected file. The administrator repairs the YAML and waits for kubelet to recreate the static Pod, then checks API reachability again. If the YAML parses but the server rejects the flag, `crictl logs` on the failed container exposes that different error.
 
-Another useful scenario is a worker that reports `NotReady` after a reboot even though the control plane is healthy. Start with `kubectl describe node` if the API is reachable, then move to the worker and inspect kubelet, the container runtime, CNI configuration, and recent logs. If kubelet cannot authenticate, compare `/etc/kubernetes/kubelet.conf` and the certificate it points at; if Pods cannot create sandboxes, inspect the CNI files and runtime errors. The Node object gives you the symptom, but the worker's local evidence usually gives you the cause.
+Another useful scenario is a worker that reports `NotReady` after a reboot even though the control plane is healthy. The Node object reports the readiness symptom. The worker's local logs can show a runtime or network error, or a kubelet authentication failure.
+
+**Lesson advice.** Start with `kubectl describe node` if the API is reachable, then move to the worker and inspect kubelet, the container runtime, CNI configuration, and recent logs. If kubelet cannot authenticate, compare `/etc/kubernetes/kubelet.conf` and the certificate it points at. If Pods cannot create sandboxes, inspect the CNI files and runtime errors.
 
 ---
 
@@ -1171,7 +1173,7 @@ klab_wait_pod "$KLAB_SCHED" present &&
   echo 'Same container, new mirror Pod object.'
 ```
 
-Expected results: the first line prints the mirror Pod UID and one container ID. `kubectl delete` reports that `pod "kube-scheduler-<node>"` was deleted, the Pod is back within seconds, and the second line shows a new UID with the same container ID, followed by `Same container, new mirror Pod object.` The API object was replaced; the process was not touched.
+Expected results: the first line prints the mirror Pod UID and one container ID. `kubectl delete` reports that `pod "kube-scheduler-<node>"` was deleted, the wait succeeds when the mirror Pod is present again, and the second line shows a new UID with the same container ID, followed by `Same container, new mirror Pod object.` The API object was replaced; the process was not touched.
 
 Now remove the manifest from the watched directory and put it back. The copy outside the directory is the backup; the last command checks that the restored file is identical to it before the backup is removed.
 
@@ -1248,10 +1250,10 @@ klab_apiserver_error() {
 }
 klab_apiserver_error
 klab_cp journalctl -u kubelet -n 20 --no-pager
-klab --request-timeout=5s get --raw=/livez
+klab_cp curl --noproxy 127.0.0.1 --silent --show-error --connect-timeout 5 --cacert /etc/kubernetes/pki/ca.crt https://127.0.0.1:6443/livez
 ```
 
-The runtime log identifies `unknown flag: --klab-invalid-flag`. That output comes from an API server process that started and rejected an argument. A YAML decode error would instead identify the manifest in the kubelet journal before any container started from it. The last request is expected to fail with a refused connection while the invalid flag is present.
+The runtime log identifies `unknown flag: --klab-invalid-flag`. That output comes from an API server process that started and rejected an argument. A YAML decode error would instead identify the manifest in the kubelet journal before any container started from it. The last request runs inside the control-plane node and bypasses Docker's published port. Expect curl error `(7)` at `127.0.0.1` port `6443` while the invalid flag is present.
 
 **Lesson advice.** Use the same restore block if the diagnostic commands stop early.
 
@@ -1564,7 +1566,7 @@ Use the bootstrap, diagnosis, and maintenance outcomes to choose a next check fo
 **Card A: CoreDNS is pending after CNI installation.** The API is reachable and the intended CNI has a DaemonSet, but its Pod on the worker is crash-looping. CoreDNS is still pending. What should you check before deciding to reinstall the CNI or restart the control plane?
 
 <details>
-<summary>Compare the CNI's configuration with the cluster</summary>
+<summary>The CNI can fail after installation</summary>
 
 An installed plugin can still fail to configure Pod networking.
 
@@ -1575,7 +1577,7 @@ An installed plugin can still fail to configure Pod networking.
 **Card B: The edited scheduler manifest looks right.** An operator saved `kube-scheduler.yaml.bak` alongside `kube-scheduler.yaml` before making a change. Both files describe the same Pod and have different arguments. What would you inspect locally before deciding which definition kubelet is using?
 
 <details>
-<summary>Find duplicate inputs in the watched directory</summary>
+<summary>Both files are inputs in the watched directory</summary>
 
 **Lesson advice.** Inspect every non-dot file in the watched directory and compare the manifest arguments with the running container. Move the backup outside that directory. Check which arguments and container ID kubelet leaves running before you decide whether a restart is needed.
 
@@ -1584,7 +1586,7 @@ An installed plugin can still fail to configure Pod networking.
 **Card C: A drain cannot evict the last healthy replica.** A system administrator cordons a worker for kernel patching. The eviction is refused, and the PodDisruptionBudget permits zero disruptions because the other replica is unready. What would make the drain safe to retry?
 
 <details>
-<summary>Restore the healthy capacity the disruption budget requires</summary>
+<summary>The budget needs more healthy replicas before eviction</summary>
 
 **Lesson advice.** Inspect the unready replica and the other nodes' available capacity. Wait until enough replicas are healthy for the budget to allow the eviction. Confirm that drain finishes before rebooting the host.
 
@@ -1593,7 +1595,7 @@ An installed plugin can still fail to configure Pod networking.
 **Card D: A fresh token does not resolve a trust error.** A junior engineer uses a newly generated join command but changes the endpoint to a different load-balancer address. Discovery then rejects the certificate authority pin. What evidence should they compare before deciding whether to reset the worker?
 
 <details>
-<summary>Verify the endpoint and cluster CA before retrying discovery</summary>
+<summary>Discovery checks the endpoint and CA pin first</summary>
 
 **Lesson advice.** Keep the join command's error. Confirm that the new endpoint routes to the intended control plane and compare the configured pin with a digest derived from that cluster's CA public key. Correct the discovery input before you consider resetting local state.
 
