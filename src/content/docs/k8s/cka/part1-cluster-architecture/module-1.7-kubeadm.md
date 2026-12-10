@@ -574,7 +574,9 @@ sudo systemctl restart kubelet
 kubectl uncordon <this-node>
 ```
 
-The important connection is that certificates, etcd snapshots, static Pod manifests, and upgrades are not separate topics. They are all maintenance operations around the same set of kubeadm-created assets. If you can read the file layout and explain which local process consumes each file, you can reason about renewal, restore, restart, and upgrade behavior without relying on a memorized script.
+Renewal, restore, restart, and upgrade touch related control-plane assets. kubeadm renews certificates and updates static Pod manifests during an upgrade. kubelet reads those manifests, and etcd reads the data directory you restore from a snapshot.
+
+**Lesson advice.** Before running a maintenance command, locate the file it changes and name the process or command that consumes it.
 
 ---
 
@@ -682,7 +684,9 @@ rm -rf $HOME/.kube
 # kube-proxy may have programmed iptables, IPVS, or nftables state.
 ```
 
-Reset also has an exam trap: it does not magically erase every possible networking, credential, or runtime artifact in every environment. CNI configuration files, `$HOME/.kube`, kube-proxy traffic rules, IPVS or nftables state, container images, and the installed packages remain unless you clean them separately. That is why the kubeadm reset output and reference page tell you what it did and what you may still need to clean. Read the output instead of assuming reset means "factory new."
+Reset leaves CNI configuration files, `$HOME/.kube`, and the iptables, IPVS, or nftables rules kube-proxy wrote. The local cleanup phase removes Kubernetes-managed containers without removing their images or the installed Kubernetes packages.
+
+**Lesson advice.** Read the reset output and check the CNI, kubeconfig, and network rules that matter to your next use of the host.
 
 ---
 
@@ -749,9 +753,13 @@ sudo kubeadm certs renew all
 # (move each manifest out of /etc/kubernetes/manifests, wait, move it back)
 ```
 
-Certificate failures are especially easy to misread because they often surface as generic connection errors. The renewal command writes new certificate files, but running it is not the same thing as proving the control plane has reloaded them. Check expiration before and after, restart or cycle the relevant static Pods, and verify client kubeconfigs where necessary: `kubeadm certs renew all` also renews the client certificates embedded in `admin.conf` and `super-admin.conf`, so recopy `admin.conf` into `$HOME/.kube/config` afterwards. If etcd certificates are involved, be careful to distinguish API server serving certificates from etcd peer and client certificates because they are consumed by different processes.
+An x509 error can point to an expired certificate. `kubeadm certs renew all` renews the client certificates embedded in `admin.conf` and `super-admin.conf` when those kubeconfigs are present. Some control-plane components need a restart to load renewed files.
 
-The exam-relevant command set is short enough to practice until it becomes fluent, but fluency should include context. `kubeadm token create --print-join-command` is for bootstrap trust, not for fixing a broken CNI. `kubectl drain` is for moving workloads before maintenance, not for removing the node's local kubeadm state. `kubeadm reset` is for teardown or rebuild, not for every kubelet warning. Use the command that matches the failed contract.
+**Lesson advice.** Compare certificate expiry before and after renewal, then restart the affected static Pods and verify the clients that use those files. If you previously copied `admin.conf` to `$HOME/.kube/config`, refresh that copy. For an etcd error, identify whether the failing connection uses the API server's etcd client certificate or an etcd peer certificate before choosing what to renew.
+
+`kubeadm token create --print-join-command` creates a bootstrap token and prints the join command. `kubectl drain` evicts workloads for node maintenance. `kubeadm reset` removes local kubeadm state.
+
+**Lesson advice.** Practice selecting commands by the state you need to change. Check CNI configuration when Pods lose network access, and read the kubelet logs before deciding to rebuild a troubled node.
 
 ```bash
 # Initialize cluster
@@ -796,7 +804,7 @@ Another useful scenario is a worker that reports `NotReady` after a reboot even 
 | Protect state before disruption | Use before upgrades, certificate rotations, or static Pod edits | etcd snapshots and copied manifests provide rollback evidence | Automate backup validation with `etcdutl snapshot status` and keep restore procedures separate for single-node and HA etcd |
 | Drain before host maintenance | Use before rebooting, patching, upgrading kubelet, or removing a node | Workloads move through the Kubernetes eviction path instead of dying abruptly | Capacity and PodDisruptionBudgets determine whether drain can complete quickly |
 
-The matching anti-patterns are tempting because they appear faster in the moment. Rerunning `kubeadm init` feels decisive, forcing a drain seems to clear a blocker, and deleting a static Pod through `kubectl` looks natural because the Pod is visible through the API. Each shortcut ignores ownership. kubeadm owns bootstrap artifacts, kubelet owns static Pod execution, the scheduler owns new placement, controllers own replacement Pods, and etcd owns cluster state.
+kubeadm creates bootstrap files, kubelet runs static Pods, the scheduler places new Pods, workload controllers maintain replica counts, and etcd stores cluster state. That division of ownership explains why deleting a mirror Pod through the API doesn't stop its static Pod.
 
 **Lesson advice.** Choose the alternative in the last column when you encounter the matching symptom.
 
@@ -808,13 +816,15 @@ The matching anti-patterns are tempting because they appear faster in the moment
 | Using `kubeadm reset` as a first troubleshooting step | You remove local state before understanding the failure | Reset only for teardown, rebuild, or a documented rejoin procedure |
 | Skipping a minor version in an upgrade | kubeadm refuses the target, or the cluster leaves the version-skew policy | Upgrade one minor at a time: control plane first, then each drained node's kubelet |
 
-The scaling point is that kubeadm does not remove the need for operational design. A single-node lab can tolerate manual commands and brief outages, while a production-like cluster needs external API endpoints, tested backups, planned upgrade waves, and enough spare capacity for drains. The command names stay the same, but the risk surrounding each command changes with cluster size, workload criticality, and recovery requirements.
+A single-node lab has no second node to receive evicted Pods. In kubeadm's HA topology, a load balancer gives clients a stable endpoint across control-plane nodes.
+
+**Lesson advice.** For a production cluster, test snapshot recovery, plan the order of control-plane and worker upgrades, and check where evicted Pods can fit before draining a node.
 
 ---
 
 ## Decision Framework
 
-**Lesson advice.** Start by identifying which layer you can still inspect. Use the tree and the First Check column to choose an observation that can confirm the suspected fault before you change state.
+**Lesson advice.** Start by identifying which layer you can still inspect.
 
 ```text
 Symptom observed
@@ -834,6 +844,8 @@ Can kubectl reach the API server?
                      |
                      +-- no  --> fix host/network access before Kubernetes diagnosis
 ```
+
+**Lesson advice.** Use the First Check column to choose an observation that can confirm the suspected fault before you change state.
 
 | Situation | First Check | Likely Command Family | Avoid Until You Know More |
 |-----------|-------------|-----------------------|---------------------------|
