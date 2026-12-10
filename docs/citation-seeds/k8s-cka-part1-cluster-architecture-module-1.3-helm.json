@@ -657,15 +657,22 @@
     },
     {
       "claim_id": "CKA13-F0049",
-      "claim_text": "| Simulate without changing the cluster | `--dry-run` or `--dry-run=client`; `helm rollback --dry-run` is a plain on/off flag | Write `--dry-run=client` or `--dry-run=server`; a bare `--dry-run` still means client but prints a deprecation warning |",
+      "claim_text": "Simulate without changing the cluster",
       "line_start": 129,
       "line_end": 129,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/helm/helm_install/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/install.go",
-        "https://helm.sh/docs/helm/helm_rollback/",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/rollback.go"
+        "https://helm.sh/docs/helm/helm_install/"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0049b",
+      "claim_text": "Write `--dry-run=client` or `--dry-run=server`",
+      "line_start": 129,
+      "line_end": 129,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://helm.sh/docs/helm/helm_install/"
       ]
     },
     {
@@ -1030,17 +1037,24 @@
     },
     {
       "claim_id": "CKA13-F0081",
-      "claim_text": "Once a release exists, inspection shifts from the chart artifact to the installed release. With the default storage driver, Helm stores each release revision as a Kubernetes Secret named `sh.helm.release.v1.<release-name>.v<revision>`, of type `helm.sh/release.v1`, in the namespace where the release was installed, labelled `owner=helm`, `name=<release-name>`, `status=<status>`, and `version=<revision>`. (The `HELM_DRIVER` environment variable can switch storage to ConfigMaps or SQL, which is rare.) ",
+      "claim_text": "With the default storage driver, Helm stores each release revision as a Kubernetes Secret named `sh.helm.release.v1.<release-name>.v<revision>`, of type `helm.sh/release.v1`",
       "line_start": 215,
       "line_end": 215,
       "kind": "external",
       "candidate_source_refs": [
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/action/action.go",
         "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go",
-        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go",
-        "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
-        "https://helm.sh/docs/howto/charts_tips_and_tricks/",
-        "https://helm.sh/docs/chart_template_guide/builtin_objects/",
-        "https://github.com/helm/helm/blob/v4.3.2/pkg/action/action.go"
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/storage.go"
+      ]
+    },
+    {
+      "claim_id": "CKA13-F0081b",
+      "claim_text": "labelled `owner=helm`, `name=<release-name>`, `status=<status>`, and `version=<revision>`.",
+      "line_start": 215,
+      "line_end": 215,
+      "kind": "external",
+      "candidate_source_refs": [
+        "https://raw.githubusercontent.com/helm/helm/v4.3.2/pkg/storage/driver/secrets.go"
       ]
     },
     {
@@ -1071,11 +1085,8 @@
       "line_end": 224,
       "kind": "external",
       "candidate_source_refs": [
-        "https://helm.sh/docs/overview/",
-        "https://helm.sh/docs/topics/version_skew/",
-        "https://helm.sh/docs/v3/topics/version_skew/",
-        "https://helm.sh/blog/helm-4-released/",
-        "https://helm.sh/blog/helm-v3-end-of-life"
+        "https://helm.sh/docs/helm/helm_list/",
+        "https://helm.sh/docs/v3/helm/helm_list/"
       ]
     },
     {
