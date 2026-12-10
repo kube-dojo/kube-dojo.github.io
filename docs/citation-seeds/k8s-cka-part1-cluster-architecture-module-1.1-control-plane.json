@@ -42,20 +42,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0004",
-      "claim_text": "the hands-on lab pins a Kubernetes 1.37 kind node image.",
-      "line_start": 21,
-      "line_end": 21,
-      "kind": "mixed",
-      "candidate_source_refs": [
-        "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d",
-        "https://kubernetes.io/docs/concepts/architecture/leases/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/client-go/tools/leaderelection/leaderelection.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
-      ]
-    },
-    {
       "claim_id": "CKA11-0005",
       "claim_text": "**Short on time?** Daily Dojo practice for this module is not available yet; the [Daily Dojo hub](/daily/#cka-module-1.1) shows its status.",
       "line_start": 23,
@@ -101,25 +87,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0008",
-      "claim_text": "admission, storage, scheduling, reconciliation, and node execution.",
-      "line_start": 32,
-      "line_end": 32,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/",
-        "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/",
-        "https://kubernetes.io/docs/reference/using-api/api-concepts/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The control plane records and coordinates decisions, and worker nodes execute the containers.",
-        "P2": "A modifying request is evaluated through the admission chain and validation.",
-        "P3": "Those stages run up until persisting objects to storage."
-      }
-    },
-    {
       "claim_id": "CKA11-0009",
       "claim_text": "- **Compare** control plane and worker node responsibilities so you can choose the right logs, health checks, and recovery path during an outage.",
       "line_start": 33,
@@ -134,67 +101,10 @@
       }
     },
     {
-      "claim_id": "CKA11-0010",
-      "claim_text": "- **Recover** a failed static-pod control plane component by inspecting manifests, reading local node logs, and restoring the correct file.",
-      "line_start": 34,
-      "line_end": 34,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "kubeadm GetStaticPodDirectory returns the join of KubernetesDir /etc/kubernetes and ManifestsSubDirName manifests.",
-        "P3": "The kubelet ignores files starting with dots when scanning the static Pod directory."
-      }
-    },
-    {
-      "claim_id": "CKA11-0011",
-      "claim_text": "If etcd is slow or unavailable, state changes stall.",
-      "line_start": 40,
-      "line_end": 40,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0012",
       "claim_text": "Worker nodes make containers run",
       "line_start": 42,
       "line_end": 42,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0013",
-      "claim_text": "This module builds a mental map you can use when the cluster is partially broken. It walks through the component diagrams, command probes, troubleshooting drills, and static-pod recovery examples as one diagnostic story, and the hands-on exercise lets you break and restore the scheduler and controller manager in a throwaway kind cluster. By the end, you should be able to look at a symptom, predict which control loop is stuck, and choose the next command with intent rather than cycling through random checks.",
-      "line_start": 44,
-      "line_end": 44,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
-      }
-    },
-    {
-      "claim_id": "CKA11-0014",
-      "claim_text": "the control plane coordinates and records decisions, while worker nodes perform the container work.",
-      "line_start": 46,
-      "line_end": 46,
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/overview/components/"
@@ -242,22 +152,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0016",
-      "claim_text": "The following architecture diagram is the starting map. It shows a kubeadm-style cluster where the major control plane components usually run as static Pods on a control plane node, while kubelet, kube-proxy, and the container runtime run on every node. In highly available production clusters, you may have several API servers, schedulers, and controller managers, with leader election deciding which scheduler and controller manager instance is active. The basic communication pattern remains the same: components talk through the API server, and only the API server persists Kubernetes API objects into etcd.",
-      "line_start": 54,
-      "line_end": 54,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/concepts/architecture/leases/",
-        "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0449",
       "claim_text": "leader election deciding which scheduler and controller manager instance is active",
       "line_start": 54,
@@ -276,27 +170,6 @@
       "candidate_source_refs": [
         "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/"
       ]
-    },
-    {
-      "claim_id": "CKA11-0017",
-      "claim_text": "The split between control plane and worker node components is not trivia. It tells you whether a failure prevents new decisions, existing containers, service networking, or all API access. A kubelet problem is local to the node that cannot launch or report Pods, while an API server problem can make the entire cluster look unavailable to clients. A stopped controller manager can leave existing Pods alone but prevent Deployments, Jobs, Nodes, and Endpoints from being reconciled.",
-      "line_start": 88,
-      "line_end": 88,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on.",
-        "P2": "kube-controller-manager names node-lifecycle-controller and endpoints-controller."
-      }
     },
     {
       "claim_id": "CKA11-0018",
@@ -347,20 +220,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0022",
-      "claim_text": "cloud-controller-manager | Control plane, optional",
-      "line_start": 96,
-      "line_end": 96,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kubernetes.io/docs/concepts/overview/components/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0023",
       "claim_text": "| kubelet | Every node | Container lifecycle |",
       "line_start": 97,
@@ -393,35 +252,6 @@
         "https://kubernetes.io/docs/concepts/overview/components/",
         "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/",
         "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0026",
-      "claim_text": "The Kubernetes components overview marks two of these as optional.",
-      "line_start": 101,
-      "line_end": 101,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/",
-        "https://kubernetes.io/docs/concepts/overview/components/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0027",
-      "claim_text": "you are not talking to the scheduler or to a node directly.",
-      "line_start": 103,
-      "line_end": 103,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/"
       ]
     },
     {
@@ -492,67 +322,27 @@
     },
     {
       "claim_id": "CKA11-0033",
-      "claim_text": "The kubelet reads that directory (the `staticPodPath` setting in its configuration file), watches it for file changes on Linux and also re-reads it every 20 seconds by default (`fileCheckFrequency`), and keeps the corresponding static Pods alive, which is why file recovery is often more important than `kubectl delete pod` during control plane repair. The kubelet loads every file in that directory whose name does not start with a dot, whatever its extension, so a backup such as `kube-scheduler.yaml.bak` left beside the original is loaded too; keep backups somewhere else.",
+      "claim_text": "watches it for file changes on Linux",
       "line_start": 143,
       "line_end": 143,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go"
       ]
     },
     {
-      "claim_id": "CKA11-0034",
-      "claim_text": "The API server is both a gateway and a policy enforcement point. It receives requests from humans, controllers, schedulers, kubelets, dashboards, operators, and automation. It does not run application containers, but it decides whether an object is accepted into the cluster record. If you are investigating a symptom that affects all clients, such as widespread `kubectl` timeouts, admission failures, or TLS errors, the API server is usually the first control plane component to check.",
-      "line_start": 149,
-      "line_end": 149,
+      "claim_id": "CKA11-0453",
+      "claim_text": "The kubelet loads every file in that directory whose name does not start with a dot, whatever its extension, so a backup such as `kube-scheduler.yaml.bak` left beside the original is loaded too; keep backups somewhere else.",
+      "line_start": 143,
+      "line_end": 143,
       "kind": "external",
       "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0035",
-      "claim_text": "Liveness tells you whether the process should be restarted, while readiness tells you whether it is ready to accept traffic",
-      "line_start": 168,
-      "line_end": 168,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/using-api/api-concepts/",
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/using-api/health-checks/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0036",
-      "claim_text": "`/healthz` has been deprecated since v1.16 in favour of `/livez` and `/readyz`.",
-      "line_start": 170,
-      "line_end": 170,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/reference/using-api/health-checks/",
-        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/component-status-v1/"
+        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
       ]
     },
     {
       "claim_id": "CKA11-0037",
-      "claim_text": "inspect before changing and keep a copy outside `/etc/kubernetes/manifests/`.",
+      "claim_text": "keep a copy outside `/etc/kubernetes/manifests/`.",
       "line_start": 172,
       "line_end": 172,
       "kind": "external",
@@ -566,7 +356,7 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "P1": "The kubelet processes all files not starting with a dot in the static Pod directory."
+        "P1": "If you create a backup of a static Pod manifest, store it outside the static Pod directory."
       }
     },
     {
@@ -581,19 +371,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0039",
-      "claim_text": "# Static pod manifest location (on the control plane node)",
-      "line_start": 181,
-      "line_end": 181,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0040",
       "claim_text": "# When the API is down: the runtime still knows the container (on the control plane node)",
       "line_start": 184,
@@ -601,22 +378,6 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0041",
-      "claim_text": "In the kubeadm 1.37 manifests the API server is probed on `/livez` and `/readyz` over HTTPS on its bind port (6443 by default), the scheduler on `/livez` and `/readyz` (port 10259), the controller manager on `/healthz` (port 10257), and local etcd on `/livez` and `/readyz` through its plain-HTTP metrics listener on `127.0.0.1:2381`. Module 5.3 uses those probes to localize failures. <!-- exam-version-literal: example 1.37 -->",
-      "line_start": 189,
-      "line_end": 189,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/etcd/local.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go"
       ]
     },
     {
@@ -630,20 +391,6 @@
         "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
         "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
         "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0043",
-      "claim_text": "Services are stored under `services/specs`",
-      "line_start": 203,
-      "line_end": 203,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/default_storage_factory_builder.go"
       ]
     },
     {
@@ -670,20 +417,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0045",
-      "claim_text": "Checking etcd health often requires local certificates because the etcd client API is protected by mutual TLS.",
-      "line_start": 223,
-      "line_end": 223,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0046",
       "claim_text": "# On the control plane node: etcd health and members, bypassing the API server",
       "line_start": 226,
@@ -694,34 +427,6 @@
         "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
         "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
         "https://kubernetes.io/docs/concepts/overview/components/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0047",
-      "claim_text": "# Without etcdctl: the plain-HTTP health listener kubeadm's probes use (on the node)",
-      "line_start": 238,
-      "line_end": 238,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/etcd/local.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0048",
-      "claim_text": "kubeadm 1.37 deploys etcd 3.7.0 by default, and older guides often prefix every command with `ETCDCTL_API=3`. You no longer need it: the v3 API has been the `etcdctl` default since etcd 3.4",
-      "line_start": 246,
-      "line_end": 246,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go",
-        "https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md"
       ]
     },
     {
@@ -832,20 +537,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0056",
-      "claim_text": "If a Pod requests more CPU than any node can offer",
-      "line_start": 302,
-      "line_end": 302,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0057",
       "claim_text": "# \"0/3 nodes are available: 1 node(s) had untolerated taint(s),",
       "line_start": 309,
@@ -864,21 +555,6 @@
       "kind": "external",
       "candidate_source_refs": [
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/nodeaffinity/node_affinity.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0059",
-      "claim_text": "in the Kubernetes 1.37 scheduler the taint reason does not name the taint, so follow it with `kubectl describe node` or `kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints`",
-      "line_start": 313,
-      "line_end": 313,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go"
       ]
     },
     {
@@ -918,32 +594,6 @@
       }
     },
     {
-      "claim_id": "CKA11-0451",
-      "claim_text": "change the request or available capacity because the scheduler is correctly refusing an impossible placement.",
-      "line_start": 320,
-      "line_end": 320,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0062",
-      "claim_text": "This prediction is useful because it keeps you focused on schedulability evidence instead of spending exam time restarting a component that is already behaving correctly.",
-      "line_start": 324,
-      "line_end": 324,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The scheduler looks for Pods not yet bound to a node and assigns each Pod to a suitable node.",
-        "P2": "If none of the nodes are suitable, the pod remains unscheduled until the scheduler is able to place it."
-      }
-    },
-    {
       "claim_id": "CKA11-0063",
       "claim_text": "# Scheduler and controller manager leader election: one Lease each in kube-system",
       "line_start": 331,
@@ -960,7 +610,7 @@
     },
     {
       "claim_id": "CKA11-0064",
-      "claim_text": "Leader election state lives in Lease objects (`coordination.k8s.io/v1`). The scheduler and the controller manager each hold a Lease in `kube-system` named after the component: `holderIdentity` names the current leader and `renewTime` shows its last renewal, which the leader repeats every few seconds. Older guides read leader election from an Endpoints or ConfigMap annotation; those lock types are removed, and in Kubernetes 1.37 `--leader-elect-resource-lock` accepts only `leases`. kubeadm starts both components with `--leader-elect=true`, so even a single control plane node has these Leases. Kubernetes 1.37 also ships coordinated leader election,",
+      "claim_text": "Leader election state lives in Lease objects (`coordination.k8s.io/v1`). The scheduler and the controller manager each hold a Lease in `kube-system` named after the component: `holderIdentity` names the current leader and `renewTime` shows its last renewal",
       "line_start": 337,
       "line_end": 337,
       "kind": "external",
@@ -1085,129 +735,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0073",
-      "claim_text": "| **ServiceAccount** | Namespaces | Creates default ServiceAccount |",
-      "line_start": 372,
-      "line_end": 372,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/concepts/security/service-accounts/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0074",
-      "claim_text": "| **Namespace** | Namespaces | Cleans",
-      "line_start": 373,
-      "line_end": 373,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0075",
-      "claim_text": "the separate taint-eviction-controller, whose feature gate has been GA since v1.34",
-      "line_start": 375,
-      "line_end": 375,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/features/kube_features.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0076",
-      "claim_text": "The ReplicaSet example is the cleanest way to understand reconciliation. You create a desired replica count, and the ReplicaSet controller observes that zero matching Pods exist. It then creates Pods through the API server. If a Pod later disappears, the controller does not mourn the specific object; it sees that the count is below desired state and creates another matching Pod. This is why labels and selectors are central to Kubernetes behavior.",
-      "line_start": 377,
-      "line_end": 377,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time, and a Deployment usually manages ReplicaSets."
-      }
-    },
-    {
-      "claim_id": "CKA11-0077",
-      "claim_text": "What would happen if the controller manager crashes whil",
-      "line_start": 414,
-      "line_end": 414,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0078",
-      "claim_text": "the scheduler can assign it",
-      "line_start": 419,
-      "line_end": 419,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0079",
-      "claim_text": "Node agents complete the path from desired state to running containers. The kubelet registers the node, renews the node's Lease in `kube-node-lease` as its heartbeat, watches for Pods assigned to it, asks the container runtime to create containers, reports status, and runs health probes. kube-proxy watches Services and EndpointSlices, then programs node-level network rules so Service virtual IPs can reach backing Pods; in Kubernetes 1.37 its default mode on Linux is still `iptables`, with `nftables` the newer alternative (Module 5.5 covers the modes). The container runtime, commonly containerd or CRI-O (kubeadm does not install one; kind nodes ship containerd), performs the actual image and container operations through the Container Runtime Interface. <!-- exam-version-literal: example 1.37 -->",
-      "line_start": 432,
-      "line_end": 432,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/",
-        "https://kubernetes.io/docs/reference/networking/virtual-ips/",
-        "https://kubernetes.io/docs/concepts/architecture/leases/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0080",
-      "claim_text": "# On the node: kubelet status, logs, and configuration",
-      "line_start": 435,
-      "line_end": 435,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0081",
-      "claim_text": "# On the node, in iptables mode: the Service chain kube-proxy programs",
-      "line_start": 447,
-      "line_end": 447,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/",
-        "https://kubernetes.io/docs/reference/networking/virtual-ips/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/proxy/iptables/proxier.go"
-      ]
-    },
-    {
       "claim_id": "CKA11-0082",
       "claim_text": "Which approach would you choose here and why: if Pods are `Running` but Services cannot reach them, would you start with the scheduler or with node networking state?",
       "line_start": 458,
@@ -1217,211 +744,6 @@
         "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0083",
-      "claim_text": "Start with Service, EndpointSlice, kube-proxy, and node firewall or dataplane checks",
-      "line_start": 463,
-      "line_end": 463,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/",
-        "https://kubernetes.io/docs/reference/networking/virtual-ips/",
-        "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
-        "https://kubernetes.io/docs/concepts/services-networking/service/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "EndpointSlices are the current Service endpoint API, and kube-proxy programs node forwarding from them."
-      }
-    },
-    {
-      "claim_id": "CKA11-0084",
-      "claim_text": "The ReplicaSet controller cannot create Pods until the ReplicaSet exists.",
-      "line_start": 471,
-      "line_end": 471,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0085",
-      "claim_text": "This timeline is also a troubleshooting checklist. If no Deployment appears, focus on the client request, API server, admission, authorization, and etcd write path. If the Deployment exists but no ReplicaSet appears, suspect the Deployment controller inside the controller manager. If ReplicaSets exist but no Pods appear, suspect the ReplicaSet controller or selector issues. If Pods exist but remain unscheduled, inspect scheduler status and Pod events. If Pods are assigned but containers do not start, move to kubelet, image pull, runtime, and node conditions.",
-      "line_start": 510,
-      "line_end": 510,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "etcd is a consistent and highly-available key value store used as Kubernetes' backing store for all cluster data."
-      }
-    },
-    {
-      "claim_id": "CKA11-0086",
-      "claim_text": "Static Pods add one important recovery rule. In kubeadm clusters, the API server, scheduler, controller manager, and etcd are often specified as files in `/etc/kubernetes/manifests/`, and kubelet creates mirror Pods so you can see them through the API. A mirror Pod carries the `kubernetes.io/config.mirror` annotation, and its name ends with the node name, for example `kube-scheduler-<node>`. Deleting a mirror Pod through `kubectl` neither stops nor restarts the static Pod: the kubelet keeps running it from the file and simply recreates the mirror object. If a manifest file disappears, the kubelet stops that static Pod, and the durable fix is to restore the file with correct content and permissions, then let kubelet recreate the static Pod. The documented way to restart a static Pod on purpose is the same move in two steps: take the manifest out of the directory, wait until the runtime container is gone and the mirror Pod is gone from the API, then put it back and wait until both are present again.",
-      "line_start": 512,
-      "line_end": 512,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0087",
-      "claim_text": "Hypothetical scenario: a learner accidentally moves `/etc/kubernetes/manifests/kube-scheduler.yaml` during a lab, then tries to restart scheduling by deleting the scheduler Pod from `kube-system`. There is nothing useful to delete: after the file is gone, the kubelet stops the scheduler container and then removes its mirror Pod. Treat the scheduler as gone only when both of those views agree, and the root cause remains because the kubelet no longer has a manifest to run. The right repair is to restore `kube-scheduler.yaml`, watch kubelet recreate the static Pod, then verify that Pending Pods receive node assignments. This failure suits CKA-style tasks because it tests component ownership rather than command memorization.",
-      "line_start": 514,
-      "line_end": 514,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet periodically scans the static Pod directory and creates or deletes static Pods as YAML or JSON files appear or disappear there."
-      }
-    },
-    {
-      "claim_id": "CKA11-0088",
-      "claim_text": "use `crictl ps` and `crictl logs`",
-      "line_start": 516,
-      "line_end": 516,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
-        "https://kubernetes.io/docs/reference/kubectl/quick-reference/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0089",
-      "claim_text": "A reliable diagnosis usually begins by locating the first broken link in the object lifecycle",
-      "line_start": 522,
-      "line_end": 522,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/concepts/architecture/controller/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0090",
-      "claim_text": "This chain-based approach is faster than memorizing component names because it follows evidence. Imagine a learner says, \"My Deployment failed.\" That statement is too broad to debug. Ask which object exists and which object should have appeared next. If the Deployment object is absent, investigate the API request. If the Deployment exists and has status conditions, read those conditions before moving lower. If the ReplicaSet exists but has zero desired Pods, check selectors and Deployment rollout state. Each answer narrows the component set without guessing.",
-      "line_start": 524,
-      "line_end": 524,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The control plane records and coordinates decisions, and worker nodes execute the containers.",
-        "P2": "When a Deployment is observed, the Deployment controller creates a ReplicaSet."
-      }
-    },
-    {
-      "claim_id": "CKA11-0091",
-      "claim_text": "kubelet and the runtime have already done enough local work to keep them alive.",
-      "line_start": 526,
-      "line_end": 526,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://kubernetes.io/docs/concepts/overview/components/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet ensures that Pods are running, including their containers."
-      }
-    },
-    {
-      "claim_id": "CKA11-0092",
-      "claim_text": "There is also a difference between \"not happening yet\" and \"cannot happen.\" Controllers and schedulers watch the API and work asynchronously, so a small delay after creating an object can be normal. A persistent delay with clear Events is different. If Events say no nodes match an affinity rule, waiting longer does not create a matching node. If controller logs show failed leader election, waiting might resolve after lease changes, but you still need to understand why leadership is unstable. Your job is to separate normal eventual consistency from a blocked precondition.",
-      "line_start": 528,
-      "line_end": 528,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
-      }
-    },
-    {
-      "claim_id": "CKA11-0093",
-      "claim_text": "the Deployment controller inside the controller manager",
-      "line_start": 530,
-      "line_end": 530,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0094",
-      "claim_text": "If the ReplicaSet exists and three Pods exist, but all three Pods are `Pending`, the diagnostic owner changes. The Deployment and ReplicaSet controllers did their jobs well enough to create Pods. Now inspect Pod Events and scheduler logs. The answer might be a failed scheduler, but it might also be a correct scheduler refusing an impossible request. A Pod that asks for a label no node has should stay Pending until the label changes, the Pod spec changes, or a matching node joins. Treat the scheduler as a decision engine, not as a magic placement force.",
-      "line_start": 532,
-      "line_end": 532,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
-      }
-    },
-    {
-      "claim_id": "CKA11-0095",
-      "claim_text": "If the Pods have `nodeName` set",
-      "line_start": 534,
-      "line_end": 534,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
       ]
     },
     {
@@ -1541,78 +863,6 @@
       }
     },
     {
-      "claim_id": "CKA11-0103",
-      "claim_text": "The API object status fields are also part of the evidence chain, not decorative output. Conditions, timestamps, observed generations, ready counts, and Events tell you whether a controller has seen the current desired state. For example, a Deployment may have a newer `metadata.generation` than `status.observedGeneration`, which means the controller has not yet processed the latest spec. The kubelet manages the PodScheduled condition and the Ready condition, and it updates the container statuses, so those fields are evidence of the kubelet's loop. Read these fields as breadcrumbs through the control loops.",
-      "line_start": 550,
-      "line_end": 550,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/api/apps/v1/types.go",
-        "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/kubelet/status/status_manager.go",
-        "https://kubernetes.io/docs/concepts/overview/components/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "metadata.generation is a sequence number representing a specific generation of the desired state, and a Deployment's status.observedGeneration is the generation observed by the deployment controller.",
-        "P2": "The kubelet manages the PodScheduled condition and the Ready condition, and it updates the container statuses."
-      }
-    },
-    {
-      "claim_id": "CKA11-0104",
-      "claim_text": "Be careful with label selectors during control plane diagnosis. A ReplicaSet controller counts Pods by selector, not by the story you have in your head. If a Pod template label does not match the selector, Kubernetes may reject the object, or a controller may ignore Pods you expected it to own. If a Service selector does not match ready Pods, the Service can exist while having no useful endpoints. These mistakes are not control plane process outages, but they look like broken automation until you verify the selector relationship.",
-      "line_start": 552,
-      "line_end": 552,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time, and a Deployment usually manages ReplicaSets."
-      }
-    },
-    {
-      "claim_id": "CKA11-0105",
-      "claim_text": "Node conditions provide another boundary marker. If a node is `NotReady`, the scheduler may stop placing normal Pods there, and the node controller may eventually react to missed heartbeats. If a node is Ready but under memory, disk, or PID pressure, kubelet may reject or evict work even though the control plane accepted the desired state. In a small lab, those details may feel secondary, yet they explain why \"the Pod exists\" is not enough. The node still has to prove it can execute the assignment safely.",
-      "line_start": 554,
-      "line_end": 554,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
-      }
-    },
-    {
-      "claim_id": "CKA11-0106",
-      "claim_text": "Timeouts deserve similar care",
-      "line_start": 556,
-      "line_end": 556,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/concepts/overview/components/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0107",
       "claim_text": "For CKA practice, convert every broad incident into two artifacts: a suspected owner and a falsifiable next check. \"Suspected owner: controller manager. Next check: does a new Deployment create a ReplicaSet, and do controller manager logs show reconciliation or leader election errors?\" That format forces you to choose a test that could prove you wrong. If the ReplicaSet appears immediately, the controller manager is not the current blocker. You then move to the next transition instead of defending the first guess, and your notes remain useful to someone reviewing the path later under exam pressure or team review.",
       "line_start": 558,
@@ -1659,22 +909,6 @@
       }
     },
     {
-      "claim_id": "CKA11-0110",
-      "claim_text": "| Prefer health endpoints and events before restarts | The API is reachable but behavior is degraded | Readiness checks and events preserve evidence | Store important outputs in incident notes before making changes |",
-      "line_start": 569,
-      "line_end": 569,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
-        "https://kubernetes.io/docs/concepts/services-networking/service/",
-        "https://kubernetes.io/docs/reference/using-api/health-checks/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The Kubernetes API server provides healthz, livez and readyz endpoints."
-      }
-    },
-    {
       "claim_id": "CKA11-0111",
       "claim_text": "| Treat static manifests as source for static Pods | A control plane Pod keeps disappearing or cannot restart | kubelet reconciles files in `/etc/kubernetes/manifests/` | Back up manifests and compare against a healthy control plane node |",
       "line_start": 570,
@@ -1688,23 +922,6 @@
       "claim_class": "author_guidance",
       "premises": {
         "P1": "The kubelet starts and watches Pods on its node, including static Pods whose manifests it reads from a directory."
-      }
-    },
-    {
-      "claim_id": "CKA11-0112",
-      "claim_text": "| Separate desired state from execution state | A Deployment, ReplicaSet, Pod, or container disagrees | Kubernetes progresses through controllers, scheduler, kubelet, and runtime | Use object owner references and status fields to follow the chain |",
-      "line_start": 571,
-      "line_end": 571,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
       }
     },
     {
@@ -1751,24 +968,6 @@
       }
     },
     {
-      "claim_id": "CKA11-0116",
-      "claim_text": "| Blaming the scheduler for every Pending Pod | Resource, taint, affinity, and storage constraints are missed | Inspect `kubectl describe pod` Events before touching scheduler |",
-      "line_start": 579,
-      "line_end": 579,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
-      }
-    },
-    {
       "claim_id": "CKA11-0117",
       "claim_text": "| Editing static manifests without a backup | A typo can keep a core component crash-looping | Copy the manifest outside `/etc/kubernetes/manifests/`, make one change, and watch kubelet logs |",
       "line_start": 580,
@@ -1782,40 +981,6 @@
       "claim_class": "author_guidance",
       "premises": {
         "P1": "The kubelet starts and watches Pods on its node, including static Pods whose manifests it reads from a directory."
-      }
-    },
-    {
-      "claim_id": "CKA11-0118",
-      "claim_text": "The safest habit is to name the owner of the next state transition. API server owns request acceptance, etcd owns persisted state, controllers own reconciliation, scheduler owns Pod binding, kubelet owns node-local Pod execution, kube-proxy owns many Service dataplane rules, and the runtime owns containers. If you cannot name the owner, pause before changing the system. That small discipline prevents many beginner control plane mistakes.",
-      "line_start": 582,
-      "line_end": 582,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "etcd is a consistent and highly-available key value store used as Kubernetes' backing store for all cluster data."
-      }
-    },
-    {
-      "claim_id": "CKA11-0119",
-      "claim_text": "Use this framework when a cluster symptom looks broad but the exact component is unclear. Start with what still works, because negative evidence is often more useful than a long command list. If no `kubectl` command succeeds, move below the API and inspect the control plane node locally. If API reads work but writes are slow or failing, inspect API server readiness and etcd health. If objects are accepted but not acted on, follow the desired-state chain through controllers, scheduler, and kubelet.",
-      "line_start": 588,
-      "line_end": 588,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "etcd is a consistent and highly-available key value store used as Kubernetes' backing store for all cluster data."
       }
     },
     {
@@ -1833,59 +998,6 @@
       "claim_class": "author_guidance",
       "premises": {
         "P1": "The kubelet starts and watches Pods on its node, including static Pods whose manifests it reads from a directory."
-      }
-    },
-    {
-      "claim_id": "CKA11-0121",
-      "claim_text": "| All writes are slow or time out | API server to etcd path | `kubectl get --raw='/readyz?verbose'` and etcd member health | Every write must be persisted before other loops react |",
-      "line_start": 623,
-      "line_end": 623,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/using-api/health-checks/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "etcd is a consistent and highly-available key value store used as Kubernetes' backing store for all cluster data."
-      }
-    },
-    {
-      "claim_id": "CKA11-0122",
-      "claim_text": "| Deployment exists but no ReplicaSet appears | Controller manager | Controller manager logs and its `kube-controller-manager` Lease | Deployment reconciliation creates the next object |",
-      "line_start": 624,
-      "line_end": 624,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/concepts/architecture/leases/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time, and a Deployment usually manages ReplicaSets."
-      }
-    },
-    {
-      "claim_id": "CKA11-0123",
-      "claim_text": "| Pods exist but have no `nodeName` | Scheduler or scheduling constraints | `kubectl describe pod <pod-name>` Events | Events reveal resource, taint, affinity, and volume blockers |",
-      "line_start": 625,
-      "line_end": 625,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
       }
     },
     {
@@ -1937,59 +1049,6 @@
       }
     },
     {
-      "claim_id": "CKA11-0127",
-      "claim_text": "manifests under `/etc/kubernetes/manifests/`",
-      "line_start": 635,
-      "line_end": 635,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0128",
-      "claim_text": "Durable Kubernetes state lives in etcd",
-      "line_start": 637,
-      "line_end": 637,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/concepts/overview/components/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0129",
-      "claim_text": "needs quorum",
-      "line_start": 639,
-      "line_end": 639,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0130",
-      "claim_text": "Schedulers and controller managers use leader election in highly available clusters.",
-      "line_start": 641,
-      "line_end": 641,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/concepts/architecture/leases/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0131",
       "claim_text": "| Thinking kubelet runs in a Pod | Most other Kubernetes components are visible as Pods, so learners assume kubelet is too | Check kubelet with `systemctl status kubelet` and `journalctl -u kubelet` on the node |",
       "line_start": 649,
@@ -2003,237 +1062,6 @@
       "claim_class": "author_guidance",
       "premises": {
         "P1": "The kubelet starts and watches Pods on its node, including static Pods whose manifests it reads from a directory."
-      }
-    },
-    {
-      "claim_id": "CKA11-0132",
-      "claim_text": "| Ignoring etcd health when the API is slow | The symptom appears in `kubectl`, so the storage path is easy to overlook | Check API server readiness and etcd member health, disk space, certificates, and latency |",
-      "line_start": 650,
-      "line_end": 650,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "etcd is a consistent and highly-available key value store used as Kubernetes' backing store for all cluster data."
-      }
-    },
-    {
-      "claim_id": "CKA11-0133",
-      "claim_text": "| Not checking component logs | The resource state shows the effect, not always the cause | Read the relevant `kube-system` logs when the API works, and local node logs when it does not |",
-      "line_start": 651,
-      "line_end": 651,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The control plane records and coordinates decisions, and worker nodes execute the containers.",
-        "P2": "On systemd-based systems, journalctl is how you read logs that are not in a log file."
-      }
-    },
-    {
-      "claim_id": "CKA11-0134",
-      "claim_text": "| Confusing control plane with worker responsibilities | Kubernetes presents one API even though many components own different transitions | Map the stuck transition to API server, etcd, controller manager, scheduler, kubelet, kube-proxy, or runtime |",
-      "line_start": 652,
-      "line_end": 652,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "etcd is a consistent and highly-available key value store used as Kubernetes' backing store for all cluster data."
-      }
-    },
-    {
-      "claim_id": "CKA11-0135",
-      "claim_text": "| Forgetting static Pods are file-backed | Mirror Pods look normal in `kubectl get pods` output | Restore or edit the manifest in `/etc/kubernetes/manifests/` and watch until the container and the mirror Pod agree |",
-      "line_start": 653,
-      "line_end": 653,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet periodically scans the static Pod directory and creates or deletes static Pods as YAML or JSON files appear or disappear there."
-      }
-    },
-    {
-      "claim_id": "CKA11-0136",
-      "claim_text": "| Restarting scheduler for impossible Pod constraints | Pending Pods look like scheduler failures even when the scheduler is correct | Inspect Pod Events for insufficient resources, taints, affinity, selectors, and unbound PVCs |",
-      "line_start": 654,
-      "line_end": 654,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
-      }
-    },
-    {
-      "claim_id": "CKA11-0137",
-      "claim_text": "| Using deprecated component status as the only health signal | Old habits and older tutorials still mention `kubectl get componentstatuses` | Prefer `readyz`, `livez`, component logs, and direct etcd checks on Kubernetes {{exam-version cka}} clusters |",
-      "line_start": 655,
-      "line_end": 655,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/using-api/health-checks/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "etcd is a consistent and highly-available key value store used as Kubernetes' backing store for all cluster data."
-      }
-    },
-    {
-      "claim_id": "CKA11-0138",
-      "claim_text": "| Leaving a backup copy in the manifest directory | A file such as `kube-scheduler.yaml.bak` looks inert because of its extension | Keep backups outside `/etc/kubernetes/manifests/`; the kubelet loads every file there whose name does not start with a dot |",
-      "line_start": 656,
-      "line_end": 656,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0139",
-      "claim_text": "| Restarting kubelet to restart control plane Pods | The kubelet manages static Pods, so restarting it feels like restarting them | Restarting the kubelet leaves running containers alone; to restart one static Pod, move its manifest out, wait until its container and its mirror Pod are both gone, and move it back |",
-      "line_start": 657,
-      "line_end": 657,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet periodically scans the static Pod directory and creates or deletes static Pods as YAML or JSON files appear or disappear there."
-      }
-    },
-    {
-      "claim_id": "CKA11-0140",
-      "claim_text": "persists API objects into etcd",
-      "line_start": 666,
-      "line_end": 666,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0141",
-      "claim_text": "A Running scheduler does not guarantee that any node is eligible for the Pods. Start with `kubectl describe pod <pod-name>` and read the Events section because it will usually mention insufficient CPU or memory, untolerated taints, node selector mismatches, affinity failures, or unbound PersistentVolumeClaims. Then compare those messages against node labels, taints, allocatable resources, and storage state. Restarting the scheduler would be premature unless Events or scheduler logs show the scheduler itself is unhealthy.",
-      "line_start": 673,
-      "line_end": 673,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
-      }
-    },
-    {
-      "claim_id": "CKA11-0142",
-      "claim_text": "the ReplicaSet controller creates or deletes Pods to match desired replica count",
-      "line_start": 680,
-      "line_end": 680,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0143",
-      "claim_text": "The scheduler in a kubeadm control plane is commonly a static Pod managed by kubelet from the manifest file. Once the manifest is gone, the kubelet stops the static Pod and then removes its mirror Pod. Treat the scheduler as gone only when the runtime container and the mirror Pod are both gone, so there is nothing to delete, and deleting a mirror Pod never restarts a static Pod anyway. The correct fix is to restore `/etc/kubernetes/manifests/kube-scheduler.yaml` from backup or from a healthy control plane node, then watch until the runtime container is back and the mirror Pod is Ready. After both views agree the scheduler is back, verify that Pending Pods receive node assignments.",
-      "line_start": 687,
-      "line_end": 687,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet periodically scans the static Pod directory and creates or deletes static Pods as YAML or JSON files appear or disappear there."
-      }
-    },
-    {
-      "claim_id": "CKA11-0144",
-      "claim_text": "The API server and scheduler have already done their parts because the Pod exists and has been assigned to a node. The next owner is the kubelet on the selected node, working with the container runtime to pull the image and create the container. You should inspect `kubectl describe pod` for image events, then move to `journalctl -u kubelet` and runtime commands such as `crictl ps` or `crictl images` on that node. The scheduler is not the first suspect because binding already happened.",
-      "line_start": 694,
-      "line_end": 694,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet starts and watches Pods on its node, including static Pods whose manifests it reads from a directory."
-      }
-    },
-    {
-      "claim_id": "CKA11-0145",
-      "claim_text": "Because the Pods are Running and Ready, the control plane has already accepted, scheduled, and reconciled the workload. A one-node Service failure points toward node-local dataplane behavior, especially kube-proxy rules, firewall rules, CNI state, or EndpointSlice propagation on that node. Start by checking the Service and EndpointSlice objects, then inspect kube-proxy logs and node rules such as the `KUBE-SERVICES` chain if that cluster uses iptables mode. Restarting the controller manager would not be the first move because the failure is localized to traffic handling.",
-      "line_start": 701,
-      "line_end": 701,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/",
-        "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/proxy/iptables/proxier.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "EndpointSlices are the current Service endpoint API, and kube-proxy programs node forwarding from them.",
-        "P2": "kube-proxy's iptables mode keeps a jump to the KUBE-SERVICES chain."
       }
     },
     {
@@ -2283,20 +1111,6 @@
       }
     },
     {
-      "claim_id": "CKA11-0149",
-      "claim_text": "You need Docker with a running daemon",
-      "line_start": 722,
-      "line_end": 722,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kind.sigs.k8s.io/",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
-        "https://kind.sigs.k8s.io/docs/user/quick-start/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0150",
       "claim_text": "The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then checks that the container `<cluster>-control-plane` carries this cluster's kind labels with the `control-plane` role before recording its name. It defines two helpers: `cplab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, and `cplab_node` runs a command inside this run's verified node container. <!-- exam-version-literal: example 1.36 1.38 -->",
       "line_start": 724,
@@ -2304,41 +1118,6 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://46228bbc7480feae9cb4670933542343e62665a4"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0151",
-      "claim_text": "`cplab version` shows a server version of `v1.37.0`",
-      "line_start": 761,
-      "line_end": 761,
-      "kind": "mixed",
-      "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kind.sigs.k8s.io/",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile",
-        "https://kubernetes.io/docs/reference/kubectl/quick-reference/",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go",
-        "https://kind.sigs.k8s.io/docs/user/quick-start/",
-        "git-object://b68ad8c50c6cd0163751bcc73f94f26b5b4bf16d"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "kind create cluster's --image flag is the node docker image to use for booting the cluster, and using a different image allows you to change the Kubernetes version of the created cluster. The recorded 1.37 node image is kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5."
-      }
-    },
-    {
-      "claim_id": "CKA11-0152",
-      "claim_text": "unless you passed `--retain`",
-      "line_start": 767,
-      "line_end": 767,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kind.sigs.k8s.io/",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile",
-        "https://kind.sigs.k8s.io/docs/user/quick-start/",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cmd/kind/create/cluster/createcluster.go"
       ]
     },
     {
@@ -2385,89 +1164,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0156",
-      "claim_text": "Repeat that command until the status is `Ready`, then read the rows below.",
-      "line_start": 792,
-      "line_end": 792,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {}
-    },
-    {
-      "claim_id": "CKA11-0295",
-      "claim_text": ", plus two `coredns-` Pods, one `kube-proxy-` Pod and on",
-      "line_start": 797,
-      "line_end": 797,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0297",
-      "claim_text": "the API object is a mirror",
-      "line_start": 800,
-      "line_end": 800,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0298",
-      "claim_text": ": the kubelet and containerd a",
-      "line_start": 801,
-      "line_end": 801,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0163",
-      "claim_text": "- `crictl ps` lists running containers for every `kube-system`",
-      "line_start": 802,
-      "line_end": 802,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0164",
-      "claim_text": "is a static Pod that the kubelet runs from disk",
-      "line_start": 807,
-      "line_end": 807,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet starts and watches Pods on its node, including static Pods whose manifests it reads from a directory."
-      }
-    },
-    {
       "claim_id": "CKA11-0165",
       "claim_text": "Compare what each health signal proves, then read who leads.",
       "line_start": 813,
@@ -2491,19 +1187,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0300",
-      "claim_text": "without any credential, because the health endpoints are readable anonymou",
-      "line_start": 829,
-      "line_end": 829,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://kubernetes.io/docs/reference/using-api/health-checks/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0301",
       "claim_text": ": etcd answers directly, without the API server.",
       "line_start": 830,
@@ -2514,99 +1197,6 @@
         "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
         "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
         "https://kubernetes.io/docs/concepts/overview/components/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0303",
-      "claim_text": ". It works here only because the scheduler and controller",
-      "line_start": 831,
-      "line_end": 831,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0172",
-      "claim_text": "Each signal proves something narrower than \"the cluster is healthy\". `readyz` and `livez` speak only for the API server; etcd's own listener speaks only for etcd; component status is a deprecated aggregate that depends on where components happen to run; a fresh Lease `renewTime` proves that a leader is active, not that every Pod is schedulable. Write down which question each command answered.",
-      "line_start": 837,
-      "line_end": 837,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/concepts/architecture/leases/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "etcd is a consistent and highly-available key value store used as Kubernetes' backing store for all cluster data."
-      }
-    },
-    {
-      "claim_id": "CKA11-0173",
-      "claim_text": "Versions come from artifacts, not from memory. Read them from the cluster you are actually running.",
-      "line_start": 843,
-      "line_end": 843,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kind.sigs.k8s.io/",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "To check the version, enter kubectl version."
-      }
-    },
-    {
-      "claim_id": "CKA11-0304",
-      "claim_text": ", which is what the kind v0.33.0 base image installs.",
-      "line_start": 853,
-      "line_end": 853,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0306",
-      "claim_text": ", the etcd that kubeadm 1.37 selects.",
-      "line_start": 853,
-      "line_end": 853,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0308",
-      "claim_text": ": the API server is the only component configured to reach etcd",
-      "line_start": 853,
-      "line_end": 853,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/"
       ]
     },
     {
@@ -2632,65 +1222,6 @@
       }
     },
     {
-      "claim_id": "CKA11-0176",
-      "claim_text": "Move the scheduler manifest out of the watched directory, but keep it inside the node, in a backup directory outside `/etc/kubernetes/manifests/`. Predict what `kubectl` will show for the scheduler Pod and for a new Pod before you run the block.",
-      "line_start": 864,
-      "line_end": 864,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
-      }
-    },
-    {
-      "claim_id": "CKA11-0311",
-      "claim_text": "the kubelet stopped the static Pod",
-      "line_start": 880,
-      "line_end": 880,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0313",
-      "claim_text": ", because the API server",
-      "line_start": 880,
-      "line_end": 880,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0316",
-      "claim_text": ": not even a `FailedScheduling` event, be",
-      "line_start": 880,
-      "line_end": 880,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0178",
       "claim_text": "Now restore the scheduler and verify both the component and its effect:",
       "line_start": 882,
@@ -2700,21 +1231,6 @@
         "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
         "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0291",
-      "claim_text": "its leader-election config sets `ReleaseOnCancel`",
-      "line_start": 894,
-      "line_end": 894,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/leases/",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/client-go/tools/leaderelection/leaderelection.go"
       ]
     },
     {
@@ -2753,53 +1269,6 @@
       }
     },
     {
-      "claim_id": "CKA11-0180",
-      "claim_text": "The diagnostic fingerprint of a missing scheduler is a Pending Pod with no `nodeName` and no scheduling events at all, while API writes keep working. A Pod rejected by a healthy scheduler looks different: it has a `FailedScheduling` event naming the reasons. The fix was a file move on the node, and the proof of the fix was the next transition, the Pod receiving a node, not just a Running scheduler Pod.",
-      "line_start": 899,
-      "line_end": 899,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A scheduler watches for newly created Pods that have no Node assigned, and for every such Pod it is responsible for finding the best Node for that Pod to run on."
-      }
-    },
-    {
-      "claim_id": "CKA11-0181",
-      "claim_text": "Repeat the pattern with the controller manager. Predict which objects will exist after you create a Deployment while it is gone.",
-      "line_start": 905,
-      "line_end": 905,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time, and a Deployment usually manages ReplicaSets."
-      }
-    },
-    {
-      "claim_id": "CKA11-0323",
-      "claim_text": "the Deployment controller that would create the ReplicaSet",
-      "line_start": 919,
-      "line_end": 919,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0183",
       "claim_text": "Restore it and watch the chain resume:",
       "line_start": 921,
@@ -2807,32 +1276,6 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://46228bbc7480feae9cb4670933542343e62665a4"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0327",
-      "claim_text": ", which proves both mani",
-      "line_start": 933,
-      "line_end": 933,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0185",
-      "claim_text": "a Deployment without a ReplicaSet means the Deployment controller has not acted, and the controller manager hosts it.",
-      "line_start": 938,
-      "line_end": 938,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
       ]
     },
     {
@@ -2852,48 +1295,6 @@
       }
     },
     {
-      "claim_id": "CKA11-0329",
-      "claim_text": ", and the four control plane Pods",
-      "line_start": 956,
-      "line_end": 956,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0330",
-      "claim_text": ": the containers belong to containerd, and the restarted kubelet found",
-      "line_start": 956,
-      "line_end": 956,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0331",
-      "claim_text": "The journal shows the ku",
-      "line_start": 956,
-      "line_end": 956,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0332",
       "claim_text": "If your IDs differ, record that instead",
       "line_start": 956,
@@ -2902,22 +1303,6 @@
       "candidate_source_refs": [
         "git-object://46228bbc7480feae9cb4670933542343e62665a4"
       ]
-    },
-    {
-      "claim_id": "CKA11-0188",
-      "claim_text": "Restarting the kubelet restarts the node agent, not the workloads it manages, so it is not a way to restart control plane components. To restart one static Pod on purpose, do what Tasks 4 and 5 did: move its manifest out, wait until its container and its mirror Pod are both gone, and move it back.",
-      "line_start": 961,
-      "line_end": 961,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet periodically scans the static Pod directory and creates or deletes static Pods as YAML or JSON files appear or disappear there."
-      }
     },
     {
       "claim_id": "CKA11-0189",
@@ -3012,32 +1397,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0337",
-      "claim_text": "The first missing behavior is a node assignment, and the scheduler owns it.",
-      "line_start": 1001,
-      "line_end": 1001,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0338",
-      "claim_text": "the Deployment controller inside the controller manager owns it.",
-      "line_start": 1002,
-      "line_end": 1002,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0197",
       "claim_text": "Write the owner down, then restore the one file the backup directory holds and prove the next transition. Do not guess the file name: the directory holds the file this run moved. When you are done, `cplab_node ls -A /etc/kubernetes/cplab-backup/` prints nothing, and `drill-mystery` has rolled out.",
       "line_start": 1006,
@@ -3065,35 +1424,6 @@
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
         "https://kubernetes.io/docs/concepts/architecture/controller/"
       ]
-    },
-    {
-      "claim_id": "CKA11-0342",
-      "claim_text": "A controller-manager break is proved when the missi",
-      "line_start": 1021,
-      "line_end": 1021,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0199",
-      "claim_text": "These drills use general command forms for any kubeadm cluster, outside the lab's helpers. Run node commands on the control plane node itself, and run anything that breaks a component only on a disposable cluster.",
-      "line_start": 1027,
-      "line_end": 1027,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The control plane records and coordinates decisions, and worker nodes execute the containers.",
-        "P2": "kubeadm static Pod manifests are files under /etc/kubernetes/manifests/."
-      }
     },
     {
       "claim_id": "CKA11-0200",
@@ -3260,18 +1590,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0214",
-      "claim_text": "# Wait until the runtime and the",
-      "line_start": 1063,
-      "line_end": 1063,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go"
-      ]
-    },
-    {
       "claim_id": "CKA11-0215",
       "claim_text": "Which object should have appeared next? See *Reading Control Plane Symptoms Like a Chain*.",
       "line_start": 1082,
@@ -3304,18 +1622,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0218",
-      "claim_text": "The Events section is empty while the scheduler is",
-      "line_start": 1116,
-      "line_end": 1116,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go"
-      ]
-    },
-    {
       "claim_id": "CKA11-0219",
       "claim_text": "Exercise scenario: Deployments are accepted by the API server, but ReplicaSets and Pods are never created because the controller manager manifest has been moved away. Lab Task 5 runs this in kind.",
       "line_start": 1122,
@@ -3326,18 +1632,6 @@
         "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go",
         "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0220",
-      "claim_text": "# Wait until the runtime and the API",
-      "line_start": 1127,
-      "line_end": 1127,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go"
       ]
     },
     {
@@ -3373,18 +1667,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0224",
-      "claim_text": "# Restore controller manager",
-      "line_start": 1166,
-      "line_end": 1166,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go"
-      ]
-    },
-    {
       "claim_id": "CKA11-0225",
       "claim_text": "Check API server health using multiple methods and compare what each method proves. The direct curl method is useful from the control plane node, while the `kubectl get --raw` methods verify the authenticated API path.",
       "line_start": 1181,
@@ -3411,31 +1693,6 @@
         "https://kubernetes.io/docs/concepts/architecture/controller/",
         "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0227",
-      "claim_text": "# Observe logs in Terminal 1 - see",
-      "line_start": 1219,
-      "line_end": 1219,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0228",
-      "claim_text": "Explore what etcd stores if you have `etcdctl` and the local certificates on a kubeadm control plane node",
-      "line_start": 1224,
-      "line_end": 1224,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
       ]
     },
     {
@@ -3486,20 +1743,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0233",
-      "claim_text": "deleting the mirror Pod will not either.",
-      "line_start": 1247,
-      "line_end": 1247,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0234",
       "claim_text": "# 1. Note the current container (on the control plane node)",
       "line_start": 1250,
@@ -3542,22 +1785,6 @@
       "candidate_source_refs": [
         "git-object://46228bbc7480feae9cb4670933542343e62665a4"
       ]
-    },
-    {
-      "claim_id": "CKA11-0238",
-      "claim_text": "Move the manifest back only after the container is gone and the mirror Pod is gone. After it is back, `crictl` shows a container and `kubectl wait` reports `condition met` for the mirror. Do not read either view on its own.",
-      "line_start": 1270,
-      "line_end": 1270,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
-        "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet periodically scans the static Pod directory and creates or deletes static Pods as YAML or JSON files appear or disappear there."
-      }
     },
     {
       "claim_id": "CKA11-0239",
@@ -3643,29 +1870,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0245",
-      "claim_text": "**Card C: A backup file sits in the manifest directory.** Someone left `kube-scheduler.yaml.bak` beside the scheduler manifest in `/etc/kubernetes/manifests/`. Predict what the kubelet does with that file, and where a practice copy belongs.",
-      "line_start": 1296,
-      "line_end": 1296,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The kubelet ignores files starting with dots when scanning the static Pod directory.",
-        "P2": "The kubelet processes every file that does not start with a dot, and there is no filtering by file extension.",
-        "P3": "If you create a backup, store it outside the static Pod directory.",
-        "P4": "kubeadm GetStaticPodDirectory returns the join of KubernetesDir /etc/kubernetes and ManifestsSubDirName manifests."
-      }
-    },
-    {
       "claim_id": "CKA11-0246",
       "claim_text": "The kubelet loads every file in `/etc/kubernetes/manifests/` whose name does not start with a dot, whatever its extension, so `kube-scheduler.yaml.bak` is loaded too. Keep the copy outside that directory.",
       "line_start": 1301,
@@ -3678,52 +1882,6 @@
         "https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/",
         "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
       ]
-    },
-    {
-      "claim_id": "CKA11-0247",
-      "claim_text": "**Card D: Only Pod creation is slow.** `kubectl get` and watches return quickly, including lists of other resources, but creating a Pod often sits until the client times out",
-      "line_start": 1305,
-      "line_end": 1305,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/concepts/overview/components/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0248",
-      "claim_text": "Kubernetes 1.37 serves most-recent reads from the watch cache",
-      "line_start": 1310,
-      "line_end": 1310,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/using-api/api-concepts/",
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0249",
-      "claim_text": "Time a write of another kind, such as a configmap create",
-      "line_start": 1312,
-      "line_end": 1312,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kind.sigs.k8s.io/",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile",
-        "https://kubernetes.io/docs/concepts/overview/components/",
-        "https://kubernetes.io/docs/concepts/configuration/configmap/",
-        "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "etcd is the Consistent and highly-available key value store for all API server data.",
-        "P2": "An admission controller is a piece of code that intercepts requests to the Kubernetes API server prior to persistence of the resource."
-      }
     },
     {
       "claim_id": "CKA11-0250",
@@ -3761,20 +1919,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0253",
-      "claim_text": "`holderIdentity` and `renewTime`",
-      "line_start": 1320,
-      "line_end": 1320,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/client-go/tools/leaderelection/resourcelock/interface.go"
-      ]
-    },
-    {
       "claim_id": "CKA11-0254",
       "claim_text": "- [ ] Can find and read control plane component logs through `kubectl` when the API is healthy.",
       "line_start": 1321,
@@ -3807,20 +1951,6 @@
         "https://kubernetes.io/docs/concepts/architecture/controller/",
         "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0257",
-      "claim_text": "restore a moved scheduler or controller manager static Pod manifest",
-      "line_start": 1324,
-      "line_end": 1324,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/controller/",
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
       ]
     },
     {
@@ -3871,22 +2001,6 @@
       "kind": "internal",
       "candidate_source_refs": [
         "git-object://46228bbc7480feae9cb4670933542343e62665a4"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0348",
-      "claim_text": "kind reads a missing kub",
-      "line_start": 1363,
-      "line_end": 1363,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://kind.sigs.k8s.io/",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile",
-        "https://kind.sigs.k8s.io/docs/user/quick-start/",
-        "https://raw.githubusercontent.com/docker/cli/v29.9.3/cli/command/system/info.go",
-        "https://raw.githubusercontent.com/docker/cli/v29.9.3/vendor/github.com/moby/moby/api/types/system/info.go",
-        "https://raw.githubusercontent.com/docker/docs/44e75340dc432a4bd8c5724cf80495d6a0bf75f3/content/manuals/engine/cli/formatting.md"
       ]
     },
     {
@@ -4000,19 +2114,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0260",
-      "claim_text": "Kubernetes behaviour was checked on 2026-11-30 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 tag and release notes; etcd behaviour against the etcd v3.7.0 tag",
-      "line_start": 1369,
-      "line_end": 1369,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/concepts/architecture/leases/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0261",
       "claim_text": "- [Kubernetes Components](https://kubernetes.io/docs/concepts/overview/components/) — the control plane and node components, with cloud-controller-manager and kube-proxy marked optional.",
       "line_start": 1371,
@@ -4053,23 +2154,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0264",
-      "claim_text": "- [ComponentStatus at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/rest/storage_core.go) — still served; probes the controller manager and scheduler at `127.0.0.1` on ports 10257 and 10259 and etcd through the storage configuration. Deprecated in 1.19 per [`staging/src/k8s.io/api/core/v1/lifecycle.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go); the warning text `v1 ComponentStatus is deprecated in v1.19+` follows the format in [`deprecation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go). <!-- exam-version-literal: historical 1.19 --> <!-- exam-version-literal: example 1.37 -->",
-      "line_start": 1374,
-      "line_end": 1374,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/rest/storage_core.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go"
-      ]
-    },
-    {
       "claim_id": "CKA11-0265",
       "claim_text": "- [kube-apiserver](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/), [kube-controller-manager](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/), [kubelet](https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/) and [kube-proxy](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/) references — component flags and their defaults.",
       "line_start": 1375,
@@ -4082,19 +2166,6 @@
         "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/",
         "https://kubernetes.io/docs/concepts/architecture/controller/",
         "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0266",
-      "claim_text": "`--leader-elect` (default true), `--leader-elect-resource-lock` default `leases` with \"Supported options are 'leases'\", `--leader-elect-lease-duration` default 15s, `--secure-port` default 10259",
-      "line_start": 1376,
-      "line_end": 1376,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/",
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go",
-        "https://kubernetes.io/docs/concepts/architecture/leases/"
       ]
     },
     {
@@ -4337,18 +2408,6 @@
       ]
     },
     {
-      "claim_id": "CKA11-0284",
-      "claim_text": "a majority quorum is required",
-      "line_start": 1394,
-      "line_end": 1394,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go",
-        "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/"
-      ]
-    },
-    {
       "claim_id": "CKA11-0285",
       "claim_text": "- [Debug a Kubernetes cluster](https://kubernetes.io/docs/tasks/debug/debug-cluster/) and [Debugging Kubernetes nodes with crictl](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) — cluster-level debugging and `crictl ps`, `crictl logs` and `crictl images` on a node.",
       "line_start": 1395,
@@ -4412,243 +2471,6 @@
         "https://kubernetes.io/docs/concepts/overview/components/",
         "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/",
         "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0401",
-      "claim_text": "`/healthz` has been deprecated since v1.16 in favour of `/livez` and `/readyz`.",
-      "line_start": 170,
-      "line_end": 170,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/using-api/health-checks/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0402",
-      "claim_text": "the v1 ComponentStatus API, deprecated since v1.19",
-      "line_start": 170,
-      "line_end": 170,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/component-status-v1/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0403",
-      "claim_text": "/readyz?verbose&exclude=etcd",
-      "line_start": 161,
-      "line_end": 161,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/using-api/health-checks/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0410",
-      "claim_text": "Services are stored under `services/specs`",
-      "line_start": 203,
-      "line_end": 203,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/default_storage_factory_builder.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0411",
-      "claim_text": "in Kubernetes 1.37 its default mode on Linux is still `iptables`",
-      "line_start": 432,
-      "line_end": 432,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/networking/virtual-ips/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0412",
-      "claim_text": "KUBE-SERVICES",
-      "line_start": 448,
-      "line_end": 448,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/proxy/iptables/proxier.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0413",
-      "claim_text": "/var/lib/kubelet/config.yaml",
-      "line_start": 438,
-      "line_end": 438,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0414",
-      "claim_text": "outside 1.36-1.38",
-      "line_start": 739,
-      "line_end": 739,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/releases/version-skew-policy/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0415",
-      "claim_text": "/registry/",
-      "line_start": 194,
-      "line_end": 200,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0420",
-      "claim_text": "Check API server readyz/livez and etcd health.",
-      "line_start": 602,
-      "line_end": 602,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/using-api/health-checks/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "The Kubernetes API server provides healthz, livez and readyz endpoints."
-      }
-    },
-    {
-      "claim_id": "CKA11-0421",
-      "claim_text": "Set up an etcdctl alias (on the control plane node)",
-      "line_start": 1228,
-      "line_end": 1228,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
-      ],
-      "claim_class": "author_guidance",
-      "premises": {
-        "P1": "kubeadm's certificate list includes apiserver-etcd-client, issued by the etcd CA."
-      }
-    },
-    {
-      "claim_id": "CKA11-0430",
-      "claim_text": "kind removes the control-plane taint when a cluster has only one node",
-      "line_start": 775,
-      "line_end": 775,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0431",
-      "claim_text": "kube-proxy reads EndpointSlices",
-      "line_start": 375,
-      "line_end": 375,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0432",
-      "claim_text": "The Deployment controller cannot create a ReplicaSet until the Deployment exists.",
-      "line_start": 471,
-      "line_end": 471,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0433",
-      "claim_text": "The scheduler cannot bind Pods until Pods exist without `nodeName`.",
-      "line_start": 471,
-      "line_end": 471,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0434",
-      "claim_text": "journalctl",
-      "line_start": 516,
-      "line_end": 516,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0435",
-      "claim_text": "are mirror objects",
-      "line_start": 635,
-      "line_end": 635,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0436",
-      "claim_text": "`CoordinatedLeaderElection` beta and off by default",
-      "line_start": 1376,
-      "line_end": 1376,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0437",
-      "claim_text": "starts only the v3 command set",
-      "line_start": 1393,
-      "line_end": 1393,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/main.go",
-        "https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/pkg/flags/flag.go",
-        "https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0438",
-      "claim_text": "`kindest/base:v20260820-69b56db7`",
-      "line_start": 1397,
-      "line_end": 1397,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/defaults.go",
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0439",
-      "claim_text": "You *must* use the `@sha256` digest",
-      "line_start": 1397,
-      "line_end": 1397,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/defaults.go",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile",
-        "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go"
-      ]
-    },
-    {
-      "claim_id": "CKA11-0440",
-      "claim_text": "deleting the mirror Pod does not",
-      "line_start": 635,
-      "line_end": 635,
-      "kind": "external",
-      "candidate_source_refs": [
-        "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
       ]
     },
     {
