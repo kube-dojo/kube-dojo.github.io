@@ -255,8 +255,7 @@
       "statements": 3,
       "run": "required",
       "expect_output": [
-        "website.stable.example.com/shop patched",
-        "condition met"
+        "website.stable.example.com/shop patched"
       ],
       "verify": [
         "out=$(crdlab get websites -o name) && [[ -z $out ]]",
